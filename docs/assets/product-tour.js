@@ -16,7 +16,15 @@
     if (video.getAttribute('poster') !== target) video.setAttribute('poster', target);
   };
   applyPoster();
-  if (portrait.addEventListener) portrait.addEventListener('change', applyPoster);
+  if (portrait.addEventListener) {
+    portrait.addEventListener('change', () => {
+      applyPoster();
+      if (!attempted && video.readyState === 0) {
+        video.style.removeProperty('--tour-aspect');
+        video.load();
+      }
+    });
+  }
   video.addEventListener('loadedmetadata', () => {
     if (video.videoWidth && video.videoHeight) {
       video.style.setProperty('--tour-aspect', `${video.videoWidth} / ${video.videoHeight}`);
@@ -27,23 +35,24 @@
   let attempted = false;
   let failed = false;
   let current = -1;
-  let frame = 0;
   video.muted = true;
   toggle.hidden = false;
+  function findCueIndex(time) {
+    for (let i = cues.length - 1; i >= 0; i -= 1) {
+      if (time >= Number(cues[i].dataset.start)) return i;
+    }
+    return -1;
+  }
   function update() {
-    const label = video.paused ? toggle.dataset.play : toggle.dataset.pause;
+    const label = video.paused || video.ended ? toggle.dataset.play : toggle.dataset.pause;
     if (toggle.textContent !== label) toggle.textContent = label;
-    const index = cues.findLastIndex(cue => video.currentTime >= Number(cue.dataset.start));
+    const index = findCueIndex(video.currentTime);
     if (index !== current && index >= 0) {
       current = index;
       // Read the whole sentence while the recording demonstrates one action.
       line.textContent = cues[index].textContent;
     }
     caption.hidden = failed || video.readyState < 2;
-  }
-  function tick() {
-    update();
-    frame = video.paused || video.ended ? 0 : requestAnimationFrame(tick);
   }
   async function play() {
     attempted = true;
@@ -54,18 +63,26 @@
   }
   toggle.addEventListener('click', () => {
     attempted = true;
-    if (video.paused) void play();
+    if (video.paused || video.ended) void play();
     else video.pause();
   });
   // Native controls count as an intentional choice, too: never auto-resume.
-  video.addEventListener('play', () => { attempted = true; if (!frame) tick(); });
+  video.addEventListener('play', () => { attempted = true; update(); });
   for (const event of ['pause', 'ended', 'timeupdate', 'loadeddata', 'seeked']) video.addEventListener(event, update);
   const reportFailure = () => {
     failed = true;
+    video.hidden = true;
     error.hidden = false;
     toggle.hidden = true;
     caption.hidden = true;
   };
+  document.addEventListener('fullscreenchange', () => {
+    const inFullscreen = document.fullscreenElement === video ||
+      (document.fullscreenElement && figure.contains(document.fullscreenElement));
+    for (const track of video.textTracks) {
+      if (track.kind === 'captions') track.mode = inFullscreen ? 'showing' : 'disabled';
+    }
+  });
   video.addEventListener('error', reportFailure);
   const sources = [...video.querySelectorAll('source')].filter(source => video.canPlayType(source.type));
   const failedSources = new Set();

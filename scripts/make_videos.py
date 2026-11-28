@@ -17,27 +17,33 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from fractions import Fraction
 from pathlib import Path
 
 if __package__:
     from .build_evidence import utc_now, write_build_receipt
     from .product_tour_edit import (
+        AUDIO_MODES,
+        DEFAULT_AUDIO_MODE,
         ICON,
         Edit,
         compose,
         inspect_cut_plan,
+        png_size,
         prepare_project_path,
         prune_stale_tour_artifacts,
     )
 else:
     from build_evidence import utc_now, write_build_receipt
     from product_tour_edit import (
+        AUDIO_MODES,
+        DEFAULT_AUDIO_MODE,
         ICON,
         Edit,
         compose,
         inspect_cut_plan,
+        png_size,
         prepare_project_path,
         prune_stale_tour_artifacts,
     )
@@ -74,7 +80,7 @@ TOUR_VIDEO_FILTER = (
     "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=iec61966-2-1,setsar=1"
 )
 GUIDE_VIDEO_FILTER = (
-    "scale='min(iw,1920)':-2:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p,"
+    "scale='min(iw,1920)':-2:flags=lanczos:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p,"
     "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=iec61966-2-1,setsar=1"
 )
 
@@ -93,6 +99,32 @@ PUBLIC_VIDEO_FILES = {
 
 def run(command: list[str]) -> None:
     subprocess.run(command, check=True)  # noqa: S603 - fixed ffmpeg invocation
+
+
+def _verify_guide_outputs(mp4: Path, poster: Path, *, fps: int) -> None:
+    video, media = _video_info(mp4)
+    problems: list[str] = []
+    if len(media.get("streams", [])) != 1:
+        problems.append(f"streams: got {len(media.get('streams', []))}, expected 1")
+    if Fraction(video["avg_frame_rate"]) != fps:
+        problems.append(f"fps: got {video['avg_frame_rate']}, expected {fps}/1")
+    if video.get("sample_aspect_ratio") not in (None, "1:1"):
+        problems.append(f"sar: got {video.get('sample_aspect_ratio')}, expected 1:1")
+    color = (
+        video.get("color_range"), video.get("color_space"),
+        video.get("color_primaries"), video.get("color_transfer"),
+    )
+    if any(color) and color != ("tv", "bt709", "bt709", "iec61966-2-1"):
+        problems.append(f"color metadata: got {color}, expected ('tv', 'bt709', 'bt709', 'iec61966-2-1')")
+    if problems:
+        raise SystemExit(f"{mp4.name} failed validation: {'; '.join(problems)}")
+    if not poster.is_file() or poster.stat().st_size == 0:
+        raise SystemExit(f"{poster.name} is missing or empty")
+    header = poster.read_bytes()[:24]
+    if len(header) >= 24 and header.startswith(b"\x89PNG\r\n\x1a\n"):
+        width, height = png_size(poster)
+        if width <= 0 or height <= 0:
+            raise SystemExit(f"{poster.name} has invalid PNG dimensions: {width}x{height}")
 
 
 def convert(name: str, poster_at: str, max_mp4: int, max_gif: int) -> None:
@@ -125,7 +157,8 @@ def convert(name: str, poster_at: str, max_mp4: int, max_gif: int) -> None:
     with tempfile.TemporaryDirectory(prefix=f".{name}-", dir=OUT_DIR) as pending:
         staging = Path(pending)
         mp4, gif, poster = (staging / f"{name}.{extension}" for extension in ("mp4", "gif", "png"))
-        run([*command, "-vf", f"{trim},{GUIDE_VIDEO_FILTER}", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "19",
+        run([*command, "-vf", f"{trim},{GUIDE_VIDEO_FILTER}", "-an", "-map_metadata", "-1",
+             "-r", "25", "-fps_mode", "cfr", "-c:v", "libx264", "-preset", "slow", "-crf", "19",
              "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(mp4)])
         gif_input = f"{trim},fps=10,scale=800:-1:flags=lanczos,split[s0][s1];"
         for palette, dither in (("", "bayer"), (":max_colors=192", "none:diff_mode=rectangle")):
@@ -134,6 +167,7 @@ def convert(name: str, poster_at: str, max_mp4: int, max_gif: int) -> None:
             if gif.stat().st_size <= max_gif:
                 break
         run([*command, "-vf", f"trim=start_frame={poster_frame}", "-frames:v", "1", "-update", "1", str(poster)])
+        _verify_guide_outputs(mp4, poster, fps=25)
         for path, limit in ((mp4, max_mp4), (gif, max_gif)):
             size = path.stat().st_size
             if size > limit:
@@ -168,43 +202,83 @@ def _tour_plan() -> dict:
                 shot["record_duration"] * fps % 1 or shot["duration"] * fps % 1 for shot in captures) or
             sum(shot["duration"] for shot in captures) != scenes[-1]["start"]):
         raise SystemExit("Tour captures must cover the whole-frame timeline before the end card")
+    audio_mode = plan.get("audio_mode", DEFAULT_AUDIO_MODE)
+    if audio_mode not in AUDIO_MODES:
+        raise SystemExit(f"Unsupported product-tour audio_mode '{audio_mode}'; expected one of {', '.join(AUDIO_MODES)}")
     return plan
 
 
-def _video_info(path: Path) -> tuple[dict, dict]:
-    """Count decoded frames; container duration alone cannot prove capture capacity."""
+def _video_info(path: Path, *, count_frames: bool = True) -> tuple[dict, dict]:
+    """Inspect video streams; count decoded frames when capture capacity must be proven."""
     ffprobe = shutil.which("ffprobe")
     if not ffprobe:
         raise SystemExit("ffprobe is required to validate published walkthrough videos.")
     if not path.is_file():
         raise SystemExit(f"Missing video: {path}")
+    command = [ffprobe, "-v", "error"]
+    if count_frames:
+        command.append("-count_frames")
+    command.extend(["-show_streams", "-show_format", "-of", "json", str(path)])
     result = subprocess.run(  # noqa: S603 - fixed ffprobe invocation
-        [ffprobe, "-v", "error", "-count_frames", "-show_streams", "-show_format",
-         "-of", "json", str(path)], check=True, capture_output=True, text=True,
+        command, check=True, capture_output=True, text=True,
     )
     media = json.loads(result.stdout)
     videos = [stream for stream in media["streams"] if stream["codec_type"] == "video"]
     if len(videos) != 1:
-        raise SystemExit(f"{path.name} needs exactly one video stream")
+        raise SystemExit(f"{path.name} needs exactly one video stream (got {len(videos)})")
     return videos[0], media
 
 
-def _verify_export(path: Path, *, fps: int, frames: int, width: int, height: int) -> None:
+def _verify_export(
+    path: Path,
+    *,
+    fps: int,
+    frames: int,
+    width: int,
+    height: int,
+    audio_mode: str = DEFAULT_AUDIO_MODE,
+) -> None:
     video, media = _video_info(path)
-    if (int(video["nb_read_frames"]) != frames or
-            Fraction(video["avg_frame_rate"]) != fps or
-            (video["width"], video["height"]) != (width, height) or
-            video.get("sample_aspect_ratio") != "1:1" or
-            abs(float(media["format"]["duration"]) - frames / fps) > .002 or
-            len(media["streams"]) != 1):
-        raise SystemExit(f"{path.name} has incomplete timing, unexpected geometry or audio")
-    if (video.get("color_range"), video.get("color_space"), video.get("color_primaries"),
-            video.get("color_transfer")) != ("tv", "bt709", "bt709", "iec61966-2-1"):
-        raise SystemExit(f"{path.name} needs the RGB capture's sRGB transfer and explicit video color metadata")
+    problems: list[str] = []
+    actual_frames = int(video["nb_read_frames"])
+    if actual_frames != frames:
+        problems.append(f"frames: got {actual_frames}, expected {frames}")
+    actual_fps = Fraction(video["avg_frame_rate"])
+    if actual_fps != fps:
+        problems.append(f"fps: got {video['avg_frame_rate']}, expected {fps}/1")
+    if (video["width"], video["height"]) != (width, height):
+        problems.append(f"geometry: got {video['width']}x{video['height']}, expected {width}x{height}")
+    if video.get("sample_aspect_ratio") != "1:1":
+        problems.append(f"unexpected geometry sar: got {video.get('sample_aspect_ratio')}, expected 1:1")
+    expected_duration = frames / fps
+    actual_duration = float(media["format"]["duration"])
+    if abs(actual_duration - expected_duration) > .002:
+        problems.append(f"duration: got {actual_duration:.3f}s, expected {expected_duration:.3f}s")
+    streams = media["streams"]
+    audio_streams = [stream for stream in streams if stream.get("codec_type") == "audio"]
+    if audio_mode == "silent":
+        if len(streams) != 1:
+            problems.append(f"audio/streams: got {len(streams)} streams ({len(audio_streams)} audio), expected 1 silent video stream")
+    else:
+        if len(streams) != 2 or len(audio_streams) != 1:
+            problems.append(f"audio/streams: got {len(streams)} streams ({len(audio_streams)} audio), expected 1 video + 1 audio stream")
+    if problems:
+        raise SystemExit(f"{path.name} failed validation: {'; '.join(problems)}")
+    actual_color = (
+        video.get("color_range"), video.get("color_space"),
+        video.get("color_primaries"), video.get("color_transfer"),
+    )
+    expected_color = ("tv", "bt709", "bt709", "iec61966-2-1")
+    if actual_color != expected_color:
+        raise SystemExit(
+            f"{path.name} needs sRGB transfer and explicit BT.709 color metadata "
+            f"(got {actual_color}, expected {expected_color})"
+        )
     max_bytes = TOUR_VIDEO_LIMITS.get(path.name, DEFAULT_TOUR_VIDEO_LIMIT)
     if path.stat().st_size > max_bytes:
-        raise SystemExit(f"{path.name} exceeds its {max_bytes:,} byte budget")
+        raise SystemExit(f"{path.name} is {path.stat().st_size:,} bytes; exceeds its {max_bytes:,} byte budget")
     print(f"{path.relative_to(BASE_DIR)} {path.stat().st_size:,} bytes")
+
 
 def _read_source(filename: str, digest: str, base: Path) -> Path:
     if Path(filename).name != filename:
@@ -217,7 +291,7 @@ def _read_source(filename: str, digest: str, base: Path) -> Path:
     return source
 
 
-def _tour_recordings(plan: dict) -> tuple[dict, list[tuple[dict, Path, Path]]]:
+def _tour_recordings(plan: dict, *, probe_frames: bool = True) -> tuple[dict, list[tuple[dict, Path, Path]]]:
     recording = json.loads((RAW_DIR / "product-tour.json").read_text(encoding="utf-8"))
     if (recording.get("schema_version") != "lixity-product-tour-recording/5" or
             recording.get("fps") != plan["fps"] or recording.get("duration") != plan["duration"]):
@@ -226,37 +300,61 @@ def _tour_recordings(plan: dict) -> tuple[dict, list[tuple[dict, Path, Path]]]:
     if [segment["id"] for segment in segments] != [scene["id"] for scene in plan["captures"]]:
         raise SystemExit("The recording needs one ordered segment per planned camera shot")
     recordings = []
-    streams = {}
+    verified_sources: dict[tuple[str, str], Path] = {}
+    streams: dict[Path, dict] = {}
     for scene, segment in zip(plan["captures"], segments, strict=True):
         filename = segment["file"]
-        source = _read_source(filename, segment["sha256"], RAW_DIR)
+        source_key = (filename, segment["sha256"])
+        if source_key not in verified_sources:
+            verified_sources[source_key] = _read_source(filename, segment["sha256"], RAW_DIR)
+        source = verified_sources[source_key]
         if source not in streams:
-            streams[source] = _video_info(source)[0]
+            streams[source] = _video_info(source, count_frames=probe_frames)[0]
         video = streams[source]
         start = segment["startFrame"]
         frames = scene["record_duration"] * plan["fps"]
-        if (not isinstance(start, int) or start < 0 or segment["frames"] != frames or
-                segment.get("theme") != scene["theme"] or
-                (video["width"], video["height"]) not in {(1440, 900), (2880, 1800)} or
-                Fraction(video["avg_frame_rate"]) != plan["fps"]):
-            raise SystemExit(f"{filename} has an invalid frame anchor, theme, geometry, count or fps")
+        problems: list[str] = []
+        if not isinstance(start, int) or start < 0:
+            problems.append(f"startFrame: got {start!r}, expected non-negative int")
+        if segment["frames"] != frames:
+            problems.append(f"frames: got {segment['frames']}, expected {frames}")
+        if segment.get("theme") != scene["theme"]:
+            problems.append(f"theme: got {segment.get('theme')!r}, expected {scene['theme']!r}")
+        if (video["width"], video["height"]) not in {(1440, 900), (2880, 1800)}:
+            problems.append(f"geometry: got {video['width']}x{video['height']}, expected 1440x900 or 2880x1800")
+        if Fraction(video["avg_frame_rate"]) != plan["fps"]:
+            problems.append(f"fps: got {video['avg_frame_rate']}, expected {plan['fps']}/1")
+        if problems:
+            raise SystemExit(f"{filename} ({scene['id']}) invalid recording metadata: {'; '.join(problems)}")
         segment["sourceSize"] = (video["width"], video["height"])
-        if int(video["nb_read_frames"]) < start + frames:
+        if probe_frames and int(video["nb_read_frames"]) < start + frames:
             raise SystemExit(f"{filename} needs {start + frames} frames including its anchor; "
                              f"only {video['nb_read_frames']} were recorded")
         if not 0 < segment["actionEnd"] <= scene["duration"] - .5:
-            raise SystemExit(f"{filename} leaves too little time to read the outcome")
-        still = _read_source(segment["still"], segment["stillSha256"], RAW_DIR)
+            raise SystemExit(f"{filename} ({scene['id']}) leaves too little time to read the outcome "
+                             f"(actionEnd={segment['actionEnd']}s, max={scene['duration'] - .5}s)")
+        still_key = (segment["still"], segment["stillSha256"])
+        if still_key not in verified_sources:
+            verified_sources[still_key] = _read_source(segment["still"], segment["stillSha256"], RAW_DIR)
+        still = verified_sources[still_key]
         recordings.append((segment, source, still))
     return recording, recordings
 
 
 def _webm_codec(encoders: str) -> list[str]:
     if "libsvtav1" in encoders:
-        return ["-c:v", "libsvtav1", "-preset", "6", "-crf", "28"]
+        return ["-c:v", "libsvtav1", "-preset", "6", "-crf", "34", "-svtav1-params", "tune=0"]
     if "libaom-av1" in encoders:
-        return ["-c:v", "libaom-av1", "-cpu-used", "6", "-crf", "28", "-b:v", "0", "-row-mt", "1"]
+        return ["-c:v", "libaom-av1", "-cpu-used", "6", "-crf", "34", "-b:v", "0", "-row-mt", "1"]
     raise SystemExit("FFmpeg needs an AV1 encoder (libsvtav1 or libaom-av1) for the homepage WebM.")
+
+
+def _chapter_keyframe_args(plan: dict) -> list[str]:
+    starts = [str(scene["start"]) for scene in plan["scenes"] if scene["start"] > 0]
+    args = ["-g", str(plan["fps"] * 2)]
+    if starts:
+        args.extend(["-force_key_frames", ",".join(starts)])
+    return args
 
 
 def _tour_tool_versions(tools: dict[str, tuple[str, str]]) -> dict[str, str]:
@@ -293,10 +391,14 @@ def convert_product_tour(
     variant: str | None = None,
     inspect_cuts: bool = False,
     keep_projects: bool = True,
+    max_workers: int | None = None,
 ) -> None:
     """Encode the editable FilmCraft cut once per destination codec."""
     plan = _tour_plan()
-    recording, recordings = _tour_recordings(plan)
+    audio_mode = plan.get("audio_mode", DEFAULT_AUDIO_MODE)
+    recording, recordings = (
+        _tour_recordings(plan, probe_frames=False) if inspect_cuts else _tour_recordings(plan)
+    )
     effective_selection = variant or selection or "product-tour"
     want_landscape = (variant == "landscape") if variant else selection in (None, "product-tour")
     want_portrait = (variant == "portrait") if variant else True
@@ -318,6 +420,7 @@ def convert_product_tour(
         raise SystemExit("ffmpeg is required to publish walkthrough videos.")
     cwebp = shutil.which("cwebp")
     h264 = ["-c:v", "libx264", "-preset", "slow", "-crf", "19", "-movflags", "+faststart"]
+    keyframe_args = _chapter_keyframe_args(plan)
     layouts = []
     if want_landscape:
         encoders = subprocess.check_output([ffmpeg, "-hide_banner", "-encoders"], text=True)  # noqa: S603
@@ -355,23 +458,40 @@ def convert_product_tour(
         BASE_DIR / ICON,
     )
     input_hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in inputs}
+    built_projects: list[Path] = []
 
     def encode(width: int, height: int, exports: tuple, staging: Path) -> tuple[dict[str, list[int]], Path, Path]:
         stem = f"warehouse-4-{width}x{height}"
         project = prepare_project_path(review, width, height)
-        edit = Edit(project, width, height, fps)
+        built_projects.append(project)
+        edit = Edit(project, width, height, fps) if audio_mode == DEFAULT_AUDIO_MODE else Edit(
+            project, width, height, fps, audio_mode=audio_mode,
+        )
         compose(edit, BASE_DIR, plan, recordings)
         markers = review / f"{stem}-markers.csv"
         edit.export_markers(markers, plan)
         with tempfile.TemporaryDirectory(prefix="frames-", dir=review) as temp:
-            sequence = edit.render(Path(temp), duration=plan["duration"])
+            temp_dir = Path(temp)
+            sequence = edit.render(temp_dir, duration=plan["duration"])
+            audio_wav = edit.export_audio(temp_dir / "audio.wav") if audio_mode != DEFAULT_AUDIO_MODE else None
             for name, codec in exports:
                 target = staging / name
-                run([ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(sequence),
-                     "-vf", TOUR_VIDEO_FILTER, "-an", "-map_metadata", "-1",
-                     "-frames:v", str(frames), "-r", str(fps), "-fps_mode", "cfr",
-                     *codec, "-pix_fmt", "yuv420p", str(target)])
-                _verify_export(target, fps=fps, frames=frames, width=width, height=height)
+                ffmpeg_cmd = [ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(sequence)]
+                if audio_wav is not None:
+                    audio_codec = ["-c:a", "libopus", "-b:a", "96k"] if name.endswith(".webm") else ["-c:a", "aac", "-b:a", "128k"]
+                    ffmpeg_cmd.extend(["-i", str(audio_wav), "-map", "0:v:0", "-map", "1:a:0", *audio_codec, "-shortest"])
+                else:
+                    ffmpeg_cmd.append("-an")
+                ffmpeg_cmd.extend([
+                    "-vf", TOUR_VIDEO_FILTER, "-map_metadata", "-1",
+                    "-frames:v", str(frames), "-r", str(fps), "-fps_mode", "cfr",
+                    *keyframe_args, *codec, "-pix_fmt", "yuv420p", str(target),
+                ])
+                run(ffmpeg_cmd)
+                if audio_mode == DEFAULT_AUDIO_MODE:
+                    _verify_export(target, fps=fps, frames=frames, width=width, height=height)
+                else:
+                    _verify_export(target, fps=fps, frames=frames, width=width, height=height, audio_mode=audio_mode)
             poster = sequence.with_name(sequence.name % (2 * fps))
             if width == 1440:
                 target = staging / "product-tour.webp"
@@ -385,48 +505,61 @@ def convert_product_tour(
                      "-frames:v", "1", str(staging / PORTRAIT_POSTER)])
         return {name: edit.review_frames for name, _ in exports}, markers, project
 
-    with tempfile.TemporaryDirectory(prefix=".tour-", dir=OUT_DIR) as pending:
-        staging = Path(pending)
-        review_frames = {}
-        marker_reports = {}
-        built_projects: list[Path] = []
-        with ThreadPoolExecutor(max_workers=min(3, len(layouts))) as pool:
-            futures = [pool.submit(encode, width, height, exports, staging) for width, height, exports in layouts]
-            for future in futures:
-                samples, markers, project = future.result()
-                review_frames.update(samples)
-                marker_reports[markers.name] = hashlib.sha256(markers.read_bytes()).hexdigest()
-                built_projects.append(project)
-        if want_portrait:
-            shutil.copyfile(staging / PORTRAIT_MASTER, staging / PORTRAIT_SOCIAL)
-            review_frames[PORTRAIT_SOCIAL] = review_frames[PORTRAIT_MASTER]
-        targets = sorted(staging.iterdir())
-        outputs = {target.name: hashlib.sha256(target.read_bytes()).hexdigest() for target in targets}
-        for target in targets:
-            target.replace(OUT_DIR / target.name)
-        receipt_name = f"receipt-{effective_selection}.json"
-        write_build_receipt(review / receipt_name, {
-            "schema_version": "lixity-product-tour-build/1",
-            "built_at": utc_now(),
-            "selection": effective_selection,
-            "tools": versions,
-            "inputs_sha256": input_hashes,
-            "recording_sha256": {
-                name: digest
-                for segment in recording["segments"]
-                for name, digest in ((segment["file"], segment["sha256"]), (segment["still"], segment["stillSha256"]))
-            },
-            "encoders": {name: codec for _, _, exports in layouts for name, codec in exports},
-            "outputs_sha256": outputs,
-            "review_frames": review_frames,
-            "filmcraft_marker_reports_sha256": marker_reports,
-        })
-        full_tour = effective_selection == "product-tour"
-        prune_stale_tour_artifacts(
-            review,
-            keep_receipts={receipt_name} if full_tour else CANONICAL_TOUR_RECEIPTS,
-            keep_markers=set(marker_reports) if full_tour else CANONICAL_TOUR_MARKERS,
-        )
+    worker_count = min(len(layouts), max_workers if max_workers is not None else min(3, max(1, (os.cpu_count() or 2) // 2)))
+    try:
+        with tempfile.TemporaryDirectory(prefix=".tour-", dir=OUT_DIR) as pending:
+            staging = Path(pending)
+            review_frames = {}
+            marker_reports = {}
+            if worker_count <= 1:
+                for width, height, exports in layouts:
+                    samples, markers, _ = encode(width, height, exports, staging)
+                    review_frames.update(samples)
+                    marker_reports[markers.name] = hashlib.sha256(markers.read_bytes()).hexdigest()
+            else:
+                with ThreadPoolExecutor(max_workers=worker_count) as pool:
+                    futures = [pool.submit(encode, width, height, exports, staging) for width, height, exports in layouts]
+                    try:
+                        for future in as_completed(futures):
+                            samples, markers, _ = future.result()
+                            review_frames.update(samples)
+                            marker_reports[markers.name] = hashlib.sha256(markers.read_bytes()).hexdigest()
+                    except BaseException:
+                        for pending_future in futures:
+                            pending_future.cancel()
+                        raise
+            if want_portrait:
+                shutil.copyfile(staging / PORTRAIT_MASTER, staging / PORTRAIT_SOCIAL)
+                review_frames[PORTRAIT_SOCIAL] = review_frames[PORTRAIT_MASTER]
+            targets = sorted(staging.iterdir())
+            outputs = {target.name: hashlib.sha256(target.read_bytes()).hexdigest() for target in targets}
+            for target in targets:
+                target.replace(OUT_DIR / target.name)
+            receipt_name = f"receipt-{effective_selection}.json"
+            write_build_receipt(review / receipt_name, {
+                "schema_version": "lixity-product-tour-build/1",
+                "built_at": utc_now(),
+                "selection": effective_selection,
+                "audio_mode": audio_mode,
+                "tools": versions,
+                "inputs_sha256": input_hashes,
+                "recording_sha256": {
+                    name: digest
+                    for segment in recording["segments"]
+                    for name, digest in ((segment["file"], segment["sha256"]), (segment["still"], segment["stillSha256"]))
+                },
+                "encoders": {name: codec for _, _, exports in layouts for name, codec in exports},
+                "outputs_sha256": outputs,
+                "review_frames": review_frames,
+                "filmcraft_marker_reports_sha256": marker_reports,
+            })
+            full_tour = effective_selection == "product-tour"
+            prune_stale_tour_artifacts(
+                review,
+                keep_receipts={receipt_name} if full_tour else CANONICAL_TOUR_RECEIPTS,
+                keep_markers=set(marker_reports) if full_tour else CANONICAL_TOUR_MARKERS,
+            )
+    finally:
         if not keep_projects:
             for project in built_projects:
                 if project.exists():
@@ -462,22 +595,29 @@ def main() -> int:
     if args.inspect_cuts:
         convert_product_tour(args.only, variant=args.variant, inspect_cuts=True, keep_projects=args.keep_projects)
         return 0
-    jobs = []
+    # Avoid nested thread pools: run the tour's bounded pool first, then any walkthroughs in one bounded pool.
+    max_workers = max(1, min(3, (os.cpu_count() or 2) // 2))
     if args.variant or args.only in (None, "product-tour", "portrait", "social"):
-        jobs.append((convert_product_tour, (args.only,), {"variant": args.variant, "keep_projects": args.keep_projects}))
+        convert_product_tour(args.only, variant=args.variant, keep_projects=args.keep_projects, max_workers=max_workers)
+    walkthrough_jobs = []
     if not args.variant:
         for name, poster_at, max_mp4, max_gif in WALKTHROUGHS:
             if args.only in (None, name):
-                jobs.append((convert, (name, poster_at, max_mp4, max_gif), {}))
-    workers = min(len(jobs), max(1, min(4, os.cpu_count() or 2)))
+                walkthrough_jobs.append((name, poster_at, max_mp4, max_gif))
+    workers = min(len(walkthrough_jobs), max_workers)
     if workers <= 1:
-        for fn, fn_args, fn_kwargs in jobs:
-            fn(*fn_args, **fn_kwargs)
+        for name, poster_at, max_mp4, max_gif in walkthrough_jobs:
+            convert(name, poster_at, max_mp4, max_gif)
     else:
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = [pool.submit(fn, *fn_args, **fn_kwargs) for fn, fn_args, fn_kwargs in jobs]
-            for future in futures:
-                future.result()
+            futures = [pool.submit(convert, *job) for job in walkthrough_jobs]
+            try:
+                for future in as_completed(futures):
+                    future.result()
+            except BaseException:
+                for pending_future in futures:
+                    pending_future.cancel()
+                raise
     return 0
 
 

@@ -27,6 +27,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"/>
 <meta name="fediverse:creator" content="@lixity@mastodon.social"/>
 <link rel="preload" as="image" href="videos/product-tour.webp?v=f92a66d16daa" media="(orientation: landscape)" fetchpriority="high"/>
+<link rel="preload" as="image" href="videos/product-tour-portrait.png?v=1f924dc384e4" media="(orientation: portrait)" fetchpriority="high"/>
 <link rel="stylesheet" href="assets/site.css"/>
 <link rel="stylesheet" href="assets/home.css"/>
 <script src="assets/site-language.js" defer></script>
@@ -89,13 +90,14 @@
 </div>
 </section>
 <section class="home-section home-film" aria-labelledby="film-title">
-<div class="film-intro"><p class="film-project">Warehouse 4 · Manuscrito ficticio</p><h2 id="film-title">¿Por qué está marcada esta frase?</h2><p>Sigue una revisión desde la frase marcada y sus fuentes hasta el texto guardado y la copia de lectura.</p></div>
-<figure id="product-tour-preview" tabindex="-1" class="product-preview product-tour" aria-label="¿Por qué está marcada esta frase? | Lixity en 74 segundos">
+<div class="film-intro"><p class="film-project">Warehouse 4 · Manuscrito ficticio</p><h2 id="film-title">¿Por qué está marcada esta frase?</h2><p>Sigue una revisión desde la frase marcada y sus fuentes hasta el texto guardado, una toma de voz local en el teleprompter y la copia de lectura.</p></div>
+<figure id="product-tour-preview" tabindex="-1" class="product-preview product-tour">
 <div class="tour-screen">
-<video id="product-tour" width="1440" height="900" poster="videos/product-tour.webp?v=f92a66d16daa" data-portrait-poster="videos/product-tour-portrait.png?v=1f924dc384e4" preload="none" muted playsinline controls aria-label="¿Por qué está marcada esta frase? | Lixity en 74 segundos" aria-describedby="tour-note">
+<video id="product-tour" width="1440" height="900" poster="videos/product-tour.webp?v=f92a66d16daa" data-portrait-poster="videos/product-tour-portrait.png?v=1f924dc384e4" preload="none" muted playsinline controls aria-label="¿Por qué está marcada esta frase? | Lixity en 74 segundos" aria-describedby="tour-note tour-transcript">
 <source src="videos/product-tour-portrait.mp4?v=7e817ec2c53e" type="video/mp4" media="(orientation: portrait)"/>
-<source src="videos/product-tour.webm?v=3def85dd5acd" type='video/webm; codecs="av01.0.08M.08"'/>
 <source src="videos/product-tour.mp4?v=c97d5e842b7f" type="video/mp4"/>
+<source src="videos/product-tour.webm?v=3def85dd5acd" type='video/webm; codecs="av01.0.08M.08"'/>
+<track kind="captions" src="videos/product-tour-es.vtt" srclang="es" label="Español"/>
 <a href="demo/report.html" hreflang="en">Abrir la demo (en inglés)</a>
 </video>
 <p class="tour-caption" aria-hidden="true" hidden><span>Encuentra la frase marcada en el manuscrito.</span></p>
@@ -104,12 +106,12 @@
 <div class="tour-actions"><button type="button" class="ctl tour-toggle" data-play="Reproducir recorrido" data-pause="Pausar recorrido" hidden>Reproducir recorrido</button><a class="ctl tour-explore" href="guides/first-look.html#passage" hreflang="en">Examinar este pasaje en la guía (en inglés) <span aria-hidden="true">→</span></a><p id="tour-note">Vídeo sin sonido con texto en inglés en pantalla. Los subtítulos en español aparecen debajo.</p></div>
 <p class="tour-error" role="status" hidden>No se pudo cargar el vídeo. Abre la demostración interactiva. <a href="demo/report.html" hreflang="en">Abrir la demo (en inglés)</a></p>
 <details id="tour-transcript"><summary>Leer el recorrido</summary><ol>
-<li data-start="0">Encuentra la frase marcada en el manuscrito.</li><li data-start="3">Consulta cuáles de las 31 palabras contó Lixity como palabras funcionales. Son 22.</li><li data-start="10">Abre la documentación vinculada al párrafo siguiente y lee el documento conservado.</li><li data-start="22">Escribe una versión más corta y compárala con el texto guardado. La frase pasa de 31 a 12 palabras.</li><li data-start="35">Aplica el borrador, guárdalo y vuelve a abrir el manuscrito para comprobar el cambio.</li><li data-start="43">Lee el pasaje revisado en el teleprompter y graba una toma de voz local.</li><li data-start="52">Elige qué incluir en el sitio de lectura y comprueba la exportación antes de descargarla.</li><li data-start="63">Abre la copia exportada para ver qué recibe la persona que va a leerla.</li><li data-start="70">Examina el mismo pasaje en la demostración de solo lectura.</li>
+<li data-start="0"><time class="tour-cue-time">0:00</time> Encuentra la frase marcada en el manuscrito.</li><li data-start="3"><time class="tour-cue-time">0:03</time> Consulta cuáles de las 31 palabras contó Lixity como palabras funcionales. Son 22.</li><li data-start="10"><time class="tour-cue-time">0:10</time> Abre la documentación vinculada al párrafo siguiente y lee el documento conservado.</li><li data-start="22"><time class="tour-cue-time">0:22</time> Escribe una versión más corta y compárala con el texto guardado. La frase pasa de 31 a 12 palabras.</li><li data-start="35"><time class="tour-cue-time">0:35</time> Aplica el borrador, guárdalo y vuelve a abrir el manuscrito para comprobar el cambio.</li><li data-start="43"><time class="tour-cue-time">0:43</time> Lee el pasaje revisado en el teleprompter y graba una toma de voz local.</li><li data-start="52"><time class="tour-cue-time">0:52</time> Elige qué incluir en el sitio de lectura y comprueba la exportación antes de descargarla.</li><li data-start="63"><time class="tour-cue-time">1:03</time> Abre la copia exportada para ver qué recibe la persona que va a leerla.</li><li data-start="70"><time class="tour-cue-time">1:10</time> Examina el mismo pasaje en la demostración de solo lectura.</li>
 </ol></details>
 <details id="tour-share"><summary>Compartir la visita guiada</summary><div class="home-task-links">
 <a href="videos/social-hook-9x16.mp4?v=7e817ec2c53e" hreflang="en" download>Descargar el recorrido de 74 segundos en formato vertical (en inglés)</a>
 <a href="videos/social-hook-16x9.mp4?v=e3765abfcdc3" hreflang="en" download>Descargar el recorrido de 74 segundos en formato horizontal (en inglés)</a>
-<a href="screenshots/dashboard-measurement-focus.png" hreflang="en" download>Descargar la captura de la explicación de una frase (en inglés)</a>
+<a href="screenshots/dashboard-measurement-focus.png?v=7f7cae8f4563" hreflang="en" download>Descargar la captura de la explicación de una frase (en inglés)</a>
 </div></details>
 </figcaption>
 </figure>

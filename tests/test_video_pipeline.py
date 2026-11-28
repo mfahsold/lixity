@@ -9,11 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from scripts import make_videos
+from scripts import make_videos, product_tour_edit, review_product_tour
 from scripts.build_public_site import render_pages
 from scripts.product_tour_edit import (
     MAX_CSS_SCALE,
+    Edit,
     Take,
+    _comparison_rows,
+    _paired_boxes,
     _take,
     inspect_cut_plan,
     prepare_project_path,
@@ -118,7 +121,11 @@ def test_guide_retries_gif_only_when_over_budget(tmp_path: Path, monkeypatch, fi
     monkeypatch.setattr(make_videos, "RAW_DIR", tmp_path)
     monkeypatch.setattr(make_videos, "OUT_DIR", output)
     monkeypatch.setattr(make_videos.shutil, "which", lambda name: name)
-    monkeypatch.setattr(make_videos, "_video_info", lambda _: ({"avg_frame_rate": "25/1", "nb_read_frames": "50"}, {}))
+    monkeypatch.setattr(
+        make_videos,
+        "_video_info",
+        lambda *_args, **_kwargs: ({"avg_frame_rate": "25/1", "nb_read_frames": "50"}, {"streams": [{"codec_type": "video"}]}),
+    )
     monkeypatch.setattr(make_videos, "run", fake_encode)
     make_videos.convert("guide", "1", max_mp4=4, max_gif=4)
 
@@ -348,3 +355,180 @@ def test_published_video_has_complete_constant_frame_timing_and_geometry(
     assert int(video["nb_read_frames"]) == plan["duration"] * plan["fps"]
     assert float(media["format"]["duration"]) == pytest.approx(plan["duration"], abs=.002)
     assert int(media["format"]["size"]) <= make_videos.TOUR_VIDEO_LIMITS.get(filename, make_videos.DEFAULT_TOUR_VIDEO_LIMIT)
+
+
+def test_inspect_cut_plan_matches_paired_and_comparison_boxes() -> None:
+    plan = make_videos._tour_plan()
+    footage = []
+    for cap in plan["captures"]:
+        if cap["id"] == "passage":
+            focus = [
+                {
+                    "seconds": 0, "sourceSeconds": 0, "x": 0, "y": 0, "width": 700, "height": 500,
+                    "inset": {"x": 800, "y": 0, "width": 300, "height": 120},
+                },
+            ]
+        elif cap["id"] == "compare":
+            focus = [
+                {
+                    "seconds": 0, "sourceSeconds": 0, "x": 0, "y": 0, "width": 1200, "height": 700,
+                    "comparison": {
+                        "current": {"x": 10, "y": 10, "width": 600, "height": 300},
+                        "draft": {"x": 650, "y": 10, "width": 600, "height": 300},
+                    },
+                },
+            ]
+        else:
+            focus = [{"seconds": 0, "sourceSeconds": 0, "x": 10, "y": 10, "width": 600, "height": 400}]
+        footage.append((
+            {
+                "id": cap["id"], "startFrame": 10, "frames": cap["record_duration"] * plan["fps"],
+                "sourceSize": (2880, 1800), "actionEnd": cap["duration"] - 2, "focus": focus,
+            },
+            Path("product-tour.webm"),
+            Path("still.png"),
+        ))
+    rows = inspect_cut_plan(plan, footage, width=1440, height=900, fps=plan["fps"])
+    by_shot = {row["shot"]: row for row in rows}
+    main_box, _ = _paired_boxes(1440, 900, "passage")
+    expected_inset_phys = min(main_box[2] / 1400, main_box[3] / 1000, MAX_CSS_SCALE / 2.0)
+    assert by_shot["passage"]["physical_scale"] == round(expected_inset_phys, 2)
+
+    row_box = _comparison_rows(1440, 900)[0]
+    expected_cmp_phys = min(row_box[2] / 1200, row_box[3] / 600, MAX_CSS_SCALE / 2.0)
+    assert by_shot["compare"]["physical_scale"] == round(expected_cmp_phys, 2)
+
+
+def test_verify_type_bounds_detects_cross_clip_overlap_and_checks_wordmark(tmp_path: Path) -> None:
+    edit = object.__new__(Edit)
+    edit.path = tmp_path / "test.fcproj"
+    edit.width, edit.height = 1440, 900
+    edit.port = False
+    edit.left = 76
+    edit.fps = 25
+    edit._queued = []
+    edit.graphics = {1: (40.0, 130.0), 2: (90.0, 242.0)}
+    edit.graphic_spans = {1: (0.0, 3.0), 2: (0.0, 3.0)}
+    layers = {
+        1: [{"text": "Lixity", "overflow": False, "quad": [(126, 70), (260, 70), (260, 115), (126, 115)]}],
+        2: [{"text": "Overlap", "overflow": False, "quad": [(150, 100), (300, 100), (300, 150), (150, 150)]}],
+    }
+    edit.command = lambda _name, params, **_kwargs: {"layers": layers[params["clip"]]}  # type: ignore[method-assign]
+    with pytest.raises(SystemExit, match="overlap across clips"):
+        edit.verify_type_bounds()
+
+    # Non-overlapping time spans in the same spatial slot must pass.
+    edit.graphic_spans = {1: (0.0, 3.0), 2: (3.0, 10.0)}
+    edit.verify_type_bounds()
+
+
+def test_tour_recordings_deduplicates_hashing_and_skips_count_frames_on_inspect(tmp_path: Path, monkeypatch) -> None:
+    plan = make_videos._tour_plan()
+    movie = tmp_path / "product-tour.webm"
+    movie.write_bytes(b"shared movie bytes")
+    movie_hash = hashlib.sha256(movie.read_bytes()).hexdigest()
+    segments = []
+    for cap in plan["captures"]:
+        still = tmp_path / f"{cap['id']}.png"
+        still.write_bytes(cap["id"].encode())
+        segments.append({
+            "id": cap["id"], "theme": cap["theme"], "file": movie.name, "sha256": movie_hash,
+            "startFrame": 10, "frames": cap["record_duration"] * plan["fps"],
+            "actionEnd": cap["duration"] - 1.5, "still": still.name,
+            "stillSha256": hashlib.sha256(still.read_bytes()).hexdigest(),
+            "focus": [{"seconds": 0, "sourceSeconds": 0, "x": 0, "y": 0, "width": 400, "height": 300}],
+        })
+    (tmp_path / "product-tour.json").write_text(json.dumps({
+        "schema_version": "lixity-product-tour-recording/5",
+        "fps": plan["fps"], "duration": plan["duration"], "segments": segments,
+    }), encoding="utf-8")
+    monkeypatch.setattr(make_videos, "RAW_DIR", tmp_path)
+
+    read_calls: list[str] = []
+    real_read_source = make_videos._read_source
+
+    def counting_read_source(filename: str, digest: str, base: Path) -> Path:
+        read_calls.append(filename)
+        return real_read_source(filename, digest, base)
+
+    probe_flags: list[bool] = []
+    monkeypatch.setattr(make_videos, "_read_source", counting_read_source)
+    monkeypatch.setattr(
+        make_videos,
+        "_video_info",
+        lambda _path, *, count_frames=True: (
+            probe_flags.append(count_frames) or {"width": 2880, "height": 1800, "avg_frame_rate": "25/1"},
+            {},
+        ),
+    )
+
+    make_videos._tour_recordings(plan, probe_frames=False)
+    assert read_calls.count(movie.name) == 1
+    assert probe_flags == [False]
+
+
+def test_review_product_tour_includes_webm_verifies_all_inputs_and_flags_blank_frames(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    assert "landscape-webm" in review_product_tour.LAYOUTS
+    assert review_product_tour.LAYOUTS["landscape-webm"].asset == "product-tour.webm"
+    assert review_product_tour.LAYOUTS["landscape-webm"].output_name == "1440x900-webm"
+
+    timing = tmp_path / "product-tour-timing.json"
+    timing.write_text("{}", encoding="utf-8")
+    edit_script = tmp_path / "product_tour_edit.py"
+    edit_script.write_text("v1", encoding="utf-8")
+    monkeypatch.setattr(
+        review_product_tour,
+        "_known_input_paths",
+        lambda: {"product-tour-timing.json": timing, "product_tour_edit.py": edit_script},
+    )
+    receipt = {
+        "inputs_sha256": {
+            "product-tour-timing.json": hashlib.sha256(timing.read_bytes()).hexdigest(),
+            "product_tour_edit.py": hashlib.sha256(b"different").hexdigest(),
+        },
+    }
+    with pytest.raises(ValueError, match=r"product_tour_edit\.py changed"):
+        review_product_tour._verify_receipt_inputs(receipt, tmp_path / "receipt-product-tour.json")
+
+    if FFMPEG:
+        blank = tmp_path / "frame-0000.png"
+        subprocess.run(  # noqa: S603 - synthetic blank frame fixture
+            [FFMPEG, "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=1",
+             "-frames:v", "1", str(blank)],
+            check=True,
+        )
+        with pytest.raises(ValueError, match="Blank or uniform frame detected"):
+            review_product_tour._check_uniform_frames(FFMPEG, [blank], [0], "blank.mp4", tmp_path)
+
+
+def test_audio_mode_seam_and_filmcraft_version_check(tmp_path: Path, monkeypatch) -> None:
+    seen_new_seq: list[dict] = []
+    monkeypatch.setattr(product_tour_edit, "require_filmcraft", lambda: "/usr/bin/filmcraft-cli")
+    monkeypatch.setattr(
+        Edit,
+        "command",
+        lambda self, name, params, **_kwargs: seen_new_seq.append(params) or {"path": str(tmp_path / "a.wav")},
+    )
+    silent_edit = Edit(tmp_path / "s.fcproj", 1440, 900, 25)
+    assert seen_new_seq[-1]["audio"] == 0
+    assert silent_edit.export_audio(tmp_path / "a.wav") is None
+
+    narrated_edit = Edit(tmp_path / "n.fcproj", 1440, 900, 25, audio_mode="narrated")
+    assert seen_new_seq[-1]["audio"] == 1
+    assert narrated_edit.export_audio(tmp_path / "a.wav") == tmp_path / "a.wav"
+
+    with pytest.raises(SystemExit, match="Unsupported tour audio mode"):
+        Edit(tmp_path / "bad.fcproj", 1440, 900, 25, audio_mode="surround")
+
+    # Verify require_filmcraft rejects older CLI versions.
+    monkeypatch.undo()
+    monkeypatch.setattr(product_tour_edit.shutil, "which", lambda _name: "/usr/bin/filmcraft-cli")
+    monkeypatch.setattr(
+        product_tour_edit.subprocess,
+        "run",
+        lambda *_args, **_kwargs: subprocess.CompletedProcess([], 0, stdout="filmcraft-cli 0.19.9\n", stderr=""),
+    )
+    with pytest.raises(SystemExit, match=r"0\.20\.1 or newer"):
+        product_tour_edit.require_filmcraft()

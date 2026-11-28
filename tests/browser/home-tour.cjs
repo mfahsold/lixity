@@ -29,6 +29,7 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
           body: bytes.subarray(start, end + 1), contentType: {
           '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.png':'image/png',
           '.mp4':'video/mp4', '.webm':'video/webm', '.webp':'image/webp', '.json':'application/json',
+          '.vtt':'text/vtt; charset=utf-8',
         }[path.extname(file)] || 'application/octet-stream'});
       });
       const page = await context.newPage();
@@ -142,8 +143,9 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       const tourSources = url => /\/videos\/product-tour(?:-portrait)?\.(mp4|webm)$/.test(url.pathname);
       await page.route(tourSources, route => route.abort());
       await page.goto('https://tour.test/');
-      await video.scrollIntoViewIfNeeded();
+      await page.locator('#product-tour-preview').scrollIntoViewIfNeeded();
       await expect(page.locator('.tour-error')).toBeVisible();
+      await expect(video).toBeHidden();
       await expect(page.locator('.tour-caption')).toBeHidden();
       const walkthrough = page.locator('#tour-transcript summary');
       await walkthrough.press('Enter');
@@ -153,15 +155,55 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       await expect(cueList.nth(1)).toBeVisible();
       await expect(cueList.nth(1)).toContainText('22 of the 31');
       await page.unroute(tourSources);
-      const unavailable = width === 390 ? 'product-tour-portrait.mp4' : 'product-tour.webm';
+      const unavailable = width === 390 ? 'product-tour-portrait.mp4' : 'product-tour.mp4';
       await page.route(url => url.pathname.endsWith(`/videos/${unavailable}`), route => route.abort());
       await page.goto('https://tour.test/');
       await video.scrollIntoViewIfNeeded();
       await expect.poll(() => video.evaluate(v => v.currentTime)).toBeGreaterThan(.2);
       const fallback = await video.evaluate(v => new URL(v.currentSrc).pathname);
-      assert.match(fallback, width === 390 ? /\/product-tour\.(mp4|webm)$/ : /\/product-tour\.mp4$/,
+      assert.match(fallback, width === 390 ? /\/product-tour\.(mp4|webm)$/ : /\/product-tour\.webm$/,
         `Playback continues when ${unavailable} fails`);
       await expect(page.locator('.tour-error')).toBeHidden();
+      await page.unroute(url => url.pathname.endsWith(`/videos/${unavailable}`));
+      // Save-Data suppresses autoplay even without reduced motion.
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'connection', {configurable: true, get: () => ({saveData: true})});
+      });
+      await page.goto('https://tour.test/');
+      await video.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+      assert.ok(await video.evaluate(v => v.paused && v.currentTime === 0), 'Save-Data never autoplays');
+      // Visibility change pauses active playback; reaching ended resets the toggle and allows replay.
+      await button.click();
+      await expect.poll(() => video.evaluate(v => !v.paused && v.currentTime > .1)).toBe(true);
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', {configurable: true, get: () => true});
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await expect.poll(() => video.evaluate(v => v.paused), {timeout: 15000}).toBe(true);
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', {configurable: true, get: () => false});
+      });
+      await video.evaluate((v, duration) => { v.currentTime = duration - .15; }, timeline.duration);
+      await button.click();
+      await expect.poll(() => video.evaluate(v => v.ended), {timeout: 15000}).toBe(true);
+      await expect(button).toHaveText('Play tour');
+      await expect(page.locator('.tour-caption')).toHaveText(await page.locator('#tour-transcript li').last().textContent());
+      await button.click();
+      await expect.poll(() => video.evaluate(v => !v.paused && v.currentTime < 2)).toBe(true);
+      await button.click();
+      await expect.poll(() => video.evaluate(v => v.paused), {timeout: 15000}).toBe(true);
+      // Rotating from portrait to landscape after playback keeps video height bounded.
+      if (width === 390) {
+        await page.setViewportSize({width: 1440, height: 950});
+        const rotated = await video.evaluate(v => ({
+          height: v.getBoundingClientRect().height,
+          overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        }));
+        assert.ok(!rotated.overflow && rotated.height <= 950 * .8 + 2,
+          `Rotated portrait video stays bounded in landscape (${rotated.height}px)`);
+        await page.setViewportSize({width, height: 950});
+      }
       // Every localized caption uses the same decoded media timeline.
       await page.emulateMedia({reducedMotion: 'reduce'});
       for (const language of ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl']) {
@@ -186,6 +228,19 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
             captionBox.x + captionBox.width <= videoBox.x + videoBox.width + 1,
           `The ${language} caption must stay within the ${width}px frame`);
         }
+        const fitsAt200 = await page.locator('.tour-screen').evaluate(screen => {
+          const root = document.documentElement;
+          const previous = root.style.fontSize;
+          root.style.fontSize = '200%';
+          try {
+            const frame = screen.querySelector('video').getBoundingClientRect();
+            const caption = screen.querySelector('.tour-caption').getBoundingClientRect();
+            return caption.top >= frame.bottom - 1 && caption.bottom <= screen.getBoundingClientRect().bottom + 1;
+          } finally {
+            root.style.fontSize = previous;
+          }
+        });
+        assert.ok(fitsAt200, `At 200% text size the ${language} caption fits below the video at ${width}px`);
       }
       assert.deepEqual(errors, []);
       if (width === 1440) {

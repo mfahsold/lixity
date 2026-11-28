@@ -74,6 +74,10 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
                     for lang in LANGUAGES}
     tour = json.loads((base / 'docs/videos/product-tour-timing.json').read_text(encoding='utf-8'))
     tour_urls = {field: _tour_media_url(base, path) for field, path in TOUR_MEDIA.items()}
+    share_image = 'screenshots/dashboard-measurement-focus.png'
+    tour_urls['tour_share_image_url'] = (
+        _tour_media_url(base, share_image) if (base / 'docs' / share_image).is_file() else share_image
+    )
     template = Template((base / 'docs/templates/home.html.template').read_text(encoding="utf-8"))
     footer = Template((base / 'docs/templates/home-footer.html.template').read_text(encoding="utf-8"))
     version = source_version(base)
@@ -92,7 +96,9 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         }
         fields.update(tour_urls)
         fields['tour_cues'] = ''.join(
-            f'<li data-start="{scene["start"]}">{fields["tour_" + scene["id"]]}</li>'
+            f'<li data-start="{scene["start"]}"><time class="tour-cue-time">'
+            f'{scene["start"] // 60}:{scene["start"] % 60:02d}</time> '
+            f'{fields["tour_" + scene["id"]]}</li>'
             for scene in tour['scenes']
         )
         fields['headline'] = html.escape(' '.join(content['headline'].splitlines()))

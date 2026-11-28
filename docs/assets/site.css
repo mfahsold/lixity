@@ -83,7 +83,7 @@ h1, h2 { font-family: var(--font-title); text-wrap: balance; font-weight: var(--
 h2 { font-size: var(--text-heading); margin-block: 0 var(--space-4); }
 h3 { font-size: var(--text-subhead); }
 p { margin-block: 0 var(--space-4); }
-:where(a, button, summary, input, select, textarea):focus-visible {
+:where(a, button, summary, input, select, textarea, video, [tabindex="-1"]):focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }

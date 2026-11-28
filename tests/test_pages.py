@@ -881,6 +881,62 @@ class TestPagesStaging(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Symlink"):
                 stage(docs, root / "site")
 
+    def test_staging_uses_canonical_css_from_target_checkout_root(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        repo_tokens = (repo_root / "src/lixity/ui/assets/design-tokens.css").read_bytes()
+        repo_components = (repo_root / "src/lixity/ui/assets/components.css").read_bytes()
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            checkouts = {
+                "a": (
+                    b"<html><body>checkout-a</body></html>\n",
+                    b":root { --synthetic-checkout: a; }\n",
+                    b".synthetic-a { display: block; }\n",
+                ),
+                "b": (
+                    b"<html><body>checkout-b</body></html>\n",
+                    b":root { --synthetic-checkout: b; }\n",
+                    b".synthetic-b { display: flex; }\n",
+                ),
+            }
+            for label, (html_bytes, tokens_bytes, components_bytes) in checkouts.items():
+                checkout = base / f"checkout-{label}"
+                (checkout / "docs").mkdir(parents=True)
+                (checkout / "docs/index.html").write_bytes(html_bytes)
+                assets_dir = checkout / "src/lixity/ui/assets"
+                assets_dir.mkdir(parents=True)
+                (assets_dir / "design-tokens.css").write_bytes(tokens_bytes)
+                (assets_dir / "components.css").write_bytes(components_bytes)
+
+                staged = base / f"staged-{label}"
+                stage(checkout / "docs", staged)
+                self.assertEqual((staged / "index.html").read_bytes(), html_bytes)
+                self.assertEqual((staged / "assets/design-tokens.css").read_bytes(), tokens_bytes)
+                self.assertEqual((staged / "assets/components.css").read_bytes(), components_bytes)
+                self.assertNotEqual((staged / "assets/design-tokens.css").read_bytes(), repo_tokens)
+                self.assertNotEqual((staged / "assets/components.css").read_bytes(), repo_components)
+
+            cli_output = base / "staged-cli-b"
+            result = subprocess.run(  # noqa: S603 - local staging script, synthetic checkout
+                [sys.executable, str(repo_root / "scripts/stage_pages.py"),
+                 "--root", str(base / "checkout-b"), "--output", str(cli_output)],
+                cwd=repo_root, capture_output=True, text=True, check=False, timeout=15,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual((cli_output / "index.html").read_bytes(), checkouts["b"][0])
+            self.assertEqual((cli_output / "assets/design-tokens.css").read_bytes(), checkouts["b"][1])
+            self.assertEqual((cli_output / "assets/components.css").read_bytes(), checkouts["b"][2])
+
+            incomplete = base / "checkout-incomplete"
+            (incomplete / "docs").mkdir(parents=True)
+            (incomplete / "docs/index.html").write_bytes(b"<html>incomplete</html>")
+            (incomplete / "src/lixity/ui/assets").mkdir(parents=True)
+            (incomplete / "src/lixity/ui/assets/design-tokens.css").write_bytes(b":root {}\n")
+            with self.assertRaisesRegex(ValueError, "Canonical design assets"):
+                stage(incomplete / "docs", base / "staged-incomplete")
+            with self.assertRaisesRegex(ValueError, "Canonical design assets"):
+                stage(incomplete / "docs", base / "staged-incomplete-explicit", checkout_root=incomplete)
+
     def test_published_html_head_contract(self):
         from lixity.site import FUNDING_DETAILS_PATH
         from lixity.status import LANGUAGE_CODES
@@ -1108,18 +1164,68 @@ class TestPublicLanguages(unittest.TestCase):
                 for reference in references:
                     self.assertIn(reference, text)
                 self.assertIn('media="(orientation: portrait)"', text)
+                self.assertIn('rel="preload" as="image" href="videos/product-tour-portrait.png?v=', text)
+                self.assertLess(text.index('videos/product-tour.mp4?v='), text.index('videos/product-tour.webm?v='))
+                self.assertIn(f'<track kind="captions" src="videos/product-tour-{language}.vtt" srclang="{language}"', text)
+                self.assertIn('aria-describedby="tour-note tour-transcript"', text)
+                self.assertNotIn('<figure id="product-tour-preview" tabindex="-1" class="product-preview product-tour" aria-label=', text)
                 self.assertIn(f'property="og:video" content="{SITE}videos/product-tour.mp4"', text)
                 self.assertIn('preload="none"', text)
                 self.assertIn('muted playsinline controls', text)
                 self.assertNotIn(' autoplay', text)
                 self.assertIn('id="tour-transcript"', text)
-                self.assertIn('href="screenshots/dashboard-measurement-focus.png" hreflang="en" download', text)
+                self.assertRegex(text, r'href="screenshots/dashboard-measurement-focus\.png\?v=[a-f0-9]{12}" hreflang="en" download')
                 self.assertRegex(text, r'href="videos/social-hook-9x16\.mp4\?v=[a-f0-9]{12}" hreflang="en" download')
                 self.assertRegex(text, r'href="videos/social-hook-16x9\.mp4\?v=[a-f0-9]{12}" hreflang="en" download')
                 for scene in timing["scenes"]:
+                    self.assertIn(f'<time class="tour-cue-time">{scene["start"] // 60}:{scene["start"] % 60:02d}</time>', text)
                     self.assertIn(html.escape(content['tour_' + scene['id']], quote=True), text)
                 self.assertIn('href="demo/warehouse-4-dossier.pdf"', text)
                 self.assertIn('href="demo/reader/index.html#publication-audio-player" hreflang="en"', text)
+
+    def test_product_tour_duration_beats_and_vtt_tracks_stay_in_sync(self):
+        from scripts.build_public_site import LANGUAGES, ROOT
+
+        timing = json.loads((ROOT / "docs/videos/product-tour-timing.json").read_text(encoding="utf-8"))
+        duration = timing["duration"]
+        duration_label = f"{duration}-second"
+        for relative in (
+            "docs/sitemap.xml",
+            "docs/llms.txt",
+            "docs/llms-full.txt",
+            "docs/blog/lixity-093-manuscript-revision.html",
+            "docs/blog/lixity-093-manuscript-revision.html.md",
+            "docs/videos/README.md",
+        ):
+            text = (ROOT / relative).read_text(encoding="utf-8")
+            self.assertNotIn("65-second", text, relative)
+
+        sitemap = ET.parse(ROOT / "docs/sitemap.xml")  # noqa: S314
+        video_ns = {"video": "http://www.google.com/schemas/sitemap-video/1.1"}
+        self.assertIn(duration_label, sitemap.findtext(".//video:title", namespaces=video_ns) or "")
+
+        article = (ROOT / "docs/blog/lixity-093-manuscript-revision.html").read_text(encoding="utf-8")
+        self.assertIn(duration_label, article)
+        self.assertIn('codecs="av01.0.08M.08"', article)
+
+        readme = (ROOT / "docs/videos/README.md").read_text(encoding="utf-8")
+        for scene in timing["scenes"]:
+            self.assertIn(f"{scene['start']}–{scene['end']} s", readme)
+        last = timing["scenes"][-1]
+        self.assertIn(f"{last['start']} to {last['end']} s", readme)
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "site"
+            stage(ROOT / "docs", output)
+            for language in LANGUAGES:
+                vtt_path = output / f"videos/product-tour-{language}.vtt"
+                self.assertTrue(vtt_path.is_file(), vtt_path.name)
+                vtt = vtt_path.read_text(encoding="utf-8")
+                self.assertTrue(vtt.startswith("WEBVTT\n\n"), language)
+                locale = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
+                for scene in timing["scenes"]:
+                    self.assertIn(locale["tour_" + scene["id"]], vtt)
+                self.assertIn(f"00:{duration // 60:02d}:{duration % 60:02d}.000", vtt)
 
     def test_release_article_player_follows_shared_tour_bytes(self):
         from scripts.build_public_site import ROOT, _sync_article_tour

@@ -496,11 +496,12 @@ def build_outreach_package(source: Path, output: Path) -> None:
             "The silent tour shows the fictional project in the light and dark workspace.",
             "English: Follow one line from the manuscript to the reader's copy.",
             "Text alternative: The author checks a count, opens a linked record, compares two wordings, "
-            "saves the draft and opens the exported reading website.",
+            "saves the draft, records a local teleprompter voice take and opens the exported reading website.",
             "Destination: https://lixity.de/#product-tour-preview", "",
             "Deutsch: Folge einer Textstelle vom Manuskript bis zur Lesefassung.",
             "Alternativtext: Der Autor prüft eine Zählung, öffnet den verknüpften Beleg, vergleicht zwei "
-            "Fassungen, speichert den Entwurf und öffnet die exportierte Lesewebsite.",
+            "Fassungen, speichert den Entwurf, nimmt eine lokale Teleprompter-Stimmprobe auf und öffnet "
+            "die exportierte Lesewebsite.",
             "Ziel: https://lixity.de/index-de.html#product-tour-preview", "",
         ])
         for name, width, height, limit in SOCIAL_CLIPS:
@@ -516,21 +517,8 @@ def build_outreach_package(source: Path, output: Path) -> None:
         prepared.rename(output)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Capture public product visuals or package reviewed outreach assets.")
-    parser.add_argument("--manuscript", default="samples/first-look.md",
-                        help="Analysis screenshot manuscript override; research captures keep the canonical Warehouse 4 project.")
-    parser.add_argument("--only", nargs="+", help="Capture only these screenshot filenames.")
-    parser.add_argument("--video", action="store_true", help="Record the short guided walkthroughs instead of stills.")
-    parser.add_argument("--outreach-package", type=Path, help="Build one unpublished asset package in a new directory, without recapturing.")
-    args = parser.parse_args()
-    if args.outreach_package:
-        if args.only or args.video or args.manuscript != "samples/first-look.md":
-            parser.error("Package preparation cannot be combined with capture options")
-        build_outreach_package(BASE_DIR / "docs", args.outreach_package)
-        return 0
-    CAPTURES.clear()
-
+def _prepare_static_captures(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """Build static HTML dashboards, analysis review fixtures, and capture entries."""
     manuscript = (BASE_DIR / args.manuscript).resolve()
     text = manuscript.read_text(encoding="utf-8")
     config, resolved = resolve_document_config(text, "auto", project_config={})
@@ -736,6 +724,38 @@ def main() -> int:
         CAPTURES[:] = [capture for capture in CAPTURES
                        if _reviewed_capture_name(capture) in requested]
 
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Capture public product visuals or package reviewed outreach assets.")
+    parser.add_argument("--manuscript", default="samples/first-look.md",
+                        help="Analysis screenshot manuscript override; research captures keep the canonical Warehouse 4 project.")
+    parser.add_argument("--only", nargs="+", help="Capture only these screenshot filenames.")
+    parser.add_argument("--video", action="store_true", help="Record the short guided walkthroughs instead of stills.")
+    parser.add_argument("--outreach-package", type=Path, help="Build one unpublished asset package in a new directory, without recapturing.")
+    args = parser.parse_args()
+    if args.outreach_package:
+        if args.only or args.video or args.manuscript != "samples/first-look.md":
+            parser.error("Package preparation cannot be combined with capture options")
+        build_outreach_package(BASE_DIR / "docs", args.outreach_package)
+        return 0
+    CAPTURES.clear()
+
+    if args.video and args.only and set(args.only) == {"product-tour"}:
+        # Product tour boots its own live native server; skip static HTML/fixture generation.
+        WORK_DIR.mkdir(parents=True, exist_ok=True)
+        video_dir = WORK_DIR / "videos"
+        video_dir.mkdir(parents=True, exist_ok=True)
+        CAPTURES[:] = [
+            {
+                "source": str(WORK_DIR / "product-tour-live"),
+                "target": str(OUT_DIR / "dashboard-light.png"),
+                "width": 1440, "height": 900, "video": True,
+                "videoTarget": str(video_dir / "product-tour.webm"),
+            },
+        ]
+    else:
+        _prepare_static_captures(args, parser)
+
     manifest = WORK_DIR / "captures.json"
     manifest.write_text(json.dumps(CAPTURES), encoding="utf-8")
     node = shutil.which("node")
@@ -746,6 +766,11 @@ def main() -> int:
         timeout=420,
         env={**os.environ, "PYTHON_BIN": os.environ.get("PYTHON_BIN") or sys.executable},
     )
+    if args.video:
+        recorded = [Path(str(capture["videoTarget"])).name for capture in CAPTURES]
+        print(f"Done – {len(recorded)} video(s) recorded in {WORK_DIR / 'videos'}: {', '.join(recorded)}")
+        return 0
+
     webp_jobs = [
         (Path(str(capture["target"])), Path(str(capture.get("finalTarget", capture["target"]))))
         for capture in CAPTURES

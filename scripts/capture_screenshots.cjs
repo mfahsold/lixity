@@ -1,5 +1,5 @@
 const {selectMetric} = require('../tests/browser/support/analysis-controls.cjs');
-const {launchChromium, playwrightModule} = require('./browser_tools.cjs');
+const {launchChromium, launchHeadlessShell, playwrightVersion} = require('./browser_tools.cjs');
 const {anchoredFrames, digest, recordProductTour, shotAnchor} = require('./product_tour_capture.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -7,15 +7,27 @@ const assert = require('node:assert/strict');
 // Loopback is a trustworthy context for Web Crypto, just like the native app.
 // Every request to this synthetic origin is intercepted; no server is contacted.
 const CAPTURE_ORIGIN = 'http://localhost:41737';
+const GUIDE_POSTER_SECONDS = {
+  'research-timeline': 6.0,
+  'analysis-review': 7.6,
+  'editorial-loop': 13.4,
+};
 
 async function main() {
   const captures = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-  const browser = await launchChromium();
+  const stillCaptures = captures.filter(item => !item.video);
+  const videoCaptures = captures.filter(item => item.video);
+  const guideVideoCaptures = videoCaptures.filter(item => path.basename(item.videoTarget, '.webm') !== 'product-tour');
+  let browser = null;
   let guideBrowser = null;
   const results = [];
+  const errors = [];
   try {
-    const fixturePath = path.join(path.dirname(captures[0].source), 'research-workspace-fixture.json');
-    const researchFixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+    let researchFixture = null;
+    if (stillCaptures.length || guideVideoCaptures.length) {
+      const fixturePath = path.join(path.dirname(process.argv[2]), 'research-workspace-fixture.json');
+      researchFixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+    }
     // Intercept a synthetic origin so embedded exact-version images use the same
     // resource URLs as the native app without contacting a running server.
     async function prepareWorkspacePage(target, {cursor = false, fixtures = true} = {}) {
@@ -143,10 +155,11 @@ async function main() {
       });
     }
     }
+    if (stillCaptures.length) {
+    browser = await launchChromium();
     const page = await browser.newPage({deviceScaleFactor: 2, reducedMotion: 'reduce'});
     await prepareWorkspacePage(page);
     page.setDefaultTimeout(10000);
-    const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     async function settle() {
@@ -299,7 +312,7 @@ async function main() {
       }
       await save(target, selector);
     }
-    for (const capture of captures.filter(item => !item.video)) {
+    for (const capture of stillCaptures) {
       const name = path.basename(capture.target);
       await open(capture.source, capture.width, capture.height, name.includes('dark') ? 'dark' : 'light');
       if (await page.locator('#manuscript-analysis-toggle').count()) {
@@ -507,25 +520,32 @@ async function main() {
         await save(capture.target);
       }
     }
-    const videoCaptures = captures.filter(item => item.video);
-    if (videoCaptures.some(item => path.basename(item.videoTarget, '.webm') !== 'product-tour')) {
-      const {chromium} = require(playwrightModule);
-      guideBrowser = await chromium.launch({
-        headless: true,
-        args: ['--force-device-scale-factor=2', '--mute-audio'],
+    }
+    if (guideVideoCaptures.length) {
+      guideBrowser = await launchHeadlessShell({
+        args: ['--force-device-scale-factor=2'],
       });
     }
-    await Promise.all(videoCaptures.map(async capture => {
+    for (const capture of videoCaptures) {
       const flow = path.basename(capture.videoTarget, '.webm');
       if (flow === 'product-tour') {
-        results.push(...await recordProductTour({browser, capture, prepareWorkspacePage}));
-        return;
+        results.push(...await recordProductTour({capture, prepareWorkspacePage}));
+        continue;
       }
       const videoScale = 2;
-      const context = await guideBrowser.newContext({
+      const recording = fs.mkdtempSync(path.join(path.dirname(capture.videoTarget), `.${flow}-recording-`));
+      let context = null;
+      let contextClosed = false;
+      const closeContext = async () => {
+        if (!context || contextClosed) return;
+        contextClosed = true;
+        await context.close();
+      };
+      try {
+      context = await guideBrowser.newContext({
         viewport: {width: capture.width, height: capture.height},
         recordVideo: {
-          dir: path.dirname(capture.videoTarget),
+          dir: recording,
           size: {width: capture.width * videoScale, height: capture.height * videoScale},
         },
         deviceScaleFactor: videoScale,
@@ -777,7 +797,7 @@ async function main() {
             return bounds.top >= (toolbar ? toolbar.getBoundingClientRect().bottom : 0) && bounds.bottom <= innerHeight;
           }), 'The walkthrough shows the full planar chart below the manuscript toolbar');
         }, {leadMs: 400, holdMs: 2800, keep: true});
-      } else {
+      } else if (flow === 'research-timeline') {
         await page.waitForTimeout(350);
         const rows = page.locator('#research-claims-timeline .research-timeline-strip-row');
         let count = 0;
@@ -805,28 +825,45 @@ async function main() {
         await withCaption('Dates organize claims; they do not verify them.', async () => {
           await smoothHover(rows.nth(Math.min(1, count - 1)), 600);
         }, {leadMs: 400, holdMs: 2800, keep: true});
+      } else {
+        throw new Error('Unknown guide walkthrough flow: ' + flow);
       }
       assert.deepEqual(errors, [], 'Walkthrough recording must be free of runtime errors');
       const video = page.video();
-      await context.close();
+      await closeContext();
       const source = await video.path();
-      const [startFrame] = anchoredFrames(source, [{id: flow, frames: 1}]);
+      const posterAt = capture.posterAt ?? GUIDE_POSTER_SECONDS[flow];
+      assert.ok(Number.isFinite(posterAt) && posterAt > 0, 'Missing poster timestamp for guide flow: ' + flow);
+      const minFrames = Math.ceil(posterAt * 25) + 1;
+      const [startFrame] = anchoredFrames(source, [{id: flow, frames: minFrames}]);
       const bytes = fs.readFileSync(source);
       const file = path.basename(capture.videoTarget);
-      const sidecar = source.replace(/\.webm$/, '.json');
-      fs.writeFileSync(sidecar, JSON.stringify({schema_version: 'lixity-guide-recording/1',
-        file, sha256: digest(bytes), startFrame}, null, 2) + '\n');
+      const sidecar = path.join(recording, file.replace(/\.webm$/, '.json'));
+      fs.writeFileSync(sidecar, JSON.stringify({
+        schema_version: 'lixity-guide-recording/1',
+        file,
+        sha256: digest(bytes),
+        startFrame,
+        viewport: {width: capture.width, height: capture.height},
+        dpr: videoScale,
+        locale: 'en',
+        playwrightVersion,
+      }, null, 2) + '\n');
       fs.renameSync(source, capture.videoTarget);
       fs.renameSync(sidecar, capture.videoTarget.replace(/\.webm$/, '.json'));
       results.push({video: file, bytes: bytes.length, startFrame});
-    }));
-    const base = path.dirname(captures[0].source);
+      } finally {
+        try { await closeContext(); }
+        finally { fs.rmSync(recording, {recursive: true, force: true}); }
+      }
+    }
+    const base = path.dirname(process.argv[2]);
     assert.deepEqual(errors, []);
     fs.writeFileSync(path.join(base, 'capture-results.json'), JSON.stringify(results, null, 2));
     console.log(JSON.stringify(results, null, 2));
   } finally {
     if (guideBrowser) await guideBrowser.close();
-    await browser.close();
+    if (browser) await browser.close();
   }
 }
 

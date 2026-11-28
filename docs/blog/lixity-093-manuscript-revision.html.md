@@ -20,13 +20,13 @@ In a local project, choose **Write → Versions → Compare versions**. Try the 
 
 For a clue that arrives several scenes later, open **Story rehearsal**. Write “Who tried the gate?” on a **Question** card and give the clue its own **Revelation** card. Move the cards to see how long you would leave the question open. The manuscript and its measurements stay in their original order while you try it. [Story rehearsal](https://github.com/mfahsold/lixity/blob/v0.9.3/docs/WORKSPACE.md#compare-scene-evidence-and-rehearse-an-intent)
 
-The film follows a different scene in the same manuscript. Mara wonders why the receiving line was left blank. I inspect the marked sentence and the research linked from the next paragraph, then compare a shorter version, save it and open the exported reading copy.
-
-[Video walkthrough](../videos/product-tour.webm?v=3def85dd5acd)
+The film follows a different scene in the same manuscript. Mara wonders why the receiving line was left blank. I inspect the marked sentence and the research linked from the next paragraph, compare a shorter version, save it, record a local voice take in the teleprompter and open the exported reading copy.
 
 [Video walkthrough](../videos/product-tour.mp4?v=c97d5e842b7f)
 
-*Why is this sentence marked? A silent, 65-second film about checking a passage and preparing a reading copy in Lixity.*
+[Video walkthrough](../videos/product-tour.webm?v=3def85dd5acd)
+
+*Why is this sentence marked? A silent, 74-second film about checking a passage, recording a local teleprompter take and preparing a reading copy in Lixity.*
 
 [Watch with captions](../#product-tour-preview) · [Read the written walkthrough](../#tour-transcript)
 

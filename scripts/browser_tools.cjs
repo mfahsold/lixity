@@ -19,16 +19,19 @@ function resolvePlaywright() {
   return fs.existsSync(isolated) ? isolated : 'playwright';
 }
 
-function resolveChromium() {
-  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-  if (process.env.PLAYWRIGHT_BROWSERS_PATH) return undefined;
+function browserCaches() {
   const home = os.homedir();
-  const caches = [
+  return [
     path.join(browserToolsDir, 'browsers'),
     path.join(home, 'Library', 'Caches', 'ms-playwright'),
     path.join(home, '.cache', 'ms-playwright'),
   ];
-  for (const cache of caches) {
+}
+
+function resolveChromium() {
+  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  if (process.env.PLAYWRIGHT_BROWSERS_PATH) return undefined;
+  for (const cache of browserCaches()) {
     if (!fs.existsSync(cache)) continue;
     const builds = fs.readdirSync(cache).filter(entry => entry.startsWith('chromium-')).sort().reverse();
     for (const build of builds) {
@@ -45,8 +48,47 @@ function resolveChromium() {
   return ['/usr/bin/chromium-browser', '/usr/bin/chromium'].find(file => fs.existsSync(file));
 }
 
+function resolveHeadlessShell() {
+  if (process.env.PLAYWRIGHT_HEADLESS_SHELL_EXECUTABLE_PATH) {
+    return process.env.PLAYWRIGHT_HEADLESS_SHELL_EXECUTABLE_PATH;
+  }
+  if (process.env.PLAYWRIGHT_BROWSERS_PATH) return undefined;
+  for (const cache of browserCaches()) {
+    if (!fs.existsSync(cache)) continue;
+    const builds = fs.readdirSync(cache).filter(entry => entry.startsWith('chromium_headless_shell-')).sort().reverse();
+    for (const build of builds) {
+      for (const sub of [
+        'chrome-headless-shell-mac-arm64/chrome-headless-shell',
+        'chrome-headless-shell-mac-x64/chrome-headless-shell',
+        'chrome-headless-shell-linux-arm64/chrome-headless-shell',
+        'chrome-headless-shell-linux64/chrome-headless-shell',
+        'chrome-linux/headless_shell',
+        'chrome-mac/headless_shell',
+      ]) {
+        const candidate = path.join(cache, build, sub);
+        if (fs.existsSync(candidate)) return candidate;
+      }
+    }
+  }
+  return undefined;
+}
+
 const playwrightModule = resolvePlaywright();
 const {chromium, firefox} = require(playwrightModule);
+
+function resolvePlaywrightVersion() {
+  try {
+    return require(path.join(playwrightModule, 'package.json')).version || 'unknown';
+  } catch {
+    try {
+      return require('playwright/package.json').version || 'unknown';
+    } catch {
+      return 'unknown';
+    }
+  }
+}
+
+const playwrightVersion = resolvePlaywrightVersion();
 
 function resolveAxe() {
   const roots = [path.resolve(playwrightModule), path.resolve(browserToolsDir), __dirname];
@@ -59,7 +101,16 @@ function launchChromium(options = {}) {
   // The full Chromium channel supports microphone permissions in headless mode.
   const browserOptions = executablePath ? {executablePath} : {channel: 'chromium'};
   return chromium.launch({headless: true, ...browserOptions, ...options,
-    args: [...(options.args || []), '--mute-audio']});
+    args: [...new Set([...(options.args || []), '--mute-audio'])]});
+}
+
+function launchHeadlessShell(options = {}) {
+  // Playwright's headless-shell honors --force-device-scale-factor=2 for
+  // full-frame 2x recordVideo (full Chrome for Testing pads 1x into 2x with gray).
+  const executablePath = resolveHeadlessShell();
+  const browserOptions = executablePath ? {executablePath} : {};
+  return chromium.launch({headless: true, ...browserOptions, ...options,
+    args: [...new Set([...(options.args || []), '--mute-audio'])]});
 }
 
 function launchFirefox(options = {}) {
@@ -76,4 +127,14 @@ function modShortcut(key) {
   return `ControlOrMeta+${key}`;
 }
 
-module.exports = {launchChromium, launchFirefox, playwrightModule, resolveAxe, fullMatrix, browserLocales, modShortcut};
+module.exports = {
+  launchChromium,
+  launchHeadlessShell,
+  launchFirefox,
+  playwrightModule,
+  playwrightVersion,
+  resolveAxe,
+  fullMatrix,
+  browserLocales,
+  modShortcut,
+};

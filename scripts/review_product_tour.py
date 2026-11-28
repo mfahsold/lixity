@@ -15,10 +15,12 @@ from tempfile import TemporaryDirectory
 if __package__:
     from .make_videos import (
         BASE_DIR,
+        ICON,
         LANDSCAPE_SOCIAL,
         OUT_DIR,
         PORTRAIT_MASTER,
         PORTRAIT_SOCIAL,
+        RAW_DIR,
         TOUR_TIMING_PATH,
         _tour_plan,
         _verify_export,
@@ -26,10 +28,12 @@ if __package__:
 else:
     from make_videos import (
         BASE_DIR,
+        ICON,
         LANDSCAPE_SOCIAL,
         OUT_DIR,
         PORTRAIT_MASTER,
         PORTRAIT_SOCIAL,
+        RAW_DIR,
         TOUR_TIMING_PATH,
         _tour_plan,
         _verify_export,
@@ -41,6 +45,7 @@ FRAME_NAME = re.compile(r"frame-(\d+)\.png")
 SHEET_NAME = re.compile(r"sheet-\d+\.png")
 SHEET_COLUMNS = 3
 SHEET_ROWS = 2
+_SIGNAL_STAT = re.compile(r"lavfi\.signalstats\.(YMIN|YMAX|UMIN|UMAX|VMIN|VMAX)=([0-9.]+)")
 
 
 @dataclass(frozen=True)
@@ -49,17 +54,52 @@ class Layout:
     width: int
     height: int
     preview_width: int
+    dir_name: str | None = None
 
     @property
     def name(self) -> str:
         return f"{self.width}x{self.height}"
 
+    @property
+    def output_name(self) -> str:
+        return self.dir_name or self.name
+
 
 LAYOUTS = {
     "portrait": Layout(PORTRAIT_MASTER, 1080, 1920, 360),
     "landscape": Layout("product-tour.mp4", 1440, 900, 540),
+    "landscape-webm": Layout("product-tour.webm", 1440, 900, 540, dir_name="1440x900-webm"),
     "social": Layout(LANDSCAPE_SOCIAL, 1600, 900, 540),
 }
+
+
+def _known_input_paths() -> dict[str, Path]:
+    scripts_dir = BASE_DIR / "scripts"
+    return {
+        TOUR_TIMING_PATH.name: TOUR_TIMING_PATH,
+        "product-tour.json": RAW_DIR / "product-tour.json",
+        "make_videos.py": scripts_dir / "make_videos.py",
+        "product_tour_edit.py": scripts_dir / "product_tour_edit.py",
+        "product_tour_capture.cjs": scripts_dir / "product_tour_capture.cjs",
+        Path(ICON).name: BASE_DIR / ICON,
+    }
+
+
+def _verify_receipt_inputs(receipt: dict, receipt_path: Path) -> None:
+    recorded = receipt.get("inputs_sha256", {})
+    if not isinstance(recorded, dict) or TOUR_TIMING_PATH.name not in recorded:
+        raise ValueError(f"Receipt {receipt_path.name} is missing inputs_sha256 metadata.")
+    known = _known_input_paths()
+    for name, expected in recorded.items():
+        path = known.get(name)
+        if path is None:
+            continue
+        if not path.is_file():
+            if name == "product-tour.json":
+                continue
+            raise ValueError(f"Required tour input {name} is missing for {receipt_path.name}.")
+        if _sha256(path) != expected:
+            raise ValueError(f"Tour input {name} changed after {receipt_path.name}. Rebuild this tour variant first.")
 
 
 def _sha256(path: Path) -> str:
@@ -116,6 +156,48 @@ def _decode(ffmpeg: str, video: Path, frames: list[int], width: int, work: Path)
     return [path.rename(work / f"frame-{frame:04d}.png") for frame, path in zip(frames, decoded, strict=True)]
 
 
+def _check_uniform_frames(ffmpeg: str, images: list[Path], frames: list[int], video_name: str, work: Path) -> None:
+    """Fail if any sampled frame is completely blank or a single uniform color."""
+    if not images:
+        return
+    playlist = work / "signalstats.ffconcat"
+    playlist.write_text(
+        "ffconcat version 1.0\n" + "".join(f"file {image.name}\n" for image in images),
+        encoding="utf-8",
+    )
+    result = subprocess.run(  # noqa: S603 - selected FFmpeg, fixed signalstats options
+        [
+            ffmpeg, "-v", "error", "-f", "concat", "-i", str(playlist),
+            "-vf", "signalstats,metadata=mode=print:file=-", "-f", "null", "-",
+        ],
+        check=True, capture_output=True, text=True,
+    )
+    stats: list[dict[str, float]] = []
+    current: dict[str, float] = {}
+    for line in result.stdout.splitlines():
+        if line.startswith("frame:"):
+            if current:
+                stats.append(current)
+            current = {}
+            continue
+        match = _SIGNAL_STAT.search(line)
+        if match:
+            current[match[1]] = float(match[2])
+    if current:
+        stats.append(current)
+    if len(stats) != len(frames):
+        raise ValueError(f"Expected signalstats for {len(frames)} frames of {video_name}, got {len(stats)}")
+    for frame, values in zip(frames, stats, strict=True):
+        y_span = values.get("YMAX", 255.0) - values.get("YMIN", 0.0)
+        u_span = values.get("UMAX", 255.0) - values.get("UMIN", 0.0)
+        v_span = values.get("VMAX", 255.0) - values.get("VMIN", 0.0)
+        if y_span <= 2.0 and u_span <= 2.0 and v_span <= 2.0:
+            raise ValueError(
+                f"Blank or uniform frame detected in {video_name} at frame {frame} "
+                f"(Y={values.get('YMIN')}-{values.get('YMAX')})"
+            )
+
+
 def _contact_sheet(ffmpeg: str, images: list[Path], destination: Path) -> None:
     playlist = destination.with_suffix(".ffconcat")
     playlist.write_text(
@@ -141,8 +223,7 @@ def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan:
     receipt_path, receipt = latest
     if receipt["outputs_sha256"][layout.asset] != digest:
         raise ValueError(f"{video.name} differs from {receipt_path.name}. Rebuild this tour variant first.")
-    if receipt["inputs_sha256"].get(TOUR_TIMING_PATH.name) != _sha256(TOUR_TIMING_PATH):
-        raise ValueError(f"Tour timing changed after {receipt_path.name}. Rebuild this tour variant first.")
+    _verify_receipt_inputs(receipt, receipt_path)
     portrait_alias = layout.asset == PORTRAIT_MASTER
     if portrait_alias and _sha256(OUT_DIR / PORTRAIT_SOCIAL) != digest:
         raise ValueError("The website and social portrait files differ. Rebuild this tour variant first.")
@@ -154,11 +235,12 @@ def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan:
     frames, source = _review_frames(layout, receipt, boundaries, total)
     _verify_export(video, fps=fps, frames=total, width=layout.width, height=layout.height)
 
-    destination = OUTPUT / layout.name
+    destination = OUTPUT / layout.output_name
     destination.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="review-", dir=destination) as temporary:
         work = Path(temporary)
         images = _decode(ffmpeg, video, frames, layout.preview_width, work)
+        _check_uniform_frames(ffmpeg, images, frames, video.name, work)
         index = [
             f"# {video.name} encoded frame review", "",
             f"Export `{video.relative_to(BASE_DIR)}`", "",
@@ -191,7 +273,7 @@ def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan:
         for path in destination.iterdir():
             if path.name not in keep and (FRAME_NAME.fullmatch(path.name) or SHEET_NAME.fullmatch(path.name)):
                 path.unlink()
-    print(f"{layout.name} · {len(images)} decoded samples · {(destination / 'index.md').relative_to(BASE_DIR)}")
+    print(f"{layout.output_name} · {len(images)} decoded samples · {(destination / 'index.md').relative_to(BASE_DIR)}")
 
 
 def main() -> int:

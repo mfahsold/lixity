@@ -271,7 +271,31 @@ def _update_demo_manifests(
             manifest.write_bytes((json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8"))
 
 
-def stage(source: Path, output: Path, *, base_url: str = CUSTOM_PAGES_BASE_URL) -> int:
+def _canonical_assets_dir(source: Path, checkout_root: Path | None) -> tuple[Path, Path]:
+    """Resolve the checkout root and canonical UI asset directory for a docs source."""
+    if checkout_root is not None:
+        resolved_root = checkout_root.resolve()
+        return resolved_root, resolved_root / "src/lixity/ui/assets"
+    candidate_root = source.resolve().parent
+    candidate_assets = candidate_root / "src/lixity/ui/assets"
+    if (
+        candidate_assets.exists()
+        or candidate_assets.is_symlink()
+        or (candidate_root / "src/lixity").exists()
+        or (candidate_root / "pyproject.toml").exists()
+    ):
+        return candidate_root, candidate_assets
+    fallback_root = Path(__file__).resolve().parents[1]
+    return fallback_root, fallback_root / "src/lixity/ui/assets"
+
+
+def stage(
+    source: Path,
+    output: Path,
+    *,
+    base_url: str = CUSTOM_PAGES_BASE_URL,
+    checkout_root: Path | None = None,
+) -> int:
     """Stage approved public paths and metadata for the selected deployment base."""
     base_url = normalize_pages_base_url(base_url)
     if not source.is_dir():
@@ -289,11 +313,18 @@ def stage(source: Path, output: Path, *, base_url: str = CUSTOM_PAGES_BASE_URL) 
         demo_files.update(_demo_bundle_files(source, directory="demo/" + mode,
                                             entrypoint="index.html", mode=mode))
     selected: list[Path] = []
-    assets = Path(__file__).resolve().parents[1] / "src/lixity/ui/assets"
+    resolved_root, assets = _canonical_assets_dir(source, checkout_root)
     tokens = assets / "design-tokens.css"
     components = assets / "components.css"
     for canonical in (tokens, components):
-        if canonical.is_symlink() or not canonical.is_file():
+        if (
+            any(
+                parent.is_symlink()
+                for parent in (canonical, *canonical.parents)
+                if parent != resolved_root and parent.is_relative_to(resolved_root)
+            )
+            or not canonical.is_file()
+        ):
             raise ValueError("Canonical design assets must be regular packaged files")
     for path in sorted(source.rglob("*")):
         relative = path.relative_to(source)
@@ -358,16 +389,73 @@ def stage(source: Path, output: Path, *, base_url: str = CUSTOM_PAGES_BASE_URL) 
     if sitemap.is_file():
         shutil.copyfile(sitemap, output / "sitemap-alt.xml")
         extra += 1
+    extra += _stage_tour_vtt_tracks(source, output)
     return len(selected) + extra
+
+
+def _vtt_timestamp(seconds: int | float) -> str:
+    total_ms = round(float(seconds) * 1000)
+    hours, remainder = divmod(total_ms, 3_600_000)
+    minutes, remainder = divmod(remainder, 60_000)
+    secs, millis = divmod(remainder, 1000)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}.{millis:03d}"
+
+
+def render_tour_vtt(timing: dict, locale: dict[str, str]) -> str:
+    """Render a localized WebVTT caption track from the shared tour timing plan."""
+    lines = ["WEBVTT", ""]
+    for index, scene in enumerate(timing["scenes"], start=1):
+        cue_text = locale["tour_" + scene["id"]].strip()
+        lines.extend([
+            str(index),
+            f"{_vtt_timestamp(scene['start'])} --> {_vtt_timestamp(scene['end'])}",
+            cue_text,
+            "",
+        ])
+    return "\n".join(lines)
+
+
+def _stage_tour_vtt_tracks(source: Path, output: Path) -> int:
+    """Generate localized WebVTT tracks for the staged homepage product tour."""
+    timing_path = source / "videos/product-tour-timing.json"
+    locales_dir = source / "locales"
+    if not timing_path.is_file() or not locales_dir.is_dir():
+        return 0
+    if timing_path.is_symlink() or locales_dir.is_symlink():
+        raise ValueError("Symlink in product tour caption inputs")
+    timing = json.loads(timing_path.read_text(encoding="utf-8"))
+    written = 0
+    target_dir = output / "videos"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    for language in LANGUAGES:
+        locale_path = locales_dir / f"{language}.json"
+        if not locale_path.is_file():
+            continue
+        if locale_path.is_symlink():
+            raise ValueError(f"Symlink in locale file: {language}")
+        locale = json.loads(locale_path.read_text(encoding="utf-8"))
+        (target_dir / f"product-tour-{language}.vtt").write_text(
+            render_tour_vtt(timing, locale), encoding="utf-8",
+        )
+        written += 1
+    return written
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", default=Path(__file__).resolve().parents[1], type=Path,
+                        help="Checkout root containing docs/ and src/lixity/ui/assets/.")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--base-url", default=CUSTOM_PAGES_BASE_URL,
                         help="Public HTTPS base for the staged site.")
     args = parser.parse_args()
-    count = stage(Path(__file__).resolve().parents[1] / "docs", args.output, base_url=args.base_url)
+    checkout_root = args.root.resolve()
+    count = stage(
+        checkout_root / "docs",
+        args.output,
+        base_url=args.base_url,
+        checkout_root=checkout_root,
+    )
     print(f"Staged {count} public documentation files in {args.output}")
 
 

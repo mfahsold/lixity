@@ -127,11 +127,13 @@ Show the current and draft passages side by side in landscape and as a staggered
 in portrait. Both crops use the same source frames while the draft changes.
 Review the mobile controls at their actual display size.
 
-In the checkout, the eight cues in `docs/videos/product-tour-timing.json` set
-the boundaries for the seven localized on-screen cues and the written walkthrough.
-The film is silent, with English labels on the frames. The homepage displays
-the localized cues below the video and updates them on seeking. The homepage prefers
-the portrait source in portrait viewports, with landscape fallbacks.
+In the checkout, the nine scenes in `docs/videos/product-tour-timing.json` set
+the boundaries for the nine localized on-screen cues (across all seven site
+languages) and the written walkthrough. The film is silent, with English labels
+on the frames. The homepage displays the localized cues below the video and
+updates them on seeking, with localized WebVTT tracks available for fullscreen
+playback. The homepage prefers the portrait source in portrait viewports, with
+landscape fallbacks.
 Playback respects reduced motion, data saving, explicit pause and page
 visibility. Native controls and the written walkthrough remain available.
 If playback fails, the page offers the interactive demo.
@@ -209,7 +211,7 @@ and at the midpoint of each interval, plus every frame of a timed reveal.
 Filenames carry the zero-based frame
 number at 25 fps. The build receipt next to the projects records input and
 output hashes, tool versions, encoder settings, sample frame numbers and the
-hashes of the `*-markers-*.csv` reports. `make video-review` checks the current MP4 bytes against their
+hashes of the `*-markers.csv` reports. `make video-review` checks the current MP4 and WebM bytes against their
 build receipts and decodes those samples into
 `.artifacts/filmcraft/warehouse-4-tour/layout-review/final/`. Use each format's
 `index.md` to find the exact frame, timestamp and media hash. For one format,
@@ -237,10 +239,13 @@ ffmpeg -v error -i docs/videos/product-tour-portrait.mp4 \
   into its research. Show where the link opens, then frame the claim, pinned
   versions and quotation closely enough to read at feed width.
 - Between 22 and 43 s, read the text as it changes in the comparison. Watch
-  for the draft and saved states and verify the revised text in the reader.
-- From 43 to 61 s, review the export choice and its preflight, then check the
-  exported reading copy. After 61 s, verify the demo invitation. Keep both ends
-  of each relevant line clear of player controls and social overlays.
+  for the draft and saved states and verify the revised text in the manuscript.
+- Between 43 and 52 s, confirm the revised passage opens in the teleprompter
+  and records a local voice take cleanly.
+- From 52 to 63 s, review the export choice and its preflight, then between 63
+  and 70 s check the exported reading copy. From 70 to 74 s, verify the demo
+  invitation. Keep both ends of each relevant line clear of player controls and
+  social overlays.
 - Play the first and last beats on the desktop and phone layouts. Check the
   page captions and transcript against the visible action. Review the
   downloaded formats before preparing social copy.
@@ -251,7 +256,8 @@ The current homepage film is prerecorded video-only. For WCAG 2.2 SC 1.2.1,
 provide an equivalent text walkthrough or equivalent audio. Read the localized
 walkthrough with playback unavailable. It should communicate the relevant
 actions and results, including the 22-of-31 count, the passage's retained
-claim, the separate apply and save actions, and the export check and result.
+claim, the separate apply and save actions, the local teleprompter voice take,
+and the export check and result.
 Keep on-screen cues and walkthrough timing in step. The cue text describes
 what happens on screen. [WCAG 2.2 SC 1.2.1](https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded.html) · [WAI transcript guidance](https://www.w3.org/WAI/media/av/transcripts/)
 
@@ -310,7 +316,7 @@ filmcraft-cli --project "$tour_project" exec markers.exportCsv path="$tour_revie
 filmcraft-cli --project "$tour_project" render --seconds 19 --scale 0.333333 \
   --out "$tour_review_dir/warehouse-4-research.png"
 filmcraft-cli --project "$tour_project" export "$tour_review_dir/reader-transition.mp4" \
-  --start 54 --end 56 --scale 0.5 --gpu-rendering off --no-audio
+  --start 62 --end 64 --scale 0.5 --gpu-rendering off --no-audio
 ```
 
 Use `graphics.list` with the clip ID from `inspect sequence` to check text

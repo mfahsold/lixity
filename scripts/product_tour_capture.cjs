@@ -6,7 +6,7 @@ const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 const {performance} = require('node:perf_hooks');
-const {playwrightModule} = require('./browser_tools.cjs');
+const {launchHeadlessShell, playwrightVersion} = require('./browser_tools.cjs');
 const {startNativeServer} = require('../tests/browser/support/native-server.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -18,6 +18,42 @@ const ALLOWED_WRITES = new Set(['manuscript-compare', 'manuscript-edit', 'speech
 const READER_PATH = '/__tour-reader/';
 const CAPTURE_DPR = 2;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+
+function resolveGitCommit() {
+  const result = spawnSync('git', ['rev-parse', 'HEAD'], {cwd: ROOT, encoding: 'utf8'});
+  return result.status === 0 ? result.stdout.trim() : 'unknown';
+}
+
+function assertSegmentFrameCapacity(scene, focusFrames, fps) {
+  const destinationFrames = scene.duration * fps;
+  const totalFrames = scene.record_duration * fps;
+  const focusByFrame = new Map();
+  for (const region of focusFrames) {
+    const frame = Math.round(Number(region.seconds) * fps);
+    if (frame >= 0 && frame < destinationFrames) focusByFrame.set(frame, region);
+  }
+  const cuts = [...focusByFrame.keys()].sort((a, b) => a - b);
+  assert.ok(cuts.length > 0 && cuts[0] === 0,
+    'The ' + scene.id + ' recording has no opening focus region');
+  for (let index = 0; index < cuts.length; index++) {
+    const begin = cuts[index];
+    const end = index + 1 < cuts.length ? cuts[index + 1] : destinationFrames;
+    const region = focusByFrame.get(begin);
+    const recordingBuffer = region.noBuffer ? 0 : 1;
+    let stableFrame = Math.ceil(Number(region.sourceSeconds) * fps);
+    if (begin) stableFrame += recordingBuffer;
+    const sourceStart = Math.max(begin, stableFrame);
+    const length = end - begin;
+    const outgoing = end < destinationFrames ? 1 : 0;
+    const holdEnd = end < destinationFrames
+      ? Math.min(2, Math.max(outgoing, sourceStart - begin + outgoing))
+      : 0;
+    const moving = Math.max(1, length - holdEnd);
+    assert.ok(sourceStart + moving <= totalFrames,
+      `The settled ${scene.id} cut at ${region.seconds}s extends beyond its native recording ` +
+      `(sourceStart=${sourceStart}, moving=${moving}, totalFrames=${totalFrames})`);
+  }
+}
 
 async function startTourProject(directory) {
   return startNativeServer(`
@@ -107,17 +143,12 @@ assert (root / 'index.html').is_file()
 
 async function recordProductTour(options) {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-tour-'));
-  const {chromium} = require(playwrightModule);
   let server, recorderBrowser;
   try {
     server = await startTourProject(project);
-    // Playwright's headless-shell honors --force-device-scale-factor=2 for
-    // full-frame 2x recordVideo (full Chrome for Testing pads 1x into 2x with gray).
-    recorderBrowser = await chromium.launch({
-      headless: true,
+    recorderBrowser = await launchHeadlessShell({
       args: [
         '--force-device-scale-factor=' + CAPTURE_DPR,
-        '--mute-audio',
         '--use-fake-device-for-media-stream',
         '--use-fake-ui-for-media-stream',
       ],
@@ -164,10 +195,11 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
   await page.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url());
     if (url.origin !== origin) return route.abort();
-    if (request.method() === 'POST') {
-      const match = /^\/w\/[a-f0-9]{32}\/api\/([a-z-]+)$/.exec(url.pathname);
+    const method = request.method();
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+      const match = method === 'POST' ? /^\/w\/[a-f0-9]{32}\/api\/([a-z-]+)$/.exec(url.pathname) : null;
       if (!match || !ALLOWED_WRITES.has(match[1])) {
-        errors.push('Unexpected local write in the product tour: ' + url.pathname);
+        errors.push(`Unexpected local write in the product tour: ${method} ${url.pathname}`);
         return route.abort();
       }
       writes.push(match[1]);
@@ -288,11 +320,13 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
         const first = lines[0], last = lines.at(-1);
         if (!first || !last) throw new Error('The comparison sentence has no measured lines');
         const lineHeight = parseFloat(style.lineHeight);
+        if (!Number.isFinite(lineHeight) || lineHeight <= 0)
+          throw new Error('The comparison field must have a finite numeric line-height: ' + style.lineHeight);
         const leading = (lineHeight - first.height) / 2;
         const offset = fieldBox.top + input.clientTop - input.scrollTop;
         const top = Math.floor(offset + first.top - leading);
         const bottom = Math.ceil(Math.max(offset + last.bottom + leading, top + minimumLines * lineHeight));
-        if (top < fieldBox.top || bottom > fieldBox.bottom)
+        if (!Number.isFinite(top) || !Number.isFinite(bottom) || top < fieldBox.top || bottom > fieldBox.bottom)
           throw new Error('The comparison sentence is outside its visible pane');
         return {x: fieldBox.x, y: top, width: fieldBox.width, height: bottom - top};
       } finally {
@@ -303,6 +337,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
 
   let passageId;
   let preflight;
+  let readerArchive;
   const prep = {
     async passage() {
       await page.goto(origin);
@@ -345,6 +380,8 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       await page.locator('#tab-view-project').click();
     },
     async reader() {
+      assert.ok(readerArchive, 'The exported reading website archive must be downloaded before opening the reader');
+      extractReader(readerArchive, readerDirectory);
       await page.goto(origin + READER_PATH + 'index.html');
       await page.evaluate(() => document.fonts.ready);
       await page.locator('#reader-publication').waitFor();
@@ -422,7 +459,9 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       await page.waitForTimeout(800);
       const versionsAt = await click(versions);
       const compare = page.locator('#manuscript-compare');
-      await focus([page.locator('.editor-versions-panel')], [], [], {at: versionsAt, pad: [8, 8]});
+      const versionsPanel = page.locator('.editor-versions-panel');
+      await versionsPanel.waitFor({state:'visible'});
+      await focus([versionsPanel], [], [], {at: versionsAt, pad: [8, 8]});
       await page.waitForTimeout(850);
       const comparedAt = await click(compare);
       const dialog = page.locator('#manuscript-comparison .modal-card');
@@ -602,7 +641,8 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       const downloadedAt = await click(page.locator('#site-export-download'));
       const download = await downloading;
       assert.equal(download.suggestedFilename(), 'lixity-reading-website.zip');
-      extractReader(await download.path(), readerDirectory);
+      readerArchive = await download.path();
+      assert.ok(readerArchive, 'Playwright must materialize the downloaded reading website archive');
       assert.equal(fs.readFileSync(manuscript, 'utf8'), amended);
       const status = page.locator('#site-export-status');
       await status.waitFor({state:'visible'});
@@ -636,6 +676,15 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
     },
   };
 
+  let contextClosed = false;
+  let succeeded = false;
+  const keepFailedRecording = process.env.KEEP_FAILED_RECORDING === '1';
+  async function closeContext() {
+    if (contextClosed) return;
+    contextClosed = true;
+    await context.close();
+  }
+
   try {
     for (const scene of plan.captures) {
       currentShot = scene.id;
@@ -653,6 +702,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
         const first = focusFrames.length === 0;
         const sinceStart = time => Number(((time - started) / 1000).toFixed(3));
         const seconds = first ? 0 : sinceStart(at ?? performance.now());
+        if (!first) await settle();
         const clampBox = clamp ? await frameBox(clamp) : null;
         let box = await frameBox(...locators);
         if (pad) box = padBox(box, pad[0], pad[1], clampBox);
@@ -680,14 +730,17 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       await settle();
       const actionEnd = (performance.now() - started) / 1000;
       assert.ok(actionEnd <= scene.duration - .8, scene.id + ' action overran its readable outcome hold (' + actionEnd.toFixed(2) + 's)');
+      assertSegmentFrameCapacity(scene, focusFrames, plan.fps);
       const detail = await frameBox(...detailLocators);
-      await page.locator('#walkthrough-cursor').evaluate(node => { node.style.visibility = 'hidden'; });
-      // Leave the last control so a delayed tooltip cannot obscure the outcome.
-      await page.mouse.move(0, 0);
-      const still = 'product-tour-' + scene.id + '-outcome.png';
-      const stillBytes = await page.screenshot({path:path.join(recording, still)});
       const elapsed = (performance.now() - started) / 1000;
       await page.waitForTimeout(Math.max(0, (scene.record_duration + .5 - elapsed) * 1000));
+      // Defer cursor hiding and outcome screenshot until after the recorded hold
+      // so the encoded tail frames are neither stalled nor visually disturbed.
+      await page.locator('#walkthrough-cursor').evaluate(node => { node.style.visibility = 'hidden'; });
+      await page.mouse.move(0, 0);
+      await settle();
+      const still = 'product-tour-' + scene.id + '-outcome.png';
+      const stillBytes = await page.screenshot({path:path.join(recording, still)});
       segments.push({id:scene.id, theme:scene.theme, frames:scene.record_duration * plan.fps,
         detail, focus:focusFrames, still, stillSha256:digest(stillBytes), actionEnd:Number(actionEnd.toFixed(3))});
       console.log('Product tour ' + scene.id + ': action ends ' + actionEnd.toFixed(2) + 's');
@@ -696,7 +749,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
     assert.equal(writes.filter(action => action === 'manuscript-edit').length, 1, 'Only the explicit save may write the manuscript');
     assert.equal(writes.filter(action => action === 'site-preflight').length, 1);
     assert.equal(writes.filter(action => action === 'site-export').length, 1);
-    await context.close();
+    await closeContext();
     const source = await video.path();
     const anchors = anchoredFrames(source, segments);
     const file = path.basename(capture.videoTarget), sha256 = digest(fs.readFileSync(source));
@@ -704,20 +757,34 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
     const newManifest = path.join(recording, 'manifest.json');
     fs.writeFileSync(newManifest, JSON.stringify({
       schema_version:'lixity-product-tour-recording/5', fps:plan.fps, duration:plan.duration,
-      width: capture.width * CAPTURE_DPR, height: capture.height * CAPTURE_DPR, dpr: CAPTURE_DPR, segments,
+      width: capture.width * CAPTURE_DPR, height: capture.height * CAPTURE_DPR,
+      viewport: {width: capture.width, height: capture.height}, dpr: CAPTURE_DPR,
+      locale: 'en', gitCommit: resolveGitCommit(), playwrightVersion, segments,
       originalSentence:ORIGINAL_SENTENCE, draftSentence:DRAFT_SENTENCE, readerScope:preflight,
     }, null, 2) + '\n');
     // Publish the manifest last. Readers can reject an interrupted replacement by hash.
     fs.renameSync(source, capture.videoTarget);
     for (const {still} of segments) fs.renameSync(path.join(recording, still), path.join(directory, still));
     fs.renameSync(newManifest, sidecar);
+    for (const entry of fs.readdirSync(directory)) {
+      if (/^product-tour-.*-failure\.png$/.test(entry)) {
+        fs.rmSync(path.join(directory, entry), {force: true});
+      }
+    }
+    succeeded = true;
     return [{video:file, bytes:fs.statSync(capture.videoTarget).size}];
   } catch (error) {
     if (!page.isClosed()) await page.screenshot({path:path.join(directory, 'product-tour-' + currentShot + '-failure.png')}).catch(() => {});
+    if (keepFailedRecording) {
+      await closeContext().catch(() => {});
+      console.error('Retained failed product tour recording in ' + recording);
+    }
     throw error;
   } finally {
-    try { await context.close(); }
-    finally { fs.rmSync(recording, {recursive:true, force:true}); }
+    try { await closeContext(); }
+    finally {
+      if (succeeded || !keepFailedRecording) fs.rmSync(recording, {recursive:true, force:true});
+    }
   }
 }
 

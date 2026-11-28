@@ -20,6 +20,7 @@ $alternates
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"/>
 <meta name="fediverse:creator" content="@lixity@mastodon.social"/>
 <link rel="preload" as="image" href="$tour_landscape_poster" media="(orientation: landscape)" fetchpriority="high"/>
+<link rel="preload" as="image" href="$tour_portrait_poster" media="(orientation: portrait)" fetchpriority="high"/>
 <link rel="stylesheet" href="assets/site.css"/>
 <link rel="stylesheet" href="assets/home.css"/>
 <script src="assets/site-language.js" defer></script>
@@ -71,12 +72,13 @@ $og_locales
 </section>
 <section class="home-section home-film" aria-labelledby="film-title">
 <div class="film-intro"><p class="film-project">$film_project</p><h2 id="film-title">$film_title</h2><p>$film_context</p></div>
-<figure id="product-tour-preview" tabindex="-1" class="product-preview product-tour" aria-label="$tour_title">
+<figure id="product-tour-preview" tabindex="-1" class="product-preview product-tour">
 <div class="tour-screen">
-<video id="product-tour" width="1440" height="900" poster="$tour_landscape_poster" data-portrait-poster="$tour_portrait_poster" preload="none" muted playsinline controls aria-label="$tour_title" aria-describedby="tour-note">
+<video id="product-tour" width="1440" height="900" poster="$tour_landscape_poster" data-portrait-poster="$tour_portrait_poster" preload="none" muted playsinline controls aria-label="$tour_title" aria-describedby="tour-note tour-transcript">
 <source src="$tour_portrait_mp4" type="video/mp4" media="(orientation: portrait)"/>
-<source src="$tour_landscape_webm" type='video/webm; codecs="av01.0.08M.08"'/>
 <source src="$tour_landscape_mp4" type="video/mp4"/>
+<source src="$tour_landscape_webm" type='video/webm; codecs="av01.0.08M.08"'/>
+<track kind="captions" src="videos/product-tour-$lang.vtt" srclang="$lang" label="$language_name"/>
 <a href="demo/report.html" hreflang="en">$demo</a>
 </video>
 <p class="tour-caption" aria-hidden="true" hidden><span>$tour_opening</span></p>
@@ -90,7 +92,7 @@ $tour_cues
 <details id="tour-share"><summary>$tour_share</summary><div class="home-task-links">
 <a href="$tour_social_vertical" hreflang="en" download>$tour_share_vertical</a>
 <a href="$tour_social_horizontal" hreflang="en" download>$tour_share_horizontal</a>
-<a href="screenshots/dashboard-measurement-focus.png" hreflang="en" download>$tour_share_image</a>
+<a href="$tour_share_image_url" hreflang="en" download>$tour_share_image</a>
 </div></details>
 </figcaption>
 </figure>

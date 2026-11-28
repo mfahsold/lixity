@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import re
 import shutil
 import struct
 import subprocess
@@ -15,6 +16,10 @@ from shutil import copyfile
 from typing import Any
 
 TICKS = 254_016_000_000
+MIN_FILMCRAFT_VERSION = (0, 20, 1)
+AUDIO_MODES = ("silent", "narrated")
+DEFAULT_AUDIO_MODE = "silent"
+_VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 INK = "#18283D"
 PAPER = "#FAF4E7"
 GOLD = "#D5BB89"
@@ -58,13 +63,32 @@ def png_size(path: Path) -> tuple[int, int]:
         return struct.unpack(">II", source.read(24)[16:24])
 
 
+def _parse_version(text: str) -> tuple[int, int, int] | None:
+    match = _VERSION_RE.search(text)
+    if match is None:
+        return None
+    return int(match[1]), int(match[2]), int(match[3])
+
+
 def require_filmcraft() -> str:
-    """Resolve filmcraft-cli on PATH with an actionable installation message."""
+    """Resolve filmcraft-cli on PATH and verify it meets the minimum version."""
     cli = shutil.which("filmcraft-cli")
+    min_label = ".".join(str(part) for part in MIN_FILMCRAFT_VERSION)
     if cli is None:
         raise SystemExit(
-            "FilmCraft CLI 0.20.1 or newer is required to build the product tour "
+            f"FilmCraft CLI {min_label} or newer is required to build the product tour "
             "(install filmcraft-cli and ensure it is on PATH; see docs/videos/README.md)."
+        )
+    result = subprocess.run(  # noqa: S603 - fixed FilmCraft version query
+        [cli, "--version"], text=True, capture_output=True, check=False,
+    )
+    output = (result.stdout or result.stderr).strip()
+    version = _parse_version(output) if result.returncode == 0 else None
+    if version is None or version < MIN_FILMCRAFT_VERSION:
+        found = output or f"exit {result.returncode}"
+        raise SystemExit(
+            f"FilmCraft CLI {min_label} or newer is required to build the product tour "
+            f"(found: {found}; see docs/videos/README.md)."
         )
     return cli
 
@@ -138,20 +162,26 @@ def inspect_cut_plan(
         cuts = sorted(focus)
         if not cuts or cuts[0] != 0:
             raise SystemExit(f"The {name} recording has no opening focus region")
-        # Layout box dimensions matching _body()
-        below = name in LOW_HEADINGS
-        if port:
-            box_w, box_h = width - 88, 680 if below else 686
-        else:
-            box_w, box_h = width - 92, 560 if below else 558
+        panes = [_crop(pane, dpr) for region in focus.values() for pane in region.get("comparison", {}).values()]
+        comparison_extent = (max((pane[2] for pane in panes), default=0.0), max((pane[3] for pane in panes), default=0.0))
         max_physical = MAX_CSS_SCALE / dpr
         for index, (begin, end) in enumerate(zip(cuts, [*cuts[1:], destination_frames], strict=True)):
             region = focus[begin]
             take = _take(segment, region, scene_frame=cursor * fps, begin=begin, end=end,
                          destination_frames=destination_frames, rate=fps)
-            chosen = region.get("portrait", region) if port else region
-            _, _, css_w, css_h = _crop(chosen, 1.0)
-            phys_scale = min(box_w / (css_w * dpr), box_h / (css_h * dpr), max_physical)
+            if region.get("comparison"):
+                row_w, row_h = _comparison_rows(width, height)[0][2:4]
+                css_w, css_h = comparison_extent[0] / dpr, comparison_extent[1] / dpr
+                phys_scale = min(row_w / comparison_extent[0], row_h / comparison_extent[1], max_physical)
+            elif region.get("inset"):
+                main_box, _ = _paired_boxes(width, height, name)
+                _, _, css_w, css_h = _crop(region, 1.0)
+                phys_scale = min(main_box[2] / (css_w * dpr), main_box[3] / (css_h * dpr), max_physical)
+            else:
+                _, _, box_w, box_h = _body_rect(width, height, name)
+                chosen = region.get("portrait", region) if port else region
+                _, _, css_w, css_h = _crop(chosen, 1.0)
+                phys_scale = min(box_w / (css_w * dpr), box_h / (css_h * dpr), max_physical)
             rows.append({
                 "shot": name,
                 "cut": index,
@@ -174,22 +204,38 @@ def inspect_cut_plan(
 class Edit:
     """Keep the title, picture and logo independently editable in FilmCraft."""
 
-    def __init__(self, path: Path, width: int, height: int, fps: int) -> None:
+    def __init__(
+        self,
+        path: Path,
+        width: int,
+        height: int,
+        fps: int,
+        *,
+        audio_mode: str = DEFAULT_AUDIO_MODE,
+    ) -> None:
+        if audio_mode not in AUDIO_MODES:
+            raise SystemExit(f"Unsupported tour audio mode '{audio_mode}'; expected one of {', '.join(AUDIO_MODES)}")
         self.cli = require_filmcraft()
         self.path = path
         self.width, self.height = width, height
         self.port = width < height
         self.left = 72 if self.port else 76
         self.fps = fps
+        self.audio_mode = audio_mode
         self.graphics: dict[int, tuple[float, float]] = {}
+        self.graphic_spans: dict[int, tuple[float, float]] = {}
         self.cut_frames: set[int] = set()
+        self.hold_frames: set[int] = set()
         self.transition_frames: set[int] = set()
         self.review_frames: list[int] = []
+        self._queued: list[tuple[str, dict[str, Any]]] = []
         self.command("file.newSequence", {"name": f"Warehouse 4 | {width}x{height}",
                                          "width": width, "height": height, "fps": fps,
-                                         "video": 8, "audio": 0}, first=True)
+                                         "video": 8, "audio": 0 if audio_mode == "silent" else 1}, first=True)
 
     def command(self, name: str, params: dict[str, Any], *, first: bool = False, save: bool = True) -> Any:
+        if not first and self._queued:
+            self.flush()
         project = ["--save-as" if first else "--project", str(self.path)]
         if save and not first:
             project.append("--save")
@@ -205,14 +251,34 @@ class Edit:
         except json.JSONDecodeError as error:
             raise SystemExit(f"FilmCraft command '{name}' returned non-JSON output for {self.path.name}: {error}") from error
 
-    def batch(self, name: str, commands: list[dict[str, Any]]) -> None:
-        script = "\n".join(json.dumps({"id": name, "params": params}) for params in commands)
+    def batch_commands(self, steps: list[tuple[str, dict[str, Any]]]) -> None:
+        if not steps:
+            return
+        script = "\n".join(json.dumps({"id": name, "params": params}) for name, params in steps)
         result = subprocess.run(  # noqa: S603 - fixed FilmCraft invocation
             [self.cli, "--project", str(self.path), "--save", "run", "-"],
-            input=script, text=True, stdout=subprocess.PIPE, check=False,
+            input=script, text=True, capture_output=True, check=False,
         )
         if result.returncode:
-            raise SystemExit(f"FilmCraft {name} batch failed for {self.path.name}: {result.stdout.strip()}")
+            detail = (result.stderr or result.stdout).strip()
+            names = ", ".join(dict.fromkeys(name for name, _ in steps))
+            raise SystemExit(f"FilmCraft batch ({names}) failed for {self.path.name}: {detail}")
+
+    def batch(self, name: str, commands: list[dict[str, Any]]) -> None:
+        if self._queued:
+            self.flush()
+        self.batch_commands([(name, params) for params in commands])
+
+    def queue(self, name: str, params: dict[str, Any]) -> None:
+        """Buffer fire-and-forget writes to reduce FilmCraft CLI process spawns."""
+        self._queued.append((name, params))
+
+    def flush(self) -> None:
+        if not self._queued:
+            return
+        steps = self._queued
+        self._queued = []
+        self.batch_commands(steps)
 
     def import_sources(self, paths: list[Path], sizes: list[tuple[int, int]]) -> list[Source]:
         items = self.command("file.import", {"paths": [str(path) for path in paths]})
@@ -225,7 +291,7 @@ class Edit:
             "position": [self.width / 2, self.height / 2], "size": [self.width, self.height],
             "track": 0, "time": start * TICKS, "seconds": end - start,
         })
-        self.command("graphics.set", {**rectangle, "props": {"fill_color": color, "stroke": False}})
+        self.queue("graphics.set", {**rectangle, "props": {"fill_color": color, "stroke": False}})
 
     def text(self, start: float, end: float, label: str, x: float, y: float, size: int,
              color: str, *, serif: bool = False, clip: int | None = None,
@@ -238,10 +304,11 @@ class Edit:
         else:
             params["clip"] = clip
         layer = self.command("graphics.newText", params)
-        self.command("graphics.set", {**layer, "props": {"fill_color": color, "align": align}})
+        self.queue("graphics.set", {**layer, "props": {"fill_color": color, "align": align}})
         clip_id = int(layer["clip"])
         if band is not None:
             self.graphics[clip_id] = band
+            self.graphic_spans[clip_id] = (float(start), float(end))
         return clip_id
 
     def heading(self, start: int, end: int, kicker: str, title: str, *, background: str = INK,
@@ -250,8 +317,10 @@ class Edit:
         warm = background == INK
         foreground, accent = (PAPER, GOLD) if warm else (INK, VIOLET)
         x = self.width - self.left if align == "right" else self.left
+        wordmark_band = (140.0, 280.0) if self.port else (40.0, 130.0)
         self.text(start, end, "Lixity", self.left + (65 if self.port else 50),
-                  207 if self.port else 93, 42 if self.port else 32, foreground, track=4)
+                  207 if self.port else 93, 42 if self.port else 32, foreground,
+                  band=wordmark_band, track=4)
         band = self.heading_band(below=below, poster=poster)
         if self.port:
             kicker_y, title_y = (1123, 1200) if below else (420, 515 if serif else 494)
@@ -273,11 +342,10 @@ class Edit:
         return low, (548 if self.port else 242)
 
     def set_parameters(self, clip: int, effects: dict[int | str, dict[str, Any]]) -> None:
-        # Save once per placement so all crop edges and its transform travel together.
-        self.batch("effects.setParam", [
-            {"clip": clip, "effect": effect, "param": name, "value": value}
-            for effect, parameters in effects.items() for name, value in parameters.items()
-        ])
+        # Queue all crop edges and transforms so they travel in one batched save.
+        for effect, parameters in effects.items():
+            for name, value in parameters.items():
+                self.queue("effects.setParam", {"clip": clip, "effect": effect, "param": name, "value": value})
 
     def picture(self, source: Source, take: Take, box: Rect, *, crop: Rect | None = None,
                 track: str = "V2", reveal: bool = False) -> None:
@@ -311,6 +379,7 @@ class Edit:
         self._place_picture(source, track, take.start, moving_end, take.source_frame, motion, crop_edges,
                             window, dpr=dpr, reveal=reveal)
         if take.hold_end:
+            self.hold_frames.add(moving_end)
             last_source_frame = take.source_frame + moving_end - take.start - 1
             self._place_picture(source, track, moving_end, take.end, last_source_frame, motion, crop_edges,
                                 window, dpr=dpr, hold=True)
@@ -334,26 +403,27 @@ class Edit:
                 "clip": clip, "effect": "opacity", "shape": "rectangle", "center": motion["anchor"],
                 "size": window, "cornerRadius": min(18 * dpr, narrow * .16, 16 / scale),
             })
-            self.command("masks.set", {"clip": clip, "effect": "opacity", "mask": mask["mask"],
-                                       "feather": min(6 * dpr, narrow * .055, 5 / scale)})
+            self.queue("masks.set", {"clip": clip, "effect": "opacity", "mask": mask["mask"],
+                                     "feather": min(6 * dpr, narrow * .055, 5 / scale)})
         fade = min(round(.28 * self.fps), end - start - 1)
         if reveal and fade >= 2:
-            self.batch("effects.setParam", [
-                {"clip": clip, "effect": "opacity", "param": "opacity", "keyframe": True,
-                 "time": frame * TICKS // self.fps, "value": value}
-                for frame, value in ((start, 38), (start + fade // 2, 82), (start + fade, 100))
-            ])
+            for frame, value in ((start, 38), (start + fade // 2, 82), (start + fade, 100)):
+                self.queue("effects.setParam", {
+                    "clip": clip, "effect": "opacity", "param": "opacity", "keyframe": True,
+                    "time": frame * TICKS // self.fps, "value": value,
+                })
             self.transition_frames.update(range(start, start + fade + 1))
         if hold:
-            self.command("clip.frameHoldOptions", {"clips": [clip], "holdOn": "in"})
+            self.queue("clip.frameHoldOptions", {"clips": [clip], "holdOn": "in"})
 
     def add_chapters(self, plan: dict[str, Any]) -> None:
-        self.batch("markers.addChapter", [{"time": cue["start"] * TICKS, "name": cue["id"]}
-                                          for cue in plan["scenes"]])
-        self.command("markers.add", {"target": "program", "time": plan["duration"] * TICKS, "name": "end"})
+        for cue in plan["scenes"]:
+            self.queue("markers.addChapter", {"time": cue["start"] * TICKS, "name": cue["id"]})
+        self.queue("markers.add", {"target": "program", "time": plan["duration"] * TICKS, "name": "end"})
 
     def export_markers(self, path: Path, plan: dict[str, Any]) -> None:
         """Verify the editable sequence's chapter markers against the website cue plan."""
+        self.flush()
         self.command("markers.exportCsv", {"path": str(path)}, save=False)
         rate = f"{self.fps}/1"
         expected = [(cue["id"], "Chapter", str(cue["start"] * TICKS), rate) for cue in plan["scenes"]]
@@ -365,10 +435,12 @@ class Edit:
             raise SystemExit(f"FilmCraft chapter markers differ from the tour timing plan: {path}")
 
     def name_tracks(self) -> None:
-        self.batch("timeline.setTrack", [{"track": f"V{index}", "name": name}
-                                         for index, name in enumerate(TRACK_NAMES, 1)])
+        for index, name in enumerate(TRACK_NAMES, 1):
+            self.queue("timeline.setTrack", {"track": f"V{index}", "name": name})
+        self.flush()
 
     def verify_fonts(self) -> None:
+        self.flush()
         fonts = self.command("graphics.fonts.used", {}, save=False)
         if {(font["family"], font["style"]) for font in fonts if not font["missing"]} != {
             ("Inter", "SemiBold"), ("Georgia", "Regular"),
@@ -376,20 +448,48 @@ class Edit:
             raise SystemExit("The FilmCraft cut needs Georgia Regular and Inter SemiBold")
 
     def verify_type_bounds(self) -> None:
+        self.flush()
+        placed: list[tuple[int, tuple[float, float] | None, Rect, str]] = []
         for clip, (low, high) in self.graphics.items():
-            occupied: list[Rect] = []
+            span = self.graphic_spans.get(clip)
             for layer in self.command("graphics.list", {"clip": clip}, save=False)["layers"]:
                 x, y = zip(*layer["quad"], strict=True)
                 bounds = (min(x), min(y), max(x), max(y))
                 left, top, right, bottom = bounds
+                label = str(layer.get("text", clip))
                 if layer["overflow"] or not (40 <= left < right <= self.width - 40 and low <= top < bottom <= high):
-                    raise SystemExit(f"FilmCraft text leaves its layout slot: {layer.get('text', clip)} {bounds}")
-                if any(left < x2 and right > x1 and top < y2 and bottom > y1 for x1, y1, x2, y2 in occupied):
-                    raise SystemExit(f"FilmCraft text layers overlap in clip {clip}: {bounds}")
-                occupied.append(bounds)
+                    raise SystemExit(f"FilmCraft text leaves its layout slot: {label} {bounds}")
+                for other_clip, other_span, (x1, y1, x2, y2), other_label in placed:
+                    same_clip = other_clip == clip
+                    time_overlaps = (
+                        span is None or other_span is None
+                        or (span[0] < other_span[1] and other_span[0] < span[1])
+                    )
+                    if (same_clip or time_overlaps) and (left < x2 and right > x1 and top < y2 and bottom > y1):
+                        if same_clip:
+                            raise SystemExit(f"FilmCraft text layers overlap in clip {clip}: {bounds}")
+                        raise SystemExit(
+                            f"FilmCraft text layers overlap across clips {other_clip} ({other_label}) "
+                            f"and {clip} ({label}): {bounds}"
+                        )
+                placed.append((clip, span, bounds, label))
+
+    def export_audio(self, path: Path, *, loudness_lufs: float = -16.0) -> Path | None:
+        """Export a companion WAV master when audio_mode is 'narrated' (no-op in 'silent' mode)."""
+        if self.audio_mode == "silent":
+            return None
+        self.flush()
+        exported = self.command("file.exportMedia", {
+            "path": str(path), "format": "wav", "range": "entire",
+            "audio": True, "loudnessLufs": loudness_lufs, "wait": True,
+        }, save=False)
+        if exported.get("offlineMedia") or exported.get("warnings"):
+            raise SystemExit(f"FilmCraft could not export tour audio: {exported}")
+        return Path(exported.get("path", path))
 
     def render(self, frames: Path, *, duration: int) -> Path:
         """Render the master once and use its frames for visual review."""
+        self.flush()
         media = self.command("media.status", {}, save=False)
         unavailable = [f"{item['name']} ({item['status']})" for item in media if item["status"] != "online"]
         if unavailable:
@@ -403,12 +503,15 @@ class Edit:
         if digits <= 0 or not first.stem.startswith("frame"):
             raise SystemExit(f"Unexpected FilmCraft frame numbering: {first.name}")
         sequence = first.with_name(f"frame%0{digits}d.png")
-        # Copy the exact source frames of the published encodes around every cut.
-        cut_points = sorted({0, *self.cut_frames, duration * self.fps})
+        # Copy the exact source frames of the published encodes around every cut, hold, and poster.
+        total_frames = duration * self.fps
+        cut_points = sorted({0, *self.cut_frames, total_frames})
         boundary_frames = {frame for cut in cut_points for frame in (cut - 1, cut)
-                           if 0 <= frame < duration * self.fps}
+                           if 0 <= frame < total_frames}
         midpoints = {(start + end) // 2 for start, end in pairwise(cut_points)}
-        self.review_frames = sorted(boundary_frames | midpoints | self.transition_frames)
+        hold_boundaries = {frame for frame in self.hold_frames if 0 <= frame < total_frames}
+        poster_frames = {2 * self.fps} if 0 <= 2 * self.fps < total_frames else set()
+        self.review_frames = sorted(boundary_frames | midpoints | self.transition_frames | hold_boundaries | poster_frames)
         review = self.path.with_name(f"{self.path.stem}-cuts")
         review.mkdir(exist_ok=True)
         for stale in review.glob("frame-*.png"):
@@ -441,13 +544,42 @@ def _crop(focus: dict[str, Any], dpr: float = 1.0) -> Rect:
     return x, y, w, h
 
 
-def _body(edit: Edit, name: str) -> Rect:
-    """Give the moving capture more room, varying the visual axis by beat."""
+def _body_rect(width: int, height: int, name: str) -> Rect:
+    """Compute the primary capture box for a given canvas size and beat."""
     right = name in RIGHT_HEADINGS
     below = name in LOW_HEADINGS
-    if edit.port:
-        return (56 if right else 36, 401 if below else 554, edit.width - 88, 680 if below else 686)
-    return (60 if right else 36, 125 if below else 250, edit.width - 92, 560 if below else 558)
+    if width < height:
+        return (56 if right else 36, 401 if below else 554, width - 88, 680 if below else 686)
+    return (60 if right else 36, 125 if below else 250, width - 92, 560 if below else 558)
+
+
+def _body(edit: Edit, name: str) -> Rect:
+    """Give the moving capture more room, varying the visual axis by beat."""
+    return _body_rect(edit.width, edit.height, name)
+
+
+def _paired_boxes(width: int, height: int, name: str) -> tuple[Rect, Rect]:
+    """Compute main and inset boxes for a paired picture beat."""
+    x, y, w, h = _body_rect(width, height, name)
+    right = name in RIGHT_INSETS
+    if width < height:
+        if right:
+            return (x, y, w, h - 172), (x + w * .22, y + h - 148, w * .78, 148)
+        return (x, y + 132, w, h - 132), (x, y, w * .60, 108)
+    inset_width = w * (.34 if right else .25)
+    main_width = w - inset_width - 32
+    main_box = (x if right else x + inset_width + 32, y, main_width, h)
+    inset_box = (x + main_width + 32 if right else x, y + (34 if right else h - 205), inset_width, 150)
+    return main_box, inset_box
+
+
+def _comparison_rows(width: int, height: int) -> tuple[Rect, Rect]:
+    """Compute the two side-by-side or staggered comparison slots."""
+    x, y, w, _ = _body_rect(width, height, "compare")
+    if width < height:
+        return (x, y + 62, w - 46, 254), (x + 46, y + 399, w - 46, 254)
+    across = (w - 48) / 2
+    return (x, y + 116, across, 300), (x + across + 48, y + 116, across, 300)
 
 
 def _separate(main: Rect, inset: Rect) -> bool:
@@ -461,20 +593,7 @@ def _paired_picture(edit: Edit, source: Source, name: str, main: Rect, inset: Re
     """Add complementary screen context outside the primary image's bounds."""
     if not _separate(main, inset):
         raise SystemExit(f"The {name} insert repeats part of its primary workspace crop")
-    x, y, w, h = _body(edit, name)
-    right = name in RIGHT_INSETS
-    if edit.port:
-        if right:
-            main_box = (x, y, w, h - 172)
-            inset_box = (x + w * .22, y + h - 148, w * .78, 148)
-        else:
-            main_box = (x, y + 132, w, h - 132)
-            inset_box = (x, y, w * .60, 108)
-    else:
-        inset_width = w * (.34 if right else .25)
-        main_width = w - inset_width - 32
-        main_box = (x if right else x + inset_width + 32, y, main_width, h)
-        inset_box = (x + main_width + 32 if right else x, y + (34 if right else h - 205), inset_width, 150)
+    main_box, inset_box = _paired_boxes(edit.width, edit.height, name)
     edit.picture(source, take, main_box, crop=main, reveal=reveal)
     edit.picture(source, take, inset_box, crop=inset, track="V3", reveal=reveal)
 
@@ -482,12 +601,7 @@ def _paired_picture(edit: Edit, source: Source, name: str, main: Rect, inset: Re
 def _comparison(edit: Edit, source: Source, regions: dict[str, Any], extent: tuple[float, float],
                 take: Take, *, dpr: float = 1.0) -> None:
     """Show matched source frames from the two relevant manuscript versions."""
-    x, y, w, _ = _body(edit, "compare")
-    if edit.port:
-        rows = ((x, y + 62, w - 46, 254), (x + 46, y + 399, w - 46, 254))
-    else:
-        across = (w - 48) / 2
-        rows = ((x, y + 116, across, 300), (x + across + 48, y + 116, across, 300))
+    rows = _comparison_rows(edit.width, edit.height)
     max_scale = MAX_CSS_SCALE / dpr
     for key, label, slot, track in zip(("current", "draft"), ("Current file", "Draft to review"),
                                        rows, ("V2", "V3"), strict=True):
