@@ -38,9 +38,30 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   protection. `segment_end` (DEBUG) additionally reports `delivery_preserved`
   and the leveling result reports whether the sample peak limited the gain,
   so level jumps between spoken sentences can be traced without listening.
+- Add source-bound internal pause and emphasis spans to passage direction. Pauses
+  compile to exact silence-only segments; Qwen emphasis is model-interpreted and
+  official ZONOS3 emphasis is hidden-space steered. Authored breath remains
+  explicit export intent and fails rendering instead of receiving a silent
+  substitute. Direction, plan and timeline `/3` retain the new controls.
+- Add an explicit experimental `zonos3-official` adapter and audio-settings `/6`.
+  It validates the live v2 checkpoint, decoder, speaker mode and steering bundle,
+  supports conservative hidden-space delivery controls and rate-placed emphasis,
+  rejects raw identity controls/reference sets and never falls back between
+  reference and embedding conditioning.
+- Add strict `lixity-audio-event/1` audio observability across source/plan access,
+  reference materialization and embedding/prompt reuse, cache, synthesis,
+  pause/tempo/level/fade/encode assembly, atomic publication, chapter retention and
+  opt-in site-audio selection. Profile/delivery
+  switches emit a content-free WARNING, and the Services queue exposes the random
+  diagnostic ID. No prose, instructions, transcripts, reference/speaker IDs,
+  paths, provider bindings, hashes or credentials enter the event registry.
 
 ### Changed
 
+- Add engaged-delivery and emphasis starting prompts, an editable energetic
+  IMS-Toucan prosody starting point and capability-driven internal span controls
+  to the passage editor. Keep unsupported controls visible and explicit rather
+  than hiding authored intent or claiming a model can honor it.
 - Choose implicit ZONOS3 preset voices by profile language and require a
   project reference for Dutch. Keep custom MLX speed in FFmpeg postprocessing
   so it is not applied twice and cache identity matches the effective request.

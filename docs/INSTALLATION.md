@@ -396,6 +396,7 @@ audio in a running installation, see [Logs](#logs).
 | Runtime or task | Audio manual |
 | --- | --- |
 | <a id="mlx-audio-on-apple-silicon"></a> Apple Silicon synthesis or transcription | [MLX-Audio](AUDIO.md#mlx-audio-on-apple-silicon) |
+| Experimental official ZONOS3 hidden-space steering | [Official ZONOS3](AUDIO.md#experimental-official-zonos3-steering) |
 | <a id="ims-toucan-author-voice-and-phonetic-direction"></a> Reference voice with IPA or structured delivery | [IMS-Toucan](AUDIO.md#ims-toucan-author-voice-and-phonetic-direction) |
 | <a id="external-speech-providers-and-local-audio-inspection"></a><a id="external-speech-providers-and-local-audio-inspection-unreleased"></a> External speech or recording inspection | [Provider configuration](AUDIO.md#configure-an-openai-compatible-provider) · [Recording inspection](AUDIO.md#inspect-and-compare-externally-generated-audio) |
 | <a id="native-audio-model-lifecycle"></a><a id="native-audio-model-lifecycle-unreleased"></a> Native worker readiness and model lifetime | [Native worker lifecycle](AUDIO.md#native-audio-model-lifecycle) |
@@ -701,37 +702,39 @@ known route names, methods and status; workspace identifiers, query strings,
 unrecognized paths and response error text are omitted. Other stderr output can
 still include contextual details; inspect logs before sharing them.
 
-In 0.8.0, audio jobs and renders add technical events to the same logger.
-A random diagnostic ID correlates a native job with its render without using the
-job's access identifier. INFO events record queue and render state and segment
-count, plus a per-render `render_summary` with cache hits/misses, the maximum
-applied gain in dB, the count of peak-limited segments and the count of
-alternate-delivery segments that kept their level apart from peak protection;
-DEBUG additionally records each segment's requested model variant and
-preset, cache outcome, elapsed time, assembled PCM timeline bounds and, on
-current builds, active-window RMS in dBFS, applied gain in dB, post-gain
-sample peak in dBFS, whether the sample peak limited the gain and whether an
-alternate delivery preserved the segment level, all before edge fades
-([assembly level correction](AUDIO.md#cache-tempo-and-saved-settings)).
-FFmpeg conversion deadlines and local ZONOS3 deadlines both record
-`error=timeout`; for ZONOS3, the error message explicitly distinguishes worker
-startup timeout (120 s) from per-segment response timeout (300 s). Successful
-local ZONOS3 generations also emit a DEBUG `zonos_generation` event with token
-count, audio duration and completion state; silent, incomplete, budget-exhausted
-or implausibly short output is rejected before caching.
-Change indicators show whether the instruction, voice description or reference
-selection differs from the preceding segment without recording their values.
-The client also sends the random render ID as an optional HTTP header; a current
-worker logs it alongside its own request ID. Missing or malformed IDs become
-`unknown`. This client-supplied value is only a correlation hint, not proof of
-identity, and older workers can ignore it.
-Set `LIXITY_SPEECH_LOG_LEVEL=DEBUG` before starting the CLI or managed service
-to retain those details without enabling general server debugging. Other values
-leave the normal log-level inheritance in effect. They can show boundaries but
-cannot identify a voice or judge its sound. They do not contain manuscript or
-instruction text, reference audio, project paths or raw exception messages.
-The events describe the requested engine, not the model weight bytes or hardware
-that produced a cached segment. Existing WAV files acquire no retroactive log.
+Audio jobs and renders add technical events to the same logger. A random
+diagnostic ID correlates a native job with its render without using the job's
+access identifier, and the Services & audio queue displays that ID. Current audio
+events use `schema_version=lixity-audio-event/1` with a per-render sequence and
+random span IDs. INFO records queue/render state and `render_summary` with cache,
+gain, peak-limit, alternate-delivery and profile-switch counts.
+
+`LIXITY_SPEECH_LOG_LEVEL=DEBUG` adds the complete data-flow trace:
+`audio_access`/`audio_plan` for source and planning, `audio_reference` for
+validation/materialization/embedding or prompt reuse, `audio_cache` for
+preflight/lookup/store/prune, `audio_synthesis` for request/response boundaries,
+`audio_assembly` for pause/tempo/level/fade/encode, `audio_publish` for atomic
+output, and `audio_artifact`/`audio_site_export` for chapter retention and opt-in
+site audio. `audio_profile_switch` is a WARNING when effective delivery or
+identity fields change between segments; it records only change booleans and
+counts, never values. This makes a changed final section traceable to direction,
+profile, reference, cache or assembly instead of relying on listening alone.
+
+FFmpeg and local ZONOS3 deadlines record `error=timeout`; ZONOS3 distinguishes
+worker startup (120 s) from segment response (300 s). Successful local ZONOS3
+also reports token/duration/completion metadata. The official adapter reports
+speaker mode, control/span counts, seed and decoder, but no speaker ID or text.
+The client sends the random render ID as an optional worker header; missing or
+malformed IDs become `unknown`. It is a correlation hint, not authentication.
+
+The audio event registry accepts only allowlisted primitive fields. It omits
+manuscript/instruction/transcript/probe/IPA text, reference and speaker IDs,
+paths, URLs, cache/audio hashes, custom provider bindings, credentials and raw
+exceptions. Other stderr output can still contain contextual details, so inspect
+logs before sharing. DEBUG is intentionally verbose and logs can grow between
+service-start rotations. Events describe requested adapters and observed flow,
+not model weight identity or acoustic quality; existing WAVs acquire no
+retroactive log.
 
 On newer builds, native worker failures add `speech_transport` with the fixed
 engine, target, failure category and, when available, an HTTP status or a

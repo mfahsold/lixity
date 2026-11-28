@@ -29,6 +29,7 @@ from pydantic import (
 
 from .config import read_explicit_project_config
 from .io import FileUtils
+from .log import get_logger
 from .markdown_parser import counting_inline_text
 from .pipeline import document_paragraph_texts, paragraph_identity, resolve_document_config
 from .research.repository import Repository, ResearchConflictError
@@ -43,7 +44,13 @@ from .speech_controls import (
     project_phoneme_spans,
     pronunciation_spans,
 )
-from .speech_profiles import EXTERNAL_ENGINES, AudioProfile, parse_audio_settings
+from .speech_observability import audio_event
+from .speech_profiles import (
+    EXTERNAL_ENGINES,
+    AudioProfile,
+    SteeringControlMap,
+    parse_audio_settings,
+)
 
 POLICY = 'lixity-speech-plan/1'
 MAX_BYTES = 4 * 1024 * 1024
@@ -110,10 +117,14 @@ def same_narrator(narrator: AudioProfile, delivery: AudioProfile) -> bool:
     if narrator.engine in EXTERNAL_ENGINES:
         from .speech_providers import speech_endpoint
 
-        return (speech_endpoint(narrator.base_url), narrator.model, narrator.voice,
-                narrator.reference_id, narrator.api_key_env) == (
-            speech_endpoint(delivery.base_url), delivery.model, delivery.voice,
-            delivery.reference_id, delivery.api_key_env)
+        identity = (speech_endpoint(narrator.base_url), narrator.model, narrator.voice,
+                    narrator.reference_id, narrator.api_key_env)
+        other = (speech_endpoint(delivery.base_url), delivery.model, delivery.voice,
+                 delivery.reference_id, delivery.api_key_env)
+        if narrator.engine == "zonos3-official":
+            return identity == other and (narrator.speaker_mode, narrator.decoder) == (
+                delivery.speaker_mode, delivery.decoder)
+        return identity == other
     return narrator.voice == delivery.voice
 
 
@@ -156,6 +167,24 @@ def require_render_direction(profile: AudioProfile, instructions: str) -> None:
     )
 
 
+def require_render_spans(profile: AudioProfile, direction: Direction) -> None:
+    """Reject authored spans the selected adapter cannot execute honestly."""
+    if any(span.kind == 'breath' for span in direction.spans):
+        raise UnsupportedDirection(
+            'No configured speech adapter can synthesize an authored breath yet. Keep it for export or replace it '
+            'with an explicit silent pause; no silent fallback was applied.'
+        )
+    if any(span.kind == 'emphasis' for span in direction.spans) and profile.control_support.emphasis == 'unsupported':
+        raise UnsupportedDirection(
+            'The selected voice cannot execute word-emphasis spans. Use a model-interpreted instruction profile or '
+            'the experimental official ZONOS3 adapter, or export the direction.'
+        )
+    if direction.controls and profile.engine != 'zonos3-official':
+        raise UnsupportedDirection(
+            'Hidden steering controls require the experimental official ZONOS3 adapter; export retains them.'
+        )
+
+
 class _Strict(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True, allow_inf_nan=False, hide_input_in_errors=True)
 
@@ -164,6 +193,27 @@ class PassageAnchor(_Strict):
     start_line: Annotated[int, Field(ge=1)]
     end_line: Annotated[int, Field(ge=1)]
     paragraph_sha256: Annotated[str, Field(pattern=r'^[0-9a-f]{64}$')]
+
+
+class PauseSpan(_Strict):
+    kind: Literal['pause']
+    at: Annotated[int, Field(ge=0)]
+    seconds: ExplicitPauseSeconds
+
+
+class BreathSpan(_Strict):
+    kind: Literal['breath']
+    at: Annotated[int, Field(ge=0)]
+
+
+class EmphasisSpan(_Strict):
+    kind: Literal['emphasis']
+    start: Annotated[int, Field(ge=0)]
+    end: Annotated[int, Field(ge=1)]
+    level: Literal['moderate', 'strong'] = 'moderate'
+
+
+SpeechSpan = Annotated[PauseSpan | BreathSpan | EmphasisSpan, Field(discriminator='kind')]
 
 
 class Direction(_Strict):
@@ -175,12 +225,18 @@ class Direction(_Strict):
     pause_before: ExplicitPauseSeconds = 0.0
     pause_after: ExplicitPauseSeconds | None = None
     prosody: SpeechProsody = Field(default_factory=SpeechProsody)
+    spans: list[SpeechSpan] = Field(default_factory=list, max_length=100)
+    controls: SteeringControlMap = Field(default_factory=dict, max_length=16)
 
     @model_serializer(mode='wrap')
     def serialize_direction(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         data: dict[str, Any] = handler(self)
         if not self.prosody.model_dump():
             data.pop('prosody', None)
+        if not self.spans:
+            data.pop('spans', None)
+        if not self.controls:
+            data.pop('controls', None)
         return data
 
     @field_validator('instructions')
@@ -195,13 +251,16 @@ class _Stored(_Strict):
 
 
 class _State(_Strict):
-    schema_version: Literal['lixity-audio-directions/1', 'lixity-audio-directions/2'] = 'lixity-audio-directions/1'
+    schema_version: Literal['lixity-audio-directions/1', 'lixity-audio-directions/2', 'lixity-audio-directions/3'] = 'lixity-audio-directions/1'
     entries: Annotated[list[_Stored], Field(max_length=10000)] = Field(default_factory=list)
 
     @model_validator(mode='after')
     def require_prosody_schema(self) -> _State:
         if self.schema_version == 'lixity-audio-directions/1' and any(row.direction.prosody.model_dump() for row in self.entries):
             raise ValueError('Structured prosody requires direction schema lixity-audio-directions/2')
+        if self.schema_version in ('lixity-audio-directions/1', 'lixity-audio-directions/2') and any(
+                row.direction.spans or row.direction.controls for row in self.entries):
+            raise ValueError('Speech spans and hidden steering require direction schema lixity-audio-directions/3')
         return self
 
 
@@ -282,6 +341,25 @@ def _validate_range(direction: Direction, passages: Mapping[str, str]) -> str:
         raise ValueError('Direction range must select complete Unicode characters in the spoken passage')
     if not content[start:end].strip():
         raise ValueError('Direction range must contain spoken text')
+    points: set[int] = set()
+    emphasis: list[tuple[int, int]] = []
+    for span in direction.spans:
+        if isinstance(span, EmphasisSpan):
+            if not start <= span.start < span.end <= end or not _boundary(content, span.start) or not _boundary(content, span.end):
+                raise ValueError('Emphasis spans must select complete Unicode characters inside the direction range')
+            if not content[span.start:span.end].strip():
+                raise ValueError('Emphasis spans must contain spoken text')
+            if any(span.start < other_end and other_start < span.end for other_start, other_end in emphasis):
+                raise ValueError('Emphasis spans overlap; choose one emphasis range at a time')
+            emphasis.append((span.start, span.end))
+            continue
+        if not start < span.at < end or not _boundary(content, span.at):
+            raise ValueError('Internal pause and breath positions must stay inside the direction range at a Unicode boundary')
+        if span.at in points:
+            raise ValueError('Speech spans repeat an internal position')
+        points.add(span.at)
+        if isinstance(span, PauseSpan) and span.seconds <= 0:
+            raise ValueError('Pause spans require a positive duration')
     return key
 
 
@@ -297,6 +375,24 @@ def _ranges(passages: Mapping[str, str], directions: list[Direction]) -> dict[st
     return dict(result)
 
 
+def _emphasis_profile(profile: AudioProfile, span: EmphasisSpan, *, for_export: bool) -> AudioProfile:
+    """Compile one authored emphasis range without copying its prose into direction."""
+    if for_export or profile.control_support.emphasis == 'unsupported':
+        return profile
+    if profile.engine == 'zonos3-official':
+        dose = 2.0 if span.level == 'moderate' else 4.0
+        return AudioProfile.model_validate({**profile.model_dump(), 'span_controls': {
+            **profile.span_controls, 'emphasis_nv_nodur.emphasis': dose,
+        }})
+    instruction = (
+        'Emphasize this passage with restrained stress while preserving the narrator, wording and pace.'
+        if span.level == 'moderate' else
+        'Emphasize this passage with clear, strong stress while preserving the narrator, wording and pace.'
+    )
+    return AudioProfile.model_validate({**profile.model_dump(),
+                                        'instructions': combine_delivery(profile.instructions, instruction)})
+
+
 def build_speech_plan(text: str, profile: AudioProfile, *, directions: list[Direction] | None = None,
                       profiles: Mapping[str, AudioProfile] | None = None, chapter: int | str | None = None,
                       project_config: Mapping[str, Any] | None = None,
@@ -309,6 +405,8 @@ def build_speech_plan(text: str, profile: AudioProfile, *, directions: list[Dire
     selected synthesis adapter can render them. Render validation is unchanged.
     """
     from .speech import extract_audio_cues
+    audio_event(get_logger('speech'), 'audio_access', component='renderer', feature='source_read',
+                operation='read', stage='start', scope='chapter' if chapter is not None else 'manuscript')
     audio_settings = parse_audio_settings(project_config.get('audio'), language=profile.language) if project_config and project_config.get('audio') is not None else None
     common = audio_settings.pronunciations if audio_settings else {}
     matching = audio_settings.pronunciation_matching if audio_settings else None
@@ -325,6 +423,8 @@ def build_speech_plan(text: str, profile: AudioProfile, *, directions: list[Dire
     passages = speech_passages(text, profile.language, project_config, skip_markers=skip_markers)
     projections = _passage_texts(passages)
     cues = extract_audio_cues(text, profile.language, chapter, skip_markers, project_config, segment=False)
+    audio_event(get_logger('speech'), 'audio_access', component='renderer', feature='source_read',
+                operation='read', stage='finish', outcome='ok', item_count=len(passages))
     if draft_direction is not None and preview_at is None:
         raise ValueError('A draft direction requires a passage preview')
     if preview_at is not None:
@@ -390,6 +490,12 @@ def build_speech_plan(text: str, profile: AudioProfile, *, directions: list[Dire
                         **selected.prosody.model_dump(), **d.prosody.model_dump(),
                     }})
             instructions = combine_delivery(selected.instructions, d.instructions)
+            if not for_export:
+                require_render_spans(selected, d)
+                if d.controls:
+                    selected = AudioProfile.model_validate({**selected.model_dump(), 'controls': {
+                        **selected.controls, **d.controls,
+                    }})
             if not for_export or selected.control_support.direction == 'model_interpreted':
                 try:
                     selected = AudioProfile.model_validate({**selected.model_dump(), 'instructions': instructions})
@@ -406,71 +512,110 @@ def build_speech_plan(text: str, profile: AudioProfile, *, directions: list[Dire
             chunks.append((cursor, len(cue.text), profile, 0.0, None, None, profile.instructions))
         lexicon_matches = iter(phoneme_spans(cue.text, lexicon_terms))
         lexicon_match = next(lexicon_matches, None)
-        for index, (start, end, chunk_profile, before, after, direction, instructions) in enumerate(chunks):
-            effective = chunk_profile
-            if not for_export:
-                require_render_direction(effective, effective.instructions)
-            raw_content = cue.text[start:end]
-            left_context, right_context = cue.text[start - 1:start] if start else '', cue.text[end:end + 1]
-            legacy = pronunciation_spans(
-                raw_content, effective.pronunciations,
-                case_sensitive=matching.case_sensitive if matching else True,
-                whole_words=matching.whole_words if matching else False,
-                left_context=left_context, right_context=right_context,
-            )
-            selected_spans: list[tuple[int, int, str]] = []
-            selected_phonemes: dict[str, str] = {}
-            expected_phonemes: dict[tuple[int, int], str] = {}
-            unsupported_phonemes: dict[tuple[int, int], str] = {}
-            respelling_fallback = False
-            while lexicon_match is not None and lexicon_match[0] < end:
-                term_start, term_end, term = lexicon_match
-                if term_start < start or term_end > end:
-                    raise ValueError('A passage direction splits a pronunciation term; select the whole term')
-                term_range = term_start - start, term_end - start
-                entry = lexicon[term]
-                spoken = term
-                if entry.ipa is not None and effective.control_support.phonemes:
-                    selected_phonemes[term] = entry.ipa
-                    expected_phonemes[term_range] = entry.ipa
-                elif entry.respelling is not None:
-                    spoken = entry.respelling
-                    respelling_fallback |= entry.ipa is not None
-                elif entry.ipa is not None:
-                    if not for_export:
-                        raise ValueError('The selected voice cannot use a pronunciation entry with only IPA; '
-                                         'choose an IPA-capable voice or supply an explicit respelling')
-                    unsupported_phonemes[term_range] = entry.ipa
-                selected_spans.append((*term_range, spoken))
-                lexicon_match = next(lexicon_matches, None)
-            if selected_phonemes:
-                effective = AudioProfile.model_validate({**effective.model_dump(),
-                    'phonemes': {**effective.phonemes, **selected_phonemes}})
-            substitutions = merge_pronunciation_spans(legacy, selected_spans)
-            content = apply_pronunciation_spans(raw_content, substitutions)
-            if expected_phonemes and not set(project_phoneme_spans(substitutions, expected_phonemes)).issubset(
-                phoneme_spans(content, effective.phonemes)
-            ):
-                raise ValueError('A profile pronunciation conflicts with the project IPA entry on this passage')
-            info = None
-            if for_export:
-                previous_spans = set(legacy)
-                info = SpeechExportInfo(
-                    original_text=raw_content, start=start, end=end,
-                    instructions=instructions,
-                    direction=direction, substitutions=tuple(
-                        (left, right, replacement) for left, right, replacement in substitutions
-                        if (left, right, replacement) in previous_spans or raw_content[left:right] != replacement
-                    ), kind=cue.kind, chapter=cue.chapter_num,
+        for _index, (chunk_start, chunk_end, chunk_profile, before, after, direction, instructions) in enumerate(chunks):
+            atomic: list[tuple[int, int, AudioProfile, float, float]] = []
+            if direction is None or not direction.spans:
+                atomic.append((chunk_start, chunk_end, chunk_profile, 0.0, 0.0))
+            else:
+                points: dict[int, list[PauseSpan | BreathSpan]] = {}
+                boundaries = {chunk_start, chunk_end}
+                for span in direction.spans:
+                    if isinstance(span, EmphasisSpan):
+                        boundaries.update((span.start, span.end))
+                    else:
+                        points.setdefault(span.at, []).append(span)
+                        boundaries.add(span.at)
+                ordered = sorted(boundaries)
+                for position, point in enumerate(ordered):
+                    if position and ordered[position - 1] < point:
+                        left, right = ordered[position - 1], point
+                        if cue.text[left:right].strip():
+                            emphasis = next((span for span in direction.spans
+                                             if isinstance(span, EmphasisSpan)
+                                             and span.start <= left and right <= span.end), None)
+                            atomic_profile = _emphasis_profile(chunk_profile, emphasis, for_export=for_export) if emphasis else chunk_profile
+                            atomic.append((left, right, atomic_profile, 0.0, 0.0))
+                    for span in points.get(point, []):
+                        seconds = span.seconds if isinstance(span, PauseSpan) else 0.0
+                        atomic.append((point, point, chunk_profile, 0.0, seconds))
+            for atomic_index, (start, end, atomic_profile, internal_before, internal_after) in enumerate(atomic):
+                effective = atomic_profile
+                if not for_export:
+                    require_render_direction(effective, effective.instructions)
+                if start == end:
+                    info = SpeechExportInfo('', start, end, instructions, direction, (), cue.kind,
+                                            cue.chapter_num) if for_export else None
+                    pause = internal_after
+                    if atomic_index == len(atomic) - 1:
+                        pause = after if after is not None else (effective.paragraph_pause if cue.kind not in ('heading', 'scene_break') else default_pause)
+                    plan.append(SpeechSegment('', effective, before if atomic_index == 0 else 0.0,
+                                              pause, anchor, info))
+                    continue
+                raw_content = cue.text[start:end]
+                left_context, right_context = cue.text[start - 1:start] if start else '', cue.text[end:end + 1]
+                legacy = pronunciation_spans(
+                    raw_content, effective.pronunciations,
+                    case_sensitive=matching.case_sensitive if matching else True,
+                    whole_words=matching.whole_words if matching else False,
                     left_context=left_context, right_context=right_context,
-                    unsupported_phonemes=project_phoneme_spans(substitutions, unsupported_phonemes),
-                    lexicon_respelling_fallback=respelling_fallback,
                 )
-            pieces = [content] if for_export else segment_speech_text(content, effective)
-            for n, piece in enumerate(pieces):
-                pause = after if after is not None else (effective.paragraph_pause if cue.kind not in ('heading', 'scene_break') else default_pause) if index == len(chunks)-1 else 0.0
-                plan.append(SpeechSegment(piece, effective, before if n == 0 else 0.0,
-                                          pause if n == len(pieces)-1 else 0.0, anchor, info))
+                selected_spans: list[tuple[int, int, str]] = []
+                selected_phonemes: dict[str, str] = {}
+                expected_phonemes: dict[tuple[int, int], str] = {}
+                unsupported_phonemes: dict[tuple[int, int], str] = {}
+                respelling_fallback = False
+                while lexicon_match is not None and lexicon_match[0] < end:
+                    term_start, term_end, term = lexicon_match
+                    if term_start < start or term_end > end:
+                        raise ValueError('A passage direction or speech span splits a pronunciation term; select the whole term')
+                    term_range = term_start - start, term_end - start
+                    entry = lexicon[term]
+                    spoken = term
+                    if entry.ipa is not None and effective.control_support.phonemes:
+                        selected_phonemes[term] = entry.ipa
+                        expected_phonemes[term_range] = entry.ipa
+                    elif entry.respelling is not None:
+                        spoken = entry.respelling
+                        respelling_fallback |= entry.ipa is not None
+                    elif entry.ipa is not None:
+                        if not for_export:
+                            raise ValueError('The selected voice cannot use a pronunciation entry with only IPA; '
+                                             'choose an IPA-capable voice or supply an explicit respelling')
+                        unsupported_phonemes[term_range] = entry.ipa
+                    selected_spans.append((*term_range, spoken))
+                    lexicon_match = next(lexicon_matches, None)
+                if selected_phonemes:
+                    effective = AudioProfile.model_validate({**effective.model_dump(),
+                        'phonemes': {**effective.phonemes, **selected_phonemes}})
+                substitutions = merge_pronunciation_spans(legacy, selected_spans)
+                content = apply_pronunciation_spans(raw_content, substitutions)
+                if expected_phonemes and not set(project_phoneme_spans(substitutions, expected_phonemes)).issubset(
+                    phoneme_spans(content, effective.phonemes)
+                ):
+                    raise ValueError('A profile pronunciation conflicts with the project IPA entry on this passage')
+                info = None
+                if for_export:
+                    previous_spans = set(legacy)
+                    info = SpeechExportInfo(
+                        original_text=raw_content, start=start, end=end,
+                        instructions=instructions,
+                        direction=direction, substitutions=tuple(
+                            (left, right, replacement) for left, right, replacement in substitutions
+                            if (left, right, replacement) in previous_spans or raw_content[left:right] != replacement
+                        ), kind=cue.kind, chapter=cue.chapter_num,
+                        left_context=left_context, right_context=right_context,
+                        unsupported_phonemes=project_phoneme_spans(substitutions, unsupported_phonemes),
+                        lexicon_respelling_fallback=respelling_fallback,
+                    )
+                pieces = [content] if for_export else segment_speech_text(content, effective)
+                for n, piece in enumerate(pieces):
+                    pause = 0.0
+                    if n == len(pieces) - 1 and atomic_index == len(atomic) - 1:
+                        pause = after if after is not None else (effective.paragraph_pause if cue.kind not in ('heading', 'scene_break') else default_pause)
+                    plan.append(SpeechSegment(piece, effective,
+                                              before if atomic_index == 0 and n == 0 else internal_before,
+                                              pause if n == len(pieces) - 1 else internal_after,
+                                              anchor, info))
     # A valid anchor must never silently disappear due to a projection mismatch.
     unmatched = ranges.keys() - matched
     if unmatched:
@@ -479,6 +624,14 @@ def build_speech_plan(text: str, profile: AudioProfile, *, directions: list[Dire
             raise ValueError('A directed passage cannot be matched to the spoken projection')
     if preview_at is not None and not for_export and sum(len(row.text) for row in plan) > MAX_PREVIEW_CHARS:
         raise ValueError(f'Passage preview exceeds {MAX_PREVIEW_CHARS} characters; render the chapter')
+    audio_event(get_logger('speech'), 'audio_plan', component='renderer', feature='plan_compile', stage='finish',
+                outcome='ok', scope='preview' if preview_at is not None else 'chapter' if chapter is not None else 'manuscript',
+                spoken_segment_count=sum(bool(row.text) for row in plan),
+                pause_cue_count=sum(bool(row.pause_before or row.pause_after) for row in plan),
+                directed_segment_count=sum(bool(row.export_info and row.export_info.direction) for row in plan),
+                profile_count=len({row.profile.model_dump_json() for row in plan}),
+                reference_count=len({row.profile.reference_id for row in plan if row.profile.reference_id}),
+                has_controls=any(has_span_controls(row) for row in plan))
     return plan
 
 
@@ -496,10 +649,12 @@ def segment_speech_text(text: str, profile: AudioProfile) -> list[str]:
 def has_extended_controls(row: SpeechSegment) -> bool:
     """Whether serialization needs the phonetic/structured-controls contract."""
     support = row.profile.control_support
-    return bool(support.phonemes or support.structured_prosody
+    return bool(support.phonemes or support.structured_prosody or support.hidden_steering
                 or row.profile.phonemes or row.profile.prosody.model_dump()
+                or row.profile.controls or row.profile.span_controls
                 or (row.export_info and (row.export_info.unsupported_phonemes or
-                    (row.export_info.direction and row.export_info.direction.prosody.model_dump()))))
+                    (row.export_info.direction and (row.export_info.direction.prosody.model_dump()
+                        or row.export_info.direction.spans or row.export_info.direction.controls)))))
 
 
 def segment_prosody(row: SpeechSegment) -> dict[str, float]:
@@ -510,25 +665,39 @@ def segment_prosody(row: SpeechSegment) -> dict[str, float]:
     return result
 
 
+def has_span_controls(row: SpeechSegment) -> bool:
+    """Whether the plan carries passage spans or official hidden steering."""
+    return bool(row.profile.controls or row.profile.span_controls
+                or (row.export_info and row.export_info.direction
+                    and (row.export_info.direction.spans or row.export_info.direction.controls)))
+
+
 def plan_json(plan: list[SpeechSegment]) -> dict[str, Any]:
     """Keep legacy plans unchanged; version explicit phonetic/structured controls."""
     support = [row.profile.control_support for row in plan]
     extended = any(has_extended_controls(row) for row in plan)
+    span_extended = any(has_span_controls(row) for row in plan)
     segments = []
     for row in plan:
         pieces = segment_speech_text(row.text, row.profile) if row.export_info else [row.text]
         for index, piece in enumerate(pieces):
+            direction = row.export_info.direction if row.export_info else None
             segments.append({'text': piece, 'profile': row.profile.model_dump(),
                              'pause_before': row.pause_before if index == 0 else 0.0,
                              'pause_after': row.pause_after if index == len(pieces) - 1 else 0.0,
                              'anchor': row.anchor,
                              **({'prosody': segment_prosody(row)} if segment_prosody(row) else {}),
                              **({'instructions': row.export_info.instructions}
-                                if row.export_info and row.export_info.instructions != row.profile.instructions else {})})
+                                if row.export_info and row.export_info.instructions != row.profile.instructions else {}),
+                             **({'direction': direction.model_dump()}
+                                if direction and (direction.spans or direction.controls) else {})})
     instructions = 'model-interpreted' if all(item.direction == 'model_interpreted' for item in support) else 'unsupported'
-    return {'schema_version': 'lixity-speech-plan/2' if extended else POLICY,
+    return {'schema_version': 'lixity-speech-plan/3' if span_extended else 'lixity-speech-plan/2' if extended else POLICY,
             'controls': {'instructions': instructions, 'pauses': 'explicit-silence',
-                         'phonemes': any(item.phonemes for item in support), 'ssml': False},
+                         'phonemes': any(item.phonemes for item in support), 'ssml': False,
+                          'emphasis': any(item.emphasis != 'unsupported' for item in support),
+                          'breaths': any(item.breaths != 'unsupported' for item in support),
+                          'hidden_steering': any(item.hidden_steering for item in support)},
             'segments': segments}
 
 
@@ -592,7 +761,8 @@ def direction_state(project: str | Path, source: str | Path, *, language: str = 
         except ValueError:
             stale = True
         directions.append({**entry.direction.model_dump(), 'id': direction_id(entry.direction), 'stale': stale})
-    return {'schema_version': 'lixity-audio-direction-view/2' if state.schema_version.endswith('/2') else 'lixity-audio-direction-view/1', 'source_sha256': source_hash,
+    view_version = 'lixity-audio-direction-view/3' if state.schema_version.endswith('/3') else 'lixity-audio-direction-view/2' if state.schema_version.endswith('/2') else 'lixity-audio-direction-view/1'
+    return {'schema_version': view_version, 'source_sha256': source_hash,
             'settings_sha256': _digest(settings), 'direction_sha256': digest,
             'source_path': relative, 'passages': passages, 'directions': directions}
 
@@ -647,7 +817,9 @@ def save_direction(project: str | Path, source: str | Path, value: Mapping[str, 
             _ranges(projections, [*fresh, d])
             retained.append(_Stored(source_path=current['source_path'], direction=d))
         retained.sort(key=lambda e: (e.source_path, e.direction.anchor.start_line, e.direction.start, e.direction.end or 0))
-        version: Literal['lixity-audio-directions/1', 'lixity-audio-directions/2'] = (
+        version: Literal['lixity-audio-directions/1', 'lixity-audio-directions/2', 'lixity-audio-directions/3'] = (
+            'lixity-audio-directions/3' if any(entry.direction.spans or entry.direction.controls for entry in retained)
+            or state.schema_version.endswith('/3') else
             'lixity-audio-directions/2' if any(entry.direction.prosody.model_dump() for entry in retained)
             or state.schema_version.endswith('/2') else 'lixity-audio-directions/1'
         )

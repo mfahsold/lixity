@@ -205,13 +205,17 @@ class SpeechRoutesMixin(ResponseMixin):
         from secrets import token_hex
 
         from ..research.repository import Repository
-        from ..speech_migration import prepare_schema4_migration, prepare_schema5_migration
+        from ..speech_migration import (
+            prepare_schema4_migration,
+            prepare_schema5_migration,
+            prepare_schema6_migration,
+        )
 
         try:
             if set(payload) - {"project_token", "source_sha256", "apply", "snapshot", "schema_version"}:
                 raise ValueError("Supply the selected project and reviewed migration snapshot")
             schema = payload.get("schema_version", "lixity-audio-settings/4")
-            if schema not in ("lixity-audio-settings/4", "lixity-audio-settings/5"):
+            if schema not in ("lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6"):
                 raise ValueError("Choose a supported audio settings schema")
             apply = payload.get("apply", False)
             if type(apply) is not bool:
@@ -222,7 +226,11 @@ class SpeechRoutesMixin(ResponseMixin):
                 if root is None:
                     raise ValueError("Open a manuscript project first")
                 with Repository(root).locked() if apply else nullcontext():
-                    prepare = prepare_schema5_migration if schema == "lixity-audio-settings/5" else prepare_schema4_migration
+                    prepare = {
+                        "lixity-audio-settings/4": prepare_schema4_migration,
+                        "lixity-audio-settings/5": prepare_schema5_migration,
+                        "lixity-audio-settings/6": prepare_schema6_migration,
+                    }[schema]
                     prepared = prepare(root, source_input=self.source_input)
                     if not apply:
                         self._json({"ok": True, "migration": prepared.public_dict()})

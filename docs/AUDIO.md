@@ -189,6 +189,7 @@ adapters available in Lixity.
 | Profile engine | Voice choice | Free-text delivery | IPA and structured prosody |
 | --- | --- | --- | --- |
 | `mlx-audio` | ZONOS3 fixed voice or saved project reference | Unsupported | Unsupported. Pace uses a model condition |
+| `zonos3-official` | Experimental official default voice or one project reference | Unsupported | Hidden-space steering and emphasis spans; schema `/6` |
 | `ims-toucan` | Saved recording, German or English | Unsupported | Supported |
 | `openai-compatible` | Explicit provider model and voice | Requires declared `supports_instructions` and endpoint support | Unsupported |
 | `qwen3` | CustomVoice preset | Model-interpreted | Unsupported |
@@ -1255,6 +1256,53 @@ as native German voices; Base does not interpret free-text delivery direction.
 Neither option guarantees continuity. Changing an instruction only affects new
 renders; an existing WAV is not changed automatically.
 
+## What the speech model can do autonomously
+
+A speech model predicts prosody from the text, punctuation, language and voice
+conditioning. Without authored direction it can vary tempo, pitch contour,
+loudness, phrasing and some emotional colour. That prediction is probabilistic:
+it is not a reliable interpretation of dramatic intent, and it does not provide
+deterministic word emphasis, breath placement or exact pause timing.
+
+A project reference primarily conditions speaker identity. Depending on the
+adapter it may also carry delivery, but it does not automatically make narration
+energetic or prevent a final section from drifting. Lixity therefore separates:
+
+- **Model prediction:** phrasing, intonation, energy and punctuation-led micro
+  pauses.
+- **Structural silence:** headings, paragraphs, scene breaks and explicitly saved
+  pause spans, inserted as exact PCM silence.
+- **Authored delivery:** model-interpreted instructions, IMS-Toucan numeric
+  prosody, or experimental official ZONOS3 hidden-space controls.
+
+Use short A/B previews on the same passage when comparing these layers. A changed
+final section can come from a different direction/profile, a cache entry, a
+reference switch, segmentation or assembly leveling; the audible difference alone
+does not identify the cause.
+
+## Internal pauses, breath and emphasis
+
+**Internal pauses & emphasis** in the passage editor adds source-bound cues inside
+the selected direction range. Offsets are Unicode code points in the spoken
+paragraph, not Markdown bytes or browser UTF-16 positions.
+
+| Cue | Current behavior |
+| --- | --- |
+| Silent pause | Exact inserted silence; available for every adapter. It is additional to any model-generated edge silence. |
+| Emphasis | Qwen CustomVoice/VoiceDesign and explicitly instruction-capable providers receive a separate model-interpreted subrange. Official ZONOS3 receives a real hidden-space emphasis span. Other adapters reject rendering but retain export. |
+| Breath | No configured adapter can synthesize an authored breath yet. It remains exportable and fails rendering explicitly; it is never replaced by silence. Use a silent pause when that is the intended timing. |
+
+Pause and breath points must stay inside the direction range; use the existing
+before/after fields at its outer edges. Emphasis ranges cannot overlap. A cue that
+splits a pronunciation term is rejected rather than changing the term. Very short
+emphasis subranges create additional model calls and may affect continuity, so
+audition the joins.
+
+IMS-Toucan's **Energetic starting point** is an editable prosody preset, not an
+automatic quality fix. It adjusts predicted duration, intonation range, energy
+variation and internal pauses; none of those values guarantees an absolute volume
+or emotion.
+
 ## Passage direction
 
 1. In the manuscript reader, open a paragraph's action menu and choose
@@ -1269,8 +1317,9 @@ renders; an existing WAV is not changed automatically.
    before or after the selection. IMS-Toucan exposes **Structured delivery**.
    For free-text direction, read the status beside the text field. When that
    engine cannot apply it, export the written instruction or clear it for
-   synthesis. Calm, tension and whisper are editable starting prompts whose
-   acoustic effect depends on the model.
+   synthesis. Engaged delivery, emphasis, calm, tension and whisper are editable
+   starting prompts whose acoustic effect depends on the model. Use **Internal
+   pauses & emphasis** for exact silent beats and supported emphasis spans.
 4. Under **Export direction**, choose **Selected passage** and **Preview
    export** to inspect spoken text, voice choice, instructions and silence
    without sending text to a model. Use **Preview paragraph** to audition
@@ -1350,9 +1399,16 @@ rejects an existing identical range, overlaps, and concurrent changes; use
 `inspect` and `save` for an explicit replacement.
 To save, put one direction object in a private JSON file: `anchor` copied exactly
 from inspection, optional code-point `start`/`end` (default whole paragraph),
-optional `profile_id`, `instructions`, `pause_before`, nullable `pause_after`
-and a sparse `prosody` object for structured delivery. Pause values are seconds
-from 0 to 10; free-text instructions are limited to 2,000 characters.
+optional `profile_id`, `instructions`, `pause_before`, nullable `pause_after`,
+a sparse `prosody` object for structured delivery, up to 100 `spans`, and up to
+16 official hidden-steering `controls`. Pause values are seconds from 0 to 10;
+free-text instructions are limited to 2,000 characters. Span objects use
+`{"kind":"pause","at":12,"seconds":0.4}`,
+`{"kind":"breath","at":12}` or
+`{"kind":"emphasis","start":12,"end":18,"level":"moderate"}`. Hidden controls
+are available only to the experimental official ZONOS3 adapter. Records with
+spans or hidden controls use `lixity-audio-directions/3`; older `/1` and `/2`
+records remain readable and are never silently rewritten.
 `audio-direction save --project ./novel --input direction.json` additionally
 requires `--expected-source`, `--expected-settings`, `--expected-direction` with
 the three observed hashes. When changing a saved range’s bounds, pass its original
@@ -1366,8 +1422,9 @@ remain active, so this is not a comparison without those influences.
 Saved offsets use the marker-stripped spoken projection. `--keep-markers` is
 rejected when retaining editorial markers would shift a directed passage; use
 `--no-direction` for that deliberate alternative.
-Cache reuse keys include the effective text/profile instructions; edited direction
-cannot accidentally reuse audio synthesized with different instructions.
+Cache reuse keys include the effective text/profile instructions, official control
+doses, span controls, speaker mode, decoder, seed and temperature; edited direction
+cannot accidentally reuse audio synthesized with different delivery controls.
 
 <a id="audio-export-and-external-providers-unreleased"></a>
 <a id="audio-export-and-external-providers"></a>
@@ -1382,11 +1439,13 @@ lixity audio-export-plan --project ./novel --chapter 2 --ssml > chapter-2.ssml
 lixity read-aloud --project ./novel --preview-line 42 --timeline > passage.timeline.json
 ```
 
-`audio-export-plan` defaults to JSON: `lixity-audio-timeline/1`, or `/2` when
-phonetic/structured controls require it. `--ssml` selects
-SSML. `read-aloud --timeline` and `--ssml` imply export-only behavior;
-`read-aloud --plan-only` keeps the native speech-plan contract (`/1`, or `/2`
-when those controls require it).
+`audio-export-plan` defaults to JSON: `lixity-audio-timeline/1`, `/2` when
+phonetic/Toucan prosody controls require it, or `/3` when passage spans or hidden
+steering are present. `--ssml` selects SSML; pause and emphasis have advisory
+SSML projections, while breath and hidden steering carry explicit loss warnings.
+`read-aloud --timeline` and `--ssml` imply export-only behavior;
+`read-aloud --plan-only` keeps the native speech-plan contract (`/1`, `/2` or
+`/3` under the same rules).
 The browser offers JSON/SSML downloads for a passage, chapter or manuscript.
 From the manuscript, open **Listen and direct** and choose **Export direction
 → Preview export** in either audio tab. Choose the plan scope, review the text
@@ -1488,6 +1547,64 @@ they never contain the key value. Request fresh audio after changing the model
 behind an existing provider model ID. Existing native workers, profiles,
 reference data and cache keys retain their behavior.
 
+## Experimental official ZONOS3 steering
+
+The official ZONOS3 v2 server is a separate adapter from the pinned MLX-Audio
+worker. It is not a fallback and does not change an existing `mlx-audio` profile.
+The adapter currently expects the locally observed `backbone-ptq.gguf` checkpoint,
+`keep2_plain` decoder and loopback endpoint `http://127.0.0.1:1919`.
+
+Read-only capability checks are available through `audio-status` after an
+explicit profile is configured. The adapter verifies health, checkpoint, decoder,
+speaker mode, language and the live steering bundle before generation. It sends
+`/v2/generate` requests with fixed seed/temperature, CFG scales `1.0`, constant
+steering and rate-placed spans. Playback speed remains FFmpeg postprocessing.
+
+Saved official profiles require `lixity-audio-settings/6`. Prepare that schema
+explicitly, then configure a profile; the engine remains experimental and is not
+offered as an implicit narrator:
+
+```bash
+lixity audio-migrate --project ./novel --to-schema-6
+```
+
+```toml
+[audio]
+schema_version = "lixity-audio-settings/6"
+selected = "official"
+
+[audio.profiles.official]
+engine = "zonos3-official"
+language = "de"
+voice = "default_09d206a5b067ae71"  # exact ID from GET /v2/speakers
+base_url = "http://127.0.0.1:1919"
+speaker_mode = "reference"
+seed = 0
+temperature = 0.0
+controls = { "delivery.loud" = 1.0, "mood.arousal" = 1.0 }
+```
+
+For a project reference, set `voice = "reference"` and the saved `reference_id`.
+`speaker_mode = "embedding"` is explicit embedding conditioning. Raw-reference
+mode fails without a fallback when the official installation lacks its reference
+encoder companions. Ordered project reference sets are not accepted by this
+adapter yet.
+
+The adapter allows only a conservative hidden-space control set: delivery
+loudness/tempo/whisper/conversational delivery, expressive delivery, mood
+arousal/loudness/tempo and span-only emphasis. Raw identity, pitch, texture,
+accent and speaker-blend controls are rejected. Doses are raw multiples of
+measured direction vectors, not percentages; start conservatively and audition.
+Constant request-level steering can integrate into pitch or loudness drift.
+
+The currently observed official installation supports hidden steering and bundled
+default voices. It does **not** expose model pause tokens, reading-follow span
+alignment, speaker CFG or a steer-release schedule. Lixity therefore keeps pauses
+as external silence, uses only rate-placed spans and pins both CFG scales to `1.0`.
+Project raw-reference upload additionally needs `zac-encoder.gguf` and
+`ssl-teacher.gguf` in the official runtime; their absence is reported rather than
+silently switching conditioning modes.
+
 ## MLX-Audio on Apple Silicon
 
 ### Install the isolated MLX-Audio runtime
@@ -1538,7 +1655,9 @@ private temporary directory for each segment. The temp copy is removed when the
 worker returns. In the checkout the warm worker can reuse its most recent
 speaker embedding when the reference WAV bytes match and the model exposes the
 embedding interface. Lixity stores the exact reviewed transcript in the reference
-record. The ZONOS3 binding sends the audio itself for voice conditioning.
+record. The pinned MLX-Audio binding gives the worker a temporary WAV; the worker
+extracts a speaker embedding and passes that vector to generation. It does not use
+the official server's raw-reference codec prefix.
 
 ```bash
 lixity read-aloud --project ./novel --engine mlx-audio --language de \
@@ -2056,7 +2175,7 @@ different lifetimes.
 | --- | --- |
 | Worker unavailable or model mismatch | Refresh **Services & audio queue** or run `audio-status`. Confirm the worker serves the exact selected model, then test a short render. [Worker lifecycle](#native-audio-model-lifecycle) |
 | Unsupported delivery or IPA | Inspect the plan and selected voice. Use IMS-Toucan for IPA and structured prosody or supply an explicit alternate spelling for a text-only voice. Clear incompatible profile instructions separately. `--no-direction` skips passage instructions, voice assignments and pauses for one render. |
-| Voice changes between segments | Compare several short directed/undirected previews. Check reference speaker, preset/description and delivery profiles; see [continuity review](#check-narration-continuity-before-a-chapter-render). |
+| Voice changes between segments | Compare several short directed/undirected previews. Check `audio_profile_switch` and `audio_assembly` events, then reference speaker, preset/description and delivery profiles; see [continuity review](#check-narration-continuity-before-a-chapter-render). |
 | Source, profile or direction changed during render | Reopen the current project and inspect the updated plan, then start a new job. Context guards prevent publishing audio for stale inputs. |
 | Saved passage is stale or draft does not match preview | Review the manuscript location and remove or replace the stale direction explicitly; for a preview draft, reselect the intended paragraph before auditioning. Lixity does not relocate directions by similar wording. |
 | Render or conversion timed out (`error=timeout`) | Check the [service log](INSTALLATION.md#logs). For ZONOS3, the error distinguishes worker startup (120 s) from per-segment response (300 s); for FFmpeg, check input size and host load. Existing output is preserved. |
@@ -2066,6 +2185,42 @@ different lifetimes.
 | Chapter render interrupted or cache evicted mid-render | Start the render again to reuse matching completed segments. If a cache eviction makes a mixed-model render infeasible on a shared worker, use profiles that share one model. `--fresh-audio` or the UI reuse switch requests a new interpretation; previews are always fresh. |
 | CLI says audio was written but chapter retention failed | Keep the completed output, resolve the project storage/context error, and use `audio-import` with the reviewed source hash. The output may exist even though the command reports failure. |
 | Audio inspection cannot compare words | Supply a timestamped transcript bound to those exact audio bytes. Signal measurements alone cannot establish word fidelity. |
+
+### Audio data-flow diagnostics
+
+Set `LIXITY_SPEECH_LOG_LEVEL=DEBUG` for detailed audio events without enabling
+unrelated DEBUG logs. The Services & audio queue shows the random diagnostic ID
+for each job. Events use `schema_version=lixity-audio-event/1`, a per-render
+sequence number and random span IDs.
+
+The debug stream follows the actual boundaries:
+
+1. `audio_access` / `audio_plan`: source/config reads, plan compilation, segment,
+   pause, direction, profile and reference counts.
+2. `audio_reference`: validation, temporary materialization and speaker embedding
+   or voice-prompt cache hit/miss. ZONOS3, Toucan and Qwen Base report their
+   different reference flows separately.
+3. `audio_cache`: preflight and render lookup, store, invalid-entry reason and
+   pruning. Cache keys, paths and content hashes are not logged.
+4. `audio_synthesis`: adapter dispatch, request/response byte counts, duration,
+   transport and identity checks. Official ZONOS3 also reports speaker mode,
+   control/span counts, seed and decoder.
+5. `audio_assembly`: exact pause insertion, tempo implementation, leveling mode,
+   gain/peak values, edge fades and MP3 encoding.
+6. `audio_profile_switch`: a WARNING when effective engine, voice, language,
+   instruction, description, reference, pronunciation, prosody or hidden controls
+   change between segments. This is the quickest way to identify a deliberately
+   different final section.
+7. `audio_publish`: atomic output publication, format, bytes and assembled duration.
+8. `audio_artifact` / `audio_site_export`: chapter retention and opt-in reading-site
+   audio selection, including origin counts, bytes and chapter cap.
+
+The event registry accepts only allowlisted primitive fields. Manuscript text,
+instructions, transcripts, probe terms, IPA, reference IDs, paths, URLs, speaker
+IDs, cache/audio hashes, provider model/voice bindings, credentials and raw
+exceptions are not event data. INFO still emits render lifecycle and summary
+events; DEBUG is intentionally verbose and can grow service logs between
+rotations.
 
 ### Match an audio failure to a log entry
 

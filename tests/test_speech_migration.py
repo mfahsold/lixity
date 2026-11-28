@@ -201,6 +201,33 @@ instructions = "Quiet narration."
         prepare_schema5_migration(root)
 
 
+def test_schema6_upgrade_retains_profiles_and_enables_official_zonos3(tmp_path):
+    from lixity.speech_migration import prepare_schema6_migration
+    from lixity.speech_profiles import parse_audio_settings
+
+    root = tmp_path / "project"
+    root.mkdir()
+    config = root / "lixity.toml"
+    config.write_text('''language = "en"
+manuscript = "draft.md"
+[audio]
+schema_version = "lixity-audio-settings/5"
+selected = "narrator"
+[audio.profiles.narrator]
+engine = "qwen3"
+voice = "Ryan"
+language = "en"
+''')
+    (root / "draft.md").write_text("# Synthetic\n\nA river flows.")
+    original = parse_audio_settings(load_project_config(root)["audio"])
+    migration = prepare_schema6_migration(root)
+    assert migration.public_dict()["target_schema"] == "lixity-audio-settings/6"
+    migration.apply(tmp_path / "backup.zip")
+    actual = parse_audio_settings(load_project_config(root)["audio"])
+    assert actual.profiles == original.profiles and actual.selected == original.selected
+    assert actual.schema_name == "lixity-audio-settings/6"
+
+
 def test_schema5_unconfigured_language_does_not_invent_a_supported_voice(tmp_path):
     from lixity.speech_migration import prepare_schema5_migration
 

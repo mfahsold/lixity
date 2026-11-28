@@ -98,9 +98,44 @@
     if (!document.documentElement.dataset.theme) applyTheme(localStorage.getItem("lixity-theme"));
   } catch (_) { /* The system color scheme remains available. */ }
 
+  var PROJECT_TOKEN_PATTERN = /^[a-f0-9]{64}$/;
+  var MANUSCRIPT_TOKEN_HOST_SELECTOR = "#manuscript-pdf-form, #workspace-reader";
+
+  function isProjectToken(value) {
+    return typeof value === "string" && PROJECT_TOKEN_PATTERN.test(value);
+  }
+
+  // Callers keep their own stale-response checks before applying updated tokens.
+  function syncProjectTokens(tokens, options) {
+    var payload = tokens || {};
+    var opts = options || {};
+    var body = opts.body || (typeof document !== "undefined" ? document.body : null);
+    var settingsForm = opts.settingsForm || (typeof document !== "undefined" ? document.getElementById("settings-form") : null);
+    var synced = { projectToken: null, manuscriptProjectToken: null };
+    if (isProjectToken(payload.project_token)) {
+      if (settingsForm) settingsForm.dataset.projectToken = payload.project_token;
+      synced.projectToken = payload.project_token;
+    }
+    if (body && isProjectToken(payload.manuscript_project_token)) {
+      var previous = typeof opts.previousManuscriptToken === "string"
+        ? opts.previousManuscriptToken
+        : (body.dataset.manuscriptProjectToken || "");
+      body.dataset.manuscriptProjectToken = payload.manuscript_project_token;
+      document.querySelectorAll(MANUSCRIPT_TOKEN_HOST_SELECTOR).forEach(function (host) {
+        if (!previous || host.dataset.projectToken === previous) {
+          host.dataset.projectToken = payload.manuscript_project_token;
+        }
+      });
+      synced.manuscriptProjectToken = payload.manuscript_project_token;
+    }
+    return synced;
+  }
+
   window.LixityComponents = {
     CHROME_SELECTOR: SHARED_CHROME_SELECTOR,
     TOOLBAR_SELECTOR: SHARED_TOOLBAR_SELECTOR,
+    isProjectToken: isProjectToken,
+    syncProjectTokens: syncProjectTokens,
     escapeHtml: escapeHtml,
     escapeAttr: escapeHtml,
     applyTheme: applyTheme,

@@ -3,7 +3,7 @@
 import logging
 import time
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache, partial
 from hashlib import sha256
@@ -230,6 +230,97 @@ def _attach_sentence_group_locations(
     }
 
 
+REPORT_PART_NAMES = frozenset({"dialogue", "pacing", "motifs", "showing", "scenes", "genre_corridor"})
+ALL_SUPPLEMENTARY_REPORT_PARTS: tuple[str, ...] = (
+    "dialogue",
+    "pacing",
+    "motifs",
+    "showing",
+    "scenes",
+    "genre_corridor",
+)
+
+
+def report_parts(
+    text: str,
+    config: CorpusConfig,
+    analysis: DocumentAnalysis,
+    *,
+    include: Collection[str],
+    scene_settings: Any = None,
+    genre_corridor: str | None = None,
+    pov_by_chapter: Mapping[int, Sequence[str]] | None = None,
+    include_motif_locations: bool | None = None,
+) -> dict[str, Any]:
+    """Assemble selected supplementary report parts from one analyzed manuscript.
+
+    Callers select the subset they need via ``include`` (from ``dialogue``,
+    ``pacing``, ``motifs``, ``showing``, ``scenes``, ``genre_corridor``).
+    Shared quotation projection and premeasured chapter metrics are reused
+    across all selected parts. No project settings are read.
+    """
+    selected = frozenset(include)
+    unknown = selected - REPORT_PART_NAMES
+    if unknown:
+        raise ValueError(f"Unknown report parts: {', '.join(sorted(unknown))}")
+
+    resolved = resolve_language(config, sample_text=text)
+    read_prose = cache(partial(quoted_prose, config=config, language=resolved, chapter_body=True))
+    reports: dict[str, Any] = {}
+
+    if "dialogue" in selected:
+        reports["dialogue"] = dialogue_report(text, config, _read_prose=read_prose).to_display_dict(config)
+
+    pacing_obj = None
+    effective_genre = genre_corridor or config.genre_corridor
+    need_corridor = "genre_corridor" in selected and bool(effective_genre)
+    if "pacing" in selected or need_corridor:
+        pacing_obj = pacing_report(
+            text, config, _include_sticky_identity=analysis.evidence is not None, _read_prose=read_prose,
+        )
+    if "pacing" in selected and pacing_obj is not None:
+        pacing_dict = pacing_obj.to_dict()
+        pacing_dict["rhythm_word_bounds"] = (config.short_sentence_max, PACING_MEDIUM_SENTENCE_MAX)
+        pacing_dict["hook_short_sentence"] = config.hook_short_sentence
+        pacing_dict["monotony_min_run"] = config.monotony_min_run
+        pacing_dict["sticky_rule"] = {
+            "min_words": config.sticky_min_words,
+            "min_pct": config.sticky_glue_pct,
+        }
+        _attach_sticky_locations(pacing_dict, pacing_obj._sticky_sentence_keys, analysis)
+        _attach_sentence_group_locations(pacing_dict, config, analysis)
+        reports["pacing"] = pacing_dict
+
+    if "motifs" in selected:
+        with_locations = analysis.evidence is not None if include_motif_locations is None else include_motif_locations
+        reports["motifs"] = motif_report(
+            text,
+            config=config,
+            _paragraphs=analysis.paragraphs if with_locations else None,
+            _projection=analysis.projection,
+        ).to_display_dict()
+
+    if "showing" in selected:
+        reports["showing"] = showing_report(text, config, metrics=analysis.metrics).to_dict()
+
+    if "scenes" in selected:
+        reports["scenes"] = scene_report_for_display(
+            text,
+            config,
+            scene_settings,
+            premeasured_chapters=analysis.metrics.chapters,
+            pov_by_chapter=pov_by_chapter,
+            _read_prose=read_prose,
+        )
+
+    if need_corridor and pacing_obj is not None and effective_genre:
+        reports["genre_corridor"] = evaluate_genre_corridor(
+            effective_genre, pacing_corridor_observation(pacing_obj)
+        )
+
+    return reports
+
+
 def supplementary_reports(
     text: str, config: CorpusConfig, analysis: DocumentAnalysis, *,
     scene_settings: Any = None,
@@ -242,40 +333,12 @@ def supplementary_reports(
     still require their own measurements. Character error policies and reader
     document construction remain with the caller. No project settings are read.
     """
-    resolved = resolve_language(config, sample_text=text)
-    read_prose = cache(partial(quoted_prose, config=config, language=resolved, chapter_body=True))
-    pacing_obj = pacing_report(
-        text, config, _include_sticky_identity=analysis.evidence is not None, _read_prose=read_prose,
+    return report_parts(
+        text,
+        config,
+        analysis,
+        include=ALL_SUPPLEMENTARY_REPORT_PARTS,
+        scene_settings=scene_settings,
+        genre_corridor=genre_corridor,
+        pov_by_chapter=pov_by_chapter,
     )
-    pacing_dict = pacing_obj.to_dict()
-    pacing_dict["rhythm_word_bounds"] = (config.short_sentence_max, PACING_MEDIUM_SENTENCE_MAX)
-    pacing_dict["hook_short_sentence"] = config.hook_short_sentence
-    pacing_dict["monotony_min_run"] = config.monotony_min_run
-    pacing_dict["sticky_rule"] = {
-        "min_words": config.sticky_min_words,
-        "min_pct": config.sticky_glue_pct,
-    }
-    _attach_sticky_locations(pacing_dict, pacing_obj._sticky_sentence_keys, analysis)
-    _attach_sentence_group_locations(pacing_dict, config, analysis)
-    motifs_dict = motif_report(
-        text, config=config, _paragraphs=analysis.paragraphs if analysis.evidence is not None else None,
-        _projection=analysis.projection,
-    ).to_display_dict()
-    reports: dict[str, Any] = {
-        "dialogue": dialogue_report(text, config, _read_prose=read_prose).to_display_dict(config),
-        "pacing": pacing_dict,
-        "motifs": motifs_dict,
-        "showing": showing_report(text, config, metrics=analysis.metrics).to_dict(),
-        "scenes": scene_report_for_display(
-            text, config, scene_settings,
-            premeasured_chapters=analysis.metrics.chapters,
-            pov_by_chapter=pov_by_chapter,
-            _read_prose=read_prose,
-        ),
-    }
-    effective_genre = genre_corridor or config.genre_corridor
-    if effective_genre:
-        reports["genre_corridor"] = evaluate_genre_corridor(
-            effective_genre, pacing_corridor_observation(pacing_obj)
-        )
-    return reports

@@ -196,10 +196,10 @@ async function checkSupportContact(page) {
           await page.locator('.language-picker summary').click();
           await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
         }
-        const filmGuide = page.locator('.film-intro a');
-        await page.locator('#examples').press('Tab');
+        const filmGuide = page.locator('#product-tour-preview .tour-explore');
+        await filmGuide.focus();
         await expect(filmGuide).toBeFocused();
-        const caseGuide = language === 'de' ? 'guides/first-look-de.html#quittung' : 'guides/first-look.html#receipt';
+        const caseGuide = language === 'de' ? 'guides/first-look-de.html#beleg' : 'guides/first-look.html#passage';
         await expect(filmGuide).toHaveAttribute('href', caseGuide);
         if (homeWidths.includes(viewport)) {
           await filmGuide.press('Enter');
@@ -239,7 +239,7 @@ async function checkSupportContact(page) {
           assert.ok(measurement.y >= features.y + features.height, `Example follows the features in ${description}`);
           const link = page.locator('#measurement-context #sandbox-cta');
           await expect(link).toHaveAttribute('hreflang', sandboxLanguage);
-          await expect(page.locator('.tour-explore')).toHaveAttribute('hreflang', 'en');
+          await expect(page.locator('.tour-explore')).toHaveAttribute('hreflang', language === 'de' ? 'de' : 'en');
           await link.click();
           await expect(page).toHaveURL(`${origin}/lixity/${sandbox}?lang=${sandboxLanguage}`);
           await expect(page.locator('html')).toHaveAttribute('lang', sandboxLanguage);

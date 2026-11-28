@@ -16,7 +16,7 @@ READ_FLAGS = {
     "--plan-only", "--no-direction", "--engine", "--voice-description", "--reference-id", "--instructions", "--voice", "--speed", "--speech-target", "--no-audio-cache", "--fresh-audio", "--keep-markers", "--preview", "--preview-line", "--progress",
 }
 MIGRATION_FLAGS = {
-    "--to-schema-4", "--to-schema-5",
+    "--to-schema-4", "--to-schema-5", "--to-schema-6",
     "--help", "--project", "--to-schema-3", "--replace", "--instructions", "--apply", "--backup", "--expected-snapshot",
 }
 LANGUAGES = {"zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it"}

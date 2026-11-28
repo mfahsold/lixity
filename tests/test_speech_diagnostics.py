@@ -200,6 +200,21 @@ def test_nested_render_shares_only_internal_diagnostic_id(tmp_path, monkeypatch,
     assert f"event=segment_start id={job_id}" in records.getvalue()
 
 
+def test_changed_final_delivery_is_visible_without_private_values(tmp_path, monkeypatch, records):
+    sentinel = "PRIVATE-FINAL-SECTION-DIRECTION"
+    source = tmp_path / "source.md"
+    source.write_text("synthetic")
+    first = AudioProfile(speed=1.0)
+    final = AudioProfile(speed=1.0, instructions=sentinel)
+    plan = [SpeechSegment("first", first), SpeechSegment("final", final)]
+    monkeypatch.setattr("lixity.speech_qwen.synthesize_qwen", lambda *_a, **_kw: speech.generate_silence_wav(0.01))
+    speech.render_speech_audio(source, tmp_path / "result.wav", profile=first, plan=plan)
+    log = records.getvalue()
+    assert "event=audio_profile_switch" in log and "instruction_changed=true" in log
+    assert "profile_switches=1" in log
+    assert sentinel not in log
+
+
 def test_info_level_reports_render_summary_without_segment_events(tmp_path, monkeypatch, records):
     source = tmp_path / "source.md"
     source.write_text("synthetic", encoding="utf-8")

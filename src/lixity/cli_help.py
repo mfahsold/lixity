@@ -447,7 +447,8 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
         ),
         ('lixity audio-migrate --project ./novel --to-schema-5',
          'lixity audio-migrate --project ./novel --to-schema-5 --apply --expected-snapshot REVIEWED_TOKEN '
-         '--backup ../novel-audio-schema5.zip'),
+         '--backup ../novel-audio-schema5.zip',
+         'lixity audio-migrate --project ./novel --to-schema-6'),
     ),
     'service': (
         'INSTALLATION.md#running-the-server',

@@ -346,6 +346,7 @@ class SpeechJobs:
         with self._lock:
             self._prune()
             return [{"state": job.state, "target": job.target,
+                     "diagnostic_id": job.diagnostic_id,
                      "done": job.done, "total": job.total,
                      "queue_position": self._report(job)["queue_position"]}
                     for job in self._jobs.values()]

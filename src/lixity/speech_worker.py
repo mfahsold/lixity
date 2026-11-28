@@ -25,6 +25,7 @@ from .speech_engines import (
     engine_for_model,
     native_engine,
 )
+from .speech_observability import audio_event, profile_fields, reference_fields
 from .speech_profiles import AudioProfile, audio_capabilities, speech_segment_limit
 from .speech_providers import _NoRedirect as _NoRedirect
 from .speech_providers import no_redirect_opener
@@ -169,6 +170,7 @@ def synthesize_native(text: str, profile: AudioProfile, *, target: str = "local"
     worker_name = "Qwen" if profile.engine.startswith("qwen") else "Coqui" if profile.engine.startswith("coqui") else audio_capabilities()[profile.engine]["name"]
     endpoints = spec.endpoints if endpoints is None else endpoints
     validate_voice_reference(profile, reference)
+    reference_flow = reference_fields(reference)
     request_data: dict[str, Any] = {"model": model_id, "input": text, "voice": profile.voice,
                           "language": profile.language, "instructions": profile.instructions,
                           "response_format": "wav"}
@@ -210,6 +212,12 @@ def synthesize_native(text: str, profile: AudioProfile, *, target: str = "local"
     )
     if len(payload) > request_limit:
         raise ValueError(f"{worker_name} synthesis request is too large")
+    audio_event(get_logger("speech.transport"), "audio_synthesis", component="provider", feature="synthesis",
+                stage="start", transport="native_ssh" if target == "jetson" else "native_loopback",
+                request_bytes=len(payload), **profile_fields(profile), **reference_flow)
+    if reference is not None:
+        audio_event(get_logger("speech.transport"), "audio_reference", component="reference", feature="reference_flow",
+                    operation="materialize", stage="finish", outcome="ok", request_bytes=len(payload), **reference_flow)
     headers = {"Content-Type": "application/json"}
     render_id = _valid_render_id(diagnostic_id if diagnostic_id is not None else speech_diagnostic_id())
     if render_id is not None:
@@ -292,13 +300,19 @@ def synthesize_native(text: str, profile: AudioProfile, *, target: str = "local"
         transport_failed("response_too_large", 200)
         raise ValueError(f"{worker_name} worker response exceeds the audio limit")
     try:
-        params, _frames = read_pcm_wav(data)
+        params, frames = read_pcm_wav(data)
     except ValueError:
         transport_failed("invalid_audio", 200)
         raise
     if params != SPEECH_PCM_FORMAT:
         transport_failed("audio_format_mismatch", 200)
         raise ValueError(f"Unexpected {worker_name} audio format")
+    channels, width, rate = params
+    audio_event(get_logger("speech.transport"), "audio_synthesis", component="provider", feature="synthesis",
+                stage="finish", outcome="ok", transport="native_ssh" if target == "jetson" else "native_loopback",
+                http_status=200, request_bytes=len(payload), response_bytes=len(data), audio_bytes=len(data),
+                audio_duration_ms=round(len(frames) / (channels * width * rate) * 1000),
+                model_identity_checked=True, voice_identity_checked=True)
     return data
 
 

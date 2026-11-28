@@ -1342,20 +1342,17 @@
       });
       if (change) nextTerms[termName] = updatedTerm(nextTerms[termName] || {}, change);
       else delete nextTerms[termName];
+      var components = window.LixityComponents;
       var response = await bridge.post("settings", {terms: nextTerms, project_token: settingsToken});
       if (!current()) return;
-      if (!response?.ok || !/^[a-f0-9]{64}$/.test(response.project_token) ||
-          !/^[a-f0-9]{64}$/.test(response.manuscript_project_token)) {
+      if (!response?.ok || !components.isProjectToken(response.project_token) ||
+          !components.isProjectToken(response.manuscript_project_token)) {
         setStatus(status, response?.code === "stale-context" ? label("settings_stale_context") : bridge.errorText(response), false);
         return;
       }
       var tool = window.LixityResearchTools;
       var previous = tool && tool.context();
-      settings.dataset.projectToken = response.project_token;
-      document.body.dataset.manuscriptProjectToken = response.manuscript_project_token;
-      document.querySelectorAll("#manuscript-pdf-form, #workspace-reader").forEach(function(host) {
-        if (host.dataset.projectToken === value.project) host.dataset.projectToken = response.manuscript_project_token;
-      });
+      components.syncProjectTokens(response, {settingsForm: settings, previousManuscriptToken: value.project});
       tool?.acceptTermSettings?.(previous);
       setStatus(status, label("settings_applied"), true);
       await loadTerms();

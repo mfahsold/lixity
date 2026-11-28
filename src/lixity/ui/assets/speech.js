@@ -170,14 +170,6 @@
   }
   function context() { return [settingsForm.dataset.projectToken, body.dataset.manuscriptSourceSha256].join(":"); }
   function tokens() { return {project_token: settingsForm.dataset.projectToken, source_sha256: body.dataset.manuscriptSourceSha256}; }
-  function syncManuscriptProjectToken(nextToken) {
-    if (!/^[a-f0-9]{64}$/.test(nextToken || "")) return;
-    var previous = body.dataset.manuscriptProjectToken || "";
-    body.dataset.manuscriptProjectToken = nextToken;
-    document.querySelectorAll("#manuscript-pdf-form, #workspace-reader").forEach(function(host) {
-      if (!previous || host.dataset.projectToken === previous) host.dataset.projectToken = nextToken;
-    });
-  }
   function url(route, extra) { return API + "/" + route + "?" + new URLSearchParams(Object.assign(tokens(), extra || {})); }
   async function request(route, payload, extra, attempt) {
     var response = await fetch(payload ? API + "/" + route : url(route, extra), payload ? {
@@ -305,6 +297,12 @@
       input.addEventListener("input", function() { update(support); changed(); });
       inputs[key] = input;
     });
+    var preset = window.LixityComponents.createField(grid, {label:label("prosody_preset"), type:"select", id:"speech-" + prefix + "preset"});
+    options(preset, [["", label("prosody_custom")], ["energetic", label("prosody_energetic")]], "");
+    preset.addEventListener("change", function() {
+      if (preset.value === "energetic") load({duration_scaling_factor:0.95, pitch_variance_scale:1.2, energy_variance_scale:1.2, pause_duration_scaling_factor:0.9, prosody_creativity:0.1});
+      changed();
+    });
     button(section, "prosody_reset", function() { load({}); changed(); });
     function update(next) {
       support = next || {};
@@ -322,6 +320,7 @@
       });
     }
     function load(values) {
+      preset.value = "";
       Object.entries(inputs).forEach(function(pair) { pair[1].value = values && values[pair[0]] != null ? values[pair[0]] : ""; });
       update(support);
     }
@@ -2374,6 +2373,7 @@
     btnFull.type = btnShort.type = btnCustom.type = "button";
     var promptBox = node("div", textCard, "voice-prompt-box");
     fields.promptText = node("p", promptBox, "voice-prompt-text");
+    fields.promptText.id = "speech-reference-prompt";
     fields.customTextarea = node("textarea", promptBox, "ctl voice-custom-text");
     fields.customTextarea.rows = 4;
     fields.customTextarea.hidden = true;
@@ -2559,8 +2559,7 @@
         // and use the committed settings as the new discard baseline.
         savedSettings = result.settings;
         settings.schema_version = savedSettings.schema_version;
-        settingsForm.dataset.projectToken = result.project_token;
-        syncManuscriptProjectToken(result.manuscript_project_token);
+        window.LixityComponents.syncProjectTokens(result, {body: body, settingsForm: settingsForm});
         openedContext = context();
         schemaReviewAvailable = false;
         fields.schema_review.hidden = fields.schema_apply.hidden = true;

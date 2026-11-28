@@ -17,7 +17,13 @@ from typing import Any
 from xml.sax.saxutils import escape, quoteattr
 
 from .speech_controls import phoneme_spans
-from .speech_direction import SpeechSegment, has_extended_controls, segment_prosody
+from .speech_direction import (
+    EmphasisSpan,
+    SpeechSegment,
+    has_extended_controls,
+    has_span_controls,
+    segment_prosody,
+)
 from .speech_profiles import EXTERNAL_ENGINES
 
 TIMELINE_SCHEMA = 'lixity-audio-timeline/1'
@@ -67,6 +73,30 @@ def _pronunciation_warnings(row: SpeechSegment, index: int) -> list[dict[str, An
     return warnings
 
 
+def _span_warnings(row: SpeechSegment, index: int) -> list[dict[str, Any]]:
+    direction = row.export_info.direction if row.export_info else None
+    if direction is None:
+        return []
+    warnings: list[dict[str, Any]] = []
+    info = row.export_info
+    if any(span.kind == 'breath' and info is not None and not row.text and info.start == span.at
+           for span in direction.spans):
+        warnings.append(_warning('unsupported_breath',
+                                 'No configured adapter can synthesize this authored breath; it was not replaced by silence.',
+                                 segment=index))
+    if (row.profile.control_support.emphasis == 'unsupported' and info is not None and row.text
+            and any(span.kind == 'emphasis' and span.start <= info.start < info.end <= span.end
+                    for span in direction.spans)):
+        warnings.append(_warning('unsupported_emphasis',
+                                 'The selected adapter cannot execute this emphasis span; JSON retains the authored intent.',
+                                 segment=index))
+    if direction.controls or row.profile.controls or row.profile.span_controls:
+        warnings.append(_warning('unsupported_hidden_steering',
+                                 'Hidden-space steering is specific to the official ZONOS3 adapter and is not portable SSML.',
+                                 segment=index))
+    return warnings
+
+
 def timeline_json(plan: Sequence[SpeechSegment]) -> dict[str, Any]:
     """Serialize authored choices without requiring a worker or reference bytes.
 
@@ -88,6 +118,7 @@ def timeline_json(plan: Sequence[SpeechSegment]) -> dict[str, Any]:
             warnings.append(_warning('source_provenance_unavailable',
                                      'This render segment has no retained pre-substitution source range.', segment=index))
         warnings.extend(_pronunciation_warnings(row, index))
+        warnings.extend(_span_warnings(row, index))
         segments.append({
             'id': f'segment-{index}', 'speaker_id': speaker_id,
             'text': row.text, 'spoken_text': row.text,
@@ -111,11 +142,13 @@ def timeline_json(plan: Sequence[SpeechSegment]) -> dict[str, Any]:
             'timing_reason': _TIMING_REASON,
         })
     return {
-        'schema_version': 'lixity-audio-timeline/2' if any(has_extended_controls(row) for row in plan) else TIMELINE_SCHEMA,
+        'schema_version': 'lixity-audio-timeline/3' if any(has_span_controls(row) for row in plan) else 'lixity-audio-timeline/2' if any(has_extended_controls(row) for row in plan) else TIMELINE_SCHEMA,
         'source_projection': 'Cleaned spoken text before pronunciation substitutions; offsets are Unicode code points.',
         'substitution_offsets': 'Relative to each segment original_text, before substitution.',
         **({'phoneme_offsets': 'Relative to each segment spoken_text, after text substitutions; Unicode code points.'}
            if any(has_extended_controls(row) for row in plan) else {}),
+        **({'span_offsets': 'Authored direction.spans use absolute Unicode code points in the pre-substitution spoken passage projection.'}
+           if any(has_span_controls(row) for row in plan) else {}),
         'speakers': speakers, 'segments': segments,
         'timing': {'status': 'unmeasured', 'duration_seconds': None, 'reason': _TIMING_REASON,
                    'explicit_pause_seconds': math.fsum(row.pause_before + row.pause_after for row in plan)},
@@ -216,6 +249,7 @@ def ssml_export(plan: Sequence[SpeechSegment], *, default_lang: str = 'en') -> d
             voice_speakers.setdefault(row.profile.voice, set()).add(speaker_id)
     warned_speakers: set[str] = set()
     for index, row in enumerate(plan, 1):
+        warnings.extend(_span_warnings(row, index))
         before, after = _pause(row.pause_before), _pause(row.pause_after)
         if row.pause_before > 0:
             lines.append('  ' + before)
@@ -240,6 +274,16 @@ def ssml_export(plan: Sequence[SpeechSegment], *, default_lang: str = 'en') -> d
                                          'Model duration, pitch/energy variance and sampling controls remain in the timeline; standard SSML cannot express them faithfully.',
                                          segment=index))
             content = _content(row, index, warnings)
+            info = row.export_info
+            direction = info.direction if info else None
+            emphasis = next((span for span in direction.spans
+                             if isinstance(span, EmphasisSpan) and info is not None
+                             and span.start == info.start and span.end == info.end), None) if direction else None
+            if emphasis is not None:
+                content = f'<emphasis level="{emphasis.level}">{content}</emphasis>'
+                warnings.append(_warning('emphasis_is_advisory',
+                                         'SSML emphasis is processor-specific; the JSON direction remains authoritative.',
+                                         segment=index))
             if row.profile.speed != 1.0:
                 content = f'<prosody rate="{row.profile.speed:.15g}">{content}</prosody>'
                 warnings.append(_warning('rate_is_advisory',

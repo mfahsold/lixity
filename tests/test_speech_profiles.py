@@ -78,7 +78,7 @@ def test_unsupported_profile_values_fail(changes):
 
 def test_capabilities_drive_multilingual_voice_validation():
     capabilities = audio_capabilities()
-    assert set(capabilities) == {"qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio"}
+    assert set(capabilities) == {"qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio", "zonos3-official"}
     assert {engine for engine, capability in capabilities.items()
             if capability.get("creation_enabled") is not False} == {"mlx-audio", "ims-toucan", "openai-compatible"}
     for language in ("en", "de", "fr", "es", "it", "pt", "ru", "zh", "ja", "ko"):

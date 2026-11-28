@@ -200,6 +200,13 @@ def prepare_schema5_migration(
     return _prepare_schema_migration(project, 5, source_input=source_input)
 
 
+def prepare_schema6_migration(
+    project: str | Path, *, source_input: str | Path | None = None,
+) -> PreparedAudioMigration:
+    """Enable the experimental official ZONOS3 profile after explicit review."""
+    return _prepare_schema_migration(project, 6, source_input=source_input)
+
+
 def _prepare_schema_migration(
     project: str | Path, version: int, *, source_input: str | Path | None = None,
 ) -> PreparedAudioMigration:

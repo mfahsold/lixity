@@ -545,6 +545,21 @@ numeric controls into the acoustic model. Listen for the target pronunciation,
 prosody and continuity of the author's voice in the rendered passage. A valid
 sequence or a successful request leaves those outcomes unmeasured.
 
+Model-predicted phrasing, intonation and energy are not deterministic dramatic
+direction. A reference can stabilize identity without stabilizing delivery, and
+separate short subranges can introduce continuity changes. Exact silent pause
+spans are engineering controls; they do not prove a natural breath or dramatic
+beat. No configured adapter currently synthesizes authored breath, so breath
+intent fails rendering rather than receiving a silent substitute.
+
+Official ZONOS3 hidden steering uses measured direction vectors, not calibrated
+percentages or guaranteed emotions. Conservative doses can still alter timbre,
+pitch or loudness; constant request-level steering can drift over long utterances.
+Rate-placed spans are approximate around normalization, numbers and dates. The
+current installation lacks reading-follow alignment, model pause tokens, speaker
+CFG and a steer-release schedule. Raw project references require separate encoder
+companions and never fall back to embedding mode.
+
 External synthesis uses an explicitly configured provider. The operator declares
 whether its adapter accepts free-text delivery instructions. How a model follows
 them depends on the runtime, checkpoint, language and passage. JSON retains the

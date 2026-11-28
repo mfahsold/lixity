@@ -18,6 +18,7 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from .log import get_logger
 from .speech_controls import phoneme_spans
 from .speech_engines import REFERENCE_SET_AGGREGATION_VERSION, TOUCAN_MODEL
 from .speech_lifecycle import (
@@ -26,6 +27,7 @@ from .speech_lifecycle import (
     set_offline_hf_env,
     validate_worker_compute,
 )
+from .speech_observability import audio_event
 from .speech_profiles import AudioProfile
 from .speech_worker import (
     SAMPLE_RATE,
@@ -271,6 +273,7 @@ def _load_runtime(model_dir: Path, speaker_dir: Path, *, device: str, threads: i
         else:
             decoded_parts = [_decode_reference(request["reference_audio"], request["reference_text"])]
         key = _reference_cache_key(decoded_parts, reference_set=reference_set)
+        embedding_outcome = "hit" if key == reference_key else "miss"
         with torch.inference_mode():
             if key != reference_key:
                 if not reference_set:
@@ -290,6 +293,11 @@ def _load_runtime(model_dir: Path, speaker_dir: Path, *, device: str, threads: i
                         _normalized_mean_speaker_embedding(embeddings, numpy), device=device,
                     )
                 reference_key = key
+            audio_event(get_logger("speech.worker"), "audio_reference", component="reference", feature="embedding",
+                        stage="finish", embedding_outcome=embedding_outcome,
+                        reference_mode="set" if reference_set else "single", part_count=len(decoded_parts),
+                        aggregation_version=1 if reference_set else None,
+                        embedding_dimensions=int(reference_embedding.shape[-1]))
             vectors = frontend.string_to_tensor(phones, input_phonemes=True, handle_missing=False).to(device)
             mel, _durations, _pitch, _energy = acoustic(
                 vectors, return_duration_pitch_energy=True, utterance_embedding=reference_embedding,

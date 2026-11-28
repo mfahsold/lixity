@@ -131,7 +131,7 @@ _lixity_complete() {
                     fi
                     ;;
                 --instructions|--expected-snapshot) ;;
-                *) COMPREPLY=( $(compgen -W "--help --project --to-schema-3 --to-schema-4 --to-schema-5 --replace --instructions --apply --backup --expected-snapshot" -- "$cur") ) ;;
+                *) COMPREPLY=( $(compgen -W "--help --project --to-schema-3 --to-schema-4 --to-schema-5 --to-schema-6 --replace --instructions --apply --backup --expected-snapshot" -- "$cur") ) ;;
             esac
             return 0
             ;;
@@ -384,6 +384,7 @@ __LIXITY_ZSH_COMMANDS__
             '--to-schema-3[Prepare audio schema upgrade for Coqui]' \
             '--to-schema-4[Prepare audio schema upgrade for external providers]' \
             '--to-schema-5[Prepare audio schema upgrade for phonetics and prosody]' \
+            '--to-schema-6[Prepare audio schema upgrade for experimental official ZONOS3]' \
             '*--replace[Explicit PROFILE=VOICE replacement]:profile=preset:' \
             '*--instructions[Explicit PROFILE=TEXT delivery]:profile=text:' \
             '--apply[Apply the reviewed candidate]' \

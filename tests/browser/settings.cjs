@@ -82,6 +82,58 @@ async function holdReadySpeechStatus(page) {
   };
 }
 
+async function verifySyncProjectTokensHelper(browser) {
+  const page = await browser.newPage();
+  try {
+    const oldSettings = '1'.repeat(64);
+    const oldManuscript = '2'.repeat(64);
+    const otherManuscript = '3'.repeat(64);
+    const nextSettings = 'a'.repeat(64);
+    const nextManuscript = 'b'.repeat(64);
+    await page.setContent(`<!doctype html><body data-manuscript-project-token="${oldManuscript}">
+      <form id="settings-form" data-project-token="${oldSettings}"></form>
+      <form id="manuscript-pdf-form" data-project-token="${oldManuscript}"></form>
+      <section id="workspace-reader" data-project-token="${otherManuscript}"></section>
+    </body>`);
+    for (const file of ['vendor/preact-10.29.8.min.js', 'vendor/htm-3.1.1.umd.js', 'component-layer.js']) {
+      await page.addScriptTag({path: path.join(root, 'src/lixity/ui/assets', file)});
+    }
+    const outcome = await page.evaluate(({nextSettings, nextManuscript}) => {
+      const invalid = window.LixityComponents.syncProjectTokens({
+        project_token: 'not-a-token',
+        manuscript_project_token: 'still-invalid',
+      });
+      const afterInvalid = {
+        settings: document.getElementById('settings-form').dataset.projectToken,
+        body: document.body.dataset.manuscriptProjectToken,
+        pdfForm: document.getElementById('manuscript-pdf-form').dataset.projectToken,
+        workspaceReader: document.getElementById('workspace-reader').dataset.projectToken,
+      };
+      const valid = window.LixityComponents.syncProjectTokens({
+        project_token: nextSettings,
+        manuscript_project_token: nextManuscript,
+      });
+      const afterValid = {
+        settings: document.getElementById('settings-form').dataset.projectToken,
+        body: document.body.dataset.manuscriptProjectToken,
+        pdfForm: document.getElementById('manuscript-pdf-form').dataset.projectToken,
+        workspaceReader: document.getElementById('workspace-reader').dataset.projectToken,
+      };
+      return {invalid, afterInvalid, valid, afterValid};
+    }, {nextSettings, nextManuscript});
+    assert.deepEqual(outcome.invalid, {projectToken: null, manuscriptProjectToken: null});
+    assert.deepEqual(outcome.afterInvalid, {
+      settings: oldSettings, body: oldManuscript, pdfForm: oldManuscript, workspaceReader: otherManuscript,
+    });
+    assert.deepEqual(outcome.valid, {projectToken: nextSettings, manuscriptProjectToken: nextManuscript});
+    assert.deepEqual(outcome.afterValid, {
+      settings: nextSettings, body: nextManuscript, pdfForm: nextManuscript, workspaceReader: otherManuscript,
+    }, 'syncProjectTokens updates matching hosts without clobbering a host bound to another context');
+  } finally {
+    await page.close();
+  }
+}
+
 async function verifyNativeDefaults(browser) {
   const artifacts=fs.mkdtempSync('/tmp/lixity-settings-defaults-native-');
   const server=await startNativeServer(`
@@ -1382,6 +1434,7 @@ server.serve_forever()
       await page.close();
     }
     assert.deepEqual(errors, []);
+    await verifySyncProjectTokensHelper(browser);
     await verifyNativeDefaults(browser);
     await verifyNativeSpeech(browser);
     console.log(`Settings guidance and project identity: ${Object.keys(data.fixtures).length} desktop/mobile locales, accessible scope/default hints, inert data and failed primary saves; pending/capability cases at both widths passed. ${identityArtifacts}`);

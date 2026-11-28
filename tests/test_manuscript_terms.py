@@ -134,6 +134,38 @@ class ManuscriptTermsTests(unittest.TestCase):
         self.assertEqual([profile["term"] for profile in scoped["terms"]], ["brass compass"])
         self.assertEqual(scoped["occurrences"][0]["overlapping_terms"], ["compass"])
 
+    def test_dossier_manuscript_evidence_matches_review_ambiguity_for_overlapping_terms(self) -> None:
+        dossier = api.create_dossier(self.root, title="Object", body="A synthetic prop.")
+        dossier_id = dossier["dossier_id"]
+        api.set_term_profiles(self.root, {
+            "brass compass": {"dossier_id": dossier_id},
+            "compass": {},
+        })
+
+        review = api.review_manuscript_terms(self.root, self.manuscript)
+        scoped_review = api.review_manuscript_terms(self.root, self.manuscript, dossier_id=dossier_id)
+        evidence = api.dossier_manuscript_evidence(self.root, dossier_id, manuscript=self.manuscript)
+
+        self.assertEqual([item["term"] for item in evidence["terms"]], ["brass compass"])
+        self.assertEqual(evidence["terms"], scoped_review["terms"])
+        self.assertEqual(evidence["term_occurrences"], scoped_review["occurrences"])
+        self.assertEqual(evidence["terms"][0]["ambiguous_count"], 1)
+
+        review_hit = next(hit for hit in review["occurrences"] if hit["term"] == "brass compass")
+        dossier_hit = evidence["term_occurrences"][0]
+        for field in ("ambiguous", "ambiguity_reasons", "flags", "overlapping_terms"):
+            self.assertEqual(dossier_hit[field], review_hit[field])
+        self.assertTrue(dossier_hit["ambiguous"])
+        self.assertEqual(dossier_hit["overlapping_terms"], ["compass"])
+        self.assertIn("overlapping_term", dossier_hit["flags"])
+
+        missing = api.dossier_manuscript_evidence(self.root, dossier_id, manuscript=self.root / "missing.md")
+        self.assertFalse(missing["manuscript_available"])
+        self.assertEqual(missing["term_occurrences"], [])
+        self.assertEqual([item["term"] for item in missing["terms"]], ["brass compass"])
+        self.assertEqual(missing["terms"][0]["occurrence_count"], 0)
+        self.assertEqual(missing["terms"][0]["ambiguous_count"], 0)
+
     def test_cli_terms_and_site_export_include_manuscript_terms(self) -> None:
         set_buf = io.StringIO()
         with redirect_stdout(set_buf):

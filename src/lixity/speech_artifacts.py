@@ -22,6 +22,7 @@ from .audio_pcm import wave_reader_is_integer_pcm
 from .io import FileUtils
 from .log import get_logger, log_event
 from .research.repository import Repository
+from .speech_observability import audio_event
 from .speech_references import read_reference_input
 
 MAX_CHAPTER_AUDIO_BYTES = 200 * 1024 * 1024
@@ -243,4 +244,8 @@ def retain_chapter_audio(project_root: str | Path, audio: bytes, *, source_sha25
                 # without falsely reporting a failed import or exposing paths.
                 log_event(get_logger("speech.artifacts"), "chapter_audio", logging.WARNING,
                           stage="cleanup", status="failed")
+        audio_event(get_logger("speech.artifacts"), "audio_artifact", component="artifact", feature="publish",
+                    operation="write", stage="finish", outcome="ok", retained=True, chapter=entry.chapter,
+                    origin=entry.origin, output_bytes=entry.byte_length,
+                    output_duration_ms=round(entry.duration_seconds * 1000))
     return entry

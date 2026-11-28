@@ -566,41 +566,17 @@ def dossier_manuscript_evidence(
     except (ValidationError, ValueError):
         parsed_terms = {}
 
-    dossier_terms = {
-        name: profile for name, profile in parsed_terms.items() if profile.dossier_id == dossier.id
-    }
-
-    if dossier_terms and manuscript_available and relative_path is not None:
-        terms_result = derive_manuscript_term_occurrences(
-            paragraphs,
-            dossier_terms,
-            source_path=relative_path,
-            source_sha256=source_sha256,
-            source_state="available",
-        )
-        term_occurrences = terms_result["occurrences"]
-        term_summaries = terms_result["terms"]
-    else:
-        term_occurrences = []
-        term_summaries = [
-            {
-                "term": name,
-                "aliases": list(profile.aliases),
-                "scoped_alternatives": [
-                    alt.model_dump(mode="json") for alt in profile.scoped_alternatives
-                ],
-                "case_sensitive": profile.case_sensitive,
-                "strict_boundaries": profile.strict_boundaries,
-                "match_compounds": profile.match_compounds,
-                "dossier_id": profile.dossier_id,
-                "claim_id": profile.claim_id,
-                "occurrence_count": 0,
-                "out_of_scope_count": 0,
-                "ambiguous_count": 0,
-                "chapters_present": [],
-            }
-            for name, profile in dossier_terms.items()
-        ]
+    has_manuscript = manuscript_available and relative_path is not None
+    terms_result = derive_manuscript_term_occurrences(
+        paragraphs if has_manuscript else (),
+        parsed_terms,
+        source_path=relative_path or "",
+        source_sha256=source_sha256 if has_manuscript else None,
+        source_state="available" if has_manuscript else "missing",
+        selected_dossier=dossier.id,
+    )
+    term_occurrences = terms_result["occurrences"]
+    term_summaries = terms_result["terms"]
 
     return {
         "schema_version": "research-dossier-manuscript-evidence-local/1",

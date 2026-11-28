@@ -129,6 +129,27 @@ class TestDocumentPipeline(unittest.TestCase):
         self.assertIn("Unknown register", reports["scenes"]["error"])
         self.assertTrue(reports["dialogue"])
 
+    def test_report_parts_selects_requested_subset_and_rejects_unknown_names(self):
+        from lixity import pipeline
+
+        text = '## One\n\nMara sees rain. "Stay here," she says.\n'
+        config, _ = resolve_document_config(text, project_config={"motifs": {"Weather": "rain"}})
+        analysis = analyze_document(text, config, resolve_thresholds(project_config={}))
+
+        subset = pipeline.report_parts(text, config, analysis, include=("motifs", "scenes"))
+        full = pipeline.supplementary_reports(text, config, analysis)
+        self.assertEqual(set(subset), {"motifs", "scenes"})
+        self.assertEqual(subset["motifs"], full["motifs"])
+        self.assertEqual(subset["scenes"], full["scenes"])
+
+        located = pipeline.report_parts(
+            text, config, analysis, include=("motifs",), include_motif_locations=True,
+        )
+        self.assertEqual(located["motifs"]["motifs"][0]["occurrences"][0]["start_line"], 3)
+
+        with self.assertRaisesRegex(ValueError, "Unknown report parts: bogus"):
+            pipeline.report_parts(text, config, analysis, include=("scenes", "bogus"))
+
     def test_sticky_jumps_use_complete_unique_sentences_after_ranking(self):
         from lixity import pipeline
         from lixity.pacing import pacing_report

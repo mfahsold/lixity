@@ -129,6 +129,13 @@ server.serve_forever()
         assert.equal(await duration.inputValue(),'1.25');
         assert.equal(await page.locator('#speech-phonemes').inputValue(),'Vogel=ˈfoːɡəl');
         await page.locator('#speech-tab-reader').click();
+        if (await page.locator('#speech-direction_entries option').count()>1) {
+          await page.locator('#speech-direction_entries').selectOption({index:1});
+          const cleanup=page.waitForResponse(response=>response.url().endsWith('/api/speech-direction'));
+          await page.locator('[data-speech-action=direction_remove]').click();
+          assert.equal((await cleanup).status(),200);
+          await page.waitForFunction(()=>document.querySelector('#speech-direction_entries').options.length===1);
+        }
         const diagnostic = page.waitForResponse(response => response.url().endsWith('/api/audio-client-diagnostic'));
         const beforeRender = writes.filter(row=>row.url.endsWith('/api/speech-render')).length;
         await page.locator('[data-speech-action=preview]').click();
@@ -144,7 +151,7 @@ server.serve_forever()
         const profileDownload = page.waitForEvent('download');
         await page.locator('[data-speech-action=export_json]').click();
         const exported = JSON.parse(fs.readFileSync(await (await profileDownload).path(),'utf8'));
-        assert.equal(exported.schema_version,'lixity-audio-timeline/2');
+        assert.ok(['lixity-audio-timeline/2','lixity-audio-timeline/3'].includes(exported.schema_version));
         assert.ok(exported.segments.some(row=>row.instructions.includes('export-only')),'Authored free text is retained in export');
         assert.ok(exported.segments.some(row=>row.phonemes.some(phone=>phone.ipa==='ˈfoːɡəl')),'IPA export is separate from spelling');
         await page.locator('#speech-edit-project-voice').click();
@@ -167,6 +174,12 @@ server.serve_forever()
         await page.locator('[data-speech-action=direction_selection]').click();
         await page.locator('#speech-direction-prosody-pitch_variance_scale').fill('1.4');
         await page.locator('#speech-direction-prosody-duration_scaling_factor').fill('0.9');
+        await page.locator('.speech-direction-spans > summary').click();
+        await page.locator('#speech-direction_span_kind').selectOption('pause');
+        await page.locator('#speech-direction_span_start').fill(String(start+2));
+        await page.locator('#speech-direction_span_seconds').fill('0.35');
+        await page.locator('[data-speech-action=direction_span_add]').click();
+        assert.match(await page.locator('.speech-direction-span-list').textContent(),/0.35/);
         const directionResult = page.waitForResponse(response=>response.url().endsWith('/api/speech-direction'));
         await page.locator('[data-speech-action=direction_save]').click();
         assert.equal((await directionResult).status(),200);
@@ -174,6 +187,7 @@ server.serve_forever()
         await entries.selectOption({index:1});
         assert.equal(await page.locator('#speech-direction-prosody-duration_scaling_factor').inputValue(),'0.9');
         assert.equal(await page.locator('#speech-direction-prosody-energy_variance_scale').inputValue(),'','Empty range controls inherit the selected profile');
+        assert.match(await page.locator('.speech-direction-span-list').textContent(),/0.35/,'Internal pause survives reload');
         await page.locator('#speech-direction-prosody-pitch_variance_scale').fill('1.9');
         await page.locator('[data-speech-action=direction_discard]').click();
         assert.equal(await page.locator('#speech-direction-prosody-pitch_variance_scale').inputValue(),'1.4','Discard restores saved structured direction');
@@ -185,9 +199,14 @@ server.serve_forever()
         await page.locator('[data-speech-action=export_json]').click();
         const timeline = JSON.parse(fs.readFileSync(await (await rangeDownload).path(),'utf8'));
         const directed = timeline.segments.find(row=>row.direction?.prosody?.pitch_variance_scale===1.4);
+        assert.equal(timeline.schema_version,'lixity-audio-timeline/3');
         assert.ok(directed,'The saved range carries structured controls in the exported timeline');
+        assert.ok(directed.direction.spans.some(span=>span.kind==='pause' && span.seconds===0.35),'The internal pause remains source-bound in export');
         assert.deepEqual(directed.prosody,{duration_scaling_factor:0.9,pitch_variance_scale:1.4,energy_variance_scale:0.8});
-        assert.deepEqual(directed.source_range,{start,end:start+5,unit:'unicode-code-point',projection:'spoken-projection'});
+        assert.equal(directed.source_range.start,start);
+        assert.ok(directed.source_range.end<=start+5 && directed.source_range.end>start,'The internal pause splits the retained source range without losing its anchor');
+        assert.equal(directed.source_range.unit,'unicode-code-point');
+        assert.equal(directed.source_range.projection,'spoken-projection');
         assert.ok((await page.locator('.speech-plan').textContent()).includes('1.4'),'The preview shows effective range controls');
         assert.ok(!(await page.locator('.speech-plan').textContent()).includes(server.fixture.reference),'Recording identities remain opaque in rendered UI');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'The compact layout has no document overflow');

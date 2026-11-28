@@ -1203,10 +1203,21 @@ window.LixityManuscriptLinks = {
         location.className = "runtime-job-location";
         location.textContent = uiLabel("runtime_job_location_unknown");
         item.append(jobState, location);
+        if (typeof job.diagnostic_id === "string" && /^[0-9a-f]{16}$/.test(job.diagnostic_id)) {
+          var diagnostic = document.createElement("code");
+          diagnostic.className = "runtime-job-diagnostic";
+          diagnostic.textContent = uiLabel("runtime_diagnostic_id") + ": " + job.diagnostic_id;
+          item.appendChild(diagnostic);
+        }
         jobs.appendChild(item);
       });
       if (!jobs.children.length) {var empty = document.createElement("li"); empty.className = "runtime-empty"; empty.textContent = uiLabel("runtime_empty"); jobs.appendChild(empty);}
-      queue.appendChild(jobs); var workspaces = section("runtime_workspaces");
+      queue.appendChild(jobs);
+      var diagnosticsHint = document.createElement("p");
+      diagnosticsHint.className = "ctl-note";
+      diagnosticsHint.textContent = uiLabel("runtime_audio_diagnostics_hint");
+      queue.appendChild(diagnosticsHint);
+      var workspaces = section("runtime_workspaces");
       var projects = document.createElement("ul");
       projects.className = "runtime-list";
       data.workspaces.forEach(function(project) {

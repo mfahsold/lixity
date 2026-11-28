@@ -544,6 +544,7 @@ button:is(.modal-close, .ctl-dismiss):focus-visible { border-radius: var(--radiu
 .runtime-state-pill[data-state="unavailable"], .runtime-state-pill[data-state="error"] { color: var(--flag); background: var(--flag-light); border-color: color-mix(in srgb, var(--flag) 30%, transparent); }
 .runtime-list { display: grid; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 .runtime-list li { min-width: 0; overflow-wrap: anywhere; }
+.runtime-job-diagnostic { display: block; margin-top: .25rem; color: var(--fg-secondary); font-size: var(--text-micro); }
 .runtime-empty { padding: var(--space-2) var(--space-3); border: 1px dashed var(--line); border-radius: var(--radius-sm); color: var(--muted); font-size: var(--text-small); background: var(--bg-subtle); }
 .runtime-workspace-row { justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-subtle); }
 .runtime-workspace-row a { min-width: 0; overflow-wrap: anywhere; font-weight: var(--weight-semibold); }

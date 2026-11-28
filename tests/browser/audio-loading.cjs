@@ -69,7 +69,7 @@ server.serve_forever()
         await page.locator('#modal-speech').screenshot({path: path.join(artifacts, `loading-${viewport.width}.png`)});
         releaseSettings();
         await page.waitForFunction(() => !document.querySelector('.voice-rec-btn').disabled);
-        assert.equal(await page.locator('.voice-prompt-text').textContent(), readingText,
+        assert.equal(await page.locator('#speech-reference-prompt').textContent(), readingText,
           'Capture is enabled only after the supplied reading text is displayed');
         await record.click();
         const denied = await page.evaluate(() => uiLabel('speech_mic_permission'));
@@ -88,7 +88,7 @@ server.serve_forever()
         await page.locator('#modal-speech [data-speech-action=close]').click();
         await page.locator('#btn-project-record-voice').click();
         await page.waitForFunction(() => !document.querySelector('.voice-rec-btn').disabled);
-        assert.notEqual(await page.locator('.voice-prompt-text').textContent(), readingText,
+        assert.notEqual(await page.locator('#speech-reference-prompt').textContent(), readingText,
           'Reopening reads the current project prompt instead of retaining the previous response');
         assert.doesNotMatch(await status.textContent(), /Synthetic speech settings unavailable/);
         assert.deepEqual(errors, []);

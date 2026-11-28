@@ -57,6 +57,9 @@ from .speech_engines import (
 from .speech_engines import (
     TOUCAN_MODEL as TOUCAN_MODEL,
 )
+from .speech_engines import (
+    ZONOS3_OFFICIAL_MODEL as ZONOS3_OFFICIAL_MODEL,
+)
 
 QWEN_LANGUAGES = {
     "zh": "Chinese", "en": "English", "ja": "Japanese", "ko": "Korean",
@@ -67,6 +70,10 @@ QWEN_DEFAULT_VOICE = "Ryan"
 QWEN_VOICES = ("Vivian", "Serena", "Uncle_Fu", "Dylan", "Eric", QWEN_DEFAULT_VOICE, "Aiden", "Ono_Anna", "Sohee")
 MLX_AUDIO_BASE_URL = "http://127.0.0.1:8000/v1"
 MLX_AUDIO_TTS_MODEL = "mlx-community/ZONOS3-Mini"
+ZONOS3_OFFICIAL_BASE_URL = "http://127.0.0.1:1919"
+ZONOS3_OFFICIAL_CHECKPOINT = "backbone-ptq.gguf"
+ZONOS3_OFFICIAL_LANGUAGES = ("de", "en", "fr", "es", "it", "pt", "nl")
+ZONOS3_OFFICIAL_LANGUAGE_CODES = {"en": "en_us", "pt": "pt_br"}
 MLX_AUDIO_DEFAULT_VOICE = "liesel"
 MLX_AUDIO_LANGUAGES = ("de", "en", "fr", "es", "it", "pt", "nl")
 # ZONOS3 is autoregressive but supports paragraph-sized utterances. Keep
@@ -99,6 +106,10 @@ _REMOVED_ENGINE = ("Piper audio profiles are no longer supported. Make a backup 
                    "Use audio-migrate --project PATH --replace PROFILE=VOICE to review the migration.")
 PronunciationMap = dict[Annotated[str, Field(min_length=1, max_length=100)],
                         Annotated[str, Field(min_length=1, max_length=300)]]
+SteeringControlMap = dict[
+    Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")],
+    Annotated[float, Field(allow_inf_nan=False)],
+]
 
 
 def speech_segment_limit(profile: AudioProfile) -> int:
@@ -132,9 +143,21 @@ def mlx_audio_uses_model_speed(profile: AudioProfile) -> bool:
             and profile.base_url.rstrip("/") == MLX_AUDIO_BASE_URL.rstrip("/"))
 
 
+def zonos3_official_profile_defaults() -> dict[str, str | int | float]:
+    """Return explicit experimental defaults without changing existing profiles."""
+    return {
+        "base_url": ZONOS3_OFFICIAL_BASE_URL,
+        "model": ZONOS3_OFFICIAL_MODEL,
+        "speaker_mode": "reference",
+        "decoder": "keep2_plain",
+        "seed": 0,
+        "temperature": 0.0,
+    }
+
+
 def profile_uses_reference(profile: AudioProfile) -> bool:
     """Return whether this profile requires a verified project voice reference."""
-    if profile.engine == "mlx-audio":
+    if profile.engine in ("mlx-audio", "zonos3-official"):
         return profile.voice == "reference"
     if profile.engine in EXTERNAL_ENGINES:
         return False
@@ -156,7 +179,7 @@ class AudioProfile(BaseModel):
 
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, hide_input_in_errors=True)
     name: str = Field(default="Narrator", min_length=1, max_length=100)
-    engine: Literal["qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio"] = "qwen3"
+    engine: Literal["qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio", "zonos3-official"] = "qwen3"
     language: str = "en"
     voice: str = Field(default=QWEN_DEFAULT_VOICE, min_length=1, max_length=100)
     voice_description: str = Field(default="", max_length=2000)
@@ -165,6 +188,12 @@ class AudioProfile(BaseModel):
     model: str = Field(default="", max_length=200)
     api_key_env: str | None = Field(default=None, pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
     supports_instructions: bool = False
+    speaker_mode: Literal["reference", "embedding"] = "reference"
+    decoder: Literal["keep2_plain", "full_mr"] = "keep2_plain"
+    seed: int = Field(default=0, ge=0, le=4294967295)
+    temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    controls: SteeringControlMap = Field(default_factory=dict, max_length=16)
+    span_controls: SteeringControlMap = Field(default_factory=dict, max_length=16)
     # Preserve older explicit and omitted profile values. Only a new implicit
     # profile uses DEFAULT_PLAYBACK_SPEED in parse_audio_settings below.
     speed: float = Field(default=1.0, ge=MIN_PLAYBACK_SPEED, le=MAX_PLAYBACK_SPEED)
@@ -191,6 +220,9 @@ class AudioProfile(BaseModel):
                 data.pop(key, None)
         elif self.api_key_env is None:
             data.pop("api_key_env", None)
+        if self.engine != "zonos3-official":
+            for key in ("speaker_mode", "decoder", "seed", "temperature", "controls", "span_controls"):
+                data.pop(key, None)
         return data
 
     @field_validator("name", "voice", "language")
@@ -225,6 +257,10 @@ class AudioProfile(BaseModel):
             raw = dict(raw)
             for key, value in mlx_audio_profile_defaults(str(raw.get("language", "en"))).items():
                 raw.setdefault(key, value)
+        if isinstance(raw, Mapping) and raw.get("engine") == "zonos3-official":
+            raw = dict(raw)
+            for key, value in zonos3_official_profile_defaults().items():
+                raw.setdefault(key, value)
         if (isinstance(raw, Mapping) and raw.get("engine") in EXTERNAL_ENGINES
                 and any(not raw.get(key) for key in ("voice", "model", "base_url"))):
             raise ValueError("External speech profiles require an explicit base URL, model and voice")
@@ -236,6 +272,8 @@ class AudioProfile(BaseModel):
         if ((self.phonemes and not support.phonemes)
                 or (self.prosody.model_dump() and not support.structured_prosody)):
             raise ValueError("Phonetic overrides and structured prosody require IMS-Toucan")
+        if self.engine != "zonos3-official" and (self.controls or self.span_controls):
+            raise ValueError("Hidden steering controls require the experimental official ZONOS3 adapter")
         if self.engine in EXTERNAL_ENGINES:
             from .speech_providers import speech_endpoint
 
@@ -243,6 +281,23 @@ class AudioProfile(BaseModel):
             _text(self.model)
             if self.voice_description:
                 raise ValueError("External speech does not support voice descriptions")
+            if self.engine == "zonos3-official":
+                if self.model != ZONOS3_OFFICIAL_MODEL or self.language not in ZONOS3_OFFICIAL_LANGUAGES:
+                    raise ValueError("Official ZONOS3 requires its fixed model and a supported language")
+                if self.instructions or self.supports_instructions:
+                    raise ValueError("Official ZONOS3 uses structured controls, not free-text instructions")
+                if self.decoder != "keep2_plain":
+                    raise ValueError("The experimental official ZONOS3 adapter currently pins keep2_plain")
+                if "emphasis_nv_nodur.emphasis" in self.controls:
+                    raise ValueError("Official ZONOS3 emphasis is span-only")
+                if set(self.span_controls) - {"emphasis_nv_nodur.emphasis"}:
+                    raise ValueError("Official ZONOS3 profile spans currently support emphasis only")
+                if self.voice == "reference":
+                    if re.fullmatch(r"[0-9a-f]{64}", self.reference_id) is None:
+                        raise ValueError("Official ZONOS3 reference voice requires a saved reference identity")
+                elif self.reference_id:
+                    raise ValueError("Official ZONOS3 reference identity requires voice='reference'")
+                return self
             if self.engine != "mlx-audio" and self.reference_id:
                 raise ValueError("External speech does not support local reference identities")
             if self.engine == "mlx-audio" and self.voice == "reference":
@@ -356,7 +411,7 @@ class AudioSettings(BaseModel):
     """Versioned profiles; /4 permits unconfigured audio and /5 phonetic controls."""
 
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
-    schema_name: Literal["lixity-audio-settings/1", "lixity-audio-settings/2", "lixity-audio-settings/3", "lixity-audio-settings/4", "lixity-audio-settings/5"] = Field(default="lixity-audio-settings/1", alias="schema_version")
+    schema_name: Literal["lixity-audio-settings/1", "lixity-audio-settings/2", "lixity-audio-settings/3", "lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6"] = Field(default="lixity-audio-settings/1", alias="schema_version")
     selected: str
     profiles: dict[str, AudioProfile] = Field(max_length=MAX_AUDIO_PROFILES)
     pronunciations: PronunciationMap = Field(default_factory=dict, max_length=200)
@@ -381,36 +436,40 @@ class AudioSettings(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def require_explicit_engine(cls, raw: Any) -> Any:
-        if isinstance(raw, Mapping) and ("pronunciations" in raw or "pronunciation_matching" in raw) and raw.get("schema_version", "lixity-audio-settings/1") not in ("lixity-audio-settings/2", "lixity-audio-settings/3", "lixity-audio-settings/4", "lixity-audio-settings/5"):
+        if isinstance(raw, Mapping) and ("pronunciations" in raw or "pronunciation_matching" in raw) and raw.get("schema_version", "lixity-audio-settings/1") not in ("lixity-audio-settings/2", "lixity-audio-settings/3", "lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6"):
             raise ValueError("Project pronunciations require audio schema lixity-audio-settings/2 or later")
         if isinstance(raw, Mapping) and isinstance(raw.get("profiles"), Mapping):
             for profile in raw["profiles"].values():
-                if isinstance(profile, Mapping) and (profile.get("engine") == "ims-toucan" or profile.get("phonemes") or profile.get("prosody")) and raw.get("schema_version") != "lixity-audio-settings/5":
-                    raise ValueError("IMS-Toucan and phonetic or prosody controls require audio schema lixity-audio-settings/5")
+                if isinstance(profile, Mapping) and (profile.get("engine") == "ims-toucan" or profile.get("phonemes") or profile.get("prosody")) and raw.get("schema_version") not in ("lixity-audio-settings/5", "lixity-audio-settings/6"):
+                    raise ValueError("IMS-Toucan and phonetic or prosody controls require audio schema lixity-audio-settings/5 or later")
                 if isinstance(profile, Mapping) and "engine" not in profile:
                     raise ValueError("Saved audio profiles require an explicit Qwen engine; "
                                      "review the old profile before replacing it")
-                if isinstance(profile, Mapping) and profile.get("engine") in ("coqui", "coqui-reference") and raw.get("schema_version") not in ("lixity-audio-settings/3", "lixity-audio-settings/4", "lixity-audio-settings/5"):
+                if isinstance(profile, Mapping) and profile.get("engine") in ("coqui", "coqui-reference") and raw.get("schema_version") not in ("lixity-audio-settings/3", "lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6"):
                     raise ValueError("Coqui profiles require audio schema lixity-audio-settings/3 or later")
-                if isinstance(profile, Mapping) and profile.get("engine") in EXTERNAL_ENGINES and raw.get("schema_version") not in ("lixity-audio-settings/4", "lixity-audio-settings/5"):
+                if isinstance(profile, Mapping) and profile.get("engine") in EXTERNAL_ENGINES and raw.get("schema_version") not in ("lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6"):
                     raise ValueError("External speech profiles require audio schema lixity-audio-settings/4 or later")
+                if isinstance(profile, Mapping) and profile.get("engine") == "zonos3-official" and raw.get("schema_version") != "lixity-audio-settings/6":
+                    raise ValueError("Official ZONOS3 profiles require audio schema lixity-audio-settings/6")
         return raw
 
     @model_validator(mode="after")
     def valid_selection(self) -> AudioSettings:
-        if self.pronunciation_lexicon is not None and self.schema_name != "lixity-audio-settings/5":
-            raise ValueError("The project pronunciation lexicon requires audio schema lixity-audio-settings/5")
+        if self.pronunciation_lexicon is not None and self.schema_name not in ("lixity-audio-settings/5", "lixity-audio-settings/6"):
+            raise ValueError("The project pronunciation lexicon requires audio schema lixity-audio-settings/5 or later")
         if not self.profiles:
-            if self.schema_name not in ("lixity-audio-settings/4", "lixity-audio-settings/5") or self.selected:
+            if self.schema_name not in ("lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6") or self.selected:
                 raise ValueError("Empty audio profiles require schema /4 or later and an empty selection")
             if not self.pronunciation_matching.case_sensitive:
                 validate_pronunciation_keys(self.pronunciations, case_sensitive=False)
             return self
-        if (self.schema_name not in ("lixity-audio-settings/4", "lixity-audio-settings/5")
+        if (self.schema_name not in ("lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6")
                 and any(profile.engine in EXTERNAL_ENGINES for profile in self.profiles.values())):
             raise ValueError("External speech profiles require audio schema lixity-audio-settings/4 or later")
-        if self.schema_name != "lixity-audio-settings/5" and any(profile.engine == "ims-toucan" or profile.phonemes or profile.prosody.model_dump() for profile in self.profiles.values()):
-            raise ValueError("IMS-Toucan and phonetic or prosody controls require audio schema lixity-audio-settings/5")
+        if self.schema_name not in ("lixity-audio-settings/5", "lixity-audio-settings/6") and any(profile.engine == "ims-toucan" or profile.phonemes or profile.prosody.model_dump() for profile in self.profiles.values()):
+            raise ValueError("IMS-Toucan and phonetic or prosody controls require audio schema lixity-audio-settings/5 or later")
+        if self.schema_name != "lixity-audio-settings/6" and any(profile.engine == "zonos3-official" for profile in self.profiles.values()):
+            raise ValueError("Official ZONOS3 profiles require audio schema lixity-audio-settings/6")
         if any(not _PROFILE_ID.fullmatch(key) for key in self.profiles):
             raise ValueError("Audio profile IDs must be safe identifiers of at most 64 characters")
         if self.selected not in self.profiles:
@@ -475,6 +534,17 @@ def audio_capabilities() -> dict[str, Any]:
             "speed": {"supported": True, "minimum": MIN_PLAYBACK_SPEED, "maximum": MAX_PLAYBACK_SPEED,
                       "default": MLX_AUDIO_DEFAULT_MODEL_SPEED, "implementation": "model-condition"},
             "model": MLX_AUDIO_TTS_MODEL, "default_base_url": MLX_AUDIO_BASE_URL,
+        },
+        "zonos3-official": {
+            "name": "Official ZONOS3 (experimental)", "short_name": "ZONOS3 Official",
+            "tier": "experimental", "targets": ["local"], "languages": list(ZONOS3_OFFICIAL_LANGUAGES),
+            "voices": {}, "configurable_model": False, "configurable_voice": True,
+            "configurable_language": True, "provider_fields": True,
+            "reference_supported": True, "reference_modes": ["single"],
+            "configurable_instructions": False, "hidden_steering": True,
+            "speed": {"supported": True, "minimum": MIN_PLAYBACK_SPEED, "maximum": MAX_PLAYBACK_SPEED,
+                      "default": DEFAULT_PLAYBACK_SPEED, "implementation": "ffmpeg-atempo"},
+            "model": ZONOS3_OFFICIAL_MODEL, "default_base_url": ZONOS3_OFFICIAL_BASE_URL,
         },
         "openai-compatible": {
             "name": "OpenAI-compatible speech provider", "short_name": "OpenAI-compatible",

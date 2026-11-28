@@ -64,6 +64,9 @@ class SpeechControlSupport:
     ssml: bool
     precise_rate: bool
     structured_prosody: bool = False
+    emphasis: Literal["unsupported", "model_interpreted", "model_steered"] = "unsupported"
+    breaths: Literal["unsupported", "explicit_silence"] = "unsupported"
+    hidden_steering: bool = False
 
     def as_dict(self) -> dict[str, object]:
         result: dict[str, object] = asdict(self)
@@ -76,7 +79,7 @@ class SpeechControlSupport:
 
 _QWEN_SUPPORT = SpeechControlSupport(
     pronunciation="text_substitution", direction="model_interpreted", pauses="explicit_silence",
-    phonemes=False, ssml=False, precise_rate=False,
+    phonemes=False, ssml=False, precise_rate=False, emphasis="model_interpreted",
 )
 _QWEN_BASE_SUPPORT = SpeechControlSupport(
     pronunciation="text_substitution", direction="unsupported", pauses="explicit_silence",
@@ -85,6 +88,11 @@ _QWEN_BASE_SUPPORT = SpeechControlSupport(
 _TOUCAN_SUPPORT = SpeechControlSupport(
     pronunciation="text_substitution", direction="unsupported", pauses="explicit_silence",
     phonemes=True, ssml=False, precise_rate=False, structured_prosody=True,
+)
+_ZONOS3_OFFICIAL_SUPPORT = SpeechControlSupport(
+    pronunciation="text_substitution", direction="unsupported", pauses="explicit_silence",
+    phonemes=False, ssml=False, precise_rate=False, emphasis="model_steered",
+    hidden_steering=True,
 )
 
 
@@ -97,6 +105,7 @@ _ENGINE_SUPPORT: Mapping[str, SpeechControlSupport] = MappingProxyType({
     "f5-tts": _QWEN_BASE_SUPPORT,
     "ims-toucan": _TOUCAN_SUPPORT,
     "mlx-audio": _QWEN_BASE_SUPPORT,
+    "zonos3-official": _ZONOS3_OFFICIAL_SUPPORT,
 })
 
 

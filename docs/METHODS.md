@@ -1258,6 +1258,14 @@ splits a matched term must be corrected before planning can continue.
   for handoff when the selected renderer cannot use them. Capability metadata
   describes the adapter's available inputs and does not measure their effect on
   the output.
+- **Passage spans.** Pause and breath positions and emphasis boundaries are
+  validated in the pre-substitution spoken projection. Planning splits at those
+  boundaries before pronunciation and transport segmentation. A pause becomes a
+  silence-only segment with the same $\lfloor rp\rfloor$ rule as outer pauses.
+  Supported emphasis becomes a separate controlled subrange; unsupported breath
+  has no duration or renderer and fails explicitly. Official ZONOS3 emphasis uses
+  a fixed moderate/strong dose of 2/4 on its hidden emphasis direction. These are
+  authored control choices, not inferred measurements.
 
 ### 14.4. PCM assembly and explicit pauses
 

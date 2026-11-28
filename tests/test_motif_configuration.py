@@ -78,6 +78,63 @@ def test_project_patterns_agree_in_metrics_api_cli_native_and_build(tmp_path, ca
     assert all((tmp_path / name).read_bytes() == content for name, content in before.items())
 
 
+def _normalized_motif_panel(html: str, *, expect_native_search: bool = False) -> bytes:
+    panel = re.search(r'<section[^>]*id="motifs".*?</section>', html, re.DOTALL)
+    assert panel is not None
+    root = ElementTree.fromstring(panel[0])  # noqa: S314
+    custom_search = root.find("./div[@class='motif-custom-block']")
+    if expect_native_search:
+        assert custom_search is not None and custom_search.find("form[@id='motif-custom-search']") is not None
+        root.remove(custom_search)
+    else:
+        assert root.find(".//form[@id='motif-custom-search']") is None
+    reference = root.find("./p[@class='ctl-note']/a")
+    assert reference is not None
+    expected_path = "/guides/metrics/en.html#motifs"
+    if expect_native_search:
+        assert reference.get("href") == expected_path
+        reference.set("href", docs_url(expected_path))
+    else:
+        assert reference.get("href") == docs_url(expected_path)
+    return ElementTree.tostring(root)
+
+
+def test_configured_motifs_agree_across_cli_dashboard_build_api_and_workspace(tmp_path, capsys):
+    settings = {"motif_regexes": {"Door": r"\bdoor\b"}, "motifs": {"Window": r"\bwindow\b"}}
+    expected = {"Door": 2, "Window": 1}
+    manuscript = tmp_path / "synthetic.md"
+    manuscript.write_text(TEXT, encoding="utf-8")
+    (tmp_path / "lixity.toml").write_text(
+        'language = "en"\n[motif_regexes]\nDoor = "\\\\bdoor\\\\b"\n[motifs]\nWindow = "\\\\bwindow\\\\b"\n',
+        encoding="utf-8",
+    )
+
+    workspace_html, _ = build_server_dashboard(str(manuscript), project_root=tmp_path)
+
+    cli_dashboard_out = tmp_path / "cli-dashboard.html"
+    assert main(["dashboard", str(manuscript), "--project", str(tmp_path), "-o", str(cli_dashboard_out)]) == 0
+    assert capsys.readouterr().err == ""
+    cli_dashboard_html = cli_dashboard_out.read_text(encoding="utf-8")
+
+    assert main(["build", str(manuscript), "--project", str(tmp_path)]) == 0
+    assert capsys.readouterr().err == ""
+    cli_build_html = next((tmp_path / "exports").glob("*_dashboard.html")).read_text(encoding="utf-8")
+
+    api_dashboard_html = api.dashboard(TEXT, project_config=settings)
+
+    workspace_panel = _normalized_motif_panel(workspace_html, expect_native_search=True)
+    for label, html in (
+        ("cli-dashboard", cli_dashboard_html),
+        ("cli-build", cli_build_html),
+        ("api-dashboard", api_dashboard_html),
+    ):
+        panel_bytes = _normalized_motif_panel(html)
+        assert panel_bytes == workspace_panel, f"{label} motif panel diverged from workspace"
+        rows = ElementTree.fromstring(panel_bytes).findall("./div/table/tbody/tr")  # noqa: S314
+        assert {"".join(row.find("td").itertext()): int("".join(row.findall("td")[1].itertext()))
+                for row in rows} == expected
+
+
 @pytest.mark.parametrize("explicit,expected", [({}, {}), ({"Explicit": "window"}, {"Explicit": 1})])
 def test_explicit_report_mapping_replaces_configured_patterns(explicit, expected):
     config = CorpusConfig(motif_regexes={"Configured": "door"})

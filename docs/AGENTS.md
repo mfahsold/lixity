@@ -2200,7 +2200,7 @@ direction and reference recordings do not have a standard SSML equivalent.
 `base_url`, `model`, `voice`, optional `api_key_env` and boolean
 `supports_instructions` (default false). `api_key_env` is an environment-variable
 name. Fixed ZONOS3 uses `engine="mlx-audio"` and the default local binding
-for project reference voices. Both engine IDs require schema `/4` or `/5`
+for project reference voices. Both engine IDs require schema `/4`–`/6`
 when stored in a project. Older projects can preview an upgrade through
 `audio-migrate --to-schema-4` and apply the reviewed snapshot with a backup.
 
@@ -2216,15 +2216,28 @@ No natural-language acting interpretation or absolute pitch calibration is
 implemented. Free instructions can be retained/exported but fail Toucan rendering.
 Unsupported engines reject phonetic and structured controls.
 
-Structured direction records use `lixity-audio-directions/2`. Plans and timelines
-use `lixity-speech-plan/2` and `lixity-audio-timeline/2` when a segment has
-phonetic or structured controls, including an adapter advertising that support
-or an IPA-only match retained for export. Otherwise they use
-`lixity-speech-plan/1` and `lixity-audio-timeline/1`. Audio verification accepts
-both versions. SSML carries IPA elements with explicit warnings for numeric
-controls that cannot be represented in SSML. Native engine metadata binds Qwen
-and Coqui locally to 8769, the Qwen Jetson tunnel to 8770, retained F5 to 8771,
-and Toucan to 8772. Identify inventory rows by `engines` as well as `target`.
+`lixity-audio-settings/6` adds the explicit experimental
+`engine="zonos3-official"` profile. It requires `base_url`, `model="zonos3"`, an
+exact default speaker ID or `voice="reference"` with one saved `reference_id`,
+`speaker_mode="reference"|"embedding"`, `decoder="keep2_plain"`, `seed` and
+`temperature`. Sparse `controls` contain whole-request hidden-space doses;
+`span_controls` are reserved for span-only emphasis. Reference sets, raw-space
+identity/pitch/texture/accent controls, free-text instructions and `full_mr` are
+rejected. `audio-migrate --to-schema-6` retains existing profiles. The adapter
+uses `/v2/generate`, verifies the live checkpoint/control bundle, never falls back
+between reference and embedding modes and keeps speed in FFmpeg postprocessing.
+
+Structured direction records use `lixity-audio-directions/2`, or `/3` when
+`spans` or official hidden `controls` are present. Plans and timelines use
+`/2` for phonetic/Toucan prosody controls and `/3` for passage spans or hidden
+steering; otherwise they use `/1`. Span offsets are absolute Unicode code points
+in the pre-substitution spoken passage. Pause spans compile to exact silence;
+emphasis is model-interpreted or officially steered only where advertised; breath
+has no configured renderer and fails explicitly. Audio verification accepts `/1`,
+`/2` and `/3`. SSML carries advisory pause/emphasis projections and explicit loss
+warnings for breath and hidden steering. Native engine metadata binds Qwen and
+Coqui locally to 8769, the Qwen Jetson tunnel to 8770, retained F5 to 8771 and
+Toucan to 8772. Identify inventory rows by `engines` as well as `target`.
 A ready worker is still checked for the exact selected model.
 
 Only an explicit render sends a bounded JSON request to `/v1/audio/speech`.
@@ -2285,7 +2298,8 @@ jobs use the CLI. No arbitrary server file path or browser-supplied prose is an
 audit input.
 
 `POST <prefix>/audio-schema` previews schema `/4` by default; explicit
-`schema_version="lixity-audio-settings/5"` selects `/5`. Both use the usual source/project
+`schema_version="lixity-audio-settings/5"` or `"lixity-audio-settings/6"` selects
+those upgrades. All use the usual source/project
 binding and returns `{ok,migration}`. Apply additionally requires `apply=true`
 and the exact preview `snapshot`. It writes a new private configuration backup
 under `$XDG_DATA_HOME/lixity/audio-backups` (default `~/.local/share`), performs
@@ -2735,9 +2749,12 @@ selected passage. This does not infer or assign speakers.
 Direction object: `anchor={start_line,end_line,paragraph_sha256}`, `start=0`,
 nullable `end` (whole remaining passage), nullable saved `profile_id`,
 `instructions` (maximum 2,000 characters), `pause_before=0.0`, nullable
-`pause_after` (each explicit pause 0–10 seconds) and optional sparse `prosody`.
-Unknown fields, invalid ranges, combining or joiner splits, overlaps and
-missing profiles fail. Stale records remain available for explicit review.
+`pause_after` (each explicit pause 0–10 seconds), optional sparse `prosody`, up to
+100 `spans` and up to 16 official hidden `controls`. Pause spans use
+`{kind:"pause",at,seconds}`, breath spans `{kind:"breath",at}`, and emphasis spans
+`{kind:"emphasis",start,end,level:"moderate"|"strong"}`. Unknown fields, invalid
+ranges, combining or joiner splits, overlaps and missing profiles fail. Stale
+records remain available for explicit review.
 
 Native `GET <prefix>/speech` adds `direction` with that view. POST
 `<prefix>/speech-direction` accepts the existing project/source binding,
@@ -2748,7 +2765,7 @@ POST `<prefix>/speech-plan` accepts the existing render scope and returns
 `ok`, `plan`, `context` without inference, a job, audio caching or file creation.
 Each plan segment carries effective text, profile, pauses and an anchor when
 available. Read the returned `schema_version` and `controls`; extended plans
-use `/2`. The same endpoint returns the exchange timeline and SSML projection
+use `/2` or `/3`. The same endpoint returns the exchange timeline and SSML projection
 with explicit limitations. Export supports passage, chapter and manuscript
 scope. Render supports preview and chapter scope. `read-aloud --ssml` outputs
 markup to stdout without synthesis. `--timeline` outputs the exchange JSON.
@@ -2815,19 +2832,25 @@ speed or standard pauses; it also omits saved passage voice assignments and
 custom pauses. Separate previews can differ due to sampling or segmentation, so
 their audible difference alone does not prove the effect of a single setting.
 
-In 0.8.0, the existing `lixity.*` logger records audio job lifecycle and
-render events at INFO; `LIXITY_SPEECH_LOG_LEVEL=DEBUG` enables per-segment events
-without enabling debug for unrelated logger branches. A random operational ID
-correlates native jobs and their nested render; it is distinct from the job access
-identifier. Segment events include allowlisted requested engine and preset, cache
-outcome, duration, changes in effective instruction, voice description or
-reference selection and assembled PCM timeline
-positions, but no source text, instructions, path, reference ID or exception
-message. A separate worker logs model-load and request outcomes with its own IDs.
-Clients may pass the render ID through the optional `X-Lixity-Render-Id` HTTP
-header; the worker accepts only 16 lowercase hexadecimal characters and records
-`unknown` otherwise. This untrusted correlation hint is not authentication.
-The request JSON is unchanged. CLI stdout and versioned JSON
-are unchanged. Service stderr is captured by the managed service, while standalone
-CLI and worker stderr must be retained separately. These diagnostics do not prove
-speaker identity or the loaded model weights behind a cached segment.
+The existing `lixity.*` logger records audio job/render lifecycle and summaries
+at INFO; `LIXITY_SPEECH_LOG_LEVEL=DEBUG` enables the data-flow trace without
+enabling unrelated debug branches. Current audio events use
+`schema_version="lixity-audio-event/1"`, a random operational ID, per-render
+sequence and random span IDs. The operational ID is distinct from the job access
+identifier and appears in the Services & audio queue.
+
+DEBUG events cover source/plan access, reference validation/materialization and
+embedding or prompt reuse, cache preflight/lookup/store/prune, synthesis
+request/response boundaries, pause/tempo/level/fade/encode assembly, atomic
+publication, chapter retention and opt-in site-audio selection.
+`audio_profile_switch` warns when effective identity or delivery
+fields change between segments, using only change booleans. The strict event
+registry omits source text, instructions, transcripts, probe terms, IPA, reference
+and speaker IDs, paths, URLs, cache/audio hashes, custom provider bindings,
+credentials and raw exceptions. A separate worker logs model-load/request outcomes
+with its own IDs. Clients may pass the render ID through `X-Lixity-Render-Id`;
+the worker accepts only 16 lowercase hexadecimal characters and records `unknown`
+otherwise. This untrusted correlation hint is not authentication. CLI stdout and
+versioned JSON are unchanged. Service stderr is captured by the managed service;
+standalone CLI and worker stderr must be retained separately. These diagnostics
+do not prove speaker identity or the loaded model weights behind a cached segment.

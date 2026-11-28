@@ -21,6 +21,7 @@ from .pipeline import (
     analyze_document,
     fingerprint_document,
     profile_document,
+    report_parts,
     resolve_document_config,
 )
 from .project_structure import PROJECT_STRUCTURE_SCHEMA
@@ -357,13 +358,20 @@ def dashboard(
         project_config=project_config,
     )
     analysis = analyze_document(text, config, thresholds)
+    from .characters import presence_report, resolve_character_settings
     from .markers import list_markers
 
     marker_items = list_markers(text)
-    from .characters import presence_report, resolve_character_settings
-    from .scenes import scene_report_for_display
-
     selection = resolve_character_settings(names, project_config or {})
+    selected_parts = ("motifs", "scenes") if config.motif_regexes else ("scenes",)
+    parts = report_parts(
+        text,
+        config,
+        analysis,
+        include=selected_parts,
+        scene_settings=(project_config or {}).get("scene_analysis"),
+        include_motif_locations=True,
+    )
     return render_analysis(
         analysis,
         resolved,
@@ -371,12 +379,8 @@ def dashboard(
         flag_min_severity=thresholds.flag_min_severity,
         content=DashboardContent(
             reader_document=reader_blocks(text, config, analysis.paragraphs),
-            scenes=scene_report_for_display(
-                text,
-                config,
-                (project_config or {}).get("scene_analysis"),
-                premeasured_chapters=analysis.metrics.chapters,
-            ),
+            motifs=parts.get("motifs"),
+            scenes=parts.get("scenes"),
             markers=marker_items if marker_items else None,
             characters=presence_report(
                 text, selection.names, config, declared_pov=selection.declared_pov
@@ -538,12 +542,12 @@ def about(*, section: str | None = None) -> dict[str, Any]:
                 "name": "read-aloud",
                 "purpose": "render explicit project direction through configured speech providers, or export without synthesis",
                 "output": "audio",
-                "export_formats": ["lixity-speech-plan/1", "lixity-speech-plan/2", "lixity-audio-timeline/1", "lixity-audio-timeline/2", "ssml-1.0"],
+                "export_formats": ["lixity-speech-plan/1", "lixity-speech-plan/2", "lixity-speech-plan/3", "lixity-audio-timeline/1", "lixity-audio-timeline/2", "lixity-audio-timeline/3", "ssml-1.0"],
             },
             {
                 "name": "audio-export-plan", "purpose": "export source-bound direction without synthesis or reference recordings",
                 "output": "json-or-ssml", "schema_version": "lixity-audio-timeline/1",
-                "schema_versions": ["lixity-audio-timeline/1", "lixity-audio-timeline/2"],
+                "schema_versions": ["lixity-audio-timeline/1", "lixity-audio-timeline/2", "lixity-audio-timeline/3"],
             },
             {
                 "name": "audio-inspect", "purpose": "read-only local diagnostics for an explicit WAV, FLAC or MP3 file",

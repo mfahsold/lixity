@@ -22,9 +22,10 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from .speech_references import VoiceReference
 
-from .log import speech_diagnostic_id
+from .log import get_logger, speech_diagnostic_id
 from .speech_engines import native_endpoint, native_engine
 from .speech_lifecycle import set_offline_hf_env, validate_worker_compute
+from .speech_observability import audio_event
 from .speech_profiles import (
     QWEN_BASE_MODEL,
     QWEN_DESIGN_MODEL,
@@ -265,6 +266,7 @@ def load_local_model(
                     hashlib.sha256(request["reference_text"].encode("utf-8")).hexdigest(),
                     xvec_only,
                 )
+                prompt_outcome = "hit" if key == reference_key else "miss"
                 if key != reference_key:
                     np = importlib.import_module("numpy")
                     waveform = np.frombuffer(frames, dtype="<i2").astype(np.float32) / 32768.0
@@ -274,6 +276,9 @@ def load_local_model(
                         x_vector_only_mode=xvec_only,
                     )
                     reference_key = key
+                audio_event(get_logger("speech.worker"), "audio_reference", component="reference", feature="embedding",
+                            stage="finish", embedding_outcome=prompt_outcome, reference_mode="single",
+                            part_count=1, x_vector_only=xvec_only)
                 wavs, rate = model.generate_voice_clone(
                     text=request["input"],
                     language=QWEN_LANGUAGES[request["language"]],

@@ -114,27 +114,29 @@ def _reuse_speaker_embedding(
     model: Any,
     kwargs: dict[str, Any],
     cache: dict[bytes | tuple[str, tuple[bytes, ...]], Any],
-) -> None:
+) -> dict[str, Any]:
     """Reuse single embeddings unchanged and version ordered set aggregation."""
     references = kwargs.get("ref_audio_parts")
     key: bytes | tuple[str, tuple[bytes, ...]]
     if references is None:
         reference = kwargs.get("ref_audio")
         if reference is None:
-            return
+            return {"embedding_outcome": "not_used", "reference_mode": "none"}
         # Preserve the established single-reference byte key and raw embedding.
         with Path(reference).open("rb") as stream:
             audio = stream.read(_MAX_REFERENCE_BYTES + 1)
         if len(audio) > _MAX_REFERENCE_BYTES:
             raise ValueError("ZONOS3 reference exceeds the project WAV size limit")
         key = hashlib.sha256(audio).digest()
+        outcome = "hit" if key in cache else "miss"
         if key not in cache:
             embedding = model.extract_speaker_embedding(reference)
             cache.clear()
             cache[key] = embedding
         kwargs["speaker_embedding"] = cache[key]
         del kwargs["ref_audio"]
-        return
+        return {"embedding_outcome": outcome, "reference_mode": "single", "part_count": 1,
+                "embedding_dimensions": int(getattr(cache[key], "shape", (0,))[0])}
     if "ref_audio" in kwargs:
         raise ValueError("ZONOS3 ref_audio and ref_audio_parts are mutually exclusive")
     if (not isinstance(references, list)
@@ -151,11 +153,15 @@ def _reuse_speaker_embedding(
         audio_parts.append(audio)
     hashes = tuple(hashlib.sha256(audio).digest() for audio in audio_parts)
     key = (REFERENCE_SET_AGGREGATION_VERSION, hashes)
+    outcome = "hit" if key in cache else "miss"
     if key not in cache:
         cache.clear()
         cache[key] = _normalized_set_embedding(model, references)
     kwargs["speaker_embedding"] = cache[key]
     kwargs.pop("ref_audio_parts", None)
+    return {"embedding_outcome": outcome, "reference_mode": "set", "part_count": len(references),
+            "aggregation_version": int(REFERENCE_SET_AGGREGATION_VERSION),
+            "embedding_dimensions": int(getattr(cache[key], "shape", (0,))[0])}
 
 
 def _serve_persistent(protocol: TextIO, parent_pid: int) -> int:
@@ -183,13 +189,14 @@ def _serve_persistent(protocol: TextIO, parent_pid: int) -> int:
             continue
         try:
             text, output_path, kwargs = _parse_request(raw)
-            _reuse_speaker_embedding(model, kwargs, embeddings)
+            embedding_metadata = _reuse_speaker_embedding(model, kwargs, embeddings)
             result = next(model.generate(text, **kwargs))
             write(str(output_path), result.audio, result.sample_rate, format="wav")
             protocol.write(json.dumps({
                 "ok": True,
                 "token_count": getattr(result, "token_count", None),
                 "is_final_chunk": getattr(result, "is_final_chunk", True),
+                "embedding": embedding_metadata,
             }) + "\n")
         except Exception:  # noqa: BLE001 - report bounded status without echoing private text
             protocol.write('{"ok":false}\n')

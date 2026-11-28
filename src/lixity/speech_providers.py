@@ -28,6 +28,7 @@ from typing import IO, TYPE_CHECKING, Any
 
 from .audio_pcm import SPEECH_PCM_FORMAT, read_pcm_wav, wave_reader_is_integer_pcm
 from .log import get_logger, log_event, speech_diagnostic_id
+from .speech_observability import audio_event, profile_fields, reference_fields
 
 if TYPE_CHECKING:
     from .speech_profiles import AudioProfile
@@ -163,6 +164,9 @@ def _zonos_runtime_status(profile: AudioProfile | None) -> dict[str, Any]:
 
 def external_provider_status(profile: AudioProfile | None, *, engine: str | None = None) -> dict[str, Any]:
     """Describe provider configuration or inspect the fixed local ZONOS3 worker."""
+    if profile is not None and profile.engine == "zonos3-official":
+        from .speech_zonos3_official import official_provider_status
+        return official_provider_status(profile)
     if ((profile is not None and _uses_zonos_direct_worker(profile))
             or (profile is None and engine == "mlx-audio")):
         return _zonos_runtime_status(profile)
@@ -466,7 +470,17 @@ def _synthesize_zonos_direct(text: str, profile: AudioProfile,
             reference_path.write_bytes(reference.audio)
             reference_path.chmod(0o600)
             worker_request["ref_audio"] = str(reference_path)
+        if reference is not None:
+            audio_event(get_logger("speech"), "audio_reference", component="reference", feature="reference_flow",
+                        operation="materialize", stage="finish", outcome="ok",
+                        materialized_bytes=sum(len(part.audio) for part in reference.parts)
+                        if hasattr(reference, "parts") else len(reference.audio), **reference_fields(reference))
         metadata = _ZONOS_SESSION.synthesize(runtime, worker_script, worker_request)
+        embedding = metadata.get("embedding")
+        if isinstance(embedding, dict):
+            flow = {**reference_fields(reference), **embedding}
+            audio_event(get_logger("speech"), "audio_reference", component="reference", feature="embedding",
+                        stage="finish", **flow)
         if output.is_symlink() or not output.is_file():
             raise RuntimeError("Local ZONOS3 synthesis failed")
         with output.open("rb") as stream:
@@ -502,6 +516,9 @@ def synthesize_external(text: str, profile: AudioProfile, *, opener: Any = None,
     profile = AudioProfile.model_validate(profile.model_dump())
     if profile.engine not in EXTERNAL_ENGINES or not text.strip() or len(text) > MAX_SEGMENT_CHARS:
         raise ValueError("Invalid external speech synthesis request")
+    if profile.engine == "zonos3-official":
+        from .speech_zonos3_official import synthesize_zonos3_official
+        return synthesize_zonos3_official(text, profile, opener=opener, reference=reference)
     if _uses_zonos_direct_worker(profile):
         return _normalize_wav(_synthesize_zonos_direct(text, profile, reference))
     if profile.engine == "mlx-audio" and profile.voice == "reference":
@@ -523,6 +540,8 @@ def synthesize_external(text: str, profile: AudioProfile, *, opener: Any = None,
         if opener is None:
             raise RuntimeError("Speech provider request failed or returned an invalid response") from None
     request = urllib.request.Request(endpoint, data=payload, headers=headers)  # noqa: S310 - explicit validated provider configuration
+    audio_event(get_logger("speech.transport"), "audio_synthesis", component="provider", feature="synthesis",
+                stage="start", transport="external_http", request_bytes=len(payload), **profile_fields(profile))
     client = no_redirect_opener(opener)
     try:
         with client.open(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
@@ -542,4 +561,11 @@ def synthesize_external(text: str, profile: AudioProfile, *, opener: Any = None,
         raise RuntimeError("Speech provider request failed or returned an invalid response") from None
     if not isinstance(data, bytes) or not 44 < len(data) <= MAX_RESPONSE_BYTES:
         raise ValueError("Speech provider audio is empty or exceeds the byte limit")
-    return _normalize_wav(data)
+    normalized = _normalize_wav(data)
+    params, frames = read_pcm_wav(normalized)
+    channels, width, rate = params
+    audio_event(get_logger("speech.transport"), "audio_synthesis", component="provider", feature="synthesis",
+                stage="finish", outcome="ok", transport="external_http", http_status=200,
+                request_bytes=len(payload), response_bytes=len(data), audio_bytes=len(normalized),
+                audio_duration_ms=round(len(frames) / (channels * width * rate) * 1000))
+    return normalized

@@ -1013,9 +1013,7 @@ def _cmd_read_aloud(args: argparse.Namespace) -> int:
 def _cmd_build(args: argparse.Namespace) -> int:
     """Idempotent workspace build: analyzes the manuscript and publishes artifacts."""
     from .formatters import ReportFormatter
-    from .motifs import motif_report
-    from .pipeline import analyze_document, resolve_document_config
-    from .scenes import scene_report_for_display
+    from .pipeline import analyze_document, report_parts, resolve_document_config
     from .ui import render_analysis
     from .ui.manuscript_document import reader_blocks
     from .ui.render_contracts import DashboardContent
@@ -1037,6 +1035,14 @@ def _cmd_build(args: argparse.Namespace) -> int:
     metrics = analysis.metrics
     paragraphs, chapters = analysis.paragraphs, analysis.chapters
     fingerprint = analysis.fingerprint
+    parts = report_parts(
+        text,
+        config,
+        analysis,
+        include=("motifs", "scenes"),
+        scene_settings=args._project_config.get("scene_analysis"),
+        include_motif_locations=True,
+    )
 
     artifacts = {
         f"{workspace.slug}_metrics.json": _json(
@@ -1070,13 +1076,8 @@ def _cmd_build(args: argparse.Namespace) -> int:
             flag_min_severity=fp_thresholds.flag_min_severity,
             content=DashboardContent(
                 reader_document=reader_blocks(text, config, analysis.paragraphs),
-                motifs=motif_report(text, config=config, _paragraphs=analysis.paragraphs).to_display_dict(),
-                scenes=scene_report_for_display(
-                    text,
-                    config,
-                    args._project_config.get("scene_analysis"),
-                    premeasured_chapters=metrics.chapters,
-                ),
+                motifs=parts.get("motifs"),
+                scenes=parts.get("scenes"),
             ),
         ),
     }
@@ -1613,6 +1614,7 @@ def _build_parser(only_command: str | None = None) -> argparse.ArgumentParser:
             schemas.add_argument("--to-schema-3", action="store_true", help="Prepare a backed-up upgrade for Coqui profiles")
             schemas.add_argument("--to-schema-4", action="store_true", help="Prepare a backed-up upgrade for external speech providers")
             schemas.add_argument("--to-schema-5", action="store_true", help="Prepare a backed-up upgrade for phonetics and structured prosody")
+            schemas.add_argument("--to-schema-6", action="store_true", help="Prepare a backed-up upgrade for experimental official ZONOS3 profiles")
             p.add_argument("--replace", action="append", default=[], metavar="PROFILE=VOICE",
                            help=AUDIO_OPTION_HELP[name]['--replace'])
             p.add_argument("--instructions", action="append", default=[], metavar="PROFILE=TEXT",
@@ -2498,6 +2500,7 @@ def _main(argv: list[str] | None = None) -> int:
             prepare_schema3_migration,
             prepare_schema4_migration,
             prepare_schema5_migration,
+            prepare_schema6_migration,
         )
 
         def pairs(values: list[str]) -> dict[str, str]:
@@ -2514,9 +2517,10 @@ def _main(argv: list[str] | None = None) -> int:
         if not args.apply and (args.backup or args.expected_snapshot):
             parser.error("Omit --backup and --expected-snapshot for a read-only preview")
         try:
-            if (args.to_schema_3 or args.to_schema_4 or args.to_schema_5) and (args.replace or args.instructions):
+            if (args.to_schema_3 or args.to_schema_4 or args.to_schema_5 or args.to_schema_6) and (args.replace or args.instructions):
                 raise ValueError("Schema upgrade cannot be combined with profile replacements")
-            prepared = (prepare_schema5_migration(args.project) if args.to_schema_5 else
+            prepared = (prepare_schema6_migration(args.project) if args.to_schema_6 else
+                        prepare_schema5_migration(args.project) if args.to_schema_5 else
                         prepare_schema4_migration(args.project) if args.to_schema_4 else
                         prepare_schema3_migration(args.project) if args.to_schema_3 else
                         prepare_audio_migration(args.project, pairs(args.replace), instructions=pairs(args.instructions)))
@@ -2732,16 +2736,13 @@ def _main(argv: list[str] | None = None) -> int:
         return _run_text_report(args, lambda: _cmd_analysis_report(args, text, config, resolved))
 
     from .characters import presence_report, resolve_character_settings
-    from .dialogue import dialogue_report
-    from .pipeline import analyze_document
-    from .scenes import scene_report_for_display
+    from .pipeline import analyze_document, report_parts
     from .ui import render_analysis
     from .ui.manuscript_document import reader_blocks
     from .ui.render_contracts import DashboardContent
 
     fp_thresholds = _thresholds_from_args(args, getattr(args, "_project_config", None))
     analysis = analyze_document(text, config, fp_thresholds)
-    metrics = analysis.metrics
 
     try:
         raw_names = getattr(args, "names", None)
@@ -2755,6 +2756,14 @@ def _main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
         return EXIT_ERROR
+    parts = report_parts(
+        text,
+        config,
+        analysis,
+        include=("dialogue", "motifs", "scenes"),
+        scene_settings=args._project_config.get("scene_analysis"),
+        include_motif_locations=True,
+    )
     html = render_analysis(
         analysis,
         resolved,
@@ -2762,13 +2771,9 @@ def _main(argv: list[str] | None = None) -> int:
         flag_min_severity=fp_thresholds.flag_min_severity,
         content=DashboardContent(
             reader_document=reader_blocks(text, config, analysis.paragraphs),
-            scenes=scene_report_for_display(
-                text,
-                config,
-                args._project_config.get("scene_analysis"),
-                premeasured_chapters=metrics.chapters,
-            ),
-            dialogue=dialogue_report(text, config).to_display_dict(config),
+            scenes=parts.get("scenes"),
+            dialogue=parts.get("dialogue"),
+            motifs=parts.get("motifs"),
             characters=character_report,
         ),
     )

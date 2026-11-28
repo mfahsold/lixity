@@ -750,10 +750,14 @@ channel and sends logs and other diagnostics to stderr. Text logger lines use UT
 (`YYYY-MM-DD HH:MM:SS UTC LEVEL lixity.<area> message`) with standard levels,
 resolved from an explicit argument, else `LIXITY_LOG_LEVEL`, else DEBUG while
 `LIXITY_DEBUG`/`--debug` is active, else INFO. On current main,
-`LIXITY_SPEECH_LOG_LEVEL=DEBUG` enables audio-specific segment diagnostics
+`LIXITY_SPEECH_LOG_LEVEL=DEBUG` enables audio-specific data-flow diagnostics
 without enabling DEBUG for unrelated branches. `LIXITY_LOG_FORMAT=json` emits
 one structured Python record per line. `log_event` preserves numbers and
 booleans alongside the text message and omits unavailable fields.
+`speech_observability.py` adds the strict `lixity-audio-event/1` registry for
+current audio events: only allowlisted primitive fields, random trace/span IDs,
+per-render sequence numbers and stable reason codes are accepted. Unknown fields
+and objects are counted and discarded, never stringified.
 
 The managed service appends the child's stderr to `service-PORT.log`;
 `rotate_service_log()` bounds that file at service start (one writer per file,
@@ -778,9 +782,16 @@ Audio renders send the same random diagnostic ID to the worker in the optional
 `X-Lixity-Render-Id` header; the request JSON is unchanged. The worker accepts
 only 16 lowercase hexadecimal characters for this field, logs `unknown` for
 other input, and assigns its own request ID. A received ID is untrusted and
-serves only to correlate logs, never to authenticate a request. Segment events
-record whether instructions, voice descriptions and reference selections
-changed without exposing their contents or identifiers.
+serves only to correlate logs, never to authenticate a request. The Services &
+audio queue exposes the same operational ID. DEBUG audio events follow source and
+plan access, reference validation/materialization/embedding, cache
+preflight/lookup/store/prune, synthesis request/response, pause/tempo/level/fade/
+encode assembly, atomic publication, chapter retention and opt-in site-audio
+selection. `audio_profile_switch` warns when
+effective identity or delivery fields change between segments, using change
+booleans only. No event accepts prose, instructions, transcripts, IPA, reference
+or speaker IDs, paths, URLs, content hashes, custom provider bindings,
+credentials or raw exceptions.
 
 `ui/dimensions.py` renders a semantic score table from the same measured points
 as the canvas. It keeps chapter titles, available scores and native chapter links
@@ -1764,8 +1775,11 @@ updates. `speech_export.py` exchanges the compiled intent as timeline JSON or
 SSML with explicit warnings, retaining original text, substitution provenance
 and unsupported controls without reading voice-reference bytes, credentials or
 probing any provider. Planned silence is known; speech duration and timing
-remain unknown until measured. Plans and timelines retain `/1` where applicable
-and use `/2` for extended phonetic or structured controls
+remain unknown until measured. Plans and timelines retain `/1` where applicable,
+use `/2` for extended phonetic/Toucan prosody controls and `/3` for passage spans
+or official hidden steering. Pause spans compile to silence-only segments before
+transport splitting; supported emphasis becomes a separate controlled subrange;
+breath has no renderer and fails explicitly
 ([automation contract](AGENTS.md#external-audio-exchange-and-inspection)).
 
 The local author-voice synthesis path uses a saved project reference with
@@ -1789,6 +1803,14 @@ ZONOS3 enforces separate worker startup (120 s) and per-segment response
 (300 s) deadlines via `SpeechBackendTimeout`, distinguishing both phases in
 diagnostics. Only the fixed local binding accepts a project reference; the MLX
 HTTP service remains the explicit Parakeet STT transport.
+
+`speech_zonos3_official.py` is a separate experimental v2 client. It verifies the
+live checkpoint, decoder, speaker mode, language and steering bundle; resolves
+default or ephemeral uploaded speakers; and sends bounded `/v2/generate` requests.
+It permits only hidden-space controls, rejects raw identity controls and reference
+sets, pins CFG/decoder/seed policy and never falls back between reference and
+embedding conditioning. Official status distinguishes service readiness from raw
+reference, pause-token, reading-follow and CFG availability.
 
 `audio_pcm.py` owns the single integer-PCM WAV reader (`read_pcm_wav`) and
 target format (`SPEECH_PCM_FORMAT`, 24 kHz mono 16-bit PCM) enforced uniformly

@@ -478,9 +478,14 @@ async function checkScale(page, label) {
           `${theme} ${tense} badge text contrast: ${text} / ${fill}`));
         await app.locator('#tab-view-analysis').focus();
         await app.keyboard.press('Enter');
-        for (const [page, selector, label] of [[app, 'a.ctl.primary', 'app'], [site, 'a.ctl.primary', 'site']]) {
+        await app.locator('#btn-modal-new-project').click();
+        await createDialog.waitFor({state:'visible'});
+        await app.locator('#tab-btn-scratch').click();
+        for (const [page, selector, label] of [[app, '#btn-submit-create-project', 'app'], [site, '#download-cta', 'site']]) {
           const control = page.locator(selector).filter({visible: true}).first();
           await control.focus();
+          await page.keyboard.press('Shift+Tab');
+          await page.keyboard.press('Tab');
           const style = await control.evaluate(el => {
             const css = getComputedStyle(el);
             return {id: el.id, disabled: el.disabled, focused: document.activeElement === el,
@@ -488,6 +493,7 @@ async function checkScale(page, label) {
               height: el.getBoundingClientRect().height, animation: css.animationName,
               coarse: matchMedia('(pointer: coarse)').matches};
           });
+          assert.ok(style.focused, `${label} keyboard focus target`);
           assert.ok(contrast(style.color, style.background) >= 4.5, `${label} primary contrast`);
           assert.ok(style.height >= (style.coarse ? 44 : 40), `${label} target ${JSON.stringify(style)}`);
           assert.notEqual(style.outline, 'none', `${label} keyboard focus: ${JSON.stringify(style)}`);
@@ -497,6 +503,7 @@ async function checkScale(page, label) {
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label} text-spacing overflow at ${width}`);
           assert.ok(await control.isVisible());
         }
+        await createDialog.locator('.modal-close').click();
         await site.locator('#themeToggle').click();
         assert.equal(await site.locator('html').getAttribute('data-theme'), 'light');
         await site.evaluate(() => localStorage.removeItem('lixity-theme'));

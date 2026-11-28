@@ -29,6 +29,7 @@ from ._version import __version__
 from .characters import presence_report, resolve_character_settings
 from .config import read_explicit_project_config, resolve_thresholds, validate_author_name
 from .io import FileUtils
+from .log import get_logger
 from .markdown_parser import _without_comments, split_chapters
 from .markers import list_markers
 from .models import CorpusConfig
@@ -81,6 +82,7 @@ from .site_contracts import (
 )
 from .site_preflight import media_summary, preflight_report
 from .site_publications import resolve_site_publication
+from .speech_observability import audio_event
 from .style_fingerprint import FingerprintThresholds
 from .ui import render_analysis
 from .ui.asset_bundle import REPORT_STYLES, bundle_assets
@@ -634,8 +636,14 @@ def _reader_audio(project: Path, text: str, config: Any, source_hash: str,
                        "file": name, "sha256": artifact.audio_sha256,
                        "byte_length": artifact.byte_length,
                        "duration_seconds": artifact.duration_seconds, "origin": artifact.origin})
-    return SiteAudio.model_validate({"schema_version": "lixity-reader-audio/1",
-                                     "source_sha256": source_hash, "tracks": tracks}).model_dump()
+    result = SiteAudio.model_validate({"schema_version": "lixity-reader-audio/1",
+                                       "source_sha256": source_hash, "tracks": tracks}).model_dump()
+    audio_event(get_logger('speech.site'), 'audio_site_export', component='publication', feature='site_export',
+                stage='finish', outcome='ok', include_audio=True, track_count=len(tracks),
+                generated_track_count=sum(track['origin'] == 'generated' for track in tracks),
+                imported_track_count=sum(track['origin'] == 'imported' for track in tracks),
+                output_bytes=sum(track['byte_length'] for track in tracks), chapter_cap=cap)
+    return result
 
 
 def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
@@ -659,6 +667,8 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
         analysis_sections=[] if analysis_sections is None else analysis_sections,
         include_audio=include_audio)
     include_research, include_source_files = options.include_research, options.include_source_files
+    audio_event(get_logger('speech.site'), 'audio_site_export', component='publication', feature='site_export',
+                stage='start', include_audio=options.include_audio)
     repository = Repository(project)
     if not repository.root.is_dir():
         raise ResearchError("Select an existing project directory")
