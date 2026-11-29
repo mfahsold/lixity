@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>From counting to finding again: How Lixity grew out of my questions about the text: Lixity blog</title>
+<meta name="description" content="How Lixity grew while I wrote two novels: from linguistic analysis to research and reading copies, with one thread leading back to the text."/>
+<link rel="canonical" href="https://lixity.de/blog/from-counting-to-finding-again.html"/>
+<link rel="alternate" hreflang="en" href="https://lixity.de/blog/from-counting-to-finding-again.html"/>
+<link rel="alternate" hreflang="de" href="https://lixity.de/blog/vom-zaehlen-zum-wiederfinden-de.html"/>
+<link rel="icon" href="../assets/mark.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<script src="../assets/site.js" defer></script>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="From counting to finding again: How Lixity grew out of my questions about the text"/>
+<meta property="og:description" content="How Lixity grew while I wrote two novels: from linguistic analysis to research and reading copies, with one thread leading back to the text."/>
+<meta property="og:url" content="https://lixity.de/blog/from-counting-to-finding-again.html"/>
+<meta property="og:site_name" content="Lixity"/>
+<meta property="og:image" content="https://lixity.de/screenshots/dashboard-reader-focus.png"/>
+<meta property="og:image:secure_url" content="https://lixity.de/screenshots/dashboard-reader-focus.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1424"/>
+<meta property="og:image:height" content="1348"/>
+<meta property="og:image:alt" content="Lixity manuscript reader with a marked passage and its measurements"/>
+<meta property="article:author" content="Matthias Fahsold"/>
+<meta property="article:section" content="Manuscript analysis"/>
+<meta property="article:published_time" content="2026-11-29T00:00:00Z"/>
+<meta property="article:modified_time" content="2026-11-29T00:00:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="From counting to finding again: How Lixity grew out of my questions about the text"/>
+<meta name="twitter:description" content="How Lixity grew while I wrote two novels: from linguistic analysis to research and reading copies, with one thread leading back to the text."/>
+<meta name="twitter:image" content="https://lixity.de/screenshots/dashboard-reader-focus.png"/>
+<meta name="twitter:image:alt" content="Lixity manuscript reader with a marked passage and its measurements"/>
+<link rel="alternate" type="text/markdown" href="from-counting-to-finding-again.html.md" title="Markdown version of this page"/>
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Automation summary"/>
+<link rel="alternate" type="application/atom+xml" href="feed.xml" title="Lixity blog feed"/>
+<link rel="help" href="../AGENTS.md" title="CLI, Python and HTTP interface contracts"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": [
+    "BlogPosting",
+    "TechArticle"
+  ],
+  "headline": "From counting to finding again: How Lixity grew out of my questions about the text",
+  "description": "How Lixity grew while I wrote two novels: from linguistic analysis to research and reading copies, with one thread leading back to the text.",
+  "url": "https://lixity.de/blog/from-counting-to-finding-again.html",
+  "mainEntityOfPage": "https://lixity.de/blog/from-counting-to-finding-again.html",
+  "inLanguage": "en",
+  "datePublished": "2026-11-29",
+  "dateModified": "2026-11-29",
+  "author": {
+    "@type": "Person",
+    "name": "Matthias Fahsold",
+    "url": "https://github.com/mfahsold"
+  },
+  "isPartOf": {
+    "@type": "Blog",
+    "name": "Lixity blog",
+    "url": "https://lixity.de/blog/index.html"
+  },
+  "image": {
+    "@type": "ImageObject",
+    "url": "https://lixity.de/screenshots/dashboard-reader-focus.png",
+    "width": 1424,
+    "height": 1348,
+    "caption": "Lixity manuscript reader with a marked passage and its measurements"
+  }
+}
+</script>
+</head>
+<body id="top" tabindex="-1" class="site-page">
+<a class="skip-link" href="#content">Skip to article</a>
+<header class="site-header"><div class="header-inner">
+<a class="brand" href="../"><img src="../assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
+<nav class="site-return" aria-label="Lixity navigation"><a href="../#guides">Guides</a><a href="../guides/installation.html">Install</a></nav>
+<button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme: system</button>
+</div></header>
+<main class="guide" id="content">
+<nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="index.html">Articles</a></li><li><span aria-current="page">From counting to finding again</span></li></ol></nav>
+<h1>From counting to finding again: How Lixity grew out of my questions about the text</h1>
+<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-11-29">29 November 2026</time> · 5 minutes · <a href="vom-zaehlen-zum-wiederfinden-de.html" hreflang="de" lang="de">Deutsche Fassung</a></p>
+
+<p>I didn’t build Lixity because I wanted to build a writing program. I built it because I had questions while writing that I couldn’t answer.</p>
+<p>One was: What does this sentence do to the rhythm of my text? Another: Which source does this scene rest on – and which version did I read?</p>
+<p>Lixity is the local, open-source workspace that grew out of those questions. I develop and maintain it myself.</p>
+
+<h2 id="first-question">The first question: What does my text do?</h2>
+<p>It began while I was working on my autobiographical novel, <em>Eigentlich werde ich nie wütend</em>. I had documented the manuscript in Markdown files and wanted more than a general impression. I wanted concrete observations: Where do sentences get shorter? Where do repetitions accumulate? Which passages differ stylistically from the rest?</p>
+<p>The individual scripts for linguistic analysis formed the beginning. They weren’t supposed to rate literary quality, but make what happens in the text inspectable.</p>
+<p>A small example:</p>
+<blockquote><p>She waited at the gate. Footsteps. A key fell. Nobody picked it up.</p></blockquote>
+<p>The short sentences might build tension. In a quiet passage, the same rhythm could interrupt the narrative flow. Sentence length alone cannot make that decision.</p>
+<p>In the chapter comparison, I therefore see not only a difference but a way to follow it: Which sentences were counted? How does the paragraph read in context? Does the shift suit the scene – or was it just a habit or lapse of attention while writing? Sometimes the passage stays exactly as it is. That result is just as valuable as a change.</p>
+<figure>
+<img src="../screenshots/dashboard-reader-focus.png" width="1424" height="1348" alt="Lixity manuscript reader with a marked passage and its measurements" loading="lazy"/>
+<figcaption>An observation leads back into the manuscript and its immediate context.</figcaption>
+</figure>
+
+<h2 id="second-question">The second question: Where does this scene come from?</h2>
+<p>With the second novel, a crime novel, another question became increasingly important: Where does a historical detail come from, and which source did I rely on?</p>
+<p>It quickly became clear that research is more than collecting links and bundling findings and ideas in text files. A source can be updated. A quotation can stand in the manuscript while it remains unclear why I used it. That was where the research module became important.</p>
+<p>Lixity keeps sources, claims and my own decisions in a dossier beside the text. A piece of evidence can be linked to a passage. Later, I can find not only the source but also the saved version on which the decision was based.</p>
+<p>This is not an automatic truth check. An archived quotation documents what a source said – not whether the claim drawn from it is true. It does make the basis for a decision inspectable.</p>
+<figure>
+<img src="../screenshots/dashboard-research-dossiers.png" width="2368" height="2148" alt="Research view with two dossiers for the fictional Warehouse 4 case, their versions and linked evidence" loading="lazy"/>
+<figcaption>Sources, claims and decisions remain reachable beside the passage and in their saved versions.</figcaption>
+</figure>
+
+<h2 id="third-question">The third question: What does the other person need?</h2>
+<p>Before I thought about handing work over, another question appeared: how does a passage sound? So I experimented with audio: reading aloud myself, pauses and audible review of a scene. Lixity grew step by step – not according to a feature plan, but along the questions that arose while writing.</p>
+<p>For collaboration with editors and publishers, another question became concrete: What does the other person need to see in order to understand the work?</p>
+<p>Not the whole project. A readable version, the selected chapters and the evidence that matters for this round. Lixity can export a manuscript as a PDF or prepare a reading website. A dossier with source quotations comes along when it is relevant to the feedback. Before handing it over, I explicitly choose what it contains.</p>
+<p>Such a reading copy is a snapshot. It is neither a complete project backup nor a collaboratively editable document. That boundary matters so everyone knows what they are receiving – and what they are not.</p>
+<p>I’m sure the current collaboration with my editor will reveal tasks I haven’t considered yet.</p>
+
+<h2 id="thread">The thread: back to the text</h2>
+<p>The questions changed. The core remained the same.</p>
+<p>Lixity should not read or decide in my place. It should prevent an observation from becoming detached from the text, a source from its use, or a reading copy from the state it came from. I want to look up sources and ideas without losing focus on the writing process.</p>
+<p>A measurement shows what was counted. A piece of evidence shows what a source said. A reading copy shows what I pass on. The decision about what follows remains with the writing and editing.</p>
+<p>That is why the number is not the goal. It is a way back to the text – more precisely, back to the place where I need to make a decision.</p>
+
+<h2 id="walkthrough">The path in 74 seconds</h2>
+<p>The walkthrough shows this connection in a fictional project: from the marked passage through the draft comparison and the evidence to the reading copy. The video titles are in English; the German product page provides German subtitles.</p>
+<p><a class="ctl primary" href="../index-de.html#product-tour-preview">Watch the 74-second walkthrough</a></p>
+<p>Lixity is open source under AGPL-3.0-or-later. Built-in analysis runs offline. Desktop previews are available for macOS, Windows and Linux; the current builds are not fully signed. The walkthrough is enough for a first look without installing anything.</p>
+<p>Which evidence genuinely helps during an editorial round – and which should be requested only when needed?</p>
+
+<footer class="site-footer"><nav aria-label="Project resources"><a href="../#guides">All guides</a><a href="index.html">Articles</a><a href="https://github.com/mfahsold/lixity">Source code</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">License</a><a href="../#website-measurement">Website measurement</a><a href="../#impressum">Legal notice</a></nav></footer>
+</main>
+<a class="site-back-top" href="#top">Back to top ↑</a>
+</body>
+</html>

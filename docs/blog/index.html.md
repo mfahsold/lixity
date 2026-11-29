@@ -2,6 +2,18 @@
 
 Practical articles for authors, editors and manuscript reviewers: investigate a passage, examine the research behind a scene detail and prepare the right reading copy. Each article connects a concrete question to a reading decision. All examples use public-domain or synthetic texts.
 
+## [From counting to finding again: How Lixity grew out of my questions about the text](from-counting-to-finding-again.html)
+
+Published 29 November 2026 · 5 minutes · [Deutsche Fassung](vom-zaehlen-zum-wiederfinden-de.html)
+
+How two novels shaped Lixity: linguistic analysis first, then research, audio experiments and reading copies. The thread leading through every stage is a return to the text and the decision.
+
+## [Vom Zählen zum Wiederfinden: Wie Lixity aus meinen Fragen an den Text entstand](vom-zaehlen-zum-wiederfinden-de.html)
+
+Veröffentlicht 29. November 2026 · 5 Minuten · [English version](from-counting-to-finding-again.html)
+
+Wie zwei Romane Lixity geformt haben: zuerst linguistische Analyse, dann Recherche, Audio-Experimente und Lesefassungen. Der rote Faden ist die Rückkehr zum Text und zur Entscheidung.
+
 ## [Who sees the scratches first? Manuscript revision in Lixity 0.9.3](lixity-093-manuscript-revision.html)
 
 Published 26 November 2026 · 4 minutes
