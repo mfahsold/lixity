@@ -91,6 +91,8 @@ DOCS_ROOT_FILES = {
     "sandbox/index.html",
     # The former research page is a compatibility entry, not a second project.
     "demo/research.html",
+    # The former /de/ shortcut redirects to the canonical localized homepage.
+    "de/index.html",
     "demo/warehouse-4-editor.pdf",
     "demo/warehouse-4-book.pdf",
     "demo/warehouse-4-sheet.pdf",

@@ -516,6 +516,17 @@ class TestPagesStaging(unittest.TestCase):
         self.assertNotIn('id="research-manager"', document)
         self.assertLess(len(document.encode("utf-8")), 8_000, "The old URL is a compatibility page, not a second workspace")
 
+    def test_german_short_path_redirects_to_the_canonical_homepage(self):
+        docs = Path(__file__).resolve().parents[1] / "docs"
+        document = (docs / "de/index.html").read_text(encoding="utf-8")
+        head = PageHead()
+        head.feed(document)
+        self.assertEqual([link["href"] for link in head.links if link.get("rel") == "canonical"],
+                         [SITE + "index-de.html"])
+        self.assertRegex(head.meta.get("refresh", [""])[0], r"(?i)^0;\s*url=\.\./index-de\.html$")
+        self.assertIn('href="../index-de.html"', document)
+        self.assertLess(len(document.encode("utf-8")), 8_000, "The short path is a redirect, not a second homepage")
+
     def test_sitemap_covers_published_html_canonicals(self):
         docs = Path(__file__).resolve().parents[1] / "docs"
         with tempfile.TemporaryDirectory() as directory:
@@ -523,8 +534,8 @@ class TestPagesStaging(unittest.TestCase):
             stage(docs, output)
             canonical_urls = []
             for page in output.rglob("*.html"):
-                if page.relative_to(output).as_posix() == "demo/research.html":
-                    continue  # The tested compatibility redirect shares the report's canonical.
+                if page.relative_to(output).as_posix() in ("demo/research.html", "de/index.html"):
+                    continue  # Tested compatibility redirects share their destination's canonical.
                 head = PageHead()
                 head.feed(page.read_text(encoding="utf-8"))
                 directives = {rule.strip().lower() for policy in head.meta.get("robots", []) for rule in policy.split(",")}
@@ -644,8 +655,8 @@ class TestPagesStaging(unittest.TestCase):
             images: dict[str, list[str]] = {}
             for page in sorted(output.rglob("*.html")):
                 relative = page.relative_to(output).as_posix()
-                if relative == "demo/research.html":
-                    continue  # Compatibility redirect; canonical points to report.html.
+                if relative in ("demo/research.html", "de/index.html"):
+                    continue  # Compatibility redirect; canonical points to the destination page.
                 if relative.startswith("guides/metrics/"):
                     continue  # noindex utility reference; not a sharing target.
                 text = page.read_text(encoding="utf-8")
@@ -969,9 +980,9 @@ class TestPagesStaging(unittest.TestCase):
                        for node in ET.parse(output / "sitemap.xml").getroot()}  # noqa: S314
             for page in pages:
                 relative = page.relative_to(output).as_posix()
-                if relative == "demo/research.html":
+                if relative in ("demo/research.html", "de/index.html"):
                     self.assertNotIn(SITE + relative, sitemap)
-                    continue  # Its canonical/refresh/fallback link have a dedicated contract above.
+                    continue  # Their canonical/refresh/fallback links have dedicated contracts above.
                 head = PageHead()
                 markup = page.read_text(encoding="utf-8")
                 self.assertNotRegex(markup.split("</head>", 1)[0], r"<meta\b[^>\n]*?/>\s*/>", relative)

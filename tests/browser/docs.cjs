@@ -19,7 +19,7 @@ function htmlRoutes(directory, prefix = '') {
       : entry.name.endsWith('.html') ? [relative === 'index.html' ? '' : relative] : [];
   });
 }
-const routes = htmlRoutes(root).filter(route => route !== 'demo/research.html').sort();
+const routes = htmlRoutes(root).filter(route => !['demo/research.html', 'de/index.html'].includes(route)).sort();
 const homeRoutes = new Set(['', ...['de', 'fr', 'es', 'it', 'pt', 'nl'].map(lang => `index-${lang}.html`)]);
 const publicationRoutes = new Set(['demo/reader/index.html', 'demo/companion/index.html']);
 const publicationAnalysisRoutes = new Set(['demo/reader/analysis.html']);
@@ -1369,6 +1369,11 @@ async function checkSandboxQuotationPairs(page) {
       });
       for (const width of hasTouch ? [320] : [1440, 390, 320]) {
         await page.setViewportSize({width, height: 900});
+        if (!hasTouch && width === 1440 && javaScriptEnabled && colorScheme === 'light') {
+          await page.goto(origin + '/lixity/de/');
+          await expect(page).toHaveURL(origin + '/lixity/index-de.html');
+          await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+        }
         for (const route of routes) {
           if (hasTouch && route !== 'demo/report.html') continue;
           if (!(javaScriptEnabled && colorScheme === 'light') && !fullMatrixRoutes.has(route)) continue;
