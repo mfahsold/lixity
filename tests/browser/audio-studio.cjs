@@ -85,10 +85,16 @@ server.serve_forever()
         if (axe) await page.evaluate(fs.readFileSync(axe, 'utf8'));
         async function auditDialog(surface) {
           if (!axe) return;
-          // Opening motion temporarily composites text below its settled contrast.
+          // Opening and tab-switch motion temporarily composites text below its settled contrast.
           await page.waitForFunction(() => {
             const dialog = document.querySelector('#modal-speech');
             return dialog?.open && getComputedStyle(dialog).opacity === '1';
+          });
+          await page.evaluate(async () => {
+            const dialog = document.querySelector('#modal-speech');
+            const finiteAnimations = dialog.getAnimations({subtree: true}).filter(animation =>
+              animation.effect?.getTiming().iterations !== Infinity);
+            await Promise.all(finiteAnimations.map(animation => animation.finished.catch(() => {})));
           });
           const audit = await page.evaluate(async () => {
             const result = await window.axe.run('#modal-speech');
