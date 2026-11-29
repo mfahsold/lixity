@@ -153,7 +153,7 @@ server.serve_forever()
         await page.locator('#settings-speech').click();
         await page.waitForFunction(() => !document.querySelector('[data-speech-action=schema_preview]')?.hidden);
         await page.locator('[data-speech-action=schema_preview]').click();
-        await page.waitForFunction(() => document.querySelector('#speech-schema-review')?.textContent.includes('lixity-audio-settings/5'));
+        await page.waitForFunction(() => document.querySelector('#speech-schema-review')?.textContent.includes('lixity-audio-settings/6'));
         assert.match(await page.locator('#speech-schema-review').textContent(), /implicit narrator/);
         await page.locator('[data-speech-action=schema_apply]').click();
         await page.waitForFunction(() => !document.querySelector('#modal-speech')?.open);
@@ -254,7 +254,7 @@ server.serve_forever()
       await page.locator('#tab-view-project').click();
       await page.locator('#settings-speech').click();
       await page.locator('[data-speech-action=schema_preview]').click();
-      await page.waitForFunction(() => document.querySelector('#speech-schema-review')?.textContent.includes('lixity-audio-settings/5'));
+      await page.waitForFunction(() => document.querySelector('#speech-schema-review')?.textContent.includes('lixity-audio-settings/6'));
       assert.match(await page.locator('#speech-schema-review').textContent(), /nog geen stem/);
       await page.locator('[data-speech-action=schema_apply]').click();
       await page.waitForFunction(() => !document.querySelector('#modal-speech')?.open);
