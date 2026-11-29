@@ -127,6 +127,27 @@ UI behavior, while the [desktop checks](desktop/README.md) exercise the Rust
 host, its bundled runtime and the real WebView separately. Use synthetic
 projects for native verification.
 
+## Close out a change
+
+1. Run the affected checks, inspect the complete diff and stage explicit paths.
+2. Commit and push the reviewed change. Do not include unrelated working-tree
+   edits.
+3. Roll out each affected local surface:
+   - Browser service: `make restart`, `make doctor`, then reopen a synthetic
+     project and repeat the changed action.
+   - Desktop app: build and update `/Applications/Lixity.app`, verify the
+     receipt, signature and bundled runtime, then open the installed app with a
+     synthetic project. Confirm **Tools → System Status & Extensions → Build**
+     matches the commit, exercise the changed workflow, quit, and confirm the
+     loopback engine exits.
+4. Report the commit SHA, installed app code hash, checks and any surface not
+   verified. A successful build or test suite alone is not a completed rollout.
+
+Never invoke the bundled Python directly without `-B` or
+`PYTHONDONTWRITEBYTECODE=1`; otherwise it can write bytecode into signed app
+resources. Confirm the synthetic project title before capturing the window so
+an already-open private project is not recorded.
+
 ## Record durable project lessons
 
 Treat `/remember` as an explicit request to capture a confirmed decision or

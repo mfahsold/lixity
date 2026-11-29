@@ -1,4 +1,4 @@
-.PHONY: help install install-dev test browser-tools browser browser-changed browser-full lint typecheck workflow-check check fast-check audit build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready screenshots videos video-review mcp-check examples brand-assets media clean-caches clean docs-check docs-generated-check docs-sync pages-deploy pages-verify run start serve stop restart status doctor
+.PHONY: help install install-dev test browser-tools browser browser-changed browser-full lint typecheck workflow-check check fast-check audit build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready screenshots videos video-review mcp-check examples brand-assets media clean-caches clean docs-check docs-generated-check docs-sync pages-deploy pages-verify macos-desktop-rollout macos-desktop-verify desktop-native-check run start serve stop restart status doctor
 
 PYTHON ?= python3
 VENV ?= .venv
@@ -144,6 +144,18 @@ docs-check: docs-generated-check ## Standalone documentation checks, including s
 
 docs-sync: ## Synchronize documentation version references to match __version__
 	PYTHONPATH=src $(SCRIPT_PYTHON) scripts/sync_docs.py --all
+
+macos-desktop-rollout: ## Build, verify and install the local macOS desktop app
+	$(SCRIPT_PYTHON) desktop/scripts/build_macos_app.py --offline --dmg --update-installed
+
+macos-desktop-verify: ## Verify the installed macOS app signature and bundled runtime
+	codesign --verify --deep --strict /Applications/Lixity.app
+	PYTHONDONTWRITEBYTECODE=1 /Applications/Lixity.app/Contents/Resources/runtime/python/bin/python3.12 desktop/scripts/smoke_desktop_runtime.py /Applications/Lixity.app/Contents/Resources/runtime
+
+desktop-native-check: ## Run Rust tests, Clippy and the native WebView smoke
+	cargo test --locked --manifest-path desktop/Cargo.toml --all-targets
+	cargo clippy --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
+	cargo run --locked --manifest-path desktop/Cargo.toml --features webview-smoke --example webview_smoke
 
 pages-deploy: docs-generated-check ## Trigger the GitHub Pages deployment workflow on main
 	@git diff --quiet HEAD -- || { echo "Pages deployment requires the reviewed files to be committed." >&2; exit 1; }

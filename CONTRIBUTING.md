@@ -861,6 +861,46 @@ Keep the pre-migration backup until recovery and the affected workflows have
 been verified. Implement and test migrations before describing them as available.
 Project migration, release publication and restart each require their own scope.
 
+## Change closeout and local rollout
+
+Use this closeout for authorized implementation work. Keep it proportional:
+documentation-only and outreach changes do not require a desktop rebuild.
+
+1. **Verify and review.** Run the affected checks, inspect `git diff` and
+   `git diff --stat`, then stage explicit product paths. Inspect both
+   `git diff --cached --name-status` and the complete staged diff.
+2. **Commit and push.** Record the commit SHA. Do not mix unrelated local edits
+   into the commit.
+3. **Browser service.** For runtime or shared-UI changes, run `make restart` and
+   `make doctor`. Reopen a synthetic project on the managed port and repeat the
+   changed action.
+4. **Installed desktop app.** For changes to `src/`, `desktop/`, packaged UI
+   assets or other bytes shipped in the app, use a clean checkout of the reviewed
+   commit and run:
+
+   ```sh
+   make macos-desktop-rollout
+   make macos-desktop-verify
+   make desktop-native-check
+   ```
+
+   The build requires a clean tree and updates `/Applications/Lixity.app` with a
+   verified backup. Open the installed app in a new instance with a synthetic
+   project:
+
+   ```sh
+   open -n -a /Applications/Lixity.app --args /absolute/path/to/synthetic/lixity.toml
+   ```
+
+   Confirm the window names the synthetic project, match **Tools → System Status
+   & Extensions → Build** to the commit, exercise the changed workflow, quit the
+   app and confirm its loopback engine exits. Never invoke bundled Python without
+   `-B` or `PYTHONDONTWRITEBYTECODE=1`; direct execution can modify signed app
+   resources.
+5. **Report.** State the commit SHA, installed app code hash, browser-service
+   state, checks and any surface not verified. A green build or test suite alone
+   does not complete the rollout.
+
 ## Pull requests
 
 1. Branch from `main`.

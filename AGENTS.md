@@ -57,6 +57,7 @@ and investigate reported bugs before changing behavior.
 | Change GitHub workflows | `make workflow-check` with `actionlint`. Keep everyday checks local-first; see [CI and workflow policy](CONTRIBUTING.md#ci-and-test-environments) and [release gates](CONTRIBUTING.md#preparing-a-release). |
 | Inspect or roll out the local browser app | Use one managed port for project views. Follow the [checkout or packaged rollout](docs/INSTALLATION.md#refresh-a-checkout-or-a-packaged-service). |
 | Build or verify the Rust desktop host | Follow the [desktop maintainer guide](desktop/README.md). Use a synthetic project for native app checks. |
+| Finish and roll out a change | Inspect and stage explicit paths, commit and push, then verify every affected local surface. Product changes also require an installed-desktop open test; see [change closeout](AGENT_PROFILE.md#close-out-a-change). |
 | Publish documentation or a release | Follow the [Pages and Wiki procedures](CONTRIBUTING.md#updating-documentation-and-pages) or [release procedure](CONTRIBUTING.md#preparing-a-release). These are separately authorized operations. |
 
 ## Data boundaries
@@ -116,6 +117,11 @@ and investigate reported bugs before changing behavior.
   full cached diff. Stage explicit product paths and leave ignored material
   local. If confidential material is tracked, pause publication and handle
   the finding privately through the maintainer procedure.
+- Close out authorized work: commit and push, restart the affected browser
+  service, and rebuild/update the installed desktop app when packaged product
+  bytes change. Open the installed app with a synthetic project and exercise
+  the changed path before reporting completion. Documentation-only or outreach
+  changes may skip the desktop rebuild; state the skipped surface explicitly.
 
 ## What to read (existing instruction trees, do not duplicate them)
 

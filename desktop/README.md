@@ -428,45 +428,47 @@ their package managers. A separate `uv` installation uses its own update path.
 
 #### Local macOS development rollout
 
-Commit the candidate and use a clean checkout of that exact commit (or a clean
-temporary `git worktree` reusing `CARGO_TARGET_DIR` when the main checkout has
-unrelated local edits). Save open work, finish or cancel active and queued
-audio, then quit Lixity and its bundled engine. Run the local build with
-explicit update intent.
+Commit the candidate and use a clean checkout of that exact commit, or a clean
+temporary worktree that reuses `CARGO_TARGET_DIR`. Save open work, finish or
+cancel active audio, then quit Lixity and its bundled engine.
 
 ```sh
-.venv/bin/python desktop/scripts/build_macos_app.py --offline --dmg --update-installed
+make macos-desktop-rollout
+make macos-desktop-verify
+make desktop-native-check
 ```
 
-The command verifies the app and disk image before replacing the existing
-ad-hoc-signed bundle at `/Applications/Lixity.app`. It can replace a different
-build of the same test version. The `local_update` result records the commit,
-both code hashes and the backup path in `rollout.json`. If the staged or
-installed bundle fails verification, the previous bundle is preserved or
-restored. Keep the backup for manual rollback.
-New rollback copies are stored in `.noindex` directories and remain available
-at the path in the receipt.
+`macos-desktop-rollout` builds the wheel, isolated Python 3.12 runtime, app and
+DMG; verifies them; and replaces `/Applications/Lixity.app`. The receipt records
+the commit, both code hashes, runtime result, DMG checksum and backup path. Keep
+the backup for rollback. `macos-desktop-verify` checks the installed signature
+and bundled runtime without writing bytecode. `desktop-native-check` runs Rust
+tests, Clippy and the real WKWebView smoke.
 
-After the replacement, open the installed app from **Applications → Lixity** or
-run the following command. Use this same app when reopening the test build.
+Open the installed app in a new instance with a synthetic project:
 
 ```sh
-open -a /Applications/Lixity.app
+open -n -a /Applications/Lixity.app --args /absolute/path/to/synthetic/lixity.toml
 ```
 
-If Spotlight still offers old development copies, add the checkout's
-`desktop/build` and `desktop/target` directories and the Lixity rollback folder
-`~/Library/Application Support/local-installation-backups/Lixity` to **System
-Settings → Spotlight → Search Privacy**. Open the installed copy from
-**Applications**, and open a development copy from the path in its build report.
+Confirm the window names the synthetic project before taking screenshots. Open
+**Tools → System Status & Extensions** and match **Build** (**Build-Stand** in
+German) to the receipt's commit. Exercise the changed author workflow: open a
+passage, inspect evidence, use **Research**, make and save a small edit, reopen
+the project, and test audio or export when those paths changed. Quit the app and
+confirm its loopback engine exits. Report the commit, app code hash and any
+unverified surface.
+
+Never run the bundled Python directly without `-B` or
+`PYTHONDONTWRITEBYTECODE=1`; it can write bytecode into signed app resources.
+For manual rollback, quit the app before restoring the verified backup listed in
+the receipt. [Desktop logs](../docs/INSTALLATION.md#find-the-desktop-logs)
+
+If Spotlight offers old development copies, add `desktop/build`,
+`desktop/target` and `~/Library/Application Support/local-installation-backups/Lixity`
+to **System Settings → Spotlight → Search Privacy**. Always reopen the installed
+copy from **Applications**, not a development bundle.
 [Apple's Spotlight instructions](https://support.apple.com/en-euro/guide/mac-help/mchl1bb43b84/27/mac/27)
-
-Open **Tools → System Status & Extensions** and match **Build** (**Build-Stand**
-in German) to the source commit in `rollout.json`. Different test builds can share
-a version string. With a synthetic project, check a local analysis result and
-confirm that the bundled engine exits when you quit. For manual rollback, quit
-the app before restoring the verified backup listed in `rollout.json`.
-[Desktop logs](../docs/INSTALLATION.md#find-the-desktop-logs)
 
 #### App-managed updates
 
