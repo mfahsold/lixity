@@ -1,8 +1,8 @@
-# Which manuscript analysis tool fits your work?
+# Choose a tool for the manuscript question
 
-Pick a passage and decide what you want to learn about it. You might look for a repeated phrase, reconsider the order of a scene or prepare a draft for an editor. Try the same passage in the tools that support that task.
+Start with the question you need to answer about the manuscript. Grammar checking, corpus patterns and chapter comparison are different jobs, so choose the tool for that task and try the same passage before committing to a workflow.
 
-Updated 26 November 2026
+Updated 29 November 2026
 
 <a id="families"></a>
 

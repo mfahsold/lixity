@@ -279,10 +279,16 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
     # The reviewed public wrapper has one additional, disclosed image endpoint.
     # Replace the private export policy rather than intersecting two policies.
     document = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", document, count=1)
-    page_title = "Lixity project demo — " + title
+    page_title = "Explore " + title
     document = _replace_title(document, page_title)
+    document = re.sub(
+        r'<p class="sub">English</p>',
+        '<p class="sub">Compare the tipping crate with the harbour description, then open the research behind the scene.</p>',
+        document,
+        count=1,
+    )
     head = _head_metadata(canonical=f"{SITE}/demo/report.html", title=page_title,
-                          description="Explore a fictional manuscript draft with uneven rhythm, repeated phrases, a tense slip and wordy passages. Inspect what Lixity counted and decide what to revise.",
+                          description="Explore the draft of The Crate at Warehouse 4. Start with the opening of chapter two and compare it with the harbour description in chapter one. Then open the research behind the scene. This example is read-only.",
                           language="en", preview_image=("screenshots/dashboard-heatmap.png",
                               "Chapter comparison map showing differences from the manuscript's own style"))
     counter = _analytics_endpoint(root)
@@ -327,8 +333,7 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
     notice = (
         '<details class="panel" id="example-context" aria-labelledby="example-heading">'
         '<summary id="example-heading">About this read-only demo</summary>'
-        '<p>Read in Manuscript, then explore the same project in Research. '
-        'This demo cannot import, edit or save. It uses the same read-only website export as a local project.</p>'
+        '<p>Explore the draft of <em>The Crate at Warehouse 4</em>. Start with the opening of chapter two and compare it with the harbour description in chapter one. Then open the research behind the scene. This example is read-only.</p>'
         '<div class="license-links"><a href="../">About Lixity</a>'
         '<a href="../guides/first-look.html">Follow the walkthrough</a>'
         '<a href="#demo-downloads">Download PDFs</a>'
@@ -426,14 +431,28 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
             publication_profile="readers", max_chapter=cap, include_source_files=True,
             analysis_sections=["chapters"] if mode == "reader" else [], include_audio=mode == "reader")
         document = bundle.files["index.html"].decode("utf-8")
-        title = "Warehouse 4 — " + ("read with context" if mode == "reader" else "a reader's companion")
-        description = ("Read six fictional harbour chapters with context you reveal as you read." if mode == "reader" else
-                       "Explore a fictional harbour's setting beside your book; this companion contains no novel text and stops at chapter three.")
+        title = ("Read The Crate at Warehouse 4" if mode == "reader" else
+                 "Notes for readers of The Crate at Warehouse 4")
+        description = (
+            "Read The Crate at Warehouse 4. Six chapters follow Mara as she tries to work out what she can put her name to. "
+            "Read or listen to the opening chapters, and open the background notes as you go."
+            if mode == "reader" else
+            "Notes for readers of The Crate at Warehouse 4. Open the background material through chapter three. "
+            "Set your reading progress to see the notes that go with what you’ve read."
+        )
         preview = (("screenshots/dashboard-reader-focus.png",
                     "Lixity continuous manuscript reader with chapter navigation and contextual tools")
                    if mode == "reader" else
                    ("screenshots/dashboard-dossier-diagram.png",
                     "Setting references and image credits for the Warehouse 4 companion"))
+        document = _replace_title(document, title)
+        document = re.sub(
+            r'<header class="publication-header">.*?</header>',
+            f'<header class="publication-header"><h1>{html.escape(title)}</h1><p>{html.escape(description)}</p></header>',
+            document,
+            count=1,
+            flags=re.DOTALL,
+        )
         metadata = _head_metadata(canonical=f"{SITE}/demo/{mode}/index.html", title=title,
             description=description, language="en", analytics=False, preview_image=preview)
         document = document.replace("</head>", metadata + "</head>", 1)
@@ -442,6 +461,7 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
             ("../companion/", "Companion only"), ("../../guides/first-look.html", "Short tour"),
             ("../../guides/installation.html", "Install app")))
         introduction = ('<details class="panel"><summary>About this synthetic reading example</summary>'
+            f'<p>{html.escape(description)}</p>'
             '<p>The people, records and incident are invented. Reveal context deliberately with the reading-progress control. '
             'All content included in a static file remains inspectable; chapter caps remove later material before export.</p>')
         reader_notes = ('<p>Choose <strong>Analysis</strong> above the reading view for a chapter overview, then '
@@ -459,10 +479,23 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
         files = {**bundle.files, "index.html": _finalize(document).encode("utf-8")}
         if mode == "reader":
             analysis = files["analysis.html"].decode("utf-8")
+            analysis_title = "Compare chapters in The Crate at Warehouse 4"
+            analysis_description = (
+                "Compare the chapters in this reading copy. Choose a chapter to see its sentence lengths and "
+                "recognised quotations, then return to the story to read the passage in context."
+            )
+            analysis = _replace_title(analysis, analysis_title)
+            analysis = re.sub(
+                r'<h1>.*?</h1>\s*<p>.*?</p>',
+                f'<h1>{html.escape(analysis_title)}</h1><p>{html.escape(analysis_description)}</p>',
+                analysis,
+                count=1,
+                flags=re.DOTALL,
+            )
             analysis_metadata = _head_metadata(
                 canonical=f"{SITE}/demo/reader/analysis.html",
-                title="Warehouse 4 — chapter analysis",
-                description="Explore selected chapter measurements for the synthetic Warehouse 4 reading copy.",
+                title=analysis_title,
+                description=analysis_description,
                 language="en", analytics=False, preview_image=("screenshots/dashboard-heatmap.png",
                     "Chapter comparison map showing differences from the manuscript's own style"))
             analysis = analysis.replace("</head>", analysis_metadata + "</head>", 1)

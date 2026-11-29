@@ -24,9 +24,9 @@ The short sentences might build tension. In a quiet passage, the same rhythm cou
 
 In the chapter comparison, I therefore see not only a difference but a way to follow it: Which sentences were counted? How does the paragraph read in context? Does the shift suit the scene – or was it just a habit or lapse of attention while writing? Sometimes the passage stays exactly as it is. That result is just as valuable as a change.
 
-![Lixity manuscript reader with a marked passage and its measurements](../screenshots/dashboard-reader-focus.png)
+![Sentence-length card for A board moved: three counted words, with the paragraph average and a question about whether the change fits the scene](../screenshots/dashboard-measurement-focus.png)
 
-*An observation leads back into the manuscript and its immediate context.*
+*The count stays small and concrete: one selected sentence, its three words and the reading question beside it.*
 
 <a id="second-question"></a>
 
@@ -40,9 +40,9 @@ Lixity keeps sources, claims and my own decisions in a dossier beside the text. 
 
 This is not an automatic truth check. An archived quotation documents what a source said – not whether the claim drawn from it is true. It does make the basis for a decision inspectable.
 
-![Research view with two dossiers for the fictional Warehouse 4 case, their versions and linked evidence](../screenshots/dashboard-research-dossiers.png)
+*Editorial excerpt from the read-only Warehouse 4 demo*
 
-*Sources, claims and decisions remain reachable beside the passage and in their saved versions.*
+Later, I can find not only the source but also the saved version on which the decision was based.
 
 <a id="third-question"></a>
 
@@ -74,9 +74,15 @@ That is why the number is not the goal. It is a way back to the text – more pr
 
 ## The path in 74 seconds
 
-The walkthrough shows this connection in a fictional project: from the marked passage through the draft comparison and the evidence to the reading copy. The video titles are in English; the German product page provides German subtitles.
+The walkthrough shows this connection in a fictional project: from the marked passage through the draft comparison and the evidence to the reading copy. Watch the decision move back into the text, not just the number change.
 
-[Watch the 74-second walkthrough](../index-de.html#product-tour-preview)
+[Video walkthrough](../videos/product-tour.mp4?v=c97d5e842b7f)
+
+[Video walkthrough](../videos/product-tour.webm?v=3def85dd5acd)
+
+*A silent, 74-second film with English on-screen titles. It follows one marked sentence through its evidence, a shorter draft, a local voice take and the exported reading copy.*
+
+[Read the written walkthrough](../#tour-transcript) · [Watch with German captions](../index-de.html#product-tour-preview) · [Open the read-only demo](../demo/report.html)
 
 Lixity is open source under AGPL-3.0-or-later. Built-in analysis runs offline. Desktop previews are available for macOS, Windows and Linux; the current builds are not fully signed. The walkthrough is enough for a first look without installing anything.
 

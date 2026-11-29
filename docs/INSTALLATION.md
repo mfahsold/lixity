@@ -1,9 +1,9 @@
 # Install, verify and update Lixity
 
-## Download the desktop app
+## Download the desktop preview
 
-1. Open [Desktop downloads](guides/installation.html#desktop) and pick the
-   installer for your operating system and processor. Direct preview downloads
+1. Open [Desktop preview downloads](guides/installation.html#desktop) and pick
+   the installer for your operating system and processor. Direct preview downloads
    from GitHub Releases are available without an account. GitHub Actions test
    archives require a sign-in.
 2. If your download is a ZIP, extract it. Use the
@@ -214,7 +214,7 @@ or an optional speech runtime.
 
 | Channel | Use it for | Notes |
 |---|---|---|
-| [Desktop download guide](guides/installation.html#desktop) | desktop app | shows the verified public installers when available and the test route while they are being qualified |
+| [Desktop preview download guide](guides/installation.html#desktop) | desktop app | shows the verified public installers when available and the test route while they are being qualified |
 | [`lixity` on PyPI](https://pypi.org/project/lixity/) | browser app and CLI | `uv tool install lixity`; pipx and pip work as well |
 | [GitHub Releases](https://github.com/mfahsold/lixity/releases) | pinned, checksum-verified setups | published packages and checksum lists; build attestations via `gh attestation verify` |
 | Zenodo | citing a released version | releases are archived automatically; concept DOI `10.5281/zenodo.23390297` (see [`CITATION.cff`](https://github.com/mfahsold/lixity/blob/main/CITATION.cff)) |
@@ -229,11 +229,11 @@ environments are [separate advanced routes](#python-api-project-environment).
 ### Packaging direction
 
 PyPI distributes the published browser app and CLI. GitHub Releases provides
-the wheel, source archive and checksums. The desktop download guide reads the
-verified installer catalog and offers preview installers while stable desktop
+the wheel, source archive and checksums. The desktop preview download guide
+reads the verified installer catalog and offers preview installers while stable desktop
 installers undergo qualification.
 [Current release](https://github.com/mfahsold/lixity/releases/latest)
-[Desktop downloads](guides/installation.html#desktop)
+[Desktop preview downloads](guides/installation.html#desktop)
 
 The **Rust / Tauri v2 desktop host** in `desktop/` bundles an isolated
 `python-build-standalone` 3.12 runtime alongside the shared Python analysis
@@ -442,7 +442,7 @@ For a desktop test build, use the verified installer supplied for that test.
 Test builds can share a version string, so check the source revision or the
 artifact's SHA-256. **Help → Check for Updates…** checks the public desktop
 channel when you are online. Installation is a separate manual step.
-[Desktop downloads and platform instructions](guides/installation.html#desktop)
+[Desktop preview downloads and platform instructions](guides/installation.html#desktop)
 
 Save any open drafts and finish or deliberately cancel recordings and audio
 jobs. Quit Lixity before replacing the application. Keep your manuscripts,

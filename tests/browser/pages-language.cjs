@@ -29,11 +29,11 @@ async function checkHomeGeometry(page, description) {
     if (Math.abs(header.left - intro.left) > 1 || Math.abs(header.right - intro.right) > 1) {
       issues.push('homepage gutters');
     }
-    const actionable = '.header-inner .brand, .home-nav a, .language-picker summary, .header-inner button, .hero-cta a, #support-cta';
+    const actionable = '.header-inner .brand, .home-nav a, .language-picker summary, .header-inner button, .hero-cta a, .home-footer a[href="guides/support.html"]';
     const actions = [...document.querySelectorAll(actionable)].filter(element => element.getClientRects().length);
     const controls = [
       ...actions,
-      ...document.querySelectorAll('.language-picker[open] nav, .language-picker[open] a, .home-intro h1, .home-support'),
+      ...document.querySelectorAll('.language-picker[open] nav, .language-picker[open] a, .home-intro h1'),
     ];
     for (const element of controls) {
       const {left, right} = element.getBoundingClientRect();
@@ -115,7 +115,7 @@ async function checkSupportContact(page) {
         await state.page.locator('.language-picker summary').click();
         await state.page.locator('.language-picker a[lang="de"]').click();
         await expect(state.page.locator('html')).toHaveAttribute('lang', 'de');
-        await state.page.locator('#support-cta').press('Enter');
+        await state.page.locator('.home-footer a[href="guides/support.html"]').press('Enter');
         await checkSupportContact(state.page);
       }
       assert.deepEqual(state.errors, []);
@@ -144,7 +144,7 @@ async function checkSupportContact(page) {
       const next = expected === 'de' ? 'en' : 'de';
       await page.locator('#lang-toggle').click();
       await expect(page.locator('html')).toHaveAttribute('lang', next);
-      await expect(page).toHaveTitle(next === 'de' ? /Absatz lokal prüfen/ : /Review a passage locally/);
+      await expect(page).toHaveTitle(next === 'de' ? /Absatz umschreibst/ : /rewrite a paragraph/);
       assert.equal(new URL(page.url()).searchParams.get('lang'), next);
       await expect(page.locator('#input')).toHaveValue(passage);
       await expect(page.locator('#k-words')).toHaveText(words);
@@ -175,14 +175,14 @@ async function checkSupportContact(page) {
         if (reviewLocale && (width === 320 || width === 1440)) {
           await page.screenshot({path: path.join(artifacts, `${language}-${width}.png`), fullPage: true});
         }
-        const support = page.locator('main #support-cta');
+        const support = page.locator('.home-footer a[href="guides/support.html"]');
         await expect(support).toBeVisible();
-        await expect(support).toHaveAttribute('href', 'guides/support.html');
+        await expect(support).toHaveCount(1);
+        await expect(page.locator('main #support-cta')).toHaveCount(0);
         const buttonBox = await support.boundingBox();
         const videoBox = await page.locator('#product-tour-preview').boundingBox();
-        assert.ok(buttonBox.y >= videoBox.y + videoBox.height, `Support follows the product tour in ${description}`);
-        if (hasTouch) assert.ok(buttonBox.height >= 44, `Support touch target in ${description}`);
-        await expect(page.locator('.home-footer a[href="guides/support.html"]')).toHaveCount(1);
+        assert.ok(buttonBox.y >= videoBox.y + videoBox.height, `Funding stays in the footer after the product tour in ${description}`);
+        if (hasTouch) assert.ok(buttonBox.height >= 44, `Funding touch target in ${description}`);
         if (width === 390 || width === 768) {
           await page.locator('.language-picker summary').click();
           await checkHomeGeometry(page, `${description} with the language menu open`);
@@ -206,7 +206,7 @@ async function checkSupportContact(page) {
           await expect(page).toHaveURL(`${origin}/lixity/${caseGuide}`);
           await expect(page.locator(`h2#${caseGuide.split('#')[1]}`)).toBeVisible();
           await page.goBack();
-          const audio = page.locator('#audio a[href="demo/reader/index.html#publication-audio-player"]');
+          const audio = page.locator('#reading-copies a[href="demo/reader/index.html#publication-audio-player"]');
           await expect(audio).toHaveAttribute('hreflang', 'en');
           if (reviewLocale && width === 390) {
             await audio.click();
@@ -223,21 +223,21 @@ async function checkSupportContact(page) {
           await page.goBack();
           const sandboxLanguage = language === 'de' ? 'de' : 'en';
           const [guide, section] = language === 'de'
-            ? ['guides/first-look-de.html', 'rhythmus']
+            ? ['guides/first-look-de.html', 'vergleichen']
             : ['guides/first-look.html', 'contrast'];
-          const chapterLink = page.locator(`#linguistic-analysis a[href="${guide}#${section}"]`);
+          const chapterLink = page.locator(`#scene-cta[href="${guide}#${section}"]`);
           await expect(chapterLink).toHaveAttribute('hreflang', sandboxLanguage);
           await chapterLink.click();
           await expect(page).toHaveURL(`${origin}/lixity/${guide}#${section}`);
           await expect(page.locator('html')).toHaveAttribute('lang', sandboxLanguage);
           await expect(page.locator(`h2#${section}`)).toBeVisible();
           await page.goBack();
-          await expect(page.locator('.home-intro :is(.home-example-finding, #sandbox-cta)')).toHaveCount(0);
-          await expect(page.locator('#measurement-context .home-example-finding')).toBeVisible();
+          await expect(page.locator('#scene')).toBeVisible();
+          await expect(page.locator('.home-example-finding')).toHaveCount(0);
           const features = await page.locator('#features').boundingBox();
-          const measurement = await page.locator('#measurement-context').boundingBox();
-          assert.ok(measurement.y >= features.y + features.height, `Example follows the features in ${description}`);
-          const link = page.locator('#measurement-context #sandbox-cta');
+          const sandboxBox = await page.locator('#sandbox').boundingBox();
+          assert.ok(sandboxBox.y >= features.y + features.height, `Exercise follows the workflow in ${description}`);
+          const link = page.locator('#sandbox #try-passage');
           await expect(link).toHaveAttribute('hreflang', sandboxLanguage);
           await expect(page.locator('.tour-explore')).toHaveAttribute('hreflang', language === 'de' ? 'de' : 'en');
           await link.click();

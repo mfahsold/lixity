@@ -4,7 +4,7 @@
         xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://lixity.de/</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <image:image>
       <image:loc>https://lixity.de/screenshots/dashboard-light.png</image:loc>
       <image:title>Lixity continuous manuscript reader with chapter navigation and contextual tools</image:title>
@@ -36,19 +36,19 @@
   </url>
   <url>
     <loc>https://lixity.de/guides/first-look.html</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/guides/first-look-de.html</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/sandbox/index.html</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/demo/report.html</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <image:image>
       <image:loc>https://lixity.de/assets/research/hamburg-free-port-1900.jpg</image:loc>
       <image:title>Historical Hamburg free-port plan by Richard Krause, circa 1900</image:title>
@@ -60,43 +60,43 @@
   </url>
   <url>
     <loc>https://lixity.de/demo/reader/index.html</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/demo/reader/analysis.html</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/demo/companion/index.html</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/examples/effi-briest.html</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/examples/pride-and-prejudice.html</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/guides/installation.html</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/guides/support.html</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/guides/interpretation.html</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/guides/manuscript-analysis-tools.html</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/guides/research-pdf.html</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <image:image>
       <image:loc>https://lixity.de/screenshots/dashboard-research-timeline.png</image:loc>
       <image:title>Claims timeline with a shared axis, placed period badges and a placement hint</image:title>
@@ -190,10 +190,10 @@
     <loc>https://lixity.de/blog/effi-briest-case-study.html</loc>
     <lastmod>2026-11-05</lastmod>
   </url>
-  <url><loc>https://lixity.de/index-de.html</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://lixity.de/index-fr.html</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://lixity.de/index-es.html</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://lixity.de/index-it.html</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://lixity.de/index-pt.html</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://lixity.de/index-nl.html</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://lixity.de/index-de.html</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://lixity.de/index-fr.html</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://lixity.de/index-es.html</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://lixity.de/index-it.html</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://lixity.de/index-pt.html</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://lixity.de/index-nl.html</loc><lastmod>2026-11-29</lastmod></url>
 </urlset>

@@ -36,11 +36,12 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto('https://tour.test/index-de.html');
       const heroActions = page.locator('.hero-cta a');
-      await expect(heroActions).toHaveCount(3);
-      await expect(heroActions.first()).toHaveAttribute('id', 'download-cta');
-      await expect(page.locator('.hero-cta .primary#download-cta')).toHaveAttribute('href', 'guides/installation.html#desktop');
-      await expect(page.locator('.hero-cta #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=de');
-      await expect(page.locator('.hero-cta #examples')).toHaveAttribute('href', '#product-tour-preview');
+      await expect(heroActions).toHaveCount(2);
+      await expect(heroActions.first()).toHaveAttribute('id', 'example-cta');
+      await expect(page.locator('.hero-cta .primary#example-cta')).toHaveAttribute('href', 'demo/report.html');
+      await expect(page.locator('.hero-cta #download-cta')).toHaveAttribute('href', 'guides/installation.html#desktop');
+      await expect(page.locator('#sandbox #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=de');
+      await expect(page.locator('#scene #examples')).toHaveAttribute('href', '#product-tour-preview');
       await expect(page.locator('.tour-explore')).toHaveAttribute('href', 'guides/first-look-de.html#beleg');
       await page.locator('#tour-share summary').click();
       await expect(page.locator('#tour-share a[download]')).toHaveCount(3);

@@ -5,29 +5,46 @@
 
 ## Start in two minutes
 
-1. Try without installing: open the [browser exercise](sandbox/index.html) or the
-   [read-only demo](demo/report.html), then follow one marked passage in the
-   [three-minute first look](guides/first-look.html#passage).
-2. Install for your system: [desktop downloads](guides/installation.html#desktop)
+1. Start with a reading question: compare the harbour description and the tipping
+   crate in the [Warehouse 4 chapter comparison](guides/first-look.html#contrast).
+2. Open the passage behind the difference and inspect what was counted. Decide
+   whether the rhythm belongs to the scene before changing anything.
+3. Install for your system: [desktop preview](guides/installation.html#desktop)
    or the [published CLI and browser app](INSTALLATION.md#cli-current-release).
-3. Open your first manuscript: [first session](ONBOARDING.md) → [compare two
-   chapters](guides/first-look.html#contrast) → [explain a result](guides/interpretation.html).
+4. In your own project, compare a draft with the saved version, reopen linked
+   research, then listen or share only when the passage calls for it.
 
 If you only read one more page after this, make it the [documentation map](README.md#find-a-task).
 
 ## The promise
 
-Lixity helps writers and editors see how language changes across a manuscript.
-Compare chapters, open the text behind a measurement and check the effect of
-a revision under the same analysis settings. Keep the exact source behind a
-research note within reach. When the draft is ready for feedback, share the
-passages and background you choose.
+Lixity helps writers and editors read a manuscript, notice what changed and
+decide what to do next. A chapter comparison locates a passage; a mark shows
+what entered the count; a draft comparison shows what changed during revision.
+When a detail depends on research, the linked source version can be reopened.
+Listening and sharing come after the editorial decision, not before it.
 
 The local workspace includes writing, reading and research. Built-in analysis
-runs offline. The **interface** is localized in seven languages (German,
-English, French, Spanish, Italian, Portuguese and Dutch); **language-dependent
-analysis coverage** varies by language and is deepest for German and English
-(English is the default analysis language). [Language support](LOCALIZATION.md) · [Architecture](ARCHITECTURE.md)
+runs offline. The **website language** is selected independently. The **workspace
+language follows the manuscript's analysis profile**. Interface resources cover
+seven languages (German, English, French, Spanish, Italian, Portuguese and
+Dutch), while analysis coverage varies and is deepest for German and English.
+English is the default analysis language. [Language support](LOCALIZATION.md) ·
+[Architecture](ARCHITECTURE.md)
+
+### Reader-first narrative
+
+Use this order in product pages, onboarding and public examples:
+
+1. Read the passage and name the question.
+2. Compare the surrounding chapters or versions.
+3. Inspect the exact text behind the measurement.
+4. Decide whether to keep or revise the passage.
+5. Reopen research only when the decision depends on it.
+6. Listen or share when the work is ready to be heard or read by someone else.
+
+The 22-function-word example belongs inside the explanation of a mark. It is
+not the product's opening promise.
 
 ## What Lixity counts — and what it cannot prove
 
@@ -80,12 +97,13 @@ new exports. Use the same passage and task when assessing other tools.
 
 ## Installation and availability
 
-The [download guide](guides/installation.html#desktop) leads with the desktop
-app and the setup steps for each system. It identifies the public preview
-installers, their checksums and their signing status. The local browser app
-and CLI are published on GitHub and PyPI. The first project funding is
-intended for the public desktop installer rollout and the Android and iOS /
-iPadOS ports. [Project funding and payment status](guides/support.html)
+The [download guide](guides/installation.html#desktop) distinguishes the
+published browser app and CLI from desktop preview builds. The public regular
+installer catalog is still empty. The separate GitHub preview provides test
+files for macOS, Windows and Linux; macOS uses ad-hoc signing and Windows builds
+are unsigned. The browser app and CLI are published on GitHub and PyPI. The first
+project funding is intended for signed public desktop installers and the Android
+and iOS / iPadOS ports. [Project funding and payment status](guides/support.html) ·
 [Desktop distribution](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads) ·
 [Releases](https://github.com/mfahsold/lixity/releases) ·
 [Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md)

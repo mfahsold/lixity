@@ -1,14 +1,16 @@
 ![](../assets/mark.svg)
 
-# Install Lixity and open your manuscript
+# Install Lixity on your computer
 
-Choose a desktop preview for your computer or install the published browser app and CLI from PyPI. The desktop app includes its runtime. Built-in manuscript analysis runs on your computer with either installation.
+Install Lixity on your computer with a desktop preview or the published browser app and CLI from PyPI. The desktop app includes its runtime; built-in manuscript analysis runs locally with either option.
 
-Updated 26 November 2026
+macOS preview builds use ad hoc signing and Windows preview builds are unsigned. Verify the installer before opening it.
+
+Updated 29 November 2026
 
 <a id="desktop"></a>
 
-## Desktop downloads
+## Desktop preview downloads
 
 These v0.9.3 desktop preview builds are available as direct downloads without a GitHub account. macOS builds use ad hoc signing, and Windows builds are unsigned. For a PyPI installation, use the [published local browser app and CLI](#install).
 

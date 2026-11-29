@@ -960,8 +960,10 @@ class TestPagesStaging(unittest.TestCase):
                 homepage = "index.html" if language == "en" else f"index-{language}.html"
                 rendered_home = (output / homepage).read_text(encoding="utf-8")
                 self.assertIn(f'href="{reference}"', rendered_home)
-                self.assertIn(f'id="support-cta" href="{FUNDING_DETAILS_PATH}" hreflang="en"', rendered_home)
-                self.assertEqual(rendered_home.count(f'href="{FUNDING_DETAILS_PATH}" hreflang="en"'), 2)
+                self.assertIn('class="home-footer"', rendered_home)
+                self.assertIn(f'href="{FUNDING_DETAILS_PATH}" hreflang="en"', rendered_home)
+                self.assertEqual(rendered_home.count(f'href="{FUNDING_DETAILS_PATH}" hreflang="en"'), 1)
+                self.assertNotIn('id="support-cta"', rendered_home)
                 self.assertNotIn("github.com/sponsors/mfahsold", rendered_home)
             sitemap = {node.find("{*}loc").text: node.find("{*}lastmod").text
                        for node in ET.parse(output / "sitemap.xml").getroot()}  # noqa: S314
@@ -1261,25 +1263,40 @@ class TestPublicLanguages(unittest.TestCase):
         pages = render_pages()
         for language in LANGUAGES:
             with self.subTest(language=language):
-                guide_lang, guide_path, passage, rhythm = (
-                    ("de", "guides/first-look-de.html", "beleg", "rhythmus") if language == "de"
+                guide_lang, guide_path, passage, comparison = (
+                    ("de", "guides/first-look-de.html", "beleg", "vergleichen") if language == "de"
                     else ("en", "guides/first-look.html", "passage", "contrast")
                 )
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
                 rendered = pages[page_path(language)]
                 guide = (ROOT / "docs" / guide_path).read_text(encoding="utf-8")
-                for fragment, label in ((passage, "passage_guide_link"), (rhythm, "rhythm_guide_link")):
-                    self.assertIn(
-                        f'href="{guide_path}#{fragment}" hreflang="{guide_lang}">'
-                        f'{html.escape(content[label], quote=True)}</a>', rendered,
-                    )
-                    self.assertIn(f'id="{fragment}"', guide)
+                self.assertIn(
+                    f'href="{guide_path}#{comparison}" hreflang="{guide_lang}" id="scene-cta">'
+                    f'{html.escape(content["scene_cta"], quote=True)}</a>', rendered,
+                )
+                self.assertIn(f'id="{comparison}"', guide)
                 self.assertIn(f'href="guides/metrics/{language}.html" hreflang="{language}"', rendered)
                 self.assertIn(
                     f'class="ctl tour-explore" href="{guide_path}#{passage}" hreflang="{guide_lang}">'
                     f'{html.escape(content["research_case_link"], quote=True)} '
                     '<span aria-hidden="true">→</span></a>', rendered,
                 )
+                self.assertIn(f'id="{passage}"', guide)
+
+    def test_origin_article_uses_editorial_media(self):
+        root = Path(__file__).resolve().parents[1]
+        for slug, track, transcript in (
+            ("from-counting-to-finding-again.html", "product-tour-en.vtt", "../#tour-transcript"),
+            ("vom-zaehlen-zum-wiederfinden-de.html", "product-tour-de.vtt", "../index-de.html#tour-transcript"),
+        ):
+            with self.subTest(slug=slug):
+                article = (root / "docs" / "blog" / slug).read_text(encoding="utf-8")
+                self.assertIn('class="site-page blog-article"', article)
+                self.assertIn('../screenshots/dashboard-measurement-focus.png', article)
+                self.assertIn('class="article-evidence-card"', article)
+                self.assertIn('<video width="1440" height="900" controls playsinline preload="none"', article)
+                self.assertIn(f'<track kind="captions" src="../videos/{track}"', article)
+                self.assertIn(f'href="{transcript}"', article)
 
     def test_generated_languages_are_complete_and_reciprocal(self):
         from scripts.build_public_site import (
@@ -1297,6 +1314,9 @@ class TestPublicLanguages(unittest.TestCase):
                 text = pages[page_path(language)]
                 self.assertEqual((ROOT / 'docs' / page_path(language)).read_text(encoding='utf-8'), text)
                 self.assertIn(f'<html lang="{language}"', text)
+                answers = re.search(r'<div class="home-tasks home-answers">(.*?)</div>', text, re.DOTALL)
+                self.assertIsNotNone(answers, language)
+                self.assertEqual(answers.group(1).count('<article>'), 4, language)
                 head = PageHead()
                 head.feed(text)
                 alternates = {item['hreflang']: item['href'] for item in head.links
@@ -1314,6 +1334,9 @@ class TestPublicLanguages(unittest.TestCase):
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
                 self.assertEqual(head.meta["og:image:alt"], [content["preview"]])
                 self.assertIn('href="guides/installation.html#desktop"', text)
+                self.assertIn(
+                    f'href="blog/index.html">{html.escape(content["articles_link"], quote=True)}</a>', text,
+                )
 
     def test_missing_translation_fails_instead_of_falling_back(self):
         from unittest.mock import patch

@@ -136,7 +136,7 @@ playback. The homepage prefers the portrait source in portrait viewports, with
 landscape fallbacks.
 Playback respects reduced motion, data saving, explicit pause and page
 visibility. Native controls and the written walkthrough remain available.
-If playback fails, the page offers the interactive demo.
+If playback fails, the page offers the read-only demo.
 
 ### Rebuild and review
 

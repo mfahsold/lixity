@@ -34,11 +34,17 @@ transfer counterfoil follows chapter 4, the dispatch receipt follows chapter 5,
 and the receiving-signature note and ledger follow chapter 6. The full reader
 includes all six chapters and its selected chapter analysis from the start.
 
-Start with **Try the draft examples → Check a sticky sentence**. Choose
-**Paragraph details → Explain this passage** to see the 22 function words
-within 31 counted words and read them in context. Then try **Compare chapters 1
-and 2** to compare average sentence length across scenes.
-[First-look walkthrough](../guides/first-look.html#passage)
+Start with **Try the draft examples → Compare chapters 1 and 2**. Read the
+harbour description and the opening of *The Loose Board*: “A board moved. Mara
+turned.” Decide whether the shorter rhythm belongs to the scene. Then choose
+**Inspect chapter 2 → … → Paragraph details → Explain this passage** to see
+which words or sentences entered the count.
+[First-look walkthrough](../guides/first-look.html#contrast)
+
+The separate **Check a sticky sentence** example remains available when you
+want to inspect a specific mark: its explanation shows the 22 function words
+within 31 counted words. Read the surrounding paragraph before deciding whether
+the sentence needs a revision.
 
 The manuscript is a deliberately rough draft. Open **Try the draft examples**
 for direct links to a wordy sentence in **The Blank Line**, a past-to-present

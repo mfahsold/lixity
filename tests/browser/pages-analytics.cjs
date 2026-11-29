@@ -160,7 +160,7 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
     });
     try {
       await page.goto(site + '/demo/report.html?private=SECRET', {waitUntil: 'domcontentloaded'});
-      await expect(page).toHaveTitle('Lixity project demo — The Crate at Warehouse 4');
+      await expect(page).toHaveTitle('Explore The Crate at Warehouse 4');
       const notice = page.locator('.workspace-shell .site-read-only-notice');
       await expect(notice).toBeVisible();
       await expect(notice).toContainText('Read-only snapshot');
@@ -173,7 +173,7 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
       assert.ok(requests.some(request => request.url.endsWith('/assets/analytics.js')),
         'The actual generated CSP permits the owned analytics runtime');
       assert.deepEqual(payloads({pixels}), [{p: mount + '/demo/report.html',
-        t: 'Lixity project demo — The Crate at Warehouse 4', r: '', e: 'false'}]);
+        t: 'Explore The Crate at Warehouse 4', r: '', e: 'false'}]);
       const sourceState = () => page.locator('#chapters .ptext').evaluateAll(panels => panels.map(panel => ({
         id: panel.id, start: panel.dataset.start, end: panel.dataset.end, hash: panel.dataset.paragraphSha256,
         text: panel.querySelector('.ptext-inner > p').textContent,

@@ -3,10 +3,10 @@
 Short entry; behavior and limits live in [Onboarding](https://github.com/mfahsold/lixity/blob/main/docs/ONBOARDING.md)
 and the [workspace manual](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md).
 
-## 1. Download and install Lixity
+## 1. Download and install the Lixity desktop preview
 
-Choose the desktop download for your computer and follow its setup steps.
-[Desktop downloads](https://lixity.de/guides/installation.html#desktop) ·
+Choose the desktop preview download for your computer and follow its setup steps.
+[Desktop preview downloads](https://lixity.de/guides/installation.html#desktop) ·
 [macOS](https://lixity.de/guides/installation.html#macos) ·
 [Windows x64](https://lixity.de/guides/installation.html#windows) ·
 [Linux x64](https://lixity.de/guides/installation.html#linux)

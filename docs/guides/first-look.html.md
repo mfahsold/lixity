@@ -1,10 +1,10 @@
-# A three-minute first look
+# Compare two chapters and inspect a passage
 
-Open one marked sentence. See which words counted, read the sentence in its scene, and decide whether to keep it as it is or revisit it.
+In Warehouse 4, a long harbour look gives way to the crate tipping. Open the chapter comparison, compare sentence lengths and open the counted sentences. Read both chapters, inspect one passage in context, then follow its research evidence.
 
 [Kurze Einführung auf Deutsch](first-look-de.html)
 
-Updated 26 November 2026
+Updated 29 November 2026
 
 This walkthrough follows the generated demo. It uses the same reading website export available in **Project actions → Reading website**. Its manuscript, analysis and chosen Research are a fixed snapshot; importing and saving require a local project. See [how to make your own reading website](research-pdf.html#reading-website).
 

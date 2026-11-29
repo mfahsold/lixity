@@ -21,6 +21,7 @@ inputs and enforces the size limits for each HTML output.
 
 from __future__ import annotations
 
+import html
 import os
 import re
 import sys
@@ -83,6 +84,8 @@ class ClassicExample:
     chapters: int
     gutenberg: str
     description: str
+    page_title: str
+    page_subtitle: str
     preview_image: tuple[str, str] | None = None
 
 
@@ -96,10 +99,11 @@ EXAMPLES = (
         chapters=3,
         gutenberg="https://www.gutenberg.org/ebooks/5323",
         description=(
-            "A read-only Lixity analysis of the opening chapters of Theodor Fontane's "
-            "Effi Briest: sentence rhythm, vocabulary, tense flags and dialogue measures, "
-            "computed offline without an account."
+            "Vergleiche die Kapitel in Effi Briest, lies die Belege hinter den "
+            "Satzlängen und gehe von der Zahl zur Frage, was der Rhythmus im Text bewirkt."
         ),
+        page_title="Effi Briest: Wie verändert sich der Satzrhythmus?",
+        page_subtitle="Kapitel vergleichen, Belege lesen und von der Zahl zur Frage gehen.",
         preview_image=(
             "screenshots/dashboard-heatmap.png",
             "Chapter comparison map showing differences from the manuscript's own style",
@@ -114,9 +118,13 @@ EXAMPLES = (
         chapters=3,
         gutenberg="https://www.gutenberg.org/ebooks/1342",
         description=(
-            "A read-only Lixity analysis of the opening chapters of Jane Austen's "
-            "Pride and Prejudice: sentence rhythm, vocabulary, tense flags and dialogue "
-            "measures, computed offline without an account."
+            "Compare chapters in Pride and Prejudice through sentence lengths and "
+            "recognized quotations, then read the passages behind the numbers."
+        ),
+        page_title="Pride and Prejudice: Compare sentence lengths and quotations",
+        page_subtitle=(
+            "Compare chapters through sentence lengths and recognized quotations, "
+            "then read the passages behind the numbers."
         ),
         preview_image=(
             "screenshots/dashboard-dark.png",
@@ -159,13 +167,20 @@ def build_classic(root: Path, example: ClassicExample) -> tuple[Path, Path]:
         excerpt(text, example.chapters),
         language=example.language,
         project_config={},
-        title=example.title,
+        title=example.page_title,
     )
-    report = _replace_title(report, f"Lixity example report — {example.title}")
+    report = _replace_title(report, example.page_title)
+    report = re.sub(
+        r'<p class="sub">.*?</p>',
+        f'<p class="sub">{html.escape(example.page_subtitle)}</p>',
+        report,
+        count=1,
+        flags=re.DOTALL,
+    )
     _require(report.count("</head>") == 1, "the dashboard must carry exactly one head")
     head = _head_metadata(
         canonical=canonical,
-        title=f"Lixity example report — {example.title}",
+        title=example.page_title,
         description=example.description,
         language=example.language,
         about=(example.title, example.author),

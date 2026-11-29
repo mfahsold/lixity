@@ -6,12 +6,12 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23390297.svg)](https://doi.org/10.5281/zenodo.23390297)
 
 Lixity is an open-source manuscript workspace for writers, editors and
-researchers. Compare sentence rhythm, word choice and quoted words across
-chapters. Open the passages behind a measurement to see what Lixity counted.
-Revise your draft, keep the sources that shaped it close by, and share the
-reading copy you choose. Built-in analysis runs offline.
+researchers. Start with a passage that made you pause: compare chapters or
+drafts, open the text behind a measurement, and decide whether to keep or revise
+it. Reopen the exact source version when research matters, then listen or share
+the reading copy you choose. Built-in analysis runs offline.
 
-[Download Lixity for desktop](https://lixity.de/guides/installation.html#desktop) ·
+[Download the desktop preview](https://lixity.de/guides/installation.html#desktop) ·
 [Visit the product website](https://lixity.de/)
 
 ## What Lixity counts — and what it cannot prove
@@ -28,7 +28,7 @@ See [Validation and limits](https://github.com/mfahsold/lixity/blob/main/docs/ST
 
 ## Install and start
 
-1. Choose a desktop download for a
+1. Choose a desktop preview download for a
    [Mac with Apple silicon or an Intel processor](https://lixity.de/guides/installation.html#macos),
    [Windows 64-bit PC](https://lixity.de/guides/installation.html#windows)
    or [Linux 64-bit PC](https://lixity.de/guides/installation.html#linux).

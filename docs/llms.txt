@@ -12,7 +12,7 @@ source version. Product versions, response schemas and archive schemas are separ
 
 ## Choose which version to evaluate
 
-- **Native desktop.** Check [Desktop downloads](https://lixity.de/guides/installation.html#desktop)
+- **Native desktop.** Check [Desktop preview downloads](https://lixity.de/guides/installation.html#desktop)
   first. Public installers require a compatible operating system and GUI.
   GitHub Actions test archives require a GitHub sign-in and expire.
 - **Local browser app and CLI.** In a shell with Python, use the published

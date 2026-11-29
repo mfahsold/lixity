@@ -116,7 +116,7 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
             else ('en', 'guides/first-look.html#passage')
         )
         fields['rhythm_guide_path'] = (
-            'guides/first-look-de.html#rhythmus' if lang == 'de' else 'guides/first-look.html#contrast'
+            'guides/first-look-de.html#vergleichen' if lang == 'de' else 'guides/first-look.html#contrast'
         )
         fields['alternates'] = '\n'.join(
             f'<link rel="alternate" hreflang="{code}" href="{page_url(code)}"/>'

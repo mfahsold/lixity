@@ -58,6 +58,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Lead the public product pages with a reader-first revision journey, distinguish
+  the browser exercise, read-only demo and film, clarify website versus analysis
+  language, label desktop downloads as previews, and move funding out of the
+  primary homepage flow while payments remain pending. Add Articles to the main
+  navigation and give the origin story a media-led article layout with an embedded
+  walkthrough and passage-specific evidence.
 - Centralize `LIXITY_*` and `XDG_*` runtime environment parsing in
   `src/lixity/env.py`, unify audio schema version and control registries around
   `lixity-audio-settings/6`, and graduate `zonos3-official` and passage

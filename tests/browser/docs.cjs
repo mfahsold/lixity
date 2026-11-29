@@ -1441,7 +1441,7 @@ async function checkSandboxQuotationPairs(page) {
           if (route === 'sandbox/index.html' && javaScriptEnabled) {
             await expect(page.locator('#direct-speech-btn')).toBeVisible();
             await expect(page.locator('#k-sticky')).toBeVisible();
-            await expect(page.locator('#lead')).toContainText(/Satz für Satz|Sentence by sentence/);
+            await expect(page.locator('#lead')).toContainText(/Teile einen langen Satz|Split a long sentence/);
             await expect(page.locator('#l-asl')).toHaveText(/Wörter pro Satz im Schnitt|Average words per sentence/);
             await expect(page.locator('#k-entropy')).toBeHidden();
             await page.locator('#more-title').click();
@@ -1552,10 +1552,10 @@ async function checkSandboxQuotationPairs(page) {
             const locale = route ? route.slice(6, 8) : 'en';
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
             const sandboxLanguage = locale === 'de' ? 'de' : 'en';
-            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', 'guides/installation.html#desktop');
-            await expect(page.locator('#sandbox-cta')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
+            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', 'demo/report.html');
+            await expect(page.locator('#sandbox #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
             await expect(page.locator('#examples')).toHaveAttribute('href', '#product-tour-preview');
-            await expect(page.locator('#installation a.primary')).toHaveAttribute('href', 'guides/installation.html#desktop');
+            await expect(page.locator('#installation a.primary')).toHaveAttribute('href', 'guides/installation.html#install');
             await expect(page.locator('.language-list a')).toHaveCount(7);
             await expect(page.locator('head link[hreflang]')).toHaveCount(8);
             await expect(page.locator('.language-list a[aria-current=page]')).toHaveAttribute('lang', locale);
@@ -1594,8 +1594,8 @@ async function checkSandboxQuotationPairs(page) {
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(origin + '/lixity/#installation');
         await expect(page.locator('#installation h2')).toBeInViewport();
-        await page.locator('#installation a[href="guides/installation.html#desktop"]').click();
-        await expect(page, 'An eager visitor can reach installation through the header and its dedicated section')
+        await page.locator('#download-cta').click();
+        await expect(page, 'An eager visitor can reach installation from the hero')
           .toHaveURL(origin + '/lixity/guides/installation.html#desktop');
         const platformLinks = page.getByRole('navigation', {name: 'Desktop installation by operating system'});
         await expect(page.locator('.install-heading img')).toBeVisible();
@@ -1606,11 +1606,11 @@ async function checkSandboxQuotationPairs(page) {
           await expect(page.locator('#' + anchor)).toBeInViewport();
         }
         await page.goto(origin + '/lixity/');
-        await page.locator('#download-cta').focus();
+        await page.locator('#example-cta').focus();
         await page.keyboard.press('Enter');
-        await expect(page).toHaveURL(origin + '/lixity/guides/installation.html#desktop');
+        await expect(page).toHaveURL(isDemoReportURL);
         await page.goto(origin + '/lixity/');
-        await page.locator('#sandbox-cta').click();
+        await page.locator('#try-passage').click();
         await expect(page).toHaveURL(origin + '/lixity/sandbox/index.html?lang=en');
         await expect(page.locator('#input')).toBeVisible();
         await page.goto(origin + '/lixity/');
@@ -1620,9 +1620,9 @@ async function checkSandboxQuotationPairs(page) {
         if (javaScriptEnabled && colorScheme === 'light' && !hasTouch && width !== 320) {
           await checkHomepageTourPlayback(page, width <= page.viewportSize().height);
         }
-        await page.locator('#guides a[href="guides/first-look.html"]').click();
+        await page.locator('#guides a[href="guides/first-look-de.html"]').click();
         await expect(page, 'Written guidance remains available in documentation')
-          .toHaveURL(origin + '/lixity/guides/first-look.html');
+          .toHaveURL(origin + '/lixity/guides/first-look-de.html');
         await page.locator('.ctl[href="../demo/report.html"]').click();
         await expect(page).toHaveURL(isDemoReportURL);
         await page.locator('#example-context > summary').click();

@@ -2,15 +2,17 @@
 
 [Documentation map](README.md) · [Install Lixity](INSTALLATION.md) · [Workspace manual](WORKSPACE.md)
 
-Start with one question about a passage. Open the words or sentence behind a
-measurement, read the surrounding prose, and decide whether to keep reading
-or revise the passage.
+Start with a passage that made you pause. Read it, compare it with the surrounding
+chapters or saved draft, and inspect the words behind any measurement. Decide
+whether the passage stays or changes before opening research, listening or
+preparing a reading copy.
 
-Before installing, [edit a short sample in the browser exercise](sandbox/index.html)
-or [follow one finding in the read-only Warehouse 4 demo](guides/first-look.html#passage).
-Use the [download guide](guides/installation.html#desktop) to check your system's
-desktop options and find the published local browser installation. The desktop
-app includes the local engine and opens from your application launcher.
+Before installing, [compare two Warehouse 4 chapters](guides/first-look.html#contrast)
+or [edit a short sample in the browser exercise](sandbox/index.html). The
+read-only demo and the film show different things: the demo is an explorable
+English manuscript with research; the film shows a saved revision and export.
+Use the [download guide](guides/installation.html#desktop) for desktop previews
+or the published browser app and CLI.
 
 <a id="the-journey-at-a-glance"></a>
 <a id="see-a-finished-example-first"></a>
@@ -30,12 +32,15 @@ a different folder before creating the project.
 ## Session checklist
 
 1. Open or create the project and confirm its folder and manuscript language.
-2. Read a paragraph in **Manuscript**. Follow one counted sentence to its
-   explanation and press Escape to return to the passage.
+2. Read a paragraph in **Manuscript** and name the question it raises.
+3. Compare the surrounding chapters or versions. Open one counted sentence,
+   inspect its explanation and press Escape to return to the passage.
    [Read and explore](#read-and-explore)
-3. When you want to revise it, choose **Write**. Check for **Saved locally**,
-   then choose **Close writing** to return to the manuscript.
+4. Decide whether to keep or revise it. For a revision, choose **Write**, check
+   **Saved locally**, then choose **Close writing**.
    [Writing and recovery](WORKSPACE.md#write-a-manuscript)
+5. Reopen linked research, listen or prepare a reading copy only when that next
+   step serves the decision.
 
 Starting with an empty manuscript? Write a paragraph first. Later, follow a
 [research link](#research-workflow) beside the text or [choose a reading copy](#record-or-share-a-reading).

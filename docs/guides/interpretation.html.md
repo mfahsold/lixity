@@ -1,8 +1,10 @@
-# Understand manuscript metrics and style consistency
+# Read the passage behind a measurement
 
-Lixity describes patterns in the manuscript you provide. Its style reference compares chapters with that manuscript's own baseline. A signal is a reason to inspect a passage in context; it is not an objective quality score or an instruction to rewrite it.
+Start with something you notice while reading. If one chapter feels faster, compare sentence lengths, open the counted passages and check the words behind the numbers.
 
-Updated 26 November 2026
+Explain the counts and their scope before relying on a two-chapter comparison. The default deviation cutoff cannot be reached with only two distinct comparable chapters; read the chapter values directly. A signal is a prompt for review, not a quality score or an instruction to rewrite.
+
+Updated 29 November 2026
 
 <a id="start-with-a-question"></a>
 

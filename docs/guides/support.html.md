@@ -1,12 +1,14 @@
-# Support Lixity
+# Help fund desktop and mobile work
 
-Lixity is an open-source manuscript workspace. You can use it under the AGPL-3.0-or-later license without paying. Optional project support helps fund its development.
+Help fund desktop and mobile work on Lixity. The first funds are intended for signing and testing public macOS, Windows and Linux desktop installers, and for the planned Android and iOS / iPadOS ports.
+
+ROST Services GmbH operates Lixity and is setting up GitHub Sponsors. Its public checkout and payment options are pending; software access remains available under AGPL-3.0-or-later.
 
 <a id="payment-status"></a>
 
 ## Payment status
 
-ROST Services GmbH operates Lixity and is setting up GitHub Sponsors for the project. The organization’s public checkout is pending. This page will list the payment options when the checkout and recipient are confirmed.
+Payments are not available yet. This page will list options when the public checkout and recipient are confirmed.
 
 For funding questions, contact ROST Services GmbH.
 
@@ -16,7 +18,7 @@ For funding questions, contact ROST Services GmbH.
 
 ## What the first funds are intended to support
 
-- **Public desktop installers.** Qualify macOS, Windows and Linux installers. Cover macOS signing and notarization, Windows signing, and clean-system install, upgrade and rollback checks. The desktop app and test builds are already available. [See current downloads](installation.html#desktop).
+- **Public desktop installers.** Qualify macOS, Windows and Linux installers. Cover macOS signing and notarization, Windows signing, and clean-system install, upgrade and rollback checks. The desktop app and test builds are already available. [See current preview downloads](installation.html#desktop).
 
 - **Android and iOS / iPadOS ports.** Adapt the workspace, offline analysis and local project storage for phones and tablets. Verify backup and recovery before distributing native builds. This work is planned.
 

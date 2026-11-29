@@ -1,8 +1,8 @@
-# Erster Einblick in Lixity
+# Zwei Kapitel vergleichen und eine Textstelle prüfen
 
-Mit Lixity liest du dein Manuskript, vergleichst Sprachmuster und findest die Quellen zu einem Szenendetail wieder. Die lokale Browser-App verbindet Textstellen, Recherche und eigene Entscheidungen. Ihre Sprachhinweise sind Heuristiken zur Prüfung; sie bewerten weder literarische Qualität noch die Wahrheit einer Aussage.
+In Warehouse 4 geht die lange Hafenbeschreibung in die Szene über, in der eine Kiste kippt. Öffne den Kapitelvergleich, vergleiche die Satzlängen und öffne die gezählten Sätze. Lies beide Kapitel, prüfe eine Textstelle im Zusammenhang und öffne anschließend ihre Recherchebelege.
 
-Aktualisiert am 26. November 2026
+Aktualisiert am 29. November 2026
 
 <a id="quittung"></a>
 
@@ -28,7 +28,7 @@ Die schreibgeschützte Demo zeigt ein erfundenes englisches Hafenmanuskript. Auc
 
 - [Auf welcher Quellenfassung beruht die Szene?](#recherche)
 
-- [Wie unterscheidet sich der Satzrhythmus zweier Kapitel?](#rhythmus)
+- [Wie unterscheidet sich der Satzrhythmus zweier Kapitel?](#vergleichen)
 
 [Eine Frage in der Demo prüfen](../demo/report.html)
 
@@ -68,7 +68,7 @@ Unter **Research → Claims** öffnest du die Zeitleiste. Dort stehen die Abfert
 
 Quellenpassage, Behauptung und kreative Entscheidung sind getrennte Einträge. Eine gespeicherte Verbindung ist keine automatische Faktenprüfung; auch die historischen Bilder beweisen die erfundenen Ereignisse nicht.
 
-<a id="rhythmus"></a>
+<a id="vergleichen"></a>
 
 ## Passt der kürzere Rhythmus zur Handlung?
 

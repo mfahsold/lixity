@@ -69,7 +69,7 @@
 }
 </script>
 </head>
-<body id="top" tabindex="-1" class="site-page">
+<body id="top" tabindex="-1" class="site-page blog-article">
 <a class="skip-link" href="#content">Skip to article</a>
 <header class="site-header"><div class="header-inner">
 <a class="brand" href="../"><img src="../assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
@@ -81,9 +81,10 @@
 <h1>From counting to finding again: How Lixity grew out of my questions about the text</h1>
 <p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-11-29">29 November 2026</time> · 5 minutes · <a href="vom-zaehlen-zum-wiederfinden-de.html" hreflang="de" lang="de">Deutsche Fassung</a></p>
 
-<p>I didn’t build Lixity because I wanted to build a writing program. I built it because I had questions while writing that I couldn’t answer.</p>
+<p class="article-lede">I didn’t build Lixity because I wanted to build a writing program. I built it because I had questions while writing that I couldn’t answer.</p>
 <p>One was: What does this sentence do to the rhythm of my text? Another: Which source does this scene rest on – and which version did I read?</p>
 <p>Lixity is the local, open-source workspace that grew out of those questions. I develop and maintain it myself.</p>
+<nav class="guide-toc article-toc" aria-label="Article sections"><ul><li><a href="#first-question">The text</a></li><li><a href="#second-question">The source</a></li><li><a href="#third-question">The reader</a></li><li><a href="#walkthrough">The 74-second path</a></li></ul></nav>
 
 <h2 id="first-question">The first question: What does my text do?</h2>
 <p>It began while I was working on my autobiographical novel, <em>Eigentlich werde ich nie wütend</em>. I had documented the manuscript in Markdown files and wanted more than a general impression. I wanted concrete observations: Where do sentences get shorter? Where do repetitions accumulate? Which passages differ stylistically from the rest?</p>
@@ -92,9 +93,9 @@
 <blockquote><p>She waited at the gate. Footsteps. A key fell. Nobody picked it up.</p></blockquote>
 <p>The short sentences might build tension. In a quiet passage, the same rhythm could interrupt the narrative flow. Sentence length alone cannot make that decision.</p>
 <p>In the chapter comparison, I therefore see not only a difference but a way to follow it: Which sentences were counted? How does the paragraph read in context? Does the shift suit the scene – or was it just a habit or lapse of attention while writing? Sometimes the passage stays exactly as it is. That result is just as valuable as a change.</p>
-<figure>
-<img src="../screenshots/dashboard-reader-focus.png" width="1424" height="1348" alt="Lixity manuscript reader with a marked passage and its measurements" loading="lazy"/>
-<figcaption>An observation leads back into the manuscript and its immediate context.</figcaption>
+<figure class="article-media-card">
+<img src="../screenshots/dashboard-measurement-focus.png" width="736" height="962" alt="Sentence-length card for A board moved: three counted words, with the paragraph average and a question about whether the change fits the scene" loading="eager"/>
+<figcaption>The count stays small and concrete: one selected sentence, its three words and the reading question beside it.</figcaption>
 </figure>
 
 <h2 id="second-question">The second question: Where does this scene come from?</h2>
@@ -102,10 +103,14 @@
 <p>It quickly became clear that research is more than collecting links and bundling findings and ideas in text files. A source can be updated. A quotation can stand in the manuscript while it remains unclear why I used it. That was where the research module became important.</p>
 <p>Lixity keeps sources, claims and my own decisions in a dossier beside the text. A piece of evidence can be linked to a passage. Later, I can find not only the source but also the saved version on which the decision was based.</p>
 <p>This is not an automatic truth check. An archived quotation documents what a source said – not whether the claim drawn from it is true. It does make the basis for a decision inspectable.</p>
-<figure>
-<img src="../screenshots/dashboard-research-dossiers.png" width="2368" height="2148" alt="Research view with two dossiers for the fictional Warehouse 4 case, their versions and linked evidence" loading="lazy"/>
-<figcaption>Sources, claims and decisions remain reachable beside the passage and in their saved versions.</figcaption>
+<figure class="article-evidence-card">
+<figcaption>Editorial excerpt from the read-only Warehouse 4 demo</figcaption>
+<div class="article-evidence-grid">
+<p class="article-evidence-quote">“The crate was first opened at the customs station at six ten.”</p>
+<div class="article-evidence-meta"><span>Exact passage · linked claim version</span><strong>Where the crate was opened</strong><span>The preliminary quay entry was corrected; the saved claim keeps both source versions.</span><a href="../demo/report.html#research-manager">Open the saved record</a></div>
+</div>
 </figure>
+<aside class="article-pullquote"><p>Later, I can find not only the source but also the saved version on which the decision was based.</p></aside>
 
 <h2 id="third-question">The third question: What does the other person need?</h2>
 <p>Before I thought about handing work over, another question appeared: how does a passage sound? So I experimented with audio: reading aloud myself, pauses and audible review of a scene. Lixity grew step by step – not according to a feature plan, but along the questions that arose while writing.</p>
@@ -121,8 +126,17 @@
 <p>That is why the number is not the goal. It is a way back to the text – more precisely, back to the place where I need to make a decision.</p>
 
 <h2 id="walkthrough">The path in 74 seconds</h2>
-<p>The walkthrough shows this connection in a fictional project: from the marked passage through the draft comparison and the evidence to the reading copy. The video titles are in English; the German product page provides German subtitles.</p>
-<p><a class="ctl primary" href="../index-de.html#product-tour-preview">Watch the 74-second walkthrough</a></p>
+<p>The walkthrough shows this connection in a fictional project: from the marked passage through the draft comparison and the evidence to the reading copy. Watch the decision move back into the text, not just the number change.</p>
+<figure class="walkthrough article-film">
+<video width="1440" height="900" controls playsinline preload="none" poster="../videos/product-tour.webp?v=f92a66d16daa" aria-label="74-second walkthrough from a marked passage to a reading copy" aria-describedby="origin-tour-caption">
+<source src="../videos/product-tour.mp4?v=c97d5e842b7f" type="video/mp4"/>
+<source src="../videos/product-tour.webm?v=3def85dd5acd" type='video/webm; codecs="av01.0.08M.08"'/>
+<track kind="captions" src="../videos/product-tour-en.vtt" srclang="en" label="English" default/>
+<a href="../videos/product-tour.mp4?v=c97d5e842b7f">Open the tour as an MP4</a>
+</video>
+<figcaption id="origin-tour-caption">A silent, 74-second film with English on-screen titles. It follows one marked sentence through its evidence, a shorter draft, a local voice take and the exported reading copy.</figcaption>
+</figure>
+<p><a href="../#tour-transcript">Read the written walkthrough</a> · <a href="../index-de.html#product-tour-preview">Watch with German captions</a> · <a href="../demo/report.html">Open the read-only demo</a></p>
 <p>Lixity is open source under AGPL-3.0-or-later. Built-in analysis runs offline. Desktop previews are available for macOS, Windows and Linux; the current builds are not fully signed. The walkthrough is enough for a first look without installing anything.</p>
 <p>Which evidence genuinely helps during an editorial round – and which should be requested only when needed?</p>
 

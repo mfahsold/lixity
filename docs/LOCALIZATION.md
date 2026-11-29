@@ -46,6 +46,14 @@ Direct links remain authoritative; technical manuals stay in English and never
 show a language suggestion. Website preferences never change manuscript analysis,
 project configuration or the local app's interface language.
 
+Public homepage copy follows one reader-first sequence across all languages:
+read a passage, compare it, inspect the count, decide, then reopen research,
+listen or share when needed. The browser exercise, read-only demo and film are
+different entry points and must be labelled accordingly: editable paragraph with
+simpler rules, explorable read-only manuscript with research, and a recorded
+save/export workflow. The function-word count belongs inside the mark
+explanation, not in the homepage promise.
+
 The Sandbox uses a German or English interface. Its entry from the German
 product page uses `?lang=de`; the other product pages open `?lang=en`. This
 explicit selection takes precedence over a linked sample's language and the

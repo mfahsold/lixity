@@ -146,9 +146,9 @@ _INVARIANT_TITLES = frozenset({"Flesch", "LIX", "TTR", "Yule’s K"})
 
 _NOTES: dict[str, dict[str, str]] = {
     "de": {
-        "title": "Was Lixity misst",
+        "title": "Was Lixity in deutschen Manuskripten zählt",
         "defaults": "Die Zahlen in dieser Übersicht sind Voreinstellungen. Im Projekt können andere Grenzen, Wortlisten oder Erkennungsmuster gelten.",
-        "review": "Wähle im Manuskript einen Messwert und öffne eine markierte Stelle. Lies den ganzen Absatz. Welche Wirkung passt zur Stimme, zur Szene oder zum Sprecherwechsel?",
+        "review": "Wähle einen Messwert. Du siehst, welche Wörter oder Sätze einfließen, wie Lixity den Wert berechnet und wo die Zählung an Grenzen stößt.",
         "asl_example": "Ein Satz mit 8 und einer mit 16 Wörtern ergeben 12 Wörter pro Satz im Schnitt. Die Verteilung zeigt zusätzlich, wie oft kurze und lange Sätze vorkommen.",
         "flags": "Lies am Übergang auch die Nachbarabsätze. Ein Wechsel kann zu einer Rückblende oder zu wörtlicher Rede gehören. Die Prüfung erfasst nur Tempusmuster.",
         "sentence_bins": "Die vier Gruppen zählen bis {short}, von {medium_start} bis {medium}, von {long_start} bis {long} sowie mehr als {long} Wörter je Satz.",
@@ -164,9 +164,9 @@ _NOTES: dict[str, dict[str, str]] = {
         "methods": "Formeln, Bezugsgrößen und statistische Grenzen",
     },
     "en": {
-        "title": "What Lixity measures",
+        "title": "What Lixity counts in your manuscript",
         "defaults": "The thresholds in this reference are defaults. Your project may use different cutoffs, word lists or detection patterns.",
-        "review": "Choose a measure in the manuscript and open a marked passage. Read the whole paragraph. How does the pattern fit the voice, scene or change of speaker?",
+        "review": "Choose a measure. See which words or sentences enter the count, how Lixity calculates the value and where the count reaches its limits.",
         "asl_example": "One 8-word sentence and one 16-word sentence average 12 words per sentence. The distribution also shows how often short and long sentences occur.",
         "flags": "Read the paragraphs on either side of a change. A tense shift may belong to a flashback or a quotation. The check covers tense patterns only.",
         "sentence_bins": "The four groups contain up to {short}, {medium_start} to {medium}, {long_start} to {long}, and more than {long} words per sentence.",
@@ -182,9 +182,9 @@ _NOTES: dict[str, dict[str, str]] = {
         "methods": "Formulas, reference groups and statistical limits",
     },
     "fr": {
-        "title": "Ce que mesure Lixity",
+        "title": "Ce que Lixity compte dans votre manuscrit",
         "defaults": "Les seuils indiqués ici sont les valeurs par défaut. Votre projet peut utiliser d’autres seuils, listes de mots ou règles de détection.",
-        "review": "Choisissez une mesure dans le manuscrit et ouvrez un passage marqué. Lisez tout le paragraphe. Comment ce motif s’accorde-t-il avec la voix, la scène ou le changement d’interlocuteur ?",
+        "review": "Choisissez une mesure. Vous verrez quels mots ou quelles phrases entrent dans le calcul, comment Lixity obtient la valeur et où le comptage atteint ses limites.",
         "asl_example": "Une phrase de 8 mots et une de 16 mots donnent une moyenne de 12 mots par phrase. La répartition indique aussi la fréquence des phrases courtes et longues.",
         "flags": "Lisez aussi les paragraphes voisins. Un changement de temps peut appartenir à un retour en arrière ou à une réplique. Le repérage porte uniquement sur les temps verbaux.",
         "sentence_bins": "Les quatre groupes comptent jusqu’à {short}, de {medium_start} à {medium}, de {long_start} à {long}, puis plus de {long} mots par phrase.",
@@ -200,9 +200,9 @@ _NOTES: dict[str, dict[str, str]] = {
         "methods": "Formules, groupes de référence et limites statistiques",
     },
     "es": {
-        "title": "Qué mide Lixity",
+        "title": "Lo que Lixity cuenta en tu manuscrito",
         "defaults": "Los umbrales de esta guía son valores predeterminados. Tu proyecto puede usar otros límites, listas de palabras o patrones de detección.",
-        "review": "Elige una medida en el manuscrito y abre un pasaje marcado. Lee todo el párrafo. ¿Cómo encaja el patrón con la voz, la escena o el cambio de hablante?",
+        "review": "Elige una medida. Verás qué palabras u oraciones entran en el recuento, cómo calcula Lixity el valor y dónde llegan los límites del recuento.",
         "asl_example": "Una oración de 8 palabras y otra de 16 dan un promedio de 12 palabras por oración. La distribución también muestra la frecuencia de oraciones cortas y largas.",
         "flags": "Lee también los párrafos vecinos. Un cambio de tiempo verbal puede formar parte de un recuerdo o de una cita. La revisión se limita a los patrones de tiempo verbal.",
         "sentence_bins": "Los cuatro grupos abarcan hasta {short}, de {medium_start} a {medium}, de {long_start} a {long} y más de {long} palabras por oración.",
@@ -218,9 +218,9 @@ _NOTES: dict[str, dict[str, str]] = {
         "methods": "Fórmulas, grupos de referencia y límites estadísticos",
     },
     "it": {
-        "title": "Che cosa misura Lixity",
+        "title": "Cosa conta Lixity nel tuo manoscritto",
         "defaults": "Le soglie riportate qui sono quelle predefinite. Il progetto può usare soglie, elenchi di parole o criteri di rilevamento diversi.",
-        "review": "Scegli una misura nel manoscritto e apri un passaggio evidenziato. Leggi tutto il paragrafo. Come si accorda il motivo con la voce, la scena o il cambio di interlocutore?",
+        "review": "Scegli una misura. Vedrai quali parole o frasi entrano nel conteggio, come Lixity calcola il valore e dove il conteggio raggiunge i suoi limiti.",
         "asl_example": "Una frase di 8 parole e una di 16 danno una media di 12 parole per frase. La distribuzione mostra anche la frequenza delle frasi brevi e lunghe.",
         "flags": "Leggi anche i paragrafi vicini. Un cambio di tempo verbale può far parte di un flashback o di una battuta. Il controllo riguarda solo i tempi verbali.",
         "sentence_bins": "I quattro gruppi contano fino a {short}, da {medium_start} a {medium}, da {long_start} a {long} e oltre {long} parole per frase.",
@@ -236,9 +236,9 @@ _NOTES: dict[str, dict[str, str]] = {
         "methods": "Formule, gruppi di riferimento e limiti statistici",
     },
     "pt": {
-        "title": "O que o Lixity mede",
+        "title": "O que o Lixity conta no teu manuscrito",
         "defaults": "Os limiares deste guia são valores predefinidos. O teu projeto pode usar outros limites, listas de palavras ou padrões de deteção.",
-        "review": "Escolhe uma medida no manuscrito e abre um trecho marcado. Lê o parágrafo inteiro. Como se encaixa o padrão na voz, na cena ou na mudança de interlocutor?",
+        "review": "Escolhe uma medida. Verás que palavras ou frases entram na contagem, como o Lixity calcula o valor e onde a contagem atinge os seus limites.",
         "asl_example": "Uma frase com 8 palavras e outra com 16 dão uma média de 12 palavras por frase. A distribuição também mostra com que frequência aparecem frases curtas e longas.",
         "flags": "Lê também os parágrafos vizinhos. Uma mudança de tempo verbal pode fazer parte de um recuo no tempo ou de uma citação. A verificação abrange só os tempos verbais.",
         "sentence_bins": "Os quatro grupos abrangem até {short}, de {medium_start} a {medium}, de {long_start} a {long} e mais de {long} palavras por frase.",
@@ -254,9 +254,9 @@ _NOTES: dict[str, dict[str, str]] = {
         "methods": "Fórmulas, grupos de referência e limites estatísticos",
     },
     "nl": {
-        "title": "Wat Lixity meet",
+        "title": "Wat Lixity in je manuscript telt",
         "defaults": "De drempels in dit overzicht zijn standaardwaarden. Je project kan andere grenzen, woordenlijsten of herkenningspatronen gebruiken.",
-        "review": "Kies een meting in het manuscript en open een gemarkeerde passage. Lees de hele alinea. Hoe past het patroon bij de stem, de scène of de wisseling van spreker?",
+        "review": "Kies een meting. Je ziet welke woorden of zinnen meet tellen, hoe Lixity de waarde berekent en waar de telling bij zijn grenzen komt.",
         "asl_example": "Een zin van 8 woorden en een van 16 woorden geven gemiddeld 12 woorden per zin. De verdeling laat ook zien hoe vaak korte en lange zinnen voorkomen.",
         "flags": "Lees ook de alinea’s eromheen. Een wisseling van werkwoordstijd kan bij een terugblik of een citaat horen. Deze controle kijkt alleen naar tijdspatronen.",
         "sentence_bins": "De vier groepen lopen tot en met {short}, van {medium_start} tot {medium}, van {long_start} tot {long} en boven {long} woorden per zin.",

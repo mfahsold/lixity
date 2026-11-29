@@ -1,10 +1,12 @@
-# Connect research to your manuscript
+# Keep the source beside the sentence
 
-Collect sources, read and annotate in Zotero. Use Lixity's research workspace to connect selected evidence with claims, authorial decisions and exact manuscript quotations. A capture preserves the source version you used; it does not establish that a claim is true.
+Keep the source beside the manuscript sentence it supports. Save the passage you used, link it to the draft and reopen the exact linked source version before you prepare a dossier PDF.
+
+A retained capture preserves the version you read; it does not establish that a claim is true.
 
 This walkthrough introduces the author workflow. The [research manual](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#find-a-task) owns the detailed procedures and compatibility rules; [design history](https://github.com/mfahsold/lixity/blob/main/docs/research/README.md#design-history) is separate from implemented commands.
 
-Updated 26 November 2026
+Updated 29 November 2026
 
 **Before importing:**
 

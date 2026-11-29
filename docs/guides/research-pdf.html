@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Lixity research: sources, citations and PDF export</title>
-<meta name="description" content="Connect manuscript passages and retained sources in Lixity, review a dossier version and export it or your manuscript as a PDF."/>
+<title>Keep the source beside the sentence</title>
+<meta name="description" content="Save the source passage used beside a manuscript sentence, link it to the draft, reopen the exact linked source version and prepare a dossier PDF in Lixity."/>
 <link rel="canonical" href="https://lixity.de/guides/research-pdf.html"/>
 <link rel="stylesheet" href="../assets/site.css"/>
 <script src="../assets/site.js" defer></script>
 <meta property="og:type" content="article"/>
-<meta property="og:title" content="Lixity research: sources, citations and PDF export"/>
-<meta property="og:description" content="Connect manuscript passages and retained sources in Lixity, review a dossier version and export it or your manuscript as a PDF."/>
+<meta property="og:title" content="Keep the source beside the sentence"/>
+<meta property="og:description" content="Save the source passage used beside a manuscript sentence, link it to the draft, reopen the exact linked source version and prepare a dossier PDF in Lixity."/>
 <meta property="og:url" content="https://lixity.de/guides/research-pdf.html"/>
 <meta property="og:site_name" content="Lixity"/>
 <meta property="og:image" content="https://lixity.de/screenshots/dashboard-research-dossiers.png"/>
@@ -20,8 +20,8 @@
 <meta property="og:image:height" content="2148"/>
 <meta property="og:image:alt" content="Research dossiers with linked passages and saved source versions"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="Lixity research: sources, citations and PDF export"/>
-<meta name="twitter:description" content="Connect manuscript passages and retained sources in Lixity, review a dossier version and export it or your manuscript as a PDF."/>
+<meta name="twitter:title" content="Keep the source beside the sentence"/>
+<meta name="twitter:description" content="Save the source passage used beside a manuscript sentence, link it to the draft, reopen the exact linked source version and prepare a dossier PDF in Lixity."/>
 <meta name="twitter:image" content="https://lixity.de/screenshots/dashboard-research-dossiers.png"/>
 <meta name="twitter:image:alt" content="Research dossiers with linked passages and saved source versions"/>
 <link rel="alternate" type="text/plain" href="../llms.txt" title="Automation summary"/>
@@ -31,8 +31,8 @@
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "Lixity research: sources, citations and PDF export",
-  "description": "Connect manuscript passages and retained sources in Lixity, review a dossier version and export it or your manuscript as a PDF.",
+  "headline": "Keep the source beside the sentence",
+  "description": "Save the source passage used beside a manuscript sentence, link it to the draft, reopen the exact linked source version and prepare a dossier PDF in Lixity.",
   "url": "https://lixity.de/guides/research-pdf.html",
   "inLanguage": "en",
   "author": {
@@ -45,7 +45,7 @@
     "name": "Lixity",
     "url": "https://lixity.de/"
   },
-  "dateModified": "2026-11-26",
+  "dateModified": "2026-11-29",
   "license": "https://github.com/mfahsold/lixity/blob/main/LICENSE",
   "mainEntityOfPage": "https://lixity.de/guides/research-pdf.html",
   "image": {
@@ -108,10 +108,11 @@
 </div></header>
 <main class="guide" id="content">
 <nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="../#guides">Guides</a></li><li><span aria-current="page">Research and PDF/OCR</span></li></ol></nav>
-<h1>Connect research to your manuscript</h1>
-<p>Collect sources, read and annotate in Zotero. Use Lixity's research workspace to connect selected evidence with claims, authorial decisions and exact manuscript quotations. A capture preserves the source version you used; it does not establish that a claim is true.</p>
+<h1>Keep the source beside the sentence</h1>
+<p>Keep the source beside the manuscript sentence it supports. Save the passage you used, link it to the draft and reopen the exact linked source version before you prepare a dossier PDF.</p>
+<p>A retained capture preserves the version you read; it does not establish that a claim is true.</p>
 <p>This walkthrough introduces the author workflow. The <a href="https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#find-a-task">research manual</a> owns the detailed procedures and compatibility rules; <a href="https://github.com/mfahsold/lixity/blob/main/docs/research/README.md#design-history">design history</a> is separate from implemented commands.</p>
-<p class="updated">Updated <time datetime="2026-11-26">26 November 2026</time></p>
+<p class="updated">Updated <time datetime="2026-11-29">29 November 2026</time></p>
 <div class="notice-box"><strong>Before importing:</strong> Choose the intended project and confirm that you may keep the source bytes. Text PDFs need Poppler; image-only scans need local Tesseract or a configured OCR worker. See <a href="installation.html#install">installation</a> and <a href="#ocr">PDF requirements</a>.</div>
 
 <nav class="guide-toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#import">Retain a local source</a></li><li><a href="#zotero">Capture from Zotero</a></li><li><a href="#places-and-routes">Visual references and places</a></li><li><a href="#search">Find a record</a></li><li><a href="#keyword-citation">Cite a source paragraph</a></li><li><a href="#manuscript-claims">Connect a manuscript quote</a></li><li><a href="#dossiers-and-decisions">Edit dossiers and review decisions</a></li><li><a href="#dossier-export">Download a dossier PDF</a></li><li><a href="#claim-chronology">Claim chronology</a></li><li><a href="#grounding">Cross-corpus grounding &amp; exports</a></li><li><a href="#ocr">PDF and OCR setup</a></li><li><a href="#backup">Back up and restore</a></li><li><a href="#cli-workflow">CLI walkthrough</a></li><li><a href="#manuscript-export">Manuscript PDFs &amp; editorial copies</a></li><li><a href="#reading-website">Reading versions, dossiers &amp; analysis</a></li><li><a href="#publication">Print imprint &amp; ISBNs</a></li></ul></nav>

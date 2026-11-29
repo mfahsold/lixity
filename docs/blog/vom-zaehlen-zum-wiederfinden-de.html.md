@@ -24,9 +24,9 @@ Die kurzen Sätze können Spannung erzeugen. In einer ruhigen Passage könnte de
 
 Im Kapitelvergleich sehe ich deshalb nicht nur einen Unterschied, sondern die Möglichkeit, ihm nachzugehen: Welche Sätze wurden gezählt? Wie liest sich der Absatz im Zusammenhang? Passt der Wechsel zur Szene – oder war er nur eine Gewohnheit oder Unaufmerksamkeit beim Schreiben? Manchmal bleibt die Stelle genau so. Dieses Ergebnis ist genauso wichtig wie eine Änderung.
 
-![Lixity-Lesefenster mit einem markierten Abschnitt und den zugehörigen Messwerten](../screenshots/dashboard-reader-focus.png)
+![Satzlängenkarte für A board moved: drei gezählte Wörter, der Absatzdurchschnitt und die Frage, ob der Wechsel zur Szene passt](../screenshots/dashboard-measurement-focus.png)
 
-*Eine Beobachtung führt zurück in den Manuskripttext und seine unmittelbare Umgebung.*
+*Die Zählung bleibt klein und konkret: ein ausgewählter Satz, seine drei Wörter und die Lesefrage daneben.*
 
 <a id="zweite-frage"></a>
 
@@ -40,9 +40,9 @@ Lixity hält Quellen, Aussagen und eigene Entscheidungen in einem Dossier neben 
 
 Das ist keine automatische Wahrheitsprüfung. Ein archiviertes Zitat belegt, was eine Quelle gesagt hat – nicht, ob die daraus abgeleitete Aussage stimmt. Es macht aber nachvollziehbar, worauf eine Entscheidung beruhte.
 
-![Rechercheansicht mit zwei Dossiers zum fiktiven Warehouse-4-Fall, ihren Fassungen und den verknüpften Belegen](../screenshots/dashboard-research-dossiers.png)
+*Redaktioneller Auszug aus der schreibgeschützten Warehouse-4-Demo*
 
-*Quellen, Aussagen und Entscheidungen bleiben neben der Passage und in ihren gespeicherten Fassungen erreichbar.*
+Später lässt sich nicht nur die Quelle wiederfinden, sondern auch die gespeicherte Fassung, auf die sich die Entscheidung stützte.
 
 <a id="dritte-frage"></a>
 
@@ -74,9 +74,15 @@ Deshalb ist die Zahl nicht das Ziel. Sie ist ein Weg zurück zum Text – genaue
 
 ## Der Weg in 74 Sekunden
 
-Der Rundgang zeigt diesen Zusammenhang an einem fiktiven Projekt: von der markierten Textstelle über den Entwurfsvergleich und den Beleg bis zur Lesefassung. Die Einblendungen im Video sind Englisch; auf der deutschen Produktseite stehen deutsche Untertitel zur Verfügung.
+Der Rundgang zeigt diesen Zusammenhang an einem fiktiven Projekt: von der markierten Textstelle über den Entwurfsvergleich und den Beleg bis zur Lesefassung. Im Film wird sichtbar, wie die Entscheidung zurück in den Text führt – nicht nur, wie sich die Zahl verändert.
 
-[Den 74-Sekunden-Rundgang ansehen](../index-de.html#product-tour-preview)
+[Video walkthrough](../videos/product-tour.mp4?v=c97d5e842b7f)
+
+[Video walkthrough](../videos/product-tour.webm?v=3def85dd5acd)
+
+*Ein stummer 74-Sekunden-Film mit englischen Einblendungen. Er folgt einem markierten Satz durch den Beleg, einen kürzeren Entwurf, eine lokale Sprachaufnahme und die exportierte Lesefassung.*
+
+[Den schriftlichen Rundgang lesen](../index-de.html#tour-transcript) · [Mit deutschen Untertiteln ansehen](../index-de.html#product-tour-preview) · [Die schreibgeschützte Demo öffnen](../demo/report.html)
 
 Lixity ist Open Source unter AGPL-3.0-or-later. Die eingebaute Analyse läuft offline. Für macOS, Windows und Linux gibt es eine Desktop-Vorschau; die aktuellen Builds sind noch nicht vollständig signiert. Für einen ersten Eindruck reicht der Rundgang ohne Installation.
 

@@ -34,7 +34,7 @@ source version. Product versions, response schemas and archive schemas are separ
 
 ## Choose which version to evaluate
 
-- **Native desktop.** Check [Desktop downloads](https://lixity.de/guides/installation.html#desktop)
+- **Native desktop.** Check [Desktop preview downloads](https://lixity.de/guides/installation.html#desktop)
   first. Public installers require a compatible operating system and GUI.
   GitHub Actions test archives require a GitHub sign-in and expire.
 - **Local browser app and CLI.** In a shell with Python, use the published
@@ -131,9 +131,10 @@ and Dutch. The technical manuals are maintained in English.
 
 | Starting point | Read or try |
 | --- | --- |
-| Try a passage before installing | [Browser exercise in German or English](sandbox/index.html) · [Read-only example project in English](demo/report.html) |
-| Download Lixity or check your installed version | [Desktop downloads](guides/installation.html#desktop) · [Browser app and CLI](guides/installation.html#install) · [Installation and updates](INSTALLATION.md) |
-| Open your first manuscript and inspect a finding | [Find a marked sentence in the demo](guides/first-look.html#passage) · [First session in your project](ONBOARDING.md) |
+| Start with a reading question | [Compare two Warehouse 4 chapters](guides/first-look.html#contrast) · [Read the passage behind a mark](guides/first-look.html#passage) |
+| Try a different entry point | [Editable browser exercise](sandbox/index.html) · [Read-only example project](demo/report.html) · [74-second walkthrough](index.html#product-tour-preview) |
+| Download Lixity or check your installed version | [Desktop previews](guides/installation.html#desktop) · [Browser app and CLI](guides/installation.html#install) · [Installation and updates](INSTALLATION.md) |
+| Open your first manuscript and inspect a finding | [First session in your project](ONBOARDING.md) |
 
 Use **Tools → System Status & Extensions** to identify a desktop build, or
 `lixity --version` for the CLI and local browser app. Check
@@ -11151,6 +11152,14 @@ prevent navigation. Without JavaScript, the ordinary language links still work.
 Direct links remain authoritative; technical manuals stay in English and never
 show a language suggestion. Website preferences never change manuscript analysis,
 project configuration or the local app's interface language.
+
+Public homepage copy follows one reader-first sequence across all languages:
+read a passage, compare it, inspect the count, decide, then reopen research,
+listen or share when needed. The browser exercise, read-only demo and film are
+different entry points and must be labelled accordingly: editable paragraph with
+simpler rules, explorable read-only manuscript with research, and a recorded
+save/export workflow. The function-word count belongs inside the mark
+explanation, not in the homepage promise.
 
 The Sandbox uses a German or English interface. Its entry from the German
 product page uses `?lang=de`; the other product pages open `?lang=en`. This

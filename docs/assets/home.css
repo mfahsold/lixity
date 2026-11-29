@@ -83,6 +83,9 @@
 .footer-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .85rem 1.75rem; margin-bottom: 1rem; }
 .home-footer details { max-width: 70ch; font-size: var(--text-control); }
 .home-footer details > div { padding: 1rem 0; }
+@media (pointer: coarse) {
+  .home-footer .footer-top a { display: inline-flex; align-items: center; min-block-size: var(--control-touch-size); }
+}
 .public-home .site-back-top { position: static; margin: 1rem 1.5rem 1rem auto; display: flex; width: max-content; }
 @media (max-width: 56rem) {
   .home-nav { flex: 1 0 100%; }
