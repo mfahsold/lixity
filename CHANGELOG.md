@@ -43,7 +43,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   official ZONOS3 emphasis is hidden-space steered. Authored breath remains
   explicit export intent and fails rendering instead of receiving a silent
   substitute. Direction, plan and timeline `/3` retain the new controls.
-- Add an explicit experimental `zonos3-official` adapter and audio-settings `/6`.
+- Add an explicit `advanced`-tier `zonos3-official` adapter and audio-settings `/6`.
   It validates the live v2 checkpoint, decoder, speaker mode and steering bundle,
   supports conservative hidden-space delivery controls and rate-placed emphasis,
   rejects raw identity controls/reference sets and never falls back between
@@ -58,6 +58,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Centralize `LIXITY_*` and `XDG_*` runtime environment parsing in
+  `src/lixity/env.py`, unify audio schema version and control registries around
+  `lixity-audio-settings/6`, and graduate `zonos3-official` and passage
+  direction controls to capability-driven `advanced` tiers in the workspace UI,
+  localizations and documentation (keeping `breath` explicit-error and `f5-tts`
+  retired).
 - Add engaged-delivery and emphasis starting prompts, an editable energetic
   IMS-Toucan prosody starting point and capability-driven internal span controls
   to the passage editor. Keep unsupported controls visible and explicit rather

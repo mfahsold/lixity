@@ -1982,7 +1982,7 @@
   "speech_direction_span_unsupported": "De gekozen stem kan dit regiepunt niet uitvoeren.",
   "speech_direction_span_invalid": "Kies een geldig bereik in de passage.",
   "speech_direction_spans_hint": "Posities zijn Unicode-tekens in de gesproken passage. Pauzes zijn exacte stilte; adem wordt nooit door stilte vervangen.",
-  "speech_direction_steering_title": "Verborgen sturing (experimenteel)",
+  "speech_direction_steering_title": "Verborgen sturing (geavanceerd)",
   "speech_direction_control_loud": "Volume (dosis)",
   "speech_direction_control_arousal": "Activering (dosis)",
   "speech_direction_control_expressive": "Expressiviteit (dosis)",

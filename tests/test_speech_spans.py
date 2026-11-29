@@ -130,3 +130,27 @@ def test_direction_ledger_upgrades_to_schema_three_without_downgrade(tmp_path):
 def test_invalid_span_bounds_fail_before_synthesis(span):
     with pytest.raises(ValueError):
         build_speech_plan(TEXT, AudioProfile(), directions=[_direction(spans=[span])])
+
+
+def test_ssml_export_cli_formats_dict_warnings_cleanly(tmp_path, capsys):
+    from lixity.cli import main
+    from lixity.speech_direction import direction_state
+
+    manuscript = tmp_path / "manuscript.md"
+    manuscript.write_text(f"{TEXT}\n", encoding="utf-8")
+    (tmp_path / "lixity.toml").write_text('language = "en"\nmanuscript = "manuscript.md"\n', encoding="utf-8")
+    state = direction_state(tmp_path, manuscript)
+    save_direction(
+        tmp_path,
+        manuscript,
+        _direction(spans=[{"kind": "breath", "at": 13}]),
+        expected_source_sha256=state["source_sha256"],
+        expected_settings_sha256=state["settings_sha256"],
+        expected_direction_sha256=state["direction_sha256"],
+    )
+    rc = main(["audio-export-plan", "--project", str(tmp_path), "--ssml"])
+    assert rc == 0
+    captured = capsys.readouterr()
+    assert "<speak" in captured.out
+    assert "[export] " in captured.err
+    assert "{'code':" not in captured.err

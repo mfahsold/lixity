@@ -10,10 +10,11 @@ for project work, the [CLI reference](USAGE.md) for commands, and the
 > **Feature maturity:** **Local voice recording and the Teleprompter work
 > reliably today**—including microphone capture, take export/import, reference
 > preparation, and rehearsing aloud with direction cues, phonetics and dossier
-> context. **TTS audio generation is still evolving / experimental**: local
-> speech workers (ZONOS3, IMS-Toucan, Qwen, Coqui/OpenVoice) and external
-> OpenAI-compatible endpoints require optional setup, continue to evolve in
-> continuity and controls, and always require human listening review.
+> context. **TTS audio generation is optional and capability-gated**: recommended
+> local adapters (ZONOS3 via MLX-Audio, IMS-Toucan), advanced adapters (official
+> ZONOS3 v2, OpenAI-compatible endpoints, Qwen, Coqui/OpenVoice) and retired
+> engines (`f5-tts`) each declare their supported controls explicitly and always
+> require human listening review.
 
 The published v0.9.3 includes recording, passage direction, the teleprompter,
 and the ZONOS3, IMS-Toucan and OpenAI-compatible adapters. This manual follows
@@ -74,17 +75,18 @@ synthesizes audio.
 
 ### Choose a synthesis route
 
-TTS generation is optional and still experimental; local voice recording and
+TTS generation is optional and capability-gated; local voice recording and
 the Teleprompter work without any speech model. When you do want generated
 speech, choose one of these routes:
 
 | What you want to hear | Choose | Controls available in Lixity |
 | --- | --- | --- |
-| Your own voice on Apple Silicon | [Local ZONOS3 through MLX-Audio](#mlx-audio-on-apple-silicon) | A saved reference, explicit pauses, model pace, and alternate spellings |
-| Your own voice with specific IPA or structured delivery in German or English | [Local IMS-Toucan](#ims-toucan-author-voice-and-phonetic-direction) | A saved reference, IPA, duration, intonation and energy variation, and explicit pauses |
-| Free-text direction through a service you choose | [OpenAI-compatible endpoint](#configure-an-openai-compatible-provider) | The provider's voice and model, with documented and explicitly enabled instruction support |
+| Your own voice on Apple Silicon | [Local ZONOS3 through MLX-Audio](#mlx-audio-on-apple-silicon) (`recommended`) | A saved reference, explicit pauses, model pace, and alternate spellings |
+| Your own voice with specific IPA or structured delivery in German or English | [Local IMS-Toucan](#ims-toucan-author-voice-and-phonetic-direction) (`recommended`) | A saved reference, IPA, duration, intonation and energy variation, and explicit pauses |
+| Free-text direction through a service you choose | [OpenAI-compatible endpoint](#configure-an-openai-compatible-provider) (`advanced`) | The provider's voice and model, with documented and explicitly enabled instruction support |
+| Hidden-space delivery steering on an official ZONOS3 v2 server | [Official ZONOS3](#experimental-official-zonos3-steering) (`advanced`) | Default speaker or one saved reference, hidden-space steering controls, emphasis spans, and schema `/6` |
 
-The workspace offers these three routes when creating a profile. Existing
+The workspace offers these capability-gated routes when creating a profile. Existing
 [Qwen](#optional-qwen-audio-worker) and
 [Coqui/OpenVoice](#coqui-and-openvoice-worker-setup) profiles keep their voice
 and remain available with their configured workers. Retained profiles appear
@@ -189,7 +191,7 @@ adapters available in Lixity.
 | Profile engine | Voice choice | Free-text delivery | IPA and structured prosody |
 | --- | --- | --- | --- |
 | `mlx-audio` | ZONOS3 fixed voice or saved project reference | Unsupported | Unsupported. Pace uses a model condition |
-| `zonos3-official` | Experimental official default voice or one project reference | Unsupported | Hidden-space steering and emphasis spans; schema `/6` |
+| `zonos3-official` | Official ZONOS3 default voice or one project reference (`advanced`) | Unsupported | Hidden-space steering and emphasis spans; schema `/6` |
 | `ims-toucan` | Saved recording, German or English | Unsupported | Supported |
 | `openai-compatible` | Explicit provider model and voice | Requires declared `supports_instructions` and endpoint support | Unsupported |
 | `qwen3` | CustomVoice preset | Model-interpreted | Unsupported |
@@ -564,7 +566,9 @@ The desktop and browser recorders handle microphone capture. SoundCraft only
 receives the take selected for local editing in a temporary directory.
 [SoundCraft headless commands](https://github.com/storytold/soundcraft/blob/v0.20.1/docs/cli.md)
 
-## Experimental reference voices
+<a id="experimental-reference-voices"></a>
+
+## Reference voices
 
 ZONOS3 and Qwen Base both reuse immutable project voice references, but they do so
 through different adapters. ZONOS3 extracts a 192-dimensional speaker embedding
@@ -1000,7 +1004,9 @@ that file; they do not rewrite it or change the saved synthesis tempo.
   attachments are rendered with native HTML5 players supporting byte-range seeking (HTTP 206)
   and local file download.
 
-## Experimental Qwen VoiceDesign
+<a id="experimental-qwen-voicedesign"></a>
+
+## Qwen VoiceDesign (advanced)
 
 Version 0.7.7 can use the separately installed Qwen3-TTS 1.7B VoiceDesign
 checkpoint. Follow [Qwen checkpoint setup](#choose-the-qwen-checkpoint)
@@ -1032,7 +1038,7 @@ can still be evicted while a render is in progress.
 <a id="experimental-coqui-and-openvoice-audio-unreleased"></a>
 <a id="experimental-coqui-and-openvoice-audio"></a>
 
-## Experimental Coqui and OpenVoice audio
+## Coqui and OpenVoice audio (advanced)
 
 Lixity can use the German Thorsten VITS voice with an optional OpenVoice V2
 conversion based on a saved project-local voice reference. These are separate
@@ -1273,7 +1279,7 @@ energetic or prevent a final section from drifting. Lixity therefore separates:
 - **Structural silence:** headings, paragraphs, scene breaks and explicitly saved
   pause spans, inserted as exact PCM silence.
 - **Authored delivery:** model-interpreted instructions, IMS-Toucan numeric
-  prosody, or experimental official ZONOS3 hidden-space controls.
+  prosody, or official ZONOS3 hidden-space controls.
 
 Use short A/B previews on the same passage when comparing these layers. A changed
 final section can come from a different direction/profile, a cache entry, a
@@ -1406,7 +1412,8 @@ free-text instructions are limited to 2,000 characters. Span objects use
 `{"kind":"pause","at":12,"seconds":0.4}`,
 `{"kind":"breath","at":12}` or
 `{"kind":"emphasis","start":12,"end":18,"level":"moderate"}`. Hidden controls
-are available only to the experimental official ZONOS3 adapter. Records with
+are available only to adapters that advertise hidden-steering support (currently
+official ZONOS3). Records with
 spans or hidden controls use `lixity-audio-directions/3`; older `/1` and `/2`
 records remain readable and are never silently rewritten.
 `audio-direction save --project ./novel --input direction.json` additionally
@@ -1547,7 +1554,9 @@ they never contain the key value. Request fresh audio after changing the model
 behind an existing provider model ID. Existing native workers, profiles,
 reference data and cache keys retain their behavior.
 
-## Experimental official ZONOS3 steering
+<a id="experimental-official-zonos3-steering"></a>
+
+## Official ZONOS3 steering (advanced)
 
 The official ZONOS3 v2 server is a separate adapter from the pinned MLX-Audio
 worker. It is not a fallback and does not change an existing `mlx-audio` profile.
@@ -1561,8 +1570,8 @@ speaker mode, language and the live steering bundle before generation. It sends
 steering and rate-placed spans. Playback speed remains FFmpeg postprocessing.
 
 Saved official profiles require `lixity-audio-settings/6`. Prepare that schema
-explicitly, then configure a profile; the engine remains experimental and is not
-offered as an implicit narrator:
+explicitly, then configure a profile; the engine is an `advanced`
+capability-gated route and is not selected as an implicit default narrator:
 
 ```bash
 lixity audio-migrate --project ./novel --to-schema-6

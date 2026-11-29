@@ -2216,7 +2216,7 @@ No natural-language acting interpretation or absolute pitch calibration is
 implemented. Free instructions can be retained/exported but fail Toucan rendering.
 Unsupported engines reject phonetic and structured controls.
 
-`lixity-audio-settings/6` adds the explicit experimental
+`lixity-audio-settings/6` adds the explicit `advanced`-tier
 `engine="zonos3-official"` profile. It requires `base_url`, `model="zonos3"`, an
 exact default speaker ID or `voice="reference"` with one saved `reference_id`,
 `speaker_mode="reference"|"embedding"`, `decoder="keep2_plain"`, `seed` and
@@ -2787,7 +2787,7 @@ For ZONOS3, a passage profile must keep the same model, binding, voice and
 reference identity as the narrator. Toucan allows reviewable delivery takes of
 the same narrator. The check cannot establish who speaks in a recording.
 
-Version 0.7.7 includes an experimental `qwen3-design` profile variant with
+Version 0.7.7 added the `advanced` `qwen3-design` profile variant with
 `voice="design"` and a required `voice_description`. The existing `instructions`
 field remains delivery direction; both strings are sent separately to an
 explicitly configured VoiceDesign worker, which joins them for Qwen's `instruct`.

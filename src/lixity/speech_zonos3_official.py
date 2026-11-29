@@ -24,10 +24,17 @@ from typing import Any
 
 from .audio_pcm import read_pcm_wav
 from .log import get_logger
+from .speech_controls import (
+    ZONOS3_CONTROL_LIMITS as _CONTROL_LIMITS,
+)
+from .speech_controls import (
+    ZONOS3_SPAN_ONLY_CONTROLS as _SPAN_ONLY,
+)
 from .speech_observability import audio_event
 from .speech_profiles import (
     ZONOS3_OFFICIAL_CHECKPOINT,
     ZONOS3_OFFICIAL_LANGUAGE_CODES,
+    ZONOS3_OFFICIAL_SEGMENT_CHARS,
     AudioProfile,
 )
 from .speech_providers import (
@@ -43,18 +50,6 @@ from .speech_worker import MAX_BASE_REQUEST_BYTES, validate_voice_reference
 ADAPTER_ID = "lixity-zonos3-official/1"
 _MAX_JSON_BYTES = 1024 * 1024
 _CAPABILITY_TTL_SECONDS = 30.0
-_CONTROL_LIMITS: dict[str, tuple[float, float]] = {
-    "delivery.whisper": (-2.0, 2.0),
-    "delivery.loud": (-2.0, 2.0),
-    "delivery.tempo": (-2.0, 2.0),
-    "delivery.conversational": (-2.0, 2.0),
-    "expressive.expressive": (0.0, 2.0),
-    "mood.arousal": (-4.0, 4.0),
-    "mood.loudness": (-4.0, 4.0),
-    "mood.tempo": (-4.0, 4.0),
-    "emphasis_nv_nodur.emphasis": (0.0, 4.0),
-}
-_SPAN_ONLY = frozenset({"emphasis_nv_nodur.emphasis"})
 
 
 class ZonosOfficialError(RuntimeError):
@@ -321,7 +316,7 @@ def synthesize_zonos3_official(text: str, profile: AudioProfile, *, opener: Any 
                                reference: Any = None) -> bytes:
     """Generate one bounded official ZONOS3 segment and normalize it to Lixity PCM."""
     profile = AudioProfile.model_validate(profile.model_dump())
-    if profile.engine != 'zonos3-official' or not text.strip() or len(text) > 600:
+    if profile.engine != 'zonos3-official' or not text.strip() or len(text) > ZONOS3_OFFICIAL_SEGMENT_CHARS:
         raise ZonosOfficialError('invalid_request', 'Invalid official ZONOS3 synthesis request')
     if profile.instructions:
         raise ZonosOfficialError('unsupported_direction', 'Official ZONOS3 does not accept free-text instructions')
@@ -372,11 +367,12 @@ def synthesize_zonos3_official(text: str, profile: AudioProfile, *, opener: Any 
     audio_event(get_logger('speech.transport'), 'zonos_official_generation', logging.DEBUG,
                 component='provider', feature='synthesis', stage='finish', outcome='ok',
                 speaker_mode=profile.speaker_mode,
-              reference_mode='project' if profile.voice == 'reference' else 'default',
-              control_count=len(profile.controls), span_control_count=len(profile.span_controls),
-              request_bytes=len(body), response_bytes=len(data), duration_seconds=round(duration, 3),
-              duration_ms=round((time.monotonic() - started) * 1000), decoder=profile.decoder,
-              seed=profile.seed, temperature=profile.temperature)
+                reference_mode='project' if profile.voice == 'reference' else 'default',
+                control_count=len(profile.controls), span_control_count=len(profile.span_controls),
+                request_bytes=len(body), response_bytes=len(data),
+                audio_duration_ms=round(duration * 1000),
+                duration_ms=round((time.monotonic() - started) * 1000), decoder=profile.decoder,
+                seed=profile.seed, temperature=profile.temperature)
     return normalized
 
 

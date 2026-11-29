@@ -17,6 +17,7 @@ from lixity.speech_profiles import (
     mlx_audio_profile_defaults,
     parse_audio_settings,
     resolve_audio_profile,
+    speech_segment_limit,
 )
 
 
@@ -80,7 +81,10 @@ def test_capabilities_drive_multilingual_voice_validation():
     capabilities = audio_capabilities()
     assert set(capabilities) == {"qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio", "zonos3-official"}
     assert {engine for engine, capability in capabilities.items()
-            if capability.get("creation_enabled") is not False} == {"mlx-audio", "ims-toucan", "openai-compatible"}
+            if capability.get("creation_enabled") is not False} == {"mlx-audio", "ims-toucan", "openai-compatible", "zonos3-official"}
+    assert capabilities["zonos3-official"]["tier"] == "advanced"
+    assert capabilities["zonos3-official"]["name"] == "Official ZONOS3"
+    assert speech_segment_limit(AudioProfile(engine="zonos3-official", language="en", voice="default_test")) == 600
     for language in ("en", "de", "fr", "es", "it", "pt", "ru", "zh", "ja", "ko"):
         profile = AudioProfile(engine="qwen3", language=language, voice="Ryan", instructions="Calm")
         assert profile.language == language

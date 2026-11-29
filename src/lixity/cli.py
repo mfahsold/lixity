@@ -953,7 +953,18 @@ def _cmd_read_aloud(args: argparse.Namespace) -> int:
                 else:
                     print(exported["ssml"])
                 for warning in exported["warnings"]:
-                    print(f"[export] {warning}", file=sys.stderr)
+                    if isinstance(warning, dict):
+                        code = warning.get("code")
+                        message = warning.get("message")
+                        if code and message:
+                            text_warning = f"{code}: {message}"
+                        elif message:
+                            text_warning = str(message)
+                        else:
+                            text_warning = _json(warning)
+                    else:
+                        text_warning = str(warning)
+                    print(f"[export] {text_warning}", file=sys.stderr)
             elif args.timeline:
                 timeline = timeline_json(plan)
                 timeline["source"] = {"sha256": source_hash, "mode": "preview" if preview else "chapter" if args.chapter else "manuscript",
@@ -1614,7 +1625,7 @@ def _build_parser(only_command: str | None = None) -> argparse.ArgumentParser:
             schemas.add_argument("--to-schema-3", action="store_true", help="Prepare a backed-up upgrade for Coqui profiles")
             schemas.add_argument("--to-schema-4", action="store_true", help="Prepare a backed-up upgrade for external speech providers")
             schemas.add_argument("--to-schema-5", action="store_true", help="Prepare a backed-up upgrade for phonetics and structured prosody")
-            schemas.add_argument("--to-schema-6", action="store_true", help="Prepare a backed-up upgrade for experimental official ZONOS3 profiles")
+            schemas.add_argument("--to-schema-6", action="store_true", help="Prepare a backed-up upgrade for Official ZONOS3 profiles")
             p.add_argument("--replace", action="append", default=[], metavar="PROFILE=VOICE",
                            help=AUDIO_OPTION_HELP[name]['--replace'])
             p.add_argument("--instructions", action="append", default=[], metavar="PROFILE=TEXT",
@@ -2062,9 +2073,10 @@ def _main(argv: list[str] | None = None) -> int:
         return run_research(args)
     if args.command == "doctor":
         from .diagnostics import DOCTOR_SCHEMA, doctor
+        from .env import parse_port_env
 
         try:
-            port = args.port if args.port is not None else int(os.environ.get("LIXITY_PORT") or DEFAULT_PORT)
+            port = args.port if args.port is not None else parse_port_env()
             result = doctor(port=port)
         except ValueError:
             result = {"schema_version": DOCTOR_SCHEMA, "ok": False,

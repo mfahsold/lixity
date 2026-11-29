@@ -1982,7 +1982,7 @@
   "speech_direction_span_unsupported": "La voz seleccionada no puede ejecutar esta indicación.",
   "speech_direction_span_invalid": "Elige un intervalo válido dentro del pasaje.",
   "speech_direction_spans_hint": "Las posiciones son caracteres Unicode del pasaje hablado. Las pausas son silencio exacto; una respiración no se sustituye por silencio.",
-  "speech_direction_steering_title": "Control oculto (experimental)",
+  "speech_direction_steering_title": "Control oculto (avanzado)",
   "speech_direction_control_loud": "Volumen (dosis)",
   "speech_direction_control_arousal": "Excitación (dosis)",
   "speech_direction_control_expressive": "Expresividad (dosis)",

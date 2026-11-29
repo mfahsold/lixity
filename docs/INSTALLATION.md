@@ -396,13 +396,13 @@ audio in a running installation, see [Logs](#logs).
 | Runtime or task | Audio manual |
 | --- | --- |
 | <a id="mlx-audio-on-apple-silicon"></a> Apple Silicon synthesis or transcription | [MLX-Audio](AUDIO.md#mlx-audio-on-apple-silicon) |
-| Experimental official ZONOS3 hidden-space steering | [Official ZONOS3](AUDIO.md#experimental-official-zonos3-steering) |
+| Official ZONOS3 hidden-space steering (advanced) | [Official ZONOS3](AUDIO.md#experimental-official-zonos3-steering) |
 | <a id="ims-toucan-author-voice-and-phonetic-direction"></a> Reference voice with IPA or structured delivery | [IMS-Toucan](AUDIO.md#ims-toucan-author-voice-and-phonetic-direction) |
 | <a id="external-speech-providers-and-local-audio-inspection"></a><a id="external-speech-providers-and-local-audio-inspection-unreleased"></a> External speech or recording inspection | [Provider configuration](AUDIO.md#configure-an-openai-compatible-provider) · [Recording inspection](AUDIO.md#inspect-and-compare-externally-generated-audio) |
 | <a id="native-audio-model-lifecycle"></a><a id="native-audio-model-lifecycle-unreleased"></a> Native worker readiness and model lifetime | [Native worker lifecycle](AUDIO.md#native-audio-model-lifecycle) |
 | <a id="optional-qwen-audio-worker"></a><a id="choose-the-qwen-checkpoint"></a> Qwen runtime and checkpoints | [Qwen setup](AUDIO.md#optional-qwen-audio-worker) · [Checkpoint selection](AUDIO.md#choose-the-qwen-checkpoint) |
 | <a id="jetson-audio-worker"></a> Jetson synthesis | [Authenticated forward](AUDIO.md#jetson-audio-worker) |
-| <a id="experimental-coqui-and-openvoice-audio"></a><a id="experimental-coqui-and-openvoice-audio-unreleased"></a> Experimental Coqui and OpenVoice | [Coqui and OpenVoice worker setup](AUDIO.md#coqui-and-openvoice-worker-setup) |
+| <a id="experimental-coqui-and-openvoice-audio"></a><a id="experimental-coqui-and-openvoice-audio-unreleased"></a> Coqui and OpenVoice (advanced) | [Coqui and OpenVoice worker setup](AUDIO.md#coqui-and-openvoice-worker-setup) |
 
 ### Development builds instead
 
@@ -694,6 +694,16 @@ correlated website download failure remain visible at WARNING level.
 | `LIXITY_DEBUG=1` | Same as `--debug` for the foreground server |
 | `LIXITY_LOG_LEVEL` | Explicit level name (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
 | `LIXITY_SPEECH_LOG_LEVEL=DEBUG` | Enable audio segment details without enabling other server debug output |
+| `LIXITY_LOG_FORMAT=json` / `LIXITY_LOG_JSON=1` | Emit one structured JSON log record per line |
+
+Runtime `LIXITY_*` and `XDG_*` environment variables are parsed centrally in
+`src/lixity/env.py`. Boolean flags accept `1`, `true`, `yes`, or `on`
+(case-insensitive, surrounding whitespace ignored); `LIXITY_PORT` expects an
+integer port; service overrides (`LIXITY_HOST`, `LIXITY_DIR`,
+`LIXITY_SERVICE_STATE_DIR`, `LIXITY_SERVICE_RUNTIME_DIR`), optional tool paths
+(`LIXITY_SOUNDCRAFT_CLI`), and OCR overrides (`LIXITY_OCR_BACKEND`,
+`LIXITY_OCR_WORKER`, `LIXITY_OCR_LANGUAGES`, `LIXITY_OCR_TIMEOUT`,
+`LIXITY_OCR_FALLBACK`) share the same module.
 
 Starting the service rotates an oversized `service-PORT.log` to
 `service-PORT.log.1` … `.3` (oldest dropped). The file can grow between starts;

@@ -19,7 +19,12 @@
   var specialPronunciations = Object.create(null);
   var pronunciationScope = "profile";
   var profileProsody;
-  var currentAudioSchema = "lixity-audio-settings/5";
+  var defaultAudioSchema = "lixity-audio-settings/6";
+  var currentAudioSchema = defaultAudioSchema;
+  function audioSchemaNumber(schema) {
+    var match = /^lixity-audio-settings\/(\d+)$/.exec(String(schema || ""));
+    return match ? Number(match[1]) : 0;
+  }
   var allReferences = [], calibrationTexts = null, profileConstraints = null;
   var referenceQuality = new Map();
   var microphoneState = null, microphoneBusy = false, microphoneRefreshing = false, preferredMicrophone = "";
@@ -978,7 +983,7 @@
   }
   function renderPronunciations() {
     var shared = pronunciationScope === "project";
-    var needsUpgrade = shared && settings?.schema_version !== currentAudioSchema;
+    var needsUpgrade = shared && audioSchemaNumber(settings?.schema_version) < 5;
     fields.pronunciation_scope.value = pronunciationScope;
     fields.pronunciation_upgrade.hidden = !needsUpgrade;
     fields.pronunciation_controls.hidden = needsUpgrade;
@@ -1028,7 +1033,7 @@
       var shared = pronunciationScope === "project";
       var entries = editablePronunciations(), term = fields.pronunciation_term.value.trim();
       var spoken = fields.pronunciation_spoken.value.trim(), ipa = fields.pronunciation_ipa.value.trim();
-      if (shared && settings.schema_version !== currentAudioSchema) {
+      if (shared && audioSchemaNumber(settings.schema_version) < 5) {
         guideToSchemaReview("pronunciation_schema_required"); return;
       }
       if (!term || (!spoken && !(shared && ipa)) ||
@@ -1045,7 +1050,7 @@
   }
   function stash() { if (settings && settings.selected) settings.profiles[settings.selected] = readProfile(); }
   function supportsEmptyProfiles() {
-    return ["lixity-audio-settings/4", currentAudioSchema].includes(settings?.schema_version);
+    return audioSchemaNumber(settings?.schema_version) >= 4;
   }
   function canSaveProfiles() {
     return Boolean(settings?.selected || (profilesDirty && supportsEmptyProfiles()));
@@ -1096,8 +1101,9 @@
     var engine = cap && cap.creation_enabled !== false && cap.languages.includes(language) ? authorEngine : "openai-compatible";
     cap = capabilities[engine];
     var external = !!cap.configurable_model;
-    if (external && !["lixity-audio-settings/4", currentAudioSchema].includes(settings.schema_version)) { guideToSchemaReview("provider_schema_required"); return; }
-    if (engine === "ims-toucan" && settings.schema_version !== currentAudioSchema) { guideToSchemaReview("phonemes_schema_required"); return; }
+    if (external && audioSchemaNumber(settings.schema_version) < 4) { guideToSchemaReview("provider_schema_required"); return; }
+    if (engine === "ims-toucan" && audioSchemaNumber(settings.schema_version) < 5) { guideToSchemaReview("phonemes_schema_required"); return; }
+    if (engine === "zonos3-official" && audioSchemaNumber(settings.schema_version) < 6) { guideToSchemaReview("provider_schema_required"); return; }
     var voice = engine === "mlx-audio" ? (allReferences.length || !mlxPreset ? "reference" : mlxPreset) : cap.reference_required ? "reference" :
       external ? "" : cap.default_voice || Object.keys(cap.voices)[0];
     var created = {name: label("new_profile"), engine: engine, language: language, voice: voice, speed: cap.speed.default,
@@ -1342,15 +1348,18 @@
     try {
       if (!Array.from(fields.editor.querySelectorAll("input, select, textarea")).every(function(input) { return input.reportValidity(); })) return false;
       stash();
-      if (!["lixity-audio-settings/3", "lixity-audio-settings/4", currentAudioSchema].includes(settings.schema_version) && Object.values(settings.profiles).some(function(profile) { return profile.engine.startsWith("coqui"); })) {
+      if (audioSchemaNumber(settings.schema_version) < 3 && Object.values(settings.profiles).some(function(profile) { return profile.engine.startsWith("coqui"); })) {
         guideToSchemaReview("coqui_schema_required"); return false;
       }
-      if (!["lixity-audio-settings/4", currentAudioSchema].includes(settings.schema_version) && Object.values(settings.profiles).some(function(profile) { return usesProviderBinding(profile.engine); })) {
+      if (audioSchemaNumber(settings.schema_version) < 4 && Object.values(settings.profiles).some(function(profile) { return usesProviderBinding(profile.engine); })) {
         guideToSchemaReview("provider_schema_required"); return false;
       }
-      if (settings.schema_version !== currentAudioSchema && Object.values(settings.profiles).some(function(profile) {
+      if (audioSchemaNumber(settings.schema_version) < 5 && Object.values(settings.profiles).some(function(profile) {
         return profile.engine === "ims-toucan" || Object.keys(profile.phonemes || {}).length || Object.keys(profile.prosody || {}).length;
       })) { guideToSchemaReview("phonemes_schema_required"); return false; }
+      if (audioSchemaNumber(settings.schema_version) < 6 && Object.values(settings.profiles).some(function(profile) {
+        return profile.engine === "zonos3-official";
+      })) { guideToSchemaReview("provider_schema_required"); return false; }
       invalidate(); var serial = generation; setProfileSaving(true);
       status(label("saving"));
       await request("settings", {project_token: tokens().project_token, audio: settings});
@@ -3126,12 +3135,14 @@
       prepareRecordingDuration();
       trimLimitSeconds = data.can_trim_take === true && Number.isFinite(data.take_trim_limit_seconds) ? data.take_trim_limit_seconds : 0;
       profileConstraints = data.profile_constraints;
+      currentAudioSchema = typeof data.current_audio_schema === "string" && audioSchemaNumber(data.current_audio_schema)
+        ? data.current_audio_schema : defaultAudioSchema;
       migrationRequired = data.requires_migration === true;
       profileSettingsAvailable = Boolean(data.settings) && !migrationRequired;
       schemaReviewAvailable = !migrationRequired && (data.settings ?
-        data.settings.schema_version !== currentAudioSchema : data.audio_settings_present === false);
+        audioSchemaNumber(data.settings.schema_version) < audioSchemaNumber(currentAudioSchema) : data.audio_settings_present === false);
       settings = data.settings || {schema_version: "lixity-audio-settings/1", selected: "", profiles: {}}; capabilities = data.capabilities; workers = data.workers;
-      pronunciationScope = settings.schema_version === currentAudioSchema ? "project" : "profile";
+      pronunciationScope = audioSchemaNumber(settings.schema_version) >= 5 ? "project" : "profile";
       allReferences = (data.references || []).concat(data.reference_sets || []);
       renderReferenceList(allReferences);
       calibrationTexts = data.calibration_texts || null; fields.updatePromptText();

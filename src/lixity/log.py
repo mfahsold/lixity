@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import sys
 import time
 from collections.abc import Iterator
@@ -34,6 +33,13 @@ from threading import RLock
 from typing import IO, TYPE_CHECKING, Any
 
 import orjson
+
+from lixity.env import (
+    debug_enabled,
+    json_logging_enabled,
+    log_level_name,
+    speech_log_level_name,
+)
 
 if TYPE_CHECKING:
     _StreamHandlerBase = logging.StreamHandler[Any]
@@ -127,8 +133,7 @@ def log_event(logger: logging.Logger, event: str, level: int = logging.INFO, **f
 
 def is_json_logging() -> bool:
     """Return whether structured JSON logging format is requested."""
-    fmt = os.environ.get("LIXITY_LOG_FORMAT", "").strip().lower()
-    return fmt == "json" or os.environ.get("LIXITY_LOG_JSON", "").strip().lower() in _TRUE_VALUES
+    return json_logging_enabled()
 
 
 class _JsonFormatter(logging.Formatter):
@@ -177,12 +182,12 @@ class _StderrHandler(_StreamHandlerBase):
 
 
 def _requested_level() -> int:
-    name = os.environ.get("LIXITY_LOG_LEVEL", "").strip().upper()
+    name = log_level_name()
     if name:
         value = getattr(logging, name, None)
         if isinstance(value, int):
             return value
-    if os.environ.get("LIXITY_DEBUG", "").strip().lower() in _TRUE_VALUES:
+    if debug_enabled():
         return logging.DEBUG
     return logging.INFO
 
@@ -218,7 +223,7 @@ def configure(
             logger.addHandler(stream_handler)
         logger.setLevel(resolve_level(level))
         speech = logging.getLogger(f"{NAME}.speech")
-        if os.environ.get("LIXITY_SPEECH_LOG_LEVEL", "").strip().upper() == "DEBUG":
+        if speech_log_level_name() == "DEBUG":
             if not _SPEECH_PREVIOUS_LEVEL:
                 _SPEECH_PREVIOUS_LEVEL.append(speech.level)
             speech.setLevel(logging.DEBUG)

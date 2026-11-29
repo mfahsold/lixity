@@ -1982,7 +1982,7 @@
   "speech_direction_span_unsupported": "Dieser Regiepunkt wird von der gewählten Stimme nicht unterstützt.",
   "speech_direction_span_invalid": "Bitte einen gültigen Bereich im Absatz wählen.",
   "speech_direction_spans_hint": "Positionen sind Unicode-Zeichen im gesprochenen Absatz. Pausen sind exakte Stille; Atem wird nicht als Stille ersetzt.",
-  "speech_direction_steering_title": "Verborgene Steuerung (experimentell)",
+  "speech_direction_steering_title": "Verborgene Steuerung (erweitert)",
   "speech_direction_control_loud": "Lautstärke (Dosis)",
   "speech_direction_control_arousal": "Erregung (Dosis)",
   "speech_direction_control_expressive": "Ausdruck (Dosis)",

@@ -14,6 +14,7 @@ import wave
 from pathlib import Path
 
 from .audio_pcm import wave_reader_is_integer_pcm
+from .env import soundcraft_cli_path
 from .io import FileUtils, sanitized_subprocess_env
 from .speech_recording_settings import MAX_REFERENCE_SECONDS, MIN_REFERENCE_SECONDS
 from .speech_worker import REFERENCE_WAV_FORMAT
@@ -32,7 +33,7 @@ _trim_slot = threading.Lock()
 
 def configured_soundcraft() -> Path | None:
     """Return an explicit executable path, without probing default installations."""
-    value = os.environ.get(_CLI_SETTING)
+    value = soundcraft_cli_path()
     if not value:
         return None
     path = Path(value)

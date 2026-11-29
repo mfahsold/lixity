@@ -32,6 +32,15 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .env import (
+    parse_port_env,
+    service_host,
+    service_project_dir,
+    service_runtime_dir,
+    service_state_dir,
+    xdg_runtime_dir,
+    xdg_state_home,
+)
 from .log import get_logger, log_event, rotate_service_log
 from .status import DEFAULT_HOST, DEFAULT_PORT, LANGUAGE_CHOICES, THRESHOLD_DEFAULTS
 
@@ -260,8 +269,8 @@ def resolve_settings(
         if saved is not None
         else {
             "port": port,
-            "host": os.environ.get("LIXITY_HOST") or "127.0.0.1",
-            "project": os.environ.get("LIXITY_DIR") or None,
+            "host": service_host(),
+            "project": service_project_dir(),
         }
     )
     new_project = overrides.get("project")
@@ -778,22 +787,10 @@ def _locations() -> tuple[Path, Path]:
     elif sys.platform == "darwin":
         base = Path.home() / "Library" / "Application Support"
     else:
-        configured = os.environ.get("XDG_STATE_HOME")
-        base = (
-            Path(configured)
-            if configured and Path(configured).is_absolute()
-            else Path.home() / ".local" / "state"
-        )
-    state = Path(os.environ.get("LIXITY_SERVICE_STATE_DIR") or base / "lixity" / "service")
-    configured_runtime = os.environ.get("XDG_RUNTIME_DIR")
-    runtime_base: Path | None = None
-    if configured_runtime and Path(configured_runtime).is_absolute():
-        cand = Path(configured_runtime)
-        if cand.is_dir() or (not cand.exists() and cand.parent.exists() and os.access(cand.parent, os.W_OK)):
-            runtime_base = cand
-    if runtime_base is None:
-        runtime_base = state / "runtime"
-    runtime = Path(os.environ.get("LIXITY_SERVICE_RUNTIME_DIR") or runtime_base / "lixity-service")
+        base = xdg_state_home()
+    state = service_state_dir(base)
+    runtime_base = xdg_runtime_dir() or (state / "runtime")
+    runtime = service_runtime_dir(runtime_base)
     return state, runtime
 
 
@@ -1473,7 +1470,7 @@ def run(args: argparse.Namespace) -> int:
         port = (
             args.port
             if args.port is not None
-            else int(os.environ.get("LIXITY_PORT") or DEFAULT_PORT)
+            else parse_port_env()
         )
         manager = ServiceManager(port, backend=args.backend)
         choices = {

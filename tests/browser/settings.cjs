@@ -286,7 +286,7 @@ server.serve_forever()
 async function verifyNativeSpeech(browser) {
   const artifacts=fs.mkdtempSync('/tmp/lixity-speech-native-');
   const voiceDescription='A natural German narrator with a calm voice.';
-  const newEngines=['ims-toucan','mlx-audio','openai-compatible'];
+  const newEngines=['ims-toucan','mlx-audio','openai-compatible','zonos3-official'];
   async function assertEngineChoices(page, retainedEngine) {
     const engine=page.locator('#speech-engine');
     const expected=retainedEngine ? [...newEngines,retainedEngine].sort() : newEngines;
@@ -995,7 +995,7 @@ server.serve_forever()
     const previewResponse=schemaResponse(false);
     await migrationAction('schema_preview').click();
     const review=await (await previewResponse).json();
-    assert.equal(review.migration.target_schema,'lixity-audio-settings/5');
+    assert.equal(review.migration.target_schema,'lixity-audio-settings/6');
     assert.equal(review.migration.retained_profile_count,0);
     assert.equal(review.migration.creates_default_profile,true);
     assert.deepEqual(fs.readFileSync(implicit.config),implicitConfig,'Migration preview leaves the implicit profile unsaved');
@@ -1012,7 +1012,7 @@ server.serve_forever()
     assert.equal(path.dirname(receipt.backup),backupDirectory);
     assert.ok(fs.statSync(receipt.backup).size>0,'The confirmed migration created its backup');
     const migrated=fs.readFileSync(implicit.config,'utf8');
-    assert.match(migrated,/lixity-audio-settings\/5/);
+    assert.match(migrated,/lixity-audio-settings\/6/);
     assert.equal(migrated.includes(draftName),false,'Migration writes only the saved baseline');
     await migrationAction('schema_preview').waitFor({state:'hidden'});
     const postMigrationTokens = await migrationPage.evaluate(() => ({
@@ -1085,7 +1085,7 @@ server.serve_forever()
     await savedPage.locator('#settings-speech').click();
     await savedPage.waitForFunction(()=>document.querySelector('#speech-name').value==='Narrator');
     await savedPage.locator('[data-speech-action=schema_preview]').click();
-    await savedPage.waitForFunction(()=>document.querySelector('#speech-schema-review').textContent.includes('lixity-audio-settings/5'));
+    await savedPage.waitForFunction(()=>document.querySelector('#speech-schema-review').textContent.includes('lixity-audio-settings/6'));
     await Promise.all([savedPage.waitForNavigation(), savedPage.locator('[data-speech-action=schema_apply]').click()]);
     await savedPage.locator('#tab-view-project').click();
     await savedPage.route('**/api/speech?*', async route => {

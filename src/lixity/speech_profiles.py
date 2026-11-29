@@ -23,6 +23,7 @@ from .speech_controls import (
     SpeechProsody,
     speech_control_support,
     validate_pronunciation_keys,
+    validate_steering_controls,
 )
 from .speech_engines import (
     COQUI_MODEL as COQUI_MODEL,
@@ -74,6 +75,23 @@ ZONOS3_OFFICIAL_BASE_URL = "http://127.0.0.1:1919"
 ZONOS3_OFFICIAL_CHECKPOINT = "backbone-ptq.gguf"
 ZONOS3_OFFICIAL_LANGUAGES = ("de", "en", "fr", "es", "it", "pt", "nl")
 ZONOS3_OFFICIAL_LANGUAGE_CODES = {"en": "en_us", "pt": "pt_br"}
+ZONOS3_OFFICIAL_SEGMENT_CHARS = 600
+AUDIO_SCHEMA_VERSIONS: tuple[str, ...] = (
+    "lixity-audio-settings/1",
+    "lixity-audio-settings/2",
+    "lixity-audio-settings/3",
+    "lixity-audio-settings/4",
+    "lixity-audio-settings/5",
+    "lixity-audio-settings/6",
+)
+CURRENT_AUDIO_SCHEMA = AUDIO_SCHEMA_VERSIONS[-1]
+
+
+def audio_schema_number(schema: object) -> int:
+    """Return the integer version for a known audio settings schema, or 0 if unknown."""
+    if isinstance(schema, str) and schema in AUDIO_SCHEMA_VERSIONS:
+        return int(schema.rsplit("/", 1)[1])
+    return 0
 MLX_AUDIO_DEFAULT_VOICE = "liesel"
 MLX_AUDIO_LANGUAGES = ("de", "en", "fr", "es", "it", "pt", "nl")
 # ZONOS3 is autoregressive but supports paragraph-sized utterances. Keep
@@ -116,6 +134,8 @@ def speech_segment_limit(profile: AudioProfile) -> int:
     """Return an adapter-specific fragment bound enforced by the transport."""
     from .speech import MAX_SEGMENT_CHARS
 
+    if profile.engine == "zonos3-official":
+        return ZONOS3_OFFICIAL_SEGMENT_CHARS
     if profile.engine == "mlx-audio" and profile.model == MLX_AUDIO_TTS_MODEL:
         return MLX_AUDIO_ZONOS_SEGMENT_CHARS
     if profile.engine == "ims-toucan":
@@ -272,8 +292,8 @@ class AudioProfile(BaseModel):
         if ((self.phonemes and not support.phonemes)
                 or (self.prosody.model_dump() and not support.structured_prosody)):
             raise ValueError("Phonetic overrides and structured prosody require IMS-Toucan")
-        if self.engine != "zonos3-official" and (self.controls or self.span_controls):
-            raise ValueError("Hidden steering controls require the experimental official ZONOS3 adapter")
+        if not support.hidden_steering and (self.controls or self.span_controls):
+            raise ValueError("Hidden steering controls require an adapter with hidden-space steering")
         if self.engine in EXTERNAL_ENGINES:
             from .speech_providers import speech_endpoint
 
@@ -287,11 +307,9 @@ class AudioProfile(BaseModel):
                 if self.instructions or self.supports_instructions:
                     raise ValueError("Official ZONOS3 uses structured controls, not free-text instructions")
                 if self.decoder != "keep2_plain":
-                    raise ValueError("The experimental official ZONOS3 adapter currently pins keep2_plain")
-                if "emphasis_nv_nodur.emphasis" in self.controls:
-                    raise ValueError("Official ZONOS3 emphasis is span-only")
-                if set(self.span_controls) - {"emphasis_nv_nodur.emphasis"}:
-                    raise ValueError("Official ZONOS3 profile spans currently support emphasis only")
+                    raise ValueError("Official ZONOS3 currently pins keep2_plain")
+                validate_steering_controls(self.controls, span_only=False)
+                validate_steering_controls(self.span_controls, span_only=True)
                 if self.voice == "reference":
                     if re.fullmatch(r"[0-9a-f]{64}", self.reference_id) is None:
                         raise ValueError("Official ZONOS3 reference voice requires a saved reference identity")
@@ -436,39 +454,43 @@ class AudioSettings(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def require_explicit_engine(cls, raw: Any) -> Any:
-        if isinstance(raw, Mapping) and ("pronunciations" in raw or "pronunciation_matching" in raw) and raw.get("schema_version", "lixity-audio-settings/1") not in ("lixity-audio-settings/2", "lixity-audio-settings/3", "lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6"):
-            raise ValueError("Project pronunciations require audio schema lixity-audio-settings/2 or later")
-        if isinstance(raw, Mapping) and isinstance(raw.get("profiles"), Mapping):
-            for profile in raw["profiles"].values():
-                if isinstance(profile, Mapping) and (profile.get("engine") == "ims-toucan" or profile.get("phonemes") or profile.get("prosody")) and raw.get("schema_version") not in ("lixity-audio-settings/5", "lixity-audio-settings/6"):
-                    raise ValueError("IMS-Toucan and phonetic or prosody controls require audio schema lixity-audio-settings/5 or later")
-                if isinstance(profile, Mapping) and "engine" not in profile:
-                    raise ValueError("Saved audio profiles require an explicit Qwen engine; "
-                                     "review the old profile before replacing it")
-                if isinstance(profile, Mapping) and profile.get("engine") in ("coqui", "coqui-reference") and raw.get("schema_version") not in ("lixity-audio-settings/3", "lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6"):
-                    raise ValueError("Coqui profiles require audio schema lixity-audio-settings/3 or later")
-                if isinstance(profile, Mapping) and profile.get("engine") in EXTERNAL_ENGINES and raw.get("schema_version") not in ("lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6"):
-                    raise ValueError("External speech profiles require audio schema lixity-audio-settings/4 or later")
-                if isinstance(profile, Mapping) and profile.get("engine") == "zonos3-official" and raw.get("schema_version") != "lixity-audio-settings/6":
-                    raise ValueError("Official ZONOS3 profiles require audio schema lixity-audio-settings/6")
+        if isinstance(raw, Mapping):
+            version = audio_schema_number(raw.get("schema_version", "lixity-audio-settings/1"))
+            if ("pronunciations" in raw or "pronunciation_matching" in raw) and version < 2:
+                raise ValueError("Project pronunciations require audio schema lixity-audio-settings/2 or later")
+            if isinstance(raw.get("profiles"), Mapping):
+                for profile in raw["profiles"].values():
+                    if not isinstance(profile, Mapping):
+                        continue
+                    if (profile.get("engine") == "ims-toucan" or profile.get("phonemes") or profile.get("prosody")) and version < 5:
+                        raise ValueError("IMS-Toucan and phonetic or prosody controls require audio schema lixity-audio-settings/5 or later")
+                    if "engine" not in profile:
+                        raise ValueError("Saved audio profiles require an explicit Qwen engine; "
+                                         "review the old profile before replacing it")
+                    if profile.get("engine") in ("coqui", "coqui-reference") and version < 3:
+                        raise ValueError("Coqui profiles require audio schema lixity-audio-settings/3 or later")
+                    if profile.get("engine") in EXTERNAL_ENGINES and version < 4:
+                        raise ValueError("External speech profiles require audio schema lixity-audio-settings/4 or later")
+                    if profile.get("engine") == "zonos3-official" and version < 6:
+                        raise ValueError("Official ZONOS3 profiles require audio schema lixity-audio-settings/6")
         return raw
 
     @model_validator(mode="after")
     def valid_selection(self) -> AudioSettings:
-        if self.pronunciation_lexicon is not None and self.schema_name not in ("lixity-audio-settings/5", "lixity-audio-settings/6"):
+        version = audio_schema_number(self.schema_name)
+        if self.pronunciation_lexicon is not None and version < 5:
             raise ValueError("The project pronunciation lexicon requires audio schema lixity-audio-settings/5 or later")
         if not self.profiles:
-            if self.schema_name not in ("lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6") or self.selected:
+            if version < 4 or self.selected:
                 raise ValueError("Empty audio profiles require schema /4 or later and an empty selection")
             if not self.pronunciation_matching.case_sensitive:
                 validate_pronunciation_keys(self.pronunciations, case_sensitive=False)
             return self
-        if (self.schema_name not in ("lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6")
-                and any(profile.engine in EXTERNAL_ENGINES for profile in self.profiles.values())):
+        if version < 4 and any(profile.engine in EXTERNAL_ENGINES for profile in self.profiles.values()):
             raise ValueError("External speech profiles require audio schema lixity-audio-settings/4 or later")
-        if self.schema_name not in ("lixity-audio-settings/5", "lixity-audio-settings/6") and any(profile.engine == "ims-toucan" or profile.phonemes or profile.prosody.model_dump() for profile in self.profiles.values()):
+        if version < 5 and any(profile.engine == "ims-toucan" or profile.phonemes or profile.prosody.model_dump() for profile in self.profiles.values()):
             raise ValueError("IMS-Toucan and phonetic or prosody controls require audio schema lixity-audio-settings/5 or later")
-        if self.schema_name != "lixity-audio-settings/6" and any(profile.engine == "zonos3-official" for profile in self.profiles.values()):
+        if version < 6 and any(profile.engine == "zonos3-official" for profile in self.profiles.values()):
             raise ValueError("Official ZONOS3 profiles require audio schema lixity-audio-settings/6")
         if any(not _PROFILE_ID.fullmatch(key) for key in self.profiles):
             raise ValueError("Audio profile IDs must be safe identifiers of at most 64 characters")
@@ -536,8 +558,8 @@ def audio_capabilities() -> dict[str, Any]:
             "model": MLX_AUDIO_TTS_MODEL, "default_base_url": MLX_AUDIO_BASE_URL,
         },
         "zonos3-official": {
-            "name": "Official ZONOS3 (experimental)", "short_name": "ZONOS3 Official",
-            "tier": "experimental", "targets": ["local"], "languages": list(ZONOS3_OFFICIAL_LANGUAGES),
+            "name": "Official ZONOS3", "short_name": "ZONOS3 Official",
+            "tier": "advanced", "targets": ["local"], "languages": list(ZONOS3_OFFICIAL_LANGUAGES),
             "voices": {}, "configurable_model": False, "configurable_voice": True,
             "configurable_language": True, "provider_fields": True,
             "reference_supported": True, "reference_modes": ["single"],
@@ -620,7 +642,7 @@ def audio_capabilities() -> dict[str, Any]:
         },
     }
     for engine, capability in capabilities.items():
-        if engine not in {"mlx-audio", "ims-toucan", "openai-compatible"}:
+        if engine not in {"mlx-audio", "ims-toucan", "openai-compatible", "zonos3-official"}:
             capability["creation_enabled"] = False
         capability.setdefault("reference_modes", ["single"])
         support = speech_control_support(engine)

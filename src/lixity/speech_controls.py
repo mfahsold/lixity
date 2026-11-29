@@ -21,6 +21,38 @@ MIN_EXPLICIT_PAUSE_SECONDS = 0
 MAX_EXPLICIT_PAUSE_SECONDS = 10
 ExplicitPauseSeconds = Annotated[float, Field(ge=MIN_EXPLICIT_PAUSE_SECONDS, le=MAX_EXPLICIT_PAUSE_SECONDS)]
 
+ZONOS3_CONTROL_LIMITS: Mapping[str, tuple[float, float]] = MappingProxyType({
+    "delivery.whisper": (-2.0, 2.0),
+    "delivery.loud": (-2.0, 2.0),
+    "delivery.tempo": (-2.0, 2.0),
+    "delivery.conversational": (-2.0, 2.0),
+    "expressive.expressive": (0.0, 2.0),
+    "mood.arousal": (-4.0, 4.0),
+    "mood.loudness": (-4.0, 4.0),
+    "mood.tempo": (-4.0, 4.0),
+    "emphasis_nv_nodur.emphasis": (0.0, 4.0),
+})
+ZONOS3_SPAN_ONLY_CONTROLS: frozenset[str] = frozenset({"emphasis_nv_nodur.emphasis"})
+
+
+def validate_steering_controls(
+    controls: Mapping[str, float], *, span_only: bool = False,
+) -> None:
+    """Validate hidden-space steering control names, placement and numeric bounds."""
+    for name, dose in controls.items():
+        if span_only:
+            if name not in ZONOS3_SPAN_ONLY_CONTROLS:
+                raise ValueError("Official ZONOS3 profile spans currently support emphasis only")
+        elif name in ZONOS3_SPAN_ONLY_CONTROLS:
+            raise ValueError("Official ZONOS3 emphasis is span-only")
+        bounds = ZONOS3_CONTROL_LIMITS.get(name)
+        if bounds is None:
+            raise ValueError(f"Unknown Official ZONOS3 steering control: {name}")
+        if not bounds[0] <= dose <= bounds[1]:
+            raise ValueError(
+                f"Official ZONOS3 control '{name}' must be between {bounds[0]} and {bounds[1]}"
+            )
+
 
 class SpeechProsody(BaseModel):
     """Sparse model controls; omitted values inherit rather than reset a profile.

@@ -1,7 +1,6 @@
 """Explicit-project API for local evidence ingestion, lookup and integrity checks."""
 
 import contextlib
-import os
 import re
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
@@ -499,9 +498,9 @@ def _prepare_ingest(
                 progress_callback(
                     "ocr", "Rasterizing PDF pages and extracting text via OCR/poppler..."
                 )
-            effective_fallback = allow_fallback or os.environ.get(
-                "LIXITY_OCR_FALLBACK", ""
-            ).lower() in ("1", "true", "yes")
+            from ..env import ocr_fallback_enabled
+
+            effective_fallback = allow_fallback or ocr_fallback_enabled()
             # Extract the exact bytes retained below, even if the caller replaces its file.
             with tempfile.TemporaryDirectory(prefix="lixity-source-") as directory:
                 stable_path = Path(directory) / "source.pdf"

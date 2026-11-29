@@ -1982,7 +1982,7 @@
   "speech_direction_span_unsupported": "The selected voice cannot execute this cue.",
   "speech_direction_span_invalid": "Choose a valid range inside the passage.",
   "speech_direction_spans_hint": "Offsets are Unicode characters in the spoken passage. Pauses are exact silence; an authored breath is never replaced by silence.",
-  "speech_direction_steering_title": "Hidden steering (experimental)",
+  "speech_direction_steering_title": "Hidden steering (advanced)",
   "speech_direction_control_loud": "Loudness (dose)",
   "speech_direction_control_arousal": "Arousal (dose)",
   "speech_direction_control_expressive": "Expressiveness (dose)",

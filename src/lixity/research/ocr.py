@@ -149,8 +149,10 @@ def get_pdf_page_count(pdf_path: Path, *, timeout: float | None = None) -> int |
 
 
 def worker_timeout() -> int:
+    from ..env import ocr_timeout_raw
+
     try:
-        seconds = int(os.environ.get("LIXITY_OCR_TIMEOUT", "120"))
+        seconds = int(ocr_timeout_raw())
     except ValueError as error:
         raise ResearchError("LIXITY_OCR_TIMEOUT must be an integer from 1 to 3600 seconds") from error
     if not 1 <= seconds <= 3600:
@@ -160,11 +162,13 @@ def worker_timeout() -> int:
 
 def _ocr_backend(worker_cmd: str | None = None) -> str:
     """An explicit executable argument preserves the existing worker override."""
+    from ..env import ocr_backend, ocr_worker
+
     if worker_cmd:
         return "worker"
-    backend = os.environ.get("LIXITY_OCR_BACKEND", "").strip().lower()
+    backend = ocr_backend()
     if not backend:
-        return "worker" if os.environ.get("LIXITY_OCR_WORKER") else "native"
+        return "worker" if ocr_worker() else "native"
     if backend not in {"native", "worker", "tesseract"}:
         raise ResearchError("LIXITY_OCR_BACKEND must be native, worker or tesseract")
     return backend
@@ -172,7 +176,9 @@ def _ocr_backend(worker_cmd: str | None = None) -> str:
 
 def _tesseract_languages() -> list[str]:
     """Validate the requested codes independently of local engine readiness."""
-    languages = os.environ.get("LIXITY_OCR_LANGUAGES", "eng").split("+")
+    from ..env import ocr_languages
+
+    languages = ocr_languages().split("+")
     if not languages or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:/[A-Za-z][A-Za-z0-9_]*)?", value)
                             for value in languages):
         raise ResearchError("LIXITY_OCR_LANGUAGES must contain Tesseract language codes, for example deu+eng")
@@ -294,9 +300,11 @@ def _extract_pdf_with_backend(
     worker_cmd: str | None = None,
     allow_fallback: bool = False,
 ) -> tuple[str, list[OCRBlock], list[str], Literal["baidu-unlimited-ocr/1", "tesseract-cli/1", "poppler-native/1"]]:
+    from ..env import ocr_fallback_enabled, ocr_worker
+
     backend = _ocr_backend(worker_cmd)
-    cmd = worker_cmd or os.environ.get("LIXITY_OCR_WORKER")
-    fallback = allow_fallback or os.environ.get("LIXITY_OCR_FALLBACK", "").lower() in ("1", "true", "yes")
+    cmd = worker_cmd or ocr_worker()
+    fallback = allow_fallback or ocr_fallback_enabled()
     warnings: list[str] = []
     if backend == "tesseract":
         try:
@@ -519,9 +527,11 @@ def probe_ocr_worker(worker_cmd: str, timeout: int = 15) -> dict[str, Any]:
 
 def get_ocr_diagnostics(worker_cmd: str | None = None, *, probe: bool = False) -> dict[str, Any]:
     """Inspect and report runtime diagnostic status for OCR and PDF extraction."""
+    from ..env import ocr_worker
+
     pdftoppm_path = shutil.which("pdftoppm")
     pdftotext_path = shutil.which("pdftotext")
-    cmd = worker_cmd or os.environ.get("LIXITY_OCR_WORKER")
+    cmd = worker_cmd or ocr_worker()
     backend_error: str | None = None
     try:
         backend = _ocr_backend(worker_cmd)

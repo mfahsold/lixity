@@ -95,7 +95,9 @@ def run_server(
                 f"                                     Stop-Process -Id (Get-NetTCPConnection -LocalPort {port}).OwningProcess  # Windows"
             )
 
-    is_debug = bool(debug or os.environ.get("LIXITY_DEBUG", "").lower() in ("1", "true", "yes"))
+    from ..env import debug_enabled
+
+    is_debug = bool(debug or debug_enabled())
     configure_logging(level="DEBUG" if is_debug else None)
     source_input: str | None = None
     workspace_root: str = os.getcwd()

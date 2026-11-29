@@ -55,12 +55,14 @@ from ..speech_probe import (
     PROBE_SCHEMA,
 )
 from ..speech_profiles import (
+    CURRENT_AUDIO_SCHEMA,
     DEFAULT_PARAGRAPH_PAUSE,
     DEFAULT_SCENE_PAUSE,
     EXTERNAL_ENGINES,
     MAX_AUDIO_PROFILES,
     AudioProfile,
     audio_capabilities,
+    audio_schema_number,
     parse_audio_settings,
     requires_audio_migration,
     resolve_audio_profile,
@@ -200,10 +202,10 @@ class SpeechRoutesMixin(ResponseMixin):
 
     def _handle_audio_schema(self, payload: dict[str, Any]) -> None:
         """Preview or explicitly apply the backed-up provider schema upgrade."""
-        import os
         from contextlib import nullcontext
         from secrets import token_hex
 
+        from ..env import xdg_data_home
         from ..research.repository import Repository
         from ..speech_migration import (
             prepare_schema4_migration,
@@ -215,7 +217,8 @@ class SpeechRoutesMixin(ResponseMixin):
             if set(payload) - {"project_token", "source_sha256", "apply", "snapshot", "schema_version"}:
                 raise ValueError("Supply the selected project and reviewed migration snapshot")
             schema = payload.get("schema_version", "lixity-audio-settings/4")
-            if schema not in ("lixity-audio-settings/4", "lixity-audio-settings/5", "lixity-audio-settings/6"):
+            schema_num = audio_schema_number(schema)
+            if schema_num not in (4, 5, 6):
                 raise ValueError("Choose a supported audio settings schema")
             apply = payload.get("apply", False)
             if type(apply) is not bool:
@@ -227,10 +230,10 @@ class SpeechRoutesMixin(ResponseMixin):
                     raise ValueError("Open a manuscript project first")
                 with Repository(root).locked() if apply else nullcontext():
                     prepare = {
-                        "lixity-audio-settings/4": prepare_schema4_migration,
-                        "lixity-audio-settings/5": prepare_schema5_migration,
-                        "lixity-audio-settings/6": prepare_schema6_migration,
-                    }[schema]
+                        4: prepare_schema4_migration,
+                        5: prepare_schema5_migration,
+                        6: prepare_schema6_migration,
+                    }[schema_num]
                     prepared = prepare(root, source_input=self.source_input)
                     if not apply:
                         self._json({"ok": True, "migration": prepared.public_dict()})
@@ -243,7 +246,7 @@ class SpeechRoutesMixin(ResponseMixin):
                         language=self.language, title=self.title, thresholds=self.thresholds,
                         config_bytes=prepared.candidate_config_bytes,
                     )
-                    data_root = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share")))
+                    data_root = xdg_data_home()
                     backup_dir = data_root / "lixity" / "audio-backups"
                     backup_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
                     backup = backup_dir / f"audio-schema-{token_hex(12)}.zip"
@@ -689,6 +692,7 @@ class SpeechRoutesMixin(ResponseMixin):
                     "configuration_error": configuration_error,
                     "reference_recording": reference_recording,
                     "requires_migration": requires_audio_migration(raw_audio),
+                    "current_audio_schema": CURRENT_AUDIO_SCHEMA,
                     "capabilities": audio_capabilities(),
                     "profile_constraints": {
                         "maximum": MAX_AUDIO_PROFILES,

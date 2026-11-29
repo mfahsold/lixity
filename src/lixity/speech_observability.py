@@ -11,8 +11,10 @@ from secrets import token_hex
 from typing import Any
 
 from .log import diagnostic_id, log_event
+from .speech_engines import EXTERNAL_ENGINES, NATIVE_ENGINES
 
 SCHEMA = 'lixity-audio-event/1'
+_KNOWN_ENGINES = frozenset((*NATIVE_ENGINES, *EXTERNAL_ENGINES, 'unknown'))
 _EVENTS = frozenset({
     'render_start', 'render_end', 'render_plan', 'render_summary', 'segment_start', 'segment_end',
     'audio_access', 'audio_plan', 'audio_reference', 'audio_cache', 'audio_synthesis',
@@ -30,7 +32,7 @@ _STRINGS = {
     'outcome': {'ok', 'hit', 'miss', 'skipped', 'failed', 'cancelled', 'stale', 'unknown', 'created', 'reused'},
     'data_kind': {'manuscript', 'project_config', 'direction', 'reference', 'cache', 'artifact'},
     'operation': {'read', 'write', 'validate', 'materialize', 'send', 'receive', 'lookup', 'store', 'prune'},
-    'engine': {'qwen3', 'qwen3-design', 'qwen3-base', 'coqui', 'coqui-reference', 'f5-tts', 'ims-toucan', 'openai-compatible', 'mlx-audio', 'zonos3-official', 'unknown'},
+    'engine': _KNOWN_ENGINES,
     'target': {'local', 'jetson', 'provider', 'unknown'},
     'transport': {'native_loopback', 'native_ssh', 'external_http', 'isolated_process', 'assembly', 'cache', 'none', 'unknown'},
     'cache_mode': {'disabled', 'enabled', 'fresh'},
@@ -50,7 +52,7 @@ _STRINGS = {
     'scope': {'preview', 'chapter', 'manuscript', 'passage'},
     'status': {'success', 'error', 'cancelled', 'ready', 'running', 'pending', 'stale'},
     'cache': {'hit', 'miss', 'disabled', 'fresh', 'unknown'},
-    'requested_engine': {'qwen3', 'qwen3-design', 'qwen3-base', 'coqui', 'coqui-reference', 'f5-tts', 'ims-toucan', 'openai-compatible', 'mlx-audio', 'zonos3-official', 'unknown'},
+    'requested_engine': _KNOWN_ENGINES,
     'voice': {'Vivian', 'Serena', 'Uncle_Fu', 'Dylan', 'Eric', 'Ryan', 'Aiden', 'Ono_Anna', 'Sohee', 'design', 'reference', 'thorsten', 'unknown'},
     'language': {'zh', 'en', 'ja', 'ko', 'de', 'fr', 'ru', 'pt', 'es', 'it', 'nl', 'unknown'},
     'error': {'none', 'cancelled', 'interrupted', 'timeout', 'missing', 'validation', 'io', 'runtime', 'other'},
@@ -77,6 +79,7 @@ _NUMBERS = {
     'unleveled_segments', 'peak_limited_segments', 'profile_switches', 'invalid_field_count',
 }
 _IDS = {'id', 'span_id', 'parent_span_id'}
+_KNOWN_FIELDS = frozenset(_STRINGS) | _BOOLS | _NUMBERS | _IDS | {'reason'}
 _RESERVED = {'event', 'schema_version', 'timestamp', 'level', 'logger', 'message', 'exception'}
 _SEQUENCE: ContextVar[tuple[str, int] | None] = ContextVar('lixity_audio_sequence', default=None)
 
@@ -128,6 +131,8 @@ def audio_event(logger: logging.Logger, event: str, level: int = logging.DEBUG, 
     invalid = 0
     for key, value in fields.items():
         if key in {'id', 'seq'}:
+            continue
+        if value is None and key in _KNOWN_FIELDS:
             continue
         primitive = _primitive(key, value)
         if primitive is None:

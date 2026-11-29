@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .audio_pcm import SPEECH_PCM_FORMAT, read_pcm_wav
+from .env import xdg_cache_home
 from .io import FileUtils
 from .log import get_logger
 from .speech_engines import native_engine
@@ -32,7 +32,7 @@ _MEMBER = re.compile(r"[0-9a-f]{64}\.(?:wav|json)\Z")
 
 def project_audio_cache(project_root: str | Path) -> Path:
     """Keep private derived audio outside source folders, including read-only ones."""
-    base = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache")))
+    base = xdg_cache_home()
     if not base.is_absolute():
         raise ValueError("XDG_CACHE_HOME must be an absolute path")
     project = str(Path(project_root).expanduser().resolve())

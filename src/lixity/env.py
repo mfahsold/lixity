@@ -1,0 +1,134 @@
+"""Centralized runtime environment and XDG directory configuration for Lixity.
+
+Single owner for reading ``LIXITY_*`` and ``XDG_*`` environment variables with
+consistent boolean, integer and path parsing semantics. Never reads project
+files or mutates process state.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from .status import DEFAULT_HOST, DEFAULT_PORT
+
+TRUE_VALUES: frozenset[str] = frozenset({"1", "true", "yes", "on"})
+
+
+def parse_bool_env(name: str, *, default: bool = False) -> bool:
+    """Parse an environment flag with consistent truthy values."""
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in TRUE_VALUES
+
+
+def parse_port_env(name: str = "LIXITY_PORT", *, default: int = DEFAULT_PORT) -> int:
+    """Parse an integer port from the environment, falling back to ``default``."""
+    raw = os.environ.get(name)
+    if not raw:
+        return default
+    return int(raw)
+
+
+def debug_enabled() -> bool:
+    """Return whether ``LIXITY_DEBUG`` is enabled."""
+    return parse_bool_env("LIXITY_DEBUG")
+
+
+def log_level_name() -> str:
+    """Return the normalized ``LIXITY_LOG_LEVEL`` name, or empty string if unset."""
+    return os.environ.get("LIXITY_LOG_LEVEL", "").strip().upper()
+
+
+def speech_log_level_name() -> str:
+    """Return the normalized ``LIXITY_SPEECH_LOG_LEVEL`` name, or empty string if unset."""
+    return os.environ.get("LIXITY_SPEECH_LOG_LEVEL", "").strip().upper()
+
+
+def json_logging_enabled() -> bool:
+    """Return whether structured JSON logging is requested via environment."""
+    fmt = os.environ.get("LIXITY_LOG_FORMAT", "").strip().lower()
+    return fmt == "json" or parse_bool_env("LIXITY_LOG_JSON")
+
+
+def service_host(default: str = DEFAULT_HOST) -> str:
+    """Return ``LIXITY_HOST`` or ``default``."""
+    return os.environ.get("LIXITY_HOST") or default
+
+
+def service_project_dir() -> str | None:
+    """Return ``LIXITY_DIR`` if set and nonempty, else ``None``."""
+    return os.environ.get("LIXITY_DIR") or None
+
+
+def service_state_dir(default_base: Path) -> Path:
+    """Resolve the managed service state directory."""
+    configured = os.environ.get("LIXITY_SERVICE_STATE_DIR")
+    return Path(configured) if configured else default_base / "lixity" / "service"
+
+
+def service_runtime_dir(default_base: Path) -> Path:
+    """Resolve the managed service runtime directory."""
+    configured = os.environ.get("LIXITY_SERVICE_RUNTIME_DIR")
+    return Path(configured) if configured else default_base / "lixity-service"
+
+
+def xdg_data_home() -> Path:
+    """Return ``XDG_DATA_HOME`` or ``~/.local/share``."""
+    return Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share")))
+
+
+def xdg_cache_home() -> Path:
+    """Return ``XDG_CACHE_HOME`` or ``~/.cache``."""
+    return Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache")))
+
+
+def xdg_state_home() -> Path:
+    """Return ``XDG_STATE_HOME`` if absolute, else ``~/.local/state``."""
+    configured = os.environ.get("XDG_STATE_HOME")
+    if configured and Path(configured).is_absolute():
+        return Path(configured)
+    return Path.home() / ".local" / "state"
+
+
+def xdg_runtime_dir() -> Path | None:
+    """Return a usable absolute ``XDG_RUNTIME_DIR`` path, or ``None``."""
+    configured = os.environ.get("XDG_RUNTIME_DIR")
+    if configured and Path(configured).is_absolute():
+        candidate = Path(configured)
+        if candidate.is_dir() or (
+            not candidate.exists() and candidate.parent.exists() and os.access(candidate.parent, os.W_OK)
+        ):
+            return candidate
+    return None
+
+
+def soundcraft_cli_path() -> str | None:
+    """Return the explicitly configured ``LIXITY_SOUNDCRAFT_CLI`` path, if set."""
+    return os.environ.get("LIXITY_SOUNDCRAFT_CLI") or None
+
+
+def ocr_backend() -> str:
+    """Return the normalized ``LIXITY_OCR_BACKEND`` value."""
+    return os.environ.get("LIXITY_OCR_BACKEND", "").strip().lower()
+
+
+def ocr_worker() -> str | None:
+    """Return ``LIXITY_OCR_WORKER`` if set and nonempty, else ``None``."""
+    return os.environ.get("LIXITY_OCR_WORKER") or None
+
+
+def ocr_languages(default: str = "eng") -> str:
+    """Return ``LIXITY_OCR_LANGUAGES`` or ``default``."""
+    return os.environ.get("LIXITY_OCR_LANGUAGES", default)
+
+
+def ocr_timeout_raw(default: str = "120") -> str:
+    """Return the raw ``LIXITY_OCR_TIMEOUT`` string."""
+    return os.environ.get("LIXITY_OCR_TIMEOUT", default)
+
+
+def ocr_fallback_enabled() -> bool:
+    """Return whether ``LIXITY_OCR_FALLBACK`` is enabled."""
+    return parse_bool_env("LIXITY_OCR_FALLBACK")

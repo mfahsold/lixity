@@ -50,9 +50,10 @@ class Response:
 
 
 class Opener:
-    def __init__(self, *, speaker_modes=("reference", "embedding")):
+    def __init__(self, *, speaker_modes=("reference", "embedding"), disabled_controls=()):
         self.requests = []
         self.speaker_modes = speaker_modes
+        self.disabled_controls = list(disabled_controls)
         self.controls = {
             "sets": {
                 "delivery": {"space": "attnres_source", "modes": ["reference", "embedding"]},
@@ -83,10 +84,10 @@ class Opener:
             return Response(json.dumps(self.controls).encode())
         if path == "/v2/speakers" and request.get_method() == "GET":
             return Response(json.dumps({"speakers": [{"id": "default_test", "speaker_modes": ["reference", "embedding"],
-                                                       "disabled_controls": []}]}).encode())
+                                                       "disabled_controls": self.disabled_controls}]}).encode())
         if path == "/v2/speakers" and request.get_method() == "POST":
             return Response(json.dumps({"id": "session_test", "speaker_modes": list(self.speaker_modes),
-                                        "disabled_controls": []}).encode())
+                                        "disabled_controls": self.disabled_controls}).encode())
         if path == "/v2/generate":
             return Response(generate_silence_wav(0.2), content_type="audio/wav", headers={
                 "X-Audio-Sample-Rate": "44100", "X-Audio-Channels": "1", "X-Audio-Format": "pcm16",
@@ -115,16 +116,27 @@ def test_native_request_has_no_openai_or_ffmpeg_fields():
 
 
 def test_generation_uses_native_routes_and_normalizes_audio(monkeypatch):
+    from lixity.log import configure
+
     _clear_capability_cache()
     opener = Opener()
     monkeypatch.setattr("lixity.speech_zonos3_official._normalize_wav", lambda data: _tone())
-    data = synthesize_zonos3_official("Synthetic text.", _profile(), opener=opener)
+    stream = io.StringIO()
+    configure(level="DEBUG", stream=stream, force=True, json_format=False)
+    try:
+        data = synthesize_zonos3_official("Synthetic text.", _profile(), opener=opener)
+    finally:
+        configure(force=True)
     assert len(data) > 44
     paths = [request.full_url.split("127.0.0.1:1919", 1)[1] for request in opener.requests]
     assert paths == ["/v2/health", "/v2/capabilities", "/v1/models", "/v2/controls", "/v2/speakers", "/v2/generate"]
     payload = json.loads(opener.requests[-1].data)
     assert payload["speaker_embedding_id"] == "default_test"
     assert payload["seed"] == 0 and payload["temperature"] == 0.0
+    logs = stream.getvalue()
+    assert "event=zonos_official_generation" in logs
+    assert "audio_duration_ms=200" in logs
+    assert "invalid_field_count" not in logs
 
 
 def test_raw_controls_and_request_level_emphasis_are_rejected():
@@ -132,9 +144,14 @@ def test_raw_controls_and_request_level_emphasis_are_rejected():
         AudioProfile(engine="qwen3", controls={"delivery.loud": 1.0})
     with pytest.raises(ValueError, match="span-only"):
         _profile(controls={"emphasis_nv_nodur.emphasis": 2.0})
-    opener = Opener()
+    with pytest.raises(ValueError, match="Unknown Official ZONOS3 steering control"):
+        _profile(controls={"identity.gender": 1.0})
+    with pytest.raises(ValueError, match=r"must be between 0\.0 and 2\.0"):
+        _profile(controls={"expressive.expressive": 9.9})
+    _clear_capability_cache()
+    opener = Opener(disabled_controls=("delivery.loud",))
     with pytest.raises(ZonosOfficialError, match="cannot apply"):
-        synthesize_zonos3_official("Synthetic text.", _profile(controls={"identity.gender": 1.0}), opener=opener)
+        synthesize_zonos3_official("Synthetic text.", _profile(controls={"delivery.loud": 1.0}), opener=opener)
 
 
 def test_project_raw_reference_never_falls_back_to_embedding(tmp_path, monkeypatch):

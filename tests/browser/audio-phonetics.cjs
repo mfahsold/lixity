@@ -87,14 +87,14 @@ server.serve_forever()
           true, 'A blocked create action leads to the update review');
         assert.deepEqual(fs.readFileSync(server.fixture.config),originalConfig,'Opening and requesting a new profile never silently migrates');
         await page.locator('[data-speech-action=schema_preview]').click();
-        await page.waitForFunction(() => document.querySelector('#speech-schema-review').textContent.includes('lixity-audio-settings/5'));
+        await page.waitForFunction(() => document.querySelector('#speech-schema-review').textContent.includes('lixity-audio-settings/6'));
         assert.deepEqual(fs.readFileSync(server.fixture.config),originalConfig,'The migration preview is read-only');
         await Promise.all([page.waitForNavigation(),page.locator('[data-speech-action=schema_apply]').click()]);
         await openProfile('Retained voice');
         await page.locator('[data-speech-action=create]').click();
         assert.equal(await page.locator('#speech-engine').inputValue(),'ims-toucan','IMS-Toucan is the German default when ZONOS3 is unavailable');
         assert.deepEqual(await page.locator('#speech-engine option').evaluateAll(options => options.map(option => option.value).sort()),
-          ['ims-toucan', 'mlx-audio', 'openai-compatible'], 'New profiles show the three current synthesis routes');
+          ['ims-toucan', 'mlx-audio', 'openai-compatible', 'zonos3-official'], 'New profiles show the four current synthesis routes');
         assert.equal(await page.locator('#speech-language').inputValue(),'de');
         await page.locator('#speech-name').fill('Synthetic author voice');
         await page.locator('#speech-reference_id').selectOption(server.fixture.reference);
@@ -119,7 +119,7 @@ server.serve_forever()
         await page.locator('#speech-instructions').fill('An authored export-only performance note.');
         await saveProfile();
         const saved = writes.filter(row=>row.url.endsWith('/api/settings')).at(-1).data.audio;
-        assert.equal(saved.schema_version,'lixity-audio-settings/5');
+        assert.equal(saved.schema_version,'lixity-audio-settings/6');
         assert.equal(saved.profiles.retained.engine,'qwen3');
         assert.equal(saved.profiles.retained.voice,'Ryan');
         assert.deepEqual(saved.profiles[saved.selected].phonemes,{Vogel:'ˈfoːɡəl'});

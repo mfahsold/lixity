@@ -177,11 +177,12 @@ def require_render_spans(profile: AudioProfile, direction: Direction) -> None:
     if any(span.kind == 'emphasis' for span in direction.spans) and profile.control_support.emphasis == 'unsupported':
         raise UnsupportedDirection(
             'The selected voice cannot execute word-emphasis spans. Use a model-interpreted instruction profile or '
-            'the experimental official ZONOS3 adapter, or export the direction.'
+            'an adapter with hidden-space steering (such as Official ZONOS3), or export the direction.'
         )
-    if direction.controls and profile.engine != 'zonos3-official':
+    if direction.controls and not profile.control_support.hidden_steering:
         raise UnsupportedDirection(
-            'Hidden steering controls require the experimental official ZONOS3 adapter; export retains them.'
+            'Hidden steering controls require an adapter with hidden-space steering (such as Official ZONOS3); '
+            'export retains them.'
         )
 
 

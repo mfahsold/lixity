@@ -744,6 +744,11 @@ attached historical images remain independent evidence, not calibrated basemaps.
 
 ### Logging
 
+`src/lixity/env.py` is the single owner for reading `LIXITY_*` and `XDG_*`
+runtime environment variables across CLI, service, server, logging, speech and
+OCR modules, enforcing consistent boolean (`1`/`true`/`yes`/`on`), port and path
+parsing without reading project files or mutating process state.
+
 `src/lixity/log.py` is the one logging entry point. Modules log through
 `get_logger()` under the `lixity` tree; the CLI keeps stdout as its result
 channel and sends logs and other diagnostics to stderr. Text logger lines use UTC
@@ -1804,7 +1809,7 @@ ZONOS3 enforces separate worker startup (120 s) and per-segment response
 diagnostics. Only the fixed local binding accepts a project reference; the MLX
 HTTP service remains the explicit Parakeet STT transport.
 
-`speech_zonos3_official.py` is a separate experimental v2 client. It verifies the
+`speech_zonos3_official.py` is a separate capability-gated (`advanced`) v2 client. It verifies the
 live checkpoint, decoder, speaker mode, language and steering bundle; resolves
 default or ephemeral uploaded speakers; and sends bounded `/v2/generate` requests.
 It permits only hidden-space controls, rejects raw identity controls and reference

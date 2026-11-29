@@ -59,3 +59,18 @@ def test_boolean_is_not_accepted_as_number_and_ids_are_validated():
     assert "PRIVATE-EVENT-NAME" not in stream.getvalue()
     assert "event=audio_invalid_event" in stream.getvalue()
     assert "invalid_field_count=2" in stream.getvalue()
+
+
+def test_optional_none_fields_are_omitted_without_invalid_field_count():
+    stream = io.StringIO()
+    configure(level="DEBUG", stream=stream, force=True, json_format=False)
+    try:
+        audio_event(logging.getLogger("lixity.speech.test"), "audio_assembly", component="assembly",
+                    feature="level", stage="finish", outcome="ok",
+                    level_active_rms_dbfs=None, level_gain_db=None, audio_duration_ms=250)
+    finally:
+        configure(force=True)
+    output = stream.getvalue()
+    assert "audio_duration_ms=250" in output
+    assert "level_active_rms_dbfs" not in output
+    assert "invalid_field_count" not in output
