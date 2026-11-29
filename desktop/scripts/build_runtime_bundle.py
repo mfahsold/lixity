@@ -100,12 +100,18 @@ def extract_verified_archive(archive: Path, dest: Path, expected_sha256: str | N
                 f"SHA-256 mismatch for {archive.name}: expected {expected_sha256}, got {actual}"
             )
     dest.mkdir(parents=True, exist_ok=True)
+    destination = dest.resolve()
     with tarfile.open(archive, "r:*") as tf:
-        for member in tf.getmembers():
+        members = tf.getmembers()
+        for member in members:
+            if member.issym() or member.islnk():
+                raise ValueError(f"Unsafe archive link member: {member.name}")
+            if not (member.isfile() or member.isdir()):
+                raise ValueError(f"Unsafe archive special member: {member.name}")
             member_path = (dest / member.name).resolve()
-            if not str(member_path).startswith(str(dest.resolve())):
+            if not member_path.is_relative_to(destination):
                 raise ValueError(f"Unsafe archive member path: {member.name}")
-        tf.extractall(dest, filter="data")
+        tf.extractall(dest, filter="data", members=members)
 
 
 def copy_python_tree(source_root: Path, dest_python: Path) -> None:
@@ -256,17 +262,48 @@ def directory_size_bytes(path: Path) -> int:
     return total
 
 
+def _release_checks() -> Any:
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from scripts import check_release
+
+    return check_release
+
+
 def find_default_wheel() -> Path:
-    wheels = sorted((ROOT / "dist").glob("lixity-*-py3-none-any.whl"))
-    if not wheels:
+    """Select the sole wheel only after validating the complete current dist set."""
+    checks = _release_checks()
+    version = checks.source_version(ROOT)
+    dist = ROOT / "dist"
+    expected_name = f"lixity-{version}-py3-none-any.whl"
+    current = dist / expected_name
+    if dist.is_symlink() or not dist.is_dir():
         raise FileNotFoundError("No wheel found in dist/; run `make build` first or pass --wheel")
-    return wheels[-1]
+    wheels = sorted(dist.glob("lixity-*-py3-none-any.whl"))
+    if current.is_symlink() or (current.exists() and not current.is_file()):
+        raise ValueError(f"current wheel must be a regular non-symlink artifact: {expected_name}")
+    if not current.is_file():
+        if wheels:
+            raise ValueError(f"stale wheel artifacts in dist/: expected {expected_name}")
+        raise FileNotFoundError("No wheel found in dist/; run `make build` first or pass --wheel")
+    if len(wheels) != 1:
+        raise ValueError("multiple wheel artifacts in dist/; retain exactly the current source-version wheel")
+    checks.validate(ROOT, dist)
+    checks.verify_checksums(dist, version)
+    return current
+
+
+def select_wheel(wheel: Path | None) -> Path:
+    if wheel is None:
+        return find_default_wheel()
+    _release_checks().validate_wheel(ROOT, wheel)
+    return wheel.resolve()
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", default=host_target_triple(), help="Target triple (default: current host)")
-    parser.add_argument("--wheel", type=Path, default=None, help="Path to lixity wheel (default: latest in dist/)")
+    parser.add_argument("--wheel", type=Path, default=None, help="Path to a verified current-source lixity wheel")
     parser.add_argument("--output", type=Path, default=None, help="Destination bundle directory")
     parser.add_argument("--python-dir", type=Path, default=None, help="Existing standalone Python root directory")
     parser.add_argument("--python-archive", type=Path, default=None, help="Standalone Python tar archive")
@@ -283,9 +320,10 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"Unsupported target triple: {args.target} (known: {', '.join(sorted(targets))})")
     target_spec = targets[args.target]
 
-    wheel = (args.wheel or find_default_wheel()).resolve()
-    if not wheel.is_file():
-        raise SystemExit(f"Wheel not found: {wheel}")
+    try:
+        wheel = select_wheel(args.wheel)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(str(exc)) from exc
 
     output = (args.output or (ROOT / "desktop" / "build" / "runtime" / args.target)).resolve()
     python_dest = output / "python"

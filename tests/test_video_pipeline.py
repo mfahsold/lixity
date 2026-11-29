@@ -1,9 +1,11 @@
 """The homepage transcript and published video share one complete timeline."""
 
+import base64
 import hashlib
 import json
 import re
 import shutil
+import struct
 import subprocess
 from pathlib import Path
 
@@ -21,12 +23,16 @@ from scripts.product_tour_edit import (
     inspect_cut_plan,
     prepare_project_path,
     prune_stale_tour_artifacts,
+    rebuild_project,
 )
 
 FFMPEG = shutil.which("ffmpeg")
 FFPROBE = shutil.which("ffprobe")
 MEDIA_TOOLS = FFMPEG and FFPROBE
 PUBLISHED_VIDEOS = Path(__file__).resolve().parents[1] / "docs" / "videos"
+VALID_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
 
 
 def test_reframing_uses_settled_footage_and_keeps_the_cue_duration() -> None:
@@ -115,7 +121,7 @@ def test_guide_retries_gif_only_when_over_budget(tmp_path: Path, monkeypatch, fi
             if not gif_filters:
                 size = first_gif_size
             gif_filters.append(command[command.index("-vf") + 1])
-        target.write_bytes(b"x" * size)
+        target.write_bytes(VALID_PNG if target.suffix == ".png" else b"x" * size)
 
     monkeypatch.setattr(make_videos, "BASE_DIR", tmp_path)
     monkeypatch.setattr(make_videos, "RAW_DIR", tmp_path)
@@ -136,6 +142,36 @@ def test_guide_retries_gif_only_when_over_budget(tmp_path: Path, monkeypatch, fi
         assert "max_colors=192" in gif_filters[1]
         assert "paletteuse=dither=none" in gif_filters[1]
     assert all("trim=start_frame=2,setpts=PTS-STARTPTS,fps=10,scale=800:" in filters for filters in gif_filters)
+
+
+@pytest.mark.parametrize(("contents", "message"), [
+    (b"arbitrary nonempty poster bytes", "Invalid PNG signature"),
+    (VALID_PNG[:23], "Truncated PNG header"),
+    (VALID_PNG[:12] + b"IDAT" + VALID_PNG[16:], "Invalid PNG IHDR header"),
+    (VALID_PNG[:16] + struct.pack(">II", 0, 1) + VALID_PNG[24:], "Invalid PNG dimensions"),
+    (VALID_PNG[:16] + struct.pack(">II", 2**31, 1) + VALID_PNG[24:], "Invalid PNG dimensions"),
+])
+def test_guide_poster_rejects_invalid_or_truncated_png(
+    tmp_path: Path, monkeypatch, contents: bytes, message: str,
+) -> None:
+    poster = tmp_path / "guide.png"
+    poster.write_bytes(contents)
+    monkeypatch.setattr(
+        make_videos, "_video_info",
+        lambda _path: ({"avg_frame_rate": "25/1"}, {"streams": [{}]}),
+    )
+    with pytest.raises(SystemExit, match=message):
+        make_videos._verify_guide_outputs(tmp_path / "guide.mp4", poster, fps=25)
+
+
+def test_guide_poster_accepts_valid_png(tmp_path: Path, monkeypatch) -> None:
+    poster = tmp_path / "guide.png"
+    poster.write_bytes(VALID_PNG)
+    monkeypatch.setattr(
+        make_videos, "_video_info",
+        lambda _path: ({"avg_frame_rate": "25/1"}, {"streams": [{}]}),
+    )
+    make_videos._verify_guide_outputs(tmp_path / "guide.mp4", poster, fps=25)
 
 
 @pytest.mark.skipif(not MEDIA_TOOLS, reason="ffmpeg and ffprobe are required for video validation")
@@ -171,7 +207,8 @@ def test_partial_tour_refreshes_one_portrait_and_both_destinations(tmp_path: Pat
     rendered = []
 
     class FakeEdit:
-        def __init__(self, _project, width, height, _fps):
+        def __init__(self, project, width, height, _fps):
+            project.write_bytes(b"synthetic fcproj")
             rendered.append((width, height))
 
         def export_markers(self, path, plan):
@@ -220,22 +257,33 @@ def test_partial_tour_refreshes_one_portrait_and_both_destinations(tmp_path: Pat
     assert "product-tour-timing.json" in receipt["inputs_sha256"]
 
 
-def test_prepare_project_path_and_prune_stale_artifacts(tmp_path: Path) -> None:
+def test_prepare_project_path_preserves_projects_and_treats_locks_as_conflicts(tmp_path: Path) -> None:
     review = tmp_path / "warehouse-4-tour"
     review.mkdir()
     old_proj = review / "warehouse-4-1440x900.fcproj"
+    old_proj.write_bytes(b"previous project")
+    prepared = prepare_project_path(review, 1440, 900)
+    assert prepared == old_proj
+    assert old_proj.read_bytes() == b"previous project"
+
+    old_lock = review / ".warehouse-4-1440x900.fcproj.lock"
+    old_lock.write_bytes(b"active lock")
+    with pytest.raises(SystemExit, match="locked by another process"):
+        prepare_project_path(review, 1440, 900)
+    assert old_proj.read_bytes() == b"previous project"
+    assert old_lock.read_bytes() == b"active lock"
+
+
+def test_prune_stale_tour_artifacts_retains_project_locks(tmp_path: Path) -> None:
+    review = tmp_path / "warehouse-4-tour"
+    review.mkdir()
     old_lock = review / ".warehouse-4-1440x900.fcproj.lock"
     stale_receipt = review / "receipt-abc12345.json"
     keep_receipt = review / "receipt-product-tour.json"
     stale_marker = review / "warehouse-4-1440x900-markers-abc12345.csv"
     keep_marker = review / "warehouse-4-1440x900-markers.csv"
-    for path in (old_proj, old_lock, stale_receipt, keep_receipt, stale_marker, keep_marker):
+    for path in (old_lock, stale_receipt, keep_receipt, stale_marker, keep_marker):
         path.write_text("x", encoding="utf-8")
-
-    prepared = prepare_project_path(review, 1440, 900)
-    assert prepared == old_proj
-    assert not old_proj.exists()
-    assert not old_lock.exists()
 
     removed = prune_stale_tour_artifacts(
         review,
@@ -243,8 +291,37 @@ def test_prepare_project_path_and_prune_stale_artifacts(tmp_path: Path) -> None:
         keep_markers={"warehouse-4-1440x900-markers.csv"},
     )
     assert {path.name for path in removed} == {"receipt-abc12345.json", "warehouse-4-1440x900-markers-abc12345.csv"}
+    assert old_lock.exists()
     assert keep_receipt.exists()
     assert keep_marker.exists()
+
+
+@pytest.mark.parametrize("write_partial_project", [False, True])
+def test_failed_project_rebuild_restores_the_verified_previous_project(
+    tmp_path: Path, write_partial_project: bool,
+) -> None:
+    project = tmp_path / "warehouse-4-1440x900.fcproj"
+    previous = b"complete previous project"
+    project.write_bytes(previous)
+    with pytest.raises(RuntimeError, match="synthetic rebuild failure"), rebuild_project(
+        tmp_path, 1440, 900,
+    ) as pending:
+        assert pending == project
+        assert not project.exists()
+        if write_partial_project:
+            pending.write_bytes(b"partial replacement")
+        raise RuntimeError("synthetic rebuild failure")
+    assert project.read_bytes() == previous
+    assert not (tmp_path / ".warehouse-4-1440x900.fcproj.previous").exists()
+
+
+def test_successful_project_rebuild_replaces_the_previous_project(tmp_path: Path) -> None:
+    project = tmp_path / "warehouse-4-1440x900.fcproj"
+    project.write_bytes(b"previous project")
+    with rebuild_project(tmp_path, 1440, 900) as pending:
+        pending.write_bytes(b"validated replacement")
+    assert project.read_bytes() == b"validated replacement"
+    assert not (tmp_path / ".warehouse-4-1440x900.fcproj.previous").exists()
 
 
 def test_inspect_cut_plan_enforces_2x_scale_cap_and_low_holds() -> None:
@@ -317,6 +394,57 @@ def test_variant_build_targets_single_layout_and_honors_no_keep_projects(tmp_pat
     assert not (review / "warehouse-4-1600x900.fcproj").exists()
     assert not (review / "warehouse-4-1600x900-cuts").exists()
     assert (review / "receipt-social-16x9.json").is_file()
+
+
+@pytest.mark.parametrize("failure_stage", ["build", "validation"])
+def test_failed_tour_rebuild_preserves_previous_project_even_without_keep_projects(
+    tmp_path: Path, monkeypatch, failure_stage: str,
+) -> None:
+    output = tmp_path / "videos"
+    output.mkdir()
+    source = tmp_path / make_videos.ICON
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_bytes(b"test artwork")
+    recording = {"segments": []}
+    (tmp_path / "product-tour.json").write_text(json.dumps(recording), encoding="utf-8")
+    review = tmp_path / ".artifacts/filmcraft/warehouse-4-tour"
+    review.mkdir(parents=True)
+    project = review / "warehouse-4-1600x900.fcproj"
+    project.write_bytes(b"complete previous project")
+
+    class FakeEdit:
+        def __init__(self, pending: Path, _width: int, _height: int, _fps: int):
+            pending.write_bytes(b"partial replacement" if failure_stage == "build" else b"replacement project")
+            if failure_stage == "build":
+                raise SystemExit("synthetic rebuild failure")
+
+        def export_markers(self, path: Path, _plan: dict) -> None:
+            path.write_bytes(b"markers")
+
+        def render(self, frames: Path, *, duration: int) -> Path:
+            self.review_frames = [0, duration * 25 - 1]
+            return frames / "frame%04d.png"
+
+    def verify_export(*_args, **_kwargs) -> None:
+        if failure_stage == "validation":
+            raise SystemExit("synthetic export validation failure")
+
+    monkeypatch.setattr(make_videos, "BASE_DIR", tmp_path)
+    monkeypatch.setattr(make_videos, "OUT_DIR", output)
+    monkeypatch.setattr(make_videos, "RAW_DIR", tmp_path)
+    monkeypatch.setattr(make_videos, "_tour_recordings", lambda _plan: (recording, []))
+    monkeypatch.setattr(make_videos, "Edit", FakeEdit)
+    monkeypatch.setattr(make_videos, "compose", lambda *_args: None)
+    monkeypatch.setattr(make_videos, "run", lambda command: Path(command[-1]).write_bytes(b"encoded"))
+    monkeypatch.setattr(make_videos, "_verify_export", verify_export)
+    monkeypatch.setattr(make_videos.shutil, "which", lambda name: name)
+    monkeypatch.setattr(make_videos, "_tour_tool_versions", lambda tools: dict.fromkeys(tools, "test"))
+
+    message = "synthetic rebuild failure" if failure_stage == "build" else "synthetic export validation failure"
+    with pytest.raises(SystemExit, match=message):
+        make_videos.convert_product_tour(variant="social-16x9", keep_projects=False, max_workers=1)
+    assert project.read_bytes() == b"complete previous project"
+    assert not (review / ".warehouse-4-1600x900.fcproj.previous").exists()
 
 
 def test_published_portrait_destinations_are_byte_identical() -> None:
@@ -465,6 +593,47 @@ def test_tour_recordings_deduplicates_hashing_and_skips_count_frames_on_inspect(
     make_videos._tour_recordings(plan, probe_frames=False)
     assert read_calls.count(movie.name) == 1
     assert probe_flags == [False]
+
+
+def test_review_product_tour_forwards_narrated_audio_mode_to_export_verification(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    videos = tmp_path / "videos"
+    videos.mkdir()
+    video = videos / "product-tour.mp4"
+    video.write_bytes(b"synthetic narrated export")
+    monkeypatch.setattr(review_product_tour, "BASE_DIR", tmp_path)
+    monkeypatch.setattr(review_product_tour, "OUT_DIR", videos)
+    monkeypatch.setattr(review_product_tour, "OUTPUT", tmp_path / "review")
+    monkeypatch.setattr(review_product_tour, "_verify_receipt_inputs", lambda *_args: None)
+    monkeypatch.setattr(review_product_tour, "_review_frames", lambda *_args: ([0, 49], "Synthetic samples"))
+    monkeypatch.setattr(review_product_tour, "_check_uniform_frames", lambda *_args: None)
+
+    def fake_decode(_ffmpeg, _video, frames, _width, work):
+        paths = [work / f"frame-{frame:04d}.png" for frame in frames]
+        for path in paths:
+            path.write_bytes(VALID_PNG)
+        return paths
+
+    monkeypatch.setattr(review_product_tour, "_decode", fake_decode)
+    monkeypatch.setattr(
+        review_product_tour, "_contact_sheet",
+        lambda _ffmpeg, _images, destination: destination.write_bytes(VALID_PNG),
+    )
+    verified = []
+    monkeypatch.setattr(
+        review_product_tour, "_verify_export",
+        lambda path, **kwargs: verified.append((path, kwargs)),
+    )
+    receipt_path = tmp_path / "receipt-product-tour.json"
+    receipt = {"outputs_sha256": {video.name: hashlib.sha256(video.read_bytes()).hexdigest()}}
+    plan = {"fps": 25, "duration": 2, "scenes": [{"start": 0}, {"start": 1}], "audio_mode": "narrated"}
+
+    review_product_tour._build("ffmpeg", review_product_tour.LAYOUTS["landscape"], [(receipt_path, receipt)], plan)
+
+    assert verified == [(video, {
+        "fps": 25, "frames": 50, "width": 1440, "height": 900, "audio_mode": "narrated",
+    })]
 
 
 def test_review_product_tour_includes_webm_verifies_all_inputs_and_flags_blank_frames(

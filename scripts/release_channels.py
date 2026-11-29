@@ -76,6 +76,7 @@ PAGES_VERIFY_FILES = (
     "screenshots/dashboard-light.png",
     "screenshots/dashboard-measurement-focus.png",
     *(f"videos/{name}" for name in sorted(PUBLIC_VIDEO_FILES) if name != "README.md"),
+    *(f"videos/product-tour-{language}.vtt" for language in LANGUAGES),
     "sandbox/index.html",
     "demo/report.html",
     "demo/manifest.json",

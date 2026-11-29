@@ -114,7 +114,7 @@ def _render_blocks(node: Node, out: list[str]) -> None:
         if child.tag in SKIP_TAGS:
             continue
         # Explicit anchors keep links stable even when heading text is translated.
-        if child.tag in HEADING_TAGS or child.tag == "a":
+        if child.tag in HEADING_TAGS or child.tag in {"a", "details", "section"}:
             identifier = child.attrs.get("id")
             if identifier:
                 out.append(f'<a id="{escape(identifier, quote=True)}"></a>')
@@ -222,15 +222,34 @@ def build(check_only: bool = False, *, root: Path | None = None) -> list[str]:
     base = ROOT if root is None else root
     guides = GUIDES if root is None else base / "docs" / "guides"
     blog = BLOG if root is None else base / "docs" / "blog"
+    docs_root = base / "docs"
+    if docs_root.is_symlink():
+        raise ValueError("Documentation root must not be a symlink")
+    for directory in (guides, blog):
+        if directory.is_symlink() or not directory.resolve().is_relative_to(docs_root.resolve()):
+            raise ValueError("Guide and blog sources must stay inside the documentation root")
     outdated: list[str] = []
+    generated: set[Path] = set()
     for path in sorted([*guides.glob("*.html"), *blog.glob("*.html")]):
         target = path.with_suffix(path.suffix + ".md")
+        if path.is_symlink() or target.is_symlink():
+            raise ValueError("Guide sources and generated alternates must not be symlinks")
+        generated.add(target)
         content = guide_markdown(path)
         current = target.read_text(encoding="utf-8") if target.is_file() else ""
         if current != content:
             outdated.append(str(target.relative_to(base / "docs")))
             if not check_only:
                 target.write_text(content, encoding="utf-8")
+    for directory in (guides, blog):
+        for target in sorted(directory.glob("*.html.md")):
+            if target in generated:
+                continue
+            if target.is_symlink():
+                raise ValueError("Generated Markdown alternate must not be a symlink")
+            outdated.append(str(target.relative_to(base / "docs")))
+            if not check_only:
+                target.unlink()
     return outdated
 
 

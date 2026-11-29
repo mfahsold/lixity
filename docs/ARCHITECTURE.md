@@ -41,13 +41,37 @@ general-purpose plugin marketplace.
 Editing introduces a mutable working text alongside retained source versions,
 research evidence and derived analysis. Those lifecycles must stay distinct:
 an old analysis does not become current because a save succeeded, and a retained
-quotation does not silently move to a new passage. The editor marks analysis as outdated while writing. Its reading session requests
-a document identity and acknowledged source hash, checks the analyzed and current
-source hashes, and uses the ordinary dashboard in a same-origin frame. The parent
-keeps CodeMirror and its undo history alive. Only this dedicated native response
-allows same-origin embedding; ordinary dashboards deny framing. The bound session
-hides project-switching controls. Automatic anchor remapping and continuous
-analysis remain future work.
+quotation does not silently move to a new passage. The editor marks analysis as
+outdated while writing. Its reading session requests a document identity and
+acknowledged source hash, checks the analyzed and current source hashes, and uses
+the ordinary dashboard in a same-origin frame. The parent keeps CodeMirror and
+its undo history alive. Only this dedicated native response allows same-origin
+embedding; ordinary dashboards deny framing. The bound session hides
+project-switching controls. Automatic anchor remapping and continuous analysis
+remain future work.
+
+```mermaid
+flowchart LR
+    Draft[Editor buffer and undo history] -.->|Optional read-only action| Compare[Compare base, current file and draft]
+    Draft -->|Autosave or explicit Save| Validate[Validate document, base revision, operation and text]
+    Validate --> Receipt{Identical operation retry?}
+    Receipt -->|Yes| Ack[Return stored receipt]
+    Receipt -->|No| Base{Current bytes match base revision or exact journaled retry?}
+    Base -->|No| Conflict[409; retain draft and pause autosave]
+    Base -->|Yes| Journal[Commit draft and original bytes to recovery SQLite]
+    Journal --> Write[Atomically replace source when bytes differ]
+    Write --> Measure[Compute missing revision measurements outside state lock]
+    Measure --> Commit[Commit measurements and receipt; remove draft]
+    Commit --> Ack
+    Write -.->|Failure or interruption| Recovery[Inspect retained draft and original before retry]
+    Draft -.->|Dirty| Stale[Mark dashboard analysis outdated]
+    Stale -->|Close writing after changed save| Reload[Reload, recalculate and restore reader position]
+    Draft -->|Close writing with no changes| Keep[Keep editor, selection and undo history mounted]
+```
+
+The recovery store is `.lixity/editing/recovery.sqlite3`. Comparison is a
+separate read-only operation; its optional settings fingerprint is not a save
+guard. Save retries are idempotent only for the same operation and content.
 
 The [workspace manual](WORKSPACE.md#write-a-manuscript) owns writing behavior and
 limits. The [editing RFC](MANUSCRIPT_EDITING_RFC.md) records the original design
@@ -99,6 +123,30 @@ after staging the complete JSON. These files keep their paths and schemas.
 Analysis panels and editing behavior continue
 to use the shared UI and require verification in the actual host WebViews.
 [Desktop implementation and verification](https://github.com/mfahsold/lixity/blob/main/desktop/README.md)
+
+```mermaid
+sequenceDiagram
+    participant Host as Rust/Tauri host
+    participant Engine as Bundled Python engine
+    participant View as WebView
+    participant Registry as WorkspaceRegistry
+    participant Routes as Scoped route handlers
+    participant Domain as Pipeline, research, editing, site or speech owner
+    Host->>Engine: Start with explicit selector or --no-project and send bootstrap secret and nonce on stdin
+    Engine-->>Host: lixity-desktop-ready/1 with ready, host, port and version
+    Host->>View: Create window and expose the guarded desktop bridge
+    View->>Engine: Exchange one-time nonce for HttpOnly session cookie
+    View->>Engine: Request scoped workspace page or API route
+    Engine->>Registry: Dispatch the scoped prefix
+    Registry->>Routes: Bind the selected workspace handler class
+    Routes->>Domain: Validate context and delegate the operation
+    Domain-->>Engine: Return the result
+    Engine-->>View: HTML, JSON or exact retained bytes
+    View->>Host: Request native save, export or microphone capture
+    Host->>Engine: For export only, send an authenticated bounded loopback request
+    Engine-->>Host: Validate export bytes or status
+    Host-->>View: Return saved filename, captured audio or failure
+```
 
 For any prospective native analysis kernel, measure the complete pipeline with
 the native boundary in place and preserve numerical results, source identity
@@ -171,9 +219,10 @@ before analysis, keeping configuration errors outside partial output generation.
 
 The server separates transport (`runtime`, `_base`, `handler`), selected-workspace
 state (`_state`), dashboard assembly (`views`) and domain route groups. Registered
-route tables drive dispatch and discovery. Handlers validate and shape requests,
-then delegate to the shared pipeline or `research.api`; they do not implement a
-second renderer, analysis algorithm or archive writer.
+route tables drive dispatch and discovery. Scoped handlers validate and shape
+requests, then delegate to the shared analysis pipeline, research API, manuscript
+store, site exporter, speech owners or PDF/publication composers. They do not
+implement a second renderer, analysis algorithm or archive writer.
 
 Use codes and structured values for author-facing outcomes that cross a route.
 For example, the settings route reports a stale project token as `stale-context`
@@ -184,22 +233,54 @@ their wording.
 
 ```mermaid
 flowchart TD
-    T[CLI and Python API] --> P[Shared analysis pipeline]
-    S[Native server routes] --> P
-    P --> A[Analysis core and language resources]
-    P --> R[Shared report and dashboard renderers]
-    S --> Q[Explicit-project research API]
-    T --> Q
-    Q --> J[Authoritative revision and blob repository]
-    J --> C[Rebuildable SQLite search projection]
-    Q --> R
+    CLI[CLI and Python API] --> Pipeline[Shared analysis pipeline]
+    CLI --> Research[Explicit-project research API]
+    CLI --> Editing[Selected-source manuscript editing]
+    CLI --> Site[Static site preparation and export]
+    CLI --> Speech[Speech planning and rendering]
+    Desktop[Rust and Tauri host] --> Server[Python HTTP server]
+    Browser[WebView or standalone browser] --> Server
+    Server --> Registry[Bounded WorkspaceRegistry]
+    Registry --> Routes[Scoped route handlers and context guards]
+    Routes --> Pipeline
+    Routes --> Research
+    Routes --> Editing
+    Routes --> Site
+    Routes --> Speech
+    Pipeline --> Core[Analysis core and language resources]
+    Pipeline --> Renderer[Shared report and dashboard renderers]
+    Research --> Repository[Authoritative revisions, manifests and blobs]
+    Repository --> Layout[HEAD, gzip manifests, storage marker and project record]
+    Repository -.->|Explicit reindex or refresh-enabled search| Search[Rebuildable SQLite search projection]
+    Research -.->|Explicit source analysis| Pipeline
+    Editing --> Source[Selected manuscript file]
+    Editing --> Recovery[Private recovery and timeline SQLite]
+    Site --> Pipeline
+    Site -->|When included or curated| Research
+    Site --> Bundle[SiteBundle and optional preflight]
+    Speech --> Planner[Speech plan compiler]
+    Planner --> Exchange[Timeline JSON and SSML]
+    Planner -->|CLI| Render[Shared PCM renderer]
+    Planner -->|Native HTTP| Jobs[Server-owned SpeechJobs]
+    Jobs --> Render
+    References[Single references and ordered sets] --> Policy[Reference identity and engine policy]
+    Policy --> Render
+    Render -->|Fresh or cache miss| Adapter[Selected native worker or explicit provider]
+    Render -.->|Chapter cache hit| Cache[Verified raw PCM segment cache]
+    Adapter --> Assembly[PCM assembly, tempo, level, fades and pauses]
+    Cache --> Assembly
+    Assembly --> Audio[Atomic CLI output or temporary native job WAV]
+    Audio -->|Chapter scope| Artifacts[Source-bound retained chapter audio]
+    Renderer --> Browser
 ```
 
 Arrows show delegation or derivation, not a second analysis or storage path.
 Research measurements use the same core only when explicitly requested; retained
 source passages do not enter manuscript baselines. The browser owns transient
-selection/display state, while guarded routes delegate durable writes to the
-research API and repository.
+selection/display state. Durable writes remain with their domain owner: research
+records in the repository, manuscript and recovery bytes in the editor, project
+settings in the prepared project writer, speech direction/references/chapter
+artifacts in their project-local stores, and complete site bundles in the exporter.
 
 One server process can retain independent project views through its bounded
 `WorkspaceRegistry`; tabs that use the same view share that view's state.
@@ -485,6 +566,35 @@ text require another opt-in. Snapshot-scoped native response helpers avoid
 repeatedly loading the archive. No global cross-request archive cache or relaxed
 corruption check is involved.
 
+```mermaid
+flowchart TD
+    Project[Explicit project and selected manuscript] --> Options[Validate mode, profile, chapter cap and opt-ins]
+    Options --> Source[Read source and root config; apply appendix boundary]
+    Source --> Need{Research snapshot needed?}
+    Need -->|Review with research, reader or companion| Snapshot[Verify one accepted research snapshot]
+    Need -->|Default review| Mode{Mode}
+    Snapshot --> Mode
+    Mode -->|review| Review[Full manuscript analysis; optional prepared research reads]
+    Mode -->|reader or companion| Curated[Resolve profile; apply physical cap; select entries and resources]
+    Curated --> Extras[Optional reader analysis and source-bound chapter audio]
+    Review --> Bundle[SiteBundle with static files and versioned manifest]
+    Extras --> Bundle
+    Bundle --> Check[Recheck source, config hashes and any selected research HEAD; validate inventory]
+    Check -->|Changed or invalid| Reject[Explicit failure; no output published]
+    Check -->|Current| CLI[CLI directory export]
+    Check -->|Current| HTTP[Native HTTP ZIP export]
+    CLI --> Stage[Stage files, flush and fsync]
+    Stage --> Directory[Atomic no-replace directory publication]
+    HTTP --> Recheck[Recheck selected manuscript context]
+    Recheck -->|Changed| Stale[409; discard candidate]
+    Recheck -->|Current| ZIP[In-memory ZIP attachment]
+    Bundle -.->|Optional preflight invocation| Preflight[Measure complete HTML, ZIP, files and media]
+```
+
+Preflight measures an already complete candidate and is not a mandatory stage of
+ordinary export. Preparation itself enforces data, revision and bundle limits, so
+invalid or oversized candidates can fail before a preflight report exists.
+
 Reader and companion modes resolve a validated root `site_publications` profile
 against that snapshot. They select current or explicitly pinned dossier versions,
 unique heading subtrees, public titles and chapter release gates before rendering.
@@ -525,7 +635,7 @@ actions. Retained media uses explicit bundled-resource mappings; maps start
 with offline geometry, without external tiles or implicit analytics requests.
 Browser-local reading preferences remain available.
 
-**Chapter audio, available in 0.8.1,** is a separate reader-only export opt-in. Successful
+**Chapter audio, available in 0.8.0,** is a separate reader-only export opt-in. Successful
 native chapter rendering retains a bounded project-local artifact with exact source
 identity and WAV integrity metadata; explicit imports bind a recording to a selected
 chapter and source without claiming alignment. The export adapter selects only
@@ -733,21 +843,23 @@ shell applies a per-response script nonce and default-deny CSP; bundled componen
 require no `unsafe-eval`.
 
 Research media reuse bundled PhotoSwipe 5.4.4 for retained images and
-generated diagrams. Mermaid tiny 12.2.0 owns diagram syntax/layout and initializes
+generated diagrams. Mermaid Tiny 12.3.0 owns diagram syntax/layout and initializes
 only when a diagram first becomes visible; restrictions disable resource loading,
 click actions and configuration directives, with source retained on failure.
-Leaflet 1.9.4 provides geographic vectors. **Since v0.7.2:** visible
-maps load OpenStreetMap tiles by default; users can turn off the background or
-choose the offline sketch. Tile requests stop outside the visible map/project
-context. Tiles reveal the client IP and viewed area;
-attached historical images remain independent evidence, not calibrated basemaps.
+Leaflet 1.9.4 provides geographic vectors. In editable native workspaces, visible
+maps enable OpenStreetMap tiles by default; users can turn off the background or
+choose the offline sketch. Read-only exports start with offline vectors and no
+tile requests. Tile requests stop outside the visible map/project context. Tiles
+reveal the client IP and viewed area; attached historical images remain
+independent evidence, not calibrated basemaps.
 
 ### Logging
 
-`src/lixity/env.py` is the single owner for reading `LIXITY_*` and `XDG_*`
-runtime environment variables across CLI, service, server, logging, speech and
-OCR modules, enforcing consistent boolean (`1`/`true`/`yes`/`on`), port and path
-parsing without reading project files or mutating process state.
+`src/lixity/env.py` centralizes shared runtime, service, logging, speech and OCR
+environment settings, enforcing consistent boolean (`1`/`true`/`yes`/`on`), port
+and path parsing without reading project files or mutating process state.
+Domain-specific variables remain with their owners, including `LIXITY_LANG`,
+`LIXITY_PDF_FONT_*`, `LIXITY_SERVICE_RECORD` and OCR checkpoint fingerprint inputs.
 
 `src/lixity/log.py` is the one logging entry point. Modules log through
 `get_logger()` under the `lixity` tree; the CLI keeps stdout as its result
@@ -1137,8 +1249,8 @@ the same meaning and placeholders.
 CLI help leads with purpose, default read/preview behavior and write flags, then
 one example. It must state partial-success boundaries for multi-link acceptance.
 Storage help describes retained data, not an unconditional historical format
-upgrade. Planned capabilities such as collections remain explicitly labelled as
-unimplemented in architecture documentation, not offered as available actions.
+upgrade. Future capabilities remain explicitly labelled as unimplemented in
+architecture documentation, not offered as available actions.
 
 **Since v0.7.6:** mouse hints use a 600 ms first dwell, an 80 ms
 neighbor transition and a 1,000 ms warm window. These are interaction choices,
@@ -1533,6 +1645,18 @@ same generators for version pins, language-specific homepages, Markdown guide
 exports, the agent documentation bundle, and the seven metric references.
 The reference renderer shares the app's terminology and built-in defaults.
 
+```mermaid
+flowchart LR
+    Sources[Templates, locales and maintained docs] --> Sync[docs-sync generators]
+    Sync --> Generated[Homepages, Markdown alternates, feed, LLM bundle and metric references]
+    Generated --> Verify[docs-generated-check]
+    SVG[Reviewed SVG brand sources] --> Brand[build_brand_assets]
+    Brand --> Icons[PNG, ICO, WebP and social derivatives]
+    Verify --> Stage[stage_pages public tree]
+    Icons --> Stage
+    Stage --> Pages[Authorized Pages workflow]
+```
+
 ### Public website measurement
 
 GitHub Pages serves static public files at `https://lixity.de/`. A small browser
@@ -1545,8 +1669,10 @@ GoatCounter site. A separate local Python process reads provider aggregates.
 flowchart LR
     subgraph Public[Public website]
         Pages[GitHub Pages]
-        Browser[Visitor browser and Lixity adapter]
+        Browser[Visitor browser]
         Pages -->|HTML, JavaScript and public site code| Browser
+        Browser --> Gate{Allowed origin and path, first activation, valid config and no DNT or GPC?}
+        Gate -->|No| Skip[No measurement request]
     end
     subgraph Hosted[Hosted GoatCounter site]
         Pixel[Image GET /count]
@@ -1555,12 +1681,12 @@ flowchart LR
         Pixel --> Totals --> Stats
     end
     subgraph Local[Local maintainer environment]
-        Reader[Python metrics reader]
+        Reader[Private Python metrics reader]
         Snapshots[Private JSON snapshots and Markdown report]
         Reader --> Snapshots
     end
-    Browser -->|Page path or fixed action name| Pixel
-    Reader -->|HTTPS GET with statistics-read token| Stats
+    Gate -->|Yes| Pixel
+    Reader -->|Authenticated HTTPS statistics read| Stats
     Stats -->|Totals and per-path rows| Reader
 ```
 
@@ -1604,9 +1730,11 @@ combine repeat actions or page loads. [GoatCounter events](https://www.goatcount
 
 Empty workspaces offer create/open/import actions. After a successful workspace
 transition, a fresh render opens manuscript analysis when chapters exist, otherwise
-research. Recent projects live only in browser storage. Standalone read-only
-reports expose no project actions or welcome journey. Shared language packs own
-the copy; the optional public-example link does not affect offline operation.
+research. Standalone browser sessions keep recent projects in browser storage;
+the desktop host uses its native Rust store and imports legacy browser entries
+once. Standalone read-only reports expose no project actions or welcome journey.
+Shared language packs own the copy; the optional public-example link does not
+affect offline operation.
 Project creation selects the new workspace only after configuration and requested
 Research setup succeed. A setup failure retains created files and the previous
 selection, reports the incomplete destination, and explains recovery through
@@ -1656,7 +1784,9 @@ Zotero's library and unselected media require their own backup.
 Zotero is optional for existing analysis and retained evidence. There is no
 automatic background or cloud synchronization. Since v0.7.0 it also captures
 PNG/JPEG through the shared image pipeline; visual sources have no text passages.
-Audio/video and other unsupported media remain managed in Zotero.
+The Zotero adapter captures text, PDF and PNG/JPEG sources; it does not capture
+audio or video. Lixity's separate research-media path supports retained-only PDF,
+MP4 and WebM attachments.
 See [research usage](research/USAGE.md#zotero-desktop-bridge-since-v1190)
 for implemented behavior and portability limits.
 
@@ -1673,8 +1803,9 @@ calibration, navigability or historical accuracy.
 ## Shared document orientation and metric presentation
 
 **Since v0.7.6:** `research-content.js` owns one dossier reading
-presentation. It renders the canonical body in source order; `section_map` is
-a grouped lookup projection, never a reading source. Repeated headings and
+presentation. It renders `display_body` when supplied, otherwise the exact saved
+`body`, in source order. The exact body remains available for editing and history;
+`section_map` is a grouped lookup projection, never a reading source. Repeated headings and
 their original levels remain in place. Exact unambiguous section-edit actions
 are attached to their authored headings. Record inspection adapts its envelope
 to the same reader, gating authoring by capability and keeping exact source
@@ -1746,14 +1877,30 @@ flowchart LR
     Manuscript[Manuscript structure and scenes] --> Planner[Speech plan compiler]
     Project[Profiles, pronunciations and direction] --> Planner
     Planner --> Export[Timeline JSON and SSML projection]
-    Planner --> Render[Validated segment request]
-    Render -->|Fresh or cache miss| Adapter[Selected isolated worker or explicit provider]
-    Render -->|Cache hit| Cache[Verified raw PCM segment cache]
-    Adapter --> PCM[Validated 24 kHz PCM segment]
-    PCM -.->|Cache enabled| Cache
-    PCM --> Assembly[Tempo, level correction, fades and pauses]
+    Planner -->|CLI| Render[Shared PCM renderer]
+    Planner -->|Native HTTP| Jobs[Server-owned SpeechJobs queue]
+    Jobs --> Render
+    References[Single reference or ordered reference set] --> Policy[Validate identity and engine policy]
+    Policy --> Render
+    Render -->|Chapter cache hit| Cache[Verified raw PCM segment cache]
+    Render -->|Fresh or cache miss| Adapter[Selected native worker or explicit provider]
+    Adapter --> PCM[Validated 24 kHz mono PCM segment]
+    PCM -.->|Chapter cache enabled| Cache
+    PCM --> Assembly[Tempo, level correction, fades and exact pauses]
     Cache --> Assembly
-    Assembly --> Output[Atomic WAV or MP3 output]
+    Assembly --> Cancelled{Cancelled?}
+    Cancelled -->|Yes| Stop[No output]
+    Cancelled -->|No| Route{CLI or native?}
+    Route -->|CLI| CLIGuard[Source, settings, direction and reference check]
+    CLIGuard -->|Current| Output[Atomic WAV or MP3 output]
+    CLIGuard -->|Stale| Preserve[Preserve prior output]
+    Route -->|Native| Temp[Temporary job WAV]
+    Temp --> Current{Context still current and not cancelled?}
+    Current -->|No| Drop[Discard temporary result]
+    Current -->|Yes| Ready[Ready job audio]
+    Ready -->|Preview| Download[Job download only]
+    Ready -->|Chapter| Artifact[Retain source-bound chapter WAV and pointer]
+    Output -->|Chapter WAV| Artifact
     Audio[Imported audio and optional timed transcript] --> Audit[Local signal and plan comparison]
     Export --> Audit
 ```
@@ -1801,9 +1948,10 @@ local/private-IP HTTP, rejecting credentials in URLs, queries, fragments and
 redirects. Rendering alone sends text, reads any configured credential and
 validates the bounded WAV response; provider status stays unknown before
 rendering. The fixed ZONOS3 adapter validates the saved reference identity,
-passes a temporary WAV to the isolated MLX-Audio runtime and applies speed as a
-model condition. Its status check and launcher share the same runtime and
-worker paths, and status inspects the model cache without loading weights.
+materializes the selected single reference or ordered set as temporary WAV input
+for the isolated MLX-Audio runtime and applies speed as a model condition. Its
+status check and launcher share the same runtime and worker paths, and status
+inspects the model cache without loading weights.
 ZONOS3 enforces separate worker startup (120 s) and per-segment response
 (300 s) deadlines via `SpeechBackendTimeout`, distinguishing both phases in
 diagnostics. Only the fixed local binding accepts a project reference; the MLX
@@ -1836,7 +1984,8 @@ direct-child FFmpeg deadline does not interrupt an in-process model call.
 pauses) in a private project-keyed cache outside the source folder, including
 for read-only projects. CLI and Studio chapter renders share it; previews are
 always fresh. Cache identity covers effective text, synthesis controls,
-model/profile reference identity when applicable and external binding identity.
+model/profile reference identity when applicable, ordered reference-set and
+aggregation/fallback policy, and external binding identity.
 Reads use bounded regular-file I/O and verify schema version, `request_sha256`,
 `byte_length`, `audio_sha256` and PCM format before reuse. Preflight checks
 shared native worker endpoints without holding cached audio in memory, and a
@@ -1845,11 +1994,13 @@ cannot mix incompatible models. Replays can succeed without a running worker,
 but cached segments do not fingerprint local checkpoint bytes or devices; clear
 the cache or request fresh audio when underlying assets change.
 
-Native `SpeechJobs` own temporary immutable source snapshots and WAV outputs,
-one active render plus at most three FIFO waiters per app, and bounded
-completion-based retention. Every result read checks project settings and the
-source digest. A monotonic workspace generation prevents a return to an earlier
-selection from reviving an old job. The scheduler performs validity callbacks
+Native `SpeechJobs` own temporary copies of source text, the compiled plan,
+selected reference objects and WAV outputs, one active render plus at most three
+FIFO waiters per app, and bounded completion-based retention. Validity callbacks
+recheck current source, settings, direction, reference and workspace identities;
+every result read checks project settings and the source digest. A monotonic
+workspace generation prevents a return to an earlier selection from reviving an
+old job. The scheduler performs validity callbacks
 outside its lock. An in-flight model call can finish after cancellation, but
 an invalid job cannot publish. The browser sends source and profile choices
 and displays server progress without assembling its own synthesis plan.
@@ -1937,12 +2088,15 @@ a model. Child exit releases allocator and device ownership. Browser clients
 and generic HTTP provider profiles do not own native model processes.
 
 The fixed ZONOS3 binding instead reuses a separate isolated MLX worker for the
-life of the Lixity process or until five idle minutes elapse. Unreleased
-reference handling reuses one speaker embedding in that worker, keyed by the
-SHA-256 of the reference WAV bytes. A new reference replaces the entry. The
-embedding lives in memory and disappears with the worker. The reference and
-transcript remain private project files. The renderer checks the saved identity
-before synthesis and the job checks reference validity before publication.
+life of the Lixity process or until five idle minutes elapse. A single reference
+reuses one speaker embedding keyed by the reference WAV's SHA-256. An ordered set
+uses ordered audio hashes plus the aggregation contract/version: ZONOS3 and
+IMS-Toucan normalize each part embedding, average in order and renormalize the
+result. Qwen Base selects the declared fallback part; Coqui/OpenVoice, retained
+F5 and official ZONOS3 reject sets. Embeddings live only in worker memory and
+disappear with the worker. Reference WAVs, transcripts and set records remain
+private project data. The renderer checks the saved identity before synthesis
+and the job checks reference validity before readiness or chapter retention.
 
 ### Authored passage direction
 

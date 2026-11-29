@@ -60,6 +60,27 @@ def _sync_article_tour(base: Path, *, check_only: bool) -> list[str]:
     return [relative]
 
 
+def preview_release_tag(root: Path, version: str) -> str:
+    """Read the exact reviewed preview tag, retaining the historical unsuffixed fallback."""
+    try:
+        from desktop_downloads import TEST_BUILD, validate_test_build
+    except ModuleNotFoundError:
+        from scripts.desktop_downloads import TEST_BUILD, validate_test_build
+
+    path = root / TEST_BUILD
+    fallback = f"desktop-preview-v{version}"
+    if not path.is_file():
+        return fallback
+    test_build = json.loads(path.read_text(encoding="utf-8"))
+    validate_test_build(test_build)
+    preview_tag = test_build.get("preview_release_tag")
+    if preview_tag is None:
+        return fallback
+    if test_build["tag"] != f"v{version}":
+        return fallback
+    return preview_tag
+
+
 def render_pages(root: Path | None = None) -> dict[str, str]:
     """Require complete translations rather than silently shipping English fallback."""
     from lixity.site import FUNDING_DETAILS_PATH
@@ -81,6 +102,7 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
     template = Template((base / 'docs/templates/home.html.template').read_text(encoding="utf-8"))
     footer = Template((base / 'docs/templates/home-footer.html.template').read_text(encoding="utf-8"))
     version = source_version(base)
+    preview_tag = preview_release_tag(base, version)
     preview_image = base / 'docs/screenshots/dashboard-light.png'
     image_width, image_height = struct.unpack('>II', preview_image.read_bytes()[16:24])
     results = {}
@@ -151,7 +173,8 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
             },
         }, ensure_ascii=False).replace('<', '\\u003c')
         fields['footer'] = footer.substitute(fields)
-        results[page_path(lang)] = template.substitute(fields)
+        rendered = template.substitute(fields)
+        results[page_path(lang)] = rendered.replace(f"desktop-preview-v{version}", preview_tag)
     return results
 
 

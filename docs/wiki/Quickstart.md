@@ -39,6 +39,11 @@ project structure. Find the actions in the
 
 ## 5. Verify the installed build
 
+Desktop: open **Tools → System Status & Extensions** and compare **Build** with
+the release or rollout receipt.
+
+CLI or browser app:
+
 ```sh
 lixity --version
 lixity doctor --json

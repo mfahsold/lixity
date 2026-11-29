@@ -610,7 +610,7 @@ not suspense or reader response.
 
 Pacing analysis also examines paragraph-local coherence and rhythmic monotony:
 - **Adjacent sentence overlap (`sentence_overlap_pct`)**: share of consecutive within-paragraph
-  sentence pairs that share at least one content word (empirical baseline: ~24% in literary reference novels).
+  sentence pairs that share at least one content word.
   Narrows the gap between developmental macro-flow and line editing.
 - **Repeated start runs (`repeated_start_runs`)**: runs of 3 or more consecutive sentences
   in a single paragraph opening with the identical word token (configurable via `monotony_min_run`),
@@ -626,8 +626,9 @@ as **ASL**, gives its words-per-sentence unit and explains that bars are scaled
 to the largest chapter average. The **Hook** help describes the same 0–3
 heuristic; it adds no new suspense or quality score.
 
-In the browser's **Pacing & scenes** and **Showing/telling** panels, long chapter
-charts scroll within their bounded area. Use the mouse wheel or touch, or focus
+In the browser's **Sentence rhythm & scenes** and **Surface signals (word patterns,
+quotes & short sentences)** panels, long chapter charts scroll within their
+bounded area. Use the mouse wheel or touch, or focus
 a chapter row and use the keyboard's scrolling keys. All rows remain readable
 at the end; a short chart that already fits needs no inner scrolling.
 
@@ -1200,7 +1201,7 @@ immersion or a writing defect. There is no automatic narrator-voice assessment.
 | **Function words** | share of articles, pronouns, prepositions, conjunctions, particles, auxiliaries, modals | language-profile counts describe grammatical patterns, not artistic value |
 | **Perception filters** | curated word-pattern matches (e.g. German "hörte", "roch", "fühlte") | lexical cues include environmental descriptions and idioms; they do not classify narrator mediation or narrative distance |
 | **Sentence classes** | staccato ≤ 6, medium 7–15, long 16–25, very long > 25 words | length bins; the legacy `complex_*` keys do not establish syntactic nesting |
-| **Tense severity** | 0 = neutral, 1 = watch, 2 = conspicuous, 3 = strong friction | flags switches and mixtures for review |
+| **Tense severity** | 0 = unremarkable, 1 = watch, 2 = noticeable, 3 = strong difference | flags switches and mixtures for review |
 
 The 100-token minimum is a local short-text policy, not a reliability guarantee.
 Maas is valid for a one-type text: 100 repetitions produce `maas_a2=0.5`.

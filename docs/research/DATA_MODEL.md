@@ -29,23 +29,42 @@ change a stored permission: the recipient receives a copy of the included
 content. The source archive's entity and manifest contracts are unchanged.
 
 ```mermaid
-flowchart LR
-    P[Explicit project] --> V[Verify manuscript and research snapshot]
-    V --> S[Select export scope]
-    S --> R[Review: native read-only workspace]
-    S --> C[Reader or companion: curated publication profile]
-    S --> D[Prepared reads or selected publication content]
-    C --> W
-    R --> W[Reading website]
-    D --> W
-    W --> M[Export manifest with file hashes and disclosure scope]
+flowchart TD
+    Project[Explicit project and selected manuscript] --> Options[Validate mode, profile, chapter cap and opt-ins]
+    Options --> Source[Read source and root config; apply appendix boundary]
+    Source --> Need{Research snapshot needed?}
+    Need -->|Review with research, reader or companion| Snapshot[Verify one accepted research snapshot]
+    Need -->|Default review| Mode{Mode}
+    Snapshot --> Mode
+    Mode -->|review| Review[Full manuscript analysis; optional prepared research reads]
+    Mode -->|reader or companion| Curated[Resolve profile; apply physical cap; select entries and resources]
+    Curated --> Extras[Optional reader analysis and source-bound chapter audio]
+    Review --> Bundle[SiteBundle with static files and versioned manifest]
+    Extras --> Bundle
+    Bundle --> Check[Recheck source, config hashes and any selected research HEAD; validate inventory]
+    Check -->|Changed or invalid| Reject[Explicit failure; no output published]
+    Check -->|Current| CLI[CLI directory export]
+    Check -->|Current| HTTP[Native HTTP ZIP export]
+    CLI --> Stage[Stage files, flush and fsync]
+    Stage --> Directory[Atomic no-replace directory publication]
+    HTTP --> Recheck[Recheck selected manuscript context]
+    Recheck -->|Changed| Stale[409; discard candidate]
+    Recheck -->|Current| ZIP[In-memory ZIP attachment]
+    Bundle -.->|Optional preflight invocation| Preflight[Measure complete HTML, ZIP, files and media]
 ```
 
-`lixity-read-only-site/1` identifies the website manifest;
-`lixity-read-only-site-data/1` identifies its embedded prepared-response
-envelope. These are export contracts, not new research record versions. The
-source manuscript SHA-256 and selected research snapshot identify the input
-stand. File hashes detect changed bytes; they do not authenticate the sender.
+Preflight measures an already complete candidate and is not a mandatory stage of
+ordinary export. Preparation itself enforces data, revision and bundle limits, so
+invalid or oversized candidates can fail before a preflight report exists.
+
+`lixity-read-only-site/1` is the default website manifest, `/2` adds selected
+reader analysis and `/3` adds reader audio (with or without selected analysis).
+`lixity-read-only-site-data/1` remains the embedded prepared-response envelope.
+These are export contracts, not new research record versions. The manuscript
+SHA-256 is always recorded. Review exports with research inclusion also record the
+accepted research snapshot; curated reader/companion exports record publication
+identity, source hash and resolved selected revisions. File hashes detect changed
+bytes; they do not authenticate the sender.
 
 The default review copy contains manuscript analysis and no research. Explicit
 research inclusion adds authored records and their history, exact pinned
@@ -74,7 +93,8 @@ The separate maximum-chapter selection physically omits later entries and their
 unshared associated resources. A display-name change does not alter either rule.
 
 The `lixity-reader-publication/1` projection contains only curated entries,
-resolved versions, canonical chapter numbers, release gates and selected media.
+resolved versions, canonical chapter numbers, release gates and selected media;
+`/2` adds the source-bound chapter-audio inventory.
 Its envelope has an empty prepared-response table. Internal claims, decisions,
 source context, history and reverse joins are excluded. `reader` includes literal
 manuscript blocks through the export cap; `companion` includes none, and does not
@@ -98,16 +118,49 @@ describes disclosure and hosting limits.
 
 ## Authority and identity
 
+The table covers authoritative research data. Project-local editor and audio
+state has different lifecycles and is listed separately below.
+
 | Stored data | Responsibility | Recovery rule |
 | --- | --- | --- |
-| `research/revisions/<kind>/<id>/<revision>.json` | Immutable, strictly validated entity revisions | Never replace an accepted revision |
+| `research/revisions/<kind>/<uuid>/<revision>.json` | Immutable, strictly validated entity revisions; `<uuid>` is the UUID portion without the `urn:uuid:` prefix | Never replace an accepted revision |
 | `research/blobs/<sha256>` | Retained originals and extracted text, addressed by exact bytes | Preserve every blob still referenced by an accepted record |
 | `research/manifests/<sha256>.json.gz` | Compressed complete manifest; canonical JSON hash names accepted revision references, project, generation and parent | Validate complete accepted ancestry on backup/restore |
 | `research/storage.json` | Physical manifest-layout marker, separate from record schemas | Use explicit migration for an older plaintext store |
 | `research/HEAD.json` | Selects one accepted manifest | Atomic publication point; never select objects by modification time |
 | `research/project.json` | Immutable initial project configuration, checked against its accepted record | Restore with the archive |
 | `.lixity/research/catalogue.sqlite3` | Disposable lexical search projection | Rebuild from the accepted snapshot; SQLite alone is not a backup |
-| Project-root `lixity.toml` or `[tool.lixity]` | Working preferences, including place names, dossier settings and term definitions | Preserve the project configuration when backing up the workspace |
+| Project-root `lixity.toml` or `[tool.lixity]` in `pyproject.toml` | Working preferences, including place names, dossier settings and term definitions | Preserve the project configuration when backing up the workspace |
+
+```mermaid
+flowchart LR
+    Write[Locked and validated write] --> Records[Immutable revision JSON]
+    Write --> Blobs[Content-addressed retained blobs]
+    Write --> ProjectRecord[research/project.json]
+    Write --> Manifest[Canonical manifest JSON]
+    Manifest -->|SHA-256 of canonical JSON| Gzip[Deterministic HASH.json.gz object]
+    Write -.->|Initial store layout| Marker[research/storage.json]
+    Marker -.->|Normal reads require current layout| Repository[Repository]
+    Repository -->|Bounded gzip read and canonical hash verification| Gzip
+    Gzip -->|Verified candidate| HEAD[Atomic research/HEAD.json publication]
+    HEAD --> Snapshot[Verified accepted snapshot]
+    Snapshot -.->|Explicit reindex or refresh-enabled search| Cache[Rebuildable SQLite catalogue]
+    Repository --> Portable[Portable tar.gz with canonical JSON manifests]
+    Portable --> Restore[Verify ancestry; stage gzip and marker; publish store]
+```
+
+### Project-local editor and audio state
+
+These stores are implemented project state, but none is research-archive authority.
+
+| Store | Responsibility | Lifecycle and recovery |
+| --- | --- | --- |
+| `.lixity/editing/recovery.sqlite3` | Private editor drafts, retained originals, idempotent save receipts and revision measurements | Recovery data, not manuscript authority; excluded from project backup and static exports |
+| `.lixity/audio-directions.json` | Authored passage directions bound to source, settings and ledger identities | Preserve with the project; stale records remain available for explicit review |
+| `.lixity/audio-references/` | Immutable single-reference and ordered-set records, WAVs and transcripts | Private retained author data, not cache; back up explicitly with the project |
+| `.lixity/audio/exports/` | Source-bound generated or imported chapter WAVs and pointer metadata | Generated audio may be recreated when its runtime is available; imported recordings require explicit preservation; reader-site audio is opt-in |
+| `$XDG_CACHE_HOME/lixity/speech/<project-hash>/` | Verified raw PCM segments before tempo, leveling, fades and pauses | Disposable project-keyed cache outside the source folder; clear after underlying model assets change |
+| Temporary `SpeechJobs` directories | Bounded copies of source text, compiled plans, selected references and output WAVs | Ephemeral job storage; never a backup or durable authority |
 
 Each entity has a UUID URI, kind, project ID, revision, UTC creation timestamp,
 creator and schema version. A `Reference` pins both ID and revision. SHA-256
@@ -128,12 +181,21 @@ flowchart TD
     E[EvidenceLink revision] --> C
     E --> P[Passage]
     P --> X[Extraction]
+    X --> Act[Activity]
     X --> V[SourceVersion]
+    Act --> V
     V --> S[Source]
     C --> D[Dossier revision]
     D --> P
-    A[Decision revision] --> C
-    A --> D
+    D -.->|Inline image or media pins| V
+    CR[ClaimRelation] --> C
+    CR --> C2[Another exact claim revision]
+    Dec[Decision revision] --> C
+    Dec --> D
+    Ack[DecisionAcknowledgement] --> Dec
+    Ack --> D
+    Ack -.->|Optional supersedes| Ack
+    Tomb[Tombstone] -.->|Withdrawal or purge target| Target[Target record or source version]
 ```
 
 This is the main reading/research chain, not every field or cardinality. Optional
@@ -147,7 +209,7 @@ references and the remaining record types are specified below.
 | `Activity` | Extraction operation, implementation and status, pinned to its source version |
 | `Extraction` | Source version, activity and exact UTF-8 text blob; normalization `none`, Unicode codepoint offsets |
 | `Passage` | Extraction reference, exclusive `[start,end)` span and exact verbatim text |
-| `Dossier` | Authored Markdown, tags, passage `evidence_refs` and optional bounded GeoJSON |
+| `Dossier` | Authored Markdown, tags, passage `evidence_refs`, optional bounded GeoJSON and inline image/PDF/video source-version pins |
 | `Claim` | Statement, optional dossier reference, scope and confidence: hypothetical, evidenced or disputed |
 | `EvidenceLink` | Exact claim and passage revisions; supports, contradicts, qualifies or contextualizes |
 | `Decision` | Author rationale, optional claim, dossier references and explicit deviation flag |
@@ -194,9 +256,9 @@ Full writes validate the prospective snapshot before publication.
 flowchart TD
     I[Validate request and reviewed context] --> L[Writer lock and expected HEAD check]
     L --> V[Validate prospective snapshot]
-    V --> B[Publish immutable blobs, revisions and manifest]
-    B --> A[Replace HEAD and synchronize publication]
-    A --> C[Finish requested cleanup]
+    V --> B[Publish blobs, revisions, project record and gzip manifest; initialize marker for a new store]
+    B --> A[Atomically replace HEAD and synchronize publication]
+    A --> C[Finish requested cleanup and catalogue invalidation]
 ```
 
 The diagram shows a changed write's acknowledged path. Its early exits and error
@@ -262,7 +324,8 @@ external output publication:
 
 ```mermaid
 flowchart LR
-    S[Select snapshot under writer lock] --> C[Copy verified objects into candidate]
+    S[Select snapshot under writer lock] --> H[Verify complete gzip manifest ancestry]
+    H --> C[Copy revisions and blobs; serialize canonical JSON manifests into tar.gz]
     C --> U[Close candidate and release writers]
     U --> F[Flush and replace output]
     F --> D[Synchronize output directory]
@@ -270,10 +333,12 @@ flowchart LR
 
 Failure before replacement preserves the old output. Failure after replacement
 reports published output with uncertain durability; it does not claim rollback.
-Restore validates the metadata object and inventory before selected-path reads.
-It rejects malformed metadata, duplicate members, noncanonical paths and
-undeclared files. The optional lengths in older valid inventories remain
-supported. The full accepted manifest ancestry must pass hash, schema, project,
+Restore validates the envelope and inventory before selected-path reads, verifies
+member checksums and the complete portable plaintext manifest ancestry, stages
+gzip manifests plus the storage marker, validates the current-layout snapshot and
+only then publishes the research store. It rejects malformed metadata, duplicate
+members, noncanonical paths and undeclared files. The optional lengths in older
+valid inventories remain supported. The full accepted manifest ancestry must pass hash, schema, project,
 generation and termination checks. The unsigned manifest detects corruption.
 Authenticating the backup's creator requires separate evidence.
 
@@ -329,8 +394,10 @@ Qdrant and general manuscript targets are proposals, not accepted local payloads
 The [synthetic interchange example](examples/evidence-chain.json) illustrates that
 proposal; it is not a local database export.
 
-The [knowledge-horizon RFC](KNOWLEDGE_HORIZON_RFC.md) remains unimplemented.
-Semantic retrieval, automatic factual certification, background synchronization
-and an explicit planned/unwritten scene state are not current capabilities.
-Future extensions must define their authoritative owner, references, failure
-states and compatible read/write boundary before adding a projection or UI.
+The broader [knowledge-horizon RFC](KNOWLEDGE_HORIZON_RFC.md) remains unimplemented.
+Semantic retrieval, automatic factual certification and background synchronization
+are not current capabilities. Current scene analysis supports only explicit
+`scene_analysis.planned` IDs for assigned scenes that lack measurable text; these
+appear as `planned_items` without fabricated metrics. Future extensions must define
+their authoritative owner, references, failure states and compatible read/write
+boundary before adding a projection or UI.

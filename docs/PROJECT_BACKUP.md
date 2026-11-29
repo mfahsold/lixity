@@ -99,9 +99,10 @@ and references when investigating the mismatch.
 
 ## Verification limits
 
-The wrapper permits up to 10,000 files, 20,000 filesystem entries and 10 GiB of
-bundle bytes, with a 4 MiB manifest limit. The nested research archive retains its
-own 10 GiB uncompressed ceiling and schema validation. Symlinks, special files,
+The wrapper permits up to 9,999 selected files, stops a scan after 20,000
+filesystem entries and limits bundle bytes to 10 GiB, with a 4 MiB manifest
+limit. The nested research archive retains its own 10 GiB uncompressed ceiling
+and schema validation. Symlinks, special files,
 absolute selected paths, traversal and backslash/drive paths are rejected.
 Use physical source and destination paths when a directory alias is a symlink.
 Files are streamed when hashed. Bundle inventories must match exactly, and restored

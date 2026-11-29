@@ -14,6 +14,11 @@ on:
         description: Publish unsigned/ad-hoc desktop preview installers as a public GitHub prerelease (no login, no 30-day expiry)
         type: boolean
         default: false
+      preview_release_suffix:
+        description: Optional positive numeric preview suffix (defaults to this Actions run ID; use a new value for a different preview)
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -348,15 +353,47 @@ jobs:
           name: lixity-desktop-test-bundle
           path: dist-desktop
 
-      - name: Publish unsigned/ad-hoc preview installers as a public GitHub prerelease
+      - name: Publish or verify an immutable unsigned/ad-hoc preview
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          PREVIEW_RELEASE_SUFFIX: ${{ inputs.preview_release_suffix }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          VERSION="$(python -c 'import json; print(json.load(open("desktop/src-tauri/tauri.conf.json"))["version"])')"
-          PREVIEW_TAG="desktop-preview-v${VERSION}"
+          VERSION="$(python -c 'from scripts.check_release import source_version; from pathlib import Path; print(source_version(Path.cwd()))')"
+          PREVIEW_SUFFIX="${PREVIEW_RELEASE_SUFFIX:-$RUN_ID}"
+          if [[ ! "$PREVIEW_SUFFIX" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::preview_release_suffix must be a positive numeric value without leading zeroes."
+            exit 1
+          fi
+          PREVIEW_TAG="desktop-preview-v${VERSION}-${PREVIEW_SUFFIX}"
+          RELEASE_INFO="$RUNNER_TEMP/desktop-preview-release.json"
+          RUN_ARTIFACTS_INFO="$RUNNER_TEMP/desktop-preview-run-artifacts.json"
+          GH_ERROR="$RUNNER_TEMP/desktop-preview-gh-error.txt"
+          TAG_SHA_FILE="$RUNNER_TEMP/desktop-preview-tag-sha.txt"
+          TAG_ERROR="$RUNNER_TEMP/desktop-preview-tag-error.txt"
+          TAG_EXISTS=false
+          new_suffix_instruction() {
+            echo "::error::${PREVIEW_TAG} cannot be reused. Dispatch desktop-release.yml with a new positive numeric preview_release_suffix."
+          }
+
+          if gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIEW_TAG" --jq .sha >"$TAG_SHA_FILE" 2>"$TAG_ERROR"; then
+            TAG_EXISTS=true
+            if [[ "$(cat "$TAG_SHA_FILE")" != "$SOURCE_SHA" ]]; then
+              echo "::error::Preview tag ${PREVIEW_TAG} targets a different source commit."
+              new_suffix_instruction
+              exit 1
+            fi
+          elif grep -q 'HTTP 404' "$TAG_ERROR"; then
+            :
+          else
+            cat "$TAG_ERROR" >&2
+            echo "::error::Could not determine whether preview tag ${PREVIEW_TAG} exists."
+            exit 1
+          fi
+
           NOTES="Unsigned/ad-hoc desktop preview installers for v${VERSION} (commit ${SOURCE_SHA}).
 
           These installers do not require a GitHub account and do not expire after 30 days.
@@ -374,19 +411,64 @@ jobs:
             dist-desktop/SHA256SUMS-desktop.txt
             dist-desktop/desktop-artifacts-*.json
           )
-          if gh release view "$PREVIEW_TAG" >/dev/null 2>&1; then
-            gh release edit "$PREVIEW_TAG" \
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$PREVIEW_TAG" >"$RELEASE_INFO" 2>"$GH_ERROR"; then
+            echo "Verifying existing immutable preview release: ${PREVIEW_TAG}"
+          elif grep -q 'HTTP 404' "$GH_ERROR"; then
+            if [ "$TAG_EXISTS" = true ]; then
+              echo "::error::Preview tag ${PREVIEW_TAG} already exists without a published immutable release."
+              new_suffix_instruction
+              exit 1
+            fi
+            if ! gh release create "$PREVIEW_TAG" "${ASSETS[@]}" \
               --prerelease \
               --target "$SOURCE_SHA" \
-              --title "Lixity v${VERSION} Desktop Preview (unsigned)" \
-              --notes "$NOTES"
-            gh release upload "$PREVIEW_TAG" "${ASSETS[@]}" --clobber
+              --title "Lixity v${VERSION} Desktop Preview ${PREVIEW_SUFFIX} (unsigned)" \
+              --notes "$NOTES"; then
+              new_suffix_instruction
+              exit 1
+            fi
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$PREVIEW_TAG" >"$RELEASE_INFO"
           else
-            gh release create "$PREVIEW_TAG" "${ASSETS[@]}" \
-              --prerelease \
-              --target "$SOURCE_SHA" \
-              --title "Lixity v${VERSION} Desktop Preview (unsigned)" \
-              --notes "$NOTES"
+            cat "$GH_ERROR" >&2
+            echo "::error::Could not determine whether preview release ${PREVIEW_TAG} exists."
+            exit 1
           fi
-          echo "Published preview release tag: ${PREVIEW_TAG}"
-          echo "Add \"preview_release_tag\": \"${PREVIEW_TAG}\" to docs/desktop-test-build.json and run make docs-sync."
+
+          if ! TAG_COMMIT="$(gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIEW_TAG" --jq .sha)"; then
+            new_suffix_instruction
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" >"$RUN_ARTIFACTS_INFO"
+          if ! python scripts/desktop_downloads.py \
+            --preview-release-info "$RELEASE_INFO" \
+            --run-artifacts-info "$RUN_ARTIFACTS_INFO" \
+            --artifacts-dir dist-desktop \
+            --source-sha "$SOURCE_SHA" \
+            --tag-commit "$TAG_COMMIT" \
+            --run-id "$RUN_ID" \
+            --output docs/desktop-test-build.json; then
+            echo "::error::Preview source, immutable state or assets differ from this verified run."
+            new_suffix_instruction
+            exit 1
+          fi
+          echo "Published or verified immutable preview release tag: ${PREVIEW_TAG}"
+          echo "Preview release tag: \`${PREVIEW_TAG}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install documentation generator dependencies
+        run: python -m pip install .
+
+      - name: Generate desktop preview download documentation
+        run: make docs-sync
+
+      - name: Upload generated preview download documentation for review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: lixity-desktop-preview-docs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            docs/desktop-test-build.json
+            docs/guides/installation.html
+            docs/guides/installation.html.md
+            docs/index.html
+            docs/index-*.html
+          if-no-files-found: error
+          retention-days: 30

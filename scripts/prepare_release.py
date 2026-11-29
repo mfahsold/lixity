@@ -17,8 +17,10 @@ from pathlib import Path
 
 try:
     from check_release import PENDING_RELEASE, RELEASE_HEADING
+    from public_documents import iter_public_documents
 except ModuleNotFoundError:
     from scripts.check_release import PENDING_RELEASE, RELEASE_HEADING
+    from scripts.public_documents import iter_public_documents
 
 ROOT = Path(__file__).resolve().parents[1]
 UNRELEASED_COMPARE = re.compile(
@@ -94,17 +96,24 @@ def update_desktop_manifests(version: str, *, release_date: str | None = None) -
     metainfo = ROOT / "desktop/packaging/linux/io.github.mfahsold.Lixity.metainfo.xml"
     if metainfo.is_file():
         text = metainfo.read_text(encoding="utf-8")
-        date_attr = f' date="{release_date}"' if release_date else ""
+        existing = re.compile(
+            rf'    <release version="{re.escape(version)}"[^>]*>\n.*?\n    </release>',
+            re.DOTALL,
+        )
+        match = existing.search(text)
+        effective_date = release_date
+        if match is not None and effective_date is None:
+            opening_tag = match.group(0).partition(">")[0]
+            recorded_date = re.search(r'\sdate="([^"]*)"', opening_tag)
+            if recorded_date is not None:
+                effective_date = recorded_date[1]
+        date_attr = f' date="{effective_date}"' if effective_date is not None else ""
         entry = (
             f'    <release version="{version}"{date_attr}>\n'
             f'      <url type="details">https://github.com/mfahsold/lixity/releases/tag/v{version}</url>\n'
             f'    </release>'
         )
-        existing = re.compile(
-            rf'    <release version="{re.escape(version)}"[^>]*>\n.*?\n    </release>',
-            re.DOTALL,
-        )
-        if existing.search(text):
+        if match is not None:
             updated = existing.sub(lambda _: entry, text, count=1)
         elif "  <releases>\n" in text:
             updated = text.replace("  <releases>\n", f"  <releases>\n{entry}\n", 1)
@@ -218,14 +227,14 @@ def preparation_snapshot(version: str) -> dict[Path, bytes | None]:
         ROOT / "README.md",
         ROOT / "CITATION.cff",
         ROOT / "CHANGELOG.md",
+        ROOT / "docs/blog/feed.xml",
         ROOT / "docs/releases" / f"v{version}.md",
         ROOT / "desktop/Cargo.toml",
         ROOT / "desktop/Cargo.lock",
         ROOT / "desktop/src-tauri/tauri.conf.json",
         ROOT / "desktop/packaging/linux/io.github.mfahsold.Lixity.metainfo.xml",
     }
-    for pattern in ("*.md", "*.html", "*.txt"):
-        paths.update((ROOT / "docs").rglob(pattern))
+    paths.update(iter_public_documents(ROOT / "docs", suffixes=(".md", ".html", ".txt")))
     return {path: path.read_bytes() if path.is_file() else None for path in paths}
 
 

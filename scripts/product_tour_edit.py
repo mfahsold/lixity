@@ -9,6 +9,8 @@ import re
 import shutil
 import struct
 import subprocess
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
@@ -36,6 +38,9 @@ PORTRAIT_SAFE_Y = (384.0, 1248.0)
 Rect = tuple[float, float, float, float]
 TRACK_NAMES = ("Background", "Workspace capture", "Workspace inset", "Scene titles",
                "Lixity wordmark", "Current file label", "Draft label", "Lixity logo")
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+PNG_HEADER_BYTES = 24
+PNG_MAX_DIMENSION = 2**31 - 1
 
 
 def _type_size(value: int) -> int:
@@ -59,8 +64,19 @@ class Take:
 
 
 def png_size(path: Path) -> tuple[int, int]:
+    """Read positive dimensions from a bounded, structurally valid PNG header."""
     with path.open("rb") as source:
-        return struct.unpack(">II", source.read(24)[16:24])
+        header = source.read(PNG_HEADER_BYTES)
+    if len(header) != PNG_HEADER_BYTES:
+        raise ValueError("Truncated PNG header")
+    if not header.startswith(PNG_SIGNATURE):
+        raise ValueError("Invalid PNG signature")
+    if header[8:16] != struct.pack(">I4s", 13, b"IHDR"):
+        raise ValueError("Invalid PNG IHDR header")
+    width, height = struct.unpack(">II", header[16:24])
+    if not (0 < width <= PNG_MAX_DIMENSION and 0 < height <= PNG_MAX_DIMENSION):
+        raise ValueError(f"Invalid PNG dimensions: {width}x{height}")
+    return width, height
 
 
 def _parse_version(text: str) -> tuple[int, int, int] | None:
@@ -94,14 +110,47 @@ def require_filmcraft() -> str:
 
 
 def prepare_project_path(review_dir: Path, width: int, height: int) -> Path:
-    """Return a clean deterministic .fcproj path, clearing stale project/lock files."""
+    """Return the deterministic project path without deleting projects or active locks."""
     review_dir.mkdir(parents=True, exist_ok=True)
     stem = f"warehouse-4-{width}x{height}"
     project = review_dir / f"{stem}.fcproj"
-    for stale in (project, review_dir / f".{stem}.fcproj.lock"):
-        if stale.exists():
-            stale.unlink()
+    lock = review_dir / f".{stem}.fcproj.lock"
+    if lock.exists() or lock.is_symlink():
+        raise SystemExit(f"FilmCraft project is locked by another process: {lock.name}")
     return project
+
+
+def _remove_project_artifact(path: Path) -> None:
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path)
+    elif path.exists() or path.is_symlink():
+        path.unlink()
+
+
+@contextmanager
+def rebuild_project(review_dir: Path, width: int, height: int) -> Iterator[Path]:
+    """Keep the prior project until the caller has validated the replacement build."""
+    project = prepare_project_path(review_dir, width, height)
+    backup = project.with_name(f".{project.stem}.fcproj.previous")
+    if backup.exists() or backup.is_symlink():
+        raise SystemExit(
+            f"An unfinished FilmCraft rebuild left {backup.name}; restore or review it before rebuilding."
+        )
+    had_previous = project.exists() or project.is_symlink()
+    if had_previous:
+        project.replace(backup)
+    try:
+        yield project
+        if not project.is_file() or project.is_symlink():
+            raise SystemExit(f"FilmCraft did not produce a project file: {project.name}")
+    except BaseException:
+        _remove_project_artifact(project)
+        if had_previous:
+            backup.replace(project)
+        raise
+    else:
+        if had_previous:
+            backup.unlink()
 
 
 def prune_stale_tour_artifacts(
@@ -110,7 +159,7 @@ def prune_stale_tour_artifacts(
     keep_receipts: set[str] | None = None,
     keep_markers: set[str] | None = None,
 ) -> list[Path]:
-    """Remove accumulated random-suffix receipts, marker CSVs, and stale lock files."""
+    """Remove superseded receipts and marker CSVs while retaining project locks."""
     if not review_dir.is_dir():
         return []
     keep_r = keep_receipts or set()
@@ -120,12 +169,11 @@ def prune_stale_tour_artifacts(
         name = path.name
         if not path.is_file():
             continue
-        is_stale_lock = name.startswith(".warehouse-4-") and name.endswith(".fcproj.lock")
         is_stale_receipt = name.startswith("receipt-") and name.endswith(".json") and name not in keep_r
         is_stale_marker = (
             name.startswith("warehouse-4-") and "-markers" in name and name.endswith(".csv") and name not in keep_m
         )
-        if is_stale_lock or is_stale_receipt or is_stale_marker:
+        if is_stale_receipt or is_stale_marker:
             path.unlink()
             removed.append(path)
     return removed

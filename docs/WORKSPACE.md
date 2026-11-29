@@ -316,7 +316,7 @@ Alternative and power-user paths that reach the same features (all legitimate, p
 | Goal | Happy path | Other ways that work |
 | --- | --- | --- |
 | Chapter comparison | `Analysis overview` → `Compare chapters` → `Chapter matrix` | Heatmap cell click, KPI tile click, command palette (`Ctrl+K` / `Ctrl+P`) |
-| Sentence rhythm & dialogue | `Analysis overview` → `Explore patterns` → sentence lengths or quoted text; `Analysis On` → `Measure`, or `D` (**Direct Speech Mode**) | Measure layers (`Sentence length`, `Sticky sentences`, `Dialogue-tag density`, `Word echoes`, `Indirect speech`), command palette, KPI tile drill-down, outlier stepper `◀` / `▶` |
+| Sentence rhythm & dialogue | `Analysis overview` → `Explore patterns` → sentence lengths or quoted text; `Analysis On` → `Measure`, or `D` (**Dialogue only**) | Measure layers (`Sentence length`, `Sticky sentences`, `Dialogue-tag density`, `Word echoes`, `Indirect speech`), command palette, KPI tile drill-down, outlier stepper `◀` / `▶` |
 | Tense review | `Analysis overview` → `Review passages`, or paragraph review badge with `Analysis On` | Command palette `Highlight Grammatical Tense`, `#flags` triage table `Read passage`, `.chip` click in chapter strip |
 | Feature-rank projection & scenes | `Compare chapters` → `Style` → projection, or `Explore patterns` → scenes | Command palette `Open Style Space Comparison` / `Open Scenes & Registers`, `Stil` tabs (`Heatmap` / `Bänder` / `Projektion der Merkmalsränge`), 3D canvas point click |
 | Passage values & evidence | Paragraph `…` button → `Paragraph details` → `Explain this passage` | Click paragraph with `Analysis Off`, click paragraph comparison badge, keyboard `Shift+F10` / right-click context menu, `?` guide actions |
@@ -583,7 +583,7 @@ keys from the corresponding view or control.
 | Navigate search results | `Enter`, `Shift+Enter` or `Escape` in the search field |
 | Clear a research list filter | `Escape` in the source or dossier filter field |
 | Open Teleprompter | `P` in the manuscript reader |
-| Toggle marked speech highlighting | `D` when the Direct Speech Mode control is visible in the reader |
+| Toggle marked speech highlighting | `D` when the **Dialogue only** control is visible in the reader |
 | Open the command palette | `Cmd/Ctrl+K` or `Cmd/Ctrl+P` in the workspace. In Markdown text, `Cmd/Ctrl+K` inserts a link. |
 | Format in the writing editor | `Cmd/Ctrl+B` for bold or `Cmd/Ctrl+I` for italics |
 | Import a manuscript in the desktop app | `Cmd/Ctrl+Shift+I` from the native File menu |

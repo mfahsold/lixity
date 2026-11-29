@@ -183,6 +183,39 @@ def test_only_fully_signed_main_desktop_builds_supply_release_bundle():
     assert "&& 'lixity-desktop-release-bundle' || 'lixity-desktop-test-bundle'" in combine
 
 
+def test_desktop_runtime_action_builds_and_verifies_the_complete_current_distribution():
+    action = (ROOT / ".github" / "actions" / "build-desktop-runtime" / "action.yml").read_text(encoding="utf-8")
+    assert "uv build --no-sources --managed-python --python" in action
+    assert "--wheel --out-dir dist" not in action
+    assert "from scripts.check_release import validate, write_checksums" in action
+    assert action.index("validate(root, dist)") < action.index("write_checksums(dist)")
+    assert action.index("write_checksums(dist)") < action.index("python desktop/scripts/build_runtime_bundle.py")
+    assert "smoke_desktop_runtime.py" in action
+
+
+def test_desktop_previews_use_unique_immutable_tags_and_generate_the_download_record():
+    desktop = workflow("desktop-release.yml")
+    assert "preview_release_suffix:" in desktop
+    assert 'PREVIEW_SUFFIX="${PREVIEW_RELEASE_SUFFIX:-$RUN_ID}"' in desktop
+    preview = job(desktop, "publish-preview-release")
+    assert 'PREVIEW_TAG="desktop-preview-v${VERSION}-${PREVIEW_SUFFIX}"' in preview
+    assert "gh release edit" not in preview
+    assert "gh release upload" not in preview
+    assert "--clobber" not in preview
+    assert 'grep -q \'HTTP 404\'' in preview
+    assert 'repos/$GITHUB_REPOSITORY/commits/$PREVIEW_TAG' in preview
+    assert 'TAG_EXISTS=false' in preview
+    assert 'already exists without a published immutable release' in preview
+    assert '"$SOURCE_SHA"' in preview
+    assert "--preview-release-info" in preview
+    assert "--tag-commit" in preview
+    assert "--output docs/desktop-test-build.json" in preview
+    assert "new positive numeric preview_release_suffix" in preview
+    assert "run: make docs-sync" in preview
+    assert "lixity-desktop-preview-docs-${{ github.run_id }}-${{ github.run_attempt }}" in preview
+    assert "docs/desktop-test-build.json" in preview
+
+
 def test_browser_release_gate_uses_the_shared_full_suite_command():
     source = workflow("browser.yml")
     assert "github.event_name == 'workflow_dispatch' && inputs.suites || ''" in source

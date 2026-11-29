@@ -98,10 +98,11 @@ new exports. Use the same passage and task when assessing other tools.
 ## Installation and availability
 
 The [download guide](guides/installation.html#desktop) distinguishes the
-published browser app and CLI from desktop preview builds. The public regular
-installer catalog is still empty. The separate GitHub preview provides test
-files for macOS, Windows and Linux; macOS uses ad-hoc signing and Windows builds
-are unsigned. The browser app and CLI are published on GitHub and PyPI. The first
+published browser app and CLI from desktop preview builds. Stable/signed desktop
+installers are qualification-gated; currently available previews are listed in
+the generated download catalog. The separate GitHub preview provides test files
+for macOS, Windows and Linux; macOS uses ad-hoc signing and Windows builds are
+unsigned. The browser app and CLI are published on GitHub and PyPI. The first
 project funding is intended for signed public desktop installers and the Android
 and iOS / iPadOS ports. [Project funding and payment status](guides/support.html) ·
 [Desktop distribution](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads) ·

@@ -111,7 +111,7 @@ claim-evidence matrix. Use manuscript search and research list filters to
 find passages and records in the prepared snapshot.
 Use **Manuscript** and **Research** to switch workspace views. Both use the same
 prepared, read-only project snapshot.
-Use the local app to import a project, edit, search or compare the full research
+Use the local app to open a project, edit, search or compare the full research
 archive, or generate new analysis and PDFs.
 [Installation guide](../guides/installation.html)
 

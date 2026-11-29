@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import os
 import re
@@ -9,7 +11,10 @@ import shutil
 import struct
 import subprocess
 import sys
+import tarfile
+import types
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -506,3 +511,169 @@ def test_strip_runtime_bloat_preserves_windows_stdlib_and_removes_pip(tmp_path, 
     assert not (win_py / "Scripts" / "pip.exe").exists()
     assert not (win_py / "DLLs" / "tcl86t.dll").exists()
     assert not (win_py / "tcl").exists()
+
+
+@pytest.fixture
+def runtime_release_checks(tmp_path, monkeypatch, runtime_bundle_builder):
+    root = tmp_path / "checkout"
+    dist = root / "dist"
+    dist.mkdir(parents=True)
+    monkeypatch.setattr(runtime_bundle_builder, "ROOT", root)
+    calls = []
+    checks = types.SimpleNamespace(
+        source_version=lambda _root: "9.10.11",
+        validate=lambda root, directory: calls.append(("validate", root, directory)) or "9.10.11",
+        verify_checksums=lambda directory, version: calls.append(("checksums", directory, version)),
+        validate_wheel=lambda root, wheel: calls.append(("wheel", root, wheel)) or "9.10.11",
+    )
+    monkeypatch.setattr(runtime_bundle_builder, "_release_checks", lambda: checks)
+    return runtime_bundle_builder, root, dist, checks, calls
+
+
+def test_default_runtime_wheel_requires_one_current_verified_artifact(runtime_release_checks):
+    builder, _root, dist, _checks, calls = runtime_release_checks
+    current = dist / "lixity-9.10.11-py3-none-any.whl"
+    current.write_bytes(b"current wheel fixture")
+
+    assert builder.find_default_wheel() == current
+    assert calls == [("validate", _root, dist), ("checksums", dist, "9.10.11")]
+
+    stale = dist / "lixity-9.9.0-py3-none-any.whl"
+    stale.write_bytes(b"stale wheel fixture")
+    with pytest.raises(ValueError, match="multiple wheel artifacts"):
+        builder.find_default_wheel()
+
+    stale.unlink()
+    current.unlink()
+    stale.write_bytes(b"stale wheel fixture")
+    with pytest.raises(ValueError, match="stale wheel artifacts"):
+        builder.find_default_wheel()
+    stale.unlink()
+    with pytest.raises(FileNotFoundError, match="run `make build`"):
+        builder.find_default_wheel()
+
+
+def test_default_runtime_wheel_rejects_links_and_validator_failures(runtime_release_checks, monkeypatch):
+    builder, _root, dist, checks, _calls = runtime_release_checks
+    current = dist / "lixity-9.10.11-py3-none-any.whl"
+    target = dist / "real-wheel.whl"
+    target.write_bytes(b"wheel fixture")
+    if os.name != "nt":
+        current.symlink_to(target.name)
+        with pytest.raises(ValueError, match="regular non-symlink"):
+            builder.find_default_wheel()
+        current.unlink()
+
+    current.write_bytes(b"current wheel fixture")
+
+    def reject_stale_dist(*_args):
+        raise ValueError("artifacts must be exactly the current wheel and sdist")
+
+    monkeypatch.setattr(checks, "validate", reject_stale_dist)
+    with pytest.raises(ValueError, match="current wheel and sdist"):
+        builder.find_default_wheel()
+
+
+def test_explicit_runtime_wheel_uses_source_validator(runtime_release_checks, tmp_path):
+    builder, root, _dist, _checks, calls = runtime_release_checks
+    wheel = tmp_path / "lixity-9.10.11-py3-none-any.whl"
+    wheel.write_bytes(b"current wheel fixture")
+
+    assert builder.select_wheel(wheel) == wheel.resolve()
+    assert calls == [("wheel", root, wheel)]
+
+
+def test_runtime_wheel_validator_checks_exact_source_bytes_and_regular_file(tmp_path):
+    from scripts import check_release
+
+    root = tmp_path / "checkout"
+    package = root / "src" / "lixity"
+    package.mkdir(parents=True)
+    (root / "src" / "lixity" / "_version.py").write_text('__version__ = "9.10.11"\n', encoding="utf-8")
+    (package / "__init__.py").write_text("VALUE = 1\n", encoding="utf-8")
+    (package / "py.typed").write_bytes(b"")
+    (root / "LICENSE").write_bytes(b"synthetic license\n")
+    wheel = tmp_path / "lixity-9.10.11-py3-none-any.whl"
+    with zipfile.ZipFile(wheel, "w") as archive:
+        archive.writestr("lixity-9.10.11.dist-info/METADATA", "Name: lixity\nVersion: 9.10.11\n")
+        archive.writestr("lixity-9.10.11.dist-info/WHEEL", "Wheel-Version: 1.0\n")
+        archive.writestr("lixity-9.10.11.dist-info/entry_points.txt",
+                         "[console_scripts]\nlixity = lixity.cli:main\n")
+        archive.writestr("lixity-9.10.11.dist-info/top_level.txt", "lixity\n")
+        archive.writestr("lixity-9.10.11.dist-info/RECORD", "synthetic record\n")
+        archive.writestr("lixity-9.10.11.dist-info/licenses/LICENSE", b"synthetic license\n")
+        archive.writestr("lixity/_version.py", '__version__ = "9.10.11"\n')
+        archive.writestr("lixity/__init__.py", "VALUE = 1\n")
+        archive.writestr("lixity/py.typed", b"")
+
+    assert check_release.validate_wheel(root, wheel) == "9.10.11"
+    (package / "__init__.py").write_text("VALUE = 2\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="wheel differs from source"):
+        check_release.validate_wheel(root, wheel)
+
+    if os.name != "nt":
+        linked = tmp_path / "linked.whl"
+        linked.symlink_to(wheel.name)
+        with pytest.raises(ValueError, match="regular non-symlink"):
+            check_release.validate_wheel(root, linked)
+
+
+def test_verified_runtime_archive_extracts_only_contained_regular_members(tmp_path, runtime_bundle_builder):
+    archive = tmp_path / "python.tar.gz"
+    with tarfile.open(archive, "w:gz") as bundle:
+        directory = tarfile.TarInfo("python/bin")
+        directory.type = tarfile.DIRTYPE
+        bundle.addfile(directory)
+        payload = b"synthetic interpreter"
+        member = tarfile.TarInfo("python/bin/python3.12")
+        member.size = len(payload)
+        bundle.addfile(member, io.BytesIO(payload))
+    destination = tmp_path / "runtime"
+
+    runtime_bundle_builder.extract_verified_archive(
+        archive, destination, hashlib.sha256(archive.read_bytes()).hexdigest(),
+    )
+
+    assert (destination / "python" / "bin" / "python3.12").read_bytes() == b"synthetic interpreter"
+
+
+def test_verified_runtime_archive_rejects_sibling_prefix_escape(tmp_path, runtime_bundle_builder):
+    archive = tmp_path / "python.tar.gz"
+    with tarfile.open(archive, "w:gz") as bundle:
+        payload = b"outside"
+        member = tarfile.TarInfo("../runtime-escape/payload")
+        member.size = len(payload)
+        bundle.addfile(member, io.BytesIO(payload))
+    destination = tmp_path / "runtime"
+
+    with pytest.raises(ValueError, match="Unsafe archive member path"):
+        runtime_bundle_builder.extract_verified_archive(archive, destination, None)
+    assert not list(destination.iterdir())
+    assert not (tmp_path / "runtime-escape" / "payload").exists()
+
+
+@pytest.mark.parametrize(("member_type", "linkname", "message"), (
+    (tarfile.SYMTYPE, "../../outside", "archive link"),
+    (tarfile.LNKTYPE, "python/bin/python3.12", "archive link"),
+    (tarfile.FIFOTYPE, "", "archive special"),
+    (tarfile.CHRTYPE, "", "archive special"),
+    (tarfile.BLKTYPE, "", "archive special"),
+))
+def test_verified_runtime_archive_rejects_links_and_special_members_before_extraction(
+    tmp_path, runtime_bundle_builder, member_type, linkname, message,
+):
+    archive = tmp_path / "python.tar.gz"
+    with tarfile.open(archive, "w:gz") as bundle:
+        payload = b"safe"
+        safe = tarfile.TarInfo("python/safe")
+        safe.size = len(payload)
+        bundle.addfile(safe, io.BytesIO(payload))
+        unsafe = tarfile.TarInfo("python/unsafe")
+        unsafe.type = member_type
+        unsafe.linkname = linkname
+        bundle.addfile(unsafe)
+    destination = tmp_path / "runtime"
+
+    with pytest.raises(ValueError, match=message):
+        runtime_bundle_builder.extract_verified_archive(archive, destination, None)
+    assert not list(destination.iterdir())

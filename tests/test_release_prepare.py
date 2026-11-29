@@ -166,6 +166,69 @@ def test_run_sync_invokes_all_doc_generators_for_root(prepare_script, monkeypatc
         prepare_script.run_sync()
 
 
+def test_preparation_snapshot_tracks_feed_without_reading_private_documents(
+        prepare_script, monkeypatch, capsys):
+    root = prepare_script.ROOT
+    feed = root / "docs/blog/feed.xml"
+    feed.parent.mkdir(parents=True)
+    feed.write_bytes(b"<feed>previous public bytes</feed>\n")
+    public = root / "docs/guides/public.html"
+    public.parent.mkdir(parents=True)
+    public.write_bytes(b"<html>public fixture</html>\n")
+    private_paths = {
+        root / "docs/private/notes.md",
+        root / "docs/guides/Confidential/notes.html",
+        root / "docs/research/SECRETS/notes.txt",
+        root / "docs/research/credentials.json",
+        root / "docs/research/CLIENT_SECRET_DEMO.json",
+    }
+    for path in private_paths:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"private fixture\n")
+    original_read_bytes = Path.read_bytes
+
+    def guarded_read_bytes(path):
+        if path in private_paths:
+            raise AssertionError(f"private documentation was read: {path.relative_to(root)}")
+        return original_read_bytes(path)
+
+    monkeypatch.setattr(Path, "read_bytes", guarded_read_bytes)
+    before = prepare_script.preparation_snapshot("0.3.1")
+    assert before[feed] == b"<feed>previous public bytes</feed>\n"
+    assert before[public] == b"<html>public fixture</html>\n"
+    assert not private_paths & before.keys()
+
+    feed.write_bytes(b"<feed>changed public bytes</feed>\n")
+    for path in private_paths:
+        path.write_bytes(b"changed private fixture\n")
+    prepare_script.report_partial_changes(before)
+    error = capsys.readouterr().err
+    assert "docs/blog/feed.xml" in error
+    assert all(path.relative_to(root).as_posix() not in error for path in private_paths)
+
+
+def test_desktop_manifest_preserves_recorded_date_unless_explicitly_replaced(prepare_script):
+    metainfo = prepare_script.ROOT / "desktop/packaging/linux/io.github.mfahsold.Lixity.metainfo.xml"
+    metainfo.parent.mkdir(parents=True)
+    original = (
+        "<component>\n  <releases>\n"
+        '    <release version="0.10.0" date="2026-11-23">\n'
+        '      <url type="details">https://github.com/mfahsold/lixity/releases/tag/v0.10.0</url>\n'
+        "    </release>\n"
+        "  </releases>\n</component>\n"
+    )
+    metainfo.write_text(original, encoding="utf-8")
+
+    prepare_script.update_desktop_manifests("0.10.0")
+    assert metainfo.read_text(encoding="utf-8") == original
+
+    prepare_script.update_desktop_manifests("0.10.0", release_date="2026-12-01")
+    dated = metainfo.read_text(encoding="utf-8")
+    assert '<release version="0.10.0" date="2026-12-01">' in dated
+    prepare_script.update_desktop_manifests("0.10.0")
+    assert metainfo.read_text(encoding="utf-8") == dated
+
+
 def test_prepare_release_synchronizes_desktop_manifests(prepare_script):
     root = prepare_script.ROOT
     (root / "desktop/src-tauri").mkdir(parents=True)

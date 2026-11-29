@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tarfile
@@ -22,6 +23,32 @@ PENDING_RELEASE = "Pending release"
 RELEASE_HEADING = re.compile(
     rf"(?m)^## \[(\d+\.\d+\.\d+)\] [-–] ({PENDING_RELEASE}|\d{{4}}-\d{{2}}-\d{{2}})$"
 )
+WHEEL_METADATA_FILES = frozenset({
+    "METADATA", "WHEEL", "entry_points.txt", "top_level.txt", "RECORD", "licenses/LICENSE",
+})
+SDIST_TEST_FIXTURES = (
+    "tests/fixtures/german_verb_groups.json",
+    "tests/fixtures/literary_reference.json",
+    "tests/fixtures/multilingual_verb_groups.json",
+)
+SDIST_SOURCE_SUPPORT_FILES = (
+    "LICENSE",
+    "MANIFEST.in",
+    "README.md",
+    "pyproject.toml",
+    "skills/lixity/SKILL.md",
+)
+SDIST_GENERATED_SUPPORT_FILES = frozenset({
+    "PKG-INFO",
+    "setup.cfg",
+    "src/lixity.egg-info/PKG-INFO",
+    "src/lixity.egg-info/SOURCES.txt",
+    "src/lixity.egg-info/dependency_links.txt",
+    "src/lixity.egg-info/entry_points.txt",
+    "src/lixity.egg-info/requires.txt",
+    "src/lixity.egg-info/top_level.txt",
+})
+RESERVED_TEST_DIRECTORIES = frozenset({"private", "confidential", "secrets"})
 
 
 def source_version(root: Path, tag: str | None = None) -> str:
@@ -121,6 +148,71 @@ def check_package(actual: dict[str, bytes], expected: dict[str, bytes], label: s
                          f"changed={changed}")
 
 
+def source_test_files(root: Path) -> dict[str, bytes]:
+    tests = root / "tests"
+    files = {}
+    for path in tests.rglob("*.py"):
+        relative = path.relative_to(tests)
+        if any(part.casefold() in RESERVED_TEST_DIRECTORIES for part in relative.parts[:-1]):
+            continue
+        files["tests/" + relative.as_posix()] = path.read_bytes()
+    return files
+
+
+def sdist_source_files(root: Path) -> dict[str, bytes]:
+    expected = {"src/" + name: contents for name, contents in package_files(root).items()}
+    expected.update(source_test_files(root))
+    expected.update({name: (root / name).read_bytes() for name in SDIST_TEST_FIXTURES})
+    expected.update({name: (root / name).read_bytes() for name in SDIST_SOURCE_SUPPORT_FILES})
+    return expected
+
+
+def safe_archive_name(name: str, label: str, *, directory: bool = False) -> str:
+    """Return one canonical relative POSIX path or reject an unsafe archive name."""
+    if directory and name.endswith("/"):
+        name = name.removesuffix("/")
+    if not name or "\0" in name or "\\" in name:
+        raise ValueError(f"{label} member has an unsafe path: {name!r}")
+    if name.startswith("/") or re.match(r"^[A-Za-z]:", name):
+        raise ValueError(f"{label} member has an absolute path: {name!r}")
+    if any(part in {"", ".", ".."} for part in name.split("/")):
+        raise ValueError(f"{label} member has a non-canonical or traversal path: {name!r}")
+    return name
+
+
+def validate_wheel(root: Path, wheel: Path, version: str | None = None) -> str:
+    """Validate one regular wheel against the exact source package and version."""
+    current = source_version(root) if version is None else source_version(root, f"v{version}")
+    expected_name = f"lixity-{current}-py3-none-any.whl"
+    if wheel.name != expected_name or wheel.is_symlink() or not wheel.is_file():
+        raise ValueError(f"wheel must be the current regular non-symlink artifact: {expected_name}")
+    expected = package_files(root)
+    metadata_prefix = f"lixity-{current}.dist-info/"
+    metadata = {metadata_prefix + name for name in WHEEL_METADATA_FILES}
+    allowed = expected.keys() | metadata
+    with zipfile.ZipFile(wheel) as archive:
+        actual = {}
+        for info in archive.infolist():
+            name = safe_archive_name(info.orig_filename, "wheel")
+            if name in actual:
+                raise ValueError(f"wheel has a duplicate normalized member: {name}")
+            file_type = stat.S_IFMT(info.external_attr >> 16)
+            if info.is_dir() or file_type not in {0, stat.S_IFREG}:
+                raise ValueError(f"wheel members must be regular files: {name}")
+            actual[name] = archive.read(info)
+        missing = sorted(allowed - actual.keys())
+        extra = sorted(actual.keys() - allowed)
+        if missing or extra:
+            raise ValueError(f"wheel has an unexpected member inventory: missing={missing}, "
+                             f"extra={extra}")
+        check_metadata(actual[metadata_prefix + "METADATA"], current)
+        if actual[metadata_prefix + "licenses/LICENSE"] != (root / "LICENSE").read_bytes():
+            raise ValueError("wheel license differs from source")
+        check_package({name: contents for name, contents in actual.items()
+                       if name.startswith("lixity/")}, expected, "wheel")
+    return current
+
+
 def validate(root: Path, dist: Path, tag: str | None = None) -> str:
     """Validate the release artifacts against the source and optional tag."""
     version = source_version(root, tag)
@@ -133,49 +225,56 @@ def validate(root: Path, dist: Path, tag: str | None = None) -> str:
                    for path in paths)):
         raise ValueError("artifacts must be exactly the current wheel and sdist, "
                          "with optional SHA256SUMS")
-    expected = package_files(root)
-    with zipfile.ZipFile(wheel) as archive:
-        names = archive.namelist()
-        metadata = [name for name in names if name.endswith(".dist-info/METADATA")]
-        if len(names) != len(set(names)) or metadata != [f"lixity-{version}.dist-info/METADATA"]:
-            raise ValueError("wheel has duplicate members or ambiguous metadata")
-        check_metadata(archive.read(metadata[0]), version)
-        check_package({name: archive.read(name) for name in names if name.startswith("lixity/")},
-                      expected, "wheel")
+    validate_wheel(root, wheel, version)
+    expected = sdist_source_files(root)
+    root_name = f"lixity-{version}"
+    prefix = root_name + "/"
+    expected_directories = {root_name}
+    for name in expected.keys() | SDIST_GENERATED_SUPPORT_FILES:
+        parts = name.split("/")
+        expected_directories.update(prefix + "/".join(parts[:index])
+                                    for index in range(1, len(parts)))
     with tarfile.open(sdist, "r:gz") as archive:
-        members = archive.getmembers()
-        names = [member.name for member in members]
-        prefix = f"lixity-{version}/"
-        if len(names) != len(set(names)) or any(
-                not member.name.startswith(prefix)
-                and not (member.name == prefix.rstrip("/") and member.isdir())
-                for member in members):
-            raise ValueError("sdist has duplicate members or unexpected root")
-        metadata_file = archive.extractfile(prefix + "PKG-INFO")
-        if metadata_file is None:
-            raise ValueError("sdist is missing PKG-INFO")
-        check_metadata(metadata_file.read(), version)
         actual = {}
-        actual_tests = {}
-        for member in members:
-            if member.name.startswith(prefix + "src/lixity/") and not member.isdir():
-                if not member.isfile():
-                    raise ValueError("sdist package members must be regular files")
-                contents = archive.extractfile(member)
-                if contents is None:
-                    raise ValueError(f"unreadable sdist member: {member.name}")
-                actual[member.name.removeprefix(prefix + "src/")] = contents.read()
-            elif member.name.startswith(prefix + "tests/") and member.name.endswith(".py"):
-                if not member.isfile():
-                    raise ValueError("sdist test modules must be regular files")
-                contents = archive.extractfile(member)
-                if contents is None:
-                    raise ValueError(f"unreadable sdist member: {member.name}")
-                actual_tests[member.name.removeprefix(prefix)] = contents.read()
-        check_package(actual, expected, "sdist")
-        expected_tests = {path.relative_to(root).as_posix(): path.read_bytes()
-                          for path in (root / "tests").rglob("*.py")}
-        check_package(actual_tests, expected_tests, "sdist tests")
+        seen = set()
+        for member in archive.getmembers():
+            name = safe_archive_name(member.name, "sdist", directory=member.isdir())
+            if name in seen:
+                raise ValueError(f"sdist has a duplicate normalized member: {name}")
+            seen.add(name)
+            if name != root_name and not name.startswith(prefix):
+                raise ValueError(f"sdist member is outside its release root: {name}")
+            if member.issym() or member.islnk():
+                raise ValueError(f"sdist links are not allowed: {name}")
+            if member.isdir():
+                if name not in expected_directories:
+                    raise ValueError(f"sdist has an unexpected directory: {name}")
+                if member.linkname:
+                    raise ValueError(f"sdist members must not declare link targets: {name}")
+                continue
+            if member.type not in {tarfile.REGTYPE, tarfile.AREGTYPE}:
+                raise ValueError(f"sdist special members are not allowed: {name}")
+            if member.linkname:
+                raise ValueError(f"sdist members must not declare link targets: {name}")
+            contents = archive.extractfile(member)
+            if contents is None:
+                raise ValueError(f"unreadable sdist member: {name}")
+            actual[name.removeprefix(prefix)] = contents.read()
+        metadata = actual.get("PKG-INFO")
+        if metadata is None:
+            raise ValueError("sdist is missing PKG-INFO")
+        check_metadata(metadata, version)
+        egg_metadata = actual.get("src/lixity.egg-info/PKG-INFO")
+        if egg_metadata is None:
+            raise ValueError("sdist is missing src/lixity.egg-info/PKG-INFO")
+        check_metadata(egg_metadata, version)
+        if metadata != egg_metadata:
+            raise ValueError("sdist package metadata differs from egg-info metadata")
+        missing_generated = sorted(SDIST_GENERATED_SUPPORT_FILES - actual.keys())
+        if missing_generated:
+            raise ValueError(f"sdist is missing generated support files: {missing_generated}")
+        check_package({name: contents for name, contents in actual.items()
+                       if name not in SDIST_GENERATED_SUPPORT_FILES}, expected, "sdist")
     return version
 
 

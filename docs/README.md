@@ -47,13 +47,16 @@ explains offline help.
 | Public website events and statistics | [Measurement architecture](ARCHITECTURE.md#public-website-measurement) · [Retrieve and verify counts](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#public-website-measurement) |
 | Development, checks and publication | [Contributor guide](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md) · [Desktop maintainers' guide](https://github.com/mfahsold/lixity/blob/main/desktop/README.md) |
 | Product priorities, feedback criteria and user study | [Product direction](PRODUCT.md) · [Task-based user study protocol](https://github.com/mfahsold/lixity/blob/main/docs/USER_STUDY_PROTOCOL.md) · [Compare manuscript workflows](guides/manuscript-analysis-tools.html) |
-| Licensing, project funding and reporting issues | [Licensing](LICENSING.md) · [Project funding and use of funds](guides/support.html) · [Security](https://github.com/mfahsold/lixity/blob/main/SECURITY.md) |
+| Licensing and project funding | [Licensing](LICENSING.md) · [Project funding and use of funds](guides/support.html) |
+| Report a bug or security issue | [GitHub issues](https://github.com/mfahsold/lixity/issues) for reproducible bugs · [Security policy](https://github.com/mfahsold/lixity/blob/main/SECURITY.md) for private reports |
 
 ## Maintain the documentation
 
 | Surface | Where to make the change |
 | --- | --- |
-| First session, commands, data boundaries or analysis methods | Use the maintained manuals above. Check the command help, response contract or visible interface label for the installed version. |
+| First session and UI workflows | [Onboarding](ONBOARDING.md) owns the first session; [Workspace](WORKSPACE.md) owns reading, writing, research and sharing controls. |
+| CLI, configuration and machine contracts | [Usage](USAGE.md) owns commands and settings; [Automation](AGENTS.md) owns JSON, MCP and HTTP contracts. |
+| Formulas, limits and audio | [Methods](METHODS.md) owns formulas; [Stability](STABILITY.md) owns caveats; [Audio](AUDIO.md) owns recording, direction and synthesis; [Research usage](research/USAGE.md) owns archive workflows. |
 | Product website and localized homepages | Edit `templates/` and `locales/`. These sources generate the public homepages. |
 | Illustrated guides and articles | Edit the HTML source under `guides/` or `blog/`. `make docs-sync` regenerates the paired `.html.md` alternates and the blog feed. |
 | Installer cards in the installation guide | Update the reviewed [release catalog](desktop-downloads.json) or [preview record](https://github.com/mfahsold/lixity/blob/main/docs/desktop-test-build.json) through the [desktop download procedure](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads). `make docs-sync` generates the download cards and installer checksums in the HTML. |

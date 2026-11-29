@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 if __package__:
     from .make_videos import (
         BASE_DIR,
+        DEFAULT_AUDIO_MODE,
         ICON,
         LANDSCAPE_SOCIAL,
         OUT_DIR,
@@ -28,6 +29,7 @@ if __package__:
 else:
     from make_videos import (
         BASE_DIR,
+        DEFAULT_AUDIO_MODE,
         ICON,
         LANDSCAPE_SOCIAL,
         OUT_DIR,
@@ -233,7 +235,10 @@ def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan:
     boundaries = {index for scene in plan["scenes"] for index in (scene["start"] * fps - 1, scene["start"] * fps)
                   if index >= 0}
     frames, source = _review_frames(layout, receipt, boundaries, total)
-    _verify_export(video, fps=fps, frames=total, width=layout.width, height=layout.height)
+    audio_mode = plan.get("audio_mode", DEFAULT_AUDIO_MODE)
+    _verify_export(
+        video, fps=fps, frames=total, width=layout.width, height=layout.height, audio_mode=audio_mode,
+    )
 
     destination = OUTPUT / layout.output_name
     destination.mkdir(parents=True, exist_ok=True)

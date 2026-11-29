@@ -22,7 +22,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode, urlsplit
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR / "src"))
@@ -50,6 +50,7 @@ from lixity.ui.manuscript_document import reader_blocks  # noqa: E402
 from lixity.ui.render_contracts import DashboardContent, DashboardOptions  # noqa: E402
 from scripts.example_project import DEMO_MANUSCRIPT, manuscript_title  # noqa: E402
 from scripts.make_videos import SOCIAL_CLIPS  # noqa: E402
+from scripts.public_documents import iter_public_documents  # noqa: E402
 from scripts.stage_pages import screenshot_manifest  # noqa: E402
 
 CAPTURES: list[dict[str, str | int]] = []
@@ -344,12 +345,16 @@ def sync_embedded_image_sizes() -> int:
 
     def image_size(source: str, document: Path) -> tuple[int, int] | None:
         source = html.unescape(source)
-        if source.startswith(SITE + "/"):
-            image = docs / source.removeprefix(SITE + "/")
-        elif not source or source.startswith(("http:", "https:", "data:", "blob:")):
+        site_image = source.startswith(SITE + "/")
+        if not source or (not site_image and source.startswith(("http:", "https:", "data:", "blob:"))):
             return None
-        else:
-            image = document.parent / source
+        try:
+            path = unquote(urlsplit(source).path)
+        except ValueError:
+            return None
+        if not path:
+            return None
+        image = docs / path.removeprefix("/") if site_image else document.parent / path
         image = image.resolve()
         if not image.is_relative_to(docs):
             return None
@@ -364,7 +369,7 @@ def sync_embedded_image_sizes() -> int:
         return sizes[image]
 
     corrected = 0
-    for document in sorted(docs.glob("**/*.html")):
+    for document in iter_public_documents(docs, suffixes=(".html",)):
         if document.is_relative_to(docs / "demo"):
             # build_examples writes publication members with their checksums.
             continue

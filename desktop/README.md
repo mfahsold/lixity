@@ -4,8 +4,8 @@ The Rust/Tauri v2 app opens the Lixity workspace in an operating-system window.
 It uses the shared manuscript editor, analysis, and research views. Choose your
 platform in the download guide to install it. Desktop downloads currently lead
 to test builds. The app includes the runtime it needs.
-[Download Lixity](https://lixity.de/guides/installation.html#desktop)
-· [Installation reference](../docs/INSTALLATION.md#download-the-desktop-app)
+[Download the desktop preview](https://lixity.de/guides/installation.html#desktop)
+· [Installation reference](../docs/INSTALLATION.md#download-the-desktop-preview)
 
 | Build | Where to find it | How to verify its identity |
 | --- | --- | --- |
@@ -107,17 +107,18 @@ finding. Different test builds can print the same version.
 
 </details>
 
-To update the installation guide's test links, set `docs/desktop-test-build.json`
-to one reviewed successful run. Match each target to its artifact ID on that run
-and use the earliest expiration of the four archives. Populate `installers`
-from the verified files in the same run, with their exact sizes and SHA-256
-digests. To offer direct, login-free, non-expiring downloads for unsigned/ad-hoc
-preview builds before signing credentials are configured, dispatch
-`desktop-release.yml` on `main` with `publish_preview_release=true` and record
-the resulting `desktop-preview-vX.Y.Z` tag as `"preview_release_tag"` in
-`docs/desktop-test-build.json`. Run `make docs-sync` and `make docs-check`. The
-public download catalog is filled through the separate
-[qualification and publication procedure](#public-desktop-downloads).
+To update the installation guide's test links, dispatch `desktop-release.yml`
+on `main` with `publish_preview_release=true`. The workflow creates or verifies
+an immutable `desktop-preview-vX.Y.Z-<suffix>` release, generates
+`docs/desktop-test-build.json` from the verified release and Actions artifacts,
+and uploads the generated download documentation for review. The suffix defaults
+to the Actions run ID; choose a new positive numeric `preview_release_suffix` for
+a different preview. An existing immutable release is never edited or clobbered,
+and a rerun may reuse it only when source and asset bytes are identical.
+
+Review the generated documentation artifact, apply the reviewed files, then run
+`make docs-sync` and `make docs-check`. The public stable download catalog is
+filled through the separate [qualification and publication procedure](#public-desktop-downloads).
 
 ## Local build and verification
 

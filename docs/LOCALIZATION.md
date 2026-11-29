@@ -82,7 +82,7 @@ command and JSON identifiers stay available for reproducibility.
 | Reader comparison switch | Abweichende Absätze markieren / Mark differing paragraphs | Shows each marked paragraph's value and its chapter reference in the same unit. |
 | Reader tense action | Zeitformhinweise prüfen / Review tense findings | Opens the cues for a possible tense change. The chapter filter retains each matching chapter's surrounding text. |
 | Statistical comparison | Vergleiche innerhalb der Schwelle / Comparisons within the limit | Measurable chapter/feature cells inside the selected bound, not plot coherence or quality. Unavailable is not zero. |
-| Composite comparison | Signalgruppen im Vergleich / Signal-group comparison | Word-pattern cues versus quotation/short-sentence shares; not validated narrative distance or show/tell classification. |
+| Composite comparison | CLI: Signalgruppen im Vergleich / Signal-group comparison; browser: Oberflächensignale (Wortmuster, Zitate & kurze Sätze) / Surface signals (word patterns, quotes & short sentences) | Word-pattern cues versus quotation/short-sentence shares; not validated narrative distance or show/tell classification. |
 | Ending cues | Schlussmerkmale / Ending cues | Three closing-pattern checks, not suspense or chapter effectiveness. |
 | Manual marker action | Zur Sachprüfung markieren / Mark for fact-check | Opens an editable marker draft; no fact check or saved write occurs before explicit save. Marker-category names remain distinct. |
 | Analysis review decision | Bewusst gelassen / Kept intentionally | An explicit author decision about an exact analysis observation; not proof of a repaired manuscript or a research assessment. |

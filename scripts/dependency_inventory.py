@@ -21,6 +21,50 @@ EDITOR = Path("scripts/editor")
 EDITOR_BUNDLE = "codemirror-editor.js"
 EDITOR_LICENSE = "codemirror.LICENSE"
 NPM_ADVISORIES = "https://registry.npmjs.org/-/npm/v1/security/advisories/bulk"
+SOURCE_INPUTS = (
+    "src/lixity",
+    "pyproject.toml",
+    "MANIFEST.in",
+    "README.md",
+    "LICENSE",
+    ".gitattributes",
+    "scripts/browser-vendor.json",
+    "scripts/editor",
+)
+
+
+def package_input_paths(root: Path) -> list[str]:
+    """Return every source path that can change package metadata or shipped bytes."""
+    inputs = set(SOURCE_INPUTS)
+    pyproject = root / "pyproject.toml"
+    if not pyproject.is_file():
+        return sorted(inputs)
+    try:
+        import tomllib
+    except ModuleNotFoundError:  # Python 3.10
+        import tomli as tomllib
+
+    config = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    project = config.get("project", {})
+    if not isinstance(project, dict):
+        return sorted(inputs)
+    readme = project.get("readme")
+    if isinstance(readme, str):
+        inputs.add(readme)
+    elif isinstance(readme, dict) and isinstance(readme.get("file"), str):
+        inputs.add(readme["file"])
+    license_metadata = project.get("license")
+    if isinstance(license_metadata, dict) and isinstance(license_metadata.get("file"), str):
+        inputs.add(license_metadata["file"])
+    declarations = [project.get("license-files", [])]
+    tool = config.get("tool", {})
+    setuptools = tool.get("setuptools", {}) if isinstance(tool, dict) else {}
+    if isinstance(setuptools, dict):
+        declarations.append(setuptools.get("license-files", []))
+    for declared in declarations:
+        if isinstance(declared, list):
+            inputs.update(pattern for pattern in declared if isinstance(pattern, str))
+    return sorted(inputs)
 
 
 def read_json(path):
@@ -163,9 +207,9 @@ def create_sbom(root, report, source_sha, dist=None):
     ).strip()
     if not re.fullmatch(r"[0-9a-f]{40}", commit) or (source_sha is not None and source_sha != commit):
         raise ValueError("Source SHA must match the checked-out Git commit")
-    changes = subprocess.check_output(
+    changes = subprocess.check_output(  # noqa: S603 - fixed Git provenance query
         ["git", "status", "--porcelain", "--untracked-files=normal", "--",  # noqa: S607
-         "src/lixity", "pyproject.toml", "MANIFEST.in", "scripts/browser-vendor.json", "scripts/editor"],
+         *package_input_paths(root)],
         cwd=root, text=True,
     )
     if changes and source_sha is not None:

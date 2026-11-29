@@ -31,8 +31,8 @@ if __package__:
         compose,
         inspect_cut_plan,
         png_size,
-        prepare_project_path,
         prune_stale_tour_artifacts,
+        rebuild_project,
     )
 else:
     from build_evidence import utc_now, write_build_receipt
@@ -44,8 +44,8 @@ else:
         compose,
         inspect_cut_plan,
         png_size,
-        prepare_project_path,
         prune_stale_tour_artifacts,
+        rebuild_project,
     )
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -120,11 +120,10 @@ def _verify_guide_outputs(mp4: Path, poster: Path, *, fps: int) -> None:
         raise SystemExit(f"{mp4.name} failed validation: {'; '.join(problems)}")
     if not poster.is_file() or poster.stat().st_size == 0:
         raise SystemExit(f"{poster.name} is missing or empty")
-    header = poster.read_bytes()[:24]
-    if len(header) >= 24 and header.startswith(b"\x89PNG\r\n\x1a\n"):
-        width, height = png_size(poster)
-        if width <= 0 or height <= 0:
-            raise SystemExit(f"{poster.name} has invalid PNG dimensions: {width}x{height}")
+    try:
+        png_size(poster)
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"{poster.name} is not a valid PNG poster: {error}") from error
 
 
 def convert(name: str, poster_at: str, max_mp4: int, max_gif: int) -> None:
@@ -462,47 +461,46 @@ def convert_product_tour(
 
     def encode(width: int, height: int, exports: tuple, staging: Path) -> tuple[dict[str, list[int]], Path, Path]:
         stem = f"warehouse-4-{width}x{height}"
-        project = prepare_project_path(review, width, height)
-        built_projects.append(project)
-        edit = Edit(project, width, height, fps) if audio_mode == DEFAULT_AUDIO_MODE else Edit(
-            project, width, height, fps, audio_mode=audio_mode,
-        )
-        compose(edit, BASE_DIR, plan, recordings)
         markers = review / f"{stem}-markers.csv"
-        edit.export_markers(markers, plan)
-        with tempfile.TemporaryDirectory(prefix="frames-", dir=review) as temp:
-            temp_dir = Path(temp)
-            sequence = edit.render(temp_dir, duration=plan["duration"])
-            audio_wav = edit.export_audio(temp_dir / "audio.wav") if audio_mode != DEFAULT_AUDIO_MODE else None
-            for name, codec in exports:
-                target = staging / name
-                ffmpeg_cmd = [ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(sequence)]
-                if audio_wav is not None:
-                    audio_codec = ["-c:a", "libopus", "-b:a", "96k"] if name.endswith(".webm") else ["-c:a", "aac", "-b:a", "128k"]
-                    ffmpeg_cmd.extend(["-i", str(audio_wav), "-map", "0:v:0", "-map", "1:a:0", *audio_codec, "-shortest"])
-                else:
-                    ffmpeg_cmd.append("-an")
-                ffmpeg_cmd.extend([
-                    "-vf", TOUR_VIDEO_FILTER, "-map_metadata", "-1",
-                    "-frames:v", str(frames), "-r", str(fps), "-fps_mode", "cfr",
-                    *keyframe_args, *codec, "-pix_fmt", "yuv420p", str(target),
-                ])
-                run(ffmpeg_cmd)
-                if audio_mode == DEFAULT_AUDIO_MODE:
-                    _verify_export(target, fps=fps, frames=frames, width=width, height=height)
-                else:
-                    _verify_export(target, fps=fps, frames=frames, width=width, height=height, audio_mode=audio_mode)
-            poster = sequence.with_name(sequence.name % (2 * fps))
-            if width == 1440:
-                target = staging / "product-tour.webp"
-                if cwebp:
-                    run([cwebp, "-quiet", "-q", "85", str(poster), "-o", str(target)])
-                else:
+        with rebuild_project(review, width, height) as project:
+            edit = Edit(project, width, height, fps) if audio_mode == DEFAULT_AUDIO_MODE else Edit(
+                project, width, height, fps, audio_mode=audio_mode,
+            )
+            compose(edit, BASE_DIR, plan, recordings)
+            edit.export_markers(markers, plan)
+            with tempfile.TemporaryDirectory(prefix="frames-", dir=review) as temp:
+                temp_dir = Path(temp)
+                sequence = edit.render(temp_dir, duration=plan["duration"])
+                audio_wav = edit.export_audio(temp_dir / "audio.wav") if audio_mode != DEFAULT_AUDIO_MODE else None
+                for name, codec in exports:
+                    target = staging / name
+                    ffmpeg_cmd = [ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(sequence)]
+                    if audio_wav is not None:
+                        audio_codec = ["-c:a", "libopus", "-b:a", "96k"] if name.endswith(".webm") else ["-c:a", "aac", "-b:a", "128k"]
+                        ffmpeg_cmd.extend(["-i", str(audio_wav), "-map", "0:v:0", "-map", "1:a:0", *audio_codec, "-shortest"])
+                    else:
+                        ffmpeg_cmd.append("-an")
+                    ffmpeg_cmd.extend([
+                        "-vf", TOUR_VIDEO_FILTER, "-map_metadata", "-1",
+                        "-frames:v", str(frames), "-r", str(fps), "-fps_mode", "cfr",
+                        *keyframe_args, *codec, "-pix_fmt", "yuv420p", str(target),
+                    ])
+                    run(ffmpeg_cmd)
+                    if audio_mode == DEFAULT_AUDIO_MODE:
+                        _verify_export(target, fps=fps, frames=frames, width=width, height=height)
+                    else:
+                        _verify_export(target, fps=fps, frames=frames, width=width, height=height, audio_mode=audio_mode)
+                poster = sequence.with_name(sequence.name % (2 * fps))
+                if width == 1440:
+                    target = staging / "product-tour.webp"
+                    if cwebp:
+                        run([cwebp, "-quiet", "-q", "85", str(poster), "-o", str(target)])
+                    else:
+                        run([ffmpeg, "-y", "-loglevel", "error", "-i", str(poster),
+                             "-frames:v", "1", "-c:v", "libwebp", "-quality", "85", str(target)])
+                if width == 1080:
                     run([ffmpeg, "-y", "-loglevel", "error", "-i", str(poster),
-                         "-frames:v", "1", "-c:v", "libwebp", "-quality", "85", str(target)])
-            if width == 1080:
-                run([ffmpeg, "-y", "-loglevel", "error", "-i", str(poster),
-                     "-frames:v", "1", str(staging / PORTRAIT_POSTER)])
+                         "-frames:v", "1", str(staging / PORTRAIT_POSTER)])
         return {name: edit.review_frames for name, _ in exports}, markers, project
 
     worker_count = min(len(layouts), max_workers if max_workers is not None else min(3, max(1, (os.cpu_count() or 2) // 2)))
@@ -513,7 +511,8 @@ def convert_product_tour(
             marker_reports = {}
             if worker_count <= 1:
                 for width, height, exports in layouts:
-                    samples, markers, _ = encode(width, height, exports, staging)
+                    samples, markers, project = encode(width, height, exports, staging)
+                    built_projects.append(project)
                     review_frames.update(samples)
                     marker_reports[markers.name] = hashlib.sha256(markers.read_bytes()).hexdigest()
             else:
@@ -521,7 +520,8 @@ def convert_product_tour(
                     futures = [pool.submit(encode, width, height, exports, staging) for width, height, exports in layouts]
                     try:
                         for future in as_completed(futures):
-                            samples, markers, _ = future.result()
+                            samples, markers, project = future.result()
+                            built_projects.append(project)
                             review_frames.update(samples)
                             marker_reports[markers.name] = hashlib.sha256(markers.read_bytes()).hexdigest()
                     except BaseException:

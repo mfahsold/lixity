@@ -1,10 +1,12 @@
 """Release checks must reject ambiguous, stale or source-mismatched artifacts."""
 
+import gzip
 import hashlib
 import importlib.util
 import io
 import json
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -16,6 +18,31 @@ from types import SimpleNamespace
 import pytest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check_release.py"
+TEST_FIXTURES = (
+    "tests/fixtures/german_verb_groups.json",
+    "tests/fixtures/literary_reference.json",
+    "tests/fixtures/multilingual_verb_groups.json",
+)
+SOURCE_SUPPORT_FILES = (
+    "LICENSE",
+    "MANIFEST.in",
+    "README.md",
+    "pyproject.toml",
+    "skills/lixity/SKILL.md",
+)
+GENERATED_SUPPORT_FILES = (
+    "setup.cfg",
+    "src/lixity.egg-info/PKG-INFO",
+    "src/lixity.egg-info/SOURCES.txt",
+    "src/lixity.egg-info/dependency_links.txt",
+    "src/lixity.egg-info/entry_points.txt",
+    "src/lixity.egg-info/requires.txt",
+    "src/lixity.egg-info/top_level.txt",
+)
+RESERVED_TEST_DIRECTORIES = {"private", "confidential", "secrets"}
+WHEEL_METADATA_FILES = (
+    "WHEEL", "entry_points.txt", "top_level.txt", "RECORD", "licenses/LICENSE",
+)
 
 
 @pytest.fixture
@@ -41,6 +68,24 @@ def release_tree(tmp_path):
     }
     for name, contents in files.items():
         (source / name).write_bytes(contents)
+    support = {
+        "LICENSE": b"Synthetic license\n",
+        "MANIFEST.in": b"recursive-include tests *.py\n",
+        "README.md": b"# Synthetic release\n",
+        "pyproject.toml": (
+            b'[tool.setuptools.package-data]\nlixity = ["py.typed", "locales/*.json", '
+            b'"ui/assets/*", "ui/assets/vendor/*"]\n'
+        ),
+        "skills/lixity/SKILL.md": b"# Synthetic skill\n",
+    }
+    for name, contents in support.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(contents)
+    for name in TEST_FIXTURES:
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'{"synthetic": true}\n')
     dist = tmp_path / "dist"
     dist.mkdir()
     return tmp_path, dist, files
@@ -51,11 +96,18 @@ def write_artifacts(tree, *, wheel_version="0.3.0", sdist_version="0.3.0",
                     test_mutation=None):
     root, dist, files = tree
     wheel = dist / "lixity-0.3.0-py3-none-any.whl"
+    metadata = f"Name: lixity\nVersion: {wheel_version}\n".encode()
     with zipfile.ZipFile(wheel, "w") as archive:
         for name, contents in files.items():
             archive.writestr(f"lixity/{name}", b"stale" if name == changed else contents)
-        archive.writestr("lixity-0.3.0.dist-info/METADATA",
-                         f"Name: lixity\nVersion: {wheel_version}\n")
+        archive.writestr("lixity-0.3.0.dist-info/METADATA", metadata)
+        archive.writestr("lixity-0.3.0.dist-info/WHEEL", b"Wheel-Version: 1.0\n")
+        archive.writestr("lixity-0.3.0.dist-info/entry_points.txt",
+                         b"[console_scripts]\nlixity = lixity.cli:main\n")
+        archive.writestr("lixity-0.3.0.dist-info/top_level.txt", b"lixity\n")
+        archive.writestr("lixity-0.3.0.dist-info/RECORD", b"synthetic record\n")
+        archive.writestr("lixity-0.3.0.dist-info/licenses/LICENSE",
+                         (root / "LICENSE").read_bytes())
         if duplicate:
             archive.writestr("other.dist-info/METADATA", "Name: other\nVersion: 0.3.0\n")
     sdist = dist / "lixity-0.3.0.tar.gz"
@@ -66,18 +118,57 @@ def write_artifacts(tree, *, wheel_version="0.3.0", sdist_version="0.3.0",
             archive.addfile(directory)
         members = {f"src/lixity/{name}": contents for name, contents in files.items()}
         members.update({path.relative_to(root).as_posix(): path.read_bytes()
-                        for path in (root / "tests").rglob("*.py")})
+                        for path in (root / "tests").rglob("*.py")
+                        if not any(part.casefold() in RESERVED_TEST_DIRECTORIES
+                                   for part in path.relative_to(root / "tests").parts[:-1])})
+        members.update({name: (root / name).read_bytes() for name in TEST_FIXTURES})
+        members.update({name: (root / name).read_bytes() for name in SOURCE_SUPPORT_FILES})
         if test_mutation == "missing":
             members.pop("tests/support.py")
         elif test_mutation == "changed":
             members["tests/support.py"] = b"stale helper"
         members["PKG-INFO"] = f"Name: lixity\nVersion: {sdist_version}\n".encode()
+        members.update({name: members["PKG-INFO"] if name.endswith("PKG-INFO") else b"generated\n"
+                        for name in GENERATED_SUPPORT_FILES})
         for name, contents in members.items():
             shipped = b"stale" if name == f"src/lixity/{sdist_changed}" else contents
             info = tarfile.TarInfo(f"lixity-0.3.0/{name}")
             info.size = len(shipped)
             archive.addfile(info, io.BytesIO(shipped))
     return wheel, sdist
+
+
+def rewrite_sdist(sdist, *, omit=(), replacements=None, extras=()):
+    replacements = replacements or {}
+    with tarfile.open(sdist, "r:gz") as source:
+        records = []
+        for member in source.getmembers():
+            if member.name in omit:
+                continue
+            payload = source.extractfile(member).read() if member.isfile() else None
+            if member.name in replacements:
+                payload = replacements[member.name]
+                member.size = len(payload)
+            records.append((member, payload))
+    with tarfile.open(sdist, "w:gz", format=tarfile.PAX_FORMAT) as target:
+        for member, payload in records:
+            target.addfile(member, io.BytesIO(payload) if payload is not None else None)
+        for member, payload in extras:
+            target.addfile(member, io.BytesIO(payload) if payload is not None else None)
+
+
+def append_wheel_member(wheel, name, contents=b"synthetic", mode=stat.S_IFREG):
+    info = zipfile.ZipInfo(name)
+    info.create_system = 3
+    info.external_attr = mode << 16
+    with zipfile.ZipFile(wheel, "a") as archive:
+        archive.writestr(info, contents)
+
+
+def regular_tar_member(name, contents=b"synthetic"):
+    member = tarfile.TarInfo(name)
+    member.size = len(contents)
+    return member, contents
 
 
 def test_valid_release_and_deterministic_checksums(release_script, release_tree):
@@ -206,6 +297,78 @@ def test_metadata_and_packaged_ui_must_match_source(release_script, release_tree
         release_script.validate(root, dist, "v0.3.0")
 
 
+@pytest.mark.parametrize("name", [
+    "../escape.py", "/absolute.py", "C:/absolute.py", "lixity\\escape.py",
+    "lixity/../escape.py", "lixity//__init__.py", "private/notes.py",
+    "lixity-0.3.0.dist-info/private.txt",
+])
+def test_wheel_rejects_unsafe_paths_and_unexpected_members(release_script, release_tree, name):
+    wheel, _ = write_artifacts(release_tree)
+    append_wheel_member(wheel, name)
+    root, _, _ = release_tree
+    with pytest.raises(ValueError, match=r"unsafe|absolute|non-canonical|inventory"):
+        release_script.validate_wheel(root, wheel)
+
+
+def test_wheel_rejects_embedded_nul_in_raw_member_name(release_script, release_tree):
+    wheel, _ = write_artifacts(release_tree)
+    original = b"lixity-0.3.0.dist-info/WHEEL"
+    data = wheel.read_bytes()
+    assert data.count(original) == 2
+    wheel.write_bytes(data.replace(original, original[:-1] + b"\0"))
+    root, _, _ = release_tree
+    with pytest.raises(ValueError, match="unsafe path"):
+        release_script.validate_wheel(root, wheel)
+
+
+@pytest.mark.parametrize("mode", [
+    stat.S_IFLNK, stat.S_IFIFO, stat.S_IFCHR, stat.S_IFBLK, stat.S_IFSOCK,
+])
+def test_wheel_rejects_links_and_special_members(release_script, release_tree, mode):
+    wheel, _ = write_artifacts(release_tree)
+    append_wheel_member(wheel, "lixity/unsafe", mode=mode)
+    root, _, _ = release_tree
+    with pytest.raises(ValueError, match="regular files"):
+        release_script.validate_wheel(root, wheel)
+
+
+def test_wheel_rejects_duplicate_normalized_member(release_script, release_tree):
+    wheel, _ = write_artifacts(release_tree)
+    with pytest.warns(UserWarning, match="Duplicate name"):
+        append_wheel_member(wheel, "lixity/__init__.py")
+    root, _, _ = release_tree
+    with pytest.raises(ValueError, match="duplicate normalized"):
+        release_script.validate_wheel(root, wheel)
+
+
+@pytest.mark.parametrize("metadata_file", ["METADATA", *WHEEL_METADATA_FILES])
+def test_wheel_requires_its_complete_metadata_inventory(release_script, release_tree, metadata_file):
+    wheel, _ = write_artifacts(release_tree)
+    omitted = "lixity-0.3.0.dist-info/" + metadata_file
+    with zipfile.ZipFile(wheel) as source:
+        records = [(info, source.read(info)) for info in source.infolist() if info.filename != omitted]
+    with zipfile.ZipFile(wheel, "w") as target:
+        for info, contents in records:
+            target.writestr(info, contents)
+    root, _, _ = release_tree
+    with pytest.raises(ValueError, match=r"member inventory.*missing"):
+        release_script.validate_wheel(root, wheel)
+
+
+def test_wheel_license_must_match_source(release_script, release_tree):
+    wheel, _ = write_artifacts(release_tree)
+    changed_name = "lixity-0.3.0.dist-info/licenses/LICENSE"
+    with zipfile.ZipFile(wheel) as source:
+        records = [(info, b"changed license\n" if info.filename == changed_name else source.read(info))
+                   for info in source.infolist()]
+    with zipfile.ZipFile(wheel, "w") as target:
+        for info, contents in records:
+            target.writestr(info, contents)
+    root, _, _ = release_tree
+    with pytest.raises(ValueError, match="wheel license differs from source"):
+        release_script.validate_wheel(root, wheel)
+
+
 @pytest.mark.parametrize("extra", ["old.whl", "old.tar.gz", "private.txt"])
 def test_stale_or_unknown_artifacts_fail_closed(release_script, release_tree, extra):
     write_artifacts(release_tree)
@@ -226,10 +389,10 @@ def test_sdist_source_mismatch_is_rejected(release_script, release_tree):
 @pytest.mark.parametrize("mutation", ["missing", "changed"])
 def test_sdist_preserves_shared_test_modules(release_script, release_tree, mutation):
     root, dist, _ = release_tree
-    (root / "tests").mkdir()
+    (root / "tests").mkdir(exist_ok=True)
     (root / "tests/support.py").write_text("SYNTHETIC_FIXTURE = 'shared'\n")
     write_artifacts(release_tree, test_mutation=mutation)
-    with pytest.raises(ValueError, match="sdist tests differs from source"):
+    with pytest.raises(ValueError, match="sdist differs from source"):
         release_script.validate(root, dist)
     write_artifacts(release_tree)
     assert release_script.validate(root, dist) == "0.3.0"
@@ -239,6 +402,167 @@ def test_standard_sdist_root_directory_is_accepted(release_script, release_tree)
     write_artifacts(release_tree, root_directory=True)
     root, dist, _ = release_tree
     assert release_script.validate(root, dist) == "0.3.0"
+
+
+@pytest.mark.parametrize("name", [
+    "../escape.py", "/absolute.py", "C:/absolute.py", "lixity-0.3.0/src\\lixity\\escape.py",
+    "lixity-0.3.0/src/lixity/../escape.py", "lixity-0.3.0/src//lixity/escape.py",
+    "other-release/file.py",
+])
+def test_sdist_rejects_unsafe_paths_and_unexpected_roots(release_script, release_tree, name):
+    _, sdist = write_artifacts(release_tree)
+    rewrite_sdist(sdist, extras=[regular_tar_member(name)])
+    root, dist, _ = release_tree
+    with pytest.raises(ValueError, match=r"unsafe|absolute|non-canonical|outside its release root"):
+        release_script.validate(root, dist)
+
+
+def test_sdist_rejects_embedded_nul_in_pax_member_name(release_script, release_tree):
+    _, sdist = write_artifacts(release_tree)
+    long_name = "lixity-0.3.0/" + "a" * 120
+    rewrite_sdist(sdist, extras=[regular_tar_member(long_name)])
+    raw = gzip.decompress(sdist.read_bytes())
+    assert raw.count(long_name.encode()) == 1
+    replaced = long_name[:10] + "\0" + long_name[11:]
+    sdist.write_bytes(gzip.compress(raw.replace(long_name.encode(), replaced.encode())))
+    root, dist, _ = release_tree
+    with pytest.raises(ValueError, match="unsafe path"):
+        release_script.validate(root, dist)
+
+
+@pytest.mark.parametrize(("member_type", "linkname"), [
+    (tarfile.SYMTYPE, "../../outside"),
+    (tarfile.LNKTYPE, "src/lixity/__init__.py"),
+    (tarfile.FIFOTYPE, ""),
+    (tarfile.CHRTYPE, ""),
+    (tarfile.BLKTYPE, ""),
+    (tarfile.CONTTYPE, ""),
+])
+def test_sdist_rejects_links_and_special_members(release_script, release_tree, member_type, linkname):
+    _, sdist = write_artifacts(release_tree)
+    member = tarfile.TarInfo("lixity-0.3.0/src/lixity/unsafe")
+    member.type = member_type
+    member.linkname = linkname
+    rewrite_sdist(sdist, extras=[(member, None)])
+    root, dist, _ = release_tree
+    with pytest.raises(ValueError, match=r"links|special members"):
+        release_script.validate(root, dist)
+
+
+@pytest.mark.parametrize("mutation", ["duplicate", "normalized directory"])
+def test_sdist_rejects_duplicate_normalized_members(release_script, release_tree, mutation):
+    _, sdist = write_artifacts(release_tree, root_directory=mutation == "normalized directory")
+    if mutation == "duplicate":
+        extras = [regular_tar_member("lixity-0.3.0/src/lixity/__init__.py")]
+    else:
+        member = tarfile.TarInfo("lixity-0.3.0/")
+        member.type = tarfile.DIRTYPE
+        extras = [(member, None)]
+    rewrite_sdist(sdist, extras=extras)
+    root, dist, _ = release_tree
+    with pytest.raises(ValueError, match="duplicate normalized"):
+        release_script.validate(root, dist)
+
+
+@pytest.mark.parametrize("name", [
+    "private/notes.py", "confidential/notes.py", "secrets/notes.py",
+    "src/lixity.egg-info/private.txt",
+])
+def test_sdist_rejects_extra_private_support_files(release_script, release_tree, name):
+    _, sdist = write_artifacts(release_tree)
+    rewrite_sdist(sdist, extras=[regular_tar_member(f"lixity-0.3.0/{name}")])
+    root, dist, _ = release_tree
+    with pytest.raises(ValueError, match=r"sdist differs from source.*extra"):
+        release_script.validate(root, dist)
+
+
+@pytest.mark.parametrize("fixture", TEST_FIXTURES)
+@pytest.mark.parametrize("mutation", ["missing", "changed"])
+def test_sdist_byte_verifies_every_declared_fixture(release_script, release_tree, fixture, mutation):
+    _, sdist = write_artifacts(release_tree)
+    member_name = f"lixity-0.3.0/{fixture}"
+    if mutation == "missing":
+        rewrite_sdist(sdist, omit=[member_name])
+    else:
+        rewrite_sdist(sdist, replacements={member_name: b'{"changed": true}\n'})
+    root, dist, _ = release_tree
+    with pytest.raises(ValueError, match="sdist differs from source"):
+        release_script.validate(root, dist)
+
+
+@pytest.mark.parametrize("support_file", SOURCE_SUPPORT_FILES)
+@pytest.mark.parametrize("mutation", ["missing", "changed"])
+def test_sdist_byte_verifies_its_source_support_inventory(
+        release_script, release_tree, support_file, mutation):
+    _, sdist = write_artifacts(release_tree)
+    member_name = f"lixity-0.3.0/{support_file}"
+    if mutation == "missing":
+        rewrite_sdist(sdist, omit=[member_name])
+    else:
+        rewrite_sdist(sdist, replacements={member_name: b"changed support file\n"})
+    root, dist, _ = release_tree
+    with pytest.raises(ValueError, match="sdist differs from source"):
+        release_script.validate(root, dist)
+
+
+@pytest.mark.parametrize("support_file", ["PKG-INFO", *GENERATED_SUPPORT_FILES])
+def test_sdist_requires_its_complete_generated_support_inventory(
+        release_script, release_tree, support_file):
+    _, sdist = write_artifacts(release_tree)
+    rewrite_sdist(sdist, omit=[f"lixity-0.3.0/{support_file}"])
+    root, dist, _ = release_tree
+    with pytest.raises(ValueError, match="missing"):
+        release_script.validate(root, dist)
+
+
+@pytest.mark.parametrize("relative", [
+    "private/nested.py", "nested/confidential/nested.py", "nested/deeper/secrets/nested.py",
+    "PRIVATE/nested.py", "CoNfIdEnTiAl/nested.py", "nested/SECRETS/nested.py",
+])
+def test_sdist_expected_tests_prune_reserved_directories(release_script, release_tree, relative):
+    root, _, _ = release_tree
+    path = root / "tests" / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("RESERVED = True\n", encoding="utf-8")
+    write_artifacts(release_tree)
+    assert release_script.validate(root, root / "dist") == "0.3.0"
+
+
+@pytest.mark.parametrize("relative", [
+    "tests/private/note.py", "tests/nested/confidential/note.py",
+    "tests/nested/deeper/secrets/note.py",
+])
+def test_sdist_rejects_reserved_test_directories(release_script, release_tree, relative):
+    _, sdist = write_artifacts(release_tree)
+    directory = tarfile.TarInfo("lixity-0.3.0/" + str(Path(relative).parent))
+    directory.type = tarfile.DIRTYPE
+    rewrite_sdist(sdist, extras=[
+        (directory, None), regular_tar_member(f"lixity-0.3.0/{relative}"),
+    ])
+    root, dist, _ = release_tree
+    with pytest.raises(ValueError, match="unexpected directory"):
+        release_script.validate(root, dist)
+
+
+def test_manifest_prunes_reserved_test_directories_and_declares_only_shipped_skill():
+    root = SCRIPT.parents[1]
+    lines = [line.strip() for line in (root / "MANIFEST.in").read_text(encoding="utf-8").splitlines()]
+    assert "recursive-include tests *.py" in lines
+    directives = [line for line in lines if line and not line.startswith("#")]
+    excluded_patterns = {
+        pattern for line in directives if line.startswith("global-exclude ")
+        for pattern in line.split()[1:]
+    }
+    for pattern in (
+        "*/[Pp][Rr][Ii][Vv][Aa][Tt][Ee]/*",
+        "*/[Cc][Oo][Nn][Ff][Ii][Dd][Ee][Nn][Tt][Ii][Aa][Ll]/*",
+        "*/[Ss][Ee][Cc][Rr][Ee][Tt][Ss]/*",
+    ):
+        assert pattern in excluded_patterns
+    for fixture in TEST_FIXTURES:
+        assert f"include {fixture}" in directives
+    assert "include skills/lixity/SKILL.md" in directives
+    assert "include skills/lixity-filmcraft/SKILL.md" not in directives
 
 
 @pytest.mark.parametrize("filename", ["private.txt", "manuscript.tar.gz", "other-1.0.whl"])

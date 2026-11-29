@@ -169,13 +169,16 @@ explains offline help.
 | Public website events and statistics | [Measurement architecture](ARCHITECTURE.md#public-website-measurement) · [Retrieve and verify counts](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#public-website-measurement) |
 | Development, checks and publication | [Contributor guide](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md) · [Desktop maintainers' guide](https://github.com/mfahsold/lixity/blob/main/desktop/README.md) |
 | Product priorities, feedback criteria and user study | [Product direction](PRODUCT.md) · [Task-based user study protocol](https://github.com/mfahsold/lixity/blob/main/docs/USER_STUDY_PROTOCOL.md) · [Compare manuscript workflows](guides/manuscript-analysis-tools.html) |
-| Licensing, project funding and reporting issues | [Licensing](LICENSING.md) · [Project funding and use of funds](guides/support.html) · [Security](https://github.com/mfahsold/lixity/blob/main/SECURITY.md) |
+| Licensing and project funding | [Licensing](LICENSING.md) · [Project funding and use of funds](guides/support.html) |
+| Report a bug or security issue | [GitHub issues](https://github.com/mfahsold/lixity/issues) for reproducible bugs · [Security policy](https://github.com/mfahsold/lixity/blob/main/SECURITY.md) for private reports |
 
 ## Maintain the documentation
 
 | Surface | Where to make the change |
 | --- | --- |
-| First session, commands, data boundaries or analysis methods | Use the maintained manuals above. Check the command help, response contract or visible interface label for the installed version. |
+| First session and UI workflows | [Onboarding](ONBOARDING.md) owns the first session; [Workspace](WORKSPACE.md) owns reading, writing, research and sharing controls. |
+| CLI, configuration and machine contracts | [Usage](USAGE.md) owns commands and settings; [Automation](AGENTS.md) owns JSON, MCP and HTTP contracts. |
+| Formulas, limits and audio | [Methods](METHODS.md) owns formulas; [Stability](STABILITY.md) owns caveats; [Audio](AUDIO.md) owns recording, direction and synthesis; [Research usage](research/USAGE.md) owns archive workflows. |
 | Product website and localized homepages | Edit `templates/` and `locales/`. These sources generate the public homepages. |
 | Illustrated guides and articles | Edit the HTML source under `guides/` or `blog/`. `make docs-sync` regenerates the paired `.html.md` alternates and the blog feed. |
 | Installer cards in the installation guide | Update the reviewed [release catalog](desktop-downloads.json) or [preview record](https://github.com/mfahsold/lixity/blob/main/docs/desktop-test-build.json) through the [desktop download procedure](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads). `make docs-sync` generates the download cards and installer checksums in the HTML. |
@@ -815,7 +818,7 @@ not suspense or reader response.
 
 Pacing analysis also examines paragraph-local coherence and rhythmic monotony:
 - **Adjacent sentence overlap (`sentence_overlap_pct`)**: share of consecutive within-paragraph
-  sentence pairs that share at least one content word (empirical baseline: ~24% in literary reference novels).
+  sentence pairs that share at least one content word.
   Narrows the gap between developmental macro-flow and line editing.
 - **Repeated start runs (`repeated_start_runs`)**: runs of 3 or more consecutive sentences
   in a single paragraph opening with the identical word token (configurable via `monotony_min_run`),
@@ -831,8 +834,9 @@ as **ASL**, gives its words-per-sentence unit and explains that bars are scaled
 to the largest chapter average. The **Hook** help describes the same 0–3
 heuristic; it adds no new suspense or quality score.
 
-In the browser's **Pacing & scenes** and **Showing/telling** panels, long chapter
-charts scroll within their bounded area. Use the mouse wheel or touch, or focus
+In the browser's **Sentence rhythm & scenes** and **Surface signals (word patterns,
+quotes & short sentences)** panels, long chapter charts scroll within their
+bounded area. Use the mouse wheel or touch, or focus
 a chapter row and use the keyboard's scrolling keys. All rows remain readable
 at the end; a short chart that already fits needs no inner scrolling.
 
@@ -1405,7 +1409,7 @@ immersion or a writing defect. There is no automatic narrator-voice assessment.
 | **Function words** | share of articles, pronouns, prepositions, conjunctions, particles, auxiliaries, modals | language-profile counts describe grammatical patterns, not artistic value |
 | **Perception filters** | curated word-pattern matches (e.g. German "hörte", "roch", "fühlte") | lexical cues include environmental descriptions and idioms; they do not classify narrator mediation or narrative distance |
 | **Sentence classes** | staccato ≤ 6, medium 7–15, long 16–25, very long > 25 words | length bins; the legacy `complex_*` keys do not establish syntactic nesting |
-| **Tense severity** | 0 = neutral, 1 = watch, 2 = conspicuous, 3 = strong friction | flags switches and mixtures for review |
+| **Tense severity** | 0 = unremarkable, 1 = watch, 2 = noticeable, 3 = strong difference | flags switches and mixtures for review |
 
 The 100-token minimum is a local short-text policy, not a reliability guarantee.
 Maas is valid for a one-type text: 100 repetitions produce `maas_a2=0.5`.
@@ -2373,7 +2377,7 @@ Alternative and power-user paths that reach the same features (all legitimate, p
 | Goal | Happy path | Other ways that work |
 | --- | --- | --- |
 | Chapter comparison | `Analysis overview` → `Compare chapters` → `Chapter matrix` | Heatmap cell click, KPI tile click, command palette (`Ctrl+K` / `Ctrl+P`) |
-| Sentence rhythm & dialogue | `Analysis overview` → `Explore patterns` → sentence lengths or quoted text; `Analysis On` → `Measure`, or `D` (**Direct Speech Mode**) | Measure layers (`Sentence length`, `Sticky sentences`, `Dialogue-tag density`, `Word echoes`, `Indirect speech`), command palette, KPI tile drill-down, outlier stepper `◀` / `▶` |
+| Sentence rhythm & dialogue | `Analysis overview` → `Explore patterns` → sentence lengths or quoted text; `Analysis On` → `Measure`, or `D` (**Dialogue only**) | Measure layers (`Sentence length`, `Sticky sentences`, `Dialogue-tag density`, `Word echoes`, `Indirect speech`), command palette, KPI tile drill-down, outlier stepper `◀` / `▶` |
 | Tense review | `Analysis overview` → `Review passages`, or paragraph review badge with `Analysis On` | Command palette `Highlight Grammatical Tense`, `#flags` triage table `Read passage`, `.chip` click in chapter strip |
 | Feature-rank projection & scenes | `Compare chapters` → `Style` → projection, or `Explore patterns` → scenes | Command palette `Open Style Space Comparison` / `Open Scenes & Registers`, `Stil` tabs (`Heatmap` / `Bänder` / `Projektion der Merkmalsränge`), 3D canvas point click |
 | Passage values & evidence | Paragraph `…` button → `Paragraph details` → `Explain this passage` | Click paragraph with `Analysis Off`, click paragraph comparison badge, keyboard `Shift+F10` / right-click context menu, `?` guide actions |
@@ -2640,7 +2644,7 @@ keys from the corresponding view or control.
 | Navigate search results | `Enter`, `Shift+Enter` or `Escape` in the search field |
 | Clear a research list filter | `Escape` in the source or dossier filter field |
 | Open Teleprompter | `P` in the manuscript reader |
-| Toggle marked speech highlighting | `D` when the Direct Speech Mode control is visible in the reader |
+| Toggle marked speech highlighting | `D` when the **Dialogue only** control is visible in the reader |
 | Open the command palette | `Cmd/Ctrl+K` or `Cmd/Ctrl+P` in the workspace. In Markdown text, `Cmd/Ctrl+K` inserts a link. |
 | Format in the writing editor | `Cmd/Ctrl+B` for bold or `Cmd/Ctrl+I` for italics |
 | Import a manuscript in the desktop app | `Cmd/Ctrl+Shift+I` from the native File menu |
@@ -11189,7 +11193,7 @@ command and JSON identifiers stay available for reproducibility.
 | Reader comparison switch | Abweichende Absätze markieren / Mark differing paragraphs | Shows each marked paragraph's value and its chapter reference in the same unit. |
 | Reader tense action | Zeitformhinweise prüfen / Review tense findings | Opens the cues for a possible tense change. The chapter filter retains each matching chapter's surrounding text. |
 | Statistical comparison | Vergleiche innerhalb der Schwelle / Comparisons within the limit | Measurable chapter/feature cells inside the selected bound, not plot coherence or quality. Unavailable is not zero. |
-| Composite comparison | Signalgruppen im Vergleich / Signal-group comparison | Word-pattern cues versus quotation/short-sentence shares; not validated narrative distance or show/tell classification. |
+| Composite comparison | CLI: Signalgruppen im Vergleich / Signal-group comparison; browser: Oberflächensignale (Wortmuster, Zitate & kurze Sätze) / Surface signals (word patterns, quotes & short sentences) | Word-pattern cues versus quotation/short-sentence shares; not validated narrative distance or show/tell classification. |
 | Ending cues | Schlussmerkmale / Ending cues | Three closing-pattern checks, not suspense or chapter effectiveness. |
 | Manual marker action | Zur Sachprüfung markieren / Mark for fact-check | Opens an editable marker draft; no fact check or saved write occurs before explicit save. Marker-category names remain distinct. |
 | Analysis review decision | Bewusst gelassen / Kept intentionally | An explicit author decision about an exact analysis observation; not proof of a repaired manuscript or a research assessment. |

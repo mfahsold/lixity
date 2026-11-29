@@ -24,10 +24,14 @@ try:
     import desktop_downloads
     from build_public_site import LANGUAGES, page_path
     from make_videos import PUBLIC_VIDEO_FILES
+    from public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES
+    from public_documents import iter_public_paths
 except ModuleNotFoundError:
     from scripts import desktop_downloads
     from scripts.build_public_site import LANGUAGES, page_path
     from scripts.make_videos import PUBLIC_VIDEO_FILES
+    from scripts.public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES
+    from scripts.public_documents import iter_public_paths
 
 LEGACY_PAGES_BASE_URL = "https://mfahsold.github.io/lixity/"
 CUSTOM_PAGES_BASE_URL = "https://lixity.de/"
@@ -116,7 +120,6 @@ PUBLIC_TREES = {
     "examples": {".html", ".pdf", ".md"},
     "research": {".md", ".json", ".txt"},
 }
-LOCAL_ONLY_DIRECTORIES = frozenset({"private", "confidential", "secrets"})
 DEMO_READER_AUDIO_CHAPTERS = (1, 2)
 
 
@@ -300,8 +303,15 @@ def stage(
 ) -> int:
     """Stage approved public paths and metadata for the selected deployment base."""
     base_url = normalize_pages_base_url(base_url)
+    if source.is_symlink():
+        raise ValueError("Symlink in documentation source root")
     if not source.is_dir():
         raise ValueError("Documentation source directory is missing")
+    if checkout_root is not None:
+        canonical_root = checkout_root.resolve()
+        canonical_docs = canonical_root / "docs"
+        if source.resolve() != canonical_docs or canonical_docs.is_symlink():
+            raise ValueError("Documentation source must be the checkout's canonical docs directory")
     if output.resolve().is_relative_to(source.resolve()):
         raise ValueError("Pages output must be outside the documentation source")
     screenshots = screenshot_manifest(source)
@@ -328,16 +338,8 @@ def stage(
             or not canonical.is_file()
         ):
             raise ValueError("Canonical design assets must be regular packaged files")
-    for path in sorted(source.rglob("*")):
+    for path in iter_public_paths(source):
         relative = path.relative_to(source)
-        # Local previews can see ignored files inside the public subtrees.
-        parts = tuple(part.casefold() for part in relative.parts)
-        name = parts[-1]
-        if (LOCAL_ONLY_DIRECTORIES.intersection(parts)
-                or any(part.startswith("credentials") for part in parts)
-                or name == "client_secret.json"
-                or (name.startswith("client_secret_") and name.endswith(".json"))):
-            continue
         if relative.as_posix() in ("assets/design-tokens.css", "assets/components.css"):
             raise ValueError("Pages must use the packaged canonical design assets")
         if path.is_symlink():

@@ -121,6 +121,58 @@ def test_feed_is_deterministic(feed: ET.ElementTree) -> None:
     )
 
 
+def test_feed_uses_the_head_title_and_ignores_inline_svg_titles(tmp_path: Path) -> None:
+    blog = tmp_path / "blog"
+    blog.mkdir()
+    (blog / "article.html").write_text(
+        '<html><head><title>Actual &amp; article title</title>'
+        '<link rel="canonical" href="https://lixity.de/blog/article.html"/></head>'
+        '<body><svg><title>Inline SVG title</title></svg>'
+        '<time datetime="2026-01-02">January 2, 2026</time></body></html>',
+        encoding="utf-8",
+    )
+    [entry] = build_blog_feed._parse_entries(blog)
+    assert entry.title == "Actual & article title"
+    assert entry.canonical == "https://lixity.de/blog/article.html"
+
+
+def test_feed_does_not_accept_an_inline_svg_title_as_the_article_title(tmp_path: Path) -> None:
+    blog = tmp_path / "blog"
+    blog.mkdir()
+    (blog / "article.html").write_text(
+        '<html><head><link rel="canonical" href="https://lixity.de/blog/article.html"/></head>'
+        '<body><svg><title>Inline SVG title</title></svg>'
+        '<time datetime="2026-01-02">January 2, 2026</time></body></html>',
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="missing canonical, title"):
+        build_blog_feed._parse_entries(blog)
+
+
+@pytest.mark.parametrize("canonical", [
+    "/blog/article.html",
+    "blog/article.html",
+    "//lixity.de/blog/article.html",
+    "http://lixity.de/blog/article.html",
+    "https://example.com/blog/article.html",
+    "https://lixity.de/blog/other.html",
+    "https://lixity.de/blog/article.html?source=test",
+])
+def test_feed_rejects_canonical_urls_that_do_not_match_the_expected_article_url(
+    tmp_path: Path, canonical: str,
+) -> None:
+    blog = tmp_path / "blog"
+    blog.mkdir()
+    (blog / "article.html").write_text(
+        f'<html><head><title>Article title</title>'
+        f'<link rel="canonical" href="{canonical}"/></head>'
+        '<body><time datetime="2026-01-02">January 2, 2026</time></body></html>',
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="unexpected canonical URL"):
+        build_blog_feed._parse_entries(blog)
+
+
 def _extract_href(line: str) -> str:
     return line.split('href="', 1)[1].split('"', 1)[0]
 

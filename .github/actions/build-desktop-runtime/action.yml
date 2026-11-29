@@ -16,7 +16,16 @@ runs:
         export UV_PYTHON_INSTALL_DIR="$RUNNER_TEMP/lixity-python"
         python -m pip install 'uv==0.13.10'
         uv python install --no-bin "$LIXITY_DESKTOP_PYTHON_VERSION"
-        uv build --no-sources --managed-python --python "$LIXITY_DESKTOP_PYTHON_VERSION" --wheel --out-dir dist
+        uv build --no-sources --managed-python --python "$LIXITY_DESKTOP_PYTHON_VERSION" --out-dir dist
+        python - <<'PY'
+        from pathlib import Path
+        from scripts.check_release import validate, write_checksums
+
+        root = Path.cwd()
+        dist = root / "dist"
+        validate(root, dist)
+        write_checksums(dist)
+        PY
         python desktop/scripts/build_runtime_bundle.py \
           --target "$LIXITY_DESKTOP_TARGET" \
           --auto-uv \

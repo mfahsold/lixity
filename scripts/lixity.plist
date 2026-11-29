@@ -13,9 +13,10 @@
     launchctl bootout gui/$(id -u)/com.lixity.serve   # stop and unload
     launchctl disable gui/$(id -u)/com.lixity.serve   # disable login startup
 
-  Logs:
-    tail -f /tmp/lixity-stdout.log
-    tail -f /tmp/lixity-stderr.log
+  Logs (replace /Users/you and create the directory first):
+    mkdir -p /Users/you/Library/Logs/Lixity
+    tail -f /Users/you/Library/Logs/Lixity/lixity-stdout.log
+    tail -f /Users/you/Library/Logs/Lixity/lixity-stderr.log
 
   Edit the ProgramArguments array to change port or add a project path:
     use the port option with the value 9000
@@ -33,7 +34,7 @@
        Homebrew Python   → adjust accordingly                                   -->
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/Shared/.local/bin/lixity</string>
+    <string>/Users/you/.local/bin/lixity</string>
     <string>serve</string>
     <string>--no-project</string>
     <string>--host</string>
@@ -59,9 +60,9 @@
 
   <!-- Log files (plain text, readable without tools). -->
   <key>StandardOutPath</key>
-  <string>/tmp/lixity-stdout.log</string>
+  <string>/Users/you/Library/Logs/Lixity/lixity-stdout.log</string>
   <key>StandardErrorPath</key>
-  <string>/tmp/lixity-stderr.log</string>
+  <string>/Users/you/Library/Logs/Lixity/lixity-stderr.log</string>
 
   <!-- Neutral startup disables project discovery and creates no exports.
        To preload a project, replace the no-project flag with its explicit path above.

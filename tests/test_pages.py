@@ -207,7 +207,10 @@ class TestPagesWorkflow(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             checkout = Path(__file__).resolve().parents[1]
-            for relative in ("Makefile", "scripts/sync_docs.py", "scripts/check_release.py", "src/lixity/_version.py"):
+            for relative in (
+                "Makefile", "scripts/sync_docs.py", "scripts/check_release.py",
+                "scripts/public_documents.py", "src/lixity/_version.py",
+            ):
                 target = root / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(checkout / relative, target)
@@ -892,6 +895,38 @@ class TestPagesStaging(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Symlink"):
                 stage(docs, root / "site")
 
+    def test_symlinked_docs_root_is_rejected_with_and_without_checkout_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            actual_docs = root / "external-docs"
+            actual_docs.mkdir()
+            (actual_docs / "index.html").write_text("<html>external fixture</html>", encoding="utf-8")
+            docs = root / "docs"
+            try:
+                docs.symlink_to(actual_docs, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Symlinks unavailable on this platform")
+            for checkout_root in (None, root):
+                with self.subTest(checkout_root=checkout_root):
+                    output = root / ("site-default" if checkout_root is None else "site-explicit")
+                    with self.assertRaisesRegex(ValueError, "Symlink in documentation source root"):
+                        stage(docs, output, checkout_root=checkout_root)
+                    self.assertFalse(output.exists())
+
+    def test_explicit_checkout_requires_its_canonical_docs_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout = root / "checkout"
+            (checkout / "docs").mkdir(parents=True)
+            (checkout / "docs/index.html").write_text("<html>checkout fixture</html>", encoding="utf-8")
+            unrelated = root / "unrelated-docs"
+            unrelated.mkdir()
+            (unrelated / "index.html").write_text("<html>unrelated fixture</html>", encoding="utf-8")
+            output = root / "site"
+            with self.assertRaisesRegex(ValueError, "canonical docs directory"):
+                stage(unrelated, output, checkout_root=checkout)
+            self.assertFalse(output.exists())
+
     def test_staging_uses_canonical_css_from_target_checkout_root(self):
         repo_root = Path(__file__).resolve().parents[1]
         repo_tokens = (repo_root / "src/lixity/ui/assets/design-tokens.css").read_bytes()
@@ -1348,6 +1383,19 @@ class TestPublicLanguages(unittest.TestCase):
                 self.assertIn(
                     f'href="blog/index.html">{html.escape(content["articles_link"], quote=True)}</a>', text,
                 )
+
+    def test_public_locale_keys_match(self):
+        from scripts.build_public_site import LANGUAGES, ROOT
+
+        expected = None
+        for language in LANGUAGES:
+            content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
+            keys = set(content)
+            if expected is None:
+                expected = keys
+            else:
+                self.assertEqual(keys, expected, language)
+        self.assertIsNotNone(expected)
 
     def test_missing_translation_fails_instead_of_falling_back(self):
         from unittest.mock import patch

@@ -41,17 +41,58 @@ def candidate(tmp_path):
     package.mkdir(parents=True)
     (package / "_version.py").write_text('__version__ = "0.3.0"\n')
     (package / "py.typed").write_bytes(b"")
+    support = {
+        "LICENSE": b"Synthetic license\n",
+        "MANIFEST.in": b"recursive-include tests *.py\n",
+        "README.md": b"# Synthetic release\n",
+        "pyproject.toml": (
+            b'[project]\nname = "lixity"\nversion = "0.3.0"\n'
+            b'readme = "README.md"\nlicense = "AGPL-3.0-or-later"\n'
+        ),
+        "skills/lixity/SKILL.md": b"# Synthetic skill\n",
+    }
+    fixtures = {
+        "tests/fixtures/german_verb_groups.json": b'{"synthetic": true}\n',
+        "tests/fixtures/literary_reference.json": b'{"synthetic": true}\n',
+        "tests/fixtures/multilingual_verb_groups.json": b'{"synthetic": true}\n',
+    }
+    for name, contents in {**support, **fixtures}.items():
+        path = source / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(contents)
     dist = tmp_path / "original"
     dist.mkdir()
     files = {"_version.py": b'__version__ = "0.3.0"\n', "py.typed": b""}
+    metadata = b"Name: lixity\nVersion: 0.3.0\n"
     wheel = dist / "lixity-0.3.0-py3-none-any.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
         for name, contents in files.items():
             archive.writestr(f"lixity/{name}", contents)
-        archive.writestr("lixity-0.3.0.dist-info/METADATA", "Name: lixity\nVersion: 0.3.0\n")
+        archive.writestr("lixity-0.3.0.dist-info/METADATA", metadata)
+        archive.writestr("lixity-0.3.0.dist-info/WHEEL", b"Wheel-Version: 1.0\n")
+        archive.writestr("lixity-0.3.0.dist-info/entry_points.txt",
+                         b"[console_scripts]\nlixity = lixity.cli:main\n")
+        archive.writestr("lixity-0.3.0.dist-info/top_level.txt", b"lixity\n")
+        archive.writestr("lixity-0.3.0.dist-info/RECORD", b"synthetic record\n")
+        archive.writestr("lixity-0.3.0.dist-info/licenses/LICENSE", support["LICENSE"])
+    generated = {
+        "setup.cfg": b"generated\n",
+        "src/lixity.egg-info/PKG-INFO": metadata,
+        "src/lixity.egg-info/SOURCES.txt": b"generated\n",
+        "src/lixity.egg-info/dependency_links.txt": b"generated\n",
+        "src/lixity.egg-info/entry_points.txt": b"generated\n",
+        "src/lixity.egg-info/requires.txt": b"generated\n",
+        "src/lixity.egg-info/top_level.txt": b"generated\n",
+    }
+    members = {
+        **{f"src/lixity/{name}": contents for name, contents in files.items()},
+        **support,
+        **fixtures,
+        **generated,
+        "PKG-INFO": metadata,
+    }
     with tarfile.open(dist / "lixity-0.3.0.tar.gz", "w:gz") as archive:
-        for name, contents in {**{f"src/lixity/{k}": v for k, v in files.items()},
-                               "PKG-INFO": b"Name: lixity\nVersion: 0.3.0\n"}.items():
+        for name, contents in members.items():
             member = tarfile.TarInfo(f"lixity-0.3.0/{name}")
             member.size = len(contents)
             archive.addfile(member, io.BytesIO(contents))
@@ -995,6 +1036,38 @@ def test_verify_pages_validates_deployment_sha_and_staged_bytes(channels, candid
     values[base + "deployment.json"] = lambda: next(deployments)
     with pytest.raises(ValueError, match="deployment changed"):
         channels.verify_pages(source, TAG, SHA, client, base_url=base)
+
+
+def test_verify_pages_checks_all_seven_localized_caption_tracks(channels, candidate, monkeypatch):
+    source, _dist = candidate
+    fake_git(monkeypatch, channels)
+    pages = _setup_pages_stub(channels, monkeypatch, source)
+    captions = {f"videos/product-tour-{language}.vtt" for language in (
+        "de", "en", "es", "fr", "it", "nl", "pt",
+    )}
+    assert len(captions) == 7
+    assert captions <= set(channels.PAGES_VERIFY_FILES)
+    base = "https://lixity.de/"
+    values = {
+        base + "deployment.json": {"schema_version": 1, "source_sha": SHA},
+        base: pages["index.html"],
+        **{base + rel: body for rel, body in pages.items()},
+    }
+    client = channels.HttpClient(opener=Responses(values))
+    assert channels.verify_pages(source, TAG, SHA, client)["state"] == "verified"
+
+    for relative in sorted(captions):
+        values[base + relative] = urllib.error.HTTPError(
+            base + relative, 404, "missing", {}, io.BytesIO(),
+        )
+        with pytest.raises(ValueError, match=f"could not verify public Pages resource {relative}"):
+            channels.verify_pages(source, TAG, SHA, client)
+        values[base + relative] = pages[relative]
+
+        values[base + relative] = b"stale caption bytes"
+        with pytest.raises(ValueError, match=f"resource differs from staged build: {relative}"):
+            channels.verify_pages(source, TAG, SHA, client)
+        values[base + relative] = pages[relative]
 
 
 def test_verify_pages_full_inventory_checks_assets_outside_the_default_selection(channels, candidate, monkeypatch):

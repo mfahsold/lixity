@@ -712,50 +712,22 @@ known route names, methods and status; workspace identifiers, query strings,
 unrecognized paths and response error text are omitted. Other stderr output can
 still include contextual details; inspect logs before sharing them.
 
-Audio jobs and renders add technical events to the same logger. A random
-diagnostic ID correlates a native job with its render without using the job's
-access identifier, and the Services & audio queue displays that ID. Current audio
-events use `schema_version=lixity-audio-event/1` with a per-render sequence and
-random span IDs. INFO records queue/render state and `render_summary` with cache,
-gain, peak-limit, alternate-delivery and profile-switch counts.
+Audio jobs and renders use the same logger and the allowlisted
+`lixity-audio-event/1` registry. A random diagnostic ID correlates a native job
+with its render without using the job's access identifier; the Services & audio
+queue displays it. INFO records lifecycle and summary counts, while
+`LIXITY_SPEECH_LOG_LEVEL=DEBUG` enables the data-flow trace. Event meanings,
+privacy exclusions and troubleshooting belong to
+[Audio data-flow diagnostics](AUDIO.md#audio-data-flow-diagnostics).
 
-`LIXITY_SPEECH_LOG_LEVEL=DEBUG` adds the complete data-flow trace:
-`audio_access`/`audio_plan` for source and planning, `audio_reference` for
-validation/materialization/embedding or prompt reuse, `audio_cache` for
-preflight/lookup/store/prune, `audio_synthesis` for request/response boundaries,
-`audio_assembly` for pause/tempo/level/fade/encode, `audio_publish` for atomic
-output, and `audio_artifact`/`audio_site_export` for chapter retention and opt-in
-site audio. `audio_profile_switch` is a WARNING when effective delivery or
-identity fields change between segments; it records only change booleans and
-counts, never values. This makes a changed final section traceable to direction,
-profile, reference, cache or assembly instead of relying on listening alone.
-
-FFmpeg and local ZONOS3 deadlines record `error=timeout`; ZONOS3 distinguishes
-worker startup (120 s) from segment response (300 s). Successful local ZONOS3
-also reports token/duration/completion metadata. The official adapter reports
-speaker mode, control/span counts, seed and decoder, but no speaker ID or text.
-The client sends the random render ID as an optional worker header; missing or
-malformed IDs become `unknown`. It is a correlation hint, not authentication.
-
-The audio event registry accepts only allowlisted primitive fields. It omits
-manuscript/instruction/transcript/probe/IPA text, reference and speaker IDs,
-paths, URLs, cache/audio hashes, custom provider bindings, credentials and raw
-exceptions. Other stderr output can still contain contextual details, so inspect
-logs before sharing. DEBUG is intentionally verbose and logs can grow between
-service-start rotations. Events describe requested adapters and observed flow,
-not model weight identity or acoustic quality; existing WAVs acquire no
-retroactive log.
-
-On newer builds, native worker failures add `speech_transport` with the fixed
-engine, target, failure category and, when available, an HTTP status or a
-symbolic OS error. After an abrupt disconnect before the response headers, a
-read-only health check can identify the engine currently listening in
-`observed_engine`. The health check carries no manuscript or reference audio.
-Match the diagnostic ID to `audio_job` or `render_end`. A ready preview is
-temporary. `audio_job` reports whether a chapter render was retained and gives a
-reason when the job no longer matches its workspace. `status_read` records the
-first server-side read of each terminal job state. `render_error_shown` and
-`generated_audio_playing` describe what the audio interface then did.
+Native worker failures can add `speech_transport` with the fixed engine, target,
+failure category and an HTTP status or symbolic OS error. After a disconnect
+before response headers, a read-only health check may report `observed_engine`;
+it carries no manuscript or reference audio. Match the diagnostic ID to
+`audio_job` or `render_end`. A ready preview is temporary. `audio_job` reports
+chapter retention and stale-workspace reasons; `status_read`,
+`render_error_shown` and `generated_audio_playing` describe subsequent server or
+interface observations.
 
 The native desktop recorder writes `desktop_audio_capture` with a local capture
 ID. Its stages cover a requested start, microphone readiness, the capture
@@ -870,17 +842,18 @@ to point to your executable. To preload a project, replace `--no-project` in its
 ProgramArguments with the explicit project path, then register it:
 
 ```sh
-# Edit the plist: set the correct path to your lixity binary (check: which lixity)
-# and choose an explicit startup project only if wanted.
+# Edit the plist: set the correct paths to your lixity binary and per-user logs
+# (check: which lixity), and choose an explicit startup project only if wanted.
 nano scripts/lixity.plist
 
+mkdir -p ~/Library/Logs/Lixity
 cp scripts/lixity.plist ~/Library/LaunchAgents/com.lixity.serve.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lixity.serve.plist
 
 # Management
 launchctl kickstart -k gui/$(id -u)/com.lixity.serve   # restart
 launchctl bootout gui/$(id -u)/com.lixity.serve        # stop and unload
-tail -f /tmp/lixity-stdout.log                        # live log
+tail -f "$HOME/Library/Logs/Lixity/lixity-stdout.log" # live log
 
 # Disable auto-start
 launchctl bootout gui/$(id -u)/com.lixity.serve
@@ -925,8 +898,34 @@ closed.
 
 ## Python API: project environment
 
-These advanced development installs follow `main` and require Git and an existing
-Python 3.10+. For a published version, use a tag that exists in GitHub releases.
+### Published package
+
+Use Python 3.10+ and an isolated environment for the package published on PyPI.
+These commands do not modify global Python.
+
+Linux/macOS:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install lixity
+.venv/bin/python -m pip check
+.venv/bin/python -c "import lixity; print(lixity.__version__)"
+```
+
+Windows PowerShell (no activation or execution-policy change needed):
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install lixity
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -c "import lixity; print(lixity.__version__)"
+```
+
+### Source checkout or pinned tag
+
+Use this route only when you intentionally need a Git revision. It requires Git
+and Python 3.10+. Replace `main` with a published tag such as `v0.9.3` for a
+pinned source install.
 
 Linux/macOS:
 
@@ -937,7 +936,7 @@ python3 -m venv .venv
 .venv/bin/python -c "import lixity; print(lixity.__version__)"
 ```
 
-Windows PowerShell (no activation or execution-policy change needed):
+Windows PowerShell:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -946,8 +945,8 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -c "import lixity; print(lixity.__version__)"
 ```
 
-Use the same environment's `python -m pip install --upgrade` command and
-explicit source URL to update. Do not update an unrelated global Python.
+Update through the same environment and the same selected source. Do not update
+an unrelated global Python.
 
 ## Editable checkout
 

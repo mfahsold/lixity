@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import subprocess
 import sys
 import tarfile
 import zipfile
@@ -61,6 +62,73 @@ def test_vendor_catalog_must_cover_every_shipped_vendor_file(tmp_path):
     asset.write_text("var example = 1;\n", encoding="utf-8")
     with pytest.raises(ValueError, match=r"uncataloged\.js"):
         inventory.vendor_packages(tmp_path)
+
+
+def _git(root: Path, *arguments: str) -> None:
+    subprocess.run(  # noqa: S603 - synthetic local Git fixture
+        ["git", *arguments], cwd=root, check=True, capture_output=True, text=True,  # noqa: S607
+    )
+
+
+@pytest.fixture
+def inventory_source(tmp_path: Path, monkeypatch):
+    root = tmp_path / "source"
+    files = {
+        "src/lixity/_version.py": '__version__ = "0.8.2"\n',
+        "pyproject.toml": (
+            '[project]\nname = "lixity"\nversion = "0.8.2"\n'
+            'readme = "README.rst"\nlicense = "AGPL-3.0-or-later"\n'
+            'license-files = ["LICENSE", "licenses/*.txt"]\n'
+        ),
+        "README.md": "Package readme fallback\n",
+        "README.rst": "Declared package readme\n",
+        "LICENSE": "Synthetic license\n",
+        "licenses/NOTICE.txt": "Synthetic declared license notice\n",
+        ".gitattributes": "*.txt text\n",
+        "MANIFEST.in": "include README.rst\n",
+    }
+    for relative, contents in files.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(contents, encoding="utf-8")
+    _git(root, "init", "-q")
+    _git(root, "add", "--all")
+    _git(
+        root, "-c", "user.name=Synthetic Test", "-c", "user.email=test@example.invalid",
+        "-c", "commit.gpgsign=false", "commit", "-qm", "Synthetic inventory source",
+    )
+    monkeypatch.setattr(inventory, "browser_components", lambda _root: [])
+    report = {
+        "version": "1",
+        "environment": {
+            "python_full_version": "3.12.10", "implementation_name": "cpython",
+            "sys_platform": "linux", "platform_machine": "x86_64",
+        },
+        "install": [
+            {"metadata": {"name": "lixity", "version": "0.8.2"}, "requested": True},
+            {"metadata": {"name": "rich", "version": "15.0.0"}, "requested": False},
+        ],
+    }
+    return root, report
+
+
+@pytest.mark.parametrize("relative", [
+    "README.md", "README.rst", "LICENSE", "licenses/NOTICE.txt", ".gitattributes", "MANIFEST.in",
+])
+def test_inventory_provenance_detects_package_metadata_mutations(inventory_source, relative: str) -> None:
+    root, report = inventory_source
+    target = root / relative
+    target.write_bytes(target.read_bytes() + b"\nsynthetic mutation\n")
+
+    bom, _ = inventory.create_sbom(root, report, None)
+    properties = {item["name"]: item["value"] for item in bom["metadata"]["properties"]}
+    assert properties["lixity:source:working-tree"] == "modified"
+
+    source_sha = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=root, text=True,  # noqa: S607 - synthetic local Git fixture
+    ).strip()
+    with pytest.raises(ValueError, match="explicit source SHA requires unchanged"):
+        inventory.create_sbom(root, report, source_sha)
 
 
 @pytest.fixture

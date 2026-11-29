@@ -71,12 +71,17 @@ class _EntryParser(HTMLParser):
         self.description = ""
         self.canonical = ""
         self.times: list[str] = []
-        self._in_title = False
+        self._head_depth = 0
+        self._title_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         mapping = {k: v for k, v in attrs if v is not None}
-        if tag == "title":
-            self._in_title = True
+        if tag == "head":
+            self._head_depth += 1
+        elif tag == "title" and self._head_depth:
+            self._title_depth += 1
+            if self._title_depth == 1:
+                self.title = ""
         elif tag == "html":
             self.lang = mapping.get("lang", DEFAULT_LANG) or DEFAULT_LANG
         elif tag == "meta" and mapping.get("name") == "description":
@@ -89,11 +94,15 @@ class _EntryParser(HTMLParser):
                 self.times.append(value)
 
     def handle_endtag(self, tag: str) -> None:
-        if tag == "title":
-            self._in_title = False
+        if tag == "title" and self._title_depth:
+            self._title_depth -= 1
+        elif tag == "head" and self._head_depth:
+            self._head_depth -= 1
+            if not self._head_depth:
+                self._title_depth = 0
 
     def handle_data(self, data: str) -> None:
-        if self._in_title:
+        if self._head_depth and self._title_depth:
             self.title += data
 
 
@@ -116,6 +125,12 @@ def _parse_entries(blog_dir: Path) -> list[Entry]:
             raise SystemExit(
                 f"build_blog_feed: {page} is missing canonical, title or a "
                 f"<time datetime> value; cannot include it in the Atom feed."
+            )
+        expected_canonical = f"{SELF_URL}blog/{page.name}"
+        if parser.canonical != expected_canonical:
+            raise SystemExit(
+                f"build_blog_feed: {page} has unexpected canonical URL {parser.canonical!r}; "
+                f"expected {expected_canonical!r}."
             )
         published = min(parser.times)
         updated = max(parser.times)

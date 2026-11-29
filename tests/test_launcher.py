@@ -77,9 +77,15 @@ def test_wrapper_forwards_help_to_the_packaged_interface(launcher):
 
 
 def test_macos_template_is_valid_and_has_explicit_neutral_startup():
-    template = plistlib.loads((SCRIPT.parent / "lixity.plist").read_bytes())
+    source = (SCRIPT.parent / "lixity.plist").read_bytes()
+    template = plistlib.loads(source)
     assert "--no-project" in template["ProgramArguments"]
     assert template["Label"] == "com.lixity.serve"
+    assert template["ProgramArguments"][0] == "/Users/you/.local/bin/lixity"
+    assert template["StandardOutPath"] == "/Users/you/Library/Logs/Lixity/lixity-stdout.log"
+    assert template["StandardErrorPath"] == "/Users/you/Library/Logs/Lixity/lixity-stderr.log"
+    assert b"/Users/Shared" not in source
+    assert b"/tmp/lixity-" not in source
 
 
 @pytest.mark.parametrize("use_uv", [False, True], ids=["on-path", "uv-bin-directory"])

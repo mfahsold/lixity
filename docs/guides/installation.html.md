@@ -52,6 +52,8 @@ macOS 12 or later
 
 [Linux setup steps](#linux-setup)
 
+<a id="installer-check"></a>
+
 <a id="installer-check-heading"></a>
 
 ### Check the installer
@@ -118,6 +120,8 @@ If startup fails, the error dialog can open the log folder. After the app opens,
 
 This source guide describes **v0.9.3**. See the [release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.3.md) for the changes in that version. The browser app and CLI below install from [PyPI](https://pypi.org/project/lixity/). Use `lixity --version` to check your installation and [Latest on GitHub](https://github.com/mfahsold/lixity/releases/latest) to find the published release. Historical 1.x and 3.x tags predate the version reset.
 
+<a id="install"></a>
+
 **Published local browser app and CLI (no GitHub account required)**
 
 <a id="requirements"></a>
@@ -127,12 +131,13 @@ This source guide describes **v0.9.3**. See the [release notes](https://github.c
 If you already have Python 3.10 or later, you can install Lixity in a virtual environment. For direct analysis commands, see the [CLI quick start](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#quick-start).
 
 ```
-python -m venv .venv
-# Activate the environment for your shell, then run:
-python -m pip install lixity
-lixity --version
-lixity doctor
+python3 -m venv .venv
+.venv/bin/python -m pip install lixity
+.venv/bin/python -m lixity --version
+.venv/bin/python -m lixity doctor
 ```
+
+Windows PowerShell: use `py -3.12 -m venv .venv`, then call `.\.venv\Scripts\python.exe -m pip` and `.\.venv\Scripts\python.exe -m lixity`. Explicit paths avoid activating the environment or changing a global Python.
 
 Both the virtual environment and uv setup download the published package. After installation, built-in analysis runs offline. The release wheel and checksums are available on [GitHub Releases](https://github.com/mfahsold/lixity/releases/latest). See the [requirements for PDF import](research-pdf.html#ocr) if you work with scanned sources.
 
@@ -193,6 +198,8 @@ uv tool install --python 3.12 --managed-python --reinstall-package lixity "./lix
 ```
 
 A pinned wheel keeps its fixed source; replace it explicitly when updating. A prepared source version does not establish that a wheel has been published. See the [installation reference](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#updates-and-removal).
+
+<a id="development-builds"></a>
 
 **Development builds instead**
 
@@ -299,6 +306,8 @@ In Lixity, choose **Help → Check for Updates** to check for a published deskto
 - **Linux.** Upgrade the Debian package with your package manager, or replace the AppImage file and keep it executable.
 
 See the [desktop download section](#desktop) for available installers and the [desktop update guide](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#update-a-desktop-test-build) for verification and rollback. Keep manuscript and research folders in their current locations during an app update.
+
+<a id="browser-updates"></a>
 
 **Update the browser and CLI build**
 

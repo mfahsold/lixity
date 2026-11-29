@@ -1,5 +1,6 @@
 """Regression checks for public documentation rendering."""
 
+import html
 import re
 import sys
 import unittest
@@ -14,6 +15,63 @@ ROOT = Path(__file__).resolve().parents[1]
 # only for whichever tests happened to run after it, so a test ordered earlier
 # failed on ModuleNotFoundError.
 sys.path.insert(0, str(ROOT / "scripts"))
+
+
+def _mermaid_blocks(path: Path) -> list[str]:
+    return re.findall(r"```mermaid\n(.*?)\n```", path.read_text(encoding="utf-8"), re.DOTALL)
+
+
+def _document_anchors(path: Path) -> set[str]:
+    """Return explicit IDs and GitHub-style heading anchors for a local document."""
+    text = path.read_text(encoding="utf-8")
+    found = set(re.findall(r'''\b(?:id|name)\s*=\s*["']([^"']+)["']''', text))
+    if path.suffix != ".md":
+        return found
+
+    counts: dict[str, int] = {}
+    fenced: str | None = None
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        fence = re.match(r"^\s{0,3}(`{3,}|~{3,})", line)
+        if fence:
+            marker = fence[1][0]
+            if fenced is None:
+                fenced = marker
+            elif fenced == marker:
+                fenced = None
+            continue
+        if fenced is not None:
+            continue
+        heading = re.match(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", line)
+        if heading is None and index + 1 < len(lines) and line.strip():
+            underline = lines[index + 1].strip()
+            if re.fullmatch(r"=+", underline) or re.fullmatch(r"-+", underline):
+                heading = re.match(r"^\s*(.+?)\s*$", line)
+        if heading is None:
+            continue
+        label = html.unescape(heading[1])
+        label = re.sub(r"<[^>]+>", "", label)
+        label = re.sub(r"!?\[([^\]]+)\]\([^)]*\)", r"\1", label)
+        label = re.sub(r"[`*~]", "", label)
+        slug = re.sub(r"[^\w\s-]", "", label.lower(), flags=re.UNICODE)
+        slug = re.sub(r"\s", "-", slug)
+        occurrence = counts.get(slug, 0)
+        counts[slug] = occurrence + 1
+        found.add(slug if occurrence == 0 else f"{slug}-{occurrence}")
+    return found
+
+
+def test_document_anchors_handle_duplicate_headings_and_ignore_fenced_examples(tmp_path) -> None:
+    page = tmp_path / "anchors.md"
+    page.write_text(
+        "# Repeated heading\n\n# Repeated heading\n\n"
+        "```md\n# Not a real heading\n```\n\n"
+        '<a id="authored-target"></a>\n',
+        encoding="utf-8",
+    )
+    assert _document_anchors(page) == {
+        "repeated-heading", "repeated-heading-1", "authored-target"
+    }
 
 
 class TestDocumentation(unittest.TestCase):
@@ -666,21 +724,58 @@ class TestDocumentation(unittest.TestCase):
             f"{offenders}",
         )
 
-    def test_markdown_relative_links_resolve(self):
+    def test_architecture_process_diagrams_retain_current_boundaries(self):
+        architecture = (ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+        data_model = (ROOT / "docs" / "research" / "DATA_MODEL.md").read_text(encoding="utf-8")
+        blocks = _mermaid_blocks(ROOT / "docs" / "ARCHITECTURE.md")
+        model_blocks = _mermaid_blocks(ROOT / "docs" / "research" / "DATA_MODEL.md")
+
+        self.assertIn("Commit draft and original bytes to recovery SQLite", architecture)
+        self.assertIn("lixity-desktop-ready/1 with ready, host, port and version", architecture)
+        self.assertIn("Scoped route handlers and context guards", architecture)
+        self.assertIn("Chapter cache hit", architecture)
+        self.assertIn("Context still current and not cancelled?", architecture)
+        self.assertIn("Explicit reindex or refresh-enabled search", data_model)
+        self.assertIn("research/revisions/<kind>/<uuid>/<revision>.json", data_model)
+        self.assertIn("Mermaid Tiny 12.3.0", architecture)
+        self.assertIn("Read-only exports start with offline vectors", architecture)
+        self.assertIn("renders `display_body` when supplied", architecture)
+        self.assertIn("appear as `planned_items` without fabricated metrics", data_model)
+        self.assertNotIn("Immutable source, settings and direction snapshot", architecture)
+        self.assertNotIn("Stage --> Verify", architecture)
+        self.assertNotIn("Chapter audio, available in 0.8.1", architecture)
+        self.assertNotIn("Mermaid tiny 12.2.0", architecture)
+        self.assertNotIn("single owner for reading `LIXITY_*`", architecture)
+        self.assertNotIn("capabilities such as collections", architecture)
+
+        site_flow = next(block for block in blocks if "Optional preflight invocation" in block)
+        model_site_flow = next(block for block in model_blocks if "Optional preflight invocation" in block)
+        self.assertEqual(site_flow, model_site_flow, "Keep the architecture and data-model site flows aligned")
+        pages_flow = next(block for block in blocks if "docs-generated-check" in block)
+        self.assertLess(pages_flow.index("Generated --> Verify"), pages_flow.index("Verify --> Stage"))
+
+    def test_markdown_relative_links_and_anchors_resolve(self):
         broken: list[tuple[str, str]] = []
-        for md_file in list(ROOT.glob("*.md")) + list((ROOT / "docs").rglob("*.md")):
+        documents = [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"), ROOT / "desktop" / "README.md"]
+        for md_file in documents:
             text = md_file.read_text(encoding="utf-8")
             for m in re.finditer(r"\[([^\]]+)\]\(([^)]+)\)", text):
                 target = m.group(2).strip()
-                if target.startswith(("http://", "https://", "mailto:", "#")):
+                if target.startswith(("http://", "https://", "mailto:")):
                     continue
-                path_part = unquote(urlsplit(target).path)
-                if not path_part:
+                parsed = urlsplit(target)
+                path_part = unquote(parsed.path)
+                fragment = unquote(parsed.fragment)
+                if not path_part and not fragment:
                     continue
-                resolved = (md_file.parent / path_part).resolve()
-                if not resolved.exists():
+                resolved = (md_file.parent / path_part).resolve() if path_part else md_file.resolve()
+                if resolved.is_dir():
+                    resolved = next((resolved / name for name in ("index.html", "README.md")
+                                     if (resolved / name).is_file()), resolved)
+                if (not resolved.exists() or (fragment and resolved.suffix in {".md", ".html"}
+                                              and fragment not in _document_anchors(resolved))):
                     broken.append((str(md_file.relative_to(ROOT)), target))
-        self.assertEqual(broken, [], f"Broken relative markdown links found: {broken}")
+        self.assertEqual(broken, [], f"Broken relative markdown links or anchors found: {broken}")
 
     def test_demo_artifacts_fit_their_size_budgets(self):
         import tempfile

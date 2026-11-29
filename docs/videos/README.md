@@ -166,9 +166,12 @@ Use `--variant landscape`, `--variant portrait`, or `--variant social-16x9`
 with `scripts/make_videos.py` to rebuild or `--inspect-cuts` a single tour
 format. Deterministic FilmCraft project files (`warehouse-4-*.fcproj`),
 marker CSVs (`warehouse-4-*-markers.csv`), and receipts (`receipt-*.json`)
-live under `.artifacts/filmcraft/warehouse-4-tour/`; stale lock files and
-superseded receipts are pruned automatically, and `--no-keep-projects` removes
-the `.fcproj` and `*-cuts/` scratch files after encoding.
+live under `.artifacts/filmcraft/warehouse-4-tour/`. Superseded receipts and
+marker CSVs are pruned automatically. Project lock files are retained and treated
+as conflicts; a failed rebuild restores the previous `.fcproj`. An interrupted
+rebuild that leaves a `.fcproj.previous` backup requires manual review before the
+next build. `--no-keep-projects` removes the `.fcproj` and `*-cuts/` scratch files
+only after successful encoding.
 
 ```mermaid
 flowchart LR

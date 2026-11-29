@@ -159,7 +159,7 @@ work without the tile background.
 
 ## Work through review notes
 
-Open **Analysis overview → Review passages → Flagged passages** to inspect
+Open **Analysis overview → Review passages → Tense findings** to inspect
 heuristic tense patterns. The highest flag level is called **strong difference**.
 Filter by chapter or stage, inspect **Why here?**, and choose **Read passage**
 or **Read next visible passage**. Marker counts, mixed-tense classification and

@@ -15,8 +15,10 @@ from pathlib import Path
 
 try:
     from check_release import PENDING_RELEASE, RELEASE_HEADING, source_version
+    from public_documents import iter_public_documents
 except ModuleNotFoundError:
     from scripts.check_release import PENDING_RELEASE, RELEASE_HEADING, source_version
+    from scripts.public_documents import iter_public_documents
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -201,10 +203,10 @@ def check_or_sync_files(
 # release notes exist precisely to name old versions.
 def current_doc_files(root: Path | None = None) -> list[Path]:
     base = ROOT if root is None else root
+    documents = sorted(iter_public_documents(base / "docs", suffixes=(".md", ".html", ".txt")))
     files = [base / "README.md", base / "CITATION.cff"]
-    files += sorted((base / "docs").rglob("*.md"))
-    files += sorted((base / "docs").rglob("*.html"))
-    files += sorted((base / "docs").rglob("*.txt"))
+    for suffix in (".md", ".html", ".txt"):
+        files.extend(path for path in documents if path.suffix.casefold() == suffix)
     return [
         f for f in files
         if f.is_file() and "releases" not in f.relative_to(base).parts

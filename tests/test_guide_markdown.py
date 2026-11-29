@@ -4,6 +4,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 GUIDES = ROOT / "docs" / "guides"
 BLOG = ROOT / "docs" / "blog"
@@ -77,6 +79,75 @@ Run the **extra** check.
 echo "extra"
 ```
 '''
+
+
+def test_markdown_preserves_details_and_section_ids(tmp_path) -> None:
+    page = tmp_path / "sections.html"
+    page.write_text('''<main><details id="install"><summary>Install</summary>
+<p>Use the published package.</p></details><section id="verify">
+<h2>Verify</h2><p>Check the installed version.</p></section></main>''', encoding="utf-8")
+
+    rendered = guide_markdown(page)
+    assert '<a id="install"></a>\n\n**Install**' in rendered
+    assert '<a id="verify"></a>\n\n## Verify' in rendered
+
+
+def test_build_reports_and_removes_only_orphaned_generated_alternates(tmp_path) -> None:
+    from build_guide_markdown import build
+
+    guides = tmp_path / "docs" / "guides"
+    blog = tmp_path / "docs" / "blog"
+    guides.mkdir(parents=True)
+    blog.mkdir(parents=True)
+    (guides / "current.html").write_text("<main><h1>Current</h1></main>", encoding="utf-8")
+    (guides / "current.html.md").write_text("stale", encoding="utf-8")
+    (guides / "deleted.html.md").write_text("orphan", encoding="utf-8")
+    (guides / "notes.md").write_text("authored", encoding="utf-8")
+    (blog / "deleted.html.md").write_text("orphan", encoding="utf-8")
+
+    assert set(build(check_only=True, root=tmp_path)) == {
+        "guides/current.html.md", "guides/deleted.html.md", "blog/deleted.html.md"
+    }
+    assert (guides / "deleted.html.md").is_file()
+
+    build(root=tmp_path)
+    assert not (guides / "deleted.html.md").exists()
+    assert not (blog / "deleted.html.md").exists()
+    assert (guides / "notes.md").read_text(encoding="utf-8") == "authored"
+    assert build(check_only=True, root=tmp_path) == []
+
+
+def test_build_rejects_symlinked_sources_and_generated_targets(tmp_path) -> None:
+    from build_guide_markdown import build
+
+    guides = tmp_path / "docs" / "guides"
+    blog = tmp_path / "docs" / "blog"
+    guides.mkdir(parents=True)
+    blog.mkdir(parents=True)
+    private_page = tmp_path / "private.html"
+    private_page.write_text("<main><h1>Private</h1></main>", encoding="utf-8")
+    (guides / "linked.html").symlink_to(private_page)
+    with pytest.raises(ValueError, match="must not be symlinks"):
+        build(root=tmp_path)
+
+    (guides / "linked.html").unlink()
+    (guides / "current.html").write_text("<main><h1>Current</h1></main>", encoding="utf-8")
+    private_markdown = tmp_path / "private.md"
+    private_markdown.write_text("keep", encoding="utf-8")
+    (guides / "current.html.md").symlink_to(private_markdown)
+    with pytest.raises(ValueError, match="must not be symlinks"):
+        build(root=tmp_path)
+    assert private_markdown.read_text(encoding="utf-8") == "keep"
+
+
+def test_build_rejects_a_symlinked_documentation_root(tmp_path) -> None:
+    from build_guide_markdown import build
+
+    private_docs = tmp_path / "private-docs"
+    private_docs.mkdir()
+    (tmp_path / "docs").symlink_to(private_docs, target_is_directory=True)
+    with pytest.raises(ValueError, match="Documentation root"):
+        build(root=tmp_path)
 
 
 def test_markdown_preserves_authored_heading_links_and_aliases(tmp_path) -> None:
