@@ -311,6 +311,14 @@ The startup view builds once with its final prefix. The server retains UTF-8
 dashboard bytes encoded in pieces and streams unchanged slices around
 response-specific CSP nonces, freshness notices or editor identity. A two-slot
 process limit bounds concurrent builds, and each reads at most 16 MiB per source.
+The registry retains at most 64 MiB of UTF-8 dashboard bodies, evicting the
+least recently used views. A view keeps its URL, selected project and evidence
+identity. A read rebuilds an evicted shell. If rebuilding fails and no shell is
+retained, the server returns a localized HTTP 503 with a retry interval. An
+oversized successful build can serve its current response without entering the
+cache. Active responses, build allocations and paragraph evidence are separate
+from the HTML byte budget.
+
 Workspace writes acquire the workspace lock before the document lock. Dashboard
 reads, explicit rebuilds and the refresh following a marker write share one
 per-view build lock. They capture the selected source under the workspace lock,

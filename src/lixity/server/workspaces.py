@@ -10,11 +10,13 @@ from typing import TYPE_CHECKING, Any
 
 from ..workspace_labels import workspace_labels_for
 from .dashboard_shell import DashboardShell
+from .shell_cache import WorkspaceShellCache
 
 if TYPE_CHECKING:
     from .handler import LixityServerHandler
 
 MAX_WORKSPACES = 16
+WORKSPACE_HTML_BYTES = 64 * 1024 * 1024
 _SELECTIONS = frozenset({'project-open', 'project-create', 'load'})
 _STATE = (
     'source_input', 'workspace_root', 'project_create_base', 'exports_dir', 'research_dir', 'language',
@@ -30,11 +32,12 @@ class WorkspaceRegistry:
     validity checks keep referring to that project after another tab opens one.
     """
 
-    def __init__(self, initial: type[LixityServerHandler]) -> None:
+    def __init__(self, initial: type[LixityServerHandler], *, html_budget: int = WORKSPACE_HTML_BYTES) -> None:
         self._lock = RLock()
         self._contexts: dict[str, type[LixityServerHandler]] = {}
         self._pending: dict[str, type[LixityServerHandler]] = {}
         self._initial = initial
+        self._shell_cache = WorkspaceShellCache(html_budget)
         self.default = self._create(initial, publish=True)
         self.default.refresh()
 
@@ -49,6 +52,8 @@ class WorkspaceRegistry:
                          _speech_generation=0, api_base=f'/w/{identifier}/api')
             # Launch overrides belong to the startup view; new projects use their own configuration.
             state['project_open_overrides'] = dict(source.project_open_overrides) if publish else {}
+            state["_shell_cache"] = self._shell_cache
+            self._shell_cache.register(state["api_base"])
             context = type('ProjectWorkspace', (self._initial,), state)
             (self._contexts if publish else self._pending)[identifier] = context
             return context
@@ -80,6 +85,7 @@ class WorkspaceRegistry:
             if context is None or context is self.default:
                 raise ValueError("Choose an open non-startup workspace")
             self._contexts.pop(identifier)
+            self._shell_cache.close(context.api_base)
 
     def dispatch(self, request: LixityServerHandler, method: str) -> bool:
         """Dispatch explicit prefixes without mutating the server's selection."""
@@ -136,4 +142,5 @@ class WorkspaceRegistry:
             if selection and not bound._workspace_selection_ok:
                 with self._lock:
                     self._pending.pop(context.api_base.split('/')[2], None)
+                    self._shell_cache.close(context.api_base)
         return True

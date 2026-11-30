@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Bound retained live dashboard HTML to 64 MiB per server. Reopening an
+  evicted view rebuilds it from the selected project and preserves its route.
+
 - Materialize exact live reader evidence on demand from the published paragraph
   inputs. Keep sentence navigation, compact counts and offline evidence intact.
 

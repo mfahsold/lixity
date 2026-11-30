@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from ..style_fingerprint import FingerprintThresholds
 from .dashboard_shell import DashboardShell
 from .pdf_context import project_settings_token
+from .shell_cache import WorkspaceShellCache
 from .views import build_server_dashboard, read_workspace_source
 
 if TYPE_CHECKING:
@@ -42,7 +43,7 @@ class RefreshOutcome(str, Enum):
 class DashboardRead:
     """One response snapshot captured under the workspace lock."""
 
-    shell: DashboardShell
+    shell: DashboardShell | None
     info: dict[str, Any]
     outcome: RefreshOutcome
     source: str | None
@@ -96,6 +97,7 @@ class WorkspaceState:
     title_custom: ClassVar[bool] = False
     thresholds: ClassVar[FingerprintThresholds] = FingerprintThresholds()
     project_open_overrides: ClassVar[dict[str, Any]] = {}
+    _shell_cache: ClassVar[WorkspaceShellCache | None] = None
     dashboard_html: ClassVar[DashboardShell] = DashboardShell()
     dashboard_info: ClassVar[dict[str, Any]] = {}
     refresh_outcome: ClassVar[RefreshOutcome] = RefreshOutcome.UNKNOWN
@@ -123,7 +125,11 @@ class WorkspaceState:
         """Publish an already prepared view under the caller's workspace lock."""
         shell = html if isinstance(html, DashboardShell) else DashboardShell.from_html(html)
         cls._speech_generation += 1
-        cls.dashboard_html, cls.dashboard_info = shell, info
+        if cls._shell_cache is None:
+            cls.dashboard_html = shell
+        else:
+            cls._shell_cache.put(cls.api_base, shell)
+        cls.dashboard_info = info
         cls.refresh_outcome = RefreshOutcome.REBUILT
         cls._refresh_needs_validation = False
 
@@ -165,9 +171,13 @@ class WorkspaceState:
             cls.publish_dashboard(html, info)
 
     @classmethod
-    def _dashboard_read(cls, workspace_wait_ms: int) -> DashboardRead:
+    def _cached_shell(cls) -> DashboardShell | None:
+        return cls.dashboard_html if cls._shell_cache is None else cls._shell_cache.get(cls.api_base)
+
+    @classmethod
+    def _dashboard_read(cls, workspace_wait_ms: int, shell: DashboardShell | None = None) -> DashboardRead:
         return DashboardRead(
-            cls.dashboard_html, cls.dashboard_info, cls.refresh_outcome, cls.source_input,
+            shell if shell is not None else cls._cached_shell(), cls.dashboard_info, cls.refresh_outcome, cls.source_input,
             cls.dashboard_info.get("language_key", cls.language), workspace_wait_ms,
         )
 
@@ -196,11 +206,12 @@ class WorkspaceState:
                         raise
                     return cls._dashboard_read(workspace_wait)
                 rendered_digest = rendered.get("manuscript_source_sha256")
-                if (not force and (snapshot is None or snapshot[1] == rendered_digest)
+                cached = cls._cached_shell()
+                if (cached is not None and not force and (snapshot is None or snapshot[1] == rendered_digest)
                         and token == rendered.get("project_settings_token", "")
                         and not cls._refresh_needs_validation):
                     cls.refresh_outcome = RefreshOutcome.CURRENT
-                    return cls._dashboard_read(workspace_wait)
+                    return cls._dashboard_read(workspace_wait, cached)
                 build = cls._dashboard_builder(strict_source=True, source_snapshot=snapshot)
 
             try:
@@ -243,4 +254,5 @@ class WorkspaceState:
                         raise RuntimeError("The selected manuscript or settings changed during the rebuild")
                 else:
                     cls.publish_dashboard(shell, info)
+                    return cls._dashboard_read(workspace_wait, shell)
                 return cls._dashboard_read(workspace_wait)

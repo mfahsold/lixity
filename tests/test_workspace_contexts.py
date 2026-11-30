@@ -239,3 +239,36 @@ def test_unexpected_route_failure_returns_one_generic_response(tmp_path, caplog)
     assert "HTTP handler failed method=GET" in caplog.text
     assert "error=KeyError" in caplog.text
     assert "private response details" not in caplog.text
+
+
+def test_workspace_shell_eviction_restores_or_reports_missing_source(tmp_path):
+    from lixity.server.workspaces import WorkspaceRegistry
+    from tests.support import LoopbackServer, make_handler
+
+    files = []
+    for name in ("First", "Second"):
+        root = tmp_path / name
+        root.mkdir()
+        source = root / "manuscript.md"
+        source.write_text(f"## {name}\n\nThe {name.lower()} courtyard was quiet.\n", encoding="utf-8")
+        files.append(source)
+    handler = make_handler(files[0].parent, source_input=files[0])
+    handler.refresh()
+    limit = len(handler.dashboard_html.body) + 32 * 1024
+    registry = WorkspaceRegistry(handler, html_budget=limit)
+    with LoopbackServer(handler) as server:
+        server._server.workspaces = registry
+        first = server.request("/").headers["location"]
+        second = server.request("/api/project-open", payload={"path": str(files[1])}).json["workspace_url"]
+        assert registry.default._cached_shell() is None
+        assert registry._shell_cache._size <= limit
+        assert b"The first courtyard was quiet." in server.request(first).body
+        assert registry.default._cached_shell() is not None
+        files[1].unlink()
+        failure = server.request(second)
+        assert failure.status == 503
+        assert failure.headers["retry-after"] == "1"
+        assert not registry._shell_cache.get(second + "api")
+        files[1].write_text("## Recovered\n\nThe source is available again.\n", encoding="utf-8")
+        assert b"The source is available again." in server.request(second).body
+        assert registry._shell_cache._size <= limit

@@ -280,6 +280,15 @@ class LixityServerHandler(
         if path in ("/", "/index.html"):
             view = self.dashboard_for_read()
             self._workspace_wait_ms = view.workspace_wait_ms
+            if view.shell is None:
+                labels = workspace_labels_for(view.language)
+                reason = {
+                    RefreshOutcome.MISSING: "status_source_missing",
+                    RefreshOutcome.UNREADABLE: "status_source_unreadable",
+                }.get(view.outcome, "status_refresh_failed")
+                self._send(503, labels[reason].encode(), "text/plain; charset=utf-8",
+                           headers={"Retry-After": "1"})
+                return
             outcome = view.outcome if view.info.get("manuscript_source_sha256") else RefreshOutcome.UNKNOWN
             # Only the current native authoring workspace may request browser capture.
             allow_microphone = bool(
