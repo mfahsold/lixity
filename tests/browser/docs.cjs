@@ -1326,6 +1326,12 @@ async function checkSandboxQuotationPairs(page) {
   // the staged local files so a download cannot escape to a public hostname.
   const staticRequests = [];
   const server = http.createServer((request, response) => {
+    // Chromium can ask for its default tab icon outside page routing.
+    if (request.method === 'GET' && request.url === '/favicon.ico') {
+      response.writeHead(204);
+      response.end();
+      return;
+    }
     staticRequests.push({method: request.method, path: request.url});
     const url = new URL(request.url, 'http://localhost');
     const relative = decodeURIComponent(url.pathname).replace(/^\/lixity\//, '');
