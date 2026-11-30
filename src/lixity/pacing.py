@@ -1,23 +1,12 @@
-"""lixity.pacing – scene structure, pacing signals and chapter hooks.
+"""Measure Markdown scene structure, sentence rhythm and chapter-ending cues.
 
-Deterministic, offline proxies for the questions an editor asks about
-structure and tempo:
+Explicit dividers split scenes. Without dividers, chapters serve as scene
+placeholders. Sentence length, staccato share, dialogue share and scene length
+are descriptive proxies. Each of three cues adds one point to the chapter hook:
+a short closing sentence, terminal question/exclamation/ellipsis punctuation,
+and detected closing dialogue.
 
-- **Scenes**: scene breaks are explicit dividers in Markdown
-  (``---``, ``* * *``, ``***`` …). Scenes per chapter = breaks + 1.
-  When the text has **no** explicit dividers, ``explicit_scene_breaks`` is 0
-  and ``scenes_are_chapters`` is true — each chapter is one scene; scene
-  structure is then uninformative, not "well paced".
-- **Pacing signals**: per chapter and scene, the observable tempo proxies —
-  average sentence length, staccato share, dialogue share and scene length.
-  Short sentences, staccato and dialogue read as faster; the report provides
-  the signals, not a verdict.
-- **Chapter hooks**: the closing sentence of each chapter with a documented
-  0–3 heuristic score (short closing sentence, terminal question/exclamation/
-  ellipsis, closing dialogue).
-
-No semantic scene detection, no sentiment: the module measures what is
-explicitly in the text and marks its heuristics as such.
+See docs/USAGE.md and docs/METHODS.md for settings, formulas and limits.
 """
 
 from __future__ import annotations
@@ -46,15 +35,11 @@ from .quotation_projection import QuotedProse, quoted_prose
 from .sentences import SHORT_SENTENCE_MAX, split_prose_sentences
 from .sticky import measure_function_words
 
-# Hook heuristic: a closing sentence counts as punchy up to this length.
 HOOK_SHORT_SENTENCE = DEFAULT_HOOK_SHORT_SENTENCE
 
-# Rhythm monotony heuristic: consecutive sentences in one paragraph starting
-# with the identical lowercased word token.
 MONOTONY_MIN_RUN = DEFAULT_MONOTONY_MIN_RUN
 
-# Fallback content-word length floor when a language profile has no function-word
-# lexicon (e.g. "generic").
+# Minimum content-token length without a function-word lexicon.
 COHESION_FALLBACK_MIN_LEN = 4
 
 SPARKLINE_BARS = (" ", "▂", "▃", "▄", "▅", "▆", "▇", "█")
@@ -477,7 +462,7 @@ def _scene_stats(
 
 
 def _span_overlaps_quotation(bounds: tuple[int, int], quotation: QuotationAnalysis) -> bool:
-    """Check quote context against original sentence ranges in canonical prose."""
+    """Test whether the canonical prose range overlaps a recognized quote."""
     start, end = bounds
     return any(start < span.end and span.start < end for span in quotation.spans)
 
@@ -503,7 +488,7 @@ def _hook_score(
     *,
     hook_short_sentence: int = HOOK_SHORT_SENTENCE,
 ) -> tuple[int, int, str]:
-    """(score, closing sentence words, terminal character) – documented heuristic."""
+    """Return the cue score, word count and terminal character."""
     words = len(word_re.findall(closing))
     terminal = closing.rstrip("\"'»«“”\u2018\u2019)]")[-1:] if closing else ""
     score = 0

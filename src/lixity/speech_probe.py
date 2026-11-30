@@ -262,8 +262,7 @@ def voice_probe_sha256(probe_dict: Mapping[str, Any]) -> str:
 
 
 def _settings_sha256(settings: Mapping[str, Any]) -> str:
-    # The selected manuscript path is project-local plumbing, not a generator
-    # setting. Its exact bytes are already bound by source_sha256.
+    # Exclude the project-local manuscript path. source_sha256 binds its bytes.
     relevant = {key: value for key, value in settings.items() if key != "manuscript"}
     return _canonical_sha256(relevant)
 

@@ -221,7 +221,7 @@ def _intra_scene_dynamics(
     words: int,
     word_re: re.Pattern[str],
 ) -> tuple[float | None, float | None, str, _WithinScene | None]:
-    """Measure first-half vs. second-half ASL and dialogue shifts within a scene."""
+    """Subtract first-half ASL and quoted-word share from second-half values."""
     if words < _INTRA_SCENE_MIN_WORDS or len(scene_sentences) < _INTRA_SCENE_MIN_SENTENCES:
         return None, None, "insufficient_length", None
     mid = len(scene_sentences) // 2
@@ -268,7 +268,7 @@ def _quote_blocks(scene: QuotedProse, word_re: re.Pattern[str], config: CorpusCo
 
 
 def _detect_pacing_plateaus(items: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """Find consecutive >=3 scene spans where exit hooks or pacing flatten."""
+    """Find runs of at least three scenes with low exit cues or similar ASL."""
     plateaus: list[dict[str, Any]] = []
     covered: set[int] = set()
 
@@ -325,11 +325,10 @@ def scene_report_for_display(
     pov_by_chapter: Mapping[int, Sequence[str]] | None = None,
     _read_prose: Callable[[str], QuotedProse] | None = None,
 ) -> dict[str, Any]:
-    """Keep the dashboard readable when project assignments need maintenance.
+    """Return scene measurements or a displayable settings error.
 
-    Internal display callers may reuse chapters from their shared analysis of
-    exactly this text and config. Explicitly split scenes still need their own
-    measurements; no result is retained across requests.
+    Reuse chapter measurements only for the same text and configuration.
+    Explicit scenes are measured separately, without a cross-request cache.
     """
     try:
         return scene_report(
