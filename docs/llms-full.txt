@@ -7753,7 +7753,10 @@ analysis. To compare source vocabulary with a manuscript, use the separate
 comparison workflow below.
 
 Source analysis uses the shared engine, selected archived version/language and
-explicit overrides. Its interpretation is `source_internal`, with
+explicit overrides. Both commands accept `--thresholds` as inline JSON or an
+explicit UTF-8 JSON file. Inline objects and arrays are parsed directly. The
+CLI bounds structured JSON inputs and authored dossier files to 32 MiB and
+rejects files that change during the read. Its interpretation is `source_internal`, with
 `context_status: user_supplied_unverified`; manuscript settings are not inherited.
 `baseline_coverage.estimable_features` counts features whose standardized
 comparison is available under the active style schema, excluding insufficient

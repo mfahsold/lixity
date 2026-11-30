@@ -693,3 +693,23 @@ class TestResearchCliOutput(unittest.TestCase):
                 for value in (decision, dossier, "Opening date", "Evidence", "Uncertainty", "older"):
                     self.assertIn(value, output)
             self.assertEqual(before, {p: p.read_bytes() for p in project.rglob("*") if p.is_file()})
+
+
+def test_research_cli_rejects_oversized_reviewed_inputs_without_writes(tmp_path):
+    from lixity.research.limits import MAX_RESEARCH_OBJECT_BYTES
+
+    api.init(tmp_path, title="Bounded inputs", language="en")
+    before = retained_files(tmp_path)
+    oversized = tmp_path / "oversized.json"
+    with oversized.open("wb") as stream:
+        stream.truncate(MAX_RESEARCH_OBJECT_BYTES + 1)
+
+    for arguments in (
+        ("revise-batch", "--file", str(oversized)),
+        ("dossier", "--title", "Oversized body", "--file", str(oversized)),
+    ):
+        status, stdout, stderr = capture_research(*arguments, "--project", str(tmp_path))
+        assert status == 1
+        assert stdout == ""
+        assert "byte limit" in stderr or "byte size" in stderr
+        assert retained_files(tmp_path) == before

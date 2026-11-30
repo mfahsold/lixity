@@ -9,6 +9,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Build option grammar only for the selected Research CLI command while keeping
+  every command and alias visible in help. Share bounded UTF-8 file reads across
+  research JSON inputs and authored dossier bodies.
+
 - Reuse chapter Markdown, sentence ranges and quotation word counts across
   core analysis and supplementary reports.
 - Build the default workspace once at startup, render live dashboards directly

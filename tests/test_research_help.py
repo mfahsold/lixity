@@ -114,3 +114,21 @@ def test_research_help_does_not_imply_universal_output_or_path_options(arguments
     output = capsys.readouterr()
     assert not output.out
     assert "error:" in output.err
+
+
+def test_selected_alias_builds_only_its_command_options(monkeypatch):
+    from lixity.research import _cli_parser
+
+    built = []
+    epilog = _cli_parser._command_epilog
+
+    def track(command, name):
+        built.append(name)
+        return epilog(command, name)
+
+    monkeypatch.setattr(_cli_parser, "_command_epilog", track)
+    parser = main_cli._build_parser("research", research_command="dossiers")
+    args = parser.parse_args(["research", "dossiers", "list", "--format", "table"])
+    assert args.research_command == "dossier"
+    assert args.format == "table"
+    assert built == ["dossier"]

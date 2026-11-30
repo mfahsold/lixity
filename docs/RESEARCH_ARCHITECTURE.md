@@ -4,6 +4,15 @@ Archive validation, manuscript anchors, external captures and static publication
 
 [Architecture overview](ARCHITECTURE.md)
 
+## Research CLI boundary
+
+`research._cli_parser` owns command grammar, help and discovery. Ordinary CLI
+invocations build options for the selected command or alias. Root help and shell
+completion use the command registry. Full discovery derives output metadata from
+the configured grammar. `research.cli` routes requests to the research API, with
+authored revision commands in `_cli_revisions` and bounded local input handling
+in `_cli_input`. Archive validation and writes remain in the research domain.
+
 ## Archive storage and verification
 
 The archive reader reduces read cost within these existing operation boundaries.

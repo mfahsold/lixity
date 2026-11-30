@@ -584,11 +584,11 @@ def build_completion_scripts(
     about_sections: Sequence[str],
 ) -> tuple[str, str]:
     """Build Bash and Zsh completion scripts from live command metadata."""
-    from .research.cli import command_metadata
+    from .research._cli_parser import COMMAND_DEFINITIONS
 
     research_actions = " ".join(
-        name for command in command_metadata()
-        for name in (command["name"], *command.get("aliases", []))
+        spelling for name, _, _, aliases in COMMAND_DEFINITIONS
+        for spelling in (name, *aliases)
     )
     names = " ".join(name for name, _help in commands)
     descriptors = "\n".join(f"    '{name}:{help_text}'" for name, help_text in commands)

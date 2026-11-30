@@ -1479,7 +1479,9 @@ def _cmd_analysis_report(
     raise ValueError("Unknown textual analysis report")
 
 
-def _build_parser(only_command: str | None = None) -> argparse.ArgumentParser:
+def _build_parser(
+    only_command: str | None = None, *, research_command: str | None = None
+) -> argparse.ArgumentParser:
     """Build help and grammar without loading a project or dispatching commands.
 
     When ``only_command`` names one registered command (or ``"__top__"`` for
@@ -1514,9 +1516,11 @@ def _build_parser(only_command: str | None = None) -> argparse.ArgumentParser:
             sub.add_parser(name, help=help_text, description=help_text)
             continue
         if name == "research":
-            from .research.cli import configure as configure_research
+            from .research._cli_parser import configure as configure_research
 
-            configure_research(sub.add_parser(name, help=help_text))
+            configure_research(
+                sub.add_parser(name, help=help_text), selected_command=research_command
+            )
             continue
         if name == "service":
             from .service import configure as configure_service
@@ -1999,7 +2003,15 @@ def _main(argv: list[str] | None = None) -> int:
         only_command = raw_argv[0]
     else:
         only_command = None
-    parser = _build_parser(only_command=only_command)
+    # Research accepts no parent options except help. Keep the full grammar for
+    # ambiguous prefixes such as an explicit end-of-options marker.
+    research_command = None
+    if only_command == "research":
+        if len(raw_argv) == 1 or raw_argv[1] in ("-h", "--help"):
+            research_command = ""
+        elif not raw_argv[1].startswith("-"):
+            research_command = raw_argv[1]
+    parser = _build_parser(only_command=only_command, research_command=research_command)
     args = parser.parse_args(argv)
     if args.command == "characters" and args._extra_files:
         parser.error(

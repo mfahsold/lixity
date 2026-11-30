@@ -395,7 +395,7 @@ def about(*, section: str | None = None) -> dict[str, Any]:
     """Installed metadata and configuration schemas, without project values."""
     from .diagnostics import DOCTOR_SCHEMA
     from .diversity import HD_D_DRAW_SIZE, MIN_TOKENS_LD
-    from .research.cli import command_metadata
+    from .research._cli_parser import command_metadata
     from .research.models import ENTITY, Manifest
     from .site_contracts import (
         DATA_SCHEMA,
