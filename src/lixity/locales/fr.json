@@ -2497,6 +2497,7 @@
   "text_search_prev": "Résultat précédent",
   "triage_all": "Tous",
   "triage_author_guidance": "Vérifiez si ce changement de temps est un choix stylistique délibéré (dialogue, présent de narration, réflexion) ou un glissement temporel involontaire.",
+  "triage_deferred_passages": "Passages à revoir plus tard",
   "triage_changed": "Modifié par moi",
   "triage_choose": "Choisir une décision",
   "triage_completed": "{completed} / {total} décisions ; les reports restent ouverts",

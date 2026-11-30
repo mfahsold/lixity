@@ -2497,6 +2497,7 @@
   "text_search_prev": "Corrispondenza precedente",
   "triage_all": "Tutti",
   "triage_author_guidance": "Verifica se questa alternanza di tempi è una scelta stilistica voluta (dialogo, presente scenico, riflessione) o un involontario salto temporale.",
+  "triage_deferred_passages": "Passaggi da rivedere più tardi",
   "triage_changed": "Modificato da me",
   "triage_choose": "Scegli una decisione",
   "triage_completed": "{completed} / {total} decisioni; i rinvii restano aperti",

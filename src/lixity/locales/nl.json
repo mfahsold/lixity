@@ -2497,6 +2497,7 @@
   "text_search_prev": "Vorige treffer",
   "triage_all": "Alle",
   "triage_author_guidance": "Controleer of deze tijdswisseling een bewuste stijlkeuze is (bijv. dialoog, historisch presens, reflectie) of een onbedoelde tijdsverschuiving in de tekst.",
+  "triage_deferred_passages": "Uitgestelde passagebeoordelingen",
   "triage_changed": "Door mij gewijzigd",
   "triage_choose": "Beslissing kiezen",
   "triage_completed": "{completed} / {total} beslissingen; uitgestelde punten blijven open",

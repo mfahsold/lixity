@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-11-30T20:36:00.027020+00:00",
+  "created_at": "2026-11-30T20:52:00.984600+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -114,8 +114,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 6718253,
-      "sha256": "2772e36529281ad3715b593811127e4f6fad7df0b8d0a1e41320c14df601a5ad"
+      "byte_length": 6730017,
+      "sha256": "f8d6abcd9c337fd09517b1a65692fd1a4d770b05986de83f66612af40a3424f7"
     },
     "research.html": {
       "byte_length": 474,
@@ -153,14 +153,14 @@
   "mode": "review",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:68f45d82-0196-4685-b267-971b216bbb19",
+    "id": "urn:uuid:2f99c7d9-e95f-40a1-bcf8-f0e9b56f694b",
     "language": "en",
     "title": "The Crate at Warehouse 4"
   },
   "research": {
     "included": true,
     "revision_count": 118,
-    "snapshot": "fe81f41201b4b563694d19f9ad737a988c308e3dd52c39505bb6fac0301ee047"
+    "snapshot": "0103ad845e23152b0eeec59d39fa497376a54bfb3c748916bd71e478abb85ffd"
   },
   "schema_version": "lixity-read-only-site/1"
 }

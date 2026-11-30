@@ -2497,6 +2497,7 @@
   "text_search_prev": "Resultado anterior",
   "triage_all": "Todos",
   "triage_author_guidance": "Verifique se esta mudança de tempo é uma escolha estilística intencional (diálogo, presente cênico, reflexão) ou um salto temporal não intencional.",
+  "triage_deferred_passages": "Revisões de passagens adiadas",
   "triage_changed": "Alterado por mim",
   "triage_choose": "Escolher decisão",
   "triage_completed": "{completed} / {total} decisões; adiamentos ficam abertos",

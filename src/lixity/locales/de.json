@@ -2497,6 +2497,7 @@
   "text_search_prev": "Vorheriger Treffer",
   "triage_all": "Alle",
   "triage_author_guidance": "Ein Tempus-Muster kann etwa durch wörtliche Rede, szenisches Präsens oder Reflexion entstehen. Ob es beabsichtigt ist oder ein versehentlicher Zeitsprung vorliegt, lässt sich nur im Textzusammenhang beurteilen.",
+  "triage_deferred_passages": "Zurückgestellte Fundstellen",
   "triage_changed": "Von mir geändert",
   "triage_choose": "Entscheidung wählen",
   "triage_completed": "{completed} / {total} Prüfentscheidungen; zurückgestellte Stellen bleiben offen",

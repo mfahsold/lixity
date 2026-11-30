@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import TypeAdapter
 
 from ..analysis_review import (
+    PassageReviewScope,
     ReviewStatus,
     historical_review,
     record_analysis_review,
@@ -24,16 +25,15 @@ class ReviewRequest(StrictModel):
     expected_source_sha256: Digest
     expected_analysis_sha256: Digest
     expected_review_sha256: Digest
+    scope: PassageReviewScope | None = None
 
 
 class AnalysisReviewRoutesMixin(ResponseMixin):
     def _handle_analysis_review(self) -> None:
         if not self._require_same_origin("Cross-origin review forbidden"):
             return
-        query = self._parse_query(
-            required=("project_token",),
-            error_message="One selected-project token is required",
-        )
+        scope_fields = ("layer", "start_line", "paragraph_sha256")
+        query = self._parse_query(required=("project_token",), optional=scope_fields)
         if query is None:
             return
         with self._workspace_lock:
@@ -46,6 +46,10 @@ class AnalysisReviewRoutesMixin(ResponseMixin):
             if ctx is None:
                 return
             try:
+                fields: dict[str, Any] = {key: query[key] for key in scope_fields if key in query}
+                if "start_line" in fields:
+                    fields["start_line"] = int(fields["start_line"])
+                scope = PassageReviewScope.model_validate(fields) if fields else None
                 result = review_analysis(
                     ctx.root,
                     manuscript=ctx.source,
@@ -53,6 +57,7 @@ class AnalysisReviewRoutesMixin(ResponseMixin):
                     thresholds=ctx.thresholds,
                     tense_model=ctx.analysis_overrides.get("tense_model"),
                     tense_scope=ctx.analysis_overrides.get("tense_scope"),
+                    scope=scope,
                 )
                 if result["source_sha256"] != ctx.info.get("manuscript_source_sha256"):
                     raise ResearchConflictError("Manuscript differs from the displayed analysis; update analysis first")
@@ -116,6 +121,7 @@ class AnalysisReviewRoutesMixin(ResponseMixin):
                     expected_source_sha256=request.expected_source_sha256,
                     expected_analysis_sha256=request.expected_analysis_sha256,
                     expected_review_sha256=request.expected_review_sha256,
+                    scope=request.scope,
                 )
                 self._log.info("Analysis review stage=saved status=%s", request.status)
                 self._ok(result)

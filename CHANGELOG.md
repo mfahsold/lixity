@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Save a revision-bound review decision on an exact repetition or passive-pattern
+  match in the passage evidence card and reopen deferred matches from the
+  analysis overview.
 - Choose an evidence-backed measurement in Paragraph details and review exact
   examples without switching the manuscript-wide reading layer.
 - Start the Warehouse 4 example from a version-comparison or source-check task.

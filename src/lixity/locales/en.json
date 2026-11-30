@@ -2497,6 +2497,7 @@
   "text_search_prev": "Previous match",
   "triage_all": "All",
   "triage_author_guidance": "Check whether this tense mix or switch is an intended stylistic choice (e.g. dialogue, scenic present, reflection) or an inadvertent shift in timeline.",
+  "triage_deferred_passages": "Deferred passage reviews",
   "triage_changed": "Changed by me",
   "triage_choose": "Choose a decision",
   "triage_completed": "{completed} / {total} reviewed decisions; deferred items stay open",

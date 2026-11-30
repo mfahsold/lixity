@@ -264,6 +264,25 @@ class ParagraphProfiler:
         """Project the exact profile text/anchors without linguistic measurements."""
         return [paragraph for _chapter, paragraph, _raw in self._profile_texts(blocks)]
 
+    def evidence_at_line(
+        self, blocks: list[dict[str, Any]], start_line: int,
+    ) -> list[tuple[ParagraphText, ParagraphEvidence]]:
+        """Build the reader's lexical evidence at a source line without profiling the book."""
+        matches = [(paragraph, raw) for _chapter, paragraph, raw in self._profile_texts(blocks)
+                   if paragraph.start_line == start_line]
+        if not matches:
+            return []
+        quoted = project_quotations(blocks, self.config, self.lang)
+        quotation = quoted.paragraph_analysis(start_line)
+        result = []
+        for paragraph, raw in matches:
+            clean = counting_inline_text(raw)
+            counts = self._matcher.count(clean, quotation=quotation)
+            result.append((paragraph, self._matcher.evidence(
+                clean, paragraph.text, counts, quotation=quotation, include_reader_details=True,
+            )))
+        return result
+
     def profile_blocks(
         self, blocks: list[dict[str, Any]], *, evidence: dict[int, ParagraphEvidence] | None = None,
         include_reader_details: bool = False, projection: QuotedProse | None = None,

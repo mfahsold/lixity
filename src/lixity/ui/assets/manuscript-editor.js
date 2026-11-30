@@ -422,8 +422,10 @@
   comparisonCard.append(comparisonHeader, comparisonBody, comparisonActions);
   comparison.append(comparisonCard); document.body.append(comparison);
   function openReviewComparison(data, origin) {
-    if (comparison.open || !section.hidden ||
-        LixityWorkbench.state().view !== 'analysis' || LixityWorkbench.state().surface !== 'overview') return false;
+    const workbench = LixityWorkbench.state();
+    const evidenceOrigin = workbench.surface === 'document' && origin.closest('#analysis-evidence-card');
+    if (comparison.open || !section.hidden || workbench.view !== 'analysis' ||
+        (workbench.surface !== 'overview' && !evidenceOrigin)) return false;
     historyOrigin = origin;
     comparisonSnapshot = null;
     comparison.classList.add('comparison-history');

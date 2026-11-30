@@ -1,4 +1,4 @@
-"""Project-local author review decisions over exact tense-analysis observations."""
+"""Project-local author review decisions over exact analysis observations."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from .io import FileUtils
 from .manuscript_editing import ManuscriptStore
 from .pipeline import (
     document_paragraph_texts,
+    document_passage_evidence,
     paragraph_identity,
     profile_document,
     resolve_document_config,
@@ -34,6 +35,18 @@ _GERMAN_LEXICAL_POLICY = "de-tense-cues/conservative-1"
 _SPANISH_LEXICAL_POLICY = "es-tense-cues/haber-perfect-1"
 
 
+class PassageReviewScope(StrictModel):
+    layer: Literal["echo", "passive"]
+    start_line: Annotated[int, Field(gt=0)]
+    paragraph_sha256: Digest
+
+
+class PassageReviewAnchor(PassageReviewScope):
+    end_line: Annotated[int, Field(gt=0)]
+    start: Annotated[int, Field(ge=0)]
+    end: Annotated[int, Field(gt=0)]
+
+
 class ReviewDecision(StrictModel):
     source_path: Annotated[str, Field(min_length=1, max_length=4096)]
     observation_id: Digest
@@ -41,6 +54,7 @@ class ReviewDecision(StrictModel):
     analysis_sha256: Digest
     status: ReviewStatus
     updated_at: str
+    anchor: PassageReviewAnchor | None = None
 
 
     def context(self, source_sha256: str, analysis_sha256: str) -> dict[str, str | bool]:
@@ -84,7 +98,8 @@ def _read(repository: Repository) -> tuple[ReviewState, str]:
 
 def review_analysis(project: str | Path, *, manuscript: str | Path | None = None,
                     language: str | None = None, thresholds: FingerprintThresholds | None = None,
-                    tense_model: str | None = None, tense_scope: str | None = None) -> dict[str, Any]:
+                    tense_model: str | None = None, tense_scope: str | None = None,
+                    scope: PassageReviewScope | None = None) -> dict[str, Any]:
     """Read current observations and classify prior decisions without writing."""
     workspace = resolve_manuscript_target(str(manuscript) if manuscript is not None else None, project=project)
     root = Path(workspace.root).resolve()
@@ -98,7 +113,6 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
     config, resolved = resolve_document_config(text, language or settings.get("language", "en"),
                                               project_config=settings, **overrides)
     effective = thresholds or resolve_thresholds(project_config=settings)
-    paragraphs, _chapters = profile_document(text, config, effective)
     linguistic_identity = None
     if config.tense_model is not None:
         from .grammatical_tense import model_identity
@@ -112,28 +126,54 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
     if (resolved.key == "es" and config.tense_model is None and _SPANISH_LEXICAL_POLICY is not None
             and config.praesens_regex is None and config.praeteritum_regex is None):
         analysis_context["lexical_policy"] = _SPANISH_LEXICAL_POLICY
-    analysis_hash = _hash(analysis_context)
+    passage_hash = _hash({**analysis_context, "passage_policy": "paragraph-evidence/1"})
+    analysis_hash = passage_hash if scope else _hash(analysis_context)
     state, state_hash = _read(repository)
-    saved = {item.observation_id: item for item in state.decisions if item.source_path == relative}
-    observations = []
-    for paragraph in flagged_paragraphs(paragraphs, min_severity=effective.flag_min_severity):
-        identity = paragraph_identity(paragraph)
-        observation_id = _hash({"source_path": relative, **identity})
-        previous = saved.get(observation_id)
-        source_changed = previous is not None and previous.source_sha256 != source_hash
-        analysis_changed = previous is not None and previous.analysis_sha256 != analysis_hash
-        stale = source_changed or analysis_changed
-        observations.append({"id": observation_id, **identity, "chapter": paragraph.chapter_num,
-            "chapter_title": paragraph.chapter_title, "severity": paragraph.severity,
-            "present_hits": paragraph.present_hits, "past_hits": paragraph.past_hits,
-            "switch": paragraph.switch, "mixed": paragraph.mixed,
-            "status": "stale" if stale else previous.status if previous else "unreviewed",
-            "previous_status": previous.status if previous else None,
-            "previous_decision": previous.context(source_hash, analysis_hash) if previous else None})
+    saved = {
+        item.observation_id: item for item in state.decisions
+        if item.source_path == relative and (
+            item.anchor is None if scope is None else item.anchor is not None and
+            item.anchor.layer == scope.layer and item.anchor.start_line == scope.start_line
+        )
+    }
+    observations: list[dict[str, Any]] = []
+    if scope is None:
+        paragraphs, _chapters = profile_document(text, config, effective)
+        for paragraph in flagged_paragraphs(paragraphs, min_severity=effective.flag_min_severity):
+            identity = paragraph_identity(paragraph)
+            observations.append({"id": _hash({"source_path": relative, **identity}), **identity,
+                "chapter": paragraph.chapter_num, "chapter_title": paragraph.chapter_title,
+                "severity": paragraph.severity, "present_hits": paragraph.present_hits,
+                "past_hits": paragraph.past_hits, "switch": paragraph.switch, "mixed": paragraph.mixed})
+    else:
+        matches = [(paragraph, envelope) for paragraph, envelope in document_passage_evidence(text, config, scope.start_line)
+                   if envelope["paragraph_sha256"] == scope.paragraph_sha256]
+        if len(matches) != 1:
+            raise ResearchConflictError("Passage differs from the displayed analysis")
+        passage, envelope = matches[0]
+        identity = paragraph_identity(passage)
+        for span in envelope["layers"][scope.layer]["spans"]:
+            anchor = {"layer": scope.layer, **identity, "start": span["start"], "end": span["end"]}
+            observations.append({"id": _hash({"source_path": relative, **anchor}), **anchor,
+                                 "chapter": passage.chapter_num, "chapter_title": passage.chapter_title})
+    for observation in observations:
+        previous = saved.get(observation["id"])
+        context = previous.context(source_hash, analysis_hash) if previous else None
+        stale = context is not None and (context["source_changed"] or context["analysis_changed"])
+        observation.update(status="stale" if stale else previous.status if previous else "unreviewed",
+                           previous_status=previous.status if previous else None, previous_decision=context)
     current_ids = {row["id"] for row in observations}
     unmatched = [{"id": key, "status": decision.status, **decision.context(source_hash, analysis_hash)}
                  for key, decision in reversed(saved.items()) if key not in current_ids]
-    return {"schema_version": "lixity-analysis-review/1", "source_path": relative,
+    deferred = {
+        "deferred_passages": [
+            {"id": item.observation_id, **item.anchor.model_dump(), **item.context(source_hash, passage_hash)}
+            for item in reversed(state.decisions)
+            if item.source_path == relative and item.anchor is not None and item.status == "later"
+        ],
+    } if scope is None else {}
+    return {"schema_version": "lixity-passage-review/1" if scope else "lixity-analysis-review/1", **deferred,
+            "source_path": relative,
             "source_sha256": source_hash, "analysis_sha256": analysis_hash, "review_sha256": state_hash,
             "project_settings_sha256": _hash(settings),
             "language": resolved.key, "observations": observations,
@@ -161,6 +201,11 @@ def historical_review(store: ManuscriptStore, observation_id: str, *,
     config, _language = resolve_document_config(text, store.language, project_config=store.project_config)
     for paragraph in document_paragraph_texts(text, config):
         identity = paragraph_identity(paragraph)
+        if decision.anchor:
+            anchor = decision.anchor
+            if (anchor.start >= anchor.end or anchor.end > len(paragraph.text)):
+                continue
+            identity = {**identity, "layer": anchor.layer, "start": anchor.start, "end": anchor.end}
         if _hash({"source_path": relative, **identity}) != observation_id:
             continue
         return {"state": "ready", "reviewed_revision": decision.source_sha256,
@@ -174,25 +219,30 @@ def record_analysis_review(project: str | Path, observation_id: str, status: Rev
                            expected_review_sha256: str, manuscript: str | Path | None = None,
                            language: str | None = None,
                            thresholds: FingerprintThresholds | None = None,
-                           tense_model: str | None = None, tense_scope: str | None = None) -> dict[str, Any]:
+                           tense_model: str | None = None, tense_scope: str | None = None,
+                           scope: PassageReviewScope | None = None) -> dict[str, Any]:
     """Save an author assertion, not a verified manuscript edit, under explicit guards."""
     repository = Repository(project)
     with repository.locked():
         current = review_analysis(project, manuscript=manuscript, language=language, thresholds=thresholds,
-                                  tense_model=tense_model, tense_scope=tense_scope)
+                                  tense_model=tense_model, tense_scope=tense_scope, scope=scope)
         for name, expected in (("source_sha256", expected_source_sha256), ("analysis_sha256", expected_analysis_sha256),
                                ("review_sha256", expected_review_sha256)):
             if current[name] != expected:
                 raise ResearchConflictError("Manuscript, analysis settings or review decisions changed; reload before saving")
-        if not any(item["id"] == observation_id for item in current["observations"]):
-            raise ValueError("Review requires an observation from the current tense analysis")
+        item = next((row for row in current["observations"] if row["id"] == observation_id), None)
+        if item is None:
+            raise ValueError("Review requires an observation from the current analysis")
+        anchor = PassageReviewAnchor.model_validate({
+            key: item[key] for key in PassageReviewAnchor.model_fields
+        }) if scope is not None else None
         previous, _digest = _read(repository)
         decision = ReviewDecision(source_path=current["source_path"], observation_id=observation_id,
             source_sha256=current["source_sha256"], analysis_sha256=current["analysis_sha256"],
-            status=status, updated_at=datetime.now(timezone.utc).isoformat())
+            status=status, updated_at=datetime.now(timezone.utc).isoformat(), anchor=anchor)
         state = ReviewState(decisions=[item for item in previous.decisions
             if (item.source_path, item.observation_id) != (decision.source_path, observation_id)] + [decision])
-        raw = state.model_dump_json().encode("utf-8")
+        raw = state.model_dump_json(exclude_none=True).encode("utf-8")
         if len(raw) > _MAX_STATE_BYTES:
             raise ValueError("Analysis review state exceeds the 4 MiB limit")
         target = repository.safe(repository.root / ".lixity" / "analysis-review.json")

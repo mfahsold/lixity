@@ -2497,6 +2497,7 @@
   "text_search_prev": "Coincidencia anterior",
   "triage_all": "Todos",
   "triage_author_guidance": "Compruebe si esta alternancia de tiempos es un recurso estilístico deliberado (diálogo, presente escénico, reflexión) o un desliz temporal involuntario.",
+  "triage_deferred_passages": "Revisiones de pasajes aplazadas",
   "triage_changed": "Cambiado por mí",
   "triage_choose": "Elegir decisión",
   "triage_completed": "{completed} / {total} decisiones; lo aplazado sigue pendiente",

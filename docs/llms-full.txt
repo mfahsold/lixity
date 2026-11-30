@@ -2426,6 +2426,16 @@ passage** to review its examples independently of the selected manuscript
 layer. **Current measurement** uses the manuscript layer, including when it
 has no mapped example there.
 
+In the live workspace, open **Open review decision** on a repetition or
+passive-pattern example. Save **Deliberately kept**, **Changed by me** or
+**Review later** for that match. The decision records the source revision,
+analysis settings and exact match. A surviving match with an earlier decision
+shows its previous state after the source or analysis changes. Open **Compare
+reviewed version** when that revision is available in manuscript recovery.
+Reopen deferred matches from **Deferred passage reviews** in the analysis
+overview's flagged passages section. If the original anchor can no longer be
+verified, the queue still offers the retained revision comparison.
+
 The measurement card shows the selected quotation and count, the reason for
 the mark and a reading question when a text example is visible. Paragraph
 measurements and chapter comparison have their own section. In **Sticky
@@ -12635,8 +12645,18 @@ jobs. Use service status for routine listener checks. `POST <prefix>/workspace-c
 
 **Analysis review endpoints:** `GET /api/analysis-review?project_token=...`
 reads the selected displayed analysis's review state. `POST /api/analysis-review`
-accepts only `project_token`, `observation_id`, `status`,
+accepts `project_token`, `observation_id`, `status`,
 `expected_source_sha256`, `expected_analysis_sha256`, `expected_review_sha256`.
+Omit the scope for the existing tense review. For one passage, send the three
+GET query parameters `layer` (`echo` or `passive`), `start_line` and
+`paragraph_sha256` together. The `lixity-passage-review/1` response uses the
+same guards and reports one observation per mapped match with half-open
+Unicode code-point offsets `start` and `end` in the displayed paragraph.
+Pass those three scope fields as a `scope` object on POST and use the exact
+observation ID returned by GET. Scoped and tense saves share a state digest.
+The unscoped response includes `deferred_passages` for passage decisions
+saved as `later`. Each row includes the exact anchor and its saved source
+and analysis context. These rows do not contribute to the tense counters.
 A matching observation includes additive `previous_decision` metadata, or
 `null` without a saved decision. It carries `source_sha256`, `analysis_sha256`,
 `updated_at`, `source_changed` and `analysis_changed`. It returns no historical

@@ -284,8 +284,126 @@
     parts.push(span.quote.slice(cursor - span.start));
     return parts;
   }
-  function paint() {
+  function passageReview(reviewCard, key, layer) {
+    var scope = {
+      layer:key, start_line:Number(reviewCard.record.panel.dataset.start),
+      paragraph_sha256:reviewCard.record.evidence.paragraph_sha256
+    };
+    var span = layer.value.spans[reviewCard.index];
+    var state = reviewCard.review;
+    var labels = ["kept", "changed", "later"];
+    var token = document.body.dataset.manuscriptProjectToken;
+    var source = document.body.dataset.manuscriptSourceSha256;
+    var url = API + "/analysis-review";
+    var valid = function() {
+      return card === reviewCard && card.review === state && token === document.body.dataset.manuscriptProjectToken &&
+        source === document.body.dataset.manuscriptSourceSha256 && currentRecord(reviewCard.record);
+    };
+    function focusControl(selector) {
+      var control = host.querySelector(".analysis-evidence-decision " + selector);
+      if (!control) return;
+      control.focus({preventScroll:true});
+      var bounds = host.getBoundingClientRect(), rect = control.getBoundingClientRect();
+      if (rect.bottom > bounds.bottom) host.scrollTop += rect.bottom - bounds.bottom + 8;
+      if (rect.top < bounds.top) host.scrollTop -= bounds.top - rect.top + 8;
+    }
+    function accept(result) {
+      if (!result.ok || result.schema_version !== "lixity-passage-review/1" || result.source_sha256 !== source ||
+          !["analysis_sha256", "review_sha256"].every(function(key) {return /^[0-9a-f]{64}$/.test(result[key] || "");}) ||
+          !Array.isArray(result.observations)) return false;
+      var item = result.observations.find(function(item) {
+        return item?.layer === scope.layer && item.start_line === scope.start_line &&
+          item.paragraph_sha256 === scope.paragraph_sha256 && item.start === span.start && item.end === span.end &&
+          /^[0-9a-f]{64}$/.test(item.id || "") && [...labels, "stale", "unreviewed"].includes(item.status);
+      });
+      if (!item) return false;
+      state.result = result;
+      state.item = item;
+      state.choice = labels.includes(item.status) ? item.status : "";
+      return true;
+    }
+    async function load() {
+      reviewCard.review = state = {pending:true};
+      paint(true);
+      var query = new URLSearchParams({project_token:token, ...scope});
+      var result = await jsonApi(url + "?" + query);
+      if (!valid()) return;
+      state.pending = false;
+      if (!accept(result)) state.notice = "triage_unavailable";
+      paint(true);
+      focusControl(state.item ? "select" : "button");
+    }
+    async function save() {
+      if (!valid() || state.pending) return;
+      if (!labels.includes(state.choice)) {
+        focusControl("select");
+        return;
+      }
+      state.pending = true;
+      state.notice = "";
+      paint(true);
+      var result = await LixityComponents.postJson(url, {
+        project_token:token, scope:scope, observation_id:state.item.id, status:state.choice,
+        expected_source_sha256:source, expected_analysis_sha256:state.result.analysis_sha256,
+        expected_review_sha256:state.result.review_sha256
+      });
+      if (result.ok && token === document.body.dataset.manuscriptProjectToken) {
+        document.dispatchEvent(new Event("lixity:passage-decision-saved"));
+      }
+      if (!valid()) return;
+      state.pending = false;
+      state.notice = accept(result) ? "triage_saved" : "triage_unavailable";
+      if (state.notice === "triage_unavailable") state.item = null;
+      paint(true);
+      focusControl("button");
+    }
+    async function history(event) {
+      if (!valid() || state.pending) return;
+      var button = event.currentTarget;
+      button.disabled = true;
+      var query = new URLSearchParams({project_token:token, observation_id:state.item.id,
+        source_sha256:source, review_sha256:state.result.review_sha256});
+      var result = await jsonApi(url + "-history?" + query);
+      if (!valid() || !button.isConnected) return;
+      button.disabled = false;
+      if (result.ok && result.schema_version === "lixity-analysis-review-history/1" && result.state === "ready" &&
+          result.current_revision === source && result.reviewed_revision === state.item.previous_decision?.source_sha256 &&
+          typeof result.reviewed_text === "string" && typeof result.current_text === "string" &&
+          Number.isSafeInteger(result.anchor?.start_line) && result.anchor.start_line > 0 &&
+          Number.isSafeInteger(result.anchor.end_line) && result.anchor.end_line >= result.anchor.start_line &&
+          window.LixityManuscriptEditor?.openReviewComparison(result, button)) return;
+      state.notice = result.ok && ["revision-unavailable", "anchor-unavailable"].includes(result.state)
+        ? "triage_history_" + result.state.replace("-", "_") : "triage_unavailable";
+      paint(true);
+    }
+    return html`<section class="analysis-evidence-decision">
+      ${state?.item ? html`
+        <p class="ctl-note">${message("triage_" + state.item.status)}</p>
+        <div class="row">
+          <select class="ctl" aria-label=${message("triage_status")} value=${state.choice}
+            disabled=${state.pending} onChange=${function(event) {state.choice = event.currentTarget.value;}}>
+            <option value="">${message("triage_status")}</option>
+            ${labels.map(function(key) {return html`<option value=${key}>${message("triage_" + key)}</option>`;})}
+          </select>
+          <button type="button" class="ctl" disabled=${state.pending} onClick=${save}>${message("triage_save")}</button>
+        </div>
+        ${state.item.status === "stale" && labels.includes(state.item.previous_status) &&
+          /^[0-9a-f]{64}$/.test(state.item.previous_decision?.source_sha256 || "") ? html`
+          <p class="ctl-note">${uiFormat("triage_previous_decision", {
+            decision:message("triage_" + state.item.previous_status),
+            revision:state.item.previous_decision.source_sha256.slice(0, 12)
+          })}</p>
+          <button type="button" class="ctl" disabled=${state.pending}
+            onClick=${history}>${message("triage_history_open")}</button>` : null}
+      ` : html`<button type="button" class="ctl" disabled=${Boolean(state?.pending)}
+        onClick=${load}>${message(state?.notice ? "triage_reload" : "triage_open")}</button>`}
+      <p class="ctl-note" role="status">${state?.pending ? message("triage_loading") :
+        state?.notice ? message(state.notice) : ""}</p>
+    </section>`;
+  }
+  function paint(keepScroll) {
     if (!card) return;
+    var scrollTop = keepScroll ? host.scrollTop : 0;
     var record = card.record, key = card.key || select.value, layer = record.layers[key];
     var option = Array.from(select.options).find(function(item) { return item.value === key; });
     if (!option) return;
@@ -389,6 +507,9 @@
         <span class="analysis-evidence-progress">${navigation.index + 1} / ${navigation.count}</span>
         <button type="button" class="ctl primary" aria-label=${message("evidence_next")} onClick=${function() {navigation.step(1);}}><span class="analysis-evidence-navigation-label">${message("evidence_next")}</span><span aria-hidden="true">→</span></button>
       </div>` : null}
+      ${span && card.pinned && ["echo", "passive"].includes(key) &&
+        document.getElementById("flags")?.dataset.reviewCapable === "true" && !window.LixitySite.readOnly
+        ? passageReview(card, key, layer) : null}
       ${canEditPassage ? html`<div class="analysis-evidence-edit-row">
         <button type="button" class="ctl" id="analysis-evidence-edit" onClick=${function() {
           close(true);
@@ -420,13 +541,14 @@
       }
     }
     position(card.rect);
-    host.scrollTop = 0;
+    host.scrollTop = scrollTop;
   }
   function step(direction) {
     if (!card) return;
     var spans = card.record.layers[card.key || select.value].spans;
     card.index = (card.index + direction + spans.length) % spans.length; card.pinned = true;
     delete card.pointerX;
+    delete card.review;
     var range = spans[card.index].range, panel = card.record.panel;
     var containers = revealRange(panel, range);
     // Retain this explicit arrival across its queued scroll events only while
@@ -636,20 +758,31 @@
   host.addEventListener("pointerenter", function() {clearTimeout(dismissTimer);});
   host.addEventListener("pointerleave", function() {if (card && !card.pinned) dismissTimer = setTimeout(function() {close(false);}, 180);});
   host.addEventListener("focusin", function() {if (card) card.pinned = true;});
-  host.addEventListener("focusout", function(event) {if (event.relatedTarget && !host.contains(event.relatedTarget)) close(false);});
-  document.addEventListener("pointerdown", function(event) {lateTouchClick = null; cancelTouchTap(); clearTense(); if (!host.contains(event.target)) close(false);}, {passive:true});
-  document.addEventListener("focusin", function(event) {if (event.target.closest("dialog[open]")) close(false);});
+  function insideReviewComparison(target) {
+    return target instanceof Element && target.closest("#manuscript-comparison.comparison-history[open]");
+  }
+  host.addEventListener("focusout", function(event) {
+    if (event.relatedTarget && !host.contains(event.relatedTarget) && !insideReviewComparison(event.relatedTarget)) close(false);
+  });
+  document.addEventListener("pointerdown", function(event) {
+    lateTouchClick = null; cancelTouchTap(); clearTense();
+    if (!host.contains(event.target) && !insideReviewComparison(event.target)) close(false);
+  }, {passive:true});
+  document.addEventListener("focusin", function(event) {
+    var dialog = event.target.closest("dialog[open]");
+    if (dialog && !insideReviewComparison(dialog)) close(false);
+  });
   window.addEventListener("keydown", function(event) {
     cancelTouchTap();
     if (event.key === "Escape") clearTense();
     if (opening && !event.defaultPrevented && !event.isComposing &&
         ["PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End", " "].includes(event.key) &&
         !event.target.isContentEditable && !event.target.closest("input, textarea, select")) close(false);
-    if (event.key === "Escape" && (card || opening)) {event.preventDefault(); event.stopImmediatePropagation(); close(true);}
+    if (event.key === "Escape" && (card || opening) && !insideReviewComparison(event.target)) {event.preventDefault(); event.stopImmediatePropagation(); close(true);}
   }, true);
   document.addEventListener("wheel", function(event) {if ((opening || touchTap) && !host.contains(event.target)) close(false);}, {passive:true});
   document.addEventListener("scroll", function(event) {
-    if (host.contains(event.target)) return;
+    if (host.contains(event.target) || insideReviewComparison(event.target)) return;
     down = null;
     if (!card && !opening && !touchTap && !candidate) return;
     var arrival = card && card.arrival || opening && opening.arrival;

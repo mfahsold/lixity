@@ -732,6 +732,45 @@ server.serve_forever()
       assert.deepEqual(errors, []); assert.deepEqual(writes, []);
       await page.close();
     }
+    const reviewPage = await browser.newPage({viewport:{width:320,height:600}, reducedMotion:'reduce'});
+    try {
+      await reviewPage.goto(server.fixture.url);
+      const card = reviewPage.locator('#analysis-evidence-card');
+      const decision = card.locator('.analysis-evidence-decision');
+      async function openDecision() {
+        const panel = reviewPage.locator('.ptext').filter({hasText:'I feel the rain.'}).first();
+        await panel.locator('.reader-paragraph-actions').press('Enter');
+        await reviewPage.locator('#manuscript-context-menu [data-reader-action="values"]').press('Enter');
+        await reviewPage.getByRole('combobox', {name:'Measurement for this paragraph'}).selectOption('passive');
+        await reviewPage.locator('#reader-inspector-body [data-reader-action="evidence"]').press('Enter');
+        assert.equal(await card.locator('blockquote').textContent(), 'was opened');
+        await card.getByRole('button', {name:'Open review decision'}).press('Enter');
+        await decision.getByRole('combobox', {name:'Status'}).waitFor();
+      }
+      await openDecision();
+      await decision.getByRole('combobox', {name:'Status'}).selectOption('later');
+      await decision.getByRole('button', {name:'Save decision'}).press('Enter');
+      await decision.getByRole('status').getByText(/Decision saved/).waitFor();
+      assert.equal(await decision.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+      await reviewPage.reload();
+      await openDecision();
+      assert.equal(await decision.getByRole('combobox', {name:'Status'}).inputValue(), 'later');
+      await reviewPage.keyboard.press('Escape');
+      await openAnalysisSection(reviewPage, 'flags');
+      const queue = reviewPage.locator('#triage-deferred-passages');
+      await queue.locator('summary').click();
+      assert.equal(await queue.locator('q').textContent(), 'was opened');
+      await queue.getByRole('button', {name:'Show in manuscript'}).press('Enter');
+      await card.waitFor({state:'visible'});
+      assert.equal(await card.locator('blockquote').textContent(), 'was opened');
+      await card.getByRole('button', {name:'Open review decision'}).press('Enter');
+      await decision.getByRole('combobox', {name:'Status'}).selectOption('kept');
+      await decision.getByRole('button', {name:'Save decision'}).press('Enter');
+      await decision.getByRole('status').getByText(/Decision saved/).waitFor();
+      await reviewPage.keyboard.press('Escape');
+      await openAnalysisSection(reviewPage, 'flags');
+      await queue.waitFor({state:'hidden'});
+    } finally {await reviewPage.close();}
     assert.deepEqual(fs.readFileSync(server.fixture.manuscript), originalBytes, 'reader controls never edit manuscript bytes');
   } finally {await server.close();}
 }

@@ -1331,8 +1331,18 @@ jobs. Use service status for routine listener checks. `POST <prefix>/workspace-c
 
 **Analysis review endpoints:** `GET /api/analysis-review?project_token=...`
 reads the selected displayed analysis's review state. `POST /api/analysis-review`
-accepts only `project_token`, `observation_id`, `status`,
+accepts `project_token`, `observation_id`, `status`,
 `expected_source_sha256`, `expected_analysis_sha256`, `expected_review_sha256`.
+Omit the scope for the existing tense review. For one passage, send the three
+GET query parameters `layer` (`echo` or `passive`), `start_line` and
+`paragraph_sha256` together. The `lixity-passage-review/1` response uses the
+same guards and reports one observation per mapped match with half-open
+Unicode code-point offsets `start` and `end` in the displayed paragraph.
+Pass those three scope fields as a `scope` object on POST and use the exact
+observation ID returned by GET. Scoped and tense saves share a state digest.
+The unscoped response includes `deferred_passages` for passage decisions
+saved as `later`. Each row includes the exact anchor and its saved source
+and analysis context. These rows do not contribute to the tense counters.
 A matching observation includes additive `previous_decision` metadata, or
 `null` without a saved decision. It carries `source_sha256`, `analysis_sha256`,
 `updated_at`, `source_changed` and `analysis_changed`. It returns no historical

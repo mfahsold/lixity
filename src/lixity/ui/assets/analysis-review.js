@@ -99,6 +99,75 @@
       unmatchedList.append(row);
     });
   }
+  var deferred = document.createElement("details");
+  deferred.id = "triage-deferred-passages";
+  deferred.className = "panel-disclosure";
+  deferred.hidden = true;
+  var deferredSummary = document.createElement("summary");
+  var deferredList = document.createElement("ul");
+  deferred.append(deferredSummary, deferredList);
+  unmatched.after(deferred);
+  function showDeferred(data) {
+    var items = data?.deferred_passages || [];
+    deferredList.replaceChildren();
+    deferred.hidden = !items.length;
+    deferredSummary.textContent = label("deferred_passages") + " (" + items.length + ")";
+    if (!items.length) return;
+    var panels = new Map(), offsets = new Map();
+    document.querySelectorAll("#chapters .ptext").forEach(function(panel) {
+      var key = panel.dataset.start + ":" + panel.dataset.paragraphSha256;
+      panels.set(key, panels.has(key) ? null : panel);
+    });
+    items.forEach(function(item) {
+      var row = document.createElement("li"), heading = document.createElement("p");
+      var title = Array.from(document.getElementById("style-layer").options).find(function(option) {
+        return option.value === item.layer;
+      });
+      heading.textContent = [
+        title?.textContent, uiLabel("line") + " " + item.start_line,
+        label(item.source_changed || item.analysis_changed ? "stale" : "later")
+      ].filter(Boolean).join(" · ");
+      row.append(heading);
+      var passage = panels.get(item.start_line + ":" + item.paragraph_sha256);
+      if (passage) {
+        var text = paragraphContent[passage.id]?.[0];
+        if (typeof text === "string") {
+          if (!offsets.has(passage)) offsets.set(passage, LixityComponents.cpOffsets(text));
+          var positions = offsets.get(passage);
+          if (item.end < positions.length) {
+            var quote = document.createElement("q");
+            quote.textContent = text.slice(positions[item.start], positions[Math.min(item.end, item.start + 80)]);
+            if (item.end - item.start > 80) quote.append("…");
+            heading.append(" · ", quote);
+          }
+        }
+        var open = document.createElement("button"), feedback = document.createElement("p");
+        open.type = "button";
+        open.className = "ctl";
+        open.textContent = label("read");
+        feedback.className = "ctl-note";
+        feedback.setAttribute("role", "status");
+        open.addEventListener("click", async function() {
+          var selected = token(), before = accepted;
+          open.disabled = true;
+          var evidence = await loadParagraphEvidence(passage.id);
+          if (!open.isConnected || selected !== token() || before !== accepted) return;
+          var spans = evidence?.layers?.[item.layer]?.spans;
+          var index = Array.isArray(spans) ? spans.findIndex(function(span) {
+            return span.start === item.start && span.end === item.end;
+          }) : -1;
+          if (!(evidence?.paragraph_sha256 === item.paragraph_sha256 && index >= 0 &&
+              await window.LixityAnalysisEvidence?.inspectSpan(passage, item.layer, index))) {
+            feedback.textContent = label("history_anchor_unavailable");
+          }
+          open.disabled = false;
+        });
+        row.append(open, feedback);
+      }
+      historyButton(row, item.id);
+      deferredList.append(row);
+    });
+  }
   function showPrevious(row, item) {
     var detail = row.querySelector(".triage-previous");
     detail.hidden = true;
@@ -131,6 +200,7 @@
   function failed() {
     accepted = null;
     showUnmatched(null);
+    showDeferred(null);
     controls(true);
     rows.forEach(function(row) {
       row.dataset.reviewState = "unknown";
@@ -163,8 +233,19 @@
           return item && /^[0-9a-f]{64}$/.test(item.id) && /^[0-9a-f]{64}$/.test(item.source_sha256) &&
             ["kept", "changed", "later"].includes(item.status);
         }))) return false;
+    if (data.deferred_passages !== undefined && (!Array.isArray(data.deferred_passages) ||
+        !data.deferred_passages.every(function(item) {
+          return item && ["echo", "passive"].includes(item.layer) &&
+            [item.id, item.paragraph_sha256, item.source_sha256].every(function(digest) {
+              return /^[0-9a-f]{64}$/.test(digest || "");
+            }) &&
+            Number.isSafeInteger(item.start_line) && item.start_line > 0 &&
+            Number.isSafeInteger(item.start) && item.start >= 0 &&
+            Number.isSafeInteger(item.end) && item.end > item.start;
+        }))) return false;
     accepted = data;
     showUnmatched(data);
+    showDeferred(data);
     rows.forEach(function(row) {
       var item = observations.get(row.dataset.reviewLine + ":" + row.dataset.reviewSha);
       row.dataset.observationId = item.id;
@@ -250,6 +331,11 @@
   });
   panel.addEventListener("keydown", function(event) {
     if (event.key !== "Escape" && event.target.closest("select, .triage-reason, [data-triage-save]")) event.stopPropagation();
+  });
+  document.addEventListener("lixity:passage-decision-saved", function() {
+    accepted = null;
+    controls(true);
+    if (native && !pending && LixityWorkbench.state().surface === "overview") load();
   });
   document.addEventListener("lixity:workbench-change", function() {
     if (native && !accepted && !pending && LixityWorkbench.state().surface === "overview") load();

@@ -484,6 +484,16 @@ passage** to review its examples independently of the selected manuscript
 layer. **Current measurement** uses the manuscript layer, including when it
 has no mapped example there.
 
+In the live workspace, open **Open review decision** on a repetition or
+passive-pattern example. Save **Deliberately kept**, **Changed by me** or
+**Review later** for that match. The decision records the source revision,
+analysis settings and exact match. A surviving match with an earlier decision
+shows its previous state after the source or analysis changes. Open **Compare
+reviewed version** when that revision is available in manuscript recovery.
+Reopen deferred matches from **Deferred passage reviews** in the analysis
+overview's flagged passages section. If the original anchor can no longer be
+verified, the queue still offers the retained revision comparison.
+
 The measurement card shows the selected quotation and count, the reason for
 the mark and a reading question when a text example is visible. Paragraph
 measurements and chapter comparison have their own section. In **Sticky

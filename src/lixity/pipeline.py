@@ -78,6 +78,15 @@ def document_paragraph_texts(text: str, config: CorpusConfig) -> list[ParagraphT
     return ParagraphProfiler(config, sample_text=text).text_blocks(parse_markdown_blocks(text, config))
 
 
+def document_passage_evidence(
+    text: str, config: CorpusConfig, start_line: int,
+) -> list[tuple[ParagraphText, ParagraphEvidence]]:
+    """Build exact lexical evidence using the reader's projection and matcher."""
+    return ParagraphProfiler(config, sample_text=text).evidence_at_line(
+        parse_markdown_blocks(text, config, _quote_lines=True), start_line,
+    )
+
+
 def profile_document(
     text: str, config: CorpusConfig, thresholds: FingerprintThresholds, *,
     evidence: dict[int, ParagraphEvidence] | None = None,

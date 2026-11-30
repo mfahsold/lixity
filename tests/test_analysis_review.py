@@ -619,3 +619,60 @@ def test_spanish_default_policy_marks_saved_decision_stale_without_rewriting_it(
     assert (project / ".lixity/analysis-review.json").read_bytes() == state
     with pytest.raises(ResearchConflictError):
         save(project, previous)
+
+
+@pytest.mark.parametrize(("layer", "quote"), [("passive", "was opened"), ("echo", "lantern")])
+def test_passage_decision_matches_reader_evidence_and_retained_source(project, layer, quote):
+    from lixity.analysis_review import PassageReviewScope
+    from lixity.pipeline import analyze_document, resolve_document_config
+    from lixity.server.pdf_context import manuscript_pdf_token
+
+    source = project / "manuscript.md"
+    original = "## Garden\n\n😀 The **lantern** was opened by the keeper. The lantern fell.\n"
+    source.write_text(original)
+    config, _ = resolve_document_config(original)
+    analysis = analyze_document(original, config, FingerprintThresholds(), include_evidence=True)
+    evidence = analysis.evidence[0]
+    scope = PassageReviewScope(layer=layer, start_line=3, paragraph_sha256=evidence["paragraph_sha256"])
+    handler = make_handler(project, source_input=source)
+    handler.refresh()
+    token = manuscript_pdf_token(str(source), project_root=project, language=handler.language,
+                                 title=handler.title, thresholds=handler.thresholds)
+    with LoopbackServer(handler) as server:
+        url = "/api/analysis-review?" + urlencode({"project_token": token, **scope.model_dump()})
+        response = server.request(url)
+        assert response.status == 200, response.body
+        report = response.json
+        assert report["schema_version"] == "lixity-passage-review/1"
+        spans = evidence["layers"][layer]["spans"]
+        assert [(row["start"], row["end"]) for row in report["observations"]] == [
+            (span["start"], span["end"]) for span in spans
+        ]
+        first = report["observations"][0]
+        assert analysis.paragraphs[0].text[first["start"]:first["end"]] == quote
+        payload = {"project_token": token, "scope": scope.model_dump(), "observation_id": first["id"], "status": "later",
+                   "expected_source_sha256": report["source_sha256"], "expected_analysis_sha256": report["analysis_sha256"],
+                   "expected_review_sha256": report["review_sha256"]}
+        saved = server.request("/api/analysis-review", payload=payload)
+        assert saved.status == 200, saved.body
+        assert saved.json["observations"][0]["status"] == "later"
+        assert server.request("/api/analysis-review", payload=payload).status == 409
+        assert server.request("/api/analysis-review", payload={
+            **payload, "expected_review_sha256": saved.json["review_sha256"],
+            "scope": {**scope.model_dump(), "layer": "passive" if layer == "echo" else "echo"},
+        }).status == 400
+        tense_report = review_analysis(project)
+        assert tense_report["unmatched_decisions"] == 0
+        assert [row["id"] for row in tense_report["deferred_passages"]] == [first["id"]]
+        assert source.read_text() == original
+    store = ManuscriptStore(project, source)
+    updated = original + "\nThe garden fell quiet.\n"
+    store.save(store.document, report["source_sha256"], uuid4().hex, updated)
+    current = review_analysis(project, scope=scope)
+    assert current["observations"][0]["status"] == "stale"
+    assert review_analysis(project)["deferred_passages"][0]["source_changed"] is True
+    history = historical_review(store, first["id"], expected_source_sha256=current["source_sha256"],
+                                expected_review_sha256=current["review_sha256"])
+    assert history["state"] == "ready"
+    assert history["reviewed_text"] == original
+    assert history["anchor"]["start"] == first["start"]
