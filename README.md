@@ -129,6 +129,10 @@ A separate commercial license is available for closed-source integrations.
 [Support Lixity](https://lixity.de/guides/support.html) ·
 [Legal notice and contact](https://lixity.de/#impressum)
 
-Cite the software using [Zenodo](https://doi.org/10.5281/zenodo.23390297) or
-[CITATION.cff](https://github.com/mfahsold/lixity/blob/main/CITATION.cff).
+For a specific release, cite its version DOI from the
+[release notes](https://github.com/mfahsold/lixity/tree/main/docs/releases)
+or the version list on Zenodo. The
+[project DOI](https://doi.org/10.5281/zenodo.23390297) covers all archived
+versions, including desktop previews.
+[Citation metadata](https://github.com/mfahsold/lixity/blob/main/CITATION.cff) ·
 [Software paper draft](https://github.com/mfahsold/lixity/blob/main/paper/paper.md)

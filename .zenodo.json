@@ -1,32 +1,29 @@
 {
-  "title": "Lixity — local manuscript analysis and research workbench for authors",
-  "description": "Lixity is a local workspace for writing and revising manuscripts. Its browser app, CLI and Python API share a deterministic, offline analysis engine. It measures features such as sentence length, lexical diversity and words inside recognized quotations. Language profiles provide readability estimates and cues for reviewing possible tense changes. Authors can inspect counted passages, compare chapters or saved versions, and connect manuscript excerpts to retained sources and versioned dossiers. PDF and reading website exports include material the author selects. The measurements describe patterns in the supplied text and support editorial review. Language, software version and analysis settings determine which results are available.",
+  "title": "Lixity — local manuscript revision and analysis",
+  "description": "Lixity is a local workspace for authors and editors. Write a manuscript, compare chapters or saved drafts, and open the passages behind a measurement. Keep research next to the text by linking a passage to a retained source or a versioned dossier. Share selected chapters and background notes as a reading website, or prepare a manuscript or dossier PDF. The browser app, command-line interface and Python API share a deterministic analysis engine that runs offline. It measures features such as sentence length, lexical diversity and words inside recognized quotations. Language profiles add readability estimates and cues for possible tense changes. These measurements describe patterns in the supplied text and support editorial judgment. Available results depend on the language, software version and analysis settings.",
   "upload_type": "software",
   "license": "AGPL-3.0-or-later",
   "access_right": "open",
-  "language": "eng",
   "creators": [
     {
       "name": "Fahsold, Matthias"
     }
   ],
   "keywords": [
+    "manuscript revision",
+    "manuscript analysis",
+    "draft comparison",
+    "book editing",
+    "research archive",
+    "local-first software",
     "stylometry",
     "computational linguistics",
-    "digital humanities",
-    "text analysis",
-    "manuscript analysis",
-    "lexical diversity",
-    "readability",
-    "local-first",
-    "research archive",
-    "writing tools",
-    "evidence"
+    "digital humanities"
   ],
   "related_identifiers": [
     {
       "identifier": "https://github.com/mfahsold/lixity",
-      "relation": "isSupplementTo",
+      "relation": "isDerivedFrom",
       "scheme": "url"
     },
     {
@@ -35,5 +32,5 @@
       "scheme": "url"
     }
   ],
-  "notes": "Deposited from a tagged GitHub release of the software."
+  "notes": "This record archives the source code from a tagged GitHub release. Installation instructions and runnable distributions are available through the project website."
 }

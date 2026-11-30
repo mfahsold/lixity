@@ -1,40 +1,38 @@
 cff-version: 1.2.0
 message: "If you use Lixity, please cite it as below."
-title: "Lixity — Local manuscript revision and linguistic text analysis"
+title: "Lixity — local manuscript revision and analysis"
 version: "0.9.3"
 date-released: "2026-11-25"
 license: AGPL-3.0-or-later
 repository-code: "https://github.com/mfahsold/lixity"
 url: "https://lixity.de/"
-doi: "10.5281/zenodo.23390297"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.23390297"
+    description: "Zenodo concept DOI for all versions. Use the version DOI when citing a specific release."
 abstract: >-
-  Offline, deterministic engine for manuscript revision and exploratory linguistic
-  text analysis:
-  sentence rhythm, lexical diversity (HD-D, MTLD, MATTR,
-  Maas, Yule's K), language-specific readability, dialogue share,
-  paragraph-accurate tense profiles, and a self-calibrating style reference
-  (robust median/MAD bands, noise-adjusted z*, nominal Benjamini-Hochberg /
-  Benjamini-Yekutieli selections, effect sizes) with exploratory diagnostics
-  (guarded changepoints, Mann-Kendall, Sn/Qn, Hill, Wasserstein-KS,
-  Dunning keyness and fitted co-occurrence degree tails). Pure Python 3.10+,
-  no cloud analysis. The local browser app, CLI and Python API connect passages
-  with retained sources, claims and revisioned dossiers. Export PDFs or static
-  reading websites with explicitly selected research. Read-only project inspection
-  distinguishes source locations from generated outputs without moving files or
-  inferring output freshness. Statistical signals support human review, not
-  quality scores; archive integrity does not establish factual truth.
+  Lixity is a local workspace for authors and editors. Write a manuscript,
+  compare chapters or saved drafts, and open the passages behind a measurement.
+  Keep research next to the text by linking a passage to a retained source or a
+  versioned dossier. Share selected chapters and background notes as a reading
+  website, or prepare a manuscript or dossier PDF. The browser app, command-line
+  interface and Python API share a deterministic analysis engine that runs
+  offline. It measures features such as sentence length, lexical diversity and
+  words inside recognized quotations. Language profiles add readability
+  estimates and cues for possible tense changes. These measurements describe
+  patterns in the supplied text and support editorial judgment. Available
+  results depend on the language, software version and analysis settings.
 authors:
   - family-names: Fahsold
     given-names: Matthias
     email: mfahsold@googlemail.com
 keywords:
-  - computational linguistics
+  - manuscript revision
+  - manuscript analysis
+  - draft comparison
+  - book editing
+  - research archive
+  - local-first software
   - stylometry
-  - text analysis
-  - literary manuscripts
-  - tense profiling
-  - style reference
-  - lexical diversity
-  - readability
+  - computational linguistics
   - digital humanities
-  - macro-editing

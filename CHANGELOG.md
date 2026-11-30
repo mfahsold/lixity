@@ -58,6 +58,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Give the Python distribution a task-focused summary and keywords, link its
+  homepage and documentation directly, and limit package discovery to the
+  regular Lixity packages under `src` with explicitly declared data files.
 - Lead the public product pages with a reader-first revision journey, distinguish
   the browser exercise, read-only demo and film, clarify website versus analysis
   language, label desktop downloads as previews, and move funding out of the

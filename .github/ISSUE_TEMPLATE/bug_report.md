@@ -6,6 +6,10 @@ labels: bug
 assignees: ''
 ---
 
+**Suspected vulnerability or private data exposure?** Use the
+[private reporting instructions](https://github.com/mfahsold/lixity/security/policy).
+This issue and its attachments are public.
+
 ## What happened
 
 <!-- A clear, concise description of the bug. -->
@@ -29,7 +33,7 @@ assignees: ''
 
 ## Logs / output
 
-<!-- Paste relevant output. Redact manuscript text and private paths. -->
+<!-- Paste only relevant output. Remove manuscript text, private paths, credentials and project identifiers. -->
 
 ## Additional context
 

@@ -561,20 +561,28 @@ Every tagged release is distributed and archived automatically:
   assets, verify `SHA256SUMS`, GitHub digests, source equivalence and GitHub
   attestations, reconcile existing PyPI filenames and SHA-256 digests, and upload
   only missing identical distributions without rebuilding or using `--skip-existing`;
-- Zenodo archives each new release once the repository is enabled there, so
-  released versions receive a DOI without a local step.
+- Zenodo archives GitHub release source snapshots once the repository is
+  enabled there and assigns a version DOI after processing. Public desktop
+  prereleases can also appear in the same Zenodo version series.
 
 Zenodo processing is asynchronous and outside the Actions result. Check the
 specific release independently with
 `.venv/bin/python scripts/release_channels.py verify-zenodo --repo mfahsold/lixity --tag vX.Y.Z`.
 The check matches the requested version and repository in the public record,
 including records whose citation metadata links to the repository root.
-Confirm the DOI before reporting archival complete. Investigate a
+Confirm the DOI before reporting archival complete. Once confirmed, add the
+version DOI to that release's notes in the repository so readers can cite the
+exact source snapshot. Keep the project DOI distinct in `CITATION.cff`.
+When a desktop preview has its own record, identify it as a preview in its
+public metadata and link to the matching stable version DOI. Investigate a
 missing record in Zenodo's GitHub integration release/error view rather than
 republishing an immutable tag. When both metadata files exist,
 `.zenodo.json` takes precedence over `CITATION.cff`; maintain their product
-description and conceptual citation consistently. See
-[Zenodo's metadata guidance](https://help.zenodo.org/docs/github/describe-software/).
+description consistently. Update existing record metadata in the Zenodo
+dashboard when a public link or description changes. Repository edits apply
+to future deposits.
+[Zenodo metadata guidance](https://help.zenodo.org/docs/github/describe-software/) ·
+[Edit published records](https://help.zenodo.org/docs/deposit/manage-records/#edit-published-records)
 
 The GitHub Pages environment must permit release tags (`v*`). Manual release
 dispatches promote an already published release to PyPI only. See the
@@ -940,6 +948,40 @@ surface and version that actually showed the problem.
 Review logs, diagnostics and screenshots for manuscript excerpts, account
 details, local paths and secrets before sharing. Report security issues
 privately. [Security policy](SECURITY.md)
+
+## Handling security reports
+
+1. **Acknowledge privately.** Confirm receipt in the original channel, agree on
+   a follow-up date and ask for missing version, impact or access details.
+   Keep the report, evidence and working notes in restricted storage outside
+   the checkout. Request sensitive evidence only if a synthetic example is
+   insufficient and a private transfer method has been agreed.
+2. **Establish scope.** Record the affected versions, distribution channels,
+   access required and possible impact. Check whether the current release,
+   desktop preview, Pages deployment or an optional runtime is affected.
+   For dependencies, check the installed or shipped version and whether the
+   affected component is used. Start with the release SBOM or vendor inventory,
+   then verify the actual environment. Use `make audit` for the project
+   dependency resolution and `python -m pip_audit --path PATH` for a specific
+   installed Python package directory. Audit the editor lock and vendored
+   assets separately. [Dependency checks](#ci-and-test-environments) ·
+   [Vendor inventory](src/lixity/ui/assets/vendor/README.md)
+3. **Contain and verify privately.** Assess whether an affected artifact
+   should be withdrawn, credentials rotated or users given a workaround.
+   Verify the fix and a regression check with synthetic data. Keep sensitive
+   diffs, issues and hosted check output private until disclosure is agreed.
+   Use the existing qualification and publication process for each affected
+   distribution. [Release preparation](#preparing-a-release)
+4. **Coordinate publication.** Agree on disclosure timing and credit with the
+   reporter. Publish affected versions, fixed versions or builds, impact and
+   upgrade or mitigation steps in an advisory. Link it from the release notes,
+   confirm the fix is available through each affected distribution channel and
+   notify the reporter. Keep private evidence out of public artifacts.
+
+If sensitive material appears in a public issue, avoid quoting it in replies
+or copying it into a new issue. Restrict further exposure where possible,
+move follow-up to the private reporting channel and assess what may already
+have been copied.
 
 ## Support and governance
 
