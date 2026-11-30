@@ -42,7 +42,7 @@
   var unmatchedList = document.createElement("ul");
   unmatched.append(unmatchedSummary, unmatchedList);
   progress.after(unmatched);
-  function historyButton(detail, id) {
+  function historyButton(detail, id, reviewedRevision) {
     var button = document.createElement("button");
     button.type = "button";
     button.className = "ctl";
@@ -62,22 +62,9 @@
       var result = await jsonApi(API + "/analysis-review-history?" + query);
       button.removeAttribute("aria-busy");
       if (!button.isConnected || selected !== token() || before !== accepted) return;
-      if (result.ok && result.schema_version === "lixity-analysis-review-history/1") {
-        if (result.state === "revision-unavailable" || result.state === "anchor-unavailable") {
-          feedback.textContent = label("history_" + result.state.replace("-", "_"));
-          return;
-        }
-        if (result.state === "ready" && result.current_revision === before.source_sha256 &&
-            /^[0-9a-f]{64}$/.test(result.reviewed_revision) &&
-            typeof result.reviewed_text === "string" && typeof result.current_text === "string" &&
-            Number.isSafeInteger(result.anchor?.start_line) && result.anchor.start_line > 0 &&
-            Number.isSafeInteger(result.anchor.end_line) && result.anchor.end_line >= result.anchor.start_line &&
-            window.LixityManuscriptEditor?.openReviewComparison(result, button)) {
-          feedback.textContent = "";
-          return;
-        }
-      }
-      feedback.textContent = label("unavailable");
+      var notice = window.LixityManuscriptEditor?.openReviewComparison(
+        result, button, before.source_sha256, reviewedRevision) ?? "triage_unavailable";
+      feedback.textContent = notice ? uiLabel(notice) : "";
     });
   }
   function showUnmatched(data) {
@@ -95,7 +82,7 @@
       if (Number.isFinite(when.getTime())) heading.append(" · ",
         new Intl.DateTimeFormat(document.documentElement.lang, {dateStyle:"medium", timeStyle:"short"}).format(when));
       row.append(heading);
-      historyButton(row, record.id);
+      historyButton(row, record.id, record.source_sha256);
       unmatchedList.append(row);
     });
   }
@@ -164,7 +151,7 @@
         });
         row.append(open, feedback);
       }
-      historyButton(row, item.id);
+      historyButton(row, item.id, item.source_sha256);
       deferredList.append(row);
     });
   }
@@ -194,7 +181,7 @@
     var changed = document.createElement("p");
     changed.textContent = label("previous_" + reason);
     detail.append(description, changed);
-    historyButton(detail, item.id);
+    historyButton(detail, item.id, saved.source_sha256);
     detail.hidden = false;
   }
   function failed() {

@@ -186,8 +186,18 @@ server.serve_forever()
     await expect(earlier).toContainText('The manuscript changed after this decision.');
     await expect(earlier.locator('time')).toHaveAttribute('datetime', /T/);
     const previousVersion = earlier.getByRole('button', {name:'Compare reviewed version'});
-    await previousVersion.click();
     const history = page.locator('#manuscript-comparison[open]');
+    const historyRoute = '**/api/analysis-review-history?*';
+    for (const invalid of [{reviewed_revision:'0'.repeat(64)}, {anchor:{start_line:1,end_line:999999}}]) {
+      await page.route(historyRoute, async route => {
+        const response = await route.fetch();
+        await route.fulfill({response, json:{...await response.json(), ...invalid}});
+      }, {times:1});
+      await previousVersion.click();
+      await expect(earlier.getByRole('status')).toContainText('could not be confirmed');
+      await expect(history).toBeHidden();
+    }
+    await previousVersion.click();
     await expect(history).toBeVisible();
     await expect(history.locator('#manuscript-comparison-use')).toBeHidden();
     assert.match(await history.locator('#manuscript-comparison-base').evaluate(field =>

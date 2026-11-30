@@ -9,6 +9,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Verify the saved revision and paragraph anchor before opening a review
+  comparison from the analysis overview or evidence card.
 - Save a revision-bound review decision on an exact repetition or passive-pattern
   match in the passage evidence card and reopen deferred matches from the
   analysis overview.

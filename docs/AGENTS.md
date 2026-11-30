@@ -1360,8 +1360,10 @@ observation ID, status, timestamp and source/analysis identities. Native
 `source_sha256` and `review_sha256`. Its `lixity-analysis-review-history/1`
 response state is `ready`, `revision-unavailable` or `anchor-unavailable`.
 Ready returns exact reviewed/current revision identities and decoded text,
-with the verified earlier paragraph anchor. This read never retains text or
-creates a decision.
+with the verified earlier paragraph anchor. The comparison dialog requires the
+expected current revision, the saved decision's reviewed revision and an
+anchor within the reviewed text. This read never retains text or creates a
+decision.
 
 `POST /api/research-character-refresh` requires `project_token`,
 `research_token`, `dossier_id` and `source_sha256` for one selected manuscript

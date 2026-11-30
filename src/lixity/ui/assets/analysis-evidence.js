@@ -359,21 +359,18 @@
     }
     async function history(event) {
       if (!valid() || state.pending) return;
-      var button = event.currentTarget;
+      var button = event.currentTarget, before = state.result, item = state.item;
       button.disabled = true;
-      var query = new URLSearchParams({project_token:token, observation_id:state.item.id,
-        source_sha256:source, review_sha256:state.result.review_sha256});
+      var query = new URLSearchParams({project_token:token, observation_id:item.id,
+        source_sha256:source, review_sha256:before.review_sha256});
       var result = await jsonApi(url + "-history?" + query);
       if (!valid() || !button.isConnected) return;
       button.disabled = false;
-      if (result.ok && result.schema_version === "lixity-analysis-review-history/1" && result.state === "ready" &&
-          result.current_revision === source && result.reviewed_revision === state.item.previous_decision?.source_sha256 &&
-          typeof result.reviewed_text === "string" && typeof result.current_text === "string" &&
-          Number.isSafeInteger(result.anchor?.start_line) && result.anchor.start_line > 0 &&
-          Number.isSafeInteger(result.anchor.end_line) && result.anchor.end_line >= result.anchor.start_line &&
-          window.LixityManuscriptEditor?.openReviewComparison(result, button)) return;
-      state.notice = result.ok && ["revision-unavailable", "anchor-unavailable"].includes(result.state)
-        ? "triage_history_" + result.state.replace("-", "_") : "triage_unavailable";
+      if (state.result !== before || state.item !== item || state.pending) return;
+      var notice = window.LixityManuscriptEditor?.openReviewComparison(
+        result, button, source, item.previous_decision.source_sha256) ?? "triage_unavailable";
+      if (!notice) return;
+      state.notice = notice;
       paint(true);
     }
     return html`<section class="analysis-evidence-decision">

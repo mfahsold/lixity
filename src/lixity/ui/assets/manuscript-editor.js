@@ -421,11 +421,28 @@
   comparisonBody.append(comparisonNote, comparisonText, comparisonBuffer, comparisonGrid, comparisonChapters);
   comparisonCard.append(comparisonHeader, comparisonBody, comparisonActions);
   comparison.append(comparisonCard); document.body.append(comparison);
-  function openReviewComparison(data, origin) {
+  function openReviewComparison(data, origin, currentRevision, reviewedRevision) {
+    const unavailable = 'triage_unavailable';
+    if (!data?.ok || data.schema_version !== 'lixity-analysis-review-history/1') return unavailable;
+    if (data.state === 'revision-unavailable') return 'triage_history_revision_unavailable';
+    if (data.state === 'anchor-unavailable') return 'triage_history_anchor_unavailable';
+    if (data.state !== 'ready' || data.current_revision !== currentRevision ||
+        data.reviewed_revision !== reviewedRevision || !/^[0-9a-f]{64}$/.test(reviewedRevision || '') ||
+        typeof data.reviewed_text !== 'string' || typeof data.current_text !== 'string') return unavailable;
+
+    const startLine = data.anchor?.start_line, endLine = data.anchor?.end_line;
+    if (!Number.isSafeInteger(startLine) || startLine < 1 ||
+        !Number.isSafeInteger(endLine) || endLine < startLine) return unavailable;
+    // Keep the line separators used by the source parser to select textarea offsets.
+    const parts = data.reviewed_text.split(/([\n\v\f\x1c-\x1e\x85\u2028\u2029])/);
+    if (endLine * 2 - 2 >= parts.length) return unavailable;
+    const start = parts.slice(0, (startLine - 1) * 2).join('').length;
+    const end = start + parts.slice((startLine - 1) * 2, endLine * 2 - 1).join('').length;
+
     const workbench = LixityWorkbench.state();
     const evidenceOrigin = workbench.surface === 'document' && origin.closest('#analysis-evidence-card');
     if (comparison.open || !section.hidden || workbench.view !== 'analysis' ||
-        (workbench.surface !== 'overview' && !evidenceOrigin)) return false;
+        (workbench.surface !== 'overview' && !evidenceOrigin)) return unavailable;
     historyOrigin = origin;
     comparisonSnapshot = null;
     comparison.classList.add('comparison-history');
@@ -447,14 +464,10 @@
     renderTextComparison();
     comparison.showModal();
     const field = comparisonFields[0].field;
-    const lines = field.value.split('\n');
-    const first = lines.slice(0, data.anchor.start_line - 1).join('\n');
-    const start = first.length + (data.anchor.start_line > 1 ? 1 : 0);
-    const length = lines.slice(data.anchor.start_line - 1, data.anchor.end_line).join('\n').length;
     field.focus({preventScroll: true});
-    field.setSelectionRange(start, start + length);
+    field.setSelectionRange(start, end);
     field.scrollIntoView({block:'nearest', behavior:'instant'});
-    return true;
+    return '';
   }
   const compareVersions = (proposal) => readVersion(async ({signal, revision, selected, isCurrent}) => {
     const current = await request('/manuscript-edit', null, {signal});
