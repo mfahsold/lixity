@@ -1,65 +1,65 @@
 {
   "schema_version": "lixity-desktop-test-build/1",
-  "tag": "v0.9.3",
-  "commit": "ebe2ffe5a1a66586c228030d3ae6992a27322c96",
-  "run_id": 46411135645,
-  "expires_at": "2026-12-30T11:46:30Z",
-  "preview_release_tag": "desktop-preview-v0.9.3-46411135645",
+  "tag": "v0.9.4",
+  "commit": "e43154a476e02ff5493cf521f7a41bb214cbe8b0",
+  "run_id": 46491657206,
+  "expires_at": "2026-12-30T19:18:07Z",
+  "preview_release_tag": "desktop-preview-v0.9.4-46491657206",
   "artifacts": {
-    "aarch64-apple-darwin": 15376026040,
-    "x86_64-apple-darwin": 15374858702,
-    "x86_64-pc-windows-msvc": 15375542553,
-    "x86_64-unknown-linux-gnu": 15375955921
+    "aarch64-apple-darwin": 15412594717,
+    "x86_64-apple-darwin": 15413512518,
+    "x86_64-pc-windows-msvc": 15414055662,
+    "x86_64-unknown-linux-gnu": 15413327617
   },
   "installers": [
     {
       "target": "aarch64-apple-darwin",
       "kind": "macos-dmg",
-      "filename": "Lixity_0.9.3_aarch64.dmg",
-      "bytes": 28730880,
-      "sha256": "c2410b3034123d5bf6a8240e2868a323bfb1de6675b329dca6dc04e9f6dda8f1"
+      "filename": "Lixity_0.9.4_aarch64.dmg",
+      "bytes": 34399744,
+      "sha256": "0c801608f58fe9f3be32d9105f534e03edb8479f18cd755ac601bb35ea4c17a3"
     },
     {
       "target": "x86_64-unknown-linux-gnu",
       "kind": "linux-appimage",
-      "filename": "Lixity_0.9.3_amd64.AppImage",
-      "bytes": 123611640,
-      "sha256": "98b75558c1ea7dac28a77f9c3dec9b60669c189cac99f881e3726d0499db6ae4"
+      "filename": "Lixity_0.9.4_amd64.AppImage",
+      "bytes": 129255928,
+      "sha256": "d09c742787f8b085c876f59ac0b6ab075c724e870152caec5908a3818c1ccbfd"
     },
     {
       "target": "x86_64-unknown-linux-gnu",
       "kind": "linux-deb",
-      "filename": "Lixity_0.9.3_amd64.deb",
-      "bytes": 48553274,
-      "sha256": "3a75309d7bd3734b87f559ae75f26c0329cdd9b363ea1add455de02ecb211fb2"
+      "filename": "Lixity_0.9.4_amd64.deb",
+      "bytes": 54197904,
+      "sha256": "1d556fb0a571378ed136390e14f9126b022b97e84723d1c438e2bf16b1e22a3e"
     },
     {
       "target": "x86_64-pc-windows-msvc",
       "kind": "windows-nsis",
-      "filename": "Lixity_0.9.3_x64-setup.exe",
-      "bytes": 15569575,
-      "sha256": "e2f65043493c90624fa4f74eae598e94d0f8da0d6de47be32b93ada316b2dbe2"
+      "filename": "Lixity_0.9.4_x64-setup.exe",
+      "bytes": 21255437,
+      "sha256": "1532ca38e962b8b87849518b6e1c8d0b29a35b58458099abd0a4efa69d475f61"
     },
     {
       "target": "x86_64-apple-darwin",
       "kind": "macos-dmg",
-      "filename": "Lixity_0.9.3_x64.dmg",
-      "bytes": 41227445,
-      "sha256": "a165a56679ab236af474ca293754fe28ef81aa6eb4ed7711236d6a52d79314df"
+      "filename": "Lixity_0.9.4_x64.dmg",
+      "bytes": 45314919,
+      "sha256": "02abb3362cfa90c7c1a1d1f13321524312fe7117635d408fc0eacd45b57a234e"
     },
     {
       "target": "x86_64-pc-windows-msvc",
       "kind": "windows-msi",
-      "filename": "Lixity_0.9.3_x64_de-DE.msi",
-      "bytes": 22300075,
-      "sha256": "c09f3d050a68473ec8af9db9b1d3102116d3168bffac5dd480b8d22a2586f5ec"
+      "filename": "Lixity_0.9.4_x64_de-DE.msi",
+      "bytes": 27962470,
+      "sha256": "dfaa1d16f84008f2622c5c6a238c74348349f8cebe9e58a633b7ea5da73eb465"
     },
     {
       "target": "x86_64-pc-windows-msvc",
       "kind": "windows-msi",
-      "filename": "Lixity_0.9.3_x64_en-US.msi",
-      "bytes": 22298484,
-      "sha256": "a5aefc9ab46920e25b5b4e377efdf18f80ef9d618a84cee5838c3790720977bd"
+      "filename": "Lixity_0.9.4_x64_en-US.msi",
+      "bytes": 27960879,
+      "sha256": "909691d4ebae0f80f45702d3eb7a7e76ec19542135bb65ef5ed41ce9881d84d0"
     }
   ]
 }

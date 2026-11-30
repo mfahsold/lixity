@@ -20,9 +20,9 @@ Updated 30 November 2026
 
 macOS 12 or later
 
-[**Download · Mac with Apple silicon**Preview · Lixity_0.9.3_aarch64.dmg · 27.4 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_aarch64.dmg)
+[**Download · Mac with Apple silicon**Preview · Lixity_0.9.4_aarch64.dmg · 32.8 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_aarch64.dmg)
 
-[**Download · Mac with an Intel processor**Preview · Lixity_0.9.3_x64.dmg · 39.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64.dmg)
+[**Download · Mac with an Intel processor**Preview · Lixity_0.9.4_x64.dmg · 43.2 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_x64.dmg)
 
 [Mac setup steps](#macos-setup)
 
@@ -32,11 +32,11 @@ macOS 12 or later
 
 64-bit Intel or AMD PCs
 
-[**Download · Windows Setup**Preview · Lixity_0.9.3_x64-setup.exe · 14.8 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64-setup.exe)
+[**Download · Windows Setup**Preview · Lixity_0.9.4_x64-setup.exe · 20.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_x64-setup.exe)
 
-[**Download · Windows MSI (German)**Preview · Lixity_0.9.3_x64_de-DE.msi · 21.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64_de-DE.msi)
+[**Download · Windows MSI (German)**Preview · Lixity_0.9.4_x64_de-DE.msi · 26.7 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_x64_de-DE.msi)
 
-[**Download · Windows MSI (English)**Preview · Lixity_0.9.3_x64_en-US.msi · 21.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64_en-US.msi)
+[**Download · Windows MSI (English)**Preview · Lixity_0.9.4_x64_en-US.msi · 26.7 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_x64_en-US.msi)
 
 [Windows setup steps](#windows-setup)
 
@@ -46,13 +46,13 @@ macOS 12 or later
 
 64-bit Intel or AMD PCs
 
-[**Download · Ubuntu and Debian**Preview · Lixity_0.9.3_amd64.deb · 46.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_amd64.deb)
+[**Download · Ubuntu and Debian**Preview · Lixity_0.9.4_amd64.deb · 51.7 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_amd64.deb)
 
-[**Download · Linux AppImage**Preview · Lixity_0.9.3_amd64.AppImage · 117.9 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_amd64.AppImage)
+[**Download · Linux AppImage**Preview · Lixity_0.9.4_amd64.AppImage · 123.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_amd64.AppImage)
 
 [Linux setup steps](#linux-setup)
 
-These v0.9.3 desktop preview builds are available as direct downloads without a GitHub account. Choose a Download button for your system. macOS builds use ad hoc signing, and Windows builds are unsigned. For a PyPI installation, use the [published local browser app and CLI](#install).
+These v0.9.4 desktop preview builds are available as direct downloads without a GitHub account. Choose a Download button for your system. macOS builds use ad hoc signing, and Windows builds are unsigned. For a PyPI installation, use the [published local browser app and CLI](#install).
 
 <a id="installer-check"></a>
 
@@ -64,7 +64,7 @@ Choose the downloaded installer. If it came in a ZIP, extract it first. Your bro
 
 Select the downloaded installer
 
-[Preview release desktop-preview-v0.9.3-46411135645](https://github.com/mfahsold/lixity/releases/tag/desktop-preview-v0.9.3-46411135645) · [Check SHA-256 sums](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/SHA256SUMS-desktop.txt) · [Source commit](https://github.com/mfahsold/lixity/commit/ebe2ffe5a1a66586c228030d3ae6992a27322c96) · [Published browser app and CLI](#install).
+[Preview release desktop-preview-v0.9.4-46491657206](https://github.com/mfahsold/lixity/releases/tag/desktop-preview-v0.9.4-46491657206) · [Check SHA-256 sums](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/SHA256SUMS-desktop.txt) · [Source commit](https://github.com/mfahsold/lixity/commit/e43154a476e02ff5493cf521f7a41bb214cbe8b0) · [Published browser app and CLI](#install).
 
 Choose a download that matches your operating system and processor. Verify the installer before opening it.
 

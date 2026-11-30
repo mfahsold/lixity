@@ -16,9 +16,9 @@ Lade die Desktop-Vorschau für dein Betriebssystem. Sie bringt alles für die ei
 
 macOS 12 oder neuer
 
-[**Herunterladen · Mac mit Apple-Chip**Vorschau · Lixity_0.9.3_aarch64.dmg · 27,4 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_aarch64.dmg)
+[**Herunterladen · Mac mit Apple-Chip**Vorschau · Lixity_0.9.4_aarch64.dmg · 32,8 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_aarch64.dmg)
 
-[**Herunterladen · Mac mit Intel-Prozessor**Vorschau · Lixity_0.9.3_x64.dmg · 39,3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64.dmg)
+[**Herunterladen · Mac mit Intel-Prozessor**Vorschau · Lixity_0.9.4_x64.dmg · 43,2 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_x64.dmg)
 
 [Installation auf Mac](#macos-setup)
 
@@ -28,11 +28,11 @@ macOS 12 oder neuer
 
 64-Bit-Rechner mit Intel- oder AMD-Prozessor
 
-[**Herunterladen · Windows-Installationsprogramm**Vorschau · Lixity_0.9.3_x64-setup.exe · 14,8 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64-setup.exe)
+[**Herunterladen · Windows-Installationsprogramm**Vorschau · Lixity_0.9.4_x64-setup.exe · 20,3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_x64-setup.exe)
 
-[**Herunterladen · Windows MSI (Deutsch)**Vorschau · Lixity_0.9.3_x64_de-DE.msi · 21,3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64_de-DE.msi)
+[**Herunterladen · Windows MSI (Deutsch)**Vorschau · Lixity_0.9.4_x64_de-DE.msi · 26,7 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_x64_de-DE.msi)
 
-[**Herunterladen · Windows MSI (Englisch)**Vorschau · Lixity_0.9.3_x64_en-US.msi · 21,3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64_en-US.msi)
+[**Herunterladen · Windows MSI (Englisch)**Vorschau · Lixity_0.9.4_x64_en-US.msi · 26,7 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_x64_en-US.msi)
 
 [Installation auf Windows](#windows-setup)
 
@@ -42,9 +42,9 @@ macOS 12 oder neuer
 
 64-Bit-Rechner mit Intel- oder AMD-Prozessor
 
-[**Herunterladen · Ubuntu und Debian**Vorschau · Lixity_0.9.3_amd64.deb · 46,3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_amd64.deb)
+[**Herunterladen · Ubuntu und Debian**Vorschau · Lixity_0.9.4_amd64.deb · 51,7 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_amd64.deb)
 
-[**Herunterladen · Linux AppImage**Vorschau · Lixity_0.9.3_amd64.AppImage · 117,9 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_amd64.AppImage)
+[**Herunterladen · Linux AppImage**Vorschau · Lixity_0.9.4_amd64.AppImage · 123,3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/Lixity_0.9.4_amd64.AppImage)
 
 [Installation auf Linux](#linux-setup)
 
@@ -60,7 +60,7 @@ Wähle die heruntergeladene Datei aus. Wenn du eine ZIP-Datei geladen hast, entp
 
 Heruntergeladene Installationsdatei auswählen
 
-[Prüfsummen für alle Dateien](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/SHA256SUMS-desktop.txt) · [Dateien auf GitHub ansehen](https://github.com/mfahsold/lixity/releases/tag/desktop-preview-v0.9.3-46411135645)
+[Prüfsummen für alle Dateien](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.4-46491657206/SHA256SUMS-desktop.txt) · [Dateien auf GitHub ansehen](https://github.com/mfahsold/lixity/releases/tag/desktop-preview-v0.9.4-46491657206)
 
 Eine Prüfsumme ist ein digitaler Fingerabdruck der Datei. Wenn die Prüfung im Browser nicht angeboten wird, kannst du den Fingerabdruck mit der veröffentlichten Liste vergleichen. [Technische Anleitung auf Englisch](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md)
 
