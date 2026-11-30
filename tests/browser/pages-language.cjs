@@ -225,8 +225,8 @@ async function checkSupportContact(page) {
           const film = await page.locator('.home-film').boundingBox();
           const features = await page.locator('#features').boundingBox();
           const sandboxBox = await page.locator('#sandbox').boundingBox();
-          assert.ok(sandboxBox.y >= film.y + film.height && features.y >= sandboxBox.y + sandboxBox.height,
-            `The exercise sits between the film and the detailed workflows in ${description}`);
+          assert.ok(features.y >= film.y + film.height && sandboxBox.y >= features.y + features.height,
+            `The evidence and revision workflows follow the film and precede the exercise in ${description}`);
           const question = page.locator('.home-answers details').first();
           await expect(question.locator('p')).toBeHidden();
           await question.locator('summary').press('Enter');

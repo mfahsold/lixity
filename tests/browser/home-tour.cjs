@@ -58,10 +58,10 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       await page.goto('https://tour.test/index-de.html');
       const heroActions = page.locator('.hero-cta a');
       await expect(heroActions).toHaveCount(3);
-      await expect(heroActions.first()).toHaveAttribute('id', 'exercise-cta');
+      await expect(heroActions.first()).toHaveAttribute('id', 'example-cta');
       await expect(page.locator('.hero-cta #example-cta')).toHaveAttribute('href', 'demo/report.html');
       await expect(page.locator('.hero-cta #download-cta')).toHaveAttribute('href', 'guides/installation.html#desktop');
-      await expect(page.locator('.hero-cta .primary')).toHaveAttribute('href', 'sandbox/index.html?lang=de');
+      await expect(page.locator('.hero-cta .primary')).toHaveAttribute('href', 'demo/report.html');
       await expect(page.locator('#sandbox #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=de');
       await expect(page.locator('#scene #examples')).toHaveAttribute('href', '#product-tour-preview');
       await expect(page.locator('.tour-explore')).toHaveAttribute('href', 'guides/first-look-de.html#beleg');
@@ -177,7 +177,7 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       await expect(cueList).toHaveCount(sceneStarts.length);
       await expect(cueList.nth(1)).toBeVisible();
       await expect(cueList.nth(1)).toContainText(/22 function words.*31-word sentence/);
-      await expect(cueList.nth(2)).toContainText('written manually');
+      await expect(cueList.nth(2)).toContainText('Written manually');
       await page.unroute(tourSources);
       const unavailable = width === 390 ? 'product-tour-portrait.mp4' : 'product-tour.mp4';
       await page.route(url => url.pathname.endsWith(`/videos/${unavailable}`), route => route.abort());

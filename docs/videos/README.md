@@ -50,6 +50,7 @@ new dialog and the reader copy it produces.
 
 | File | Purpose |
 | --- | --- |
+| `warehouse-4-evidence.mp4` / `.gif` / `.png` | Read-only finale walkthrough: generated and authored dossier origins, the route claim and its two qualifying sources |
 | `research-timeline.mp4` | H.264 video embedded in the research guide |
 | `research-timeline.gif` | Loop for the README and chat previews |
 | `research-timeline.png` | Poster frame and video thumbnail |
@@ -77,6 +78,16 @@ make docs-sync
 `scripts/make_videos.py`. Review the encoded recording and verify that it
 contains only the approved fictional project before committing it.
 
+The finale walkthrough records the prepared read-only report through its real
+dossier and claim controls. Rebuild the demo first when its publication has
+changed.
+
+```sh
+make examples
+.venv/bin/python scripts/make_screenshots.py --video --only warehouse-4-evidence
+.venv/bin/python scripts/make_videos.py --only warehouse-4-evidence
+```
+
 ## Homepage product tour
 
 **What can Mara prove?** follows a missing signature through the fictional
@@ -99,8 +110,10 @@ The recorder uses one disposable copy of the English project. It verifies the
 counted words, the original text during comparison and the revised sentence
 after saving. The reading copy comes from the same workspace and shows the
 saved revision. The source documents are fictional facsimiles. The tour follows
-a chapter-five edit. The chapter-six revision and evidence for the driver’s
-route appear in the [editorial article](../blog/warehouse-4-dossier-pruefung-de.html).
+a chapter-five edit. The short evidence walkthrough uses the exported demo.
+It shows the origin labels for the chapter-six scene and route dossiers, then
+opens the two sources behind the route claim. Both chapter-six manuscript
+versions and the walkthrough appear in the [editorial article](../blog/warehouse-4-dossier-pruefung-de.html).
 
 ### Type, picture and motion
 

@@ -88,6 +88,7 @@ GUIDE_VIDEO_FILTER = (
 #: name, poster timestamp, max MP4 bytes, max GIF bytes
 WALKTHROUGHS: tuple[tuple[str, str, int, int], ...] = (
     ("research-timeline", "6.0", 2_000_000, 4_000_000),
+    ("warehouse-4-evidence", "4.0", 2_000_000, 4_000_000),
     ("analysis-review", "7.6", 2_000_000, 4_000_000),
     ("editorial-loop", "13.4", 2_000_000, 4_000_000),
 )

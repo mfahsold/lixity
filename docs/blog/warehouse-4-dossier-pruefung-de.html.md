@@ -2,7 +2,7 @@
 
 Lixity · Veröffentlicht am 30. November 2026 · 6 Minuten
 
-Eine Kiste steht am Hafentor. Ein Zeuge sieht zwei Menschen weglaufen. Mara hört einen Motor, nachdem das Licht auf dem Wasser verschwunden ist. Was lässt sich aus diesen Beobachtungen in der Handlung machen? Die folgende Prüfung verbindet Textmessung, dramaturgisches Lesen und Recherche am fiktiven Beispiel *The Crate at Warehouse 4*. Sie bespricht auch das Ende.
+Eine Kiste steht am Hafentor. Ein Zeuge sieht zwei Menschen weglaufen. Mara hört einen Motor, nachdem das Licht auf dem Wasser verschwunden ist. Was lässt sich aus diesen Beobachtungen in der Handlung machen? Die folgende Prüfung verbindet Textmessung, dramaturgisches Lesen und Recherche am fiktiven Beispiel *The Crate at Warehouse 4*. Sie bespricht auch das Ende. [Belegprüfung im Film](#belegfilm) · [Zwei Fassungen des Finales vergleichen](#vorher-nachher).
 
 ## Vom Kapitelvergleich zur Textstelle
 
@@ -35,7 +35,13 @@ Bei der dramaturgischen Lektüre entsteht der Druck aus zwei gleichzeitigen Vorg
 
 Der nächste Überarbeitungsschritt wäre klein: Die Gabelung früher sichtbar machen. In der vorliegenden Fassung erklärt Zeile 146 ihre Geografie in dem Moment, in dem eine schnelle Entscheidung nötig ist. Ein früher Hinweis könnte dort den erklärenden Satz verkürzen. Auch die drei „Mara …“-Anfänge in Zeile 122 verdienen einen Lautlesetest. Das Warten kann als rhythmische Wiederholung funktionieren, bevor Mara vom Warten zum Überprüfen übergeht.
 
-## Das Dossier zeigt, wo die Behauptung endet
+<a id="belegfilm"></a>
+
+## Was belegt der Brief über den Fahrer?
+
+[Video walkthrough](../videos/warehouse-4-evidence.mp4)
+
+*16 Sekunden aus der schreibgeschützten Demo, mit englischen Einblendungen. Das erzeugte Szenendossier und das manuell geschriebene Dossier führen zur These und ihren zwei einschränkenden Belegen.*
 
 Öffne im [Recherchebereich der Demo](../demo/report.html#research-manager) das Dossier *The road or the weighbridge?*. Es ist als **Manuell geschrieben** gekennzeichnet. Das Dossier *Chapter: Morning Handover* öffnet dieselbe Szene aus einer anderen Perspektive. **Von Lixity aus dem Manuskript erzeugt** bezeichnet dort den Ausgangspunkt des Dossiers. So ist auch bei späteren Überarbeitungen erkennbar, wie ein Dossier begonnen hat.
 

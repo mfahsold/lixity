@@ -1,20 +1,42 @@
 # Reading, research and revision
 
-Wann hilft eine Wiederholung? Was ändert sich, wenn ich zwei Sätze verbinde? Und wie finde ich später den Beleg zu einer Szene wieder? In diesen Artikeln geht es um solche Fragen am Text. When does a repetition belong, what changes when two sentences are joined, and how do you find the source behind a scene again? All examples use public-domain or synthetic texts.
+Was wurde an einer Stelle gezählt? Was trägt der Beleg? Wie klingt die neue Fassung? Die Artikel gehen diesen Fragen am Text nach. Follow a passage from the first mark through its evidence to a revision you can read. The examples use public-domain or fictional texts.
 
-[![Warehouse 4 film title, What can Mara prove?, above a highlighted manuscript sentence](../videos/product-tour.webp?v=e3700ab2d32c) ▶ 74 s](from-counting-to-finding-again.html#walkthrough)
+[![Recherche in Lixity mit dem aus dem Manuskript erzeugten Dossier zu Morning Handover](../videos/warehouse-4-evidence.png) ▶ 16 s](warehouse-4-dossier-pruefung-de.html#belegfilm)
+
+## [Warehouse 4 im Lektorat: Was kann Mara belegen?](warehouse-4-dossier-pruefung-de.html)
+
+30. November 2026
+
+Ein Fahrer verschwindet. Eine Zeugin sah einen Mann und ein Pferd. Wie weit trägt ihr Brief? Prüfe den Beleg im Dossier und lies das Finale in beiden Fassungen.
+
+[Belegprüfung ansehen](warehouse-4-dossier-pruefung-de.html#belegfilm)
+
+[Fassungen vergleichen](warehouse-4-dossier-pruefung-de.html#vorher-nachher)
+
+## [A board moved. Should Mara turn in the same sentence?](lixity-093-one-passage-revision.html)
+
+Published 26 November 2026 · 3 minutes
+
+Read both versions aloud. Does the pause belong between the board moving and Mara turning?
+
+## [Give the manuscript room to read](manuscript-reading-workbench.html)
+
+Updated 2 November 2026 · 7 minutes
+
+Read a passage in context, then open the detail that made you pause.
+
+## [What makes a novel read well? Literary research, editorial craft and manuscript data](literary-quality-and-editorial-metrics.html)
+
+Published 2 November 2026 · 10 minutes · [Deutsche Fassung](leseguete-und-lektoratsmetriken-de.html)
+
+What can sentence length and word choice explain about a reading experience? Which questions still need a close reading?
 
 ## [From counting to finding again: How Lixity grew out of my questions about the text](from-counting-to-finding-again.html)
 
 Published 29 November 2026 · 5 minutes · [Deutsche Fassung](vom-zaehlen-zum-wiederfinden-de.html)
 
 I wanted to find a passage again and remember why I’d stopped there. That question became Lixity. The article follows it from the sentence to the source and back to a reading decision.
-
-## [Warehouse 4 im Lektorat: Manuskript und Dossier mit Lixity prüfen](warehouse-4-dossier-pruefung-de.html)
-
-30. November 2026 · 6 Minuten
-
-Eine tatsächliche Prüfung der fiktiven Hafengeschichte: vom Tempuswechsel bis zur Frage, welche Spur der Fahrer hinterlassen hat.
 
 ## [Vom Zählen zum Wiederfinden: Wie Lixity aus meinen Fragen an den Text entstand](vom-zaehlen-zum-wiederfinden-de.html)
 
@@ -27,12 +49,6 @@ Ich wollte beim Überarbeiten dieselbe Stelle wiederfinden und nachsehen, warum 
 Published 26 November 2026 · 4 minutes
 
 Move one observation from one character to another and see what changes in the scene.
-
-## [A board moved. Should Mara turn in the same sentence?](lixity-093-one-passage-revision.html)
-
-Published 26 November 2026 · 3 minutes
-
-Read both versions aloud. Does the pause belong between the board moving and Mara turning?
 
 ## [Ein Romankapitel prüfen, ohne seine Stimme glattzubügeln](romankapitel-pruefen-de.html)
 
@@ -52,12 +68,6 @@ Published 11 November 2026 · 6 minutes
 
 Follow a draft from an unsaved edit to a saved comparison, and see what the editor needs to remember along the way.
 
-## [What makes a novel read well? Literary research, editorial craft and manuscript data](literary-quality-and-editorial-metrics.html)
-
-Published 2 November 2026 · 10 minutes · [Deutsche Fassung](leseguete-und-lektoratsmetriken-de.html)
-
-What can sentence length and word choice explain about a reading experience? Which questions still need a close reading?
-
 ## [From chapter comparisons to spoken direction: 3D style space and speech-plan export](speech-direction-and-style-space.html)
 
 Published 2 November 2026 · 6 minutes
@@ -75,12 +85,6 @@ Open the sentence behind a mark and see which words were counted.
 Updated 2 November 2026 · 8 minutes
 
 A look at speech direction, passage marks and project organisation in this release.
-
-## [Give the manuscript room to read](manuscript-reading-workbench.html)
-
-Updated 2 November 2026 · 7 minutes
-
-Read a passage in context, then open the detail that made you pause.
 
 ## [When a chapter is meant to sound different](intentional-registers.html)
 

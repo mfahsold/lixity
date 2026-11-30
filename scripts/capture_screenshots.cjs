@@ -3,12 +3,14 @@ const {launchChromium, launchHeadlessShell, playwrightVersion} = require('./brow
 const {anchoredFrames, digest, recordProductTour, shotAnchor} = require('./product_tour_capture.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
+const {pathToFileURL} = require('node:url');
 const assert = require('node:assert/strict');
 // Loopback is a trustworthy context for Web Crypto, just like the native app.
 // Every request to this synthetic origin is intercepted; no server is contacted.
 const CAPTURE_ORIGIN = 'http://localhost:41737';
 const GUIDE_POSTER_SECONDS = {
   'research-timeline': 6.0,
+  'warehouse-4-evidence': 4.0,
   'analysis-review': 7.6,
   'editorial-loop': 13.4,
 };
@@ -24,7 +26,7 @@ async function main() {
   const errors = [];
   try {
     let researchFixture = null;
-    if (stillCaptures.length || guideVideoCaptures.length) {
+    if (stillCaptures.length || guideVideoCaptures.some(item => !item.publication)) {
       const fixturePath = path.join(path.dirname(process.argv[2]), 'research-workspace-fixture.json');
       researchFixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
     }
@@ -554,7 +556,7 @@ async function main() {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-      await prepareWorkspacePage(page, {cursor: true});
+      await prepareWorkspacePage(page, {cursor: true, fixtures: !capture.publication});
       page.setDefaultTimeout(15000);
       let pointer = {x: Math.round(capture.width * 0.5), y: Math.round(capture.height * 0.45)};
       const settleFrame = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -706,8 +708,8 @@ async function main() {
             rows.every(row => row.dataset.reviewState === 'unreviewed');
         }, total);
       };
-      await page.goto(CAPTURE_ORIGIN + '/' + path.basename(capture.source));
-      if (flow !== 'research-timeline' && await page.locator('#workbench-overview-open').count()) {
+      await page.goto(capture.publication ? pathToFileURL(capture.source).href : CAPTURE_ORIGIN + '/' + path.basename(capture.source));
+      if (!capture.publication && flow !== 'research-timeline' && await page.locator('#workbench-overview-open').count()) {
         await page.locator('#tab-view-analysis').click();
         if (flow === 'editorial-loop') await page.locator('#workbench-overview-open').click();
       }
@@ -797,6 +799,38 @@ async function main() {
             return bounds.top >= (toolbar ? toolbar.getBoundingClientRect().bottom : 0) && bounds.bottom <= innerHeight;
           }), 'The walkthrough shows the full planar chart below the manuscript toolbar');
         }, {leadMs: 400, holdMs: 2800, keep: true});
+      } else if (flow === 'warehouse-4-evidence') {
+        const dossiers = page.locator('#research-dossiers-list .research-card');
+        await withCaption('A driver vanishes. Start with the scene, then check the evidence.', async () => {
+          await smoothClick(page.locator('#tab-view-research'));
+          await smoothClick(page.locator('[data-rtab=dossiers]'));
+          const generated = dossiers.filter({hasText:'Chapter: Morning Handover'});
+          await generated.getByText('Created from the manuscript by Lixity', {exact:true}).waitFor();
+          await generated.scrollIntoViewIfNeeded();
+        }, {holdMs:2100});
+        await withCaption('The scene summary comes from the manuscript. The route dossier is written manually.', async () => {
+          const manual = dossiers.filter({hasText:'The road or the weighbridge?'});
+          const label = manual.getByText('Written manually', {exact:true});
+          await label.waitFor();
+          await smoothHover(label, 450);
+        }, {holdMs:2400});
+        const claim = page.locator('#research-claims-list .research-card')
+          .filter({hasText:'The driver may have left by the road'});
+        await withCaption('Open the claim and read the two sources that qualify it.', async () => {
+          await smoothClick(page.locator('[data-rtab=claims]'));
+          await smoothClick(claim.locator('[data-load-evidence]'));
+          const passages = claim.locator('.research-passage-card');
+          await passages.nth(1).waitFor();
+          assert.equal(await passages.count(), 2);
+          assert.match(await claim.innerText(), /Tollkeeper's letter/);
+          assert.match(await claim.innerText(), /Weighbridge morning shift tally/);
+          await claim.getByText('Qualifies', {exact:true}).first().scrollIntoViewIfNeeded();
+        }, {holdMs:1800});
+        await withCaption('The letter places a man and horse on the road. It leaves the man unidentified.', async () => {
+          const letter = claim.locator('.research-passage-card').filter({hasText:"Tollkeeper's letter"});
+          assert.match(await letter.innerText(), /I couldn.t see his face/);
+          await smoothHover(letter.getByText(/I couldn.t see his face/).first(), 500);
+        }, {holdMs:2800, keep:true});
       } else if (flow === 'research-timeline') {
         await page.waitForTimeout(350);
         const rows = page.locator('#research-claims-timeline .research-timeline-strip-row');

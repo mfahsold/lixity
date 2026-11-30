@@ -522,6 +522,15 @@ def build_outreach_package(source: Path, output: Path) -> None:
         prepared.rename(output)
 
 
+def _evidence_video_capture(video_dir: Path) -> dict:
+    return {
+        "source": str(BASE_DIR / "docs/demo/report.html"),
+        "target": str(OUT_DIR / "dashboard-research-dossiers.png"),
+        "width": 1280, "height": 800, "video": True, "publication": True,
+        "videoTarget": str(video_dir / "warehouse-4-evidence.webm"),
+    }
+
+
 def _prepare_static_captures(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     """Build static HTML dashboards, analysis review fixtures, and capture entries."""
     manuscript = (BASE_DIR / args.manuscript).resolve()
@@ -708,6 +717,7 @@ def _prepare_static_captures(args: argparse.Namespace, parser: argparse.Argument
                 "width": 1280, "height": 800, "video": True,
                 "videoTarget": str(video_dir / "editorial-loop.webm"),
             },
+            _evidence_video_capture(video_dir),
         ]
         if args.only:
             CAPTURES[:] = [capture for capture in CAPTURES
@@ -758,6 +768,10 @@ def main() -> int:
                 "videoTarget": str(video_dir / "product-tour.webm"),
             },
         ]
+    elif args.video and args.only and set(args.only) == {"warehouse-4-evidence"}:
+        video_dir = WORK_DIR / "videos"
+        video_dir.mkdir(parents=True, exist_ok=True)
+        CAPTURES[:] = [_evidence_video_capture(video_dir)]
     else:
         _prepare_static_captures(args, parser)
 
