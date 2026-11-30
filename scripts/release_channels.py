@@ -74,6 +74,7 @@ PAGES_VERIFY_FILES = (
     "assets/components.css",
     "assets/home.css",
     "assets/site.css",
+    "assets/sandbox.css",
     "assets/site.js",
     "assets/product-tour.js",
     "screenshots/dashboard-light.png",

@@ -849,6 +849,10 @@ border and shape for homepage panels and dossier media. Local frame variants
 use the component's background and radius properties. Test shared styles in
 both the staged site and a packaged workspace.
 
+The sandbox uses the public site shell and theme with the packaged panels,
+controls and measurement cards. Its exercise layout and visualizations live in
+`assets/sandbox.css`. The shared site script respects its analytics opt-out.
+
 The dashboard is a self-contained HTML file. Python bundles CSS and scripts; no
 CDN or frontend build step is required. Chapter-title tooltips use text nodes,
 not executable markup. Rendering and point picking share projected coordinates. Animation

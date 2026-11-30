@@ -1,6 +1,7 @@
 // The public-site adapter does not run in the local application or its exports.
-if (location.origin === 'https://lixity.de' ||
-    (location.origin === 'https://mfahsold.github.io' && location.pathname.startsWith('/lixity/'))) {
+if (!document.currentScript.hasAttribute('data-no-analytics') &&
+    (location.origin === 'https://lixity.de' ||
+     (location.origin === 'https://mfahsold.github.io' && location.pathname.startsWith('/lixity/')))) {
   const analytics = document.createElement('script');
   analytics.src = new URL('analytics.js', document.currentScript.src).href;
   analytics.defer = true;
@@ -27,7 +28,10 @@ function applyTheme() {
   if (themeButton) themeButton.textContent = `${names[0]}: ${names[themes.indexOf(theme) + 1]}`;
 }
 applyTheme();
-if (themeButton) themeButton.hidden = false;
+if (themeButton) {
+  themeButton.hidden = false;
+  new MutationObserver(applyTheme).observe(root, {attributeFilter: ['lang']});
+}
 if (themeButton) themeButton.addEventListener('click', () => {
   theme = themes[(themes.indexOf(theme) + 1) % themes.length];
   applyTheme();

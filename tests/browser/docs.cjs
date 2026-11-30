@@ -1454,6 +1454,11 @@ async function checkSandboxQuotationPairs(page) {
             assert.deepEqual(resized, {scale: 2, fits: true}, 'Guide prose follows text size without horizontal overflow');
           }
           if (route === 'sandbox/index.html') {
+            await expect(page.locator('.site-header .brand img')).toBeVisible();
+            await expect(page.locator('.site-breadcrumbs [aria-current="page"]')).toHaveText('Sandbox');
+            await expect(page.locator('.site-header #nav-install')).toHaveAttribute('href', '../guides/installation.html#desktop');
+            await expect(page.locator('#content .metric-context-comparison')).toHaveCount(3);
+            if (!javaScriptEnabled) await expect(page.locator('#themeToggle')).toBeHidden();
             await checkSandboxReferences(page, await page.locator('html').getAttribute('lang'));
           }
           if (route === 'sandbox/index.html' && javaScriptEnabled) {
@@ -1473,8 +1478,19 @@ async function checkSandboxQuotationPairs(page) {
             await expect(page.locator('#preview .sticky-sent')).toHaveText('In der Stadt haben wir ihn gestern gesehen');
             const language = await page.locator('html').getAttribute('lang');
             const switchedLanguage = language === 'de' ? 'en' : 'de';
+            const themeControl = page.locator('#themeToggle');
+            await expect(themeControl).toBeVisible();
+            const previousTheme = await page.locator('html').getAttribute('data-theme');
+            await themeControl.click();
+            const selectedTheme = await page.locator('html').getAttribute('data-theme');
+            assert.notEqual(selectedTheme, previousTheme);
             await page.locator('#lang-toggle').click();
             await expect(page.locator('html')).toHaveAttribute('lang', switchedLanguage);
+            await expect(themeControl).toHaveText(switchedLanguage === 'de' ? /^Darstellung:/ : /^Theme:/);
+            await expect(page.locator('html')).toHaveAttribute('data-theme', selectedTheme);
+            await themeControl.click();
+            await themeControl.click();
+            await expect(page.locator('html')).toHaveAttribute('data-theme', previousTheme);
             await checkSandboxReferences(page, switchedLanguage);
             const [guide] = await Promise.all([page.waitForEvent('popup'),
               page.locator('[data-metric-reference="sticky"]').click()]);

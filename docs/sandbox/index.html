@@ -23,111 +23,35 @@
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Was ändert sich, wenn du den Absatz umschreibst?", "description": "Teile einen langen Satz oder ersetze ein wiederholtes Wort. Schau dann nach, welche Stellen die Übung markiert und wie sich die Zählung verändert. Der Absatz wird in deinem Browser ausgewertet.", "url": "https://lixity.de/sandbox/index.html", "mainEntityOfPage": "https://lixity.de/sandbox/index.html", "image": {"@type": "ImageObject", "url": "https://lixity.de/screenshots/dashboard-light.png", "width": 2960, "height": 1926}, "inLanguage": ["de", "en"], "author": {"@type": "Person", "name": "Matthias Fahsold", "url": "https://github.com/mfahsold"}}
 </script>
-<link rel="stylesheet" href="../assets/design-tokens.css"/>
-<link rel="stylesheet" href="../assets/components.css"/>
-<style>
-  :root {
-    --echo-bg: var(--past-light); --echo-fg: var(--past-ink);
-    --ind-bg: var(--accent-light); --ind-fg: var(--accent);
-    --staccato: var(--present-ink); --medium: var(--accent); --cascade: var(--style-space-threshold);
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; font-family: var(--font);
-    background: var(--bg); color: var(--fg); line-height: var(--line-body);
-  }
-  a { color: var(--accent); }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 56px; }
-  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-  .brand { font-weight: 700; font-size: 1.15rem; text-decoration: none; color: var(--fg); }
-  nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  h1 { font-family: var(--font-title); font-size: clamp(1.5rem, 3vw, 2.1rem); margin: 0 0 var(--space-2); line-height: 1.25; }
-  .lead { color: var(--muted); margin: 0 0 20px; max-width: 74ch; }
-  .privacy-pill {
-    display: inline-block; padding: var(--space-1) .625rem; border-radius: var(--radius-pill);
-    background: var(--accent-light); color: var(--accent); font-size: var(--text-note); font-weight: var(--weight-semibold); margin-bottom: var(--space-3);
-  }
-  .grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: var(--section-gap); align-items: start; }
-  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-  .presets, .editor-actions, .filter-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-  .editor-wrap { position: relative; }
-  .editor-wrap.drag-over textarea { border-color: var(--accent); background: var(--accent-light); }
-  textarea {
-    width: 100%; min-height: 330px; padding: .875rem; border-radius: var(--radius-sm);
-    border: 1px solid var(--line); background: var(--bg); color: var(--fg);
-    font-family: Georgia, "Times New Roman", serif; font-size: 1.03rem; line-height: 1.65; resize: vertical;
-  }
-  .kpis, .supplementary-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-  .kpi { padding: .625rem var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--bg); }
-  .kpi-val { font-size: 1.3rem; font-weight: 700; display: block; line-height: 1.2; }
-  .kpi-lbl { font-size: .78rem; color: var(--muted); }
-  .voice-box {
-    padding: .625rem var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--bg);
-    margin-top: var(--space-3); font-size: var(--text-control);
-  }
-  .voice-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
-  .voice-cell strong { display: block; font-size: 1.05rem; }
-  .voice-cell span { color: var(--muted); font-size: .76rem; }
-  .bar { display: flex; height: 10px; border-radius: var(--radius-pill); overflow: hidden; background: var(--line); }
-  .seg-s { background: var(--staccato); }
-  .seg-m { background: var(--medium); }
-  .seg-c { background: var(--cascade); }
-  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .78rem; color: var(--muted); margin-top: 6px; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
-  .spark-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-2); }
-  .spark-note { font-size: .78rem; color: var(--muted); }
-  .spark-svg { width: 100%; height: 64px; display: block; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--space-1); }
-  .spark-bar { cursor: pointer; transition: opacity .12s ease; }
-  .spark-bar:hover { opacity: .8; }
-  .echo-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .echo-chip {
-    padding: .1875rem .625rem; border-radius: var(--radius-pill); font-size: var(--text-note); border: 1px solid transparent;
-    background: var(--echo-bg); color: var(--echo-fg); font-weight: 600; cursor: pointer; font-family: inherit;
-  }
-  .echo-chip.active { border-color: var(--echo-fg); box-shadow: 0 0 0 2px var(--echo-bg); }
-  .preview {
-    padding: var(--space-3); border-radius: var(--radius-sm); background: var(--bg);
-    border: 1px solid var(--line); font-family: Georgia, "Times New Roman", serif;
-    font-size: .95rem; max-height: 250px; overflow: auto; white-space: pre-wrap;
-  }
-  mark.echo { background: var(--echo-bg); color: var(--echo-fg); padding: 0 3px; border-radius: var(--radius-xs); }
-  mark.echo.focus-echo { outline: 2px solid var(--echo-fg); }
-  mark.indirect { background: var(--ind-bg); color: var(--ind-fg); padding: 0 3px; border-radius: var(--radius-xs); }
-  .sticky-sent { text-decoration: underline dotted var(--style-space-threshold); text-underline-offset: 3px; }
-  .preview.hide-echo mark.echo { background: transparent; color: inherit; padding: 0; }
-  .preview.hide-indirect mark.indirect { background: transparent; color: inherit; padding: 0; }
-  .preview.hide-sticky .sticky-sent { text-decoration: none; }
-  .preview-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: .78rem; color: var(--muted); margin-top: 8px; }
-  .preview.direct-speech .prose-seg { opacity: .22; transition: opacity .15s ease; }
-  .preview.direct-speech .dlg-seg { opacity: 1; font-weight: 500; }
-  .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
-  @media (max-width: 700px) { .compare-grid { grid-template-columns: 1fr; } }
-  .compare-col { padding: var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--bg); font-size: var(--text-control); }
-  .compare-col h3 { margin: 0 0 6px; font-size: .95rem; }
-  .compare-col ul { margin: 0; padding-left: 18px; color: var(--muted); }
-  #analysis-about { margin-top: var(--section-gap); }
-  footer { margin-top: 24px; font-size: .875rem; color: var(--muted); }
-</style>
+<link rel="stylesheet" href="../assets/site.css"/>
+<link rel="stylesheet" href="../assets/sandbox.css"/>
+<script src="../assets/site.js" defer data-no-analytics></script>
 </head>
-<body>
-<div class="wrap">
-  <header>
-    <a class="brand" href="../index-de.html" id="home-link">Lixity</a>
-    <nav>
-      <a class="ctl ctl-sm" href="../demo/report.html" hreflang="en" id="nav-demo">Demo-Bericht (Englisch)</a>
-      <a class="ctl ctl-sm" href="../guides/installation.html" id="nav-install">Lokal installieren</a>
-      <button type="button" class="ctl ctl-sm" id="lang-toggle" lang="en" aria-label="Switch to English">EN</button>
-    </nav>
-  </header>
+<body id="top" tabindex="-1" class="site-page">
+<a class="skip-link" href="#content" id="skip-link">Zum Inhalt</a>
+<header class="site-header"><div class="header-inner">
+  <a class="brand" href="../index-de.html" id="home-link"><img src="../assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
+  <nav class="site-return" aria-label="Lixity">
+    <a href="../demo/report.html" hreflang="en" id="nav-demo">Demo-Bericht (Englisch)</a>
+    <a href="../guides/installation.html#desktop" hreflang="en" id="nav-install">Installieren</a>
+  </nav>
+  <button type="button" class="ctl" id="lang-toggle" lang="en" aria-label="Switch to English" hidden>EN</button>
+  <button type="button" class="ctl theme-btn" id="themeToggle" hidden>Darstellung: System</button>
+</div></header>
+<main class="sandbox" id="content" tabindex="-1">
+  <nav class="site-breadcrumbs" id="breadcrumbs" aria-label="Seitennavigation"><ol>
+    <li><a href="../index-de.html" id="breadcrumb-home">Startseite</a></li>
+    <li><span aria-current="page" id="breadcrumb-current">Sandbox</span></li>
+  </ol></nav>
+  <div class="sandbox-intro">
+    <h1 class="hero-title" id="title">Was ändert sich, wenn du den Absatz umschreibst?</h1>
+    <p class="hero-sub" id="lead">Teile einen langen Satz oder ersetze ein wiederholtes Wort. Schau dann nach, welche Stellen die Übung markiert und wie sich die Zählung verändert. Der Absatz wird in deinem Browser ausgewertet.</p>
+    <span class="badge" id="privacy-pill">100 % lokal im Browser · Kein Server-Upload</span>
+  </div>
 
-  <main>
-  <span class="privacy-pill" id="privacy-pill">100 % lokal im Browser · Kein Server-Upload</span>
-  <h1 id="title">Was ändert sich, wenn du den Absatz umschreibst?</h1>
-  <p class="lead" id="lead">Teile einen langen Satz oder ersetze ein wiederholtes Wort. Schau dann nach, welche Stellen die Übung markiert und wie sich die Zählung verändert. Der Absatz wird in deinem Browser ausgewertet.</p>
+  <noscript><p class="section-note">Diese interaktive Browser-Sandbox analysiert deinen Text 100 % lokal im Browser mit JavaScript, ohne dass Daten an einen Server übertragen werden. Aktiviere JavaScript für die Live-Auswertung oder öffne direkt den statischen <a href="../demo/report.html" hreflang="en">Demo-Bericht (Englisch)</a> bzw. die <a href="../guides/installation.html">Installationsanleitung</a> für die lokale CLI- und Desktop-Nutzung auf Windows, macOS und Linux.</p></noscript>
 
-  <noscript><p class="lead">Diese interaktive Browser-Sandbox analysiert deinen Text 100 % lokal im Browser mit JavaScript, ohne dass Daten an einen Server übertragen werden. Aktiviere JavaScript für die Live-Auswertung oder öffne direkt den statischen <a href="../demo/report.html" hreflang="en">Demo-Bericht (Englisch)</a> bzw. die <a href="../guides/installation.html">Installationsanleitung</a> für die lokale CLI- und Desktop-Nutzung auf Windows, macOS und Linux.</p></noscript>
-
-  <div class="grid">
+  <div class="sandbox-grid">
     <section class="panel" aria-labelledby="editor-title">
       <h2 id="editor-title">Text zum Ausprobieren</h2>
       <div class="presets">
@@ -151,12 +75,12 @@
 
     <section class="panel" aria-labelledby="results-title">
       <h2 id="results-title">Text im Überblick</h2>
-      <div class="kpis">
-        <div class="kpi"><span class="kpi-val" id="k-words">0</span><span class="kpi-lbl" id="l-words">Wörter</span></div>
-        <div class="kpi"><span class="kpi-val" id="k-sents">0</span><span class="kpi-lbl" id="l-sents">Sätze</span></div>
-        <div class="kpi"><span class="kpi-val" id="k-asl">–</span><span class="kpi-lbl" id="l-asl">Wörter pro Satz im Schnitt</span></div>
-        <div class="kpi"><span class="kpi-val" id="k-dlg">–</span><span class="kpi-lbl" id="l-dlg">Anteil der Wörter in Zitaten</span></div>
-      </div>
+      <dl class="metric-context-comparison">
+        <div><dt id="l-words">Wörter</dt><dd id="k-words">0</dd></div>
+        <div><dt id="l-sents">Sätze</dt><dd id="k-sents">0</dd></div>
+        <div><dt id="l-asl">Wörter pro Satz im Schnitt</dt><dd id="k-asl">–</dd></div>
+        <div><dt id="l-dlg">Anteil der Wörter in Zitaten</dt><dd id="k-dlg">–</dd></div>
+      </dl>
 
       <div class="bar-wrap">
         <strong id="rhythm-title">Kurze und lange Sätze</strong>
@@ -210,10 +134,10 @@
         <span><mark class="indirect" id="leg-indirect">Hinweis auf indirekte Rede</mark></span>
         <span><span class="sticky-sent" id="leg-sticky">Satz im Funktionswortfilter</span></span>
       </div>
-      <div class="supplementary-kpis">
-        <div class="kpi"><span class="kpi-val" id="k-sticky">0</span><span class="kpi-lbl" id="l-sticky">Sätze im Funktionswortfilter</span></div>
-        <div class="kpi"><span class="kpi-val" id="k-indirect">0</span><span class="kpi-lbl" id="l-indirect">Hinweise auf indirekte Rede</span></div>
-      </div>
+      <dl class="metric-context-comparison">
+        <div><dt id="l-sticky">Sätze im Funktionswortfilter</dt><dd id="k-sticky">0</dd></div>
+        <div><dt id="l-indirect">Hinweise auf indirekte Rede</dt><dd id="k-indirect">0</dd></div>
+      </dl>
       <p class="panel-guide">
         <span id="sticky-guide">Der Filter markiert Sätze ab 8 Wörtern, wenn mindestens 45 % ihrer Wörter auf der Liste stehen, etwa „und“, „sie“ oder „war“. Lies einen markierten Satz laut und prüfe, welche Verbindungen die Szene braucht.</span>
         <a href="../guides/metrics/de.html#measure-sticky" target="_blank" rel="noopener noreferrer" data-metric-reference="sticky">Funktionswortfilter erklärt</a>
@@ -221,10 +145,10 @@
       <details class="panel-disclosure" id="more-measurements">
         <summary id="more-title">Weitere Werte zu Rhythmus und Dialog</summary>
         <p class="panel-guide" id="more-guide">Die Streuung zeigt, wie stark die Satzlängen im Verhältnis zum Durchschnitt schwanken. Die Entropie steigt, wenn sich die Sätze gleichmäßiger auf die drei Gruppen verteilen.</p>
-        <div class="supplementary-kpis">
-          <div class="kpi"><span class="kpi-val" id="k-cv">–</span><span class="kpi-lbl" id="l-cv">Streuung der Satzlängen</span></div>
-          <div class="kpi"><span class="kpi-val" id="k-entropy">–</span><span class="kpi-lbl" id="l-entropy">Längen-Entropie (Bit)</span></div>
-        </div>
+        <dl class="metric-context-comparison">
+          <div><dt id="l-cv">Streuung der Satzlängen</dt><dd id="k-cv">–</dd></div>
+          <div><dt id="l-entropy">Längen-Entropie (Bit)</dt><dd id="k-entropy">–</dd></div>
+        </dl>
         <div class="voice-box">
           <strong id="voice-title">Wörter pro Satz im Schnitt</strong>
           <div class="voice-grid">
@@ -262,19 +186,20 @@
       </div>
     </div>
   </section>
-  </main>
-
-  <footer>
+  <footer class="site-footer">
     <p id="footer-note">
       Hinweis: Diese Browser-Sandbox analysiert einzelne Passagen direkt auf deinem Gerät. Für ganze Romane mit Kapitelmatrix, Tempus- &amp; Registeranalyse, Vorlese-Regie und lokaler SQLite-Revisionshistorie starte Lixity lokal auf deinem Rechner.
     </p>
-    <p style="margin-top:10px;">
-      <a href="../index-de.html#website-measurement" id="footer-privacy">Website-Messung</a> ·
-      <a href="../index-de.html#impressum" id="footer-legal">Impressum</a> ·
-      <span id="footer-operator">ROST Services GmbH · Dorfstraße 36, 23843 Rümpel · Geschäftsführer: René Fromhagen, Timo Helmsing · Amtsgericht Lübeck, HRB 23529 HL · USt-IdNr.: DE360042691 · Tel. <a href="tel:+4945316677725">04531 6677725</a> · <a href="mailto:info@rost-services.de">info@rost-services.de</a></span>
-    </p>
+    <nav id="footer-nav" aria-label="Weitere Informationen">
+      <a href="../index-de.html#website-measurement" id="footer-privacy">Website-Messung</a>
+      <a href="../index-de.html#impressum" id="footer-legal">Impressum</a>
+    </nav>
+    <address>
+      ROST Services GmbH · Dorfstraße 36, 23843 Rümpel · Geschäftsführer: René Fromhagen, Timo Helmsing · Amtsgericht Lübeck, HRB 23529 HL · USt-IdNr.: DE360042691 · Tel. <a href="tel:+4945316677725">04531 6677725</a> · <a href="mailto:info@rost-services.de">info@rost-services.de</a>
+    </address>
   </footer>
-</div>
+</main>
+<a class="site-back-top" href="#top" id="back-top">Nach oben ↑</a>
 
 <script src="../assets/site-language.js"></script>
 <script>
@@ -306,6 +231,7 @@
   const I18N = {
     de: {
       pageTitle: 'Was ändert sich, wenn du den Absatz umschreibst?',
+      skip: 'Zum Inhalt', breadcrumbs: 'Seitennavigation', homeLabel: 'Startseite', footerLabel: 'Weitere Informationen', backTop: 'Nach oben ↑',
       home: '../index-de.html', demo: 'Demo-Bericht (Englisch)', install: 'Lokal installieren', toggle: 'EN', switchLanguage: 'Switch to English',
       pill: '100 % lokal im Browser · Kein Server-Upload',
       title: 'Was ändert sich, wenn du den Absatz umschreibst?',
@@ -358,6 +284,7 @@
     },
     en: {
       pageTitle: 'What changes when you rewrite a paragraph?',
+      skip: 'Skip to content', breadcrumbs: 'Breadcrumbs', homeLabel: 'Home', footerLabel: 'More information', backTop: 'Back to top ↑',
       home: '../index.html', demo: 'Full Interactive Demo', install: 'Install Locally', toggle: 'DE', switchLanguage: 'Auf Deutsch wechseln',
       pill: '100% local in your browser · Zero server upload',
       title: 'What changes when you rewrite a paragraph?',
@@ -577,14 +504,14 @@
     list.replaceChildren();
     if (!echoes.length) {
       const span = document.createElement('span');
-      span.style.cssText = 'font-size:.8125rem;color:var(--muted);';
+      span.className = 'section-note';
       span.textContent = t.noneEcho;
       list.append(span);
     } else {
       echoes.forEach(([w, c], index) => {
         const chip = document.createElement('button');
         chip.type = 'button';
-        chip.className = 'echo-chip' + (focusedEcho === w ? ' active' : '');
+        chip.className = 'ctl ctl-sm';
         chip.setAttribute('aria-pressed', String(focusedEcho === w));
         chip.setAttribute('aria-controls', 'preview');
         chip.textContent = w + ' ×' + c;
@@ -671,6 +598,13 @@
     document.documentElement.lang = lang;
     document.title = t.pageTitle;
     el('home-link').href = t.home;
+    el('skip-link').textContent = t.skip;
+    el('breadcrumbs').setAttribute('aria-label', t.breadcrumbs);
+    const breadcrumbHome = el('breadcrumb-home');
+    breadcrumbHome.href = t.home;
+    breadcrumbHome.textContent = t.homeLabel;
+    el('footer-nav').setAttribute('aria-label', t.footerLabel);
+    el('back-top').textContent = t.backTop;
     el('nav-demo').textContent = t.demo;
     el('nav-install').textContent = t.install;
     el('lang-toggle').textContent = t.toggle;
@@ -828,6 +762,7 @@
     }
   });
 
+  el('lang-toggle').hidden = false;
   el('lang-toggle').addEventListener('click', () => {
     lang = lang === 'de' ? 'en' : 'de';
     replaceParameter('lang', lang);

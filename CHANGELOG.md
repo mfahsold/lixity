@@ -102,6 +102,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Bring the browser exercise into the shared website layout and theme, and
+  reuse the app’s measurement cards and selected control states.
+
 - Make the browser passage exercise the primary homepage action on all seven
   entry pages. The read-only demo stays available; desktop preview downloads
   remain explicitly labelled previews.
