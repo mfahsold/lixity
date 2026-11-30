@@ -15,7 +15,7 @@ import sqlite3
 import stat
 import time
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Generator, Iterable, Mapping
 from contextlib import closing, nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -65,13 +65,21 @@ def _document_locks(source: str | Path) -> tuple[RLock, RLock]:
         return locks
 
 
+def _document_key(root: Path, source: Path) -> str:
+    return _digest((str(root) + "\0" + str(source)).encode())
+
+
 def document_lock(source: str | Path) -> RLock:
     """Return the state lock shared with other in-process source writers."""
     return _document_locks(source)[0]
 
 
 MAX_TEXT_BYTES = 4 * 1024 * 1024
-_ID = re.compile(r"[a-f0-9]{32,64}\Z")
+RECOVERY_DRAFT_LIMIT = 8
+RECOVERY_VERSION_LIMIT = 20
+# The saved original can be committed immediately before the pruning transaction.
+RECOVERY_BACKUP_VERSION_LIMIT = RECOVERY_VERSION_LIMIT + 1
+RECOVERY_ID = re.compile(r"[a-f0-9]{32,64}\Z")
 _MAX_CHAPTER_SIMILARITY_PAIRS = 16_384
 _RECOVERY_SCHEMA_VERSION = 3
 _RECOVERY_BUSY_TIMEOUT = 5.0
@@ -144,7 +152,7 @@ class ManuscriptStore:
         self.source = source.resolve(strict=True)
         if not self.source.is_relative_to(self.root) or self.source.suffix.lower() not in {".md", ".txt", ".markdown"}:
             raise ValueError("Choose a Markdown or text manuscript inside the selected project")
-        self.document = _digest((str(self.root) + "\0" + str(self.source)).encode())
+        self.document = _document_key(self.root, self.source)
         self._state_lock, self._operation_lock = _document_locks(self.source)
         self.directory = self.root / ".lixity" / "editing"
         self._database_path = self.directory / "recovery.sqlite3"
@@ -238,7 +246,7 @@ class ManuscriptStore:
             return False
         return True
 
-    def _database(self, *, readonly: bool = False) -> sqlite3.Connection:
+    def _database(self, *, readonly: bool = False, migrate: bool = True) -> sqlite3.Connection:
         if self.directory.parent.is_symlink() or self.directory.is_symlink():
             raise ValueError("Recovery directory must not be a symlink")
         if not self.directory.resolve().is_relative_to(self.root):
@@ -269,7 +277,7 @@ class ManuscriptStore:
             db.execute("PRAGMA trusted_schema=OFF")
             if readonly:
                 try:
-                    if self._recovery_schema_version(db) >= 2:
+                    if self._recovery_schema_version(db) >= 2 or not migrate:
                         return db
                 except sqlite3.OperationalError as error:
                     name = getattr(error, "sqlite_errorname", None)
@@ -278,6 +286,8 @@ class ManuscriptStore:
                         and path.with_name(path.name + "-journal").is_file()
                     ):
                         raise
+                if not migrate:
+                    raise ValueError("Recovery journal needs to be opened by the editor before backup")
                 # Older journals may need SQLite rollback recovery before migration.
                 db.close()
                 with closing(self._database()):
@@ -293,6 +303,47 @@ class ManuscriptStore:
         except BaseException:
             db.close()
             raise
+
+    @staticmethod
+    def validate_recovery_copy(identifier: str, kind: str, created: float, content: bytes) -> None:
+        if (not isinstance(identifier, str) or not RECOVERY_ID.fullmatch(identifier)
+                or kind not in {"draft", "version"} or type(created) not in (float, int)
+                or not 0 <= created < 253402300800
+                or not isinstance(content, bytes) or len(content) > MAX_TEXT_BYTES
+                or (kind == "version" and _digest(content) != identifier)):
+            raise ValueError("Invalid manuscript recovery copy")
+        _decode(content)
+
+    def recovery_copies(self) -> Generator[tuple[str, str, float, bytes], None, None]:
+        """Read the selected document's retained bytes from one SQLite snapshot."""
+        if not self._database_exists():
+            return
+        with self._lock(), closing(self._database(readonly=True, migrate=False)) as db:
+            rows = db.execute(
+                _SELECT_RECOVERY_CONTENT + ",id,kind,created FROM recovery WHERE document=? ORDER BY id LIMIT ?",
+                (MAX_TEXT_BYTES, self.document, RECOVERY_DRAFT_LIMIT + RECOVERY_BACKUP_VERSION_LIMIT + 1),
+            )
+            for row in rows:
+                copy = (row["id"], row["kind"], row["created"], row["content"])
+                self.validate_recovery_copy(*copy)
+                yield copy
+
+    def restore_recovery_copies(
+        self, copies: Iterable[tuple[str, str, float, bytes]], *, destination: Path,
+    ) -> None:
+        """Rebind portable copies to this document in a fresh, unpublished project."""
+        manuscript = destination / self.source.relative_to(self.root)
+        document = _document_key(destination, manuscript)
+        with self._lock():
+            if self._database_exists():
+                raise ValueError("Expected a fresh manuscript recovery database")
+            with closing(self._database()) as db, db:
+                for identifier, kind, created, content in copies:
+                    self.validate_recovery_copy(identifier, kind, created, content)
+                    db.execute(
+                        "INSERT INTO recovery (document,id,kind,created,content) VALUES (?,?,?,?,?)",
+                        (document, identifier, kind, created, content),
+                    )
 
     def analyze_snapshot(self, text: str) -> dict[str, Any]:
         """Compute deterministic offline stylometric metrics for a manuscript snapshot."""
@@ -379,7 +430,7 @@ class ManuscriptStore:
                     "revision": _digest(data), "text": text, "recovery": recovery}
 
     def recover(self, identifier: str) -> dict[str, str]:
-        if not _ID.fullmatch(identifier):
+        if not RECOVERY_ID.fullmatch(identifier):
             raise ValueError("Invalid recovery identifier")
         if not self._database_exists():
             raise ValueError("Recovery entry is unavailable")
@@ -442,7 +493,7 @@ class ManuscriptStore:
                                       or (recorded_base is not None and recorded_base != revision)):
                 raise ValueError("Operation identifier was reused for different content")
             count = int(db.execute("SELECT count(*) AS n FROM recovery WHERE document=? AND kind='draft'", (document,)).fetchone()["n"])
-            if prior is None and count >= 8:
+            if prior is None and count >= RECOVERY_DRAFT_LIMIT:
                 raise ValueError("Eight recovery drafts retained; recover or remove a draft before saving")
             verified_base = _digest(original) == revision
             journal_base = revision if verified_base else recorded_base
@@ -523,8 +574,8 @@ class ManuscriptStore:
                 "SELECT 1 FROM recovery AS pending WHERE pending.document=version.document "
                 "AND pending.kind='draft' AND pending.base_revision=version.id"
                 ") DESC, version.created DESC, version.id DESC) AS rn "
-                "FROM recovery AS version WHERE version.document=? AND version.kind='version') WHERE rn > 20)",
-                (document, document),
+                "FROM recovery AS version WHERE version.document=? AND version.kind='version') WHERE rn > ?)",
+                (document, document, RECOVERY_VERSION_LIMIT),
             )
             db.execute(
                 "DELETE FROM receipts WHERE document=? AND id IN ("
@@ -537,7 +588,7 @@ class ManuscriptStore:
 
     def discard(self, identifier: str) -> None:
         """Explicitly remove a selected recovery copy, never the manuscript."""
-        if not _ID.fullmatch(identifier):
+        if not RECOVERY_ID.fullmatch(identifier):
             raise ValueError("Invalid recovery identifier")
         with self._operation_lock, self._lock():
             if not self._database_exists():
@@ -710,9 +761,9 @@ class ManuscriptStore:
 
     def delta(self, base_revision: str | None = None, target_revision: str | None = None) -> dict[str, Any]:
         """Compare retained measurements or the captured current source, never interpolating."""
-        if base_revision is not None and not _ID.fullmatch(base_revision):
+        if base_revision is not None and not RECOVERY_ID.fullmatch(base_revision):
             raise ValueError("Invalid base revision identifier")
-        if target_revision is not None and not _ID.fullmatch(target_revision):
+        if target_revision is not None and not RECOVERY_ID.fullmatch(target_revision):
             raise ValueError("Invalid target revision identifier")
         with self._lock(), (closing(self._database(readonly=True)) if self._database_exists() else nullcontext()) as db:
             # Capture the revision selection, measurements and any retained text together.

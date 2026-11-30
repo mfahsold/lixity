@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add optional `project-backup --include-recovery` for a selected manuscript's
+  retained prior text and unresolved drafts. Restore those copies in a fresh
+  editor journal at the new path; continue to accept saved-file-only bundles.
 - Derive a deterministic, project-specific voice probe from the selected
   manuscript. The CLI and local HTTP API produce a private
   `lixity-voice-probe-script/1` with a 120–180 second target, sentence-aligned

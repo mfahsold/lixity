@@ -73,6 +73,13 @@ The recovery store is `.lixity/editing/recovery.sqlite3`. Comparison is a
 separate read-only operation; its optional settings fingerprint is not a save
 guard. Save retries are idempotent only for the same operation and content.
 
+The optional backup transport reads the selected document's retained text from
+one SQLite snapshot, with committed WAL entries visible. Restoration inserts
+validated copies into a fresh private journal keyed to the final project path
+before publishing the restored folder. Save receipts and measurement history
+stay with the original journal. The whole-project backup still requires
+stopping all writers.
+
 The [workspace manual](WORKSPACE.md#write-a-manuscript) owns writing behavior and
 limits. The [editing RFC](MANUSCRIPT_EDITING_RFC.md) records the original design
 and deferred work. The [product direction](PRODUCT.md) links observed workflows
@@ -161,7 +168,7 @@ and public contracts. [Rust analysis evaluation](RUST_EVALUATION_RFC.md)
 | `lixity.pipeline` | Resolve document language; assemble one analysis result | Implicit file reads or mutable global project state |
 | CLI / `lixity.api` | Input/output contracts and threshold resolution | Duplicate analysis algorithms |
 | `manuscript_editing` | Selected-source conditional writes, local recovery and shared in-process write coordination | Silent conflict merging, automatic quotation remapping or current-analysis claims |
-| `project_backup` | Explicit file inventory, hashes and new-directory restoration using the research archive API | Live transactional snapshots, unselected files or editor recovery state |
+| `project_backup` | Explicit file inventory, checksums, optional selected recovery copies and verified new-folder restoration | Live whole-project snapshots, unselected files or save receipts |
 | UI | Render results using shared components and bundled assets | Recompute statistical decisions in JavaScript |
 | `publication` / `pdf_export` | Validate entered publication data; compose shared PDF bytes | Infer legal identities, establish rights or write output files |
 | `lixity.server` | Loopback transport, request guards, one shared dashboard assembly and selected-workspace transitions | A second renderer, a second analysis path or CLI/service lifecycles |

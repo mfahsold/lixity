@@ -148,7 +148,10 @@ silently evicted; remove a reviewed copy explicitly to free a slot. This directo
 contains manuscript text and must remain private and excluded from version control.
 It is not included in public reading exports. Use [project backup and restore](PROJECT_BACKUP.md) for an explicit
 verified inventory of saved manuscript, selected settings, research and attachments.
-The editor recovery journal and unacknowledged drafts are excluded from that backup.
+In the unreleased build, add [the recovery option](PROJECT_BACKUP.md#include-editor-recovery-copies-unreleased)
+to include retained previous text and unresolved server-side drafts for the
+selected manuscript. After restoring to a new folder, verify the copies from
+**Versions → Choose a recovery copy** before saving any recovered text.
 When the same save is retried after a process interruption, Lixity uses the
 journal's verified base revision and retained source bytes to complete its
 timeline. If the exact base cannot be recovered, the timeline keeps the gap.

@@ -7,6 +7,7 @@ of saved files during copying.
 | What you need to recover | Backup and restore |
 | --- | --- |
 | Selected manuscript, explicitly selected settings and assets, and any accepted research | `lixity project-backup` and `lixity project-restore` |
+| Prior saved text and unresolved editor drafts for the selected manuscript | Add `--include-recovery` to `project-backup` (unreleased) |
 | Accepted research history and retained sources, with root `lixity.toml` when present | [Research archive export and restoration](research/USAGE.md#export-and-restoration) |
 | Accepted research plus a Zotero data directory and its stored attachments | [Paired Zotero/research backup and restore](research/USAGE.md#paired-zoteroresearch-backup-and-restore) |
 | Saved voice references, reference sets, passage directions or chapter recordings | [Separate private audio backup](#back-up-private-audio-separately) |
@@ -23,8 +24,9 @@ lixity project --project ./restored-novel --json
 Successful backup and restore commands print JSON with `research_included` and
 the exclusions. Failures report a diagnostic and return a nonzero exit status.
 Choose a new backup directory outside the project and a restore destination that
-does not exist outside the backup bundle. On Unix, newly published backup and
-restore roots are accessible only to their owner. Failed verification does not publish a restored project.
+does not exist and is outside the backup bundle. On Unix, newly published
+backup and restore roots are accessible only to their owner. A failed
+verification leaves the destination unpublished.
 
 Check the restored manuscript selection, settings and file paths. If the restore
 reports `research_included: true`, run `lixity research audit --project ./restored-novel`
@@ -38,8 +40,9 @@ are ordinary files. Use project-relative paths for project-owned assets you plan
 to move to another machine. The accepted research archive lives under
 `research/`; the recovery journal holds editor history separately at
 `.lixity/editing/recovery.sqlite3`. The research catalogue under
-`.lixity/research/` is a rebuildable local index. Back up the project as a unit using its explicit inventory. Copy the
-result to separate private storage and test restoration into a sibling folder.
+`.lixity/research/` is a rebuildable local index. Back up the project using an explicit
+inventory. Copy the result to separate private storage and test restoration
+into a sibling folder.
 The backup command leaves both the working project and previously published
 backups in place.
 
@@ -61,28 +64,57 @@ Capture verifies the research export by restoring a temporary copy; restoration
 uses the existing archive validation and audits the resulting store. The project
 wrapper does not change the research schema or rebind manuscript evidence.
 
-`BACKUP.json` records the `lixity-project-backup/1` wrapper schema, selected paths,
-research export metadata, exclusions, file sizes and SHA-256 hashes. The bundle
+For the default backup, `BACKUP.json` records the `lixity-project-backup/1`
+wrapper schema, selected paths, research export metadata, exclusions, file
+sizes and SHA-256 hashes. The bundle
 contains selected files under `files/` and, when present, `research.tar.gz`.
 Keep the entire bundle together. Hashes detect accidental corruption, not forgery
 by someone able to replace both the files and the manifest.
 
-Unselected manuscript files, external linked attachments, hidden files and
-directories, browser drafts, recovery and undo history, application profiles,
-Zotero databases, caches and generated exports are excluded. Explicit attachments
+By default the bundle excludes unselected manuscript files, external linked
+attachments, hidden files and directories, browser drafts, recovery and undo
+history, application profiles, Zotero databases, caches and generated exports.
+Explicit attachments
 must be visible files inside the project; hidden paths and the managed top-level
 `research`, `exports` and `node_modules` directories are refused. File selection is
 an explicit retention decision: visible filenames are not a guarantee that their
 contents contain no secrets. Research retains only bytes already accepted into
 its store. This is a complete backup of the stated inventory, not a disk image.
 
-To retain a recovery draft for use in a restored folder, open the draft in the
-original workspace and save the text you need as a separate file. The recovery
-journal can hold private manuscript bytes and its document keys depend on the
-original project and source paths. Copying the main SQLite file of a running
-workspace can omit committed WAL transactions. A future journal backup needs a
-consistent SQLite snapshot and a reviewed way to associate the recovered text
-with its destination. [SQLite backup semantics](https://www.sqlite.org/backup.html)
+## Include editor recovery copies (unreleased)
+
+After saving your work and stopping project writers, request recovery explicitly.
+
+```bash
+lixity project-backup --project ./novel --manuscript manuscript.md \
+  --settings lixity.toml --include-recovery --output ./novel-with-recovery
+lixity project-restore --from ./novel-with-recovery --to ./restored-novel
+```
+
+This creates a `lixity-project-backup/2` bundle. Both commands report
+`recovery_count`. A count of zero means no retained copies were found for the current manuscript
+path. Copying or renaming a project folder directly can make its prior journal
+entries unavailable.
+Use a Lixity version that supports schema 2 to restore it. The current restore
+command also accepts schema 1.
+
+The backup reads retained prior text versions and unresolved drafts for the
+selected manuscript using one read-only SQLite query. It includes committed
+rows still in the write-ahead log. It can carry up to eight drafts and 21
+previous versions, including the original captured by an interrupted save
+before the editor prunes its journal back to 20 versions. The bundle stores
+checksummed copy bytes under `recovery/`. On restore, Lixity validates the records and creates a fresh
+local journal keyed to the new project and manuscript path. Open the restored
+project and use **Versions → Choose a recovery copy** to check an earlier text
+or a draft before saving it.
+
+The copy files can contain private deleted passages and unresolved edits. Store
+the bundle in private backup storage. Coverage is limited to the selected
+manuscript's retained copies. Editor changes still only in the browser, live
+undo history, historical analysis measurements and save retry receipts remain
+outside the bundle. If a copy matters, verify it appears in a restored test
+project. To move a project with recovery copies to a different path, restore
+the bundle directly at that path.
 
 ## Back up private audio separately
 

@@ -97,11 +97,13 @@ the Word source, before conversion to Markdown.
 
 Available in 0.8.1.
 
-`project-backup` and `project-restore` return `lixity-project-backup/1` JSON.
-They copy an explicit saved-file inventory and retained research, not browser
-state. Consult [backup and restore](PROJECT_BACKUP.md) for selection, limits,
-checksums and the required fresh destination. A successful backup does not
-establish a transactionally consistent snapshot while other writers are active.
+The default `project-backup` bundle and its restore receipt use
+`lixity-project-backup/1`. The unreleased `--include-recovery` flag produces
+`lixity-project-backup/2` and adds `recovery_count` to both command receipts.
+The restore command accepts either schema. Version 2 carries the selected
+manuscript's retained prior versions and unresolved drafts. Always stop
+project writers before capture. Consult [backup and restore](PROJECT_BACKUP.md)
+for selection, limits, checksums and the required fresh destination.
 
 ## Operating boundaries
 

@@ -202,3 +202,60 @@ def test_restore_rejects_nested_unselected_settings(tmp_path: Path) -> None:
     with pytest.raises(ResearchError, match='settings'):
         project_backup.restore(bundle, tmp_path / 'bad')
     assert not (tmp_path / 'bad').exists()
+
+
+def test_recovery_roundtrip_rebinds_selected_document(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    import sqlite3
+    from contextlib import closing
+
+    from lixity.manuscript_editing import EditConflict, ManuscriptStore
+
+    project = tmp_path / 'project'
+    project.mkdir()
+    manuscript = project / 'novel.md'
+    manuscript.write_text('## Chapter\n\nOriginal synthetic prose.\n')
+    unrelated = project / 'other.md'
+    unrelated.write_text('A separate synthetic manuscript.')
+    other_store = ManuscriptStore(project, unrelated)
+    other = other_store.open()
+    with pytest.raises(EditConflict):
+        other_store.save(other['document'], '0' * 64, 'a' * 32, 'Omit this draft.')
+    store = ManuscriptStore(project, manuscript)
+    opened = store.open()
+
+    # Hold a reader open so journaled writes stay in the WAL during capture.
+    path = project / '.lixity/editing/recovery.sqlite3'
+    with closing(sqlite3.connect(path)) as reader:
+        reader.execute('BEGIN')
+        reader.execute('SELECT count(*) FROM recovery').fetchone()
+        store.save(opened['document'], opened['revision'], 'b' * 32, 'Updated synthetic prose.')
+        with pytest.raises(EditConflict):
+            store.save(opened['document'], opened['revision'], 'c' * 32, 'Unresolved synthetic draft.')
+        assert path.with_name(path.name + '-wal').stat().st_size > 0
+        bundle = tmp_path / 'bundle'
+        default = tmp_path / 'default-bundle'
+        assert project_backup.backup(project, default, manuscript='novel.md')['schema_version'] == project_backup.SCHEMA
+        assert not (default / 'recovery').exists()
+        assert main(['project-backup', '--project', str(project), '--manuscript', 'novel.md',
+                     '--include-recovery', '--output', str(bundle)]) == 0
+        result = json.loads(capsys.readouterr().out)
+        assert result['schema_version'] == project_backup.RECOVERY_SCHEMA
+        assert result['recovery_count'] == 2
+
+    restored = tmp_path / 'restored'
+    assert project_backup.restore(bundle, restored)['recovery_count'] == 2
+    reopened = ManuscriptStore(restored, restored / manuscript.name)
+    assert reopened.document != opened['document']
+    assert reopened.open()['text'] == 'Updated synthetic prose.'
+    assert reopened.recover('c' * 32)['text'] == 'Unresolved synthetic draft.'
+    assert reopened.recover(opened['revision'])['text'] == opened['text']
+    assert not (bundle / 'recovery' / ('a' * 32 + '.bin')).exists()
+
+    marker = bundle / 'BACKUP.json'
+    manifest = json.loads(marker.read_text())
+    manifest['recovery'][0]['created'] = 'invalid'
+    marker.write_text(json.dumps(manifest))
+    rejected = tmp_path / 'rejected'
+    with pytest.raises(ResearchError, match='valid manuscript recovery'):
+        project_backup.restore(bundle, rejected)
+    assert not rejected.exists()

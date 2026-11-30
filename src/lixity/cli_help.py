@@ -61,7 +61,8 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'project-backup': (
         'PROJECT_BACKUP.md',
         'Stop project writers first. Only explicitly selected visible files and retained research '
-        'are included. Output is a new directory; exclusions are reported as JSON.',
+        'are included by default. Add --include-recovery to retain private editor copies for the selected manuscript. '
+        'Output is a new directory; exclusions are reported as JSON.',
         ('lixity project-backup --project ./novel --manuscript manuscript.md --output ./backup',),
     ),
     'project-restore': (

@@ -4,15 +4,27 @@ import hashlib
 import json
 import os
 import shutil
+import sqlite3
 import tempfile
+from collections.abc import Iterator
+from contextlib import closing
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .io import FileUtils
+from .manuscript_editing import (
+    MAX_TEXT_BYTES,
+    RECOVERY_BACKUP_VERSION_LIMIT,
+    RECOVERY_DRAFT_LIMIT,
+    RECOVERY_ID,
+    ManuscriptStore,
+)
 from .research import api
 from .research.repository import ResearchError
 from .site_export import _publish_new_directory
 
 SCHEMA = 'lixity-project-backup/1'
+RECOVERY_SCHEMA = 'lixity-project-backup/2'
 MAX_BYTES = 10 * 1024 * 1024 * 1024
 MAX_FILES = 10000
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
@@ -20,6 +32,12 @@ EXCLUSIONS = [
     'Unselected files and external linked attachments',
     'Hidden directories, credentials, browser drafts, recovery and undo history',
     'Application profiles, caches, generated exports and Zotero databases',
+]
+
+RECOVERY_EXCLUSIONS = [
+    EXCLUSIONS[0],
+    'Other hidden data, credentials, browser drafts, live undo history, measurements and save receipts',
+    EXCLUSIONS[2],
 ]
 
 
@@ -83,9 +101,68 @@ def _inventory(root: Path, *, reserved_entries: int = 0) -> dict[str, dict[str, 
     return result
 
 
+def _recovery_inventory(records: Any) -> dict[str, dict[str, Any]]:
+    if not isinstance(records, list) or len(records) > RECOVERY_DRAFT_LIMIT + RECOVERY_BACKUP_VERSION_LIMIT:
+        raise ResearchError('Invalid backup recovery inventory')
+    files: dict[str, dict[str, Any]] = {}
+    drafts = 0
+    for row in records:
+        if not isinstance(row, dict) or set(row) != {'id', 'kind', 'created'}:
+            raise ResearchError('Invalid backup recovery entry')
+        identifier = row['id']
+        kind = row['kind']
+        if not isinstance(identifier, str) or not RECOVERY_ID.fullmatch(identifier) or kind not in ('draft', 'version'):
+            raise ResearchError('Invalid backup recovery entry')
+        name = f'recovery/{identifier}.bin'
+        if name in files:
+            raise ResearchError('Duplicate backup recovery entry')
+        files[name] = row
+        drafts += kind == 'draft'
+    if drafts > RECOVERY_DRAFT_LIMIT or len(files) - drafts > RECOVERY_BACKUP_VERSION_LIMIT:
+        raise ResearchError('Backup recovery inventory exceeds the editor retention limits')
+    return files
+
+
+def _capture_recovery(root: Path, manuscript: str, stage: Path) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    try:
+        store = ManuscriptStore(root, root / manuscript)
+        with closing(store.recovery_copies()) as copies:
+            for identifier, kind, created, content in copies:
+                path = stage / 'recovery' / f'{identifier}.bin'
+                path.parent.mkdir(exist_ok=True)
+                path.write_bytes(content)
+                records.append({'id': identifier, 'kind': kind, 'created': created})
+        _recovery_inventory(records)
+    except ResearchError:
+        raise
+    except (sqlite3.Error, ValueError) as exc:
+        raise ResearchError('Could not capture valid manuscript recovery copies') from exc
+    return records
+
+
+def _restore_recovery(source: Path, stage: Path, target: Path, manuscript: str,
+                      entries: dict[str, dict[str, Any]], inventory: dict[str, dict[str, Any]]) -> None:
+    def copies() -> Iterator[tuple[str, str, float, bytes]]:
+        for name, row in entries.items():
+            path = source / name
+            _plain_path(path)
+            content, _ = FileUtils.read_bounded_regular_bytes(path, maximum=MAX_TEXT_BYTES, verify_stable=True)
+            if {'bytes': len(content), 'sha256': hashlib.sha256(content).hexdigest()} != inventory[name]:
+                raise ResearchError('Recovery copy checksum mismatch')
+            yield row['id'], row['kind'], row['created'], content
+
+    try:
+        ManuscriptStore(stage, stage / manuscript).restore_recovery_copies(copies(), destination=target)
+    except ResearchError:
+        raise
+    except (sqlite3.Error, ValueError) as exc:
+        raise ResearchError('Could not restore valid manuscript recovery copies') from exc
+
+
 def backup(project: str | Path, output: str | Path, *, manuscript: str,
            settings: list[str] | None = None,
-           attachments: list[str] | None = None) -> dict[str, Any]:
+           attachments: list[str] | None = None, include_recovery: bool = False) -> dict[str, Any]:
     """Capture selected files and research; require writers to be stopped by caller."""
     root = _plain_path(Path(project))
     target = _destination(output)
@@ -99,6 +176,8 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
     names = [n for group in selected.values() for n in group]
     if len(set(names)) != len(names) or len(names) >= MAX_FILES:
         raise ResearchError('Duplicate selections or file limit exceeded')
+    schema = RECOVERY_SCHEMA if include_recovery else SCHEMA
+    exclusions = RECOVERY_EXCLUSIONS if include_recovery else EXCLUSIONS
     before = {n: _digest(root / n) for n in names}
     if sum(item['bytes'] for item in before.values()) > MAX_BYTES:
         raise ResearchError('Project backup exceeds size limit')
@@ -118,12 +197,15 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
         if research.exists():
             research_info = api.export_archive(root, stage / 'research.tar.gz', include_project_config=False)
             api.restore_archive(stage / 'research.tar.gz', Path(directory) / 'verified')
+        recovery = _capture_recovery(root, manuscript, stage) if include_recovery else []
         if {n: _digest(root / n) for n in names} != before:
             raise ResearchError('Selected files changed during backup')
         files = _inventory(stage, reserved_entries=1)
-        manifest = {'schema_version': SCHEMA, 'selected': selected,
-                    'research': research_info, 'exclusions': EXCLUSIONS,
+        manifest: dict[str, Any] = {'schema_version': schema, 'selected': selected,
+                    'research': research_info, 'exclusions': exclusions,
                     'files': files}
+        if include_recovery:
+            manifest['recovery'] = recovery
         content = json.dumps(manifest, indent=2).encode('utf-8')
         if len(content) > MAX_MANIFEST_BYTES:
             raise ResearchError('Project backup manifest exceeds limit')
@@ -132,9 +214,12 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
         (stage / 'BACKUP.json').write_bytes(content)
         _destination(target)
         _publish_new_directory(stage, target)
-    return {'schema_version': SCHEMA, 'ok': True, 'output': str(target),
-            'selected': selected, 'research_included': research_info is not None,
-            'exclusions': EXCLUSIONS}
+    result: dict[str, Any] = {'schema_version': schema, 'ok': True, 'output': str(target),
+              'selected': selected, 'research_included': research_info is not None,
+              'exclusions': exclusions}
+    if include_recovery:
+        result['recovery_count'] = len(recovery)
+    return result
 
 
 def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
@@ -153,9 +238,11 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
         raise ResearchError('Invalid project backup manifest') from exc
     actual = _inventory(source)
     marker_digest = actual.pop('BACKUP.json', None)
-    if (not isinstance(manifest, dict) or manifest.get('schema_version') != SCHEMA
+    if (not isinstance(manifest, dict) or manifest.get('schema_version') not in (SCHEMA, RECOVERY_SCHEMA)
             or manifest.get('files') != actual):
         raise ResearchError('Project backup checksum or inventory mismatch')
+    schema = manifest['schema_version']
+    recovery = _recovery_inventory(manifest.get('recovery')) if schema == RECOVERY_SCHEMA else {}
     selected = manifest.get('selected')
     if not isinstance(selected, dict) or set(selected) != {'manuscript', 'settings', 'attachments'}:
         raise ResearchError('Invalid project backup selection')
@@ -168,7 +255,7 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
             or any(n not in {'lixity.toml', 'pyproject.toml'} for n in selected['settings'])):
         raise ResearchError('Invalid manuscript or settings selection')
     has_research = manifest.get('research') is not None
-    expected = {'files/' + n for n in names}
+    expected = {'files/' + n for n in names} | recovery.keys()
     if has_research:
         expected.add('research.tar.gz')
     if set(actual) != expected:
@@ -190,11 +277,17 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
             shutil.copyfile(source / 'files' / name, dest)
             if _digest(dest) != actual['files/' + name]:
                 raise ResearchError('Project restore checksum mismatch')
+        if recovery:
+            _restore_recovery(source, stage, target, selected['manuscript'][0], recovery, actual)
         if _inventory(source) != {**actual, 'BACKUP.json': marker_digest}:
             raise ResearchError('Project bundle changed during restoration')
         if has_research and not api.audit(stage)['ok']:
             raise ResearchError('Restored research integrity audit failed')
         _destination(target)
         _publish_new_directory(stage, target)
-    return {'schema_version': SCHEMA, 'ok': True, 'output': str(target),
-            'research_included': has_research, 'exclusions': EXCLUSIONS}
+    result: dict[str, Any] = {'schema_version': schema, 'ok': True, 'output': str(target),
+              'research_included': has_research, 'exclusions': EXCLUSIONS}
+    if schema == RECOVERY_SCHEMA:
+        result['recovery_count'] = len(recovery)
+        result['exclusions'] = RECOVERY_EXCLUSIONS
+    return result
