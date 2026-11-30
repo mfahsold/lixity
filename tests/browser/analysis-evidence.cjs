@@ -1404,13 +1404,20 @@ async function verifyInlineMarkPreferences(browser, url) {
   const page = await browser.newPage({viewport:{width:320,height:480}, reducedMotion:'reduce'});
   const marks = page.locator('#analysis-evidence-enabled');
   const analysis = page.locator('#manuscript-analysis-toggle');
-  const inlineOptions = ['sticky', 'dialogue', 'dialogue_tag', 'indirect_speech', 'echo'];
+  const inlineOptions = ['sensory', 'sticky', 'dialogue', 'dialogue_tag', 'indirect_speech', 'echo'];
   try {
     await page.goto(url);
     await analysis.click();
     for (const key of inlineOptions) {
       await selectMetric(page, key);
       assert.equal(await marks.isChecked(), true, `${key} defaults to marking on first use`);
+      if (key === 'sensory') {
+        const passage = page.locator('#chapters .ptext').filter({hasText:'Das Glas klirrte.'});
+        await passage.scrollIntoViewIfNeeded();
+        await page.waitForFunction(() => [...(CSS.highlights.get('lixity-analysis-evidence') || [])]
+          .some(range => range.toString() === 'klirrte'));
+        assert.equal(await page.locator('#analysis-comparison-enabled').isChecked(), true);
+      }
       await marksEnabled(page, false);
       await selectMetric(page, '');
       await selectMetric(page, 'asl');
@@ -1605,6 +1612,8 @@ project = Path(sys.argv[1])
 language = LOCALE
 manuscript = project / 'legend.md'
 prose = '## Synthetic legend chapter\n\nI feel the rain.\n\nThe gate was opened slowly beside the quiet garden.\n\nWait. The keeper watches the courtyard and listens.\n'
+if language == 'de':
+    prose += '\nDas Glas klirrte.\n'
 if language == 'generic':
     prose += '\n'.join('\nThe keeper tends the garden, opens the gate, and walks away.' for _ in range(28))
 manuscript.write_text(prose, encoding='utf-8')

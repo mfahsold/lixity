@@ -5217,11 +5217,11 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 
 /* Native metric ranges coexist with neutral dotted research marks and selection. */
 ::highlight(lixity-analysis-evidence), .analysis-evidence-swatch {
-  background-color: color-mix(in srgb, var(--analysis-evidence-color) 8%, transparent);
+  background-color: color-mix(in srgb, var(--analysis-evidence-color) 15%, transparent);
   text-decoration: underline;
   text-decoration-color: var(--analysis-evidence-color);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: .2em;
+  text-decoration-thickness: .10em;
+  text-underline-offset: .18em;
 }
 .analysis-evidence-swatch { padding: .15em .35em; color: var(--fg); }
 .layer-legend-group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; flex-basis: 100%; min-width: 0; }
@@ -5232,11 +5232,11 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 #analysis-evidence-status:not(:empty) { color: var(--fg); }
 #analysis-evidence-status:empty { display: none; }
 ::highlight(lixity-analysis-current) {
-  background-color: color-mix(in srgb, var(--analysis-evidence-color) 20%, transparent);
+  background-color: color-mix(in srgb, var(--analysis-evidence-color) 29%, transparent);
   text-decoration: underline;
   text-decoration-color: var(--analysis-evidence-color);
-  text-decoration-thickness: 2px;
-  text-underline-offset: .2em;
+  text-decoration-thickness: .14em;
+  text-underline-offset: .18em;
 }
 ::highlight(lixity-review-return) {
   background-color: var(--flag-light);
@@ -5564,7 +5564,7 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 <span class="ctl-note" id="text-search-status" role="status" aria-live="polite"></span>
 </span>
 <label class="form-checkbox js-analysis-control"><input type="checkbox" id="filter-flags"/> Kapitel mit Zeitformhinweisen</label>
-<label class="metric-layer-control"><span class="metric-layer-label"><span class="help" data-help="Absatzwerte relativ zum Kapitelmedian: Blau = niedriger, Orange = höher. Ring = Abweichung |z| ≥ 1,5; keine Qualitätsbewertung." tabindex="0">Abweichungen</span></span> <span class="ctl-select"><select class="ctl" id="style-layer" aria-label="Im Text prüfen" data-help="Wähle, was du untersuchen möchtest, etwa die Satzlänge oder Wörter in Anführungszeichen."><option value="">Keine</option><optgroup label="Satzbau &amp; Rhythmus"><option value="asl" data-hint="Durchschnittliche Wortzahl pro erkanntem Satz im Absatz." data-unit="Wörter je Satz" data-comparable="99" data-reference="measure-asl">Satzlänge</option><option value="function" data-hint="Anteil der Wörter aus der Funktionswortliste, etwa Artikel und Pronomen." data-unit="% der Wörter" data-comparable="92" data-reference="measure-function">Funktionswörter</option></optgroup><optgroup label="Erzählstimme &amp; Dialog"><option value="filter" data-hint="Muster für Wahrnehmung, Gedanken oder Erinnerungen je 1.000 Wörter." data-unit="je 1.000 Wörter" data-comparable="0" data-reference="measure-filter">Wahrnehmung &amp; Gedanken</option><option value="sensory" data-hint="Muster für Sehen, Hören und andere Sinneseindrücke je 1.000 Wörter." data-unit="je 1.000 Wörter" data-comparable="0" data-reference="measure-sensory">Sinneswörter</option></optgroup><optgroup label="Grammatik &amp; Stil"><option value="passive" data-hint="Treffer für mögliche Passivformen je 1.000 Wörter." data-unit="je 1.000 Wörter" data-comparable="0" data-reference="measure-passive">Passivmuster</option><option value="modal" data-hint="Treffer aus der Liste der Modalformen je 1.000 Wörter." data-unit="je 1.000 Wörter" data-comparable="0" data-reference="measure-modal">Modalverben</option><option value="nominal" data-hint="Wortmuster für Nominalstil je 1.000 Wörter, etwa Endungen wie „-ung“." data-unit="je 1.000 Wörter" data-comparable="0" data-reference="measure-nominal">Nominalstil-Muster</option></optgroup></select><svg class="lixity-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></label>
+<label class="metric-layer-control"><span class="metric-layer-label"><span class="help" data-help="Absatzwerte relativ zum Kapitelmedian: Blau = niedriger, Orange = höher. Ring = Abweichung |z| ≥ 1,5; keine Qualitätsbewertung." tabindex="0">Abweichungen</span></span> <span class="ctl-select"><select class="ctl" id="style-layer" aria-label="Im Text prüfen" data-help="Wähle, was du untersuchen möchtest, etwa die Satzlänge oder Wörter in Anführungszeichen."><option value="">Keine</option><optgroup label="Satzbau &amp; Rhythmus"><option value="asl" data-hint="Durchschnittliche Wortzahl pro erkanntem Satz im Absatz." data-unit="Wörter je Satz" data-comparable="99" data-reference="measure-asl">Satzlänge</option><option value="function" data-hint="Anteil der Wörter aus der Funktionswortliste, etwa Artikel und Pronomen." data-unit="% der Wörter" data-comparable="92" data-reference="measure-function">Funktionswörter</option></optgroup><optgroup label="Erzählstimme &amp; Dialog"><option value="filter" data-hint="Muster für Wahrnehmung, Gedanken oder Erinnerungen je 1.000 Wörter." data-unit="je 1.000 Wörter" data-comparable="0" data-reference="measure-filter">Wahrnehmung &amp; Gedanken</option><option value="sensory" data-hint="Muster für Sehen, Hören und andere Sinneseindrücke je 1.000 Wörter." data-unit="je 1.000 Wörter" data-comparable="0" data-reference="measure-sensory" data-default-evidence="1">Sinneswörter</option></optgroup><optgroup label="Grammatik &amp; Stil"><option value="passive" data-hint="Treffer für mögliche Passivformen je 1.000 Wörter." data-unit="je 1.000 Wörter" data-comparable="0" data-reference="measure-passive">Passivmuster</option><option value="modal" data-hint="Treffer aus der Liste der Modalformen je 1.000 Wörter." data-unit="je 1.000 Wörter" data-comparable="0" data-reference="measure-modal">Modalverben</option><option value="nominal" data-hint="Wortmuster für Nominalstil je 1.000 Wörter, etwa Endungen wie „-ung“." data-unit="je 1.000 Wörter" data-comparable="0" data-reference="measure-nominal">Nominalstil-Muster</option></optgroup></select><svg class="lixity-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></label>
 <span class="legend">
 <strong>Zeitformhinweis · prüfen</strong>
 <span><span class="swatch" style="background:var(--present)"></span>Präsens</span>

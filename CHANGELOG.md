@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Show counted sensory cues when selecting that measurement for the first time.
+  Strengthen the manuscript evidence highlight and distinguish the inspected hit.
+
 - Bound retained live dashboard HTML to 64 MiB per server. Reopening an
   evicted view rebuilds it from the selected project and preserves its route.
 

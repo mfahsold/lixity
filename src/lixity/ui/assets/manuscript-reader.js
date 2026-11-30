@@ -301,7 +301,8 @@
     var selected = metric.selectedOptions[0];
     var saved = preferences.evidenceByMetric[metric.value];
     evidenceToggle.checked = typeof saved === "boolean" ? saved :
-      Boolean(selected && selected.dataset.inlineEvidence === "1" && selected.dataset.available !== "0");
+      Boolean(selected && selected.dataset.available !== "0" &&
+        (selected.dataset.inlineEvidence === "1" || selected.dataset.defaultEvidence === "1"));
   }
   restoreEvidencePreference();
   if (comparisonToggle) comparisonToggle.checked = preferences.comparison;

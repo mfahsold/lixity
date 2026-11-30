@@ -81,7 +81,7 @@ is the central design contract; exact token values and dimensions remain in CSS.
 
 | Layer | Meaning and visual role | Existing owner |
 | --- | --- | --- |
-| Counted text | Violet solid underlines identify mapped words, sentences or patterns counted by the selected metric. The inspected span can receive a temporary wash. | `analysis-evidence.js` and native CSS Highlight ranges |
+| Counted text | Violet solid underlines and a light wash identify mapped words, sentences or patterns counted by the selected metric. The inspected span uses a stronger wash and underline. Sensory cues enable these marks on first selection and preserve an explicit On or Off choice. | `analysis-evidence.js` and native CSS Highlight ranges |
 | Paragraph comparison | Blue/orange direction and raw-value markers compare a paragraph with its chapter reference; notable paragraphs have a subtle edge wash. A difference is not a quality verdict. | Shared paragraph profiles, `dashboard.js` and reader CSS |
 | Saved research | Neutral dotted inline borders identify exact saved quotation associations. A book icon and localized Research/count label open their context. Neither count nor line pattern establishes truth, confidence or statistical significance. | `research.manuscript`, `manuscript-links.js` and its stylesheet |
 | Search | The active query's background mark identifies literal matches. It can coexist with a research border or native analysis highlight. | `interactions.js` text renderer |

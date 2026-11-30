@@ -1,10 +1,10 @@
 /* Native metric ranges coexist with neutral dotted research marks and selection. */
 ::highlight(lixity-analysis-evidence), .analysis-evidence-swatch {
-  background-color: color-mix(in srgb, var(--analysis-evidence-color) 8%, transparent);
+  background-color: color-mix(in srgb, var(--analysis-evidence-color) 15%, transparent);
   text-decoration: underline;
   text-decoration-color: var(--analysis-evidence-color);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: .2em;
+  text-decoration-thickness: .10em;
+  text-underline-offset: .18em;
 }
 .analysis-evidence-swatch { padding: .15em .35em; color: var(--fg); }
 .layer-legend-group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; flex-basis: 100%; min-width: 0; }
@@ -15,11 +15,11 @@
 #analysis-evidence-status:not(:empty) { color: var(--fg); }
 #analysis-evidence-status:empty { display: none; }
 ::highlight(lixity-analysis-current) {
-  background-color: color-mix(in srgb, var(--analysis-evidence-color) 20%, transparent);
+  background-color: color-mix(in srgb, var(--analysis-evidence-color) 29%, transparent);
   text-decoration: underline;
   text-decoration-color: var(--analysis-evidence-color);
-  text-decoration-thickness: 2px;
-  text-underline-offset: .2em;
+  text-decoration-thickness: .14em;
+  text-underline-offset: .18em;
 }
 ::highlight(lixity-review-return) {
   background-color: var(--flag-light);
