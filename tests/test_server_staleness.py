@@ -530,3 +530,37 @@ def test_marker_refresh_does_not_hold_editor_lock(tmp_path: Path, monkeypatch) -
         result = marker.result(timeout=5)
         assert result.status == 200 and result.json["reload"] is True
         assert handler.dashboard_info["markers"] == 1
+
+
+def test_deferred_evidence_matches_full_projection_without_reading_source(tmp_path: Path) -> None:
+    from lixity.pipeline import analyze_document, resolve_document_config, supplementary_reports
+    from lixity.style_fingerprint import FingerprintThresholds
+
+    text = (
+        "## First\n\nThe cafe\u0301 was opened. It was very quiet, and it was in the garden.\n\n"
+        "“Stay here,” she said. The garden was quiet.\n\n"
+        "## Second\n\nA [small boat](https://example.invalid) waited by the shore.\n"
+    )
+    source = tmp_path / "manuscript.md"
+    source.write_text(text, encoding="utf-8")
+    config, _ = resolve_document_config(text)
+    thresholds = FingerprintThresholds()
+    full = analyze_document(text, config, thresholds, include_evidence=True)
+    deferred = analyze_document(text, config, thresholds, _defer_reader_evidence=True)
+    assert deferred.evidence is None
+    assert supplementary_reports(text, config, deferred) == supplementary_reports(text, config, full)
+    html, info = build_server_dashboard(str(source), project_root=tmp_path)
+    assert isinstance(html, str)
+    dialogue_panel = html.split('<section class="panel" id="dialogue">', 1)[1]
+    assert "Words in quotes and marked speech" in dialogue_panel.split("</section>", 1)[0]
+    batches = info["paragraph_evidence_batches"]
+    assert not batches._cache
+    source.unlink()
+    assert full.evidence is not None
+    found = {}
+    for batch_id in batches:
+        body = batches.get(batch_id)
+        assert body is not None
+        found.update(json.loads(body)["paragraphs"])
+        assert batches.get(batch_id) is body
+    assert found == json.loads(json.dumps({f"p-{i}": item for i, item in full.evidence.items()}))

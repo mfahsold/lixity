@@ -218,11 +218,12 @@ and returns its canonical project directory for the Rust recent-project store.
 JavaScript owns selection, focus, scrolling, localized presentation and conversion
 from Unicode code points to DOM ranges.
 
-The live reader renders compact evidence counts with the manuscript. It loads
-the exact ranges for a chapter batch from the corresponding rendered workspace
-view. The server holds the serialized batches with that view, and the reader
-creates DOM ranges for the requested layer. Static reports retain their
-embedded evidence so that reading and passage navigation work offline.
+The live reader renders compact evidence counts and ordered sentence jump
+targets. The server captures paragraph inputs from the published analysis and
+materializes exact evidence by chapter batch without reading the current file
+again. A per-view lock coalesces cacheable requests for the same batch, and an
+LRU caps serialized evidence at 1 MiB per live view. A view change invalidates
+the old evidence token. Static reports embed the full evidence for offline use.
 
 The pipeline tests check dependency direction. The dashboard tests compare the
 rendered measurements, comparison positions and selection flags to prepared

@@ -203,6 +203,31 @@ def _envelope(text: str, layers: dict[str, LayerEvidence]) -> ParagraphEvidence:
 
 
 @dataclass(frozen=True, slots=True)
+class ReaderEvidenceSource:
+    """Inputs captured from the published paragraph projection."""
+
+    clean: str
+    quotation: QuotationAnalysis
+    tense_spans: tuple[list[Range], list[Range]]
+
+
+def reader_evidence_metadata(evidence: ParagraphEvidence) -> dict[str, Any]:
+    layers = evidence["layers"]
+    metadata: dict[str, Any] = {
+        "counts": {key: len(layer["spans"]) for key, layer in layers.items() if layer["spans"]},
+    }
+    dialogue = layers.get("dialogue")
+    if dialogue is not None:
+        metadata["dialogue"] = {
+            "count": dialogue["count"], "denominator": dialogue.get("denominator"),
+            "reason": dialogue.get("reason"), "has_ranges": bool(dialogue.get("quotation_ranges")),
+        }
+    if evidence.get("tense", {}).get("grammar"):
+        metadata["grammar"] = True
+    return metadata
+
+
+@dataclass(frozen=True, slots=True)
 class _WordScan:
     count: int
     function: list[Range]
@@ -387,7 +412,8 @@ class ParagraphMatcher:
     def evidence(self, clean: str, display: str, counts: ParagraphCounts, *,
                  tense_spans: tuple[list[tuple[int, int]], list[tuple[int, int]]] | None = None,
                  include_reader_details: bool = False,
-                 quotation: QuotationAnalysis | None = None) -> ParagraphEvidence:
+                 quotation: QuotationAnalysis | None = None,
+                 summaries_only: bool = False) -> ParagraphEvidence:
         values = counts.layers()
         kinds = dict(_KINDS)
         unavailable = _KINDS.keys() - self.available_layers
@@ -433,7 +459,7 @@ class ParagraphMatcher:
         for index, positions in enumerate(word_scan.echo_groups):
             for start, end in positions:
                 echo_span: EvidenceSpan = {"start": start, "end": end, "count": 1}
-                if include_reader_details:
+                if include_reader_details and not summaries_only:
                     echo_span["echo_group"] = index
                 spans["echo"].append(echo_span)
         spans["echo"].sort(key=lambda span: (span["start"], span["end"]))
@@ -474,7 +500,7 @@ class ParagraphMatcher:
             tags, indirect = self._quotation_cues(clean, context)
         spans["dialogue_tag"] = [{"start": s, "end": e, "count": 1} for s, e in tags]
         spans["indirect_speech"] = [{"start": s, "end": e, "count": 1} for s, e in indirect]
-        if include_reader_details:
+        if include_reader_details and not summaries_only:
             for span in spans["dialogue"]:
                 span["quotation_context"] = "in_quotation"
             for key in ("asl", "sticky"):
@@ -487,7 +513,11 @@ class ParagraphMatcher:
                 count, hits = self._sticky_details(clean[start:end], start, end)
                 span["function_words"] = count
                 span["function_spans"] = hits
-        if "dialogue" not in unavailable:
+        if include_reader_details and summaries_only:
+            for span in spans["sticky"]:
+                start, end = span["start"], span["end"]
+                span["function_words"] = self._sticky_details(clean[start:end], start, end)[0]
+        if "dialogue" not in unavailable and not summaries_only:
             for key in _KINDS.keys() - {"dialogue", "asl", "sticky"}:
                 for span in spans[key]:
                     location = quotation_context(span["start"], span["end"], quoted_spans_for_tags, context.unclear)
@@ -521,7 +551,7 @@ class ParagraphMatcher:
                 )
         if include_reader_details and result_layers["sticky"]["spans"]:
             result_layers["sticky"]["sticky_rule"] = (self.sticky_min_words, self.sticky_glue_pct)
-        if include_reader_details and result_layers["echo"]["spans"]:
+        if include_reader_details and not summaries_only and result_layers["echo"]["spans"]:
             mapped_groups: dict[int, list[int]] = defaultdict(list)
             for index, echo_span in enumerate(result_layers["echo"]["spans"]):
                 mapped_groups[echo_span.pop("echo_group")].append(index)

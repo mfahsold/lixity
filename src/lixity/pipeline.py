@@ -19,7 +19,7 @@ from .models import CorpusConfig, CorpusMetrics
 from .motifs import motif_report, resolve_motif_settings
 from .pacing import MEDIUM_SENTENCE_MAX as PACING_MEDIUM_SENTENCE_MAX
 from .pacing import pacing_report, sentence_group_intervals
-from .paragraph_evidence import ParagraphEvidence, available_paragraph_layers
+from .paragraph_evidence import ParagraphEvidence, ReaderEvidenceSource, available_paragraph_layers
 from .quotation_projection import QuotedProse, project_quotations
 from .scenes import scene_report_for_display
 from .showing import showing_report
@@ -74,6 +74,14 @@ class DocumentAnalysis:
     paragraph_available_layers: frozenset[str] = frozenset()
     projection: QuotedProse | None = field(default=None, repr=False, compare=False)
     _chapter_projections: _ChapterProjections | None = field(default=None, repr=False, compare=False)
+    _reader_navigation: dict[int, ParagraphEvidence] | None = field(default=None, repr=False, compare=False)
+    reader_sources: dict[int, ReaderEvidenceSource] | None = field(default=None, repr=False, compare=False)
+    reader_metadata: dict[int, dict[str, Any]] | None = field(default=None, repr=False, compare=False)
+
+
+    @property
+    def navigation_evidence(self) -> dict[int, ParagraphEvidence] | None:
+        return self._reader_navigation if self._reader_navigation is not None else self.evidence
 
 
 def paragraph_identity(paragraph: ParagraphProfile | ParagraphText) -> dict[str, Any]:
@@ -116,11 +124,14 @@ def profile_document(
     evidence: dict[int, ParagraphEvidence] | None = None,
     include_reader_details: bool = False,
     _blocks: list[dict[str, Any]] | None = None, _projection: QuotedProse | None = None,
+    _reader_sources: dict[int, ReaderEvidenceSource] | None = None,
+    _reader_metadata: dict[int, dict[str, Any]] | None = None,
 ) -> tuple[list[ParagraphProfile], list[ChapterProfile]]:
     profile_thresholds = ProfileThresholds(flag_min_severity=thresholds.flag_min_severity)
     return ParagraphProfiler(config, thresholds=profile_thresholds, sample_text=text).profile_blocks(
         _blocks if _blocks is not None else parse_markdown_blocks(text, config, _quote_lines=True),
         evidence=evidence, include_reader_details=include_reader_details, projection=_projection,
+        reader_sources=_reader_sources, reader_metadata=_reader_metadata,
     )
 
 
@@ -146,6 +157,7 @@ logger = get_logger("pipeline")
 def analyze_document(
     text: str, config: CorpusConfig, thresholds: FingerprintThresholds, *,
     include_evidence: bool = False,
+    _defer_reader_evidence: bool = False,
 ) -> DocumentAnalysis:
     started = time.monotonic()
     log_event(logger, "pipeline_analyze", level=logging.DEBUG, stage="start", language=config.language, chars=len(text))
@@ -155,10 +167,12 @@ def analyze_document(
         projection = project_quotations(blocks, config, analyzer.lang)
         chapter_projections = _ChapterProjections(text, config, analyzer.lang)
         metrics = analyzer.analyze_text(text, projection=projection, _read_chapter=chapter_projections.prose)
-        evidence: dict[int, ParagraphEvidence] | None = {} if include_evidence else None
+        reader_sources: dict[int, ReaderEvidenceSource] | None = {} if _defer_reader_evidence else None
+        reader_metadata: dict[int, dict[str, Any]] | None = {} if _defer_reader_evidence else None
+        evidence: dict[int, ParagraphEvidence] | None = {} if include_evidence or _defer_reader_evidence else None
         paragraphs, chapters = profile_document(
-            text, config, thresholds, evidence=evidence, include_reader_details=include_evidence,
-            _blocks=blocks, _projection=projection,
+            text, config, thresholds, evidence=evidence, include_reader_details=include_evidence or _defer_reader_evidence,
+            _blocks=blocks, _projection=projection, _reader_sources=reader_sources, _reader_metadata=reader_metadata,
         )
         fingerprint = fingerprint_document(
             text, config, thresholds, metrics, _chapter_projections=chapter_projections,
@@ -171,8 +185,11 @@ def analyze_document(
             chapters=len(chapters), paragraphs=len(paragraphs),
             words=metrics.raw_words, duration_ms=duration_ms,
         )
-        return DocumentAnalysis(metrics, paragraphs, chapters, fingerprint, evidence,
-                                paragraph_layers, available_layers, projection, chapter_projections)
+        return DocumentAnalysis(
+            metrics, paragraphs, chapters, fingerprint, None if _defer_reader_evidence else evidence,
+            paragraph_layers, available_layers, projection, chapter_projections,
+            evidence if _defer_reader_evidence else None, reader_sources, reader_metadata,
+        )
     except Exception as exc:
         duration_ms = int((time.monotonic() - started) * 1000)
         log_event(logger, "pipeline_analyze", stage="failed", error=type(exc).__name__, duration_ms=duration_ms)
@@ -183,11 +200,11 @@ def _attach_sticky_locations(
     pacing_dict: dict[str, Any], sentence_keys: Sequence[str | None], analysis: DocumentAnalysis,
 ) -> None:
     """Link unique full sentences when both measured scopes agree."""
-    if analysis.evidence is None or not sentence_keys:
+    if analysis.navigation_evidence is None or not sentence_keys:
         return
     candidates: dict[tuple[int, str, int, int], list[tuple[int, int, int]]] = defaultdict(list)
     for idx, paragraph in enumerate(analysis.paragraphs):
-        ev = analysis.evidence.get(idx)
+        ev = analysis.navigation_evidence.get(idx)
         sticky_layer = ev["layers"].get("sticky") if ev else None
         if not sticky_layer:
             continue
@@ -217,14 +234,14 @@ def _collect_sentence_group_matches(
     keys: Sequence[str],
     bounds: Sequence[int] | None,
 ) -> dict[str, list[dict[str, Any]]]:
-    if analysis.evidence is None:
+    if analysis.navigation_evidence is None:
         return {}
     intervals = sentence_group_intervals(bounds)
     if len(intervals) != len(keys):
         return {key: [] for key in keys}
     buckets: dict[str, list[dict[str, Any]]] = {key: [] for key in keys}
     for idx in range(len(analysis.paragraphs)):
-        ev = analysis.evidence.get(idx)
+        ev = analysis.navigation_evidence.get(idx)
         asl_layer = ev["layers"].get("asl") if ev else None
         if not asl_layer:
             continue
@@ -249,7 +266,7 @@ def _attach_sentence_group_locations(
     analysis: DocumentAnalysis,
 ) -> None:
     """Precompute sentence-length jump targets when paragraph evidence is present."""
-    if analysis.evidence is None:
+    if analysis.navigation_evidence is None:
         return
     rhythm_bounds = (config.short_sentence_max, PACING_MEDIUM_SENTENCE_MAX)
     dist_bounds = getattr(analysis.metrics.sentence_dist, "_word_bounds", None)
@@ -321,7 +338,7 @@ def report_parts(
     pacing_obj = None
     if "pacing" in selected or need_corridor:
         pacing_obj = pacing_report(
-            text, config, _include_sticky_identity=analysis.evidence is not None,
+            text, config, _include_sticky_identity=analysis.navigation_evidence is not None,
             _read_prose=read_prose, _chapters=chapters,
         )
     if "pacing" in selected and pacing_obj is not None:
@@ -338,7 +355,7 @@ def report_parts(
         reports["pacing"] = pacing_dict
 
     if "motifs" in selected:
-        with_locations = analysis.evidence is not None if include_motif_locations is None else include_motif_locations
+        with_locations = analysis.navigation_evidence is not None if include_motif_locations is None else include_motif_locations
         reports["motifs"] = motif_report(
             text,
             config=config,

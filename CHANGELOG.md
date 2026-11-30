@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Materialize exact live reader evidence on demand from the published paragraph
+  inputs. Keep sentence navigation, compact counts and offline evidence intact.
+
 - Render dashboard refreshes for page, rebuild, marker and editor requests
   outside the workspace lock. Recheck source, settings and view generation
   before publishing, and coalesce concurrent page refreshes.

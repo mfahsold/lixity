@@ -436,6 +436,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     site_publication_context_token = options.site_publication_context_token
     reader_document = data.content.reader_document
     paragraph_evidence = data.paragraph_evidence
+    has_paragraph_evidence = bool(paragraph_evidence or options.paragraph_evidence_batches)
     project_overview_enabled = options.project_overview_enabled
     esc = html.escape
     evidence_view = f'data-paragraph-evidence-view="{esc(options.paragraph_evidence_view)}" ' if options.paragraph_evidence_view else ""
@@ -1129,7 +1130,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     if paragraphs:
         metric_control = reading_metric_control(
             labels, language_key, layer_data, available=available_layers,
-            include_evidence=bool(paragraph_evidence), report=not controls,
+            include_evidence=has_paragraph_evidence, report=not controls,
         )
     overview_navigation = section_nav(active_sections, labels)
     outline_sections = ([("analysis-review", "review_title")] if has_chapters else []) + active_sections
@@ -1560,26 +1561,12 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                     f"{p.words} {label(labels, 'words')}",
                 ))
                 paragraph_content[f"p-{idx}"] = [p.text, anchor, stats]
-                if paragraph_evidence is not None and idx in paragraph_evidence:
-                    evidence = paragraph_evidence[idx]
-                    batch = options.paragraph_evidence_batches.get(idx)
-                    if batch is None:
-                        paragraph_content[f"p-{idx}"].append(evidence)
-                    else:
-                        layers = evidence["layers"]
-                        meta: dict[str, Any] = {
-                            "batch": batch,
-                            "counts": {key: len(layer["spans"]) for key, layer in layers.items() if layer["spans"]},
-                        }
-                        dialogue = layers.get("dialogue")
-                        if dialogue is not None:
-                            meta["dialogue"] = {
-                                "count": dialogue["count"], "denominator": dialogue.get("denominator"),
-                                "reason": dialogue.get("reason"), "has_ranges": bool(dialogue.get("quotation_ranges")),
-                            }
-                        if evidence.get("tense", {}).get("grammar"):
-                            meta["grammar"] = True
-                        paragraph_content[f"p-{idx}"].extend((None, meta))
+                batch = options.paragraph_evidence_batches.get(idx)
+                if batch is not None:
+                    metadata = options.paragraph_evidence_metadata[idx]
+                    paragraph_content[f"p-{idx}"].extend((None, {"batch": batch, **metadata}))
+                elif paragraph_evidence is not None and idx in paragraph_evidence:
+                    paragraph_content[f"p-{idx}"].append(paragraph_evidence[idx])
                 if not options.live_workspace:
                     # The fallback preserves the full offline report without JavaScript.
                     # JavaScript removes the inert fallback before lazy rendering.
@@ -1675,7 +1662,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
             )
         )
         has_dialogue_share = has_tokens and bool(metrics.clean_words)
-        dialogue_layer = "dialogue" if has_dialogue_share and paragraph_evidence and measured("dialogue") else None
+        dialogue_layer = "dialogue" if has_dialogue_share and has_paragraph_evidence and measured("dialogue") else None
         language_tiles.append(
             kpi(
                 P(metrics.dialog_ratio) if has_dialogue_share else "–",
@@ -1907,7 +1894,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     parts.append(render_pacing_panel(pacing, labels, language_key, metrics=metrics))
     parts.append(scenes_panel)
     parts.append(render_dialogue_panel(dialogue, labels, language_key,
-                                       counted_text_available=bool(controls and has_reading and paragraph_evidence)))
+                                       counted_text_available=bool(controls and has_reading and has_paragraph_evidence)))
     if not has_pacing:
         parts.append(render_sentence_dist_panel(metrics, labels, language_key))
     sentence_bounds = metrics.sentence_dist._word_bounds if metrics is not None else None

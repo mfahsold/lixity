@@ -331,8 +331,14 @@ class LixityServerHandler(
         with self._workspace_lock:
             info = self.dashboard_info
             current = info.get("paragraph_evidence_view")
-            body = info.get("paragraph_evidence_batches", {}).get(query["batch"])
+            batches = info.get("paragraph_evidence_batches")
         if not current or current != query["view"]:
+            self._error("The manuscript view changed; reopen it to load paragraph evidence", 409)
+            return
+        body = batches.get(query["batch"]) if batches is not None else None
+        with self._workspace_lock:
+            still_current = self.dashboard_info.get("paragraph_evidence_view") == current
+        if not still_current:
             self._error("The manuscript view changed; reopen it to load paragraph evidence", 409)
         elif body is None:
             self._error("Paragraph evidence batch not found", 404)

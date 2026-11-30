@@ -12,7 +12,12 @@ from .language import resolve_language
 from .markdown_parser import counting_inline_text, strip_inline_markup
 from .math_core import per_mille, percent
 from .models import CorpusConfig
-from .paragraph_evidence import ParagraphEvidence, ParagraphMatcher
+from .paragraph_evidence import (
+    ParagraphEvidence,
+    ParagraphMatcher,
+    ReaderEvidenceSource,
+    reader_evidence_metadata,
+)
 from .quotation_projection import QuotedProse, project_quotations
 from .status import (
     FLAG_MIN_SEVERITY,
@@ -286,6 +291,8 @@ class ParagraphProfiler:
     def profile_blocks(
         self, blocks: list[dict[str, Any]], *, evidence: dict[int, ParagraphEvidence] | None = None,
         include_reader_details: bool = False, projection: QuotedProse | None = None,
+        reader_sources: dict[int, ReaderEvidenceSource] | None = None,
+        reader_metadata: dict[int, dict[str, Any]] | None = None,
     ) -> tuple[list[ParagraphProfile], list[ChapterProfile]]:
         """Builds paragraph and chapter profiles from semantic blocks (with line anchors)."""
         paragraphs: list[ParagraphProfile] = []
@@ -405,14 +412,22 @@ class ParagraphProfiler:
                 tense_analysis=observation,
             )
             if evidence is not None:
-                evidence[len(paragraphs)] = self._matcher.evidence(
+                index = len(paragraphs)
+                detail = self._matcher.evidence(
                     clean, paragraph.text, counts, tense_spans=tense_spans,
                     include_reader_details=include_reader_details,
-                    quotation=quotation,
+                    quotation=quotation, summaries_only=reader_sources is not None,
                 )
-                evidence[len(paragraphs)]["tense"]["trigger"] = profile.tense_trigger
+                detail["tense"]["trigger"] = profile.tense_trigger
                 if profile.tense_analysis is not None:
-                    evidence[len(paragraphs)]["tense"]["grammar"] = profile.tense_analysis
+                    detail["tense"]["grammar"] = profile.tense_analysis
+                if reader_sources is not None and reader_metadata is not None:
+                    reader_sources[index] = ReaderEvidenceSource(clean, quotation, tense_spans)
+                    reader_metadata[index] = reader_evidence_metadata(detail)
+                    # Supplementary reports only consume these two ordered layers.
+                    detail["layers"] = {key: detail["layers"][key] for key in ("asl", "sticky")}
+                    del detail["tense"]
+                evidence[index] = detail
             paragraphs.append(profile)
             chapter_paragraphs.append(profile)
             prev_dominant = dominant

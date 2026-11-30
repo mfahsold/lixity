@@ -17,8 +17,6 @@ from pathlib import Path
 from threading import BoundedSemaphore
 from typing import Any
 
-import orjson
-
 from ..analysis_intents import has_retained_scene_intents, scene_intent_context
 from ..characters import presence_report, resolve_character_settings
 from ..config import (
@@ -31,9 +29,7 @@ from ..io import FileSizeLimitError, FileUtils
 from ..log import get_logger, log_event
 from ..markers import list_markers
 from ..models import CORPUS_DETAIL_KEYS
-from ..paragraph_evidence import ParagraphEvidence
 from ..pipeline import (
-    DocumentAnalysis,
     analyze_document,
     resolve_document_config,
     supplementary_reports,
@@ -49,6 +45,7 @@ from ..ui.render_contracts import DashboardContent, DashboardOptions
 from .constants import MAX_DASHBOARD_SOURCE_BYTES, NATIVE_UI_ACTIONS
 from .middleware import ANALYSIS_OVERRIDE_KEYS, load_selected_project_config
 from .pdf_context import manuscript_pdf_token, project_settings_token, research_context_token
+from .reader_evidence import ReaderEvidenceBatches
 
 _logger = get_logger("server")
 _BUILD_SLOTS = BoundedSemaphore(2)
@@ -61,35 +58,6 @@ def _dashboard_build() -> Iterator[None]:
         log_event(_logger, "dashboard_build_slot", logging.DEBUG,
                   wait_ms=round((time.monotonic() - queued) * 1000))
         yield
-
-
-_EVIDENCE_BATCH_PARAGRAPHS = 64
-_EVIDENCE_BATCH_SCHEMA = "lixity-paragraph-evidence-batch/1"
-
-
-def _pack_reader_evidence(batch: dict[str, ParagraphEvidence]) -> bytes:
-    return orjson.dumps({"ok": True, "schema_version": _EVIDENCE_BATCH_SCHEMA, "paragraphs": batch})
-
-
-def _reader_evidence_batches(analysis: DocumentAnalysis) -> tuple[dict[int, str], dict[str, bytes]]:
-    """Keep one compact, revision-bound copy of the existing paragraph evidence."""
-    if not analysis.evidence:
-        return {}, {}
-    assignments: dict[int, str] = {}
-    batches: dict[str, bytes] = {}
-    chapter: int | None = None
-    batch: dict[str, ParagraphEvidence] = {}
-    for index, evidence in analysis.evidence.items():
-        current_chapter = analysis.paragraphs[index].chapter_num
-        if batch and (current_chapter != chapter or len(batch) >= _EVIDENCE_BATCH_PARAGRAPHS):
-            batches[str(len(batches))] = _pack_reader_evidence(batch)
-            batch = {}
-        chapter = current_chapter
-        assignments[index] = str(len(batches))
-        batch[f"p-{index}"] = evidence
-    if batch:
-        batches[str(len(batches))] = _pack_reader_evidence(batch)
-    return assignments, batches
 
 
 def sanitize_filename(raw: str | None) -> str:
@@ -248,8 +216,11 @@ def build_server_dashboard(
     resolved_thresholds = thresholds or resolve_thresholds(project_config=settings)
 
     analysis_started = time.monotonic()
-    analysis = analyze_document(text, config, resolved_thresholds, include_evidence=True)
-    evidence_assignments, evidence_batches = _reader_evidence_batches(analysis) if controls else ({}, {})
+    analysis = analyze_document(
+        text, config, resolved_thresholds, include_evidence=not controls, _defer_reader_evidence=controls,
+    )
+    evidence_batches = (ReaderEvidenceBatches(analysis.paragraphs, analysis.reader_sources, config, resolved)
+                        if analysis.reader_sources else None)
     analysis_finished = time.monotonic()
     paragraphs, chapters = analysis.paragraphs, analysis.chapters
     markers = list_markers(text) if text else []
@@ -307,10 +278,8 @@ def build_server_dashboard(
     ) if manuscript_readable else ""
     evidence_view = ""
     if evidence_batches:
-        identity = sha256(f"{api_base}\0{selected_token}\0{manuscript_source_sha256}".encode())
-        for batch in evidence_batches.values():
-            identity.update(len(batch).to_bytes(8, "big"))
-            identity.update(batch)
+        identity = sha256(f"reader/1\0{api_base}\0{selected_token}\0{manuscript_source_sha256}".encode())
+        identity.update(config.model_dump_json().encode())
         evidence_view = identity.hexdigest()
     render_started = time.monotonic()
     renderer = render_analysis_utf8 if encode_html else render_analysis
@@ -364,7 +333,8 @@ def build_server_dashboard(
             scene_intents_token=selected_token if rehearsal else "",
             research_context_token=research_context_token(research_root or project_root),
             paragraph_evidence_view=evidence_view,
-            paragraph_evidence_batches=evidence_assignments,
+            paragraph_evidence_batches=evidence_batches.assignments if evidence_batches else {},
+            paragraph_evidence_metadata=analysis.reader_metadata or {},
             external_diagram_library=True,
             live_workspace=controls,
         ),
@@ -397,5 +367,5 @@ def build_server_dashboard(
               supplementary_ms=round((render_started - analysis_finished) * 1000),
               render_ms=round((time.monotonic() - render_started) * 1000),
               html_size=len(html_doc), html_unit="bytes" if encode_html else "codepoints",
-              evidence_bytes=sum(map(len, evidence_batches.values())))
+              evidence_bytes=0)
     return html_doc, info

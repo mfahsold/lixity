@@ -100,6 +100,7 @@ class DashboardOptions:
     project_create_base: str = ""
     paragraph_evidence_view: str = ""
     paragraph_evidence_batches: Mapping[int, str] = field(default_factory=dict)
+    paragraph_evidence_metadata: Mapping[int, Mapping[str, Any]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
