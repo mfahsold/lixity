@@ -327,8 +327,7 @@ class LixityServerHandler(
         self._json({"ok": False, "message": "Not found"}, 404)
 
     def _handle_diagram_library(self) -> None:
-        self._send(200, bundle_assets((DIAGRAM_LIBRARY_FILE,)).encode("utf-8"),
-                   "application/javascript; charset=utf-8", headers={"Cache-Control": "private, max-age=86400"})
+        self._send_packaged_script((DIAGRAM_LIBRARY_FILE,))
 
     def _handle_paragraph_evidence(self) -> None:
         query = self._parse_query(

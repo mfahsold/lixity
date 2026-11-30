@@ -9,6 +9,13 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Reuse sentence tokenization for length and starter measurements, retain only
+  one chapter's lexical tokens at a time, and scope chapter projections to a build.
+- Skip remaining dashboard stages when a newer view supersedes the build.
+  Revalidate lazy editor and diagram scripts with ETags and negotiate gzip.
+- Use the shared tab styling in research term comparison and token-based hover
+  feedback for its terminology controls.
+
 - Show counted sensory cues when selecting that measurement for the first time.
   Strengthen the manuscript evidence highlight and distinguish the inspected hit.
 

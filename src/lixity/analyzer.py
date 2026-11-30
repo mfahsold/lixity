@@ -244,26 +244,19 @@ class CorpusAnalyzer:
             return 0.0
         return math.fsum(-(c / total) * math.log2(c / total) for c in counts.values())
 
-    def _starter_stats(self, sentences: list[str]) -> tuple[float, float, float]:
-        """(start entropy in bits, first-person-start rate, entropy standard error).
-
-        Entropy uncertainty uses a first-order plug-in variance approximation:
-        Var(H) = [sum(p*log2^2(p)) - H^2] / n. It is not a calibrated interval.
-        """
+    def _sentence_measurements(
+        self, text: str, spans: tuple[tuple[int, int], ...],
+    ) -> tuple[SentenceStats, tuple[float, float, float]]:
+        """Measure each isolated sentence once, preserving custom regex boundaries."""
+        lengths: list[int] = []
         starters: Counter[str] = Counter()
         first_person = 0
-        group = 1 if self._word_re.groups == 1 else 0
-        for s in sentences:
-            if group == 0:
-                match = self._word_re.search(s)
-                if match is None:
-                    continue
-                first = match.group(0).lower()
-            else:
-                tokens = self._word_re.findall(s)
-                if not tokens:
-                    continue
-                first = tokens[0].lower()
+        for start, end in spans:
+            tokens = self._word_re.findall(text[start:end])
+            if not tokens:
+                continue
+            lengths.append(len(tokens))
+            first = tokens[0].lower()
             # Elision-aware match (fr: "J'aime" -> "je"/"j", en: "I'm" -> "i")
             stem = first.replace("’", "'").split("'", 1)[0]
             starters[first] += 1
@@ -273,12 +266,12 @@ class CorpusAnalyzer:
         rate = (first_person / total * 100.0) if total else 0.0
         entropy = self._entropy(starters)
         if not total:
-            return entropy, rate, 0.0
+            return self._sentence_stats(lengths), (entropy, rate, 0.0)
         second = math.fsum(
             (c / total) * math.log2(c / total) ** 2 for c in starters.values()
         )
         variance = (second - entropy**2) / total
-        return entropy, rate, math.sqrt(max(0.0, variance))
+        return self._sentence_stats(lengths), (entropy, rate, math.sqrt(max(0.0, variance)))
 
     @staticmethod
     def _density(matches: int, words: int) -> float:
@@ -353,9 +346,8 @@ class CorpusAnalyzer:
         rd = READABILITY.get(self.lang.key, READABILITY["generic"])
         return int(rd["long_word_min"])
 
-    def _sentence_stats(self, sentences: list[str]) -> SentenceStats:
+    def _sentence_stats(self, lengths: list[int]) -> SentenceStats:
         """Sentence-length architecture (lengths, ASL, median, CV, distribution)."""
-        lengths = [n for n in (len(self._word_re.findall(s)) for s in sentences) if n > 0]
         total = len(lengths)
         asl = sum(lengths) / total if total else 0.0
         sorted_lengths = sorted(lengths)
@@ -452,8 +444,7 @@ class CorpusAnalyzer:
 
         n_cw = len(c_words)
         c_lower = [w.lower() for w in c_words]
-        c_sentences = [cl_b[start:end] for start, end in prose.sentence_spans]
-        stats = self._sentence_stats(c_sentences)
+        stats, (c_start_entropy, c_first_rate, c_entropy_se) = self._sentence_measurements(cl_b, prose.sentence_spans)
 
         c_dial_words = sum(prose.quoted_counts(self._word_re))
         c_dial_pct = (c_dial_words / n_cw) * 100.0 if n_cw else 0.0
@@ -469,7 +460,6 @@ class CorpusAnalyzer:
         c_fil, c_sensory_cnt, c_nominal_cnt, c_adjective_cnt = self._count_cue_tokens(cl_b)
         dominance = dominance_from_hits(*self._tense.count(cl_b, quotation=prose.analysis))
 
-        c_start_entropy, c_first_rate, c_entropy_se = self._starter_stats(c_sentences)
         c_passive_cnt = len(self._passive_re.findall(cl_b))
         c_modal_cnt = sum(1 for t in c_lower if t in self._modals)
         c_sensory_dens = self._density(c_sensory_cnt, n_cw)
@@ -586,17 +576,17 @@ class CorpusAnalyzer:
         tokens = self._word_re.findall(prose_main)
         n_tokens = len(tokens)
         lower_tokens = [t.lower() for t in tokens]
-        v_types = len(set(lower_tokens))
         freqs = Counter(lower_tokens)
+        v_types = len(freqs)
 
         # 3. Lexical range & stability
         ttr = v_types / n_tokens if n_tokens else 0.0
         guiraud_r = v_types / math.sqrt(n_tokens) if n_tokens else 0.0
 
         # 4. Sentence-length architecture on the same prose as other metrics.
-        sentences = [prose_main[start:end] for start, end in prose.sentence_spans]
-        stats = self._sentence_stats(sentences)
-        start_entropy, first_person_start_rate, _entropy_se = self._starter_stats(sentences)
+        stats, (start_entropy, first_person_start_rate, _entropy_se) = self._sentence_measurements(
+            prose_main, prose.sentence_spans,
+        )
 
         # 5. Readability & complexity (language-calibrated Flesch family + LIX)
         total_syllables = sum(self.count_syllables(t) * count for t, count in freqs.items())
@@ -641,7 +631,6 @@ class CorpusAnalyzer:
         # 9. Chapter-wise segmentation (shared split_chapters: front matter +
         #    appendix + empty-body rules identical to the structure modules).
         chapters: list[ChapterMetrics] = []
-        chapter_tokens: list[list[str]] = []
         for number, title, body in split_chapters(main_text, self._chapter_config):
             chapter, c_lower = self._chapter_metrics(
                 number, title, body, lw_min, projection=_read_chapter(body) if _read_chapter else None,
@@ -653,14 +642,10 @@ class CorpusAnalyzer:
                 chapter = ChapterMetrics(num=number, title=title, words=0,
                                          sentences=0, asl=0.0, dialog_pct=0.0, ttr=0.0,
                                          dominance="neutral")
-            chapters.append(chapter)
-            chapter_tokens.append(c_lower)
-
-        # 10. Jensen-Shannon divergence per chapter vs. the rest (leave-one-out)
-        for chapter, c_lower in zip(chapters, chapter_tokens, strict=False):
             chapter.jsd, chapter.jsd_top_words = self._jsd_chapter(
                 Counter(c_lower), freqs, len(c_lower), n_tokens
             )
+            chapters.append(chapter)
 
         metrics = CorpusMetrics(
             raw_words=raw_words,

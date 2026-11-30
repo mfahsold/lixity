@@ -323,9 +323,9 @@
 
         '<div class="grounding-term-toolbar">' +
           '<div class="ctl-label" id="ground-terms-label">' + escapeHtml(uiLabel("research_top_terms_col")) + '</div>' +
-          '<div class="grounding-term-tabs" role="tablist" aria-labelledby="ground-terms-label">' +
+          '<div class="grounding-term-tabs ui-tabs" role="tablist" aria-labelledby="ground-terms-label">' +
             termGroups.map(function(group) {
-              return '<button type="button" class="grounding-tab-btn" id="ground-tab-' + group.key + '" data-ground-tab="' + group.key +
+              return '<button type="button" id="ground-tab-' + group.key + '" data-ground-tab="' + group.key +
                 '" role="tab" aria-controls="ground-terms-' + group.key + '">' +
                 escapeHtml(uiLabel(group.label)) + ' (' + count(group.count) + ')</button>';
             }).join("") +

@@ -620,7 +620,7 @@ status messages, badges and layout primitives. Views reuse them and the stable
 Visible strings come from the seven-language packs; mathematical identifiers stay
 language-neutral. Prefer native elements and one primary action per form.
 
-Local view tabs (style views, research and dialogs) share one component recipe:
+Local view tabs (style views, research, term comparison and dialogs) share one component recipe:
 a selected underline and surface distinguish navigation from primary actions.
 Each tablist has an accessible name; project-dialog tabs explicitly name their
 panels. The shared keyboard controller keeps one tab stop, follows orientation

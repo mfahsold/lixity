@@ -7,6 +7,7 @@ lexicons, tense markers, and register signals via function-word distribution vec
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from unicodedata import normalize
 
 from .language_data import (
@@ -140,6 +141,7 @@ if tuple(LANGUAGE_PROFILES) != LANGUAGE_CODES:
     )
 
 
+@lru_cache(maxsize=128)
 def compile_pattern(pattern: str) -> "re.Pattern[str]":
     """Compile a case-insensitive cue; empty cues never match (neutral fallback)."""
     try:
@@ -148,6 +150,7 @@ def compile_pattern(pattern: str) -> "re.Pattern[str]":
         raise ValueError(f"Cue pattern must be a valid regular expression: {exc}") from exc
 
 
+@lru_cache(maxsize=128)
 def compile_word_pattern(pattern: str) -> "re.Pattern[str]":
     """Compile string-valued tokens, retaining the pattern's explicit flags."""
     try:

@@ -2,12 +2,10 @@
 from __future__ import annotations
 
 import sqlite3
-from pathlib import Path
 from typing import Any
 
 from ..manuscript_editing import MAX_TEXT_BYTES, EditConflict
 from ..research.models import StrictModel
-from ..ui.asset_bundle import bundle_assets
 from ._base import ResponseMixin
 
 # JSON can use six ASCII bytes for a one-byte UTF-8 character in either editor text.
@@ -205,8 +203,6 @@ class EditingRoutesMixin(ResponseMixin):
 
     def _handle_editor_asset(self) -> None:
         if self.path.split("?")[0].endswith("editor-bootstrap.js"):
-            script = bundle_assets(("vendor/jsdiff-9.0.0.min.js", "manuscript-editor.js"))
-            self._send(200, script.encode("utf-8"), "application/javascript; charset=utf-8")
+            self._send_packaged_script(("vendor/jsdiff-9.0.0.min.js", "manuscript-editor.js"))
             return
-        asset = Path(__file__).parents[1] / "ui" / "assets" / "vendor" / "codemirror-editor.js"
-        self._send(200, asset.read_bytes(), "application/javascript; charset=utf-8")
+        self._send_packaged_script(("vendor/codemirror-editor.js",))

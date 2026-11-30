@@ -5,6 +5,7 @@ import time
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from hashlib import sha256
 from typing import Any
 from unicodedata import normalize
@@ -14,7 +15,7 @@ from .corridors import evaluate_genre_corridor, pacing_corridor_observation
 from .dialogue import dialogue_report
 from .language import ResolvedLanguage, resolve_language
 from .log import get_logger, log_event
-from .markdown_parser import parse_markdown_blocks, split_chapters
+from .markdown_parser import parse_markdown_blocks, reuse_chapter_spans, split_chapters
 from .models import CorpusConfig, CorpusMetrics
 from .motifs import motif_report, resolve_motif_settings
 from .pacing import MEDIUM_SENTENCE_MAX as PACING_MEDIUM_SENTENCE_MAX
@@ -48,6 +49,10 @@ class _ChapterProjections:
         self.language = language
         self._blocks: dict[str, list[dict[str, Any]]] = {}
         self._prose: dict[str, QuotedProse] = {}
+
+    @cached_property
+    def chapters(self) -> tuple[tuple[int, str, str], ...]:
+        return tuple(split_chapters(self.source, self.config))
 
     def blocks(self, body: str) -> list[dict[str, Any]]:
         if body not in self._blocks:
@@ -147,6 +152,7 @@ def fingerprint_document(
     fingerprint = StyleFingerprint.from_metrics(metrics, thresholds=thresholds, config=config)
     fingerprint.structural_diagnostics.update(lexical_structural_diagnostics(
         text, config, _read_chapter_text=_chapter_projections.text if _chapter_projections else None,
+        _chapters=_chapter_projections.chapters if _chapter_projections else None,
     ))
     return fingerprint
 
@@ -154,6 +160,7 @@ def fingerprint_document(
 logger = get_logger("pipeline")
 
 
+@reuse_chapter_spans()
 def analyze_document(
     text: str, config: CorpusConfig, thresholds: FingerprintThresholds, *,
     include_evidence: bool = False,
@@ -323,11 +330,11 @@ def report_parts(
     resolved = resolve_language(config, sample_text=text)
     effective_genre = genre_corridor or config.genre_corridor
     need_corridor = "genre_corridor" in selected and bool(effective_genre)
-    chapters = (split_chapters(text, config)
-                if need_corridor or selected.intersection(("dialogue", "pacing", "motifs", "scenes")) else None)
     chapter_projections = analysis._chapter_projections
     if chapter_projections is None or chapter_projections.source != text or chapter_projections.config != config:
         chapter_projections = _ChapterProjections(text, config, resolved)
+    chapters = (chapter_projections.chapters
+                if need_corridor or selected.intersection(("dialogue", "pacing", "motifs", "scenes")) else None)
     read_prose = chapter_projections.prose
 
     reports: dict[str, Any] = {}
@@ -386,6 +393,7 @@ def report_parts(
     return reports
 
 
+@reuse_chapter_spans()
 def supplementary_reports(
     text: str, config: CorpusConfig, analysis: DocumentAnalysis, *,
     scene_settings: Any = None,

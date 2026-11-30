@@ -20,7 +20,7 @@ from __future__ import annotations
 import math
 import warnings
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable
 from typing import Any
 
 # Local minimum length for HD-D, MTLD and Maas; not a universal validity boundary.
@@ -106,7 +106,7 @@ def hd_d_stats(
 
 
 def _mtld_pass(
-    seq: Sequence[str],
+    seq: Iterable[str],
     threshold: float,
     min_factor_len: int = DEFAULT_MTLD_MIN_FACTOR_LEN,
 ) -> float:
@@ -148,7 +148,7 @@ def mtld(tokens: list[str], threshold: float = DEFAULT_MTLD_THRESHOLD) -> float 
         return None
 
     fwd = _mtld_pass(tokens, threshold)
-    bwd = _mtld_pass(tokens[::-1], threshold)
+    bwd = _mtld_pass(reversed(tokens), threshold)
     if fwd <= 0.0 or bwd <= 0.0:
         return None
     return (n / fwd + n / bwd) / 2.0

@@ -10,7 +10,7 @@ import logging
 import os
 import re
 import time
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
@@ -27,6 +27,7 @@ from ..config import (
 from ..dossier_draft_settings import AUTOMATIC_LOCATION_NAMES, DOSSIER_DRAFT_SETTINGS_KEY
 from ..io import FileSizeLimitError, FileUtils
 from ..log import get_logger, log_event
+from ..markdown_parser import reuse_chapter_spans
 from ..markers import list_markers
 from ..models import CORPUS_DETAIL_KEYS
 from ..pipeline import (
@@ -54,7 +55,7 @@ _BUILD_SLOTS = BoundedSemaphore(2)
 @contextmanager
 def _dashboard_build() -> Iterator[None]:
     queued = time.monotonic()
-    with _BUILD_SLOTS, reuse_sentence_spans():
+    with _BUILD_SLOTS, reuse_sentence_spans(), reuse_chapter_spans():
         log_event(_logger, "dashboard_build_slot", logging.DEBUG,
                   wait_ms=round((time.monotonic() - queued) * 1000))
         yield
@@ -125,8 +126,11 @@ def build_server_dashboard(
     project_create_base: str = "",
     encode_html: bool = False,
     source_snapshot: tuple[str, str] | None = None,
+    check_current: Callable[[], None] | None = None,
 ) -> tuple[str | bytes, dict[str, Any]]:
     """Generates the interactive dashboard HTML and returns (html, info_dict)."""
+    if check_current is not None:
+        check_current()
     text = ""
     is_empty = True
     manuscript_name = ""
@@ -219,6 +223,8 @@ def build_server_dashboard(
     analysis = analyze_document(
         text, config, resolved_thresholds, include_evidence=not controls, _defer_reader_evidence=controls,
     )
+    if check_current is not None:
+        check_current()
     evidence_batches = (ReaderEvidenceBatches(analysis.paragraphs, analysis.reader_sources, config, resolved)
                         if analysis.reader_sources else None)
     analysis_finished = time.monotonic()
@@ -259,6 +265,8 @@ def build_server_dashboard(
     ]
 
     reports = supplementary_reports(text, config, analysis, scene_settings=settings.get("scene_analysis"))
+    if check_current is not None:
+        check_current()
     scenes = reports.get("scenes") or {}
     intent_context = scene_intent_context(manuscript_source_sha256, scenes, config) if manuscript_readable else None
     enabled_actions: tuple[str, ...] = NATIVE_UI_ACTIONS

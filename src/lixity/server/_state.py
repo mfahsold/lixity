@@ -136,6 +136,7 @@ class WorkspaceState:
     @classmethod
     def _dashboard_builder(
         cls, *, strict_source: bool, source_snapshot: tuple[str, str] | None = None,
+        check_current: Callable[[], None] | None = None,
     ) -> Callable[[], tuple[str | bytes, dict[str, Any]]]:
         """Capture a dashboard build's selected inputs while holding the workspace lock."""
         return partial(
@@ -153,6 +154,7 @@ class WorkspaceState:
             project_create_base=cls.project_create_base,
             strict_source=strict_source,
             source_snapshot=source_snapshot,
+            check_current=check_current,
             encode_html=True,
             identity_settings_override={key: value for key, value in cls.project_open_overrides.items()
                                         if key in ("tense_model", "tense_scope")},
@@ -212,7 +214,15 @@ class WorkspaceState:
                         and not cls._refresh_needs_validation):
                     cls.refresh_outcome = RefreshOutcome.CURRENT
                     return cls._dashboard_read(workspace_wait, cached)
-                build = cls._dashboard_builder(strict_source=True, source_snapshot=snapshot)
+                # The build slot must never wait on the workspace lock. Publication
+                # checks the generation again under the lock after all stages finish.
+                def check_current() -> None:
+                    if generation != cls._speech_generation:
+                        raise RuntimeError("The selected dashboard changed during the rebuild")
+
+                build = cls._dashboard_builder(
+                    strict_source=True, source_snapshot=snapshot, check_current=check_current,
+                )
 
             try:
                 html, info = build()

@@ -6,11 +6,14 @@ response and trust behaviour.
 
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import re
 import secrets
 from collections.abc import Collection, Mapping, Sequence
+from functools import lru_cache
+from hashlib import sha256
 from html import escape
 from logging import DEBUG, WARNING
 from pathlib import Path
@@ -26,6 +29,7 @@ from ..research.repository import (
     ResearchConflictError,
     ResearchPublicationError,
 )
+from ..ui.asset_bundle import bundle_assets
 from ..ui.components import status_strip
 from ..workspace_labels import workspace_labels_for
 from ._state import RefreshOutcome, WorkspaceState
@@ -41,6 +45,32 @@ from .middleware import (
 from .pdf_context import manuscript_pdf_token, research_context_token
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
+
+
+@lru_cache(maxsize=6)
+def _script_representation(files: tuple[str, ...], compressed: bool) -> tuple[bytes, str]:
+    body = bundle_assets(files).encode("utf-8")
+    if compressed:
+        body = gzip.compress(body, compresslevel=4, mtime=0)
+    return body, f'"{sha256(body).hexdigest()}"'
+
+
+def _accepts_gzip(header: str) -> bool:
+    weights: dict[str, float] = {}
+    for item in header.split(","):
+        name, _, parameters = item.strip().lower().partition(";")
+        name = name.strip()
+        if name not in ("gzip", "*"):
+            continue
+        weight = 1.0
+        if parameters:
+            key, _, value = parameters.strip().partition("=")
+            try:
+                weight = float(value) if key.strip() == "q" else 0.0
+            except ValueError:
+                weight = 0.0
+        weights[name] = weight if 0.0 <= weight <= 1.0 else 0.0
+    return weights.get("gzip", weights.get("*", 0.0)) > 0.0
 
 
 class ResponseMixin(WorkspaceState):
@@ -90,7 +120,8 @@ class ResponseMixin(WorkspaceState):
         self._response_bytes = content_length
         self.send_response(code)
         self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(content_length))
+        if code != 304:
+            self.send_header("Content-Length", str(content_length))
         self.send_header("Cache-Control", extra.pop("Cache-Control", "no-store"))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
@@ -110,6 +141,18 @@ class ResponseMixin(WorkspaceState):
         self, code: int, body: bytes, content_type: str, *, headers: Mapping[str, str] | None = None
     ) -> bool:
         return self._send_chunks(code, (body,), content_type, headers=headers)
+
+    def _send_packaged_script(self, files: tuple[str, ...]) -> None:
+        """Serve a fixed bundle with representation-specific revalidation."""
+        compressed = _accepts_gzip(self.headers.get("Accept-Encoding", ""))
+        body, etag = _script_representation(files, compressed)
+        headers = {"Cache-Control": "private, no-cache", "ETag": etag, "Vary": "Accept-Encoding"}
+        if compressed:
+            headers["Content-Encoding"] = "gzip"
+        validators = self.headers.get("If-None-Match", "").split(",")
+        unchanged = any(value.strip().removeprefix("W/") in ("*", etag) for value in validators)
+        self._send(304 if unchanged else 200, b"" if unchanged else body,
+                   "application/javascript; charset=utf-8", headers=headers)
 
     def _send_chunks(
         self, code: int, chunks: Sequence[bytes | memoryview], content_type: str, *,

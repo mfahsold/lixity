@@ -2257,6 +2257,7 @@ class StyleFingerprint:
 def lexical_structural_diagnostics(
     text: str, config: CorpusConfig | None = None, *, window: int = 2, top_n: int = 10,
     _read_chapter_text: Callable[[str], str] | None = None,
+    _chapters: Sequence[tuple[int, str, str]] | None = None,
 ) -> dict[str, Any]:
     """Token-level structural diagnostics: co-occurrence fitness and early/late keyness.
 
@@ -2275,19 +2276,22 @@ def lexical_structural_diagnostics(
     resolved = resolve_language(config, sample_text=text)
     word_re = compile_word_pattern(resolved.word_regex)
     blacklist = resolved.function_words | resolved.stopwords
-    chapters = split_chapters(text, config)
+    chapters = split_chapters(text, config) if _chapters is None else _chapters
     if not chapters:
         return {}
 
-    chapter_tokens: list[list[str]] = []
-    for _num, _title, body in chapters:
+    mid = len(chapters) // 2
+    early: Counter[str] = Counter()
+    late: Counter[str] = Counter()
+    content_tokens: list[str] = []
+    for index, (_num, _title, body) in enumerate(chapters):
         clean = (_read_chapter_text(body) if _read_chapter_text is not None else
                  prose_text(body, _front_matter=False))
-        chapter_tokens.append([w.lower() for w in word_re.findall(clean)])
-
-    n = len(chapter_tokens)
-    all_tokens = [t for toks in chapter_tokens for t in toks]
-    content_tokens = [t for t in all_tokens if len(t) > 1 and t not in blacklist]
+        lowered = (word.lower() for word in word_re.findall(clean))
+        chapter_content = [word for word in lowered if len(word) > 1 and word not in blacklist]
+        content_tokens.extend(chapter_content)
+        if mid:
+            (early if index < mid else late).update(chapter_content)
     result: dict[str, Any] = {}
 
     if len(content_tokens) >= 50:
@@ -2303,14 +2307,7 @@ def lexical_structural_diagnostics(
             cooc["fitness"] = fitness
         result[ContractKeys.COOCCURRENCE] = cooc
 
-    mid = n // 2
-    if mid >= 1 and n - mid >= 1:
-        early = Counter(
-            t for toks in chapter_tokens[:mid] for t in toks if len(t) > 1 and t not in blacklist
-        )
-        late = Counter(
-            t for toks in chapter_tokens[mid:] for t in toks if len(t) > 1 and t not in blacklist
-        )
+    if mid:
         total_a = sum(early.values())
         total_b = sum(late.values())
         if total_a >= 20 and total_b >= 20:
@@ -2329,7 +2326,7 @@ def lexical_structural_diagnostics(
             result[ContractKeys.KEYNESS] = {
                 "split": "first_half_vs_second_half",
                 "n_early_chapters": mid,
-                "n_late_chapters": n - mid,
+                "n_late_chapters": len(chapters) - mid,
                 "early_over": early_over,
                 "late_over": late_over,
             }

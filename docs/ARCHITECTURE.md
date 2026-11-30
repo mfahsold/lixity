@@ -355,6 +355,20 @@ recognized and unclear quotation ranges also match.
 Adapters own character error policy and reader construction. Narrow CLI/API
 profile and fingerprint projections use the same pipeline with their own scope.
 
+Dashboard builds scope chapter and sentence projection reuse to the operation.
+Only small chapter-prose checks and compiled patterns have bounded process caches.
+Each sentence contributes its length and starter in one regex scan. Chapter
+lexical divergence consumes one chapter's tokens at a time. The fingerprint and
+supplementary reports reuse the accepted chapter list. Structural lexical
+diagnostics retain only content tokens for their shared co-occurrence graph and
+count the two keyness partitions during the same pass.
+
+Native editor and diagram scripts negotiate gzip and use representation-specific
+ETags. The live document retains its per-response nonce and private, no-store
+policy. A superseded dashboard build checks its generation on admission and
+between analysis, supplementary reports and rendering. Publication still checks
+the current source bytes and project settings.
+
 Dashboard refresh validates manuscript bytes before serving cached measurements and rebuilds
 when a readable changed source can be rendered. **Since v0.7.2:**
 `RefreshOutcome` distinguishes unchanged/rebuilt, missing, unreadable and failed

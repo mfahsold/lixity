@@ -12,6 +12,8 @@ import html as html_mod
 import re
 from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
 from itertools import accumulate
@@ -44,7 +46,23 @@ _EM_UNDERSCORE_STRIP_RE = re.compile(r"(?<!\w)_{1,3}(?=\S)(.*?\S)_{1,3}(?!\w)")
 _EM_TRIPLE_HTML_RE = re.compile(r"\*\*\*(.+?)\*\*\*")
 _EM_BOLD_HTML_RE = re.compile(r"\*\*(.+?)\*\*")
 _EM_ITALIC_HTML_RE = re.compile(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)")
-_CHAPTER_SPANS_CACHE: dict[tuple[str, str], list[tuple[int, str, str, int]]] = {}
+_ChapterSpans = tuple[tuple[int, str, str, int], ...]
+_chapter_span_scope: ContextVar[dict[tuple[str, str], _ChapterSpans] | None] = ContextVar(
+    "chapter_span_scope", default=None,
+)
+
+
+@contextmanager
+def reuse_chapter_spans() -> Iterator[None]:
+    """Reuse large chapter projections within a build without retaining the source globally."""
+    if _chapter_span_scope.get() is not None:
+        yield
+        return
+    token = _chapter_span_scope.set({})
+    try:
+        yield
+    finally:
+        _chapter_span_scope.reset(token)
 
 
 def _trim_blank_lines(content: str) -> str:
@@ -237,18 +255,16 @@ def legacy_whitespace_text(main_text: str, config: CorpusConfig) -> str:
 
 
 def _chapter_spans(text: str, config: CorpusConfig) -> list[tuple[int, str, str, int]]:
-    """Accepted chapters with original heading lines for profile alignment.
-
-    Every report asks for the same document's chapters; cache the most recent
-    (text, configuration) result so one analysis scans and parses each chapter
-    once instead of once per report. One entry keeps the retained text bounded.
-    """
+    """Reuse exact text and settings within a build, with no global source retention."""
+    scope = _chapter_span_scope.get()
+    if scope is None:
+        return _chapter_spans_uncached(text, config)
     key = (text, config.model_dump_json())
-    cached = _CHAPTER_SPANS_CACHE.get(key)
+    cached = scope.get(key)
     if cached is None:
-        cached = _chapter_spans_uncached(text, config)
-        _CHAPTER_SPANS_CACHE.clear()
-        _CHAPTER_SPANS_CACHE[key] = cached
+        cached = tuple(_chapter_spans_uncached(text, config))
+        scope.clear()
+        scope[key] = cached
     return list(cached)
 
 
@@ -266,9 +282,18 @@ def _is_opening_prose(block: dict[str, Any], lines: list[str]) -> bool:
 
 
 @lru_cache(maxsize=256)
+def _cached_has_chapter_prose(body: str, word_re: re.Pattern[str]) -> bool:
+    return _has_chapter_prose(body, word_re)
+
+
 def _has_chapter_prose(body: str, word_re: re.Pattern[str]) -> bool:
     prose = "\n\n".join(prose_paragraphs(body, _front_matter=False, _counting=False))
     return word_re.search(normalize("NFC", prose)) is not None
+
+
+def _chapter_has_prose(body: str, word_re: re.Pattern[str]) -> bool:
+    check = _cached_has_chapter_prose if len(body) <= 16 * 1024 else _has_chapter_prose
+    return check(body, word_re)
 
 
 def _chapter_spans_uncached(text: str, config: CorpusConfig) -> list[tuple[int, str, str, int]]:
@@ -315,7 +340,7 @@ def _chapter_spans_uncached(text: str, config: CorpusConfig) -> list[tuple[int, 
                 body = _trim_blank_lines("\n".join(lines[1:]))
         else:
             title = saved_title
-        if not _has_chapter_prose(body, word_re):
+        if not _chapter_has_prose(body, word_re):
             continue
         chapters.append((len(chapters) + 1, title, body, line))
     return chapters

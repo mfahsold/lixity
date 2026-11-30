@@ -1,5 +1,6 @@
 """The served dashboard rebuilds itself when the manuscript changed on disk."""
 
+import gzip
 import hashlib
 import json
 import re
@@ -66,6 +67,25 @@ def _render_project(handler) -> dict:
     )
     handler.publish_dashboard(html, info)
     return info
+
+
+@pytest.mark.parametrize("route", ["/api/editor-bootstrap.js", "/api/vendor/mermaid-tiny-12.3.0.min.js"])
+def test_packaged_script_revalidates_each_representation(tmp_path: Path, route: str) -> None:
+    with LoopbackServer(make_handler(tmp_path)) as server:
+        identity = server.request(route, headers={"Accept-Encoding": "gzip;q=0, *;q=1"})
+        compressed = server.request(route, headers={"Accept-Encoding": "br, gzip"})
+        assert identity.status == compressed.status == 200
+        assert compressed.headers["content-encoding"] == "gzip"
+        assert compressed.headers["vary"] == "Accept-Encoding"
+        assert len(compressed.body) < len(identity.body)
+        assert gzip.decompress(compressed.body) == identity.body
+        etag = compressed.headers["etag"]
+        assert etag != identity.headers["etag"]
+        cached = server.request(route, headers={"Accept-Encoding": "gzip", "If-None-Match": f'W/{etag}'})
+        assert cached.status == 304 and cached.body == b""
+        assert cached.headers["etag"] == etag
+        assert "content-length" not in cached.headers
+        assert server.request(route, headers={"If-None-Match": etag}).status == 200
 
 
 def test_served_dashboard_rebuilds_after_manuscript_edit(tmp_path: Path) -> None:
@@ -474,6 +494,33 @@ def test_page_refresh_releases_workspace_and_coalesces_duplicate_reads(tmp_path:
             assert b"The boat reaches the other shore." in result.body
         assert calls == [hashlib.sha256(manuscript.read_bytes()).hexdigest()]
         assert server.request("/api/paragraph-evidence?" + query).status == 409
+
+
+def test_superseded_build_skips_supplementary_reports(tmp_path: Path, monkeypatch) -> None:
+    from lixity.server import views
+
+    manuscript = tmp_path / "manuscript.md"
+    manuscript.write_text("## Original\n\nThe boat reaches the shore.\n", encoding="utf-8")
+    handler = make_handler(tmp_path, source_input=manuscript)
+    handler.refresh()
+    old_info = handler.dashboard_info
+    manuscript.write_text("## Edited\n\nThe boat reaches the other shore.\n", encoding="utf-8")
+    analyze = views.analyze_document
+
+    def supersede(*args, **kwargs):
+        analysis = analyze(*args, **kwargs)
+        with handler._workspace_lock:
+            handler.publish_dashboard(handler.dashboard_html, old_info)
+        return analysis
+
+    def unexpected_reports(*args, **kwargs):
+        pytest.fail("A superseded build reached supplementary reporting")
+
+    monkeypatch.setattr(views, "analyze_document", supersede)
+    monkeypatch.setattr(views, "supplementary_reports", unexpected_reports)
+    result = handler.dashboard_for_read()
+    assert result.info is old_info
+    assert result.outcome is _state.RefreshOutcome.REBUILT
 
 
 def test_source_changed_during_unlocked_render_keeps_last_good(tmp_path: Path, monkeypatch) -> None:
