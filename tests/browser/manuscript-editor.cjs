@@ -1,8 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const {spawn} = require('node:child_process');
+const {startEditorProject} = require('./support/editor-project.cjs');
 const {launchChromium, launchFirefox, modShortcut} = require('../../scripts/browser_tools.cjs');
 
 async function holdVersionRead(page, urlPattern) {
@@ -30,17 +29,11 @@ async function holdVersionRead(page, urlPattern) {
 }
 
 (async () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-editor-'));
-  const source = path.join(root, 'book.md');
-  fs.writeFileSync(source, '# A synthetic chapter\n\nA quiet morning beside the river.\n');
-  const server = spawn(process.env.PYTHON_BIN || '.venv/bin/python', ['tests/browser/editor-server.py', root], {env: {...process.env, PYTHONPATH: 'src:.'}});
-  server.stderr.on('data', data => process.stderr.write(data));
+  const original = '# A synthetic chapter\n\nA quiet morning beside the river.\n';
+  const project = await startEditorProject(original, {prefix: 'lixity-editor-'});
+  const {base, root, source} = project;
   let browser;
   try {
-    const base = await new Promise((resolve, reject) => {
-      server.stdout.once('data', data => resolve(String(data).trim()));
-      server.once('exit', code => reject(new Error('Server exited: ' + code)));
-    });
     browser = await (process.argv.includes('--firefox') ? launchFirefox() : launchChromium());
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
     page.setDefaultTimeout(15000);
@@ -279,25 +272,10 @@ async function holdVersionRead(page, urlPattern) {
     }
     console.log('Editor flow passed. Screenshots: ' + root);
   } finally {
-    if (browser) await browser.close();
-    const closed = new Promise(resolve => server.once('close', resolve));
-    if (server.stdin && !server.stdin.destroyed) server.stdin.end();
-    if (server.exitCode === null && server.signalCode === null) {
-      let timer;
-      try {
-        await Promise.race([
-          closed,
-          new Promise((_, reject) => {
-            timer = setTimeout(() => reject(new Error('Editor server shutdown timed out')), 3000);
-          }),
-        ]);
-      } catch {
-        server.kill('SIGKILL');
-        await Promise.race([closed, new Promise(resolve => setTimeout(resolve, 3000))]);
-      } finally {
-        clearTimeout(timer);
-      }
+    try {
+      if (browser) await browser.close();
+    } finally {
+      await project.close();
     }
-    fs.rmSync(root, {recursive: true, force: true});
   }
 })().catch(error => {console.error(error); process.exitCode = 1;});

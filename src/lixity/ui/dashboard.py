@@ -1712,6 +1712,7 @@ def render_prepared_dashboard(data: DashboardRenderInput, options: DashboardOpti
             + compact_control(label(labels, "metric_reference_link"), "help-circle", tag="summary", css_class="ctl")
             + '<div class="analysis-measurement-method-body">'
             + panel_guide(L("measurement_rhythm_guide"))
+            + panel_guide(L("measurement_comparison_guide"))
             + panel_guide(L("measurement_language_guide"))
             + metric_reference_link(labels, "measurements", label_key="measurement_reference")
             + '</div></details></div>'

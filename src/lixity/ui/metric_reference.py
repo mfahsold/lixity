@@ -8,7 +8,7 @@ from html import escape
 from pathlib import Path
 from typing import NamedTuple
 
-from ..diversity import MIN_TOKENS_LD
+from ..diversity import DEFAULT_MATTR_WINDOW, MIN_TOKENS_LD
 from ..format import pct
 from ..language import LANGUAGE_PROFILES
 from ..models import CorpusConfig
@@ -42,13 +42,13 @@ _SECTIONS = (
         Entry("asl", "measurement_words_per_sentence", "help_asl", "asl_example"),
         Entry("ttr", "TTR", "help_ttr"),
         Entry("yules", "Yule’s K", "help_yules"),
-        Entry("hd_d", "feat_hd_d", "help_hd_d", "measurement_vocabulary_sample"),
+        Entry("hd_d", "feat_hd_d", "help_hd_d", "vocabulary_availability"),
         Entry("guiraud_r", "feat_guiraud", "help_guiraud"),
         Entry("mtld", "feat_mtld", "help_mtld"),
         Entry("mattr", "feat_mattr", "help_mattr"),
         Entry("maas_a2", "feat_maas", "help_maas"),
-        Entry("flesch", "Flesch", "help_flesch"),
-        Entry("lix", "LIX", "help_lix"),
+        Entry("flesch", "Flesch", "help_flesch", "flesch_review"),
+        Entry("lix", "LIX", "help_lix", "lix_review"),
         Entry("long_word_pct", "feat_long_words", "help_long_words"),
     )),
     Section("flags", "panel_flags", ("help_flagged", "flags"), (
@@ -56,7 +56,7 @@ _SECTIONS = (
         Entry("chapter_tense", "cmd_layer_tense_hint", "help_chapter_tense", "help_neutral"),
     )),
     Section("pacing", "analysis_nav_pacing", ("pacing_scale",), (
-        Entry("sentence_cv", "heatmap_sentence_variation", "help_cv"),
+        Entry("sentence_cv", "heatmap_sentence_variation", "help_cv", "rhythm_review"),
         Entry("pacing_cohesion", "pac_cohesion", "help_pacing_cohesion"),
         Entry("pacing_monotony", "pac_monotony", "help_pacing_monotony"),
         Entry("pacing_hook", "pac_hook", "help_pacing_hook"),
@@ -110,7 +110,7 @@ _SECTIONS = (
     )),
     Section("matrix", "chapter_table", ("matrix",), (
         Entry("chapter_flags", "panel_flags", "help_chapter_flags"),
-        Entry("chapter_deviation", "deviation", "help_chapter_deviation"),
+        Entry("chapter_deviation", "deviation", "help_chapter_deviation", "deviation_review"),
         Entry("layer", "layer_guide", "help_layer"),
     )),
     Section("register-targets", "register_title", ("register_hint", "register_scope_hint")),
@@ -146,6 +146,11 @@ _INVARIANT_TITLES = frozenset({"Flesch", "LIX", "TTR", "Yule’s K"})
 
 _NOTES: dict[str, dict[str, str]] = {
     "de": {
+        "vocabulary_availability": "HD-D, MTLD und Maas brauchen mindestens {min_tokens} gezählte Wörter. MATTR braucht ein vollständiges Fenster mit {window} Wörtern. Fehlt ein Wert, bleibt der Vergleich offen. Lies zuerst eine vergleichbare Stelle.",
+        "flesch_review": "Sinkt der Flesch-Wert, prüfe, ob die Sätze länger geworden sind oder die Wörter mehr Silben haben. Auch Eigennamen und Fachwörter können den Schätzwert verschieben.",
+        "lix_review": "Steigt der LIX-Wert, vergleiche die Satzlänge und den Anteil langer Wörter. Lies die Stelle und prüfe, welche langen Wörter dort nötig sind.",
+        "rhythm_review": "Zwei Stellen mit gleicher mittlerer Satzlänge können unterschiedlich klingen. Prüfe in der Verteilung, wie häufig kurze Sätze sind. Lies die Stelle in ihrer Reihenfolge, um Häufungen und Übergänge zu hören.",
+        "deviation_review": "Lies das Vorzeichen zusammen mit dem Rohwert und der Referenz. Ein höherer Wert kann zu einer anderen Erzählstimme oder Szenenfunktion passen. Vergleiche mit einem Kapitel, das eine ähnliche Aufgabe erfüllt.",
         "title": "Was Lixity in deutschen Manuskripten zählt",
         "defaults": "Die Zahlen in dieser Übersicht sind Voreinstellungen. Im Projekt können andere Grenzen, Wortlisten oder Erkennungsmuster gelten.",
         "review": "Wähle einen Messwert. Du siehst, welche Wörter oder Sätze einfließen, wie Lixity den Wert berechnet und wo die Zählung an Grenzen stößt.",
@@ -158,12 +163,17 @@ _NOTES: dict[str, dict[str, str]] = {
         "motifs": "Ein Projektmotiv zählt Treffer eines hinterlegten Suchmusters. Die Wiederholungssuche findet wiederkehrende Wortfolgen. Beim Lesen zeigt sich, ob etwa «am Fenster» als Leitmotiv, Ortsangabe oder unbeabsichtigte Wiederholung wirkt.",
         "characters": "Hinterlege die Namen oder Namensmuster der Figuren im Projekt. Bei einer längeren Lücke in den Namensnennungen kannst du im Text prüfen, ob die Figur weiter über Pronomen auftaucht.",
         "style": "Vergleiche ein Kapitel mit den typischen Werten messbarer Kapitel desselben Manuskripts. Prüfe zunächst den Rohwert und die Textmenge. Ein Briefkapitel darf sich bewusst vom Erzähltext abheben.",
-        "style_support": "Für den Vergleich braucht ein Merkmal standardmäßig mindestens {min_chapters} messbare Kapitel. Sind ihre Werte gleich, fehlt die Streuung für den Vergleich.",
+        "style_support": "Für den Vergleich braucht ein Merkmal mindestens {min_chapters} messbare Kapitel. Sind ihre Werte gleich, fehlt die Streuung für den Vergleich.",
         "matrix": "Jede Zeile fasst ein Kapitel zusammen. Ein Strich steht für einen fehlenden Vergleichswert. Öffne eine markierte Stelle und prüfe, ob das Muster zur Funktion des Kapitels passt.",
         "revisions": "Im Fassungsvergleich werden bestätigter Text, aktuelle Datei und Entwurf mit denselben Einstellungen gemessen. Sinkt die mittlere Satzlänge von 12 auf 8 Wörter, beträgt die Änderung −4 Wörter pro Satz. Schau im Textvergleich, ob beispielsweise lange Sätze gestrichen oder kurze ergänzt wurden. Lücken im gespeicherten Verlauf bedeuten fehlende vergleichbare Messwerte.",
         "methods": "Formeln, Bezugsgrößen und statistische Grenzen",
     },
     "en": {
+        "vocabulary_availability": "HD-D, MTLD and Maas need at least {min_tokens} counted words. MATTR needs a full {window}-word window. A missing value leaves the comparison open. Reread a comparable passage before drawing a conclusion.",
+        "flesch_review": "When Flesch falls, check whether sentences grew longer or words gained syllables. Names and technical terms can shift the estimate.",
+        "lix_review": "When LIX rises, compare sentence length and the share of long words. Read the passage and check which long words are doing useful work.",
+        "rhythm_review": "Two passages can have the same average sentence length but different rhythms. Use the distribution to see how common short sentences are. Read the passage in order to hear clusters and transitions.",
+        "deviation_review": "Read the sign together with the raw value and the reference. A higher value can fit a different narrator or scene function. Compare with a chapter that serves a similar purpose.",
         "title": "What Lixity counts in your manuscript",
         "defaults": "The thresholds in this reference are defaults. Your project may use different cutoffs, word lists or detection patterns.",
         "review": "Choose a measure. See which words or sentences enter the count, how Lixity calculates the value and where the count reaches its limits.",
@@ -176,12 +186,17 @@ _NOTES: dict[str, dict[str, str]] = {
         "motifs": "A project motif counts matches to a saved search pattern. The repeat search finds recurring word sequences. Read each passage to see whether a phrase such as “at the window” acts as a motif, sets the scene or repeats unintentionally.",
         "characters": "Enter the names or name patterns in the project. When a name drops out for several chapters, check whether the character is still referred to with pronouns.",
         "style": "Compare a chapter with typical values from measurable chapters of the same manuscript. Start with the raw value and the amount of text measured. A chapter written as a letter may deliberately sound different from the surrounding narrative.",
-        "style_support": "By default, each measure needs at least {min_chapters} measurable chapters. If every value is identical, there is no spread to use for comparison.",
+        "style_support": "Each measure needs at least {min_chapters} measurable chapters. If every value is identical, there is no spread to use for comparison.",
         "matrix": "Each row summarizes one chapter. A dash indicates that a comparison value is unavailable. Open a marked passage and check whether the pattern fits what the chapter is doing.",
         "revisions": "The comparison measures the confirmed text, current file and draft with the same settings. If the average falls from 12 to 8, the change is −4 words per sentence. Read the text changes to see whether long sentences were removed or short ones were added. Gaps in saved history indicate unavailable comparable measurements.",
         "methods": "Formulas, reference groups and statistical limits",
     },
     "fr": {
+        "vocabulary_availability": "HD-D, MTLD et Maas demandent au moins {min_tokens} mots comptés. MATTR demande une fenêtre complète de {window} mots. Une valeur manquante laisse la comparaison ouverte. Relisez un passage comparable avant de conclure.",
+        "flesch_review": "Si le score Flesch baisse, vérifiez si les phrases sont plus longues ou si les mots ont plus de syllabes. Les noms propres et termes techniques peuvent modifier l’estimation.",
+        "lix_review": "Si le LIX augmente, comparez la longueur des phrases et la proportion de mots longs. Relisez le passage pour voir quels mots longs y sont utiles.",
+        "rhythm_review": "Deux passages peuvent avoir la même longueur moyenne de phrase et des rythmes différents. Vérifiez la fréquence des phrases courtes dans la répartition. Relisez le passage dans l’ordre pour entendre les séries et les transitions.",
+        "deviation_review": "Lisez le signe avec la valeur brute et la référence. Une valeur plus élevée peut convenir à une autre voix narrative ou à une scène de fonction différente. Comparez avec un chapitre qui remplit un rôle similaire.",
         "title": "Ce que Lixity compte dans votre manuscrit",
         "defaults": "Les seuils indiqués ici sont les valeurs par défaut. Votre projet peut utiliser d’autres seuils, listes de mots ou règles de détection.",
         "review": "Choisissez une mesure. Vous verrez quels mots ou quelles phrases entrent dans le calcul, comment Lixity obtient la valeur et où le comptage atteint ses limites.",
@@ -194,12 +209,17 @@ _NOTES: dict[str, dict[str, str]] = {
         "motifs": "Un motif du projet compte les correspondances avec une règle de recherche enregistrée. La recherche de répétitions repère des suites de mots récurrentes. Relisez chaque passage pour voir si « à la fenêtre » forme un motif, situe la scène ou se répète par hasard.",
         "characters": "Saisissez les noms ou les formes de noms dans le projet. Si un nom disparaît pendant plusieurs chapitres, vérifiez si des pronoms désignent encore le personnage.",
         "style": "Comparez un chapitre aux valeurs typiques des chapitres mesurables du même manuscrit. Regardez d’abord la valeur brute et la quantité de texte. Un chapitre épistolaire peut avoir une voix voulue distincte.",
-        "style_support": "Par défaut, chaque mesure demande au moins {min_chapters} chapitres mesurables. Si toutes les valeurs sont identiques, la dispersion nécessaire à la comparaison est absente.",
+        "style_support": "Chaque mesure demande au moins {min_chapters} chapitres mesurables. Si toutes les valeurs sont identiques, la dispersion nécessaire à la comparaison est absente.",
         "matrix": "Chaque ligne résume un chapitre. Un tiret indique une valeur de comparaison indisponible. Ouvrez un passage signalé et vérifiez l’effet de ce motif dans le chapitre.",
         "revisions": "La comparaison applique les mêmes réglages au texte confirmé, au fichier actuel et au brouillon. Si la moyenne passe de 12 à 8, l’écart est de −4 mots par phrase. Lisez les modifications pour voir si des phrases longues ont disparu ou si des phrases courtes ont été ajoutées. Une lacune dans l’historique indique l’absence de mesures comparables.",
         "methods": "Formules, groupes de référence et limites statistiques",
     },
     "es": {
+        "vocabulary_availability": "HD-D, MTLD y Maas requieren al menos {min_tokens} palabras contadas. MATTR necesita una ventana completa de {window} palabras. Si falta un valor, la comparación queda abierta. Relee un pasaje comparable antes de concluir.",
+        "flesch_review": "Si baja Flesch, comprueba si las oraciones son más largas o si las palabras tienen más sílabas. Los nombres propios y los tecnicismos pueden cambiar la estimación.",
+        "lix_review": "Si sube LIX, compara la longitud de las oraciones y la proporción de palabras largas. Relee el pasaje para ver qué palabras largas resultan útiles.",
+        "rhythm_review": "Dos pasajes con la misma longitud media de oración pueden tener ritmos distintos. Comprueba la frecuencia de las oraciones cortas en la distribución. Lee el pasaje en orden para oír las series y transiciones.",
+        "deviation_review": "Lee el signo junto con el valor original y la referencia. Un valor más alto puede encajar con otra voz narrativa o con una escena de distinta función. Compara con un capítulo que cumpla una función similar.",
         "title": "Lo que Lixity cuenta en tu manuscrito",
         "defaults": "Los umbrales de esta guía son valores predeterminados. Tu proyecto puede usar otros límites, listas de palabras o patrones de detección.",
         "review": "Elige una medida. Verás qué palabras u oraciones entran en el recuento, cómo calcula Lixity el valor y dónde llegan los límites del recuento.",
@@ -212,12 +232,17 @@ _NOTES: dict[str, dict[str, str]] = {
         "motifs": "Un motivo del proyecto cuenta las coincidencias con un patrón de búsqueda guardado. La búsqueda de repeticiones localiza secuencias recurrentes. Lee los pasajes para ver si «en la ventana» funciona como motivo, sitúa la escena o se repite sin querer.",
         "characters": "Introduce los nombres o patrones de nombres en el proyecto. Si un nombre desaparece varios capítulos, comprueba si el personaje todavía aparece mediante pronombres.",
         "style": "Compara un capítulo con los valores típicos de los capítulos medibles del mismo manuscrito. Empieza por el valor original y la cantidad de texto. Un capítulo en forma de carta puede sonar distinto a propósito.",
-        "style_support": "Por defecto, cada medida requiere al menos {min_chapters} capítulos medibles. Si todos los valores son idénticos, falta la dispersión necesaria para la comparación.",
+        "style_support": "Cada medida requiere al menos {min_chapters} capítulos medibles. Si todos los valores son idénticos, falta la dispersión necesaria para la comparación.",
         "matrix": "Cada fila resume un capítulo. Un guion indica que no hay un valor de comparación disponible. Abre el pasaje marcado y comprueba el efecto del patrón en ese capítulo.",
         "revisions": "La comparación mide el texto confirmado, el archivo actual y el borrador con los mismos ajustes. Si el promedio pasa de 12 a 8, la diferencia es de −4 palabras por oración. Lee los cambios para ver si se eliminaron oraciones largas o se añadieron cortas. Los huecos del historial indican que faltan mediciones comparables.",
         "methods": "Fórmulas, grupos de referencia y límites estadísticos",
     },
     "it": {
+        "vocabulary_availability": "HD-D, MTLD e Maas richiedono almeno {min_tokens} parole conteggiate. MATTR richiede una finestra completa di {window} parole. Se manca un valore, il confronto resta aperto. Rileggi un passaggio comparabile prima di trarre conclusioni.",
+        "flesch_review": "Se il punteggio Flesch scende, verifica se le frasi sono più lunghe o se le parole hanno più sillabe. Nomi propri e termini tecnici possono modificare la stima.",
+        "lix_review": "Se LIX sale, confronta la lunghezza delle frasi e la quota di parole lunghe. Rileggi il passaggio per capire quali parole lunghe sono utili.",
+        "rhythm_review": "Due passaggi con la stessa lunghezza media delle frasi possono avere ritmi diversi. Controlla nella distribuzione quanto sono frequenti le frasi brevi. Leggi il passaggio in ordine per sentire le sequenze e le transizioni.",
+        "deviation_review": "Leggi il segno insieme al valore originale e al riferimento. Un valore più alto può adattarsi a un’altra voce narrativa o a una scena con una funzione diversa. Confrontalo con un capitolo che abbia una funzione simile.",
         "title": "Cosa conta Lixity nel tuo manoscritto",
         "defaults": "Le soglie riportate qui sono quelle predefinite. Il progetto può usare soglie, elenchi di parole o criteri di rilevamento diversi.",
         "review": "Scegli una misura. Vedrai quali parole o frasi entrano nel conteggio, come Lixity calcola il valore e dove il conteggio raggiunge i suoi limiti.",
@@ -230,12 +255,17 @@ _NOTES: dict[str, dict[str, str]] = {
         "motifs": "Un motivo di progetto conta le corrispondenze con un criterio di ricerca salvato. La ricerca di ripetizioni trova sequenze di parole ricorrenti. Rileggi i passaggi per capire se «alla finestra» è un motivo, un riferimento al luogo o una ripetizione involontaria.",
         "characters": "Inserisci i nomi o le loro forme nel progetto. Se un nome non compare per diversi capitoli, verifica se il personaggio viene ancora indicato con pronomi.",
         "style": "Confronta un capitolo con i valori tipici dei capitoli misurabili dello stesso manoscritto. Parti dal dato originale e dalla quantità di testo. Un capitolo in forma di lettera può avere volutamente una voce diversa.",
-        "style_support": "Per impostazione predefinita servono almeno {min_chapters} capitoli misurabili per ogni misura. Se tutti i valori coincidono, manca la dispersione necessaria per il confronto.",
+        "style_support": "Servono almeno {min_chapters} capitoli misurabili per ogni misura. Se tutti i valori coincidono, manca la dispersione necessaria per il confronto.",
         "matrix": "Ogni riga riassume un capitolo. Un trattino indica che manca il dato di confronto. Apri un passaggio segnalato e verifica l’effetto del motivo nel capitolo.",
         "revisions": "Il confronto misura con le stesse impostazioni il testo confermato, il file attuale e la bozza. Se la media passa da 12 a 8, la variazione è di −4 parole per frase. Leggi le modifiche per vedere se sono state tolte frasi lunghe o aggiunte frasi brevi. Le lacune nella cronologia indicano che mancano misure comparabili.",
         "methods": "Formule, gruppi di riferimento e limiti statistici",
     },
     "pt": {
+        "vocabulary_availability": "HD-D, MTLD e Maas precisam de pelo menos {min_tokens} palavras contadas. MATTR precisa de uma janela completa de {window} palavras. Se faltar um valor, a comparação fica em aberto. Relê um trecho comparável antes de tirar conclusões.",
+        "flesch_review": "Se o valor de Flesch baixar, verifica se as frases ficaram mais longas ou se as palavras têm mais sílabas. Nomes próprios e termos técnicos podem alterar a estimativa.",
+        "lix_review": "Se o LIX subir, compara o comprimento das frases e a proporção de palavras longas. Relê o trecho para perceber que palavras longas são úteis.",
+        "rhythm_review": "Dois trechos com o mesmo comprimento médio de frase podem ter ritmos diferentes. Vê na distribuição a frequência das frases curtas. Lê o trecho pela ordem do texto para ouvir as sequências e transições.",
+        "deviation_review": "Lê o sinal junto com o valor original e a referência. Um valor mais alto pode adequar-se a outra voz narrativa ou a uma cena com outra função. Compara com um capítulo que cumpra uma função semelhante.",
         "title": "O que o Lixity conta no teu manuscrito",
         "defaults": "Os limiares deste guia são valores predefinidos. O teu projeto pode usar outros limites, listas de palavras ou padrões de deteção.",
         "review": "Escolhe uma medida. Verás que palavras ou frases entram na contagem, como o Lixity calcula o valor e onde a contagem atinge os seus limites.",
@@ -248,12 +278,17 @@ _NOTES: dict[str, dict[str, str]] = {
         "motifs": "Um motivo do projeto conta as correspondências com um padrão de pesquisa guardado. A procura de repetições encontra sequências de palavras recorrentes. Lê os trechos para ver se «à janela» funciona como motivo, situa a cena ou se repete sem intenção.",
         "characters": "Regista nomes ou padrões de nomes no projeto. Se um nome desaparecer durante vários capítulos, verifica se a personagem continua a aparecer através de pronomes.",
         "style": "Compara um capítulo com os valores típicos dos capítulos mensuráveis do mesmo manuscrito. Começa pelo valor original e pela quantidade de texto. Um capítulo em forma de carta pode ter de propósito uma voz diferente.",
-        "style_support": "Por defeito, cada medida precisa de pelo menos {min_chapters} capítulos mensuráveis. Se todos os valores forem iguais, falta a dispersão necessária para comparar.",
+        "style_support": "Cada medida precisa de pelo menos {min_chapters} capítulos mensuráveis. Se todos os valores forem iguais, falta a dispersão necessária para comparar.",
         "matrix": "Cada linha resume um capítulo. Um travessão indica que falta um valor para a comparação. Abre um trecho marcado e verifica o efeito do padrão no capítulo.",
         "revisions": "A comparação mede o texto confirmado, o ficheiro atual e o rascunho com as mesmas definições. Se a média passar de 12 para 8, a variação é de −4 palavras por frase. Lê as alterações para ver se desapareceram frases longas ou se foram acrescentadas curtas. As lacunas no histórico indicam que faltam medições comparáveis.",
         "methods": "Fórmulas, grupos de referência e limites estatísticos",
     },
     "nl": {
+        "vocabulary_availability": "HD-D, MTLD en Maas vereisen minstens {min_tokens} getelde woorden. MATTR vereist een volledig venster van {window} woorden. Bij een ontbrekende waarde blijft de vergelijking open. Herlees een vergelijkbare passage voordat je een conclusie trekt.",
+        "flesch_review": "Daalt de Flesch-score, controleer dan of de zinnen langer zijn of de woorden meer lettergrepen hebben. Eigennamen en vaktermen kunnen de schatting beïnvloeden.",
+        "lix_review": "Stijgt LIX, vergelijk dan de zinslengte en het aandeel lange woorden. Herlees de passage om te zien welke lange woorden daar nuttig zijn.",
+        "rhythm_review": "Twee passages met dezelfde gemiddelde zinslengte kunnen een verschillend ritme hebben. Controleer in de verdeling hoe vaak korte zinnen voorkomen. Lees de passage in volgorde om reeksen en overgangen te horen.",
+        "deviation_review": "Lees het teken samen met de oorspronkelijke waarde en de referentie. Een hogere waarde kan passen bij een andere vertelstem of een scène met een andere functie. Vergelijk met een hoofdstuk dat een vergelijkbare functie heeft.",
         "title": "Wat Lixity in je manuscript telt",
         "defaults": "De drempels in dit overzicht zijn standaardwaarden. Je project kan andere grenzen, woordenlijsten of herkenningspatronen gebruiken.",
         "review": "Kies een meting. Je ziet welke woorden of zinnen meet tellen, hoe Lixity de waarde berekent en waar de telling bij zijn grenzen komt.",
@@ -266,7 +301,7 @@ _NOTES: dict[str, dict[str, str]] = {
         "motifs": "Een projectmotief telt treffers van een opgeslagen zoekpatroon. De zoekfunctie voor herhalingen zoekt terugkerende woordreeksen. Lees de passages om te zien of «bij het raam» als motief werkt, de plaats aangeeft of onbedoeld terugkomt.",
         "characters": "Voer namen of naampatronen in het project in. Als een naam een paar hoofdstukken wegvalt, kijk dan of de figuur via voornaamwoorden nog aanwezig is.",
         "style": "Vergelijk een hoofdstuk met de kenmerkende waarden van meetbare hoofdstukken uit hetzelfde manuscript. Begin bij de ruwe waarde en de hoeveelheid tekst. Een briefhoofdstuk kan bewust anders klinken.",
-        "style_support": "De standaard is minstens {min_chapters} meetbare hoofdstukken per meting. Bij gelijke waarden ontbreekt de spreiding die nodig is voor de vergelijking.",
+        "style_support": "Elke meting vereist minstens {min_chapters} meetbare hoofdstukken. Bij gelijke waarden ontbreekt de spreiding die nodig is voor de vergelijking.",
         "matrix": "Elke rij vat één hoofdstuk samen. Een streepje geeft aan dat een vergelijkingswaarde ontbreekt. Open een gemarkeerde passage en kijk welk effect het patroon in het hoofdstuk heeft.",
         "revisions": "De vergelijking meet de bevestigde tekst, het huidige bestand en het concept met dezelfde instellingen. Daalt het gemiddelde van 12 naar 8, dan is het verschil −4 woorden per zin. Lees de wijzigingen om te zien of lange zinnen zijn geschrapt of korte zinnen zijn toegevoegd. Gaten in de bewaarde geschiedenis wijzen op ontbrekende vergelijkbare metingen.",
         "methods": "Formules, referentiegroepen en statistische grenzen",
@@ -298,7 +333,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 """
 
 
-def _placeholders(language: str, config: CorpusConfig) -> dict[str, dict[str, str | int]]:
+def _placeholders(language: str, config: CorpusConfig, min_chapters: int) -> dict[str, dict[str, str | int]]:
     return {
         "sentence_bins": {
             "short": config.short_sentence_max,
@@ -317,10 +352,10 @@ def _placeholders(language: str, config: CorpusConfig) -> dict[str, dict[str, st
         "help_dlg_long_turns": {"min_words": config.long_turn_min_words},
         "help_pacing_hook": {"max_words": config.hook_short_sentence},
         "help_pacing_monotony": {"min_run": config.monotony_min_run},
-        "style_support": {"min_chapters": DEFAULT_MIN_CHAPTERS},
+        "style_support": {"min_chapters": min_chapters},
         "help_heatmap": {"min_words": MIN_COMPARABLE_WORDS, "min_sentences": MIN_COMPARABLE_SENTENCES},
         "scene_support": {"min_tokens": MIN_TOKENS_LD},
-        "measurement_vocabulary_sample": {"min_tokens": MIN_TOKENS_LD},
+        "vocabulary_availability": {"min_tokens": MIN_TOKENS_LD, "window": DEFAULT_MATTR_WINDOW},
     }
 
 
@@ -344,9 +379,9 @@ def _metric_section(section: Section, labels: Mapping[str, str]) -> str:
     )
 
 
-def _render(language: str, config: CorpusConfig | None = None) -> str:
+def _render(language: str, config: CorpusConfig | None = None, min_chapters: int = DEFAULT_MIN_CHAPTERS) -> str:
     raw_labels = {**LANGUAGE_PROFILES[language].labels, **_NOTES[language]}
-    for key, fields in _placeholders(language, config or CorpusConfig()).items():
+    for key, fields in _placeholders(language, config or CorpusConfig(), min_chapters).items():
         raw_labels[key] = raw_labels[key].format(**fields)
     labels = {key: escape(text) for key, text in raw_labels.items()}
     title = labels["title"]
@@ -392,8 +427,10 @@ def _render_defaults(language: str) -> str:
     return _render(language)
 
 
-def metric_reference_document(language: str, config: CorpusConfig | None = None) -> str:
+def metric_reference_document(
+    language: str, config: CorpusConfig | None = None, *, min_chapters: int = DEFAULT_MIN_CHAPTERS,
+) -> str:
     """Render the metric reference in a supported UI locale, defaulting to English."""
     locale = language.strip().lower()
     locale = locale if locale in _NOTES else "en"
-    return _render_defaults(locale) if config is None else _render(locale, config)
+    return _render_defaults(locale) if config is None else _render(locale, config, min_chapters)

@@ -17,8 +17,8 @@ from lixity.research.models import Extraction, SourceVersion
 from lixity.research.repository import Repository, ResearchConflictError, ResearchError
 from lixity.site_export import prepare_site
 from tests.media_fixtures import make_synthetic_pdf
+from tests.site_export_support import response, site_data
 from tests.support import LoopbackServer, make_handler
-from tests.test_site_export import response, site_data
 
 
 def mp4():

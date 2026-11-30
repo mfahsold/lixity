@@ -12,14 +12,18 @@ function deadline(promise, milliseconds, message) {
   })]).finally(() => clearTimeout(timer));
 }
 
-async function startNativeServer(source, artifactDir, {
+function startNativeServer(source, artifactDir, options) {
+  return startPythonServer(['-u', '-c', source, artifactDir], options);
+}
+
+async function startPythonServer(args, {
   python = process.env.PYTHON_BIN || path.join(root, '.venv/bin/python'),
   startupTimeoutMs = 15000,
   shutdownTimeoutMs = 3000,
 } = {}) {
   const keepDiagnostics = process.env.LIXITY_TEST_AUDIO_DIAGNOSTICS === '1';
-  const child = spawn(python, ['-u', '-c', source, artifactDir], {
-    cwd: root, env: {...process.env, PYTHONPATH: path.join(root, 'src'),
+  const child = spawn(python, args, {
+    cwd: root, env: {...process.env, PYTHONPATH: [path.join(root, 'src'), root].join(path.delimiter),
       ...(keepDiagnostics ? {LIXITY_LOG_FORMAT: 'json'} : {})},
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -82,4 +86,4 @@ async function startNativeServer(source, artifactDir, {
   }
 }
 
-module.exports = {startNativeServer};
+module.exports = {startNativeServer, startPythonServer};

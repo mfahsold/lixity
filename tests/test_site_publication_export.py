@@ -12,7 +12,7 @@ from lixity.research.dossier_analysis import mark_character_analysis
 from lixity.research.repository import ResearchError
 from lixity.site_export import prepare_site
 from tests.media_fixtures import png
-from tests.test_site_export import file_bytes, response, site_data
+from tests.site_export_support import file_bytes, response, site_data
 
 pytestmark = pytest.mark.portability
 

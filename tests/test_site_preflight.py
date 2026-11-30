@@ -8,7 +8,7 @@ from lixity.cli import main
 from lixity.research import api
 from lixity.site_export import prepare_site
 from tests.media_fixtures import png
-from tests.test_site_export import file_bytes
+from tests.site_export_support import file_bytes
 
 
 def test_response_limit_identifies_first_crossing_without_source_text_or_token(monkeypatch):

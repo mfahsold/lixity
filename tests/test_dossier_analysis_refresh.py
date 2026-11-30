@@ -1,5 +1,6 @@
 """Character report refreshes preserve authored text and accepted revisions."""
 
+import json
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -14,9 +15,10 @@ from lixity.research.dossier_analysis import (
 )
 from lixity.research.dossier_pdf import compose_dossier_pdf
 from lixity.research.models import Reference
+from lixity.research.repository import ResearchConflictError
 from lixity.research.sections import update_section
 from lixity.server.pdf_context import research_context_token
-from tests.research_support import revise_record
+from tests.research_support import capture_research, revise_record
 
 
 def _legacy_report(title: str, *, previous_label: bool, evidence: str = "Mira closed the gate.") -> str:
@@ -136,4 +138,82 @@ def test_http_stages_selected_revision_without_mutating_archive(tmp_path: Path) 
         assert proposal["existing_dossier"]["snapshot"] == accepted["snapshot"]
         assert proposal["staged_body"].count("Mira kept the key.") + proposal["staged_body"].count("**Mira** kept the key.") == 1
         assert proposal["staged_body"].count("<!-- lixity:character-analysis ") == 1
+    assert api.get_record(tmp_path, "dossier", identifier) == accepted
+
+
+def test_cli_character_refresh_requires_exact_current_preview(tmp_path: Path) -> None:
+    api.init(tmp_path, title="Synthetic refresh")
+    source = tmp_path / "draft.md"
+    source.write_text("## Gate\n\nMira turned the key.\n", encoding="utf-8")
+    (tmp_path / "lixity.toml").write_text('manuscript = "draft.md"\n[characters.Mira]\naliases = []\n')
+    draft, = api.manuscript_dossier_drafts(tmp_path, source, kind="character")["drafts"]
+    identifier = api.create_dossier_from_manuscript(
+        tmp_path, source, draft_id=draft["id"], preview_sha256=draft["preview_sha256"],
+    )["dossier_id"]
+    initial = api.get_record(tmp_path, "dossier", identifier)["record"]["body"]
+    authored = "\n## Author notes\n\nKeep the key motif.\n"
+    manual = initial.replace("turned the key", "turned the key (reviewed)") + authored
+    revise_record(tmp_path, "dossier", identifier, {"body": manual})
+    args = ("--project", str(tmp_path))
+    status, output, _ = capture_research("dossier-drafts", *args, "--kind", "character", "--include-existing")
+    assert status == 0
+    covered, = json.loads(output)["drafts"]
+    assert covered["existing_dossier"]["id"] == identifier
+
+    command = ("dossier-refresh-character", *args, "--dossier-id", identifier)
+    status, output, _ = capture_research(*command)
+    assert status == 0
+    preview = json.loads(output)
+    assert preview["schema_version"] == "research-character-dossier-refresh-preview-local/1"
+    assert preview["changed"] and preview["staged_body"].startswith(manual)
+    assert api.get_record(tmp_path, "dossier", identifier)["record"]["body"] == manual
+
+    source.write_text("## Gate\n\nMira checked the lock.\n", encoding="utf-8")
+    status, _, error = capture_research(*command, "--expected-preview-sha256", preview["preview_sha256"])
+    assert status != 0 and "preview changed" in error
+    assert api.get_record(tmp_path, "dossier", identifier)["record"]["body"] == manual
+
+    status, output, _ = capture_research(*command)
+    assert status == 0
+    preview = json.loads(output)
+    status, output, _ = capture_research(*command, "--expected-preview-sha256", preview["preview_sha256"])
+    assert status == 0
+    accepted = json.loads(output)["record"]
+    assert accepted["body"] == preview["staged_body"]
+    assert accepted["body"].startswith(manual)
+    assert "checked the lock" in accepted["body"]
+
+    status, output, _ = capture_research(*command)
+    assert status == 0
+    preview = json.loads(output)
+    assert preview["changed"] is False
+    status, output, _ = capture_research(*command, "--expected-preview-sha256", preview["preview_sha256"])
+    assert status == 0 and json.loads(output)["record"]["revision"] == accepted["revision"]
+
+
+def test_character_refresh_checks_settings_after_revision_validation(tmp_path: Path, monkeypatch) -> None:
+    from lixity.research import revisions
+
+    api.init(tmp_path, title="Synthetic refresh boundary")
+    source = tmp_path / "draft.md"
+    source.write_text("## Gate\n\nMira turned the key.\n", encoding="utf-8")
+    config = tmp_path / "lixity.toml"
+    config.write_text("[characters.Mira]\naliases = []\n", encoding="utf-8")
+    draft, = api.manuscript_dossier_drafts(tmp_path, source, kind="character")["drafts"]
+    identifier = api.create_dossier_from_manuscript(tmp_path, source, draft_id=draft["id"])["dossier_id"]
+    source.write_text("## Gate\n\nMira turned the lock.\n", encoding="utf-8")
+    preview = api.refresh_character_dossier(tmp_path, "draft.md", identifier)
+    accepted = api.get_record(tmp_path, "dossier", identifier)
+    candidate = revisions._revision_candidate
+
+    def change_config(*args, **kwargs):
+        result = candidate(*args, **kwargs)
+        config.write_text('[characters.Mira]\naliases = ["Miriam"]\n', encoding="utf-8")
+        return result
+
+    monkeypatch.setattr(revisions, "_revision_candidate", change_config)
+    with pytest.raises(ResearchConflictError, match="settings changed before saving"):
+        api.refresh_character_dossier(
+            tmp_path, "draft.md", identifier, expected_preview_sha256=preview["preview_sha256"],
+        )
     assert api.get_record(tmp_path, "dossier", identifier) == accepted

@@ -9,6 +9,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add read-only discovery of covered manuscript dossier proposals and an
+  explicit preview/apply CLI and Python workflow for character dossier
+  refreshes bound to the reviewed manuscript and archive state.
+
 - Add optional `project-backup --include-recovery` for a selected manuscript's
   retained prior text and unresolved drafts. Restore those copies in a fresh
   editor journal at the new path; continue to accept saved-file-only bundles.
@@ -60,6 +64,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   paths, provider bindings, hashes or credentials enter the event registry.
 
 ### Changed
+
+- Add practical interpretation prompts to the analysis help and measurement
+  reference, and show how to read related metrics together in the author guide.
 
 - Give the Python distribution a task-focused summary and keywords, link its
   homepage and documentation directly, and limit package discovery to the

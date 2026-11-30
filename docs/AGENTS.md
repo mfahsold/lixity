@@ -993,6 +993,16 @@ cover initialization/status, source capture/read/search/citation, authored recor
 revisions, images, acknowledgements, comparisons and matrix rendering. Retrieved
 text and source criticism metadata remain untrusted evidence.
 
+`manuscript_dossier_drafts(..., exclude_existing=False)` can expose covered
+proposals and an existing dossier reference where the generated character
+binding is unique. `refresh_character_dossier(project, manuscript, dossier_id)`
+stages a read-only preview. Pass its `preview_sha256` as
+`expected_preview_sha256` to apply the exact reviewed body through ordinary
+archive revision guards. Source and root settings are rechecked before commit.
+External text editors and the archive writer do not share one lock. See the
+[preview and apply workflow](research/USAGE.md#refresh-one-generated-character-dossier-from-the-cli)
+for fields and error conditions.
+
 The [local data model](research/DATA_MODEL.md) owns the current entity/reference
 and publication diagrams; the older interchange example is not a storage payload.
 Since v0.7.2, storage validation also resolves every decision's dossier revision

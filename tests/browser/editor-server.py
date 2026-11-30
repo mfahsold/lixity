@@ -1,7 +1,9 @@
 """Disposable synthetic native workspace for editor browser tests."""
 import hashlib
+import json
 import sys
 from pathlib import Path
+from threading import Event
 
 from lixity.research import api
 from lixity.research.repository import Repository
@@ -20,5 +22,5 @@ api.link_manuscript_claim(root, root / "book.md", claim, claim_revision=1,
 handler = make_handler(root, source_input=root / "book.md")
 handler.refresh()
 with LoopbackServer(handler) as server:
-    print(server.base, flush=True)
-    sys.stdin.read()
+    print(json.dumps({"base": server.base}), flush=True)
+    Event().wait()

@@ -15,6 +15,7 @@ import pytest
 from lixity.research import api
 from lixity.research.repository import Repository, ResearchError
 from tests.media_fixtures import png
+from tests.site_export_support import file_bytes, response, site_data
 
 pytestmark = pytest.mark.portability
 
@@ -22,22 +23,6 @@ pytestmark = pytest.mark.portability
 def exporter():
     assert importlib.util.find_spec('lixity.site_export') is not None, 'Project website export is missing'
     return importlib.import_module('lixity.site_export')
-
-
-def file_bytes(root):
-    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob('*') if p.is_file()}
-
-
-def site_data(bundle):
-    page = bundle.files['index.html'].decode()
-    match = re.search(r'<script[^>]*id="lixity-site-data"[^>]*>(.*?)</script>', page, re.S)
-    assert match, 'The shared app needs its frozen read provider'
-    return json.loads(match[1])
-
-
-def response(data, route, **query):
-    suffix = '?' + urlencode(sorted(query.items())) if query else ''
-    return data['responses']['/api/research/' + route + suffix]
 
 
 @pytest.fixture

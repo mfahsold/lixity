@@ -676,3 +676,18 @@ def test_motifs_panel_forwards_codepoint_unit_and_quotation_context():
 
 
 
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_metric_deep_links_include_interpretation_and_counting_floors(locale):
+    from lixity.diversity import DEFAULT_MATTR_WINDOW, MIN_TOKENS_LD
+    from lixity.ui.metric_reference import metric_reference_document
+
+    document = metric_reference_document(locale)
+    reviews = {
+        key: document.split(f'<div id="measure-{key}">', 1)[1].split("</div>", 1)[0].split("<p>")[2]
+        for key in ("hd_d", "flesch", "lix", "sentence_cv", "chapter_deviation")
+    }
+    assert f"{MIN_TOKENS_LD}" in reviews["hd_d"]
+    assert f"{DEFAULT_MATTR_WINDOW}" in reviews["hd_d"]
+    assert reviews["flesch"] != reviews["lix"]

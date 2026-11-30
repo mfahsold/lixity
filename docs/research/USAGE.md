@@ -682,6 +682,33 @@ and labeled accordingly. In the combined list, a scene settings error or an
 invalid place list appears alongside the available proposals. An explicit
 `--kind scene` or `--kind location` request reports its settings error.
 
+#### Refresh one generated character dossier from the CLI
+
+Include covered proposals to discover an existing generated dossier. A unique
+binding supplies `existing_dossier.id`. Pass that ID to preview the refresh.
+
+```sh
+lixity research dossier-drafts --project ./novel --kind character --include-existing
+lixity research dossier-refresh-character --project ./novel --dossier-id DOSSIER_ID
+lixity research dossier-refresh-character --project ./novel --dossier-id DOSSIER_ID \
+  --expected-preview-sha256 REVIEWED_PREVIEW_SHA256
+```
+
+The preview writes nothing. Read `staged_body` and `changed` in
+`research-character-dossier-refresh-preview-local/1`. The receipt also gives
+`existing_dossier`, `source_sha256`, `analysis_sha256` and `preview_sha256`.
+The final command applies the exact reviewed refresh as a normal dossier
+revision. An unchanged body keeps the existing revision. A changed manuscript,
+settings or archive requires a fresh preview. Repeat any explicit
+`--manuscript PATH` and `--language` override on apply. The selected manuscript
+must be inside the project. Use `--actor` to set the revision attribution.
+
+The refresh replaces an unchanged generated section when it can verify the
+section digest. Otherwise it stages a separate section and keeps existing
+author notes and edited material. It refuses an unavailable binding, a character with no
+matching passages or an oversized staged body. The Python entrypoint is
+`lixity.research.api.refresh_character_dossier`.
+
 #### Configure suggestions and report length
 
 For places, choose **Configure place suggestions** in the place suggestions or
@@ -780,6 +807,31 @@ lixity research terms --project ./novel --set-term "brass compass" \
 # Review occurrences against a manuscript
 lixity research terms --project ./novel --manuscript novel.md --format table
 ```
+
+### Collect manuscript evidence for continuity review
+
+A script can assemble three read-only views of the same project:
+
+```sh
+lixity research dossier-drafts --project ./novel --kind all --json
+lixity research terms --project ./novel --term "brass compass" --json
+lixity research timeline --project ./novel --dossier-id DOSSIER_ID --json
+```
+
+Use an explicit project with a configured manuscript and an initialized
+research archive for the combined workflow. Read scene proposals in manuscript
+order. Use configured aliases to locate object mentions, then inspect the
+matching sentences before recording who has an object or when it moves. For
+calendar order, review the claims and periods attached to a dossier. The
+timeline includes unplaced claims and their reasons. Its dates come from
+reviewed record fields. A date appearing in prose may belong to a recollection,
+a quotation or dialogue.
+
+A script can compare these outputs with an earlier reviewed run and queue
+differences for author review. Preserve the source, settings and archive
+identities that each operation supplies. Read again if any relevant input
+changes between operations. The commands produce separate observations and do
+not constitute a shared snapshot across calls.
 
 #### Word boundary policies and hyphen matching
 

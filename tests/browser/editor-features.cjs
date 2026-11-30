@@ -1,22 +1,17 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const {spawn} = require('node:child_process');
+const {startEditorProject} = require('./support/editor-project.cjs');
 const {launchChromium, launchFirefox, modShortcut, playwrightModule} = require('../../scripts/browser_tools.cjs');
 const {expect} = require(path.join(playwrightModule, 'test'));
 (async () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-editor-features-'));
-  const source = path.join(root, 'book.md');
   const original = '# Synthetic chapter\n\nA quiet morning beside the river.\n\nCafé river. Café river.\n';
   const reviewed = '# Reviewed\n\nDr. Vale waits. She turns.\n';
   const external = '# External\n\n“Rain falls.” Storm clouds bring rain again soon.\n';
-  fs.writeFileSync(source, original);
-  const server = spawn(process.env.PYTHON_BIN || '.venv/bin/python', ['tests/browser/editor-server.py', root], {env:{...process.env,PYTHONPATH:'src:.'}});
-  server.stderr.on('data', data => process.stderr.write(data));
+  const project = await startEditorProject(original, {prefix: 'lixity-editor-features-', keepArtifacts: true});
+  const {base, root, source} = project;
   let browser;
   try {
-    const base = await new Promise((resolve,reject) => {server.stdout.once('data', d=>resolve(String(d).trim()));server.once('exit',c=>reject(new Error('Server '+c)));});
     browser = await (process.argv.includes('--firefox') ? launchFirefox() : launchChromium());
     const page = await browser.newPage({viewport:{width:1440,height:900}}); page.setDefaultTimeout(10000);
     async function checkHelp(selector, name, description) {
@@ -290,5 +285,11 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     assert.equal(fs.readFileSync(source,'utf8'),'A newer external edit');
     assert.deepEqual(outsideWorkspace, [], 'Editor comparison remains inside the local workspace');
     console.log('Editor context actions, search/replace, single undo, comparison and stale adoption passed: '+root);
-  } finally {if(browser)await browser.close();server.stdin.end();}
+  } finally {
+    try {
+      if (browser) await browser.close();
+    } finally {
+      await project.close();
+    }
+  }
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -211,13 +211,13 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-asl"><dt>Wörter pro Satz im Schnitt</dt><dd><p>Mittlere Wortzahl je erkanntem Satz. Beschreibt Satzlänge, nicht Spannung oder Erzähltempo.</p><p>Ein Satz mit 8 und einer mit 16 Wörtern ergeben 12 Wörter pro Satz im Schnitt. Die Verteilung zeigt zusätzlich, wie oft kurze und lange Sätze vorkommen.</p></dd></div>
 <div id="measure-ttr"><dt>TTR</dt><dd><p>Verschiedene Wortformen geteilt durch gezählte Wörter. Längere Passagen senken den Anteil oft; ähnliche Längen und Themen vergleichen.</p></dd></div>
 <div id="measure-yules"><dt>Yule’s K</dt><dd><p>Höheres K = stärkere Konzentration auf häufige Wortformen; K = 0, wenn jede Form nur einmal vorkommt. Länge und Kontext beeinflussen den Vergleich; keine Qualitätsnote.</p></dd></div>
-<div id="measure-hd_d"><dt>HD-D</dt><dd><p>Erwarteter Anteil verschiedener Wortformen in einer Ziehung von 42 Wörtern: 0,5 bedeutet im Mittel 21 verschiedene Formen. Exakt berechnet, ohne Stichprobensimulation. Thema und Wortzählung beeinflussen Vergleiche weiterhin.</p><p>Für HD-D braucht Lixity mindestens 100 Wörter.</p></dd></div>
+<div id="measure-hd_d"><dt>HD-D</dt><dd><p>Erwarteter Anteil verschiedener Wortformen in einer Ziehung von 42 Wörtern: 0,5 bedeutet im Mittel 21 verschiedene Formen. Exakt berechnet, ohne Stichprobensimulation. Thema und Wortzählung beeinflussen Vergleiche weiterhin.</p><p>HD-D, MTLD und Maas brauchen mindestens 100 gezählte Wörter. MATTR braucht ein vollständiges Fenster mit 50 Wörtern. Fehlt ein Wert, bleibt der Vergleich offen. Lies zuerst eine vergleichbare Stelle.</p></dd></div>
 <div id="measure-guiraud_r"><dt><span id="measure-guiraud"></span>Guiraud R</dt><dd><p>Verschiedene Wortformen geteilt durch die Quadratwurzel der Wortzahl (V/√N). Derselbe Wortschatz ergibt in einer längeren Passage einen niedrigeren Wert; ähnliche Längen und Themen vergleichen.</p></dd></div>
 <div id="measure-mtld"><dt>MTLD</dt><dd><p>Schätzt die Lauflänge, bis wiederholte Wortformen die Vielfaltquote auf 0,72 oder darunter bringen, gemittelt über beide Leserichtungen. Der letzte unvollständige Lauf zählt anteilig; höher bedeutet längere vielfältige Läufe. Die Mindestmenge von 100 Wörtern garantiert keine Verlässlichkeit.</p></dd></div>
 <div id="measure-mattr"><dt>MATTR</dt><dd><p>Mittlerer Anteil verschiedener Wortformen in überlappenden Fenstern von 50 Wörtern. Höher bedeutet mehr Formen je Fenster; Fenstergröße und Themen müssen vergleichbar sein.</p></dd></div>
 <div id="measure-maas_a2"><dt><span id="measure-maas"></span>Maas a²</dt><dd><p>Setzt Wortschatzgröße und Textlänge ins Verhältnis. Niedrigere Werte bedeuten nach dieser Formel weniger Konzentration auf wiederholte Wortformen; ähnliche Textkontexte vergleichen. Kurze Texte sind nicht verfügbar.</p></dd></div>
-<div id="measure-flesch"><dt>Flesch</dt><dd><p>Lesbarkeitsformel aus Wörtern je Satz und geschätzten Silben je Wort, je nach Sprachprofil. Höher = im Modell leichter lesbar; keine Qualitäts- oder Verständnisbewertung.</p></dd></div>
-<div id="measure-lix"><dt>LIX</dt><dd><p>Mittlere Satzlänge plus Prozentanteil der Wörter mit mehr als 6 Zeichen. Höher = längere Sätze oder Wörter; keine Alters- oder Qualitätsbewertung.</p></dd></div>
+<div id="measure-flesch"><dt>Flesch</dt><dd><p>Lesbarkeitsformel aus Wörtern je Satz und geschätzten Silben je Wort, je nach Sprachprofil. Höher = im Modell leichter lesbar; keine Qualitäts- oder Verständnisbewertung.</p><p>Sinkt der Flesch-Wert, prüfe, ob die Sätze länger geworden sind oder die Wörter mehr Silben haben. Auch Eigennamen und Fachwörter können den Schätzwert verschieben.</p></dd></div>
+<div id="measure-lix"><dt>LIX</dt><dd><p>Mittlere Satzlänge plus Prozentanteil der Wörter mit mehr als 6 Zeichen. Höher = längere Sätze oder Wörter; keine Alters- oder Qualitätsbewertung.</p><p>Steigt der LIX-Wert, vergleiche die Satzlänge und den Anteil langer Wörter. Lies die Stelle und prüfe, welche langen Wörter dort nötig sind.</p></dd></div>
 <div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Langwörter</dt><dd><p>Anteil gezählter Wörter über der eingestellten Langwortgrenze. Das ist ein Bestandteil von LIX, nicht der LIX-Wert selbst. Wortlänge belegt weder Schwierigkeit noch Qualität.</p></dd></div>
 </dl>
 </section>
@@ -234,7 +234,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <h2 id="heading-pacing">Satzrhythmus</h2>
 <p>Längere Balken bedeuten längere Sätze im Durchschnitt. Öffnen Sie zwei Kapitel mit unterschiedlich langen Balken und lesen Sie je einen Absatz laut. Wie verändern Dialog, Handlung und Absatzwechsel das Tempo?</p>
 <dl>
-<div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Schwankung der Satzlänge</dt><dd><p>Schwankung der Satzlängen relativ zum Mittel. 0 = gleich lange Sätze; höher = mehr Variation. Keine Qualitätsbewertung.</p></dd></div>
+<div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Schwankung der Satzlänge</dt><dd><p>Schwankung der Satzlängen relativ zum Mittel. 0 = gleich lange Sätze; höher = mehr Variation. Keine Qualitätsbewertung.</p><p>Zwei Stellen mit gleicher mittlerer Satzlänge können unterschiedlich klingen. Prüfe in der Verteilung, wie häufig kurze Sätze sind. Lies die Stelle in ihrer Reihenfolge, um Häufungen und Übergänge zu hören.</p></dd></div>
 <div id="measure-pacing_cohesion"><dt>Wortbrücke Folgesätze</dt><dd><p>Anteil benachbarter Satzpaare im selben Absatz mit mindestens einem gemeinsamen Inhaltswort.</p></dd></div>
 <div id="measure-pacing_monotony"><dt>Gleiche Satzanfänge</dt><dd><p>Anzahl der Ketten, in denen 3 oder mehr aufeinanderfolgende Sätze desselben Absatzes mit demselben Wort beginnen. Markiert Stellen für bewusste Anaphern oder unbeabsichtigte Satzanfangs-Wiederholungen.</p></dd></div>
 <div id="measure-pacing_hook"><dt>Schlussmerkmale (Regel)</dt><dd><p>Heuristik von 0–3: je ein Punkt für einen Schlusssatz mit 1–8 Wörtern, Schlusszeichen ?, ! oder … und erkannte wörtliche Rede. Kein validiertes Maß für Spannung oder Qualität.</p></dd></div>
@@ -312,7 +312,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <section id="style" aria-labelledby="heading-style">
 <h2 id="heading-style">Stil</h2>
 <p>Vergleiche ein Kapitel mit den typischen Werten messbarer Kapitel desselben Manuskripts. Prüfe zunächst den Rohwert und die Textmenge. Ein Briefkapitel darf sich bewusst vom Erzähltext abheben.</p>
-<p>Für den Vergleich braucht ein Merkmal standardmäßig mindestens 2 messbare Kapitel. Sind ihre Werte gleich, fehlt die Streuung für den Vergleich.</p>
+<p>Für den Vergleich braucht ein Merkmal mindestens 2 messbare Kapitel. Sind ihre Werte gleich, fehlt die Streuung für den Vergleich.</p>
 <p>Plus bedeutet mehr als für dieses Manuskript typisch, Minus bedeutet weniger. Wähle eine Zelle, um die Werte in ihrer Einheit zu sehen, etwa in Wörtern je Satz, und das Kapitel zu lesen.</p>
 <dl>
 <div id="measure-heatmap"><dt>Stil-Röntgen (Heatmap)</dt><dd><p>Kapitelmerkmale im Vergleich zum Manuskriptmedian, angepasst an Streuung und geschätzte Messunsicherheit. Blau = darunter, Orange = darüber. Klick für Erklärung und Zugang zum Kapitel. Kein Vergleich (–) unter 100 Wörtern; bei Satzverteilungsmerkmalen auch unter 5 Sätzen.</p></dd></div>
@@ -329,7 +329,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <p>Jede Zeile fasst ein Kapitel zusammen. Ein Strich steht für einen fehlenden Vergleichswert. Öffne eine markierte Stelle und prüfe, ob das Muster zur Funktion des Kapitels passt.</p>
 <dl>
 <div id="measure-chapter_flags"><dt>Zeitformhinweise</dt><dd><p>Anzahl der Absätze ab der aktiven Schwereschwelle. Prüfhinweise, keine Fehlerzahl und keine FDR-Ergebnisse.</p></dd></div>
-<div id="measure-chapter_deviation"><dt>Abweichung</dt><dd><p>Anzahl der Merkmale über der Abweichungsschwelle. 0 = keine Überschreitung; – = kein Vergleich. Keine FDR-Auswahl oder Qualitätsbewertung.</p></dd></div>
+<div id="measure-chapter_deviation"><dt>Abweichung</dt><dd><p>Anzahl der Merkmale über der Abweichungsschwelle. 0 = keine Überschreitung; – = kein Vergleich. Keine FDR-Auswahl oder Qualitätsbewertung.</p><p>Lies das Vorzeichen zusammen mit dem Rohwert und der Referenz. Ein höherer Wert kann zu einer anderen Erzählstimme oder Szenenfunktion passen. Vergleiche mit einem Kapitel, das eine ähnliche Aufgabe erfüllt.</p></dd></div>
 <div id="measure-layer"><dt>Zum Vergleich</dt><dd><p>Absatzwerte relativ zum Kapitelmedian: Blau = niedriger, Orange = höher. Ring = Abweichung |z| ≥ 1,5; keine Qualitätsbewertung.</p></dd></div>
 </dl>
 </section>

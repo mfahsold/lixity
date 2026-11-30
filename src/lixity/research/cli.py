@@ -27,6 +27,7 @@ OUTPUT_FORMATS: dict[str, tuple[tuple[str, ...], str]] = {
     "timeline": (("text", "md", "json"), "json"),
     "dossier": (("json", "table", "text"), "json"),
     "dossier-drafts": (("json",), "json"),
+    "dossier-refresh-character": (("json",), "json"),
     "dossier-from-manuscript": (("json",), "json"),
     "dossier-images": (("json",), "json"),
     "media-context": (("json",), "json"),
@@ -204,6 +205,12 @@ COMMAND_DEFINITIONS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     (
         "dossier-drafts",
         "Preview deterministic character, scene and place dossiers from a manuscript; read-only JSON",
+        "Dossiers, claims and decisions",
+        (),
+    ),
+    (
+        "dossier-refresh-character",
+        "Preview or apply a reviewed character dossier refresh from manuscript evidence",
         "Dossiers, claims and decisions",
         (),
     ),
@@ -503,6 +510,11 @@ _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
         "character and place limits. A limit of zero disables inference for that kind.\n"
         "See configuration.dossier_drafts_schema in lixity about --json for options.",
         ("dossier-drafts --project ./novel --manuscript ./manuscript.md --kind all",),
+    ),
+    "dossier-refresh-character": (
+        "Preview the generated section of an existing character dossier without writing.\n"
+        "Review the staged body, then pass its preview_sha256 to apply the exact refresh.",
+        ("dossier-refresh-character --project ./novel --dossier-id DOSSIER_ID",),
     ),
     "dossier-from-manuscript": (
         "Create a saved dossier from a manuscript draft. When using --draft-id,\n"
@@ -1487,9 +1499,17 @@ def configure(parser: argparse.ArgumentParser) -> None:
             command.add_argument(
                 "--offset", type=int, default=0, help="Zero-based reference offset"
             )
+        elif name == "dossier-refresh-character":
+            _add_manuscript_argument(command)
+            command.add_argument("--dossier-id", required=True, help="Existing generated character dossier UUID")
+            command.add_argument("--language", help="Override the selected project's analysis language")
+            command.add_argument("--expected-preview-sha256", help="Apply the exact reviewed preview digest")
+            command.add_argument("--actor", default="local-author", help="Author attribution for the revision")
         elif name in ("dossier-drafts", "dossier-from-manuscript"):
             creating = name == "dossier-from-manuscript"
             _add_manuscript_argument(command, allow_external=True)
+            if not creating:
+                command.add_argument("--include-existing", action="store_true", help="Show covered proposals and bound character dossier IDs")
             if creating:
                 command.add_argument("--draft-id", help="Specific draft ID from dossier-drafts")
                 command.add_argument("--preview-sha256", help="Confirm the preview digest returned for the selected draft")
@@ -2516,6 +2536,7 @@ def _resolve_manuscript_input(args: argparse.Namespace) -> None:
             "compare",
             "terms",
             "dossier-drafts",
+            "dossier-refresh-character",
             "dossier-from-manuscript",
         )
         or getattr(args, "manuscript", None) is not None
@@ -2955,6 +2976,12 @@ def run(args: argparse.Namespace) -> int:
                 args.manuscript,
                 language=args.language,
                 kind=args.kind,
+                exclude_existing=not args.include_existing,
+            )
+        elif command == "dossier-refresh-character":
+            result = api.refresh_character_dossier(
+                args.project, args.manuscript, args.dossier_id,
+                language=args.language, expected_preview_sha256=args.expected_preview_sha256, actor=args.actor,
             )
         elif command == "dossier-from-manuscript":
             result = api.create_dossier_from_manuscript(

@@ -14,14 +14,16 @@ from ..config import read_explicit_project_config
 from ..io import FileUtils
 from ..project_structure import MAX_CONFIG_BYTES
 from . import editorial
-from .dossier_analysis import dossier_display_body
+from .character_evidence import character_dossier_text
+from .dossier_analysis import dossier_display_body, prepare_character_analysis
 from .geography import summarize_geography
 from .images import image_descriptions, resolve_dossier_images, resolve_dossier_media
-from .manuscript import dossier_manuscript_evidence
+from .limits import MAX_DOSSIER_BODY_CHARS
+from .manuscript import dossier_manuscript_evidence, resolve_project_manuscript_path
 from .manuscript_drafts import DRAFT_KINDS, DraftKind, extract_manuscript_dossier_drafts
 from .models import LANGUAGES, Dossier, Language, Passage, Reference, Tombstone
 from .repository import Repository, ResearchConflictError, ResearchError, Snapshot, digest
-from .revisions import EvidenceCitationReader, dossier_withdrawal, source_updates
+from .revisions import EvidenceCitationReader, dossier_withdrawal, revise_record, source_updates
 from .sections import (
     _editable_section_titles,
     _extract_sections,
@@ -870,6 +872,65 @@ def manuscript_dossier_drafts(
     payload["skipped_existing"] = len(drafts) - len(payload["drafts"])
     payload["manuscript"] = str(manuscript)
     return payload
+
+
+def refresh_character_dossier(
+    project: str | Path,
+    manuscript: str | Path,
+    dossier_id: str,
+    *,
+    language: str | None = None,
+    expected_preview_sha256: str | None = None,
+    actor: str = "local-author",
+) -> dict[str, Any]:
+    """Preview a generated character section, or apply an exact reviewed preview."""
+    if expected_preview_sha256 is not None and (
+        not isinstance(expected_preview_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_preview_sha256)
+    ):
+        raise ResearchError("Expected preview must be a SHA-256 digest")
+    repository = Repository(project)
+    root = repository.root
+    source_alias, _ = resolve_project_manuscript_path(repository, manuscript)
+    source = source_alias.resolve()
+    binding = generated_character_binding(root, dossier_id)
+    if binding is None:
+        raise ResearchError("No generated character binding is available for this dossier")
+    reference, name, record = binding
+    text, source_sha256, settings = read_dossier_manuscript(source, root)
+    language = language or str(settings.get("language") or "en")
+    proposal = character_dossier_text(text, source_sha256, character=name, language=language, settings=settings)
+    if not proposal["passage_count"]:
+        raise ResearchError("No matching passages in the selected manuscript")
+    body = prepare_character_analysis(record.body, proposal["body"], record.language)
+    if len(body) > MAX_DOSSIER_BODY_CHARS:
+        raise ResearchError("The complete character analysis exceeds the dossier text limit")
+
+    preview = _draft_digest([str(root), str(source), reference, source_sha256, settings, proposal["analysis_sha256"], body])
+    if expected_preview_sha256 is None:
+        return {
+            "schema_version": "research-character-dossier-refresh-preview-local/1",
+            "existing_dossier": reference,
+            "preview_sha256": preview,
+            "source_sha256": source_sha256,
+            "analysis_sha256": proposal["analysis_sha256"],
+            "staged_body": body,
+            "changed": body != record.body,
+        }
+    if expected_preview_sha256 != preview:
+        raise ResearchConflictError("Character dossier preview changed; refresh the preview before saving")
+
+    def verify_source() -> None:
+        current_alias, _ = resolve_project_manuscript_path(repository, manuscript)
+        current = current_alias.resolve()
+        if current != source or read_dossier_manuscript(current, root)[1:] != (source_sha256, settings):
+            raise ResearchConflictError("Manuscript or project settings changed before saving")
+
+    return revise_record(
+        root, "dossier", dossier_id, changes={"body": body},
+        expected_revision=record.revision, expected_snapshot=reference["snapshot"],
+        change_kind="supersession", reason="Refresh character evidence from the reviewed manuscript", actor=actor,
+        _before_commit=verify_source,
+    )
 
 
 def create_dossier_from_manuscript(

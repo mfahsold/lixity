@@ -4,7 +4,7 @@ Start with something you notice while reading. If one chapter feels faster, comp
 
 Explain the counts and their scope before relying on a two-chapter comparison. The default deviation cutoff cannot be reached with only two distinct comparable chapters; read the chapter values directly. A signal is a prompt for review, not a quality score or an instruction to rewrite.
 
-Updated 29 November 2026
+Updated 30 November 2026
 
 <a id="start-with-a-question"></a>
 
@@ -116,11 +116,27 @@ For example, a synthetic chapter consisting of short dialogue may differ sharply
 
 For a scene or narrative-voice comparison, choose passages with comparable language, scope and discourse mode, then read the source text alongside sentence rhythm, dialogue, vocabulary and register measures. A dialogue-heavy scene and an expository scene need not share a target distribution. Short sentences do not establish dramatic pace, and few perception-filter verbs do not establish immersion. The tools do not identify speakers or validate a narrator's artistic voice.
 
-**Perception filters and dialogue:** `filter_density`, modal, passive and nominal densities count the whole text, including quoted speech. A character who says “I believe this sanatorium…” contributes the same filter marker as a narrating voice would. When one of these values stands out, read the passages and compare with the chapter’s dialogue share: a high value inside dialogue is characterisation, not narration. A narrative-only variant of these densities is a documented candidate, not part of the current contract.
+**Perception filters and dialogue:** `filter_density`, modal, passive and nominal densities count the whole text, including quoted speech. A character who says “I believe this sanatorium…” contributes the same filter marker as a narrating voice would. When one of these values stands out, read the passages and compare with the chapter’s dialogue share: a high value may reflect wording in the quoted passages. A narrative-only variant of these densities is a documented candidate, not part of the current contract.
 
-<a id="studio-monitor"></a>
+<a id="compare-signals"></a>
 
-## Use signals as questions
+## When two measurements move together
+
+Start with the change you intended. Compare the same passage or comparable scenes with the same version, language, segmentation and settings. Check how many words and sentences entered each value before explaining a shift.
+
+- **The mean falls, but the rhythm still feels uneven.** Compare the median and length distribution with ASL. If only the long tail changes, inspect the longest sentences and their transitions. For example, lengths of 5, 5, 5 and 5 words have the same mean as 2, 7, 2 and 9 words. Only the second sequence alternates short and longer sentences.
+
+- **Quoted-word share rises and ASL falls.** Compare quotation and narration lengths separately. A chapter may contain more short turns even when the surrounding narration is unchanged. Read both kinds of passage before attributing the shift to narrator voice or dramatic pace.
+
+- **Flesch rises while LIX stays similar.** Check words per sentence, estimated syllables and the share of words longer than six characters. The formulas respond to different properties of words. For reader difficulty, also check unfamiliar terms, references and the order in which information arrives.
+
+- **TTR falls while MTLD or HD-D stays similar.** First check sample length and repeated names or terms. TTR depends strongly on the number of tokens, while MTLD and HD-D summarize diversity differently. A repeated name may keep a referent clear. Inspect the repetition in context before changing it.
+
+- **A revision changes a date, amount or negation but the metrics barely move.** Compare the source text directly and check any linked evidence. Aggregate counts can stay the same when the meaning changes.
+
+Several signals may share inputs. Shorter sentences can change ASL and readability in the same edit. Treat those movements as related observations when deciding what to reread.
+
+Use signals as questions
 
 Measurements point to passages for human review; they do not establish an error, artistic intent or a preferable style. Read dialogue, dialect, repeated words and changes in register in context. Choose when the analysis helps your own writing process.
 

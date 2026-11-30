@@ -179,6 +179,11 @@ then read the passage to decide what the difference means in context.
    to export JSON alongside the input provenance, version and explicit settings.
    Keep samples, segmentation and preprocessing comparable across runs.
 
+When two measurements change together, inspect their inputs and the counted
+passages. For example, a chapter with more short dialogue turns can have a
+lower overall sentence length while narration stays similar. See the
+[worked comparisons](guides/interpretation.html#compare-signals).
+
 The research archive can retain supporting evidence and authored observations.
 It does not automatically merge retained sources into the manuscript's analysis.
 

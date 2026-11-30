@@ -344,6 +344,7 @@ def build_server_dashboard(
         "manuscript_source_sha256": manuscript_source_sha256,
         "project_settings_token": settings_token,
         "corpus_config": config,
+        "style_min_chapters": resolved_thresholds.min_chapters,
         "scene_intent_context": intent_context,
         "paragraph_evidence_view": evidence_view,
         "paragraph_evidence_batches": evidence_batches,

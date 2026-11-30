@@ -211,13 +211,13 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-asl"><dt>Average words per sentence</dt><dd><p>Average words per detected sentence. Describes length, not suspense or narrative pace.</p><p>One 8-word sentence and one 16-word sentence average 12 words per sentence. The distribution also shows how often short and long sentences occur.</p></dd></div>
 <div id="measure-ttr"><dt>TTR</dt><dd><p>Distinct word forms divided by counted words. Longer passages often lower the ratio; compare similar lengths and topics.</p></dd></div>
 <div id="measure-yules"><dt>Yule’s K</dt><dd><p>Higher K = more dominance by frequent word forms; K = 0 if each form appears once. Length and context affect comparisons; not a quality score.</p></dd></div>
-<div id="measure-hd_d"><dt>HD-D</dt><dd><p>Expected share of distinct word forms in a 42-word draw: 0.5 means 21 different forms on average. Calculated exactly, not by sampling. Topic and how words are counted still affect comparisons.</p><p>HD-D needs at least 100 words.</p></dd></div>
+<div id="measure-hd_d"><dt>HD-D</dt><dd><p>Expected share of distinct word forms in a 42-word draw: 0.5 means 21 different forms on average. Calculated exactly, not by sampling. Topic and how words are counted still affect comparisons.</p><p>HD-D, MTLD and Maas need at least 100 counted words. MATTR needs a full 50-word window. A missing value leaves the comparison open. Reread a comparable passage before drawing a conclusion.</p></dd></div>
 <div id="measure-guiraud_r"><dt><span id="measure-guiraud"></span>Guiraud R</dt><dd><p>Different word forms divided by the square root of the word count (V/√N). The same vocabulary gives a lower score in a longer passage; compare similar lengths and topics.</p></dd></div>
 <div id="measure-mtld"><dt>MTLD</dt><dd><p>Estimates the run length before repeated word forms bring the variety ratio to 0.72 or below, averaging both reading directions. A partial final run counts proportionally; higher means longer varied runs. The 100-word minimum does not guarantee reliability.</p></dd></div>
 <div id="measure-mattr"><dt>MATTR</dt><dd><p>Average share of different word forms in overlapping 50-word windows. Higher means more forms per window; comparisons need the same window size and comparable topics.</p></dd></div>
 <div id="measure-maas_a2"><dt><span id="measure-maas"></span>Maas a²</dt><dd><p>Relates vocabulary size to text length. Lower values mean less concentration on repeated word forms under this formula; compare similar text contexts. Short inputs are unavailable.</p></dd></div>
-<div id="measure-flesch"><dt>Flesch</dt><dd><p>Language-specific formula using words per sentence and estimated syllables per word. Higher = easier reading in this model; not a quality or comprehension test.</p></dd></div>
-<div id="measure-lix"><dt>LIX</dt><dd><p>Average sentence length plus the percentage of words longer than 6 characters. Higher = longer sentences or words; not an age or quality rating.</p></dd></div>
+<div id="measure-flesch"><dt>Flesch</dt><dd><p>Language-specific formula using words per sentence and estimated syllables per word. Higher = easier reading in this model; not a quality or comprehension test.</p><p>When Flesch falls, check whether sentences grew longer or words gained syllables. Names and technical terms can shift the estimate.</p></dd></div>
+<div id="measure-lix"><dt>LIX</dt><dd><p>Average sentence length plus the percentage of words longer than 6 characters. Higher = longer sentences or words; not an age or quality rating.</p><p>When LIX rises, compare sentence length and the share of long words. Read the passage and check which long words are doing useful work.</p></dd></div>
 <div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Long words</dt><dd><p>Share of counted words longer than the configured long-word threshold. This is one input to LIX, not the LIX score itself. Word length does not establish difficulty or quality.</p></dd></div>
 </dl>
 </section>
@@ -234,7 +234,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <h2 id="heading-pacing">Sentence rhythm</h2>
 <p>Longer bars mean longer sentences on average. Open two chapters with different bar lengths and read a paragraph from each aloud. How do dialogue, action and paragraph breaks affect the pace?</p>
 <dl>
-<div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Sentence length variation</dt><dd><p>Variation in sentence lengths relative to their mean. 0 = equal lengths; higher = more variation. Not a quality rating.</p></dd></div>
+<div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Sentence length variation</dt><dd><p>Variation in sentence lengths relative to their mean. 0 = equal lengths; higher = more variation. Not a quality rating.</p><p>Two passages can have the same average sentence length but different rhythms. Use the distribution to see how common short sentences are. Read the passage in order to hear clusters and transitions.</p></dd></div>
 <div id="measure-pacing_cohesion"><dt>Adjacent sentence overlap</dt><dd><p>Share of adjacent sentence pairs in the same paragraph that share at least one content word.</p></dd></div>
 <div id="measure-pacing_monotony"><dt>Repeated sentence starts</dt><dd><p>Count of runs where 3 or more consecutive sentences in the same paragraph begin with the identical word. Marks candidates for either deliberate anaphora or unintended sentence-start monotony.</p></dd></div>
 <div id="measure-pacing_hook"><dt>Closing cues (rule)</dt><dd><p>0–3 heuristic: one point each for a closing sentence of 1–8 words, terminal ?, ! or …, and detected quoted speech. This is not a validated suspense or quality measure.</p></dd></div>
@@ -312,7 +312,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <section id="style" aria-labelledby="heading-style">
 <h2 id="heading-style">Style</h2>
 <p>Compare a chapter with typical values from measurable chapters of the same manuscript. Start with the raw value and the amount of text measured. A chapter written as a letter may deliberately sound different from the surrounding narrative.</p>
-<p>By default, each measure needs at least 2 measurable chapters. If every value is identical, there is no spread to use for comparison.</p>
+<p>Each measure needs at least 2 measurable chapters. If every value is identical, there is no spread to use for comparison.</p>
 <p>A plus means higher than typical for this manuscript. A minus means lower. Select a cell to see the values in their own units, such as words per sentence, and read the chapter.</p>
 <dl>
 <div id="measure-heatmap"><dt>Style X-ray (Heatmap)</dt><dd><p>Chapter features compared with the manuscript median, adjusted for spread and estimated measurement uncertainty. Blue = below, orange = above. Click for an explanation and access to the chapter. No comparison (–) below 100 words, or below 5 sentences for sentence-distribution features.</p></dd></div>
@@ -329,7 +329,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <p>Each row summarizes one chapter. A dash indicates that a comparison value is unavailable. Open a marked passage and check whether the pattern fits what the chapter is doing.</p>
 <dl>
 <div id="measure-chapter_flags"><dt>Tense findings</dt><dd><p>Number of paragraphs meeting the active severity threshold. These are review hints, not errors or FDR results.</p></dd></div>
-<div id="measure-chapter_deviation"><dt>deviation</dt><dd><p>Number of features above the deviation threshold. 0 = none above it; – = no comparison. Not an FDR count or quality rating.</p></dd></div>
+<div id="measure-chapter_deviation"><dt>deviation</dt><dd><p>Number of features above the deviation threshold. 0 = none above it; – = no comparison. Not an FDR count or quality rating.</p><p>Read the sign together with the raw value and the reference. A higher value can fit a different narrator or scene function. Compare with a chapter that serves a similar purpose.</p></dd></div>
 <div id="measure-layer"><dt>About this comparison</dt><dd><p>Paragraph values relative to the chapter median: blue = lower, orange = higher. Ring = deviation |z| ≥ 1.5; not a quality rating.</p></dd></div>
 </dl>
 </section>

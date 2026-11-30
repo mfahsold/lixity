@@ -240,6 +240,21 @@ that configuration. Retained quotations and claim references continue to pin
 their accepted revisions. These reading and configuration paths use the
 existing entity and manifest formats.
 
+### Keep manuscript observations separate from authored records
+
+A name or term hit is a literal occurrence in one manuscript revision. Keep
+the matching rule and source location with a proposal. Use its context to
+distinguish a mention from a character's presence or a prop changing hands.
+A scene index locates text in the draft's reading order and may change when
+chapters move. The claim chronology orders accepted author statements with
+explicit calendar labels. Story order, character recollection and calendar
+order can differ.
+
+Use a fresh preview after source or settings changes. An unattended process
+can collect previews for review. Any process that applies a revision must use
+the reviewed source and archive identities and preserve the author's text,
+pins and prior versions.
+
 ## Validation and publication
 
 `research.models` owns strict discriminated entity schemas, field constraints

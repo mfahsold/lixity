@@ -7,6 +7,7 @@ import pytest
 from lixity import api
 from lixity.cli import main
 from lixity.server.pdf_context import manuscript_pdf_token
+from tests.site_export_support import assert_reader_disclosure, make_reader_project
 from tests.support import recording_handler
 
 
@@ -181,39 +182,19 @@ def test_publication_profile_settings_require_current_project_token(tmp_path: Pa
     assert not (tmp_path / 'lixity.toml').exists()
 
 
-def _publication_project(root: Path) -> Path:
-    from lixity.config import prepare_project_settings
-    from lixity.research import api as research
-
-    root.mkdir()
-    manuscript = root / 'private-draft-name.md'
-    manuscript.write_text('## One\n\nEARLY_PUBLIC_PROSE opens the door.\n\n## Two\n\nLATER_PRIVATE_PROSE closes it.\n')
-    (root / 'lixity.toml').write_text('manuscript = "private-draft-name.md"\nlanguage = "de"\n')
-    research.init(root, title='Internal working archive')
-    dossier = research.create_dossier(root, 'Internal dossier title',
-                                      '## Place\n\nSELECTED_PUBLIC_NOTE\n\n## Secret\n\nPRIVATE_SECTION')['dossier_id']
-    prepare_project_settings(root, {'site_publications': {'readers': {
-        'title': 'Public reading companion', 'entries': [{'dossier_id': dossier,
-            'section': 'Place', 'title': 'The place', 'reveal_after_chapter': 0}],
-    }}}).commit()
-    return manuscript
-
-
 @pytest.mark.parametrize('mode', ['reader', 'companion'])
 def test_publication_cli_cap_is_applied_before_output(tmp_path: Path, capsys, mode):
     import json
 
     project = tmp_path / 'project'
-    _publication_project(project)
+    make_reader_project(project)
     output = tmp_path / 'website'
     assert main(['export-site', '--project', str(project), '-o', str(output),
                  '--mode', mode, '--publication-profile', 'readers', '--max-chapter', '1', '--json']) == 0
     manifest = json.loads(capsys.readouterr().out)
     assert manifest['mode'] == mode and manifest['publication']['max_chapter'] == 1
     page = (output / 'index.html').read_text()
-    assert 'SELECTED_PUBLIC_NOTE' in page and 'PRIVATE_SECTION' not in page
-    assert 'LATER_PRIVATE_PROSE' not in page and 'private-draft-name.md' not in page
-    assert ('EARLY_PUBLIC_PROSE' in page) is (mode == 'reader')
+    assert_reader_disclosure(page, mode)
 
 
 @pytest.mark.parametrize('mode', ['reader', 'companion'])
@@ -225,7 +206,7 @@ def test_native_publication_download_uses_public_title_and_curated_scope(tmp_pat
     from tests.support import LoopbackServer, make_handler, send
 
     project = tmp_path / 'project'
-    manuscript = _publication_project(project)
+    manuscript = make_reader_project(project)
     handler = make_handler(project, source_input=manuscript, language='de')
     token = manuscript_pdf_token(handler.source_input, project_root=handler.workspace_root,
                                  language=handler.language, title=handler.title,
@@ -243,6 +224,4 @@ def test_native_publication_download_uses_public_title_and_curated_scope(tmp_pat
         assert manifest['mode'] == mode and manifest['research']['included'] is False
         assert manifest['analysis'] is None
         page = archive.read('index.html').decode()
-        assert 'SELECTED_PUBLIC_NOTE' in page and 'PRIVATE_SECTION' not in page
-        assert 'LATER_PRIVATE_PROSE' not in page and 'private-draft-name.md' not in page
-        assert ('EARLY_PUBLIC_PROSE' in page) is (mode == 'reader')
+        assert_reader_disclosure(page, mode)

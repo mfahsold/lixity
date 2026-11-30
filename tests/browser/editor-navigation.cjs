@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const {spawn} = require('node:child_process');
+const {startEditorProject} = require('./support/editor-project.cjs');
 const {launchChromium, launchFirefox, modShortcut} = require('../../scripts/browser_tools.cjs');
 
 async function holdEditResponse(page, method) {
@@ -25,19 +23,12 @@ async function holdEditResponse(page, method) {
 }
 
 (async () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-navigation-'));
-  const source = path.join(root, 'book.md');
   const original = '# Synthetic chapter\r\n\r\nA quiet morning beside the river.\r\n\r\nGrüße 🌊 café repeated café.\r\n\r\nGrüße 🌊 café repeated café.\r\n' +
     Array.from({length: 40}, (_, index) => '\r\nSynthetic paragraph ' + (index + 1) + ' from the walking notes.\r\n').join('');
-  fs.writeFileSync(source, original);
-  const server = spawn(process.env.PYTHON_BIN || '.venv/bin/python', ['tests/browser/editor-server.py', root], {env:{...process.env, PYTHONPATH:'src:.'}});
-  server.stderr.on('data', data => process.stderr.write(data));
+  const project = await startEditorProject(original, {prefix: 'lixity-navigation-'});
+  const {base, source} = project;
   let browser;
   try {
-    const base = await new Promise((resolve, reject) => {
-      server.stdout.once('data', data => resolve(String(data).trim()));
-      server.once('exit', code => reject(new Error('Server exited: ' + code)));
-    });
     browser = await (process.argv.includes('--firefox') ? launchFirefox() : launchChromium());
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
     await page.addInitScript(() => {
@@ -169,5 +160,11 @@ async function holdEditResponse(page, method) {
     await page.waitForFunction(() => document.querySelector('#manuscript-save-status').dataset.state === 'conflict');
     assert.equal(fs.readFileSync(source, 'utf8'), '# Changed externally\n');
     console.log('Editor navigation, comparison dirty state, caret, save shortcut, and close flow passed.');
-  } finally {if (browser) await browser.close(); server.stdin.end();}
+  } finally {
+    try {
+      if (browser) await browser.close();
+    } finally {
+      await project.close();
+    }
+  }
 })().catch(error => {console.error(error); process.exitCode = 1;});

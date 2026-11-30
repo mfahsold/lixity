@@ -1,7 +1,7 @@
 """Explicit edits and history for the existing authored research records."""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
@@ -347,7 +347,7 @@ def revise_record(
     project: str | Path, kind: str, record_id: str, *, changes: Mapping[str, Any],
     expected_revision: int, change_kind: str, reason: str,
     expected_snapshot: str | None = None, actor: str = "local-author", section: str | None = None,
-    dry_run: bool = False,
+    dry_run: bool = False, _before_commit: Callable[[], None] | None = None,
 ) -> dict[str, Any]:
     """Append an authored change, or return the current record for an unchanged edit.
 
@@ -383,6 +383,8 @@ def revise_record(
                 "candidate": revised.model_dump(mode="json"), "fields": _comparison_fields(previous, revised),
                 "ready": True, "dry_run": True,
                 **({"warnings": period_warnings(revised.scope.time_period)} if isinstance(revised, Claim) else {})}
+    if _before_commit is not None:
+        _before_commit()
     accepted = repository.commit(list(additions), {}, snapshot)
     view = _view(repository, accepted, revised)
     if isinstance(revised, Claim):

@@ -225,7 +225,11 @@ class LixityServerHandler(
             if language in LANGUAGE_CODES and language != "generic":
                 info = self.dashboard_info
                 config = info.get("corpus_config") if info.get("manuscript_source_sha256") else None
-                self._send(200, metric_reference_document(language, config).encode("utf-8"), "text/html; charset=utf-8",
+                guide = (
+                    metric_reference_document(language, config, min_chapters=info["style_min_chapters"])
+                    if config is not None else metric_reference_document(language)
+                )
+                self._send(200, guide.encode("utf-8"), "text/html; charset=utf-8",
                            headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"})
                 return
         if path in ("/", "/index.html"):

@@ -10,15 +10,14 @@ import pytest
 from lixity.cli import main
 from lixity.server.pdf_context import manuscript_pdf_token
 from lixity.site_export import prepare_site
+from tests.site_export_support import make_reader_project, site_data
 from tests.support import LoopbackServer, make_handler, send
-from tests.test_site_export import site_data
-from tests.test_site_export_interfaces import _publication_project
 
 
 @pytest.mark.parametrize('sections', [['chapters'], ['language'], ['chapters', 'language'], ['full']])
 def test_selected_analysis_is_physical_and_capped(tmp_path, sections):
     project = tmp_path / 'project'
-    manuscript = _publication_project(project)
+    manuscript = make_reader_project(project)
     manuscript.write_text('## One\n\n<!-- LIXITY-MARKER id="1" kind="todo" note="PRIVATE_MARKER_SENTINEL" -->\n\n'
                           'EARLY_PUBLIC_PROSE opens the door.\n\n## Two\n\nLATER_PRIVATE_PROSE closes it.\n')
     (project / 'lixity.toml').write_text((project / 'lixity.toml').read_text() +
@@ -51,7 +50,7 @@ def test_selected_analysis_is_physical_and_capped(tmp_path, sections):
 
 def test_condensed_analysis_uses_counted_tokens_and_localized_reference(tmp_path):
     project = tmp_path / 'project'
-    manuscript = _publication_project(project)
+    manuscript = make_reader_project(project)
     manuscript.write_text('## Eins\n\nMara — wartete.\n', encoding='utf-8')
     bundle = prepare_site(project, mode='reader', publication_profile='readers',
                           analysis_sections=['chapters', 'language'])
@@ -64,7 +63,7 @@ def test_condensed_analysis_uses_counted_tokens_and_localized_reference(tmp_path
 
 def test_default_and_incompatible_options_remain_explicit(tmp_path):
     project = tmp_path / 'project'
-    _publication_project(project)
+    make_reader_project(project)
     bundle = prepare_site(project, mode='reader', publication_profile='readers')
     assert bundle.manifest['schema_version'] == 'lixity-read-only-site/1'
     assert not bundle.manifest['capabilities']['analysis']
@@ -82,7 +81,7 @@ def test_default_and_incompatible_options_remain_explicit(tmp_path):
 
 def test_cli_and_native_download_expose_same_requested_scope(tmp_path, capsys):
     project = tmp_path / 'project'
-    manuscript = _publication_project(project)
+    manuscript = make_reader_project(project)
     output = tmp_path / 'out'
     assert main(['export-site', '--project', str(project), '--mode', 'reader',
                  '--publication-profile', 'readers', '--max-chapter', '1',
@@ -106,7 +105,7 @@ def test_cli_and_native_download_expose_same_requested_scope(tmp_path, capsys):
 @pytest.mark.parametrize('sections', [['chapters'], ['language'], ['full']])
 def test_analysis_preserves_selected_chapters_with_nondefault_headings_and_appendix(tmp_path, sections):
     project = tmp_path / 'project'
-    manuscript = _publication_project(project)
+    manuscript = make_reader_project(project)
     config = project / 'lixity.toml'
     config.write_text("chapter_regex = '(?m)^###\\s+'\nappendix_marker = '### END'\n" + config.read_text())
     manuscript.write_text('### Chapter One\n\nA first simple sentence.\n\n'
@@ -135,7 +134,7 @@ def test_analysis_preserves_selected_chapters_with_nondefault_headings_and_appen
 @pytest.mark.parametrize(('hash_count', 'comment'), [(7, '<!-- hidden note -->'), (128, '')])
 def test_analysis_boundary_cannot_match_authored_content(tmp_path, hash_count, comment):
     project = tmp_path / 'project'
-    manuscript = _publication_project(project)
+    manuscript = make_reader_project(project)
     authored_heading = '#' * hash_count + ' literal text retained.'
     manuscript.write_text(f'## One\n\nFirst paragraph.\n\n{comment}{authored_heading}\n')
     bundle = prepare_site(project, mode='reader', publication_profile='readers', max_chapter=1,
@@ -149,7 +148,7 @@ def test_analysis_boundary_cannot_match_authored_content(tmp_path, hash_count, c
 
 def test_analysis_does_not_create_chapters_from_inner_headings(tmp_path):
     project = tmp_path / 'project'
-    manuscript = _publication_project(project)
+    manuscript = make_reader_project(project)
     config = project / 'lixity.toml'
     config.write_text("chapter_regex = '(?m)^###\\s+'\n" + config.read_text())
     manuscript.write_text('### One\n\nFirst words.\n\n## Inner heading\n\nMore words.\n\n### Two\n\nHidden.\n')
@@ -161,7 +160,7 @@ def test_analysis_does_not_create_chapters_from_inner_headings(tmp_path):
 @pytest.mark.parametrize('sections', [['chapters'], ['language'], ['full']])
 def test_analysis_keeps_untitled_chapter_and_does_not_expose_internal_boundary(tmp_path, sections):
     project = tmp_path / 'project'
-    manuscript = _publication_project(project)
+    manuscript = make_reader_project(project)
     manuscript.write_text('## \n\nVisible untitled chapter.\n\n## Next\n\nUnselected.\n')
     bundle = prepare_site(project, mode='reader', publication_profile='readers', max_chapter=1,
                           analysis_sections=sections)
@@ -179,7 +178,7 @@ def test_analysis_keeps_untitled_chapter_and_does_not_expose_internal_boundary(t
 @pytest.mark.parametrize('sections', [['chapters'], ['language'], ['full']])
 def test_zero_chapter_cap_is_empty_and_all_alias_works_in_preflight(tmp_path, capsys, sections):
     project = tmp_path / 'project'
-    _publication_project(project)
+    make_reader_project(project)
     assert main(['export-site', '--project', str(project), '--mode', 'reader',
                  '--publication-profile', 'readers', '--max-chapter', '0',
                  '--analysis', 'all', '--preflight', '--json']) == 0

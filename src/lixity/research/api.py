@@ -59,6 +59,9 @@ from .dossiers import (
     manuscript_dossier_drafts as manuscript_dossier_drafts,
 )
 from .dossiers import (
+    refresh_character_dossier as refresh_character_dossier,
+)
+from .dossiers import (
     save_dossier_collection as save_dossier_collection,
 )
 from .dossiers import (

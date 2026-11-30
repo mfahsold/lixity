@@ -2121,6 +2121,11 @@ then read the passage to decide what the difference means in context.
    to export JSON alongside the input provenance, version and explicit settings.
    Keep samples, segmentation and preprocessing comparable across runs.
 
+When two measurements change together, inspect their inputs and the counted
+passages. For example, a chapter with more short dialogue turns can have a
+lower overall sentence length while narration stays similar. See the
+[worked comparisons](guides/interpretation.html#compare-signals).
+
 The research archive can retain supporting evidence and authored observations.
 It does not automatically merge retained sources into the manuscript's analysis.
 
@@ -6284,6 +6289,33 @@ and labeled accordingly. In the combined list, a scene settings error or an
 invalid place list appears alongside the available proposals. An explicit
 `--kind scene` or `--kind location` request reports its settings error.
 
+#### Refresh one generated character dossier from the CLI
+
+Include covered proposals to discover an existing generated dossier. A unique
+binding supplies `existing_dossier.id`. Pass that ID to preview the refresh.
+
+```sh
+lixity research dossier-drafts --project ./novel --kind character --include-existing
+lixity research dossier-refresh-character --project ./novel --dossier-id DOSSIER_ID
+lixity research dossier-refresh-character --project ./novel --dossier-id DOSSIER_ID \
+  --expected-preview-sha256 REVIEWED_PREVIEW_SHA256
+```
+
+The preview writes nothing. Read `staged_body` and `changed` in
+`research-character-dossier-refresh-preview-local/1`. The receipt also gives
+`existing_dossier`, `source_sha256`, `analysis_sha256` and `preview_sha256`.
+The final command applies the exact reviewed refresh as a normal dossier
+revision. An unchanged body keeps the existing revision. A changed manuscript,
+settings or archive requires a fresh preview. Repeat any explicit
+`--manuscript PATH` and `--language` override on apply. The selected manuscript
+must be inside the project. Use `--actor` to set the revision attribution.
+
+The refresh replaces an unchanged generated section when it can verify the
+section digest. Otherwise it stages a separate section and keeps existing
+author notes and edited material. It refuses an unavailable binding, a character with no
+matching passages or an oversized staged body. The Python entrypoint is
+`lixity.research.api.refresh_character_dossier`.
+
 #### Configure suggestions and report length
 
 For places, choose **Configure place suggestions** in the place suggestions or
@@ -6382,6 +6414,31 @@ lixity research terms --project ./novel --set-term "brass compass" \
 # Review occurrences against a manuscript
 lixity research terms --project ./novel --manuscript novel.md --format table
 ```
+
+### Collect manuscript evidence for continuity review
+
+A script can assemble three read-only views of the same project:
+
+```sh
+lixity research dossier-drafts --project ./novel --kind all --json
+lixity research terms --project ./novel --term "brass compass" --json
+lixity research timeline --project ./novel --dossier-id DOSSIER_ID --json
+```
+
+Use an explicit project with a configured manuscript and an initialized
+research archive for the combined workflow. Read scene proposals in manuscript
+order. Use configured aliases to locate object mentions, then inspect the
+matching sentences before recording who has an object or when it moves. For
+calendar order, review the claims and periods attached to a dossier. The
+timeline includes unplaced claims and their reasons. Its dates come from
+reviewed record fields. A date appearing in prose may belong to a recollection,
+a quotation or dialogue.
+
+A script can compare these outputs with an earlier reviewed run and queue
+differences for author review. Preserve the source, settings and archive
+identities that each operation supplies. Read again if any relevant input
+changes between operations. The commands produce separate observations and do
+not constitute a shared snapshot across calls.
 
 #### Word boundary policies and hyphen matching
 
@@ -12156,6 +12213,16 @@ source retention, editing/recovery and archive compatibility. Public entrypoints
 cover initialization/status, source capture/read/search/citation, authored records,
 revisions, images, acknowledgements, comparisons and matrix rendering. Retrieved
 text and source criticism metadata remain untrusted evidence.
+
+`manuscript_dossier_drafts(..., exclude_existing=False)` can expose covered
+proposals and an existing dossier reference where the generated character
+binding is unique. `refresh_character_dossier(project, manuscript, dossier_id)`
+stages a read-only preview. Pass its `preview_sha256` as
+`expected_preview_sha256` to apply the exact reviewed body through ordinary
+archive revision guards. Source and root settings are rechecked before commit.
+External text editors and the archive writer do not share one lock. See the
+[preview and apply workflow](research/USAGE.md#refresh-one-generated-character-dossier-from-the-cli)
+for fields and error conditions.
 
 The [local data model](research/DATA_MODEL.md) owns the current entity/reference
 and publication diagrams; the older interchange example is not a storage payload.

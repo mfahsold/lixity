@@ -45,7 +45,7 @@
     "name": "Lixity",
     "url": "https://lixity.de/"
   },
-  "dateModified": "2026-11-29",
+  "dateModified": "2026-11-30",
   "license": "https://github.com/mfahsold/lixity/blob/main/LICENSE",
   "mainEntityOfPage": "https://lixity.de/guides/interpretation.html",
   "image": {
@@ -96,7 +96,7 @@
 <h1>Read the passage behind a measurement</h1>
 <p>Start with something you notice while reading. If one chapter feels faster, compare sentence lengths, open the counted passages and check the words behind the numbers.</p>
 <p>Explain the counts and their scope before relying on a two-chapter comparison. The default deviation cutoff cannot be reached with only two distinct comparable chapters; read the chapter values directly. A signal is a prompt for review, not a quality score or an instruction to rewrite.</p>
-<p class="updated">Updated <time datetime="2026-11-29">29 November 2026</time></p>
+<p class="updated">Updated <time datetime="2026-11-30">30 November 2026</time></p>
 
 <h2 id="start-with-a-question">Start with one question about the text</h2>
 <div class="feature-table-wrapper" role="region" aria-label="Questions to ask about a passage" tabindex="0">
@@ -184,9 +184,20 @@
 <p>Signs on the loading bars describe each feature’s direction within an axis, not quality. When fewer than three dimensions are available, coordinates set to zero solely for display are not measurements.</p>
 <p>For example, a synthetic chapter consisting of short dialogue may differ sharply from a descriptive chapter. That contrast can be intentional. Neither moving both toward a common average nor maximizing consistency is a general writing objective.</p>
 <p>For a scene or narrative-voice comparison, choose passages with comparable language, scope and discourse mode, then read the source text alongside sentence rhythm, dialogue, vocabulary and register measures. A dialogue-heavy scene and an expository scene need not share a target distribution. Short sentences do not establish dramatic pace, and few perception-filter verbs do not establish immersion. The tools do not identify speakers or validate a narrator's artistic voice.</p>
-<p><strong>Perception filters and dialogue:</strong> <code>filter_density</code>, modal, passive and nominal densities count the whole text, including quoted speech. A character who says “I believe this sanatorium…” contributes the same filter marker as a narrating voice would. When one of these values stands out, read the passages and compare with the chapter’s dialogue share: a high value inside dialogue is characterisation, not narration. A narrative-only variant of these densities is a documented candidate, not part of the current contract.</p>
+<p><strong>Perception filters and dialogue:</strong> <code>filter_density</code>, modal, passive and nominal densities count the whole text, including quoted speech. A character who says “I believe this sanatorium…” contributes the same filter marker as a narrating voice would. When one of these values stands out, read the passages and compare with the chapter’s dialogue share: a high value may reflect wording in the quoted passages. A narrative-only variant of these densities is a documented candidate, not part of the current contract.</p>
 
-<h2 id="studio-monitor">Use signals as questions</h2>
+<h2 id="compare-signals">When two measurements move together</h2>
+<p>Start with the change you intended. Compare the same passage or comparable scenes with the same version, language, segmentation and settings. Check how many words and sentences entered each value before explaining a shift.</p>
+<ul>
+<li><strong>The mean falls, but the rhythm still feels uneven.</strong> Compare the median and length distribution with ASL. If only the long tail changes, inspect the longest sentences and their transitions. For example, lengths of 5, 5, 5 and 5 words have the same mean as 2, 7, 2 and 9 words. Only the second sequence alternates short and longer sentences.</li>
+<li><strong>Quoted-word share rises and ASL falls.</strong> Compare quotation and narration lengths separately. A chapter may contain more short turns even when the surrounding narration is unchanged. Read both kinds of passage before attributing the shift to narrator voice or dramatic pace.</li>
+<li><strong>Flesch rises while LIX stays similar.</strong> Check words per sentence, estimated syllables and the share of words longer than six characters. The formulas respond to different properties of words. For reader difficulty, also check unfamiliar terms, references and the order in which information arrives.</li>
+<li><strong>TTR falls while MTLD or HD-D stays similar.</strong> First check sample length and repeated names or terms. TTR depends strongly on the number of tokens, while MTLD and HD-D summarize diversity differently. A repeated name may keep a referent clear. Inspect the repetition in context before changing it.</li>
+<li><strong>A revision changes a date, amount or negation but the metrics barely move.</strong> Compare the source text directly and check any linked evidence. Aggregate counts can stay the same when the meaning changes.</li>
+</ul>
+<p>Several signals may share inputs. Shorter sentences can change ASL and readability in the same edit. Treat those movements as related observations when deciding what to reread.</p>
+
+Use signals as questions</h2>
 <p>Measurements point to passages for human review; they do not establish an error, artistic intent or a preferable style. Read dialogue, dialect, repeated words and changes in register in context. Choose when the analysis helps your own writing process.</p>
 
 <h2 id="editorial-matrix">Signals and questions for review</h2>
