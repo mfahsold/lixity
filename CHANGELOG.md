@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Return to an exact counted span after a paragraph split when unchanged
+  surrounding text bounds the edit and the selected span has one match.
+
 - Navigate between bounded text excerpts in the manuscript version comparison
   and select each changed range in the full version.
 - Position counted-text cards with the locally bundled Floating UI engine,

@@ -215,6 +215,8 @@
   "editor_loading": "Caricamento…",
   "editor_review_return_chapter": "Impossibile identificare il passaggio esaminato nella bozza salvata. È stato aperto il suo capitolo.",
   "editor_review_return_unavailable": "Impossibile identificare il passaggio e il capitolo nella bozza salvata.",
+  "editor_review_selection_ambiguous": "Il testo selezionato compare più volte nell’area modificata.",
+  "editor_review_selection_missing": "Il testo selezionato manca nell’area modificata.",
   "editor_open_error": "Impossibile aprire la modalità di scrittura. Seleziona Scrivi per riprovare.",
   "editor_manuscript": "Manoscritto",
   "editor_math": "Formula",

@@ -21,6 +21,11 @@
   text-decoration-thickness: 2px;
   text-underline-offset: .2em;
 }
+::highlight(lixity-review-return) {
+  background-color: var(--flag-light);
+  text-decoration: underline;
+  text-decoration-color: var(--flag);
+}
 ::highlight(lixity-analysis-related) {
   background-color: color-mix(in srgb, var(--analysis-evidence-color) 11%, transparent);
   text-decoration: underline dashed;

@@ -215,6 +215,8 @@
   "editor_loading": "A carregar…",
   "editor_review_return_chapter": "Não foi possível identificar a passagem revista no rascunho guardado. Foi aberto o respetivo capítulo.",
   "editor_review_return_unavailable": "Não foi possível identificar a passagem revista nem o capítulo no rascunho guardado.",
+  "editor_review_selection_ambiguous": "O texto selecionado aparece mais de uma vez na área editada.",
+  "editor_review_selection_missing": "O texto selecionado já não aparece na área editada.",
   "editor_open_error": "Não foi possível abrir o modo de escrita. Selecione Escrever para tentar novamente.",
   "editor_manuscript": "Manuscrito",
   "editor_math": "Fórmula",

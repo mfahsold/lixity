@@ -94,10 +94,14 @@ the reader and choose **Write**. The editor starts at the visible source block.
 For a return to a specific measurement, use **Open paragraph in editor** in that
 paragraph's evidence card. **Close writing** reopens **Paragraph details** and
 the selected analysis layer when the saved reader can identify the paragraph.
-This works for a unique passage that moved or a single replacement with
-unchanged surrounding text. An ambiguous match, deletion or changed paragraph
-boundaries can fall back to the identified chapter with an explanation. If the
-chapter cannot be identified either, the reader reports that too. The return
+If a counted span was selected, the reader highlights it in the saved text.
+A split paragraph can reopen at the selected span when the surrounding source
+is unchanged and exactly one new paragraph in the edited area contains the
+span. Paragraph details show the newly calculated values. Without a selected
+span, the reader can reopen a unique moved passage or a single replacement with
+unchanged surrounding text. An ambiguous or missing target falls back to the
+identified chapter with an explanation. If the chapter cannot be identified
+either, the reader reports that too. The return
 does not save a review decision or update a research link.
 
 ### Compare versions and resolve a conflict

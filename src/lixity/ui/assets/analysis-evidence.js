@@ -392,7 +392,7 @@
       ${canEditPassage ? html`<div class="analysis-evidence-edit-row">
         <button type="button" class="ctl" id="analysis-evidence-edit" onClick=${function() {
           close(true);
-          window.LixityManuscriptEditor.openPassage(record.panel, key);
+          window.LixityManuscriptEditor.openPassage(record.panel, key, span && {quote:span.quote, offset:span.start});
         }}>${message("evidence_edit_passage")}</button>
       </div>` : null}
       ${metricGuide ? html`<p class="ctl-note"><a class="ctl metric-guide-action" href=${metricGuide + "#measure-" + key} target="_blank" rel="noopener noreferrer">${message("metric_reference_link")}</a></p>` : null}
@@ -661,7 +661,11 @@
   }, {passive:true, capture:true});
   window.addEventListener("resize", function() {close(false);}, {passive:true});
   document.addEventListener("visibilitychange", function() {if (document.hidden) {close(false); clearTense(); clearHighlight();} else schedule();});
-  function changed() {epoch++; close(false); clearTense(); clearHighlight(); schedule();}
+  function changed() {
+    epoch++; close(false); clearTense(); clearHighlight();
+    if (supported) CSS.highlights.delete("lixity-review-return");
+    schedule();
+  }
   document.addEventListener("lixity:analysis-layer-change", changed);
   document.addEventListener("lixity:workbench-change", changed);
   document.addEventListener("lixity:viewchange", changed);
@@ -736,11 +740,19 @@
     if (closeBtn && !preserveFocus) closeBtn.focus({preventScroll:true});
     return true;
   }
+  function highlightReturnedText(panel, offset, quote) {
+    var prose = paragraph(panel);
+    if (!prose || prose.textContent.slice(offset, offset + quote.length) !== quote) return;
+    var range = LixityComponents.textRangeMap(prose)(offset, offset + quote.length);
+    if (!range) return;
+    revealRange(panel, range);
+    if (supported) CSS.highlights.set("lixity-review-return", new Highlight(range));
+  }
   function available() {
     var state = LixityWorkbench.state();
     return !document.hidden && state.view === "analysis" && state.surface === "document";
   }
-  window.LixityAnalysisEvidence = {inspect:inspect, inspectSpan:inspectSpan, available:available, tense:tenseEvidence, revealTense:revealTense,
+  window.LixityAnalysisEvidence = {inspect:inspect, inspectSpan:inspectSpan, available:available, highlightReturnedText:highlightReturnedText, tense:tenseEvidence, revealTense:revealTense,
     closeGuided:function() {spanRequest++; if (card?.guided) close(false);}};
   schedule();
 })();

@@ -22,6 +22,67 @@ async function holdEditResponse(page, method) {
   return {received, async deliver() { release(); await delivered; }};
 }
 
+async function checkSplitReturns(browser) {
+  const quote = 'The bell rang.';
+  const cases = [
+    ['Unique', `A boat turned.\n\n${quote}`, quote],
+    ['Ambiguous', `A boat turned. ${quote}\n\n${quote}`, null],
+    ['Removed quote', 'A boat turned.\n\nThe harbour was silent.', null],
+    ['Deleted paragraph', '', null],
+  ];
+  const original = '## Seed\n\nA quiet morning beside the river.\n\n' + cases.map(([heading]) =>
+    `## ${heading}\n\nA boat turned in ${heading.toLowerCase()}. ${quote}\n\nA spare line remains. ${quote}`).join('\n\n') +
+    `\n\n## Other occurrence\n\n${quote}\n`;
+  const project = await startEditorProject(original, {prefix: 'lixity-split-return-'});
+  const page = await browser.newPage({viewport: {width: 390, height: 844}, reducedMotion: 'reduce'});
+  try {
+    await page.goto(project.base);
+    for (const [index, [heading, replacement, expected]] of cases.entries()) {
+      const chapter = page.locator(`#ch-${index + 2}`);
+      const passage = chapter.locator('.ptext').first();
+      await page.locator('#manuscript-analysis-toggle').evaluate(button => {
+        if (button.getAttribute('aria-pressed') !== 'true') button.click();
+      });
+      await passage.evaluate(panel => {
+        scrollAndFlash(panel, {analysisVisible: true, behavior: 'instant'});
+        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      assert.equal(await passage.evaluate(panel => LixityAnalysisEvidence.inspectSpan(panel, 'asl', 1)), true, heading);
+      await page.locator('#analysis-evidence-edit').click();
+      const editor = page.locator('.cm-content');
+      await editor.waitFor();
+      await page.waitForFunction(() => document.activeElement.matches('.cm-content'));
+      const originalLine = `A boat turned in ${heading.toLowerCase()}. ${quote}`;
+      for (const _ of originalLine) await page.keyboard.press('Shift+ArrowRight');
+      assert.equal(await page.evaluate(() => getSelection().toString()), originalLine);
+      if (replacement) await page.keyboard.insertText(replacement);
+      else await page.keyboard.press('Backspace');
+      await Promise.all([page.waitForNavigation(), page.locator('#manuscript-close').click()]);
+      if (expected) {
+        const returned = chapter.locator('.reader-inspector-target');
+        await returned.waitFor();
+        assert.equal(await returned.locator('.ptext-inner > p').textContent(), expected);
+        assert.equal(await page.locator('#style-layer').inputValue(), 'asl');
+        assert.equal(await returned.evaluate(panel => Number(chipLayers(paragraphChips[panel.id]).asl[3])), 3);
+        assert.equal(await returned.evaluate(() =>
+          Array.from(CSS.highlights.get('lixity-review-return') || [], range => range.toString()).join('')), expected);
+        await page.locator('#reader-inspector-close').click();
+      } else {
+        const status = page.locator('#manuscript-return-status');
+        await status.waitFor({timeout: 8000});
+        assert.equal(await status.evaluate(node => node.closest('.chapter')?.id), `ch-${index + 2}`);
+        assert.match(await status.innerText(), /could not be identified/);
+        assert.match(await status.innerText(), heading === 'Ambiguous' ? /more than once/ : /missing/);
+        assert.equal(await page.locator('.reader-inspector-target').count(), 0);
+      }
+      console.log(`Passage return: ${heading} passed.`);
+    }
+  } finally {
+    await page.close();
+    await project.close();
+  }
+}
+
 (async () => {
   const original = '# Synthetic chapter\r\n\r\nA quiet morning beside the river.\r\n\r\nGrüße 🌊 café repeated café.\r\n\r\nGrüße 🌊 café repeated café.\r\n' +
     Array.from({length: 40}, (_, index) => '\r\nSynthetic paragraph ' + (index + 1) + ' from the walking notes.\r\n').join('');
@@ -203,6 +264,7 @@ async function holdEditResponse(page, method) {
     await page.keyboard.type(' Local draft.');
     await page.waitForFunction(() => document.querySelector('#manuscript-save-status').dataset.state === 'conflict');
     assert.equal(fs.readFileSync(source, 'utf8'), '# Changed externally\n');
+    await checkSplitReturns(browser);
     console.log('Editor navigation, comparison dirty state, caret, save shortcut, and close flow passed.');
   } finally {
     try {

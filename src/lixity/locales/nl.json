@@ -215,6 +215,8 @@
   "editor_loading": "Laden…",
   "editor_review_return_chapter": "De beoordeelde passage kon niet worden gevonden in de opgeslagen versie. Het hoofdstuk is geopend.",
   "editor_review_return_unavailable": "De beoordeelde passage en het hoofdstuk konden niet worden gevonden in de opgeslagen versie.",
+  "editor_review_selection_ambiguous": "De geselecteerde tekst komt meer dan eens voor in het bewerkte deel.",
+  "editor_review_selection_missing": "De geselecteerde tekst ontbreekt in het bewerkte deel.",
   "editor_open_error": "De schrijfmodus kon niet worden geopend. Selecteer Schrijven om het opnieuw te proberen.",
   "editor_manuscript": "Manuscript",
   "editor_math": "Formule",

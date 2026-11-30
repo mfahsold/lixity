@@ -215,6 +215,8 @@
   "editor_loading": "Cargando…",
   "editor_review_return_chapter": "No se pudo identificar el pasaje revisado en el borrador guardado. Se abrió su capítulo.",
   "editor_review_return_unavailable": "No se pudieron identificar el pasaje ni el capítulo en el borrador guardado.",
+  "editor_review_selection_ambiguous": "El texto seleccionado aparece más de una vez en la zona editada.",
+  "editor_review_selection_missing": "El texto seleccionado ya no aparece en la zona editada.",
   "editor_open_error": "No se pudo abrir el modo de escritura. Selecciona Escribir para volver a intentarlo.",
   "editor_manuscript": "Manuscrito",
   "editor_math": "Fórmula",

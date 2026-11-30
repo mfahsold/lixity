@@ -1070,13 +1070,14 @@
       top: window.scrollY,
     };
   }
-  function captureReviewPassage(panel, metric, position) {
+  function captureReviewPassage(panel, metric, selection, position) {
     if (!panel) return;
     position.review = {
       start: Number(panel.dataset.start),
       end: Number(panel.dataset.end),
       chapter: Number(panel.closest('.chapter')?.dataset.start),
       metric,
+      selection,
       source: snapshot.text,
     };
   }
@@ -1089,34 +1090,80 @@
     return documentText.slice(0, first).split('\n').length;
   }
   function resolveReview(review, text) {
-    const {start, end, chapter, source, metric} = review;
+    const {start, end, chapter, source, metric, selection} = review;
     const before = source.split('\n'), after = text.split('\n');
     const original = before.slice(start - 1, end).join('\n');
     const chapterLine = chapter > 0 && before[chapter - 1]?.trim()
       ? uniqueLine(after, before[chapter - 1]) : null;
-    if (source === text) return {line: start, last: end, chapterLine, metric};
+    if (source === text) return {line: start, last: end, chapterLine, metric, selection, exact: true};
     const originalIsUnique = original.trim() && uniqueLine(before, original) === start;
     let line = originalIsUnique ? uniqueLine(after, original) : null;
     let last = line === null ? null : line + end - start;
+    const exact = line !== null;
+    let replacement = null;
     if (line === null && originalIsUnique) {
       // A replacement is identifiable when all text around the original range
-      // survived verbatim. The next reader must still render it as one paragraph.
+      // survived verbatim. The reloaded reader owns the new paragraph boundaries.
       const prefix = before.slice(0, start - 1), suffix = before.slice(end);
       const replacementEnd = after.length - suffix.length;
-      if (replacementEnd >= start && prefix.every((value, index) => after[index] === value) &&
+      if (replacementEnd >= start - 1 && prefix.every((value, index) => after[index] === value) &&
           suffix.every((value, index) => after[replacementEnd + index] === value)) {
-        const replacement = after.slice(start - 1, replacementEnd).join('\n');
-        if (replacement.trim() && uniqueLine(after, replacement) === start) {
+        const replacementText = after.slice(start - 1, replacementEnd).join('\n');
+        if (selection) replacement = {start, end: replacementEnd};
+        if (replacementText.trim() && uniqueLine(after, replacementText) === start) {
           line = start;
           last = replacementEnd;
         }
       }
     }
-    return {line, last, chapterLine, metric};
+    return {line, last, chapterLine, metric, selection, exact, replacement};
+  }
+  function findReturnedQuote(panels, quote) {
+    const startsWord = /^[\p{L}\p{M}\p{N}_]/u.test(quote);
+    const endsWord = /[\p{L}\p{M}\p{N}_]$/u.test(quote);
+    let match = null;
+    for (const panel of panels) {
+      const text = paragraphContent[panel.id]?.[0] ?? '';
+      let offset = text.indexOf(quote);
+      while (offset >= 0) {
+        const end = offset + quote.length;
+        // Two UTF-16 units cover an adjacent Unicode code point.
+        const joinsBefore = startsWord && /[\p{L}\p{M}\p{N}_]$/u.test(text.slice(Math.max(0, offset - 2), offset));
+        const joinsAfter = endsWord && /^[\p{L}\p{M}\p{N}_]/u.test(text.slice(end, end + 2));
+        if (!joinsBefore && !joinsAfter) {
+          if (match) return {reason: 'ambiguous'};
+          match = {panel, offset};
+        }
+        offset = text.indexOf(quote, offset + 1);
+      }
+    }
+    return match ?? {reason: 'missing'};
   }
   function restoreReview(review) {
-    const panel = review.line === null ? null : chapters.querySelector(
+    let panel = review.line === null ? null : chapters.querySelector(
       `.ptext[data-start="${review.line}"][data-end="${review.last}"]`);
+    const {quote, offset} = review.selection ?? {};
+    let match = null;
+    if (panel && quote) {
+      const text = paragraphContent[panel.id]?.[0] ?? '';
+      match = review.exact && text.slice(offset, offset + quote.length) === quote
+        ? {panel, offset}
+        : findReturnedQuote([panel], quote);
+      panel = match?.panel ?? null;
+    }
+    if (!panel && quote && review.replacement) {
+      const {start, end} = review.replacement;
+      const candidates = [...chapters.querySelectorAll('.ptext[data-start][data-end]')].filter(candidate =>
+        Number(candidate.dataset.start) >= start && Number(candidate.dataset.end) <= end);
+      // The unchanged source outside this range binds the split to the reviewed
+      // passage. Use only rendered paragraphs within that range and chapter.
+      const chapter = candidates[0]?.closest('.chapter');
+      if (!candidates.length || (chapter && candidates.every(candidate => candidate.closest('.chapter') === chapter) &&
+          (review.chapterLine === null || Number(chapter.dataset.start) === review.chapterLine))) {
+        match = findReturnedQuote(candidates, quote);
+        panel = match.panel ?? null;
+      }
+    }
     if (panel) {
       const select = document.getElementById('style-layer');
       if (select && [...select.options].some(option => option.value === review.metric)) {
@@ -1124,12 +1171,19 @@
       }
       scrollAndFlash(panel, {analysisVisible: true, behavior: 'instant'});
       panel.tabIndex = -1;
-      window.LixityReader?.inspectPassage(panel, null, panel);
+      const point = match ? {
+        hash: panel.dataset.paragraphSha256,
+        offset: match.offset,
+      } : null;
+      window.LixityReader?.inspectPassage(panel, point, panel);
+      if (match) window.LixityAnalysisEvidence?.highlightReturnedText(panel, match.offset, quote);
       return;
     }
     const chapter = review.chapterLine === null ? null :
       chapters.querySelector(`.chapter[data-start="${review.chapterLine}"]`);
     returnStatus.textContent = L(chapter ? 'editor_review_return_chapter' : 'editor_review_return_unavailable');
+    if (match?.reason === 'ambiguous') returnStatus.textContent += ' ' + L('editor_review_selection_ambiguous');
+    if (match?.reason === 'missing') returnStatus.textContent += ' ' + L('editor_review_selection_missing');
     returnStatus.hidden = false;
     if (chapter) chapter.prepend(returnStatus);
     scrollAndFlash(returnStatus, {behavior: 'instant'});
@@ -1237,14 +1291,14 @@
     openButton.focus({preventScroll: true});
     return false;
   }
-  async function open(targetLine, reviewPanel, metric) {
+  async function open(targetLine, reviewPanel, metric, selection) {
     if (!writingContextAvailable() || closing) return;
     const requestedLine = Number.isInteger(targetLine) && targetLine > 0 ? targetLine : null;
     if (opening && requestedLine === null) return;
     const position = captureReaderPosition();
     if (editor) {
       if (!checkReviewRevision(reviewPanel, snapshot.revision)) return;
-      captureReviewPassage(reviewPanel, metric, position);
+      captureReviewPassage(reviewPanel, metric, selection, position);
       showWritingMode(position, requestedLine, true);
       return;
     }
@@ -1260,7 +1314,7 @@
       await loadEditor();
       if (!current()) return;
       snapshot = result;
-      captureReviewPassage(reviewPanel, metric, position);
+      captureReviewPassage(reviewPanel, metric, selection, position);
       const shouldFocus = document.activeElement === focused;
       editor = window.LixityCodeMirror.mount(host, snapshot.text, changes, language, text(13));
       sessionBaselineLines = snapshot.text.split('\n');
@@ -1349,6 +1403,6 @@
   host.addEventListener('keydown', event => event.stopPropagation());
   window.LixityManuscriptEditor = {
     openAtLine: line => open(line),
-    openPassage: (panel, metric) => open(Number(panel.dataset.start), panel, metric),
+    openPassage: (panel, metric, selection) => open(Number(panel.dataset.start), panel, metric, selection),
   };
 })();

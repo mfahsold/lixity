@@ -215,6 +215,8 @@
   "editor_loading": "Loading…",
   "editor_review_return_chapter": "The reviewed passage could not be identified in the saved draft. Returned to its chapter.",
   "editor_review_return_unavailable": "The reviewed passage and chapter could not be identified in the saved draft.",
+  "editor_review_selection_ambiguous": "The selected text occurs more than once in the edited area.",
+  "editor_review_selection_missing": "The selected text is missing from the edited area.",
   "editor_open_error": "Could not open writing. Select Write to try again.",
   "editor_manuscript": "Manuscript",
   "editor_math": "Math",
