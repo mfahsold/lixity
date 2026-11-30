@@ -72,4 +72,3 @@ mark.indirect { background: var(--ind-bg); color: var(--ind-fg); padding: 0 3px;
   background: var(--bg);
 }
 .sandbox-revision h3 { margin-block: 0 var(--space-2); }
-.sandbox-revision p:last-child { margin-block-end: 0; }

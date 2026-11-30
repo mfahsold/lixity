@@ -62,8 +62,11 @@
           <button type="button" class="ctl ctl-sm" data-preset="warehouse-revision" aria-controls="input" id="revision-shorter">Kürzere Fassung laden</button>
         </div>
         <p class="ctl-status" id="revision-status" role="status"></p>
-        <p class="panel-guide"><a href="../guides/first-look-de.html#beleg" id="revision-next" hreflang="de">Die markierte Stelle im Kapitel prüfen</a></p>
       </div>
+      <div class="editor-wrap" id="editor-wrap">
+        <textarea id="input" aria-labelledby="editor-title" placeholder="Text hier einfügen oder eine .txt-/.md-Datei ablegen…"></textarea>
+      </div>
+      <p class="panel-guide"><a href="../guides/first-look-de.html#beleg" id="revision-next" hreflang="de">Die markierte Stelle im Kapitel prüfen</a></p>
       <div class="presets">
         <span id="preset-lbl" class="ctl-label">Beispiele</span>
         <button type="button" class="ctl ctl-sm" id="preset-de" data-preset="effi-briest"><cite lang="de">Effi Briest</cite></button>
@@ -72,9 +75,6 @@
         <button type="button" class="ctl ctl-sm" id="preset-clear">Leeren</button>
       </div>
       <p class="panel-guide" id="draft-guide">Wähle den Szenenentwurf und dann „flur“ unter „Wiederholte Wörter“. Welche Wiederholung hilft dir, dich in der Szene zu orientieren?</p>
-      <div class="editor-wrap" id="editor-wrap">
-        <textarea id="input" aria-labelledby="editor-title" placeholder="Text hier einfügen oder eine .txt-/.md-Datei ablegen…"></textarea>
-      </div>
       <div class="editor-actions">
         <input type="file" id="file-input" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden/>
         <button type="button" class="ctl ctl-sm" id="file-btn">.txt / .md öffnen</button>
