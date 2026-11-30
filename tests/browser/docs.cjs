@@ -1464,7 +1464,7 @@ async function checkSandboxQuotationPairs(page) {
           if (route === 'sandbox/index.html' && javaScriptEnabled) {
             await expect(page.locator('#direct-speech-btn')).toBeVisible();
             await expect(page.locator('#k-sticky')).toBeVisible();
-            await expect(page.locator('#lead')).toContainText(/Teile einen langen Satz|Split a long sentence/);
+            await expect(page.locator('#lead')).toContainText(/Vergleiche zwei Fassungen|Compare two versions/);
             await expect(page.locator('#l-asl')).toHaveText(/Wörter pro Satz im Schnitt|Average words per sentence/);
             await expect(page.locator('#k-entropy')).toBeHidden();
             await page.locator('#more-title').click();

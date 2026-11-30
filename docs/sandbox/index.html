@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Was ändert sich, wenn du den Absatz umschreibst?</title>
 <link rel="canonical" href="https://lixity.de/sandbox/index.html"/>
-<meta name="description" content="Teile einen langen Satz oder ersetze ein wiederholtes Wort. Schau dann nach, welche Stellen die Übung markiert und wie sich die Zählung verändert. Der Absatz wird in deinem Browser ausgewertet."/>
+<meta name="description" content="Vergleiche zwei Fassungen eines Satzes. Die Wortzahl ändert sich direkt im Browser."/>
 <meta property="og:title" content="Was ändert sich, wenn du den Absatz umschreibst?"/>
-<meta property="og:description" content="Teile einen langen Satz oder ersetze ein wiederholtes Wort. Schau dann nach, welche Stellen die Übung markiert und wie sich die Zählung verändert. Der Absatz wird in deinem Browser ausgewertet."/>
+<meta property="og:description" content="Vergleiche zwei Fassungen eines Satzes. Die Wortzahl ändert sich direkt im Browser."/>
 <meta property="og:url" content="https://lixity.de/sandbox/index.html"/>
 <meta property="og:image" content="https://lixity.de/screenshots/dashboard-light.png"/>
 <meta property="og:image:secure_url" content="https://lixity.de/screenshots/dashboard-light.png"/>
@@ -17,11 +17,11 @@
 <meta property="og:image:alt" content="Lixity manuscript workspace with sentence rhythm, dialogue analysis, and inline evidence."/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Was ändert sich, wenn du den Absatz umschreibst?"/>
-<meta name="twitter:description" content="Teile einen langen Satz oder ersetze ein wiederholtes Wort. Schau dann nach, welche Stellen die Übung markiert und wie sich die Zählung verändert. Der Absatz wird in deinem Browser ausgewertet."/>
+<meta name="twitter:description" content="Vergleiche zwei Fassungen eines Satzes. Die Wortzahl ändert sich direkt im Browser."/>
 <meta name="twitter:image" content="https://lixity.de/screenshots/dashboard-light.png"/>
 <meta name="twitter:image:alt" content="Lixity manuscript workspace with sentence rhythm, dialogue analysis, and inline evidence."/>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Was ändert sich, wenn du den Absatz umschreibst?", "description": "Teile einen langen Satz oder ersetze ein wiederholtes Wort. Schau dann nach, welche Stellen die Übung markiert und wie sich die Zählung verändert. Der Absatz wird in deinem Browser ausgewertet.", "url": "https://lixity.de/sandbox/index.html", "mainEntityOfPage": "https://lixity.de/sandbox/index.html", "image": {"@type": "ImageObject", "url": "https://lixity.de/screenshots/dashboard-light.png", "width": 2960, "height": 1926}, "inLanguage": ["de", "en"], "author": {"@type": "Person", "name": "Matthias Fahsold", "url": "https://github.com/mfahsold"}}
+{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Was ändert sich, wenn du den Absatz umschreibst?", "description": "Vergleiche zwei Fassungen eines Satzes. Die Wortzahl ändert sich direkt im Browser.", "url": "https://lixity.de/sandbox/index.html", "mainEntityOfPage": "https://lixity.de/sandbox/index.html", "image": {"@type": "ImageObject", "url": "https://lixity.de/screenshots/dashboard-light.png", "width": 2960, "height": 1926}, "inLanguage": ["de", "en"], "author": {"@type": "Person", "name": "Matthias Fahsold", "url": "https://github.com/mfahsold"}}
 </script>
 <link rel="stylesheet" href="../assets/site.css"/>
 <link rel="stylesheet" href="../assets/sandbox.css"/>
@@ -45,8 +45,8 @@
   </ol></nav>
   <div class="sandbox-intro">
     <h1 class="hero-title" id="title">Was ändert sich, wenn du den Absatz umschreibst?</h1>
-    <p class="hero-sub" id="lead">Teile einen langen Satz oder ersetze ein wiederholtes Wort. Schau dann nach, welche Stellen die Übung markiert und wie sich die Zählung verändert. Der Absatz wird in deinem Browser ausgewertet.</p>
-    <span class="badge" id="privacy-pill">100 % lokal im Browser · Kein Server-Upload</span>
+    <p class="hero-sub" id="lead">Vergleiche zwei Fassungen eines Satzes. Die Wortzahl ändert sich direkt im Browser.</p>
+    <span class="badge" id="privacy-pill">Lokal im Browser · Kein Upload</span>
   </div>
 
   <noscript><p class="section-note">Diese interaktive Browser-Sandbox analysiert deinen Text 100 % lokal im Browser mit JavaScript, ohne dass Daten an einen Server übertragen werden. Aktiviere JavaScript für die Live-Auswertung oder öffne direkt den statischen <a href="../demo/report.html" hreflang="en">Demo-Bericht (Englisch)</a> bzw. die <a href="../guides/installation.html">Installationsanleitung</a> für die lokale CLI- und Desktop-Nutzung auf Windows, macOS und Linux.</p></noscript>
@@ -56,7 +56,7 @@
       <h2 id="editor-title">Text zum Ausprobieren</h2>
       <div class="sandbox-revision" role="group" aria-labelledby="revision-title">
         <h3 id="revision-title">Warehouse 4: Warum blieb die Zeile leer?</h3>
-        <p class="panel-guide" id="revision-note">Lade nacheinander beide Fassungen des englischen Satzes. Vergleiche die Wortzahl und prüfe, ob Maras Frage nach der leeren Zeile erhalten bleibt.</p>
+        <p class="panel-guide" id="revision-note">Prüfe in beiden englischen Fassungen, ob Maras Frage nach der leeren Zeile erhalten bleibt.</p>
         <div class="presets">
           <button type="button" class="ctl ctl-sm" data-preset="warehouse-original" aria-controls="input" id="revision-original">Ursprünglichen Satz laden</button>
           <button type="button" class="ctl ctl-sm" data-preset="warehouse-revision" aria-controls="input" id="revision-shorter">Kürzere Fassung laden</button>
@@ -243,13 +243,13 @@
   ]);
   const I18N = {
     de: {
-      revisionTitle: "Warehouse 4: Warum blieb die Zeile leer?", revisionNote: "Lade nacheinander beide Fassungen des englischen Satzes. Vergleiche die Wortzahl und prüfe, ob Maras Frage nach der leeren Zeile erhalten bleibt.", revisionOriginal: "Ursprünglichen Satz laden", revisionShorter: "Kürzere Fassung laden", revisionNext: "Die markierte Stelle im Kapitel prüfen", revisionHref: "../guides/first-look-de.html#beleg",
+      revisionTitle: "Warehouse 4: Warum blieb die Zeile leer?", revisionNote: "Prüfe in beiden englischen Fassungen, ob Maras Frage nach der leeren Zeile erhalten bleibt.", revisionOriginal: "Ursprünglichen Satz laden", revisionShorter: "Kürzere Fassung laden", revisionNext: "Die markierte Stelle im Kapitel prüfen", revisionHref: "../guides/first-look-de.html#beleg",
       pageTitle: 'Was ändert sich, wenn du den Absatz umschreibst?',
       skip: 'Zum Inhalt', breadcrumbs: 'Seitennavigation', homeLabel: 'Startseite', footerLabel: 'Weitere Informationen', backTop: 'Nach oben ↑',
       home: '../index-de.html', demo: 'Demo-Bericht (Englisch)', install: 'Lokal installieren', toggle: 'EN', switchLanguage: 'Switch to English',
-      pill: '100 % lokal im Browser · Kein Server-Upload',
+      pill: 'Lokal im Browser · Kein Upload',
       title: 'Was ändert sich, wenn du den Absatz umschreibst?',
-      lead: 'Teile einen langen Satz oder ersetze ein wiederholtes Wort. Schau dann nach, welche Stellen die Übung markiert und wie sich die Zählung verändert. Der Absatz wird in deinem Browser ausgewertet.',
+      lead: 'Vergleiche zwei Fassungen eines Satzes. Die Wortzahl ändert sich direkt im Browser.',
       editorTitle: 'Text zum Ausprobieren', resultsTitle: 'Text im Überblick',
       draftGuide: 'Wähle den Szenenentwurf und dann „flur“ unter „Wiederholte Wörter“. Welche Wiederholung hilft dir, dich in der Szene zu orientieren?',
       placeholder: 'Text hier einfügen oder eine .txt-/.md-Datei ablegen…',
@@ -297,13 +297,13 @@
       legal: 'Impressum', legalHref: '../index-de.html#impressum'
     },
     en: {
-      revisionTitle: "Warehouse 4: Why was the line left blank?", revisionNote: "Load each version of the sentence. Compare the word count and decide whether the shorter version keeps Mara’s question about the blank line.", revisionOriginal: "Load original sentence", revisionShorter: "Load shorter revision", revisionNext: "Inspect the marked passage in the chapter", revisionHref: "../guides/first-look.html#passage",
+      revisionTitle: "Warehouse 4: Why was the line left blank?", revisionNote: "Check whether both versions keep Mara’s question about the blank line.", revisionOriginal: "Load original sentence", revisionShorter: "Load shorter revision", revisionNext: "Inspect the marked passage in the chapter", revisionHref: "../guides/first-look.html#passage",
       pageTitle: 'What changes when you rewrite a paragraph?',
       skip: 'Skip to content', breadcrumbs: 'Breadcrumbs', homeLabel: 'Home', footerLabel: 'More information', backTop: 'Back to top ↑',
       home: '../index.html', demo: 'Full Interactive Demo', install: 'Install Locally', toggle: 'DE', switchLanguage: 'Auf Deutsch wechseln',
-      pill: '100% local in your browser · Zero server upload',
+      pill: 'Local in your browser · No upload',
       title: 'What changes when you rewrite a paragraph?',
-      lead: 'Split a long sentence or replace a repeated word. Then see which passages are highlighted and how the counts change. The exercise runs in your browser.',
+      lead: 'Compare two versions of a sentence. The word count updates in your browser.',
       editorTitle: 'Passage to try', resultsTitle: 'Passage at a glance',
       draftGuide: 'Choose the scene draft, then select “hall” under “Repeated words”. Which repetition helps you find your bearings in the scene?',
       placeholder: 'Paste your passage here or drop a .txt/.md file…',
