@@ -100,6 +100,16 @@ async function observeArrivals(page, ids) {
             top = Math.max(top, bounds.top + node.clientTop);
             bottom = Math.min(bottom, bounds.top + node.clientTop + node.clientHeight);
           }
+          const dock = target.closest('#workspace-context-panel');
+          const tabs = dock?.querySelector('.context-tool-tabs');
+          // The sticky tabs reduce the visible area inside the dock scrollport.
+          if (tabs && tabs.getClientRects().length && getComputedStyle(tabs).position === 'sticky') {
+            const dockTop = dock.getBoundingClientRect().top + dock.clientTop;
+            const tabBox = tabs.getBoundingClientRect();
+            if (tabBox.top <= dockTop + 1 && tabBox.right > box.left && tabBox.left < box.right) {
+              top = Math.max(top, tabBox.bottom);
+            }
+          }
           anchorArrivals.push({id, top: box.top, bottom: box.bottom, visibleTop: top, visibleBottom: bottom});
         }
         marked = next;
