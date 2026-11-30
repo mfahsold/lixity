@@ -6,6 +6,16 @@ Start with the question you need to answer about the manuscript. Grammar checkin
 
 Updated 29 November 2026
 
+<a id="open-source"></a>
+
+## Open-source tools for a book project
+
+- **Lixity** brings Markdown writing, passage-level analysis and research dossiers into one local project. Draft a scene, compare chapters or saved versions, reopen the retained source behind a passage and export a PDF or reading website. [Follow the worked example](#lixity)
+
+- **novelWriter** organizes a draft into separate scene and chapter files. Assemble them into a manuscript and export it as DOCX or Markdown, among other formats. [Building a manuscript in novelWriter](https://novelwriter.io/docs/user_interface/manuscript.html)
+
+- **Zotero with LibreOffice Writer** suits books that require dynamic citations and a bibliography or a DOCX handoff. Lixity's research links connect evidence to passages, and its reading exports are PDF and web. Use a separate export tool for DOCX or EPUB. [Zotero word processor integration](https://www.zotero.org/support/word_processor_integration)
+
 <a id="families"></a>
 
 ## Choose a tool by task
@@ -17,7 +27,7 @@ Updated 29 November 2026
 | Review story structure | [Fictionary](https://fictionary.co/writers-software/) | Tag a scene, inspect the arc across scenes and check the editorial notes. |
 | Collaborate or keep Markdown notes | [Ellipsus](https://help.ellipsus.com/support/solutions/articles/205000067329), [Obsidian](https://obsidian.md/help/data-storage) | Use Ellipsus to review a shared draft and comments. Use Obsidian to link and read notes stored as local files. |
 | Explore a collection or run a study | [AntConc](https://www.laurenceanthony.net/software/antconc/), [Voyant](https://docs.voyant-tools.org/docs/tutorial-local.html), [stylo](https://cran.r-project.org/package=stylo) | Inspect a concordance or reproduce a measurement across a collection. Voyant also offers a local server. |
-| Review a passage beside its sources | [Lixity](#lixity) | Read the words behind a measurement, revisit a saved quotation and compare an edit with the previous version. |
+| Write a draft, analyse it and review sources beside the text | [Lixity](#lixity) | Read the words behind a measurement, revisit a saved quotation and compare an edit with the previous version. |
 
 <a id="checkers"></a>
 
@@ -53,7 +63,7 @@ Before sharing a manuscript with an assistant, check the service’s features, c
 
 ## Follow a result back to the manuscript
 
-In Lixity, open the words behind a measurement such as sentence length, quoted words or a repeated phrase. Compare chapters using the same manuscript as a reference, or compare an edit with the saved version under the same settings. Use what you notice to decide where to read next. [Methods and limits](interpretation.html)
+Draft or revise a scene in Lixity’s Markdown editor, then open the words behind a measurement such as sentence length, quoted words or a repeated phrase. Compare chapters using the same manuscript as a reference, or compare an edit with the saved version under the same settings. Use what you notice to decide where to read next. [Methods and limits](interpretation.html)
 
 When the background matters, open the dossier beside the passage and revisit the retained source revision behind a saved quotation. Then choose what to share in a dossier PDF or a reading copy. In **Story rehearsal**, you can also write a beat such as a delayed answer and try a different order for your cards. [Research and exports](research-pdf.html) · [Story rehearsal](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#compare-scene-evidence-and-rehearse-an-intent)
 
@@ -71,7 +81,7 @@ Start with [the blank signature in Warehouse 4](first-look.html#receipt). The wa
 
 - **Collaborative editing.** Lixity is a local, single-user workspace. Use a shared editor for simultaneous writing.
 
-- **Publishing production.** Lixity exports PDFs and reading websites for review. Use production tools for EPUB or print preflight.
+- **Publishing production.** Lixity exports PDFs and reading websites for review. Use other tools for DOCX, EPUB or print preflight.
 
 <a id="faq"></a>
 

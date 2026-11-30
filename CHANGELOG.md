@@ -65,6 +65,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Present writing, manuscript analysis, research evidence and reading exports
+  as one workflow on the public homepage and in the English and German
+  manuscript tool comparisons.
+
 - Simplify the homepage navigation and content hierarchy. Keep language
   selection in the header and make FAQs and technical references expandable.
 
