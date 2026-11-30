@@ -51,6 +51,7 @@ def reviewed_visual_sources(asset_dir: Path | None = None) -> list[tuple[dict, b
 
 def _populate(work_dir: Path) -> dict:
     from lixity.research import api as research_api
+    from lixity.research.dossiers import MANUAL_DOSSIER_TAG
     from lixity.speech_direction import direction_state, save_direction
 
     research_proj = work_dir / "research-demo"
@@ -242,7 +243,7 @@ The watchman saw the two figures leave towards the basin. Mara saw a launch ligh
         " P --> C[Authored claim]\n C --> Q[Manuscript quotation]\n C --> D[Author decision]\n```\n\n"
         "## Historical map\n\nCirca-1900 reference; not evidence of the invented 1923 incident.\n\n"
         "## Historical harbour view\n\n1890–1900 photochrom reference; not a photograph of the fictional event.",
-        tags=["Warehouse", "Timeline"],
+        tags=[MANUAL_DOSSIER_TAG, "Warehouse", "Timeline"],
         evidence_ids=[passage_id, early_inspection, corrected_inspection, damaged_lid, receipt_passage],
         geography=json.loads((BASE_DIR / "docs/research/examples/harbour-geography.json").read_text(encoding="utf-8")),
     )
@@ -280,7 +281,7 @@ The watchman saw the two figures leave towards the basin. Mara saw a launch ligh
         "The three quay chapters leave gaps between them. The companion does not fill those gaps with an unseen journey.\n\n"
         "## Reader final clue\n\nA blank signature is an absence, not a name. The two ledger entries, reused board and torn paper "
         "leave several possible connections. The morning handover preserves the question instead of identifying a culprit.",
-        tags=["Weather", "Setting"],
+        tags=[MANUAL_DOSSIER_TAG, "Weather", "Setting"],
         evidence_ids=[weather_passage, visibility_passage, receipt_passage, witness_limits],
     )
     exhibits = research_api.create_dossier(
@@ -302,7 +303,7 @@ The watchman saw the two figures leave towards the basin. Mara saw a launch ligh
         "Read the 18:40 return against the 20:00 dispatch. Both carry seventeen. An empty signature leaves the "
         "carrier unidentified, and the register leaves the relationship between the crate and the cart unresolved.",
         evidence_ids=[watchman_passage, transfer_passage, comparison_passage, morning_passage],
-        tags=["Warehouse", "Facsimiles", "Witness"],
+        tags=[MANUAL_DOSSIER_TAG, "Warehouse", "Facsimiles", "Witness"],
     )
     image_resources = {}
     for item, visual_bytes in reviewed_visual_sources():
@@ -608,6 +609,7 @@ The watchman saw the two figures leave towards the basin. Mara saw a launch ligh
 def add_weighbridge_records(project: Path, work_dir: Path) -> str:
     """Retain two independent fictional accounts with different coverage."""
     from lixity.research import api
+    from lixity.research.dossiers import MANUAL_DOSSIER_TAG
 
     dossier = api.create_dossier(
         project, title="The road or the weighbridge?",
@@ -620,6 +622,7 @@ def add_weighbridge_records(project: Path, work_dir: Path) -> str:
             "Compare the tollkeeper's account and the shift tally. "
             "The tally records weighed vehicles. An empty slot cannot account for a horse alone."
         ),
+        tags=[MANUAL_DOSSIER_TAG],
     )
     claim = api.create_claim(
         project, title="The driver may have left by the road",
@@ -696,6 +699,18 @@ def save_example_character_dossier(project: Path, evidence_id: str) -> tuple[str
     return identifier, int(revision["record"]["revision"])
 
 
+def save_example_scene_dossier(project: Path) -> None:
+    from lixity.research import api
+
+    manuscript = project / "harbour-manuscript.md"
+    drafts = api.manuscript_dossier_drafts(project, manuscript, kind="scene")
+    final_scene = next(draft for draft in drafts["drafts"] if draft["id"] == "scene:6:1")
+    api.create_dossier_from_manuscript(
+        project, manuscript, draft_id=final_scene["id"], preview_sha256=final_scene["preview_sha256"],
+        expected_project_id=drafts["project_id"],
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True,
@@ -706,7 +721,10 @@ def main() -> int:
         from lixity.project_backup import backup
 
         with TemporaryDirectory(prefix="lixity-example-backup-") as directory:
-            project = create_example_project(Path(directory).resolve() / "project")["project"]
+            example = create_example_project(Path(directory).resolve() / "project")
+            project = example["project"]
+            save_example_character_dossier(project, example["character_evidence_id"])
+            save_example_scene_dossier(project)
             backup(project, options.output, manuscript="harbour-manuscript.md", settings=["lixity.toml"])
         return 0
     result = create_example_project(options.output)

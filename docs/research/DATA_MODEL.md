@@ -225,6 +225,12 @@ links do not reconstruct the whole archive at an earlier date.
 
 ### Dossier text and live evidence
 
+Dossier list and detail responses expose `origin` from the first revision.
+`lixity-manuscript` identifies a saved Lixity manuscript suggestion and
+`manual` identifies text explicitly marked with the `origin:manual` tag at
+creation. Other records report `unrecorded`. The label describes creation.
+A later correction or addition leaves it intact.
+
 A manuscript suggestion is a read-only result. It contains the proposed text,
 the selection rule and the relevant chapter or passage. A preview digest binds
 the selected source and settings to the proposal the author can confirm.

@@ -737,6 +737,12 @@ document.addEventListener("click", async function(event) {
   }
 });
 
+function researchDossierOriginLabel(origin) {
+  if (origin === "lixity-manuscript") return uiLabel("research_dossier_origin_lixity");
+  if (origin === "manual") return uiLabel("research_dossier_origin_manual");
+  return uiLabel("research_dossier_origin_unrecorded");
+}
+
 function researchDossierDetailHtml(detail, readOnly, options) {
   options = options || {};
   readOnly = readOnly || window.LixitySite.readOnly;
@@ -777,7 +783,8 @@ function researchDossierDetailHtml(detail, readOnly, options) {
         escapeHtml(uiLabel("research_dossier_linked_terms_unavailable")) + '</p>';
     }
   }
-  var markup = '<div class="research-dossier-folder">' + reviewAlert +
+  var markup = '<div class="research-dossier-folder"><p class="ctl-note">' +
+    escapeHtml(researchDossierOriginLabel(detail.origin)) + '</p>' + reviewAlert +
     (dossierActions ? '<div class="ctl-group research-dossier-toolbar"><div class="row">' +
       dossierActions + '</div>' + (pdf?.scope || "") +
       (canWithdraw ? '<p class="ctl-status" role="status" data-dossier-withdraw-status hidden></p>' : "") + '</div>' : "") +

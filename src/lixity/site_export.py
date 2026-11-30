@@ -44,6 +44,7 @@ from .pipeline import analyze_document, resolve_document_config, supplementary_r
 from .project_identity import manuscript_identity_check, project_title
 from .research import api, editorial
 from .research.dossier_analysis import dossier_display_body
+from .research.dossiers import dossier_origin
 from .research.images import (
     IMAGE_TYPES,
     read_image,
@@ -437,6 +438,7 @@ def _publication(repository: Repository, snapshot: Snapshot, text: str, config: 
                     _retain_source(repository, snapshot, version, files, resources)
         entry = {"id": f"entry-{len(entries) + 1}", "dossier_id": dossier.id,
             "revision": dossier.revision, "section": selected.section,
+            "origin": dossier_origin(snapshot, dossier),
             "title": selected.title or selected.section or dossier.title, "body": body,
             "reveal_after_chapter": selected.reveal_after_chapter, "citations": citations,
             "images": [item for item in public_images if item["media_type"] in IMAGE_TYPES],

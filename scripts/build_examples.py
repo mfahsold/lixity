@@ -141,7 +141,11 @@ def build_demo(root: Path) -> Path:
     with TemporaryDirectory(prefix="lixity-public-demo-") as directory:
         from lixity.research.dossier_pdf import compose_dossier_pdf
         from lixity.research.models import Reference
-        from scripts.example_project import create_example_project, save_example_character_dossier
+        from scripts.example_project import (
+            create_example_project,
+            save_example_character_dossier,
+            save_example_scene_dossier,
+        )
 
         project = Path(directory).resolve() / "research-demo"
         example = create_example_project(project)
@@ -149,6 +153,7 @@ def build_demo(root: Path) -> Path:
         result = compose_dossier_pdf(project, Reference(id=identifier, revision=revision))
         if result is None:
             raise ValueError("The public character dossier revision must be available")
+        save_example_scene_dossier(project)
         demo = build_research_demo(root, project, dossier_pdf=result[1])
         build_publication_examples(root, project)
         return demo

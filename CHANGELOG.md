@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Show how a dossier was created in Research and reader exports. Add a native
+  manuscript-derived dossier for the Warehouse 4 finale.
+
 - Open Warehouse 4 from the installed desktop or browser welcome screen as
   an editable sample with the manuscript and retained research archive.
 - Extend the Warehouse 4 ending with a choice at the harbour fork and two

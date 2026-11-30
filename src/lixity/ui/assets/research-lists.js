@@ -385,6 +385,7 @@ function renderResearchDossiersView(data) {
       text: uiCountFormat("research_evidence_count", d.evidence_count),
       title: uiLabel("research_dossier_evidence_help")
     }];
+    metaRight.unshift({text: researchDossierOriginLabel(d.origin)});
     if (d.revision) {
       metaRight.push({
         text: uiFormat("research_revision_number", { revision: d.revision }),

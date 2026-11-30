@@ -44,6 +44,12 @@ def test_shipped_example_restores_current_manuscript_and_evidence(tmp_path):
     restore(EXAMPLE_BUNDLE, target)
     assert (target / "harbour-manuscript.md").read_bytes() == Path("samples/first-look.md").read_bytes()
     assert api.audit(target)["ok"]
+    dossiers = {dossier["title"]: dossier for dossier in api.list_dossiers(target)["dossiers"]}
+    assert dossiers["The road or the weighbridge?"]["origin"] == "manual"
+    assert dossiers["Chapter: Morning Handover"]["origin"] == "lixity-manuscript"
+    mara = dossiers["Character: Mara"]
+    assert mara["revision"] == 2
+    assert api.get_dossier(target, mara["id"])["origin"] == "lixity-manuscript"
     claims = api.list_claims(target)["claims"]
     lead = next(claim for claim in claims if claim["title"] == "The driver may have left by the road")
     links = api.list_evidence_links(target, claim_id=lead["id"])["evidence_links"]

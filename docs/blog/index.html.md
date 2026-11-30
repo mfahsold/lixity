@@ -10,6 +10,12 @@ Published 29 November 2026 · 5 minutes · [Deutsche Fassung](vom-zaehlen-zum-wi
 
 I wanted to find a passage again and remember why I’d stopped there. That question became Lixity. The article follows it from the sentence to the source and back to a reading decision.
 
+## [Warehouse 4 im Lektorat: Manuskript und Dossier mit Lixity prüfen](warehouse-4-dossier-pruefung-de.html)
+
+30. November 2026 · 6 Minuten
+
+Eine tatsächliche Prüfung der fiktiven Hafengeschichte: vom Tempuswechsel bis zur Frage, welche Spur der Fahrer hinterlassen hat.
+
 ## [Vom Zählen zum Wiederfinden: Wie Lixity aus meinen Fragen an den Text entstand](vom-zaehlen-zum-wiederfinden-de.html)
 
 Veröffentlicht 29. November 2026 · 5 Minuten · [English version](from-counting-to-finding-again.html)

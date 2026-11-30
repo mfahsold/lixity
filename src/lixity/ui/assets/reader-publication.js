@@ -64,7 +64,9 @@
       body.innerHTML = renderSafeMarkdown(entry.body, context) +
         (entry.citations || []).map(function(citation) { return researchCitationHtml(citation, false) + sourceLink(citation); }).join("") +
         (entry.geography && window.LixityDossierGeography ? window.LixityDossierGeography.html(entry.geography) : "");
-      article.append(heading, body); entries.appendChild(article);
+      var origin = document.createElement("p"); origin.className = "ctl-note";
+      origin.textContent = researchDossierOriginLabel(entry.origin);
+      article.append(heading, origin, body); entries.appendChild(article);
       link.addEventListener("click", function(event) {
         event.preventDefault(); heading.focus({preventScroll:true}); scrollAndFlash(article);
       });

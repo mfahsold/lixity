@@ -480,7 +480,11 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   }
   await expect(page.locator('[data-rtab=dossiers]')).toHaveAttribute('aria-selected', 'true');
   const dossierCards = page.locator('#research-dossiers-list .research-card');
-  await expect(dossierCards).toHaveCount(5);
+  await expect(dossierCards).toHaveCount(6);
+  await expect(dossierCards.filter({hasText: 'Chapter: Morning Handover'}))
+    .toContainText('Created from the manuscript by Lixity');
+  await expect(dossierCards.filter({hasText: 'The road or the weighbridge?'}))
+    .toContainText('Written manually');
   const exhibits = dossierCards.filter({hasText: 'Warehouse 4 exhibit book'});
   await exhibits.locator('[data-research-detail=dossier]').click();
   const exhibitDetails = exhibits.locator('.research-details-body');
@@ -513,7 +517,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   await expect(source.locator('.research-details-body')).toContainText('circa-1900');
   await page.locator('#r-filter-sources').fill('');
   await page.locator('[data-rtab=dossiers]').click();
-  await expect(dossierCards).toHaveCount(5);
+  await expect(dossierCards).toHaveCount(6);
   const dossier = dossierCards.filter({hasText: 'Warehouse 4 case notes'});
   await dossier.locator('[data-research-detail=dossier]').click();
   const detail = dossier.locator('.research-details-body');

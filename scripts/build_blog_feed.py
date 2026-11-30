@@ -40,6 +40,7 @@ class Entry:
     title: str
     lang: str
     summary: str
+    author: str
     published: str
     updated: str
     source: Path
@@ -69,6 +70,7 @@ class _EntryParser(HTMLParser):
         self.title = ""
         self.lang = DEFAULT_LANG
         self.description = ""
+        self.author = ""
         self.canonical = ""
         self.times: list[str] = []
         self._head_depth = 0
@@ -86,6 +88,8 @@ class _EntryParser(HTMLParser):
             self.lang = mapping.get("lang", DEFAULT_LANG) or DEFAULT_LANG
         elif tag == "meta" and mapping.get("name") == "description":
             self.description = (mapping.get("content") or "").strip()
+        elif tag == "meta" and mapping.get("property") == "article:author":
+            self.author = (mapping.get("content") or "").strip()
         elif tag == "link" and mapping.get("rel") == "canonical":
             self.canonical = mapping.get("href", "")
         elif tag == "time" and mapping.get("datetime"):
@@ -140,6 +144,7 @@ def _parse_entries(blog_dir: Path) -> list[Entry]:
                 title=parser.title.strip(),
                 lang=parser.lang,
                 summary=parser.description,
+                author=parser.author or AUTHOR_NAME,
                 published=published,
                 updated=updated,
                 source=page,
@@ -174,7 +179,7 @@ def _render_feed(entries: list[Entry]) -> str:
         )
         lines.append(f"    <published>{xml_escape(_atom_datetime(entry.published[:10]))}</published>")
         lines.append(f"    <updated>{xml_escape(_atom_datetime(entry.updated[:10]))}</updated>")
-        lines.append(f"    <author><name>{xml_escape(AUTHOR_NAME)}</name></author>")
+        lines.append(f"    <author><name>{xml_escape(entry.author)}</name></author>")
         if entry.summary:
             lines.append(
                 f'    <summary xml:lang="{xml_escape(entry.lang)}" '

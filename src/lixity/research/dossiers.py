@@ -147,6 +147,7 @@ def _list_dossiers(
             "title": record.title,
             "language": record.language,
             "tags": record.tags,
+            "origin": dossier_origin(snapshot, record),
             "revision": record.revision,
             "evidence_count": len(record.evidence_refs),
             "unavailable_evidence_count": sum(
@@ -587,6 +588,7 @@ def _get_dossier(
             "title": dossier.title,
             "language": dossier.language,
             "tags": dossier.tags,
+            "origin": dossier_origin(snapshot, dossier),
             "revision": dossier.revision,
             "snapshot": snapshot.digest,
             "created_at": dossier.created_at,
@@ -664,6 +666,7 @@ def _get_dossier(
         "title": dossier.title,
         "language": dossier.language,
         "tags": dossier.tags,
+        "origin": dossier_origin(snapshot, dossier),
         "body": dossier.body,
         "geography": dossier.geography.model_dump(mode="json") if dossier.geography else None,
         "geography_summary": summarize_geography(dossier.geography),
@@ -724,6 +727,19 @@ def generated_character_binding(project: str | Path, dossier_id: str) -> tuple[d
 
 DRAFT_CONFIRMATION_ERROR = "A draft ID and valid preview digest are required to confirm a manuscript draft"
 _DRAFT_ORIGIN_TAG = "manuscript-draft:"
+MANUAL_DOSSIER_TAG = "origin:manual"
+
+
+def dossier_origin(snapshot: Snapshot, dossier: Dossier) -> str:
+    """Describe the creation record without attributing later edits."""
+    initial = snapshot.get(Reference(id=dossier.id, revision=1), Dossier)
+    tags = {_draft_label(tag) for tag in initial.tags}
+    if "manuscript-draft" in tags:
+        return "lixity-manuscript"
+    if MANUAL_DOSSIER_TAG in tags:
+        return "manual"
+    return "unrecorded"
+
 _DRAFT_TITLE_PREFIXES = {
     "character": ("figur:", "character:"),
     "location": ("ort:", "location:"),

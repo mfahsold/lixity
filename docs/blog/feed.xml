@@ -9,6 +9,15 @@
   <icon>https://lixity.de/favicon.ico</icon>
   <author><name>Matthias Fahsold</name><uri>https://github.com/mfahsold</uri></author>
   <entry>
+    <id>https://lixity.de/blog/warehouse-4-dossier-pruefung-de.html</id>
+    <title xml:lang="de">Warehouse 4 im Lektorat: Manuskript und Dossier mit Lixity prüfen</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/warehouse-4-dossier-pruefung-de.html"/>
+    <published>2026-11-30T00:00:00Z</published>
+    <updated>2026-11-30T00:00:00Z</updated>
+    <author><name>Lixity</name></author>
+    <summary xml:lang="de" type="text">Eine sprachliche und dramaturgische Prüfung an Warehouse 4. Mit Satzlängen, Tempus, Szeneneinstiegen und einer Belegkette rund um einen verschwundenen Fahrer.</summary>
+  </entry>
+  <entry>
     <id>https://lixity.de/blog/romankapitel-pruefen-de.html</id>
     <title xml:lang="de">Ein Romankapitel prüfen, ohne seine Stimme glattzubügeln: Lixity Blog</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/romankapitel-pruefen-de.html"/>

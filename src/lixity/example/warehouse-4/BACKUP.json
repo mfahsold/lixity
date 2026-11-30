@@ -11,10 +11,10 @@
   },
   "research": {
     "schema_version": "research-export-local/1",
-    "project_id": "urn:uuid:5ef1f52c-ca21-4562-b539-964a3a90d9a9",
-    "snapshot": "9a8e16998c268e064a547a1ee3d744a6b30a8c9d409d090eb7878c758d972b1b",
-    "file_count": 183,
-    "record_count": 115,
+    "project_id": "urn:uuid:5e1f9129-ab03-416b-bec2-7c98c08755d3",
+    "snapshot": "7280bb261dc6852c3677df7ad3957b845a499404be5f647541dc3c66879ef689",
+    "file_count": 189,
+    "record_count": 118,
     "blob_count": 11
   },
   "exclusions": [
@@ -24,15 +24,15 @@
   ],
   "files": {
     "research.tar.gz": {
-      "sha256": "14cbaf6231576ee5649f5c4a41d19adfb698731607d337956d4d3465bd1e2e8c",
-      "bytes": 5600063
+      "sha256": "fd63d04efef17260f528d5a0ceb3cf91a29c57b5724494e396905a3bf5bcf1ec",
+      "bytes": 5606803
     },
     "files/harbour-manuscript.md": {
       "sha256": "000069b09ba591a8c0ade86b2c2d10d585f141e8bf0ec712ff48664f4ceb3521",
       "bytes": 10646
     },
     "files/lixity.toml": {
-      "sha256": "7535a14af4c59f262173171cf0f9de1b77616ddd6ac64cbfd24598796259de95",
+      "sha256": "5be0b7823270d230130be957f6f975bf055b00440ec8e50a4ec3eba992ff1d29",
       "bytes": 4073
     }
   }
