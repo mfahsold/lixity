@@ -359,6 +359,7 @@
   "geography_fit": "Cadrer les éléments",
   "geography_frame": "Cadrer la sélection sur la carte",
   "geography_hint": "Coordonnées saisies par l’auteur sur un fond OpenStreetMap. Les vecteurs hors ligne et le croquis restent disponibles. Les images sources ne sont pas géoréférencées et les trajets ne sont pas vérifiés.",
+  "geography_download": "Télécharger le GeoJSON",
   "geography_import": "Importer du GeoJSON (remplace ce brouillon)",
   "geography_import_failed": "Impossible d’importer ce fichier GeoJSON (4 Mio maximum). Utilisez le format d’élément du dossier ; votre brouillon est conservé.",
   "geography_import_pending": "Attendez la fin de l’importation du fichier GeoJSON sélectionné avant d’enregistrer.",

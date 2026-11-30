@@ -598,8 +598,29 @@ server.serve_forever()
     await expect(editor.locator('[data-geo-feature]')).toHaveCount(2);
     const importFile = editor.locator('[data-geo-import]');
     const unknownFeature = {type: 'Feature', geometry: null, properties: {label: 'Unknown'}};
+    const rustgis = {type: 'FeatureCollection', name: 'dossier-geography', features: [
+      {id: 1, type: 'Feature', geometry: {type:'LineString', coordinates:[[9,53],[10,54]]},
+        properties:{label:'Route', actors:'["Mara"]', waypoint_labels:'["Gate","Pier"]'}},
+      {id: 2, ...unknownFeature, properties:{...unknownFeature.properties, actors:null, waypoint_labels:null}},
+    ]};
+    await importFile.setInputFiles({name:'rustgis.geojson', mimeType:'application/geo+json', buffer:Buffer.from(JSON.stringify(rustgis))});
+    await expect(editor.locator('[data-geo-field=label]').first()).toHaveValue('Route');
+    const downloadEvent = page.waitForEvent('download');
+    await editor.locator('[data-geo-download]').click();
+    const downloaded = await downloadEvent;
+    assert.equal(downloaded.suggestedFilename(), 'dossier-geography.geojson');
+    const downloadedGeography = JSON.parse(fs.readFileSync(await downloaded.path(), 'utf8'));
+    assert.deepEqual(downloadedGeography, {type:'FeatureCollection', features:[
+      {type:'Feature', geometry:rustgis.features[0].geometry,
+        properties:{label:'Route', actors:['Mara'], waypoint_labels:['Gate','Pier']}},
+      {...unknownFeature, properties:{label:'Unknown', actors:[]}},
+    ]});
+    assert.equal((await (await page.request.get(recordURL)).json()).snapshot, saved.snapshot,
+      'GeoJSON exchange changes only the editor draft until a reviewed save');
     const invalidProperties = [{actors: null}, {waypoint_labels: null}, {description: ' '}, {time_period: ''}, {feature_type: '\n'}];
-    const invalidImports = ['{bad', 'null', JSON.stringify({type: 'FeatureCollection', features: [], bbox: [0, 0, 1, 1]})].concat(
+    const invalidImports = ['{bad', 'null', JSON.stringify({...rustgis, features:[
+      {...rustgis.features[0], properties:{...rustgis.features[0].properties, waypoint_labels:'["Only one"]'}},
+    ]}), JSON.stringify({type: 'FeatureCollection', features: [], bbox: [0, 0, 1, 1]})].concat(
       invalidProperties.map(properties => JSON.stringify({type: 'FeatureCollection', features: [{...unknownFeature, properties: {...unknownFeature.properties, ...properties}}]})));
     for (const invalid of invalidImports) {
       await importFile.setInputFiles({name: 'invalid.geojson', mimeType: 'application/json', buffer: Buffer.from(invalid)});

@@ -57,6 +57,27 @@
     });
     return clone(value);
   }
+  function importGeography(value) {
+    if (value?.type !== "FeatureCollection" || typeof value.name !== "string" ||
+        !Array.isArray(value.features) || !value.features.every(function(feature) {
+          return feature?.type === "Feature" && Number.isSafeInteger(feature.id) &&
+            feature.properties && typeof feature.properties === "object" && !Array.isArray(feature.properties);
+        })) return validate(value);
+
+    // RustGIS exports layer/row metadata and represents array fields as JSON text.
+    // Pass everything else to the unchanged dossier validator.
+    var {name, ...collection} = value;
+    collection.features = value.features.map(function(feature) {
+      var {id, ...entry} = feature;
+      var props = {...entry.properties};
+      ["actors", "waypoint_labels"].forEach(function(key) {
+        if (props[key] === null) delete props[key];
+        else if (typeof props[key] === "string") props[key] = JSON.parse(props[key]);
+      });
+      return {...entry, properties: props};
+    });
+    return validate(collection);
+  }
   function geometryPoints(geometry) {
     if (!geometry) return [];
     return geometry.type === "Point" ? [geometry.coordinates] : geometry.type === "LineString" ? geometry.coordinates : geometry.coordinates.flat();
@@ -533,6 +554,18 @@
     var list = document.createElement("div"); list.className = "geography-editor-features"; root.appendChild(list);
     var actions = document.createElement("div"); actions.className = "row";
     var add = document.createElement("button"); add.type = "button"; add.className = "ctl ctl-sm"; add.dataset.geoAdd = ""; add.textContent = label("add"); actions.appendChild(add);
+    var download = document.createElement("button"); download.type = "button"; download.className = "ctl ctl-sm";
+    download.dataset.geoDownload = ""; download.textContent = label("download"); actions.appendChild(download);
+    download.addEventListener("click", function() {
+      if (input.disabled) return;
+      var geography;
+      try { geography = read(); } catch (_) { return; }
+      if (!geography) return;
+      window.LixityComponents.downloadBlob(
+        new Blob([JSON.stringify(geography, null, 2) + "\n"], {type: "application/geo+json"}),
+        "dossier-geography.geojson"
+      );
+    });
     var importLabel = document.createElement("label"); importLabel.className = "form-label"; importLabel.htmlFor = identifier + "-import"; importLabel.textContent = label("import");
     var file = document.createElement("input"); file.type = "file"; file.id = importLabel.htmlFor; file.className = "ctl"; file.accept = ".geojson,.json,application/geo+json,application/json"; file.dataset.geoImport = "";
     root.append(actions, importLabel, file);
@@ -602,6 +635,7 @@
       generation++; importing = false;
       input.value = JSON.stringify(drafts());
       add.disabled = list.children.length >= maxFeatures || input.disabled;
+      download.disabled = !list.children.length || input.disabled;
       try { preview.innerHTML = sketch(read(true) || {features: []}); } catch (_) { preview.replaceChildren(); }
       if (notify) input.dispatchEvent(new Event("input", {bubbles: true}));
     }
@@ -668,7 +702,7 @@
       before = input.value;
       try {
         if (selected.size > maxImportBytes) throw invalid();
-        var imported = validate(JSON.parse(await selected.text()));
+        var imported = importGeography(JSON.parse(await selected.text()));
         if (!imported) throw invalid();
         if (!root.isConnected || request !== generation || before !== input.value || input.disabled) return;
         importing = false;

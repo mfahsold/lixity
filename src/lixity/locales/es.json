@@ -359,6 +359,7 @@
   "geography_fit": "Ajustar los elementos",
   "geography_frame": "Mostrar selección en el mapa",
   "geography_hint": "Coordenadas del autor sobre un mapa base de OpenStreetMap. Los vectores sin conexión y el croquis siguen disponibles. Las imágenes fuente no están georreferenciadas y las rutas no están verificadas.",
+  "geography_download": "Descargar GeoJSON",
   "geography_import": "Importar GeoJSON (reemplaza este borrador)",
   "geography_import_failed": "No se pudo importar este archivo GeoJSON (hasta 4 MiB). Use el formato compatible del dosier; el borrador se conserva.",
   "geography_import_pending": "Espere a que termine la importación del archivo GeoJSON seleccionado antes de guardar.",

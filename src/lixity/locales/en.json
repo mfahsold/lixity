@@ -359,6 +359,7 @@
   "geography_fit": "Fit features",
   "geography_frame": "Show selected on map",
   "geography_hint": "Author-entered coordinates on an OpenStreetMap basemap. Offline vectors and the coordinate sketch remain available. Source images are not georeferenced and routes are not verified.",
+  "geography_download": "Download GeoJSON",
   "geography_import": "Import GeoJSON (replaces this draft)",
   "geography_import_failed": "Could not import this GeoJSON file (up to 4 MiB). Use the supported dossier feature format; your draft is preserved.",
   "geography_import_pending": "Wait for the selected GeoJSON file to finish importing before saving.",

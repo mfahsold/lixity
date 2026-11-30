@@ -65,6 +65,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Exchange dossier geography with RustGIS through a local GeoJSON download
+  and import. Validate the imported geometry and metadata before saving.
+
 - Give the full version texts more room in the comparison dialog. Expand
   the first-difference preview when you need its excerpts and jump controls.
 

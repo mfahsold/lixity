@@ -7408,6 +7408,31 @@ fictional positions and journeys. Field help, `research dossier --help` and
 `research schema` describe the supported inputs; ordinary revisions and backups
 retain them with the dossier.
 
+#### Exchange geography with RustGIS
+
+In the dossier editor, expand **Places and routes** and choose **Download
+GeoJSON**. The file contains the geography in the editor draft. Open it as a
+layer in RustGIS, edit the places or routes, and export the layer as GeoJSON
+using WGS84 longitude and latitude. Import that file into the Lixity editor,
+review the replacement draft and save a new dossier revision explicitly.
+
+The editor accepts RustGIS 0.8.0 layer exports with a collection name and
+integer feature IDs. It omits those transport fields and decodes JSON-text
+actor and waypoint lists before applying the existing dossier validation.
+Retain each feature's label and keep waypoint labels in coordinate order.
+The import accepts points, lines, polygons and unplaced entries within the
+dossier limits. Other layer formats, added attributes, unsupported geometry
+and invalid values require preparation before import. The CLI's dossier
+geography input still takes the canonical Lixity feature collection.
+
+To include a map image in a reading website, prepare the layout in RustGIS
+and export a PNG. Attach the reviewed PNG through the
+[retained image workflow](#keep-a-visual-reference-in-a-dossier) and select it
+for publication. Record the map's sources and attribution in the dossier.
+The retained image and its source pin are separate from the interactive map.
+[RustGIS data formats](https://rustgis.app/user-guide/data-formats/) ·
+[RustGIS layouts](https://rustgis.app/user-guide/layouts/)
+
 To enter a route in the native UI:
 
 1. Open the dossier's edit dialog, expand **Places and routes**, and choose

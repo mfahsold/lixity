@@ -359,6 +359,7 @@
   "geography_fit": "Alle Einträge einpassen",
   "geography_frame": "Auswahl auf Karte zeigen",
   "geography_hint": "Eingetragene Koordinaten auf einem OpenStreetMap-Hintergrund. Offline-Vektoren und Koordinatenskizze bleiben verfügbar. Quellenbilder sind nicht georeferenziert und Wege nicht geprüft.",
+  "geography_download": "GeoJSON herunterladen",
   "geography_import": "GeoJSON importieren (ersetzt diesen Entwurf)",
   "geography_import_failed": "GeoJSON-Datei konnte nicht importiert werden (bis 4 MiB). Unterstütztes Dossierformat verwenden; der Entwurf bleibt erhalten.",
   "geography_import_pending": "Vor dem Speichern warten, bis die ausgewählte GeoJSON-Datei importiert ist.",

@@ -359,6 +359,7 @@
   "geography_fit": "Alle elementen tonen",
   "geography_frame": "Selectie op kaart tonen",
   "geography_hint": "Door de auteur ingevoerde coördinaten op een OpenStreetMap-achtergrond. Offline vectoren en de schets blijven beschikbaar. Bronafbeeldingen zijn niet geogerefereerd en routes zijn niet geverifieerd.",
+  "geography_download": "GeoJSON downloaden",
   "geography_import": "GeoJSON importeren (vervangt dit concept)",
   "geography_import_failed": "Dit GeoJSON-bestand kon niet worden geïmporteerd (maximaal 4 MiB). Gebruik het ondersteunde dossierformaat; uw concept blijft behouden.",
   "geography_import_pending": "Wacht tot het geselecteerde GeoJSON-bestand is geïmporteerd voordat u opslaat.",
