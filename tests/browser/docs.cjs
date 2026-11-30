@@ -1614,11 +1614,9 @@ async function checkSandboxQuotationPairs(page) {
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
             const sandboxLanguage = locale === 'de' ? 'de' : 'en';
             await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
-            await expect(page.locator('#example-cta')).toHaveAttribute('href',
-              locale === 'de' ? 'examples/effi-briest.html' : 'demo/report.html');
-            if (locale === 'de') {
-              await expect(page.locator('#scene-cta')).toHaveAttribute('href', 'sandbox/index.html?lang=de&preset=effi-briest');
-            }
+            await expect(page.locator('#example-cta')).toHaveAttribute('href', 'demo/report.html');
+            await expect(page.locator('#fontane-exercise')).toHaveAttribute('href',
+              `sandbox/index.html?lang=${sandboxLanguage}&preset=effi-briest`);
             assert.deepEqual(await page.locator('.hero-cta a, .home-nav a').evaluateAll(links =>
               links.filter(link => link.scrollWidth > link.clientWidth + 1 ||
                 link.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
@@ -1698,9 +1696,9 @@ async function checkSandboxQuotationPairs(page) {
         if (javaScriptEnabled && colorScheme === 'light' && !hasTouch && width !== 320) {
           await checkHomepageTourPlayback(page, width <= page.viewportSize().height);
         }
-        await page.locator('#guides a[href="guides/first-look-de.html"]').click();
+        await page.locator('#guides a[href="guides/first-look.html"]').click();
         await expect(page, 'Written guidance remains available in documentation')
-          .toHaveURL(origin + '/lixity/guides/first-look-de.html');
+          .toHaveURL(origin + '/lixity/guides/first-look.html');
         await page.locator('.ctl[href="../demo/report.html"]').click();
         await expect(page).toHaveURL(isDemoReportURL);
         await page.locator('#example-context > summary').click();

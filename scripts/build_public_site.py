@@ -116,8 +116,6 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         fields['install_path'] = 'guides/installation-de.html' if lang == 'de' else 'guides/installation.html'
         fields['install_language'] = 'de' if lang == 'de' else 'en'
         fields['sandbox_language'] = 'de' if lang == 'de' else 'en'
-        fields['example_path'] = 'examples/effi-briest.html' if lang == 'de' else 'demo/report.html'
-        fields['example_language'] = fields['sandbox_language']
         fields['comparison_path'] = (
             'guides/manuskriptanalyse-werkzeuge.html' if lang == 'de'
             else 'guides/manuscript-analysis-tools.html'
@@ -126,17 +124,9 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
             ('de', 'guides/first-look-de.html#beleg') if lang == 'de'
             else ('en', 'guides/first-look.html#passage')
         )
+        fields['first_look_path'] = fields['passage_guide_path'].partition('#')[0]
         fields['rhythm_guide_path'] = (
-            'sandbox/index.html?lang=de&amp;preset=effi-briest' if lang == 'de' else 'guides/first-look.html#contrast'
-        )
-        fields['scene_visual'] = (
-            '<figure class="scene-quote"><blockquote>„Nach diesem im Pfarr- und Kantorhause '
-            'gemachten Besuche, der keine halbe Stunde gedauert hatte, war Effi wieder nach '
-            'drüben zurückgekehrt […]“</blockquote>'
-            '<figcaption>Theodor Fontane, <cite>Effi Briest</cite></figcaption></figure>'
-            if lang == 'de' else
-            f'<img class="scene-image site-media" src="{fields["tour_share_image_url"]}" '
-            f'alt="{fields["tour_share_image_alt"]}" width="736" height="962" loading="lazy" decoding="async"/>'
+            'guides/first-look-de.html#vergleichen' if lang == 'de' else 'guides/first-look.html#contrast'
         )
         fields['alternates'] = '\n'.join(
             f'<link rel="alternate" hreflang="{code}" href="{page_url(code)}"/>'

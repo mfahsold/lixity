@@ -450,7 +450,7 @@ class TestPagesStaging(unittest.TestCase):
             english = (output / "guides/first-look.html").read_text(encoding="utf-8")
             home = (output / "index.html").read_text(encoding="utf-8")
             self.assertIn('<html lang="de"', german)
-            self.assertIn('href="guides/first-look-de.html" lang="de" hreflang="de"', home)
+            self.assertIn('href="guides/first-look.html" hreflang="en"', home)
             self.assertIn('hreflang="de" href="' + SITE + 'guides/first-look-de.html"', english)
             self.assertIn('hreflang="en" href="' + SITE + 'guides/first-look.html"', german)
             self.assertIn("erfundenes englisches Hafenmanuskript", german)
@@ -1291,12 +1291,8 @@ class TestPublicLanguages(unittest.TestCase):
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
                 rendered = pages[page_path(language)]
                 guide = (ROOT / "docs" / guide_path).read_text(encoding="utf-8")
-                scene_path = (
-                    "sandbox/index.html?lang=de&amp;preset=effi-briest"
-                    if language == "de" else f"{guide_path}#{comparison}"
-                )
                 self.assertIn(
-                    f'href="{scene_path}" hreflang="{guide_lang}" id="scene-cta">'
+                    f'href="{guide_path}#{comparison}" hreflang="{guide_lang}" id="scene-cta">'
                     f'{html.escape(content["scene_cta"], quote=True)}</a>', rendered,
                 )
                 self.assertIn(f'id="{comparison}"', guide)

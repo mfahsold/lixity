@@ -164,10 +164,13 @@ async function checkSupportContact(page) {
           await page.screenshot({path: path.join(artifacts, `${language}-${width}.png`), fullPage: true});
         }
         await expect(page.locator('.home-footer a[href="guides/support.html"]')).toHaveCount(0);
-        if (language === 'de') {
-          await expect(page.locator('#example-cta')).toHaveAttribute('href', 'examples/effi-briest.html');
-          await page.locator('#scene-cta').click();
-          await expect(page).toHaveURL(`${origin}/lixity/sandbox/index.html?lang=de&preset=effi-briest`);
+        const exerciseLanguage = language === 'de' ? 'de' : 'en';
+        const firstLook = `guides/first-look${language === 'de' ? '-de' : ''}.html`;
+        await expect(page.locator('#guides a[href="' + firstLook + '"]')).toHaveAttribute('hreflang', exerciseLanguage);
+        await expect(page.locator('#example-cta')).toHaveAttribute('href', 'demo/report.html');
+        if (width === 390) {
+          await page.locator('#fontane-exercise').click();
+          await expect(page).toHaveURL(`${origin}/lixity/sandbox/index.html?lang=${exerciseLanguage}&preset=effi-briest`);
           assert.match(await page.locator('#input').inputValue(), /Pfarr- und Kantorhause/);
           await page.goBack();
         }
@@ -205,14 +208,13 @@ async function checkSupportContact(page) {
         }
         if (homeWidths.includes(viewport)) {
           const sandboxLanguage = language === 'de' ? 'de' : 'en';
-          if (language !== 'de') {
-            const chapterLink = page.locator('#scene-cta');
-            await expect(chapterLink).toHaveAttribute('hreflang', sandboxLanguage);
-            await chapterLink.click();
-            await expect(page).toHaveURL(`${origin}/lixity/guides/first-look.html#contrast`);
-            await expect(page.locator('h2#contrast')).toBeVisible();
-            await page.goBack();
-          }
+          const anchor = language === 'de' ? 'vergleichen' : 'contrast';
+          const chapterLink = page.locator('#scene-cta');
+          await expect(chapterLink).toHaveAttribute('hreflang', sandboxLanguage);
+          await chapterLink.click();
+          await expect(page).toHaveURL(`${origin}/lixity/${firstLook}#${anchor}`);
+          await expect(page.locator(`h2#${anchor}`)).toBeVisible();
+          await page.goBack();
           await expect(page.locator('#scene')).toBeVisible();
           await expect(page.locator('.home-example-finding')).toHaveCount(0);
           const film = await page.locator('.home-film').boundingBox();

@@ -9,9 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Lead with the German Effi Briest example on the German homepage and link
-  directly to the passage in the browser exercise. Clarify the task and local
-  workflow on both comparison guides, and remove homepage funding links.
+- Align the revision workflow and privacy promise across all seven homepages.
+  Offer the German Effi Briest exercise alongside the shared Warehouse 4
+  example. Clarify both comparison guides and remove homepage funding links.
 
 ## [0.9.4] - 2026-11-30
 
