@@ -39,11 +39,10 @@ def _destination(output: str | Path) -> Path:
 
 def backup(project: str | Path, data_dir: str | Path, output: str | Path, *,
            confirm_closed: bool = False) -> dict[str, Any]:
-    """Copy an explicitly closed Zotero data directory alongside the research archive.
+    """Pair the research archive with a copy of the Zotero data directory.
 
-    The caller must close Zotero first. This is an operational precondition, not
-    inferred from a process name. Linked files outside the data directory and
-    manuscript/application-profile files are not included.
+    Close Zotero before confirming. The caller supplies that confirmation.
+    The bundle excludes external linked files, manuscripts and app profiles.
     """
     if confirm_closed is not True:
         raise ResearchError("Close Zotero and confirm with --confirm-zotero-closed before backing up")

@@ -295,26 +295,19 @@ class CorpusAnalyzer:
         n_corpus: int,
         top_n: int = 5,
     ) -> tuple[float, list[str]]:
-        """
-        Jensen-Shannon divergence of the chapter's word distribution to the rest
-        of the corpus (leave-one-out, so small chapters are not self-biased).
+        """Return Jensen–Shannon divergence and top driver words.
 
-        Returns (jsd, top driver words): contributions are additive per type,
-        so the most divergent content words are interpretable.
-
-        Only the chapter's own vocabulary is iterated. Types the chapter does
-        not contain contribute exactly ``q * ln(2) / 2`` each, so their total
-        is ``ln(2)/2 * (1 - covered_rest_mass)`` in closed form – an O(chapter
-        types) computation instead of O(corpus types). The absent mass comes
-        from integer counts, avoiding a floating-point remainder at equality.
-        Driver words must have a strictly positive contribution.
+        Compare the chapter with the rest of the corpus. Iterate only chapter
+        types and sum the absent types' contributions in closed form from
+        uncovered integer token counts. Rank content words by their strictly
+        positive contributions.
         """
         rest = n_corpus - n_chapter
         if rest < 1 or n_chapter < 1:
             return 0.0, []
         contribs: dict[str, float] = {}
         uncovered_rest_tokens = rest
-        for w in sorted(chapter_counter):  # deterministic order: bit-identical across runs
+        for w in sorted(chapter_counter):  # Stable traversal also breaks ties between driver words.
             frequency = chapter_counter[w]
             rest_frequency = corpus_counter[w] - frequency
             uncovered_rest_tokens -= rest_frequency
@@ -358,7 +351,7 @@ class CorpusAnalyzer:
         return score, rd["name"]
 
     def long_word_min(self) -> int:
-        """Language-calibrated minimum letter count for LIX 'long words' (Björnsson)."""
+        """Return the exclusive word-length cutoff for LIX."""
         rd = READABILITY.get(self.lang.key, READABILITY["generic"])
         return int(rd["long_word_min"])
 

@@ -1,8 +1,7 @@
-"""lixity.markers – Editor-visible work markers for manuscripts.
+"""Read and edit manuscript work markers stored as HTML comments.
 
-Encodes non-destructive work markers as standard HTML comment lines:
-    <!-- LIXITY-MARKER id="..." kind="..." note="..." created="..." -->
-Supports idempotent addition, listing, updating, and resolving with stable IDs.
+The writer emits `<!-- LIXITY-MARKER id="..." kind="..." note="..." -->`.
+Updating a marker preserves its ID. Resolving it removes every line with that ID.
 """
 
 import hashlib
@@ -18,7 +17,7 @@ _ATTR_RE = re.compile(r'([a-zA-Z_][\w-]*)="([^"]*)"')
 
 @dataclass(frozen=True)
 class Marker:
-    """A single work marker anchored to a manuscript line (1-based)."""
+    """A work marker with the 1-based line number of its comment."""
 
     id: str
     kind: str
@@ -50,7 +49,7 @@ def _parse_attrs(raw: str) -> dict[str, str]:
 
 
 def list_markers(text: str) -> list[Marker]:
-    """Finds all LIXITY-MARKER comments and derives their line anchors."""
+    """Read the first marker match per line and skip matches without an ID."""
     markers = []
     for line_no, line in enumerate(text.splitlines(), start=1):
         match = _MARKER_RE.search(line)
@@ -74,12 +73,10 @@ def list_markers(text: str) -> list[Marker]:
 def add_marker(
     text: str, kind: str, note: str, target_line: int, marker_id_value: str | None = None
 ) -> tuple[str, Marker]:
-    """
-    Inserts a standalone marker line directly above ``target_line`` (1-based).
+    """Insert a marker above the 1-based target line or append at EOF.
 
-    Idempotent: an identical marker at the same position is not duplicated.
-    Returns (updated text, marker). The paragraph anchor of the marker is the
-    line of the paragraph it precedes – it moves with the paragraph on edits.
+    Return the resulting text and marker. An identical rendered marker at or
+    immediately above the clamped target leaves the text unchanged.
     """
     if kind not in MARKER_KINDS:
         allowed = ", ".join(MARKER_KINDS)
@@ -89,7 +86,6 @@ def add_marker(
     marker_id_value = marker_id_value or marker_id(kind, note, anchor)
     marker = Marker(id=marker_id_value, kind=kind, note=_sanitize(note), line=anchor)
     rendered = marker.render()
-    # Idempotency: identical marker line directly above the anchor already?
     if anchor <= len(lines) and lines[anchor - 1].strip() == rendered:
         return text, marker
     if anchor - 2 >= 0 and anchor - 2 < len(lines) and lines[anchor - 2].strip() == rendered:
@@ -103,7 +99,7 @@ def add_marker(
 
 
 def resolve_marker(text: str, marker_id_value: str) -> str:
-    """Removes every marker line with the given id (accept-all semantics)."""
+    """Remove every line whose first marker match has the given ID."""
     lines = text.splitlines()
     kept = [
         line

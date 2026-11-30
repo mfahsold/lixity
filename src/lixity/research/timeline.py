@@ -50,7 +50,7 @@ def _endpoint(value: str) -> tuple[date, date, str] | None:
 
 
 def _period(value: str) -> tuple[date, date, str]:
-    """Resolve one label into start, end and precision, or raise for its reason."""
+    """Resolve a date or same-precision range into inclusive bounds."""
     single = _endpoint(value)
     if single is not None:
         return single
@@ -64,7 +64,7 @@ def _period(value: str) -> tuple[date, date, str]:
 
 
 def parse_period(label: str | None) -> tuple[dict[str, str] | None, str | None]:
-    """Place CE years, ISO months/dates and same-precision ranges; retain all other labels."""
+    """Return calendar bounds or a missing, unrecognized or invalid reason."""
     if not label or not label.strip():
         return None, "missing"
     try:
@@ -79,7 +79,7 @@ def parse_period(label: str | None) -> tuple[dict[str, str] | None, str | None]:
 
 
 def period_warnings(label: str | None) -> list[str]:
-    """Warn about a period that will not appear on the chronology; never blocks a write."""
+    """Warn when a supplied period will remain unplaced in the chronology."""
     if not label or not label.strip():
         return []
     period, _reason = parse_period(label)
