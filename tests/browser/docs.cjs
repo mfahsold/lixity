@@ -1570,7 +1570,7 @@ async function checkSandboxQuotationPairs(page) {
             const locale = route ? route.slice(6, 8) : 'en';
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
             const sandboxLanguage = locale === 'de' ? 'de' : 'en';
-            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', 'demo/report.html');
+            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
             await expect(page.locator('#example-cta')).toHaveAttribute('href', 'demo/report.html');
             assert.deepEqual(await page.locator('.hero-cta a, .home-nav a').evaluateAll(links =>
               links.filter(link => link.scrollWidth > link.clientWidth + 1 ||

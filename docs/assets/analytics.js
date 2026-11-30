@@ -73,6 +73,7 @@
         'sandbox-open': 'Open sandbox',
         'social-clip-open': 'Open share clip',
         'install-open': 'Open installation',
+        'download-click': 'Download desktop installer',
         'repository-open': 'Open repository',
         'pdf-download': 'Download PDF',
         'pypi-open': 'Open PyPI',
@@ -103,6 +104,8 @@
           else if (/^\/demo\/warehouse-4-(book|editor|sheet|report|document)\.pdf$/.test(path)) name = 'pdf-download';
           else if (opensPage && path.startsWith('/blog/') && path.endsWith('.html') && path !== '/blog/index.html') name = 'blog-open';
         } else if (destination.origin === 'https://github.com' &&
+                   /^\/mfahsold\/lixity\/releases\/download\/[^/]+\/[^/]+\.(?:dmg|exe|msi|deb|appimage)$/i.test(destination.pathname)) name = 'download-click';
+        else if (destination.origin === 'https://github.com' &&
                    /^\/mfahsold\/lixity\/?$/.test(destination.pathname)) name = 'repository-open';
         else if (destination.origin === 'https://pypi.org' && destination.pathname.startsWith('/project/lixity')) name = 'pypi-open';
         else if (destination.origin === 'https://mastodon.social' && destination.pathname.startsWith('/@lixity')) name = 'mastodon-open';

@@ -1730,6 +1730,7 @@ user exports operate outside this measurement path.
 | Event | Recognized link action |
 | --- | --- |
 | `install-open` | Open the installation guide or reference, or select the download section of a supported homepage |
+| `download-click` | Activate a desktop installer download on the installation guide (guide open and installer click stay separate) |
 | `demo-open`, `blog-open` | Open the author-workspace demo or an individual blog article |
 | `sandbox-open` | Follow a link to the browser exercise |
 | `social-clip-open`, `pdf-download` | Open a named social clip or activate one of the five prepared manuscript PDF links |

@@ -10,6 +10,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Track desktop installer activation separately from opening the installation
+  guide with the privacy-preserving `download-click` website event. Guide
+  opens keep `install-open`; installer file clicks are a separate observation,
+  not a completion or installation proof.
+
 - Show how a dossier was created in Research and reader exports. Add a native
   manuscript-derived dossier for the Warehouse 4 finale.
 
@@ -96,6 +101,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   paths, provider bindings, hashes or credentials enter the event registry.
 
 ### Changed
+
+- Make the browser passage exercise the primary homepage action on all seven
+  entry pages. The read-only demo stays available; desktop preview downloads
+  remain explicitly labelled previews.
 
 - Exchange dossier geography with RustGIS through a local GeoJSON download
   and import. Validate the imported geometry and metadata before saving.

@@ -67,8 +67,8 @@ $og_locales
 <h1 id="intro-title">$headline</h1>
 <div class="home-intro-copy"><p class="home-lead">$intro</p>
 <div class="hero-cta">
-<a class="ctl primary" href="demo/report.html" hreflang="en" id="example-cta">$example_cta</a>
-<a class="ctl" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="exercise-cta">$sandbox_cta</a>
+<a class="ctl" href="demo/report.html" hreflang="en" id="example-cta">$example_cta</a>
+<a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="exercise-cta">$sandbox_cta</a>
 <a class="ctl" href="guides/installation.html#desktop" hreflang="en" id="download-cta">$install_link</a>
 </div></div>
 </div>
