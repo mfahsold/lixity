@@ -1,10 +1,10 @@
 # Ein Romankapitel prüfen, ohne seine Stimme glattzubügeln
 
-Von [Matthias Fahsold](https://github.com/mfahsold) · Veröffentlicht am 11. November 2026 · Aktualisiert am 26. November 2026 · 5 Minuten · [English version](review-a-chapter.html)
+Von [Matthias Fahsold](https://github.com/mfahsold) · Veröffentlicht am 11. November 2026 · Aktualisiert am 30. November 2026 · 5 Minuten · [English version](review-a-chapter.html)
 
 Ein Kapitel liest sich plötzlich anders als der Rest. Die Sätze werden kürzer, die Dialoge dichter, einzelne Wörter tauchen immer wieder auf. Ist das ein Problem – oder genau die Wirkung, die diese Szene braucht?
 
-In Lixity kannst du vom Kapitelvergleich direkt zur betreffenden Textstelle zurückkehren. Dort liest du die Beobachtung im Zusammenhang und kannst das zugehörige Dossier öffnen.
+In Lixity kannst du vom Kapitelvergleich direkt zur betreffenden Textstelle zurückkehren. Dort liest du die Beobachtung im Zusammenhang und kannst das zugehörige Dossier öffnen. Schritt für Schritt zeigt das der [deutsche Rundgang zum Kapitelvergleich](../guides/first-look-de.html) an einem fiktiven Beispiel — ohne Installation.
 
 <a id="frage"></a>
 

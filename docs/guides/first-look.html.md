@@ -2,9 +2,11 @@
 
 In Warehouse 4, a long harbour look gives way to the crate tipping. Open the chapter comparison, compare sentence lengths and open the counted sentences. Read both chapters, inspect one passage in context, then follow its research evidence.
 
+**Short answer:** no installation needed — the read-only demo and the one-paragraph browser exercise run on this site. A measurement only shows which words were counted; whether the passage works is your decision while reading.
+
 [Kurze Einführung auf Deutsch](first-look-de.html)
 
-Updated 29 November 2026
+Updated 30 November 2026
 
 This walkthrough follows the generated demo. It uses the same reading website export available in **Project actions → Reading website**. Its manuscript, analysis and chosen Research are a fixed snapshot; importing and saving require a local project. See [how to make your own reading website](research-pdf.html#reading-website).
 
@@ -147,5 +149,19 @@ Lixity is open source under AGPL-3.0-or-later. Writing and self-publishing need 
 Continue with the [workspace manual](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md), [CLI reference](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md) or [complete documentation map](https://github.com/mfahsold/lixity/blob/main/docs/README.md).
 
 The reference panel explains its separate band, deviation, nominal FDR and paragraph thresholds. With only two distinct comparable chapters, the default deviation cutoff cannot be reached. Read the chapter values directly to compare them. Rank projections show their regularization. These selections have no established error-rate calibration.
+
+<a id="faq"></a>
+
+## Frequently asked questions
+
+**Do I need to install anything for this walkthrough?**
+
+No. The read-only demo and the one-paragraph browser exercise run on this site. Installing the local app is only needed for your own manuscript.
+
+**Will Lixity judge whether my passage works?**
+
+No. A measurement shows which words or sentences were counted and how chapters compare under the same settings. Whether the rhythm fits the scene is your decision while reading.
+
+Choosing between writing tools? [Compare manuscript tools by task](manuscript-analysis-tools.html) before committing to a workflow.
 
 [All guides](../#guides)[Articles](../blog/index.html)[Source code](https://github.com/mfahsold/lixity)[License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website measurement](../#website-measurement)[Legal notice](../#impressum)

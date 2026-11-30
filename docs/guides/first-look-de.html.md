@@ -2,7 +2,9 @@
 
 In Warehouse 4 geht die lange Hafenbeschreibung in die Szene über, in der eine Kiste kippt. Öffne den Kapitelvergleich, vergleiche die Satzlängen und öffne die gezählten Sätze. Lies beide Kapitel, prüfe eine Textstelle im Zusammenhang und öffne anschließend ihre Recherchebelege.
 
-Aktualisiert am 29. November 2026
+**Kurzantwort:** keine Installation nötig — Demo und Ein-Absatz-Übung laufen im Browser. Eine Messung zeigt nur, welche Wörter gezählt wurden; ob die Stelle funktioniert, entscheidest du beim Lesen.
+
+Aktualisiert am 30. November 2026
 
 <a id="quittung"></a>
 
@@ -147,5 +149,19 @@ Mit [IMS-Toucan](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.
 Weiter geht es im [UI-Handbuch](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md), in der [CLI-Referenz](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md) oder über die [Dokumentationsübersicht](https://github.com/mfahsold/lixity/blob/main/docs/README.md) (Englisch).
 
 Unveröffentlicht: Die Stilreferenz erklärt die getrennten Schwellen für Korridor, Abweichung, nominale FDR und Absatzmarkierung. Bei nur zwei unterschiedlichen vergleichbaren Kapiteln ist die Standard-Abweichungsschwelle unerreichbar; das belegt keine Gleichförmigkeit. Rangprojektionen zeigen ihre Regularisierung. Kalibrierte Fehlerraten sind für diese Auswahl nicht nachgewiesen.
+
+<a id="faq"></a>
+
+## Häufige Fragen
+
+**Brauche ich eine Installation für diesen Rundgang?**
+
+Nein. Demo und Ein-Absatz-Übung laufen im Browser. Die installierte App brauchst du erst für dein eigenes Manuskript.
+
+**Bewertet Lixity, ob meine Textstelle funktioniert?**
+
+Nein. Eine Messung zeigt, welche Wörter oder Sätze gezählt wurden und wie Kapitel im gleichen Maßstab verglichen werden. Ob der Rhythmus zur Szene passt, entscheidest du beim Lesen.
+
+Zwischen Schreibprogrammen wählen? [Manuskriptwerkzeuge nach Aufgabe vergleichen](manuskriptanalyse-werkzeuge.html), bevor du dich auf einen Arbeitsablauf festlegst.
 
 [Über Lixity](../index-de.html)[Installation](installation.html)[Lizenz](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website-Messung](../index-de.html#website-measurement)[Impressum](../index-de.html#impressum)

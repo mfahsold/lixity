@@ -2,6 +2,8 @@
 
 Wähle das Werkzeug nach der Frage, die du mit deinem Manuskript beantworten möchtest. Teste dafür dieselbe Textstelle und prüfe, ob du vom Ergebnis zurück zu den konkreten Wörtern gelangst.
 
+**Kurzantwort:** Prüfprogramme glätten Sätze, Organisationswerkzeuge ordnen Entwürfe, Korpuswerkzeuge untersuchen Sammlungen. Lixity vergleicht Kapitel und gespeicherte Fassungen deines Manuskripts und führt jedes Ergebnis zur Textstelle zurück — als Ergänzung zum Schreibprogramm, nicht als Ersatz.
+
 [Read the English guide](manuscript-analysis-tools.html)
 
 <a id="opensource"></a>
@@ -31,7 +33,7 @@ Wähle das Werkzeug nach der Frage, die du mit deinem Manuskript beantworten mö
 
 In der Lixity-Demo folgen auf eine Hafenbeschreibung zwei kurze Sätze: „A board moved. Mara turned.“ Im [deutschen Rundgang zum Kapitelvergleich](first-look-de.html#vergleichen) findest du die Schritte zur Kapitelmatrix und zur Zählung im Absatz. Prüfe anschließend im Text, ob der kürzere Rhythmus zur Handlung passt.
 
-Im installierten Projekt kannst du danach im Editor weiterschreiben und die Fassung mit dem gespeicherten Entwurf vergleichen. Der [Recherche- und PDF-Leitfaden auf Englisch](research-pdf.html) zeigt, wie du Quellenbelege festhältst und ein Dossier exportierst.
+Im installierten Projekt kannst du danach im Editor weiterschreiben und die Fassung mit dem gespeicherten Entwurf vergleichen. Wer in Scrivener entwirft, bleibt dort: Kapitel exportieren und in Lixity Fassungen vergleichen, statt den Entwurf umzuziehen. Mit einem Absatz und einfacheren Regeln geht das auch [direkt im Browser](../sandbox/index.html?lang=de). Der [Recherche- und PDF-Leitfaden auf Englisch](research-pdf.html) zeigt, wie du Quellenbelege festhältst und ein Dossier exportierst.
 
 [Manuskriptbeispiel ohne Installation öffnen](../demo/report.html)
 

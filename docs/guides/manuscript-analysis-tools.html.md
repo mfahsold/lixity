@@ -2,9 +2,11 @@
 
 Start with the question you need to answer about the manuscript. Grammar checking, corpus patterns and chapter comparison are different jobs, so choose the tool for that task and try the same passage before committing to a workflow.
 
+**Short answer:** checkers polish sentences, organizers arrange drafts, corpus tools study collections. Lixity compares chapters and saved versions of your manuscript and links each result back to its passage — it complements a drafting app, it does not replace one.
+
 [Werkzeugvergleich auf Deutsch](manuskriptanalyse-werkzeuge.html)
 
-Updated 29 November 2026
+Updated 30 November 2026
 
 <a id="open-source"></a>
 
@@ -67,7 +69,7 @@ Draft or revise a scene in Lixity’s Markdown editor, then open the words behin
 
 When the background matters, open the dossier beside the passage and revisit the retained source revision behind a saved quotation. Then choose what to share in a dossier PDF or a reading copy. In **Story rehearsal**, you can also write a beat such as a delayed answer and try a different order for your cards. [Research and exports](research-pdf.html) · [Story rehearsal](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#compare-scene-evidence-and-rehearse-an-intent)
 
-Start with [the blank signature in Warehouse 4](first-look.html#receipt). The walkthrough takes you from a sentence about the receipt into the linked research. You can inspect the same material in the [read-only demo](../demo/report.html) without installing Lixity. For an example on a public-domain novel, read the [Fontane case study](../blog/effi-briest-case-study.html).
+Start with [the blank signature in Warehouse 4](first-look.html#receipt). The walkthrough takes you from a sentence about the receipt into the linked research. You can inspect the same material in the [read-only demo](../demo/report.html) without installing Lixity. To feel the difference with one paragraph and simpler rules, [try the browser exercise](../sandbox/index.html?lang=en). If you draft in Scrivener, keep it: export chapters and compare versions in Lixity instead of moving your draft. For an example on a public-domain novel, read the [Fontane case study](../blog/effi-briest-case-study.html).
 
 <a id="limits"></a>
 
@@ -106,6 +108,10 @@ The interface is available in German, English, French, Spanish, Italian, Portugu
 **How does Lixity analyze my text?**
 
 Built-in analysis computes deterministic measurements for features such as sentence length and repeated phrases. Open the passage behind a result and decide whether to revise it.
+
+**I draft in Scrivener. Is Lixity a replacement?**
+
+No. Keep drafting where you are: export a chapter and use Lixity to compare it with earlier versions, inspect the words behind a measurement and keep research linked to passages.
 
 Use the linked documentation to check platform support and how the tool handles your files. When you try your passage, see how easily you can return to the draft from a result.
 
