@@ -1636,7 +1636,8 @@ async function checkSandboxQuotationPairs(page) {
         await page.locator('#download-cta').click();
         await expect(page, 'An eager visitor can reach installation from the hero')
           .toHaveURL(origin + '/lixity/guides/installation.html#desktop');
-        const downloads = page.locator('#desktop:target');
+        const downloads = page.locator('#desktop');
+        await expect(page.locator('#desktop:target')).toHaveCount(1);
         await expect(downloads.getByRole('heading', {name: 'Desktop preview downloads'})).toBeInViewport();
         const firstDownload = downloads.locator('.desktop-download-actions a').first();
         await expect(firstDownload).toBeInViewport();
