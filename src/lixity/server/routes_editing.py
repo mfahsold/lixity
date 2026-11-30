@@ -51,9 +51,11 @@ class EditingRoutesMixin(ResponseMixin):
                 opened = store.open()
                 if any(query[key] != opened[key] for key in ("document", "revision")):
                     raise EditConflict("Manuscript changed; return to the editor to review")
-                self.refresh_when_source_changed()
+            self.dashboard_for_read()
+            with self._workspace_lock, self._document_lock():
+                current = self._editor_store().open()
                 if (self.dashboard_info.get("manuscript_source_sha256") != opened["revision"]
-                        or store.open()["revision"] != opened["revision"]
+                        or any(current[key] != opened[key] for key in ("document", "revision"))
                         or self._refresh_needs_validation):
                     raise EditConflict("Analysis does not match the requested manuscript revision")
                 shell, language = self.dashboard_html, self.language

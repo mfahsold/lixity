@@ -61,7 +61,7 @@ class ResponseMixin(WorkspaceState):
             path = "/" + pieces[3]
         if path in ("/", "/index.html"):
             return "/"
-        if path in ("/_desktop/handshake", "/_desktop/nonce"):
+        if path in ("/_healthz", "/_desktop/handshake", "/_desktop/nonce"):
             return path
         if path in getattr(self, "GET_ROUTES", {}):
             return path

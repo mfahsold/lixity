@@ -4,21 +4,21 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..io import FileUtils
+from ..io import FileSizeLimitError, FileUtils
 from ..markers import add_marker, resolve_marker
 from ._base import ResponseMixin
+from .constants import MAX_DASHBOARD_SOURCE_BYTES
 
 
 class MarkerRoutesMixin(ResponseMixin):
     """Handlers for author work markers stored beside the manuscript."""
 
     def _handle_marker(self, action: str, payload: dict[str, Any]) -> None:
-        with self._workspace_lock:
-            with self._document_lock():
-                result = self._write_marker(action, payload)
-            if result is not None:
-                self.refresh_when_source_changed()
-                self._json(result)
+        with self._workspace_lock, self._document_lock():
+            result = self._write_marker(action, payload)
+        if result is not None:
+            self.dashboard_for_read()
+            self._json(result)
 
     def _write_marker(self, action: str, payload: dict[str, Any]) -> dict[str, Any] | None:
         src = self._require_selected_manuscript(
@@ -29,8 +29,13 @@ class MarkerRoutesMixin(ResponseMixin):
             return None
 
         try:
-            raw, _ = FileUtils.read_bounded_regular_bytes(src, nofollow=False)
+            raw, _ = FileUtils.read_bounded_regular_bytes(
+                src, maximum=MAX_DASHBOARD_SOURCE_BYTES, nofollow=False, verify_stable=True
+            )
             text = raw.decode("utf-8")
+        except FileSizeLimitError as exc:
+            self._error(str(exc), 413)
+            return None
         except (OSError, UnicodeDecodeError) as exc:
             self._json({"ok": False, "message": f"Failed to read manuscript: {exc}"}, 500)
             return None

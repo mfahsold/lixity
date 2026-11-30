@@ -9,10 +9,13 @@ from __future__ import annotations
 
 import email.message
 import os
-import warnings
+from collections.abc import Callable
+from dataclasses import dataclass
 from enum import Enum
+from functools import partial
 from pathlib import Path
-from threading import RLock
+from threading import Lock, RLock
+from time import monotonic
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from ..style_fingerprint import FingerprintThresholds
@@ -33,6 +36,18 @@ class RefreshOutcome(str, Enum):
     MISSING = "missing"
     UNREADABLE = "unreadable"
     REFRESH_FAILED = "refresh-failed"
+
+
+@dataclass(frozen=True)
+class DashboardRead:
+    """One response snapshot captured under the workspace lock."""
+
+    shell: DashboardShell
+    info: dict[str, Any]
+    outcome: RefreshOutcome
+    source: str | None
+    language: str
+    workspace_wait_ms: int
 
 
 class WorkspaceState:
@@ -69,6 +84,7 @@ class WorkspaceState:
     _workspace_selection_ok: bool = False
 
     _workspace_lock: ClassVar[RLock] = RLock()
+    _dashboard_build_lock: ClassVar[Lock] = Lock()
     api_base: ClassVar[str] = "/api"
     source_input: ClassVar[str | None] = None
     workspace_root: ClassVar[str] = os.getcwd()
@@ -103,52 +119,45 @@ class WorkspaceState:
         return root.resolve() if root and (root / "research").is_dir() else None
 
     @classmethod
-    def publish_dashboard(cls, html: str | bytes, info: dict[str, Any]) -> None:
+    def publish_dashboard(cls, html: str | bytes | DashboardShell, info: dict[str, Any]) -> None:
         """Publish an already prepared view under the caller's workspace lock."""
-        shell = DashboardShell.from_html(html)
+        shell = html if isinstance(html, DashboardShell) else DashboardShell.from_html(html)
         cls._speech_generation += 1
         cls.dashboard_html, cls.dashboard_info = shell, info
         cls.refresh_outcome = RefreshOutcome.REBUILT
         cls._refresh_needs_validation = False
 
     @classmethod
-    def refresh(cls, *, strict_source: bool = False) -> None:
-        """Prepare and publish one complete dashboard under the workspace lock.
+    def _dashboard_builder(
+        cls, *, strict_source: bool, source_snapshot: tuple[str, str] | None = None,
+    ) -> Callable[[], tuple[str | bytes, dict[str, Any]]]:
+        """Capture a dashboard build's selected inputs while holding the workspace lock."""
+        return partial(
+            build_server_dashboard,
+            cls.source_input,
+            language=cls.language,
+            title=cls.title,
+            thresholds=cls.thresholds,
+            controls=True,
+            api_base=cls.api_base,
+            exports_dir=cls.exports_dir,
+            debug=cls.debug,
+            project_root=cls.get_author_project_root(),
+            research_root=cls.get_research_root(),
+            project_create_base=cls.project_create_base,
+            strict_source=strict_source,
+            source_snapshot=source_snapshot,
+            encode_html=True,
+            identity_settings_override={key: value for key, value in cls.project_open_overrides.items()
+                                        if key in ("tense_model", "tense_scope")},
+        )
 
-        Startup may render an initially missing source. Refreshing last-good
-        content requires a readable source so an empty fallback cannot replace it.
-        """
+    @classmethod
+    def refresh(cls) -> None:
+        """Prepare and publish the dashboard in a serialized workspace transition."""
         with cls._workspace_lock:
-            if strict_source and cls.source_input:
-                try:
-                    read_workspace_source(cls.source_input)
-                except FileNotFoundError:
-                    cls.refresh_outcome = RefreshOutcome.MISSING
-                    raise
-                except OSError:
-                    cls.refresh_outcome = RefreshOutcome.UNREADABLE
-                    raise
             try:
-                with warnings.catch_warnings():
-                    if strict_source:
-                        warnings.filterwarnings("error", category=UserWarning, module=r"lixity\.config")
-                    html, info = build_server_dashboard(
-                        cls.source_input,
-                        language=cls.language,
-                        title=cls.title,
-                        thresholds=cls.thresholds,
-                        controls=True,
-                        api_base=cls.api_base,
-                        exports_dir=cls.exports_dir,
-                        debug=cls.debug,
-                        project_root=cls.get_author_project_root(),
-                        research_root=cls.get_research_root(),
-                        project_create_base=cls.project_create_base,
-                        strict_source=strict_source,
-                        encode_html=True,
-                        identity_settings_override={key: value for key, value in cls.project_open_overrides.items()
-                                                    if key in ("tense_model", "tense_scope")},
-                    )
+                html, info = cls._dashboard_builder(strict_source=False)()
             except (OSError, ValueError, RuntimeError, UserWarning):
                 cls.refresh_outcome = RefreshOutcome.REFRESH_FAILED
                 cls._refresh_needs_validation = True
@@ -156,36 +165,82 @@ class WorkspaceState:
             cls.publish_dashboard(html, info)
 
     @classmethod
-    def refresh_when_source_changed(cls) -> RefreshOutcome:
-        """Validate source availability and rebuild changed manuscript or settings.
+    def _dashboard_read(cls, workspace_wait_ms: int) -> DashboardRead:
+        return DashboardRead(
+            cls.dashboard_html, cls.dashboard_info, cls.refresh_outcome, cls.source_input,
+            cls.dashboard_info.get("language_key", cls.language), workspace_wait_ms,
+        )
 
-        Failures keep the last successful HTML and source digest intact. The
-        separate outcome lets responses label that retained content truthfully.
-        The lock binds validation and publication to one selected workspace.
-        """
-        with cls._workspace_lock:
-            source = cls.source_input
-            rendered = cls.dashboard_info.get("manuscript_source_sha256")
-            settings_changed = cls.dashboard_info.get("project_settings_token", "") != project_settings_token(
-                cls.get_author_project_root(), source
-            )
-            current = rendered
-            if source:
+    @classmethod
+    def dashboard_for_read(cls, *, force: bool = False) -> DashboardRead:
+        """Serialize page refreshes while allowing other workspace routes to proceed."""
+        with cls._dashboard_build_lock:
+            lock_requested = monotonic()
+            with cls._workspace_lock:
+                workspace_wait = round((monotonic() - lock_requested) * 1000)
+                source = cls.source_input
+                root = cls.get_author_project_root()
+                generation = cls._speech_generation
+                rendered = cls.dashboard_info
+                token = project_settings_token(root, source)
                 try:
-                    _, current = read_workspace_source(source)
+                    snapshot = read_workspace_source(source) if source else None
                 except FileNotFoundError:
                     cls.refresh_outcome = RefreshOutcome.MISSING
-                    return cls.refresh_outcome
+                    if force:
+                        raise
+                    return cls._dashboard_read(workspace_wait)
                 except OSError:
                     cls.refresh_outcome = RefreshOutcome.UNREADABLE
-                    return cls.refresh_outcome
-            # A failed rebuild may concern settings or rendering, so matching
-            # manuscript bytes alone cannot validate that failed operation.
-            if current == rendered and not settings_changed and not cls._refresh_needs_validation:
-                cls.refresh_outcome = RefreshOutcome.CURRENT
-                return cls.refresh_outcome
+                    if force:
+                        raise
+                    return cls._dashboard_read(workspace_wait)
+                rendered_digest = rendered.get("manuscript_source_sha256")
+                if (not force and (snapshot is None or snapshot[1] == rendered_digest)
+                        and token == rendered.get("project_settings_token", "")
+                        and not cls._refresh_needs_validation):
+                    cls.refresh_outcome = RefreshOutcome.CURRENT
+                    return cls._dashboard_read(workspace_wait)
+                build = cls._dashboard_builder(strict_source=True, source_snapshot=snapshot)
+
             try:
-                cls.refresh(strict_source=True)
+                html, info = build()
+                shell = DashboardShell.from_html(html)
             except (OSError, ValueError, RuntimeError, UserWarning):
-                return cls.refresh_outcome
-            return cls.refresh_outcome
+                with cls._workspace_lock:
+                    if generation == cls._speech_generation:
+                        cls.refresh_outcome = RefreshOutcome.REFRESH_FAILED
+                        cls._refresh_needs_validation = True
+                    if force:
+                        raise
+                    return cls._dashboard_read(workspace_wait)
+
+            with cls._workspace_lock:
+                if generation != cls._speech_generation:
+                    if force:
+                        raise RuntimeError("The selected dashboard changed during the rebuild")
+                    return cls._dashboard_read(workspace_wait)  # A newer publication owns the response.
+                try:
+                    current = read_workspace_source(source)[1] if source else ""
+                except FileNotFoundError:
+                    cls.refresh_outcome = RefreshOutcome.MISSING
+                    if force:
+                        raise
+                    return cls._dashboard_read(workspace_wait)
+                except OSError:
+                    cls.refresh_outcome = RefreshOutcome.UNREADABLE
+                    if force:
+                        raise
+                    return cls._dashboard_read(workspace_wait)
+                if (
+                    cls.source_input != source or cls.get_author_project_root() != root
+                    or current != info.get("manuscript_source_sha256")
+                    or project_settings_token(root, source) != info.get("project_settings_token")
+                ):
+                    cls.refresh_outcome = RefreshOutcome.REFRESH_FAILED
+                    cls._refresh_needs_validation = True
+                    if force:
+                        raise RuntimeError("The selected manuscript or settings changed during the rebuild")
+                else:
+                    cls.publish_dashboard(shell, info)
+                return cls._dashboard_read(workspace_wait)

@@ -401,7 +401,11 @@ def save_project_author(project_root: str | Path | None, author_name: object) ->
     prepare_project_settings(project_root, {"author_name": author_name}).commit()
 
 
-def _load_toml(path: Path, *, text: str | None = None) -> dict[str, Any]:
+class _ConfigParseError(ValueError):
+    """Invalid TOML or tool table in an explicitly selected configuration."""
+
+
+def _load_toml(path: Path, *, text: str | None = None, strict: bool = False) -> dict[str, Any]:
     try:
         if text is None:
             with path.open("rb") as fh:
@@ -409,12 +413,16 @@ def _load_toml(path: Path, *, text: str | None = None) -> dict[str, Any]:
         else:
             data = tomllib.loads(text)
     except OSError as exc:
+        if strict:
+            raise
         warnings.warn(
             f"Could not read {path}: {exc}. Its settings are ignored.",
             stacklevel=2,
         )
         return {}
     except tomllib.TOMLDecodeError as exc:
+        if strict:
+            raise _ConfigParseError(f"Could not parse {path}: {exc}") from exc
         # A malformed config silently reverts language, thresholds and corpus
         # patterns to defaults, so the analysis runs and reports numbers that
         # do not match what the project asked for. Unreadable is not the same
@@ -432,6 +440,8 @@ def _load_toml(path: Path, *, text: str | None = None) -> dict[str, Any]:
             section = section.get(key, {})
             if not isinstance(section, dict):
                 name = "tool" if key == "tool" else "tool.lixity"
+                if strict:
+                    raise _ConfigParseError(f"Could not read {path}: {name} must be a table.")
                 warnings.warn(
                     f"Could not read {path}: {name} must be a table. Its settings "
                     "are ignored and code defaults apply.",
@@ -490,16 +500,14 @@ def read_explicit_project_config(
     """
     settings: dict[str, Any] = {}
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", UserWarning)
-            for name in ("pyproject.toml", PROJECT_CONFIG_FILENAME):
-                path = Path(directory) / name
-                identity, content = project_config_snapshot(path, maximum_bytes=maximum_bytes)
-                if identity is not None:
-                    # Match FileUtils.read_file's universal-newline semantics.
-                    text = content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
-                    settings.update(_load_toml(path, text=text))
-    except (UserWarning, OSError, UnicodeDecodeError) as exc:
+        for name in ("pyproject.toml", PROJECT_CONFIG_FILENAME):
+            path = Path(directory) / name
+            identity, content = project_config_snapshot(path, maximum_bytes=maximum_bytes)
+            if identity is not None:
+                # Match FileUtils.read_file's universal-newline semantics.
+                text = content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+                settings.update(_load_toml(path, text=text, strict=True))
+    except (OSError, UnicodeDecodeError, _ConfigParseError) as exc:
         raise ValueError(f"Could not resolve project configuration: {exc}") from exc
     return {key: value for key, value in settings.items() if key in TOOL_KEYS}
 

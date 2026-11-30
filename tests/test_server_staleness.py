@@ -435,3 +435,98 @@ def test_failed_old_source_check_cannot_mark_new_project_stale(tmp_path: Path, m
         assert not _FreshnessNotice(current.body).attributes
         _assert_notice(old_response, "unreadable", "en", "status_source_unreadable")
         assert "A lantern lights the room." not in old_response.body.decode("utf-8")
+
+
+def test_page_refresh_releases_workspace_and_coalesces_duplicate_reads(tmp_path: Path, monkeypatch) -> None:
+    manuscript = tmp_path / "manuscript.md"
+    manuscript.write_text("## Original\n\nThe boat reaches the shore.\n", encoding="utf-8")
+    handler = make_handler(tmp_path, source_input=manuscript)
+    handler.refresh()
+    old_info = handler.dashboard_info
+    old_view = old_info["paragraph_evidence_view"]
+    old_batch = next(iter(old_info["paragraph_evidence_batches"]))
+    manuscript.write_text("## Edited\n\nThe boat reaches the other shore.\n", encoding="utf-8")
+    started, release = Event(), Event()
+    build = _state.build_server_dashboard
+    calls = []
+
+    def delayed_build(*args, **kwargs):
+        calls.append(kwargs["source_snapshot"][1])
+        started.set()
+        assert release.wait(5)
+        return build(*args, **kwargs)
+
+    monkeypatch.setattr(_state, "build_server_dashboard", delayed_build)
+    query = urlencode({"view": old_view, "batch": old_batch})
+    with LoopbackServer(handler) as server, ThreadPoolExecutor(max_workers=3) as pool:
+        first = pool.submit(server.request, "/")
+        try:
+            assert started.wait(5)
+            second = pool.submit(server.request, "/")
+            evidence = pool.submit(server.request, "/api/paragraph-evidence?" + query)
+            assert evidence.result(timeout=2).status == 200
+            assert handler.dashboard_info is old_info
+        finally:
+            release.set()
+        for request in (first, second):
+            result = request.result(timeout=5)
+            assert result.status == 200
+            assert b"The boat reaches the other shore." in result.body
+        assert calls == [hashlib.sha256(manuscript.read_bytes()).hexdigest()]
+        assert server.request("/api/paragraph-evidence?" + query).status == 409
+
+
+def test_source_changed_during_unlocked_render_keeps_last_good(tmp_path: Path, monkeypatch) -> None:
+    manuscript = tmp_path / "manuscript.md"
+    manuscript.write_text("## Original\n\nThe first text.\n", encoding="utf-8")
+    handler = make_handler(tmp_path, source_input=manuscript)
+    handler.refresh()
+    first_info = handler.dashboard_info
+    manuscript.write_text("## Candidate\n\nThe second text.\n", encoding="utf-8")
+    build = _state.build_server_dashboard
+
+    def change_after_build(*args, **kwargs):
+        result = build(*args, **kwargs)
+        manuscript.write_text("## Current\n\nThe third text.\n", encoding="utf-8")
+        return result
+
+    with LoopbackServer(handler) as server:
+        with monkeypatch.context() as changing:
+            changing.setattr(_state, "build_server_dashboard", change_after_build)
+            result = server.request("/")
+        _assert_notice(result, "refresh-failed", "en", "status_refresh_failed")
+        assert handler.dashboard_info is first_info
+        assert b"The second text." not in result.body
+        recovered = server.request("/")
+        assert b"The third text." in recovered.body
+        assert not _FreshnessNotice(recovered.body).attributes
+
+
+def test_marker_refresh_does_not_hold_editor_lock(tmp_path: Path, monkeypatch) -> None:
+    manuscript = tmp_path / "manuscript.md"
+    manuscript.write_text("## Original\n\nThe boat reaches the shore.\n", encoding="utf-8")
+    handler = make_handler(tmp_path, source_input=manuscript)
+    handler.refresh()
+    started, release = Event(), Event()
+    build = _state.build_server_dashboard
+
+    def delayed_build(*args, **kwargs):
+        started.set()
+        assert release.wait(5)
+        return build(*args, **kwargs)
+
+    monkeypatch.setattr(_state, "build_server_dashboard", delayed_build)
+    with LoopbackServer(handler) as server, ThreadPoolExecutor(max_workers=2) as pool:
+        marker = pool.submit(
+            server.request, "/api/marker-add", payload={"line": 3, "kind": "pruefen", "note": "Review"},
+        )
+        try:
+            assert started.wait(5)
+            editor = pool.submit(server.request, "/api/manuscript-edit").result(timeout=2)
+            assert editor.status == 200
+            assert editor.json["revision"] == hashlib.sha256(manuscript.read_bytes()).hexdigest()
+        finally:
+            release.set()
+        result = marker.result(timeout=5)
+        assert result.status == 200 and result.json["reload"] is True
+        assert handler.dashboard_info["markers"] == 1

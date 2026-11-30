@@ -45,14 +45,14 @@ def test_read_view_rejects_source_changed_during_analysis(tmp_path, monkeypatch)
     source = tmp_path / "book.md"
     source.write_text("# Synthetic\n\nA quiet morning.\n")
     handler = make_handler(tmp_path, source_input=source)
-    refresh = handler.refresh_when_source_changed
+    refresh = handler.dashboard_for_read
 
     def racing_refresh(cls):
         outcome = refresh()
         source.write_text("# External change during rendering\n")
         return outcome
 
-    monkeypatch.setattr(handler, "refresh_when_source_changed", classmethod(racing_refresh))
+    monkeypatch.setattr(handler, "dashboard_for_read", classmethod(racing_refresh))
     with LoopbackServer(handler) as server:
         opened = server.request("/api/manuscript-edit").json
         url = f'/api/manuscript-view?document={opened["document"]}&revision={opened["revision"]}'

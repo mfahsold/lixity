@@ -13,6 +13,7 @@ import traceback
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
+from secrets import token_hex
 from typing import Any, ClassVar
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -204,8 +205,8 @@ class LixityServerHandler(
     # research requests. PDF composition and unbound research work remain outside.
     WORKSPACE_MUTATING_ACTIONS: ClassVar[frozenset[str]] = frozenset({
         "manuscript-edit", "manuscript-edit-discard",
-        "settings", "load", "project-create", "project-open", "analyze", "rebuild",
-        "marker-add", "marker-resolve", "research-init",
+        "settings", "load", "project-create", "project-open",
+        "research-init",
     })
 
     def _run_request(self, dispatch: Callable[[], None]) -> None:
@@ -213,6 +214,7 @@ class LixityServerHandler(
         self._response_status = None
         self._response_bytes = 0
         self._workspace_wait_ms = 0
+        self._request_error_id: str | None = None
         try:
             dispatch()
         except FileSizeLimitError as exc:
@@ -223,9 +225,10 @@ class LixityServerHandler(
         except Exception as exc:  # noqa: BLE001 - catch unexpected errors at the HTTP boundary
             stack = " → ".join(f"{Path(frame.f_code.co_filename).name}:{line}:{frame.f_code.co_name}"
                                for frame, line in traceback.walk_tb(exc.__traceback__))
-            self._log.error("HTTP handler failed method=%s route=%s error=%s stack=%s",
+            self._request_error_id = self._request_error_id or token_hex(8)
+            self._log.error("HTTP handler failed method=%s route=%s error=%s stack=%s request_id=%s",
                             self._safe_debug_method(self.command), self._safe_debug_route(self.path),
-                            type(exc).__name__, stack)
+                            type(exc).__name__, stack, self._request_error_id)
             if self._response_status is None:
                 self._error("Unexpected server error", 500)
             else:
@@ -254,6 +257,11 @@ class LixityServerHandler(
         if not self._require_desktop_session():
             return
 
+        if path == "/_healthz":
+            if self._require_same_origin():
+                self._ok()
+            return
+
         registry = getattr(self.server, "workspaces", None)
         if registry is not None and not getattr(self, "_workspace_dispatched", False) and registry.dispatch(self, "GET"):
             return
@@ -270,25 +278,18 @@ class LixityServerHandler(
                            headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"})
                 return
         if path in ("/", "/index.html"):
-            lock_requested = time.monotonic()
-            with self._workspace_lock:
-                self._workspace_wait_ms = round((time.monotonic() - lock_requested) * 1000)
-                outcome = self.refresh_when_source_changed()
-                html = self.dashboard_html
-                has_source = bool(self.source_input)
-                language = self.dashboard_info.get("language_key", self.language)
-                if not self.dashboard_info.get("manuscript_source_sha256"):
-                    outcome = RefreshOutcome.UNKNOWN  # no last-good manuscript to label
-                # Only the current native authoring workspace may request browser
-                # capture. Exported HTML uses the generic deny-by-default response.
-                allow_microphone = bool(
-                    self.source_input
-                    and self.dashboard_info.get("manuscript_source_sha256")
-                    and not self.dashboard_info.get("is_empty", True)
-                    and outcome in (RefreshOutcome.CURRENT, RefreshOutcome.REBUILT)
-                )
+            view = self.dashboard_for_read()
+            self._workspace_wait_ms = view.workspace_wait_ms
+            outcome = view.outcome if view.info.get("manuscript_source_sha256") else RefreshOutcome.UNKNOWN
+            # Only the current native authoring workspace may request browser capture.
+            allow_microphone = bool(
+                view.source and view.info.get("manuscript_source_sha256")
+                and not view.info.get("is_empty", True)
+                and outcome in (RefreshOutcome.CURRENT, RefreshOutcome.REBUILT)
+            )
             self._send_dashboard_shell(
-                html, freshness=outcome, language=language, has_source=has_source, allow_microphone=allow_microphone,
+                view.shell, freshness=outcome, language=view.language, has_source=bool(view.source),
+                allow_microphone=allow_microphone,
             )
             return
 
@@ -441,7 +442,8 @@ class LixityServerHandler(
 
     def _handle_refresh(self, _payload: dict[str, Any]) -> None:
         try:
-            self.refresh(strict_source=True)
+            view = self.dashboard_for_read(force=True)
+            self._workspace_wait_ms = view.workspace_wait_ms
         except FileSizeLimitError as exc:
             self._error(str(exc), 413)
             return
@@ -632,8 +634,13 @@ class LixityServerHandler(
         if self.headers.get("Transfer-Encoding"):
             self._json({"ok": False, "message": "Transfer-Encoding not supported"}, 400)
             return None
+        lengths = self.headers.get_all("Content-Length", [])
+        raw_length = lengths[0].strip() if len(lengths) == 1 else ""
+        if not raw_length.isascii() or not raw_length.isdecimal():
+            self._json({"ok": False, "message": "Invalid Content-Length"}, 400)
+            return None
         try:
-            length = int(self.headers.get("Content-Length", ""))
+            length = int(raw_length)
         except ValueError:
             self._json({"ok": False, "message": "Invalid Content-Length"}, 400)
             return None
@@ -643,8 +650,10 @@ class LixityServerHandler(
 
         self.connection.settimeout(15)
         try:
-            body = self.rfile.read(length) if length > 0 else b"{}"
-            payload = json.loads(body)
+            body = self.rfile.read(length)
+            if len(body) != length:
+                raise ValueError("Incomplete JSON body")
+            payload = json.loads(body or b"{}")
             if not isinstance(payload, dict):
                 raise ValueError("JSON object required")
         except (ValueError, UnicodeError, TimeoutError):
@@ -655,6 +664,13 @@ class LixityServerHandler(
     def send_response(self, code: int, message: str | None = None) -> None:
         self._response_status = code
         super().send_response(code, message)
+        if 500 <= code < 600:
+            identifier = getattr(self, "_request_error_id", None) or token_hex(8)
+            self._request_error_id = identifier
+            self.send_header("X-Lixity-Request-Id", identifier)
+            log_event(self._log, "http_server_error", logging.WARNING, request_id=identifier,
+                      method=self._safe_debug_method(self.command or ""),
+                      route=self._safe_debug_route(getattr(self, "path", "")), status=code)
         if self._audio_request is None:
             return
         identifier, route, started = self._audio_request

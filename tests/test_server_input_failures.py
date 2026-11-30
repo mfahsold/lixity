@@ -1,12 +1,15 @@
 """Invalid native requests must not silently change meaning or project scope."""
 
+from email.message import Message
+from io import BytesIO
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
 from lixity.research import api
 from lixity.research.repository import Repository
-from tests.support import LoopbackServer, make_handler
+from tests.support import LoopbackServer, make_handler, recording_handler
 
 
 @pytest.fixture
@@ -257,3 +260,17 @@ def test_project_create_accepts_normalized_generic_language(tmp_path):
         )
     assert response.status == 200, response.body
     assert 'language = "generic"' in (target / "lixity.toml").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("lengths", [("2", "2"), ("3",), ("+2",)])
+def test_mutation_body_requires_one_length_and_complete_bytes(tmp_path, lengths):
+    handler = recording_handler(tmp_path)
+    headers = Message()
+    headers["Content-Type"] = "application/json"
+    for length in lengths:
+        headers["Content-Length"] = length
+    handler.headers = headers
+    handler.connection = Mock()
+    handler.rfile = BytesIO(b"{}")
+    assert handler._read_json_body() is None
+    assert handler.response[0] == 400

@@ -310,8 +310,13 @@ The startup view builds once with its final prefix. The server retains UTF-8
 dashboard bytes encoded in pieces and streams unchanged slices around
 response-specific CSP nonces, freshness notices or editor identity. A two-slot
 process limit bounds concurrent builds, and each reads at most 16 MiB per source.
-Marker and editor routes acquire the workspace lock before the document lock.
-Marker writes release the document lock before rebuilding.
+Workspace writes acquire the workspace lock before the document lock. Dashboard
+reads, explicit rebuilds and the refresh following a marker write share one
+per-view build lock. They capture the selected source under the workspace lock,
+render outside it and recheck workspace generation, source digest and settings
+before publishing. A bound editor view rechecks its document and acknowledged
+revision after rendering. Settings and project transitions still own their
+serialized publication.
 
 `workspace.resolve_project_target` resolves explicit selectors. Opening selects an
 existing project, while import writes browser bytes to an explicit destination
@@ -335,6 +340,9 @@ the parsed chapters and counted quotations within the same source and analysis
 configuration. Identical chapter/scene bodies share quotation projections and
 sentence ranges within the report call. Explicit scene dividers produce separate
 projections. Motif anchors verify displayed paragraph text and source lines.
+Paragraph counting and evidence reuse the same token captures for function
+words, modals and repetition. Quotation cues reuse their offsets only when the
+recognized and unclear quotation ranges also match.
 Adapters own character error policy and reader construction. Narrow CLI/API
 profile and fingerprint projections use the same pipeline with their own scope.
 

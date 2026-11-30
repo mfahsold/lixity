@@ -131,3 +131,23 @@ class TestServerDebug(unittest.TestCase):
             self.assertEqual(record["level"], level)
             self.assertIs(type(record["duration_ms"]), int)
             self.assertGreaterEqual(record["duration_ms"], 0)
+
+
+def test_unexpected_error_identifies_response_and_redacted_log(tmp_path, caplog):
+    def fail(_handler):
+        raise RuntimeError("synthetic private failure")
+
+    handler = make_handler(tmp_path, _handle_api_index=fail)
+    with LoopbackServer(handler) as server:
+        response = server.request("/api?secret=synthetic-private-query")
+        second = server.request("/api")
+        assert server.request("/_healthz").json == {"ok": True}
+        assert server.request("/_healthz", headers={"Origin": "https://example.invalid"}).status == 403
+    assert response.status == 500
+    assert response.json == {"ok": False, "message": "Unexpected server error"}
+    identifier = response.headers["x-lixity-request-id"]
+    assert len(identifier) == 16 and int(identifier, 16) >= 0
+    assert second.headers["x-lixity-request-id"] != identifier
+    assert f"request_id={identifier}" in caplog.text
+    assert "synthetic-private-query" not in caplog.text
+    assert "synthetic private failure" not in caplog.text

@@ -203,12 +203,23 @@ def _envelope(text: str, layers: dict[str, LayerEvidence]) -> ParagraphEvidence:
 
 
 @dataclass(frozen=True, slots=True)
+class _WordScan:
+    count: int
+    function: list[Range]
+    modal: list[Range]
+    echo_groups: list[list[Range]]
+
+
+@dataclass(frozen=True, slots=True)
 class _ParagraphScan:
     text: str
     asl_spans: list[EvidenceSpan]
     sticky_spans: list[EvidenceSpan]
-    echo_groups: list[list[Range]]
+    words: _WordScan
     quote_ranges: tuple[Range, ...]
+    unclear_ranges: tuple[Range, ...]
+    dialogue_tags: list[Range]
+    indirect_speech: list[Range]
     quote_counts: tuple[int, ...]
 
 
@@ -289,20 +300,39 @@ class ParagraphMatcher:
             return locations.pop()
         return "overlaps_quotation"
 
-    def _echo_groups(self, clean: str) -> list[list[Range]]:
+    def _scan_words(self, clean: str) -> _WordScan:
         positions: dict[str, list[Range]] = defaultdict(list)
+        function: list[Range] = []
+        modal: list[Range] = []
+        count = 0
         group = 1 if self.word.groups == 1 else 0
+        function_words = self.language.function_words
         for match in self.word.finditer(clean):
+            count += 1
             token = (match.group(group) or "").lower()
-            if len(token) >= 4 and token not in self.language.function_words:
+            is_function = token in function_words
+            if is_function:
+                function.append(match.span(group))
+            elif len(token) >= 4:
                 positions[token].append(match.span(group))
-        return [matches for matches in positions.values() if len(matches) >= 2]
+            if token in self.modals:
+                modal.append(match.span(group))
+        return _WordScan(count, function, modal, [matches for matches in positions.values() if len(matches) >= 2])
+
+    def _quotation_cues(self, clean: str, context: QuotationAnalysis) -> tuple[list[Range], list[Range]]:
+        tags = find_dialogue_tag_spans(
+            clean, context.quote_ranges, self.dialogue_tag, unclear_spans=context.unclear,
+        ) if self.dialogue_tag_available else []
+        indirect = find_indirect_speech_spans(
+            clean, sorted((*context.quote_ranges, *context.unclear)), self.language.key,
+        ) if self.indirect_speech_available else []
+        return tags, indirect
 
     def count(self, clean: str, *, quotation: QuotationAnalysis | None = None) -> ParagraphCounts:
         """Count canonical NFC prose with the configured token/capture rules."""
         if not is_normalized("NFC", clean):
             clean = normalize("NFC", clean)
-        tokens = [token.lower() for token in self.word.findall(clean)]
+        words = self._scan_words(clean)
         sentences: list[str] = []
         sentence_words = 0
         asl_spans: list[EvidenceSpan] = []
@@ -332,36 +362,26 @@ class ParagraphMatcher:
             s_cnt = len(self.sensory.findall(clean))
             n_cnt = count_nominal_matches(clean, self.nominal, self.nominal_exclusions)
 
-        echo_groups = self._echo_groups(clean)
-
         context = quotation or scan_quotations(clean, self.language.key, pattern=self.dialogue)
         quoted_spans = context.quote_ranges
-        dialogue_tag_count = (
-            len(find_dialogue_tag_spans(clean, quoted_spans, self.dialogue_tag, unclear_spans=context.unclear))
-            if self.dialogue_tag_available
-            else 0
-        )
-        indirect_speech_count = (
-            len(find_indirect_speech_spans(clean, sorted((*quoted_spans, *context.unclear)), self.language.key))
-            if self.indirect_speech_available
-            else 0
-        )
-
+        tags, indirect = self._quotation_cues(clean, context)
         quote_counts = quoted_word_counts(clean, self.word, quoted_spans)
-        self._last_scan = _ParagraphScan(clean, asl_spans, sticky_spans, echo_groups, quoted_spans, quote_counts)
+        self._last_scan = _ParagraphScan(
+            clean, asl_spans, sticky_spans, words, quoted_spans, tuple(context.unclear), tags, indirect, quote_counts,
+        )
         return ParagraphCounts(
-            words=len(tokens), sentences=sentences, sentence_words=sentence_words,
+            words=words.count, sentences=sentences, sentence_words=sentence_words,
             dialogue=sum(quote_counts),
-            function=sum(token in self.language.function_words for token in tokens),
+            function=len(words.function),
             filter=f_cnt,
             sensory=s_cnt,
-            modal=sum(token in self.modals for token in tokens),
+            modal=len(words.modal),
             nominal=n_cnt,
             passive=len(self.passive.findall(clean)),
             sticky=len(sticky_spans),
-            dialogue_tag=dialogue_tag_count,
-            echo=sum(map(len, echo_groups)),
-            indirect_speech=indirect_speech_count,
+            dialogue_tag=len(tags),
+            echo=sum(map(len, words.echo_groups)),
+            indirect_speech=len(indirect),
         )
 
     def evidence(self, clean: str, display: str, counts: ParagraphCounts, *,
@@ -406,25 +426,11 @@ class ParagraphMatcher:
                     spans["asl"].append({"start": start, "end": end, "count": 1, "words": words})
                     if self._is_sticky_sentence(s_tokens):
                         spans["sticky"].append({"start": start, "end": end, "count": 1, "words": words})
-        group = 1 if self.word.groups == 1 else 0
-        function_words = self.language.function_words
-        modals = self.modals
-        function_spans = spans["function"]
-        modal_spans = spans["modal"]
-        for match in self.word.finditer(clean):
-            # With one capture findall returns that capture, not the full
-            # match. Preserve the actual counted token and its exact range.
-            token = (match.group(group) or "").lower()
-            is_func = token in function_words
-            is_modal = token in modals
-            if is_func or is_modal:
-                start, end = match.span(group)
-                if is_func:
-                    function_spans.append({"start": start, "end": end, "count": 1})
-                if is_modal:
-                    modal_spans.append({"start": start, "end": end, "count": 1})
-        echo_groups = last_scan.echo_groups if last_scan is not None else self._echo_groups(clean)
-        for index, positions in enumerate(echo_groups):
+        # A capture owns its range, including the absent-group behavior of findall.
+        word_scan = last_scan.words if last_scan is not None else self._scan_words(clean)
+        spans["function"] = [{"start": start, "end": end, "count": 1} for start, end in word_scan.function]
+        spans["modal"] = [{"start": start, "end": end, "count": 1} for start, end in word_scan.modal]
+        for index, positions in enumerate(word_scan.echo_groups):
             for start, end in positions:
                 echo_span: EvidenceSpan = {"start": start, "end": end, "count": 1}
                 if include_reader_details:
@@ -461,16 +467,13 @@ class ParagraphMatcher:
                     if marker:
                         source_span["quotation_marker"] = marker
                 spans["dialogue"].append(source_span)
-        if self.dialogue_tag_available:
-            tag_spans = find_dialogue_tag_spans(
-                clean, quoted_spans_for_tags, self.dialogue_tag, unclear_spans=context.unclear,
-            )
-            spans["dialogue_tag"] = [{"start": s, "end": e, "count": 1} for s, e in tag_spans]
-        if self.indirect_speech_available:
-            ind_spans = find_indirect_speech_spans(
-                clean, sorted((*quoted_spans_for_tags, *context.unclear)), self.language.key
-            )
-            spans["indirect_speech"] = [{"start": s, "end": e, "count": 1} for s, e in ind_spans]
+        if (last_scan is not None and last_scan.quote_ranges == context.quote_ranges
+                and last_scan.unclear_ranges == tuple(context.unclear)):
+            tags, indirect = last_scan.dialogue_tags, last_scan.indirect_speech
+        else:
+            tags, indirect = self._quotation_cues(clean, context)
+        spans["dialogue_tag"] = [{"start": s, "end": e, "count": 1} for s, e in tags]
+        spans["indirect_speech"] = [{"start": s, "end": e, "count": 1} for s, e in indirect]
         if include_reader_details:
             for span in spans["dialogue"]:
                 span["quotation_context"] = "in_quotation"
@@ -523,7 +526,7 @@ class ParagraphMatcher:
             for index, echo_span in enumerate(result_layers["echo"]["spans"]):
                 mapped_groups[echo_span.pop("echo_group")].append(index)
             result_layers["echo"]["echo_groups"] = [
-                (len(echo_groups[group]), indices) for group, indices in mapped_groups.items()
+                (len(word_scan.echo_groups[group]), indices) for group, indices in mapped_groups.items()
             ]
         if context.unclear and "dialogue" not in unavailable and "reason" not in result_layers["dialogue"]:
             result_layers["dialogue"]["reason"] = "quotation_context_unresolved"

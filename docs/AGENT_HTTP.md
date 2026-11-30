@@ -11,6 +11,21 @@ Scoped workspace routes, request guards, response schemas and export limits.
 
 ## Scoped workspace requests
 
+### Listener health and error correlation
+
+`GET /_healthz` checks the HTTP listener using the ordinary host, origin and
+desktop session guards. It returns `{"ok":true}` without inspecting project data,
+probing audio workers or waiting for the workspace lock. It is available once
+the listener starts and makes no claim about project freshness.
+JSON POST requests require one decimal Content-Length header and a body matching
+that length. Incomplete bodies fail before dispatch.
+
+HTTP 5xx responses carry `X-Lixity-Request-Id`, a random correlation identifier
+recorded in the server log with controlled route, method and status. Unexpected
+handler failures also log the exception type and stack locations. Query values,
+manuscript data and raw exception text are excluded from these diagnostic
+entries. The audio diagnostic header retains its own existing contract.
+
 ### Route discovery
 
 `GET /api` and `/api/` return `lixity-api-index/1`: the actual registered GET/POST

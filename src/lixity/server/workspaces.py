@@ -5,7 +5,7 @@ import re
 from html import escape
 from pathlib import Path
 from secrets import token_hex
-from threading import RLock
+from threading import Lock, RLock
 from typing import TYPE_CHECKING, Any
 
 from ..workspace_labels import workspace_labels_for
@@ -44,7 +44,8 @@ class WorkspaceRegistry:
                 raise ValueError('Close an open workspace before opening another')
             identifier = token_hex(16)
             state = {key: getattr(source, key) for key in _STATE}
-            state.update(_workspace_lock=RLock(), dashboard_html=DashboardShell(), dashboard_info={},
+            state.update(_workspace_lock=RLock(), _dashboard_build_lock=Lock(),
+                         dashboard_html=DashboardShell(), dashboard_info={},
                          _speech_generation=0, api_base=f'/w/{identifier}/api')
             # Launch overrides belong to the startup view; new projects use their own configuration.
             state['project_open_overrides'] = dict(source.project_open_overrides) if publish else {}

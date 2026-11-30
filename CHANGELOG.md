@@ -9,6 +9,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Render dashboard refreshes for page, rebuild, marker and editor requests
+  outside the workspace lock. Recheck source, settings and view generation
+  before publishing, and coalesce concurrent page refreshes.
+- Reuse function-word, modal, repetition and quotation-cue scans between
+  paragraph counts and their evidence projection.
+- Reject ambiguous Content-Length headers and incomplete JSON request bodies.
+- Add a lock-free listener health route and a correlation header for HTTP 5xx.
+
 - Stop pending reader jumps when scrolling takes over or the destination view
   closes. Land distant manuscript jumps directly while offscreen chapters use
   estimated heights. Apply reduced motion to shared scrolls and update command palette

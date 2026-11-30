@@ -156,6 +156,7 @@ def build_server_dashboard(
     *,
     project_create_base: str = "",
     encode_html: bool = False,
+    source_snapshot: tuple[str, str] | None = None,
 ) -> tuple[str | bytes, dict[str, Any]]:
     """Generates the interactive dashboard HTML and returns (html, info_dict)."""
     text = ""
@@ -166,7 +167,12 @@ def build_server_dashboard(
     manuscript_source_sha256 = ""
 
     if source_input:
-        if os.path.isfile(source_input):
+        if source_snapshot is not None:
+            text, manuscript_source_sha256 = source_snapshot
+            manuscript_readable = True
+            is_empty = not text.strip()
+            manuscript_name = os.path.basename(source_input)
+        elif os.path.isfile(source_input):
             try:
                 text, manuscript_source_sha256 = read_workspace_source(source_input)
                 manuscript_readable = True
