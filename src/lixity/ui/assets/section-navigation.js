@@ -1,7 +1,7 @@
 // Presentation for real document links; activation remains with scrollAndFlash.
 (function() {
   "use strict";
-  var instances = new Set(), lifecycle = null, listening = false;
+  var instances = new Set(), listening = false;
   var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   function refreshAll() { instances.forEach(function(instance) { instance.refresh(); }); }
   function listen() {
@@ -12,13 +12,10 @@
     document.addEventListener("toggle", refreshAll, true);
     document.addEventListener("lixity:viewchange", refreshAll);
     motion.addEventListener("change", refreshAll);
-    lifecycle = new MutationObserver(refreshAll);
-    lifecycle.observe(document.body, {subtree: true, childList: true, attributes: true,
-      attributeFilter: ["hidden", "open", "class"]});
   }
   function unlisten() {
     if (instances.size || !listening) return;
-    listening = false; lifecycle.disconnect(); lifecycle = null;
+    listening = false;
     document.removeEventListener("scroll", refreshAll, true);
     window.removeEventListener("resize", refreshAll);
     document.removeEventListener("toggle", refreshAll, true);
@@ -171,9 +168,17 @@
       if (focused.left < bounds.left) nav.scrollLeft += focused.left - bounds.left;
       else if (focused.right > bounds.right) nav.scrollLeft += focused.right - bounds.right;
     }
+    var visibility = new MutationObserver(schedule);
+    var watched = new Set();
+    entries.map(function(entry) { return entry.target; }).concat(nav).forEach(function(node) {
+      for (; node && !watched.has(node); node = node.parentElement) {
+        watched.add(node);
+        visibility.observe(node, {attributes: true, attributeFilter: ["hidden", "open", "class"]});
+      }
+    });
     function dispose() {
       if (disposed) return;
-      disposed = true; cancelAnimationFrame(frame); if (resize) resize.disconnect();
+      disposed = true; cancelAnimationFrame(frame); visibility.disconnect(); if (resize) resize.disconnect();
       nav.removeEventListener("keydown", keyboard); nav.removeEventListener("click", schedule);
       if (options.onCurrent) options.onCurrent(null);
       var contents = nav.closest("[data-section-contents]");

@@ -119,7 +119,7 @@ def test_no_project_start_does_not_create_exports_or_analyze_cwd(
         run_server(target_path, no_project=True)
     resolve.assert_not_called()
     assert LixityServerHandler.source_input is None
-    assert LixityServerHandler.dashboard_info["is_empty"]
+    assert server.workspaces.default.dashboard_info["is_empty"]
     assert not (tmp_path / "exports").exists()
     assert source.read_bytes() == before
     server.server_close.assert_called_once()
@@ -178,7 +178,7 @@ def test_neutral_start_preserves_selected_directory(tmp_path, monkeypatch, expli
 
     assert LixityServerHandler.workspace_root == str(project)
     assert LixityServerHandler.source_input is None
-    assert LixityServerHandler.dashboard_info["is_empty"]
+    assert server.workspaces.default.dashboard_info["is_empty"]
     assert (project / "exports").is_dir()
     if explicit:
         assert not (caller / "exports").exists()
@@ -232,3 +232,21 @@ def test_local_start_binds_without_reverse_dns(tmp_path, monkeypatch, host):
     fqdn.assert_not_called()
     reverse.assert_not_called()
     assert len(bound) == 1
+
+
+@pytest.mark.parametrize("with_project", [False, True])
+def test_startup_builds_only_the_final_workspace(tmp_path, monkeypatch, with_project):
+    from lixity.server import _state
+
+    source = tmp_path / "manuscript.md"
+    source.write_text("# Synthetic manuscript\n\nA bird crosses the garden.\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch_handler_state(monkeypatch)
+    server = MagicMock()
+    server.serve_forever.side_effect = KeyboardInterrupt()
+    with patch("lixity.server.runtime._LoopbackHTTPServer", return_value=server), \
+         patch.object(_state, "build_server_dashboard", wraps=_state.build_server_dashboard) as build:
+        run_server(str(source) if with_project else None, port=0, no_project=not with_project)
+    build.assert_called_once()
+    assert build.call_args.kwargs["api_base"] == server.workspaces.default.api_base
+    assert server.workspaces.default.dashboard_info["is_empty"] is not with_project

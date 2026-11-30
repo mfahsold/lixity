@@ -2640,6 +2640,8 @@
   "workflow_choose_section": "Rubriques",
   "workflow_sections": "Vues de ce parcours",
   "workspace": "Espace de travail",
+  "workspace_javascript": "Activez JavaScript pour lire le manuscrit dans cet espace de travail.",
+  "workspace_offline_report": "Créer un rapport HTML hors ligne",
   "workspace_analysis": "Manuscrit",
   "workspace_analysis_help": "Texte du manuscrit, signaux éditoriaux et lecture continue.",
   "workspace_project": "Projet",

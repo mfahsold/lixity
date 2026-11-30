@@ -9,6 +9,7 @@ from threading import RLock
 from typing import TYPE_CHECKING, Any
 
 from ..workspace_labels import workspace_labels_for
+from .dashboard_shell import DashboardShell
 
 if TYPE_CHECKING:
     from .handler import LixityServerHandler
@@ -43,7 +44,7 @@ class WorkspaceRegistry:
                 raise ValueError('Close an open workspace before opening another')
             identifier = token_hex(16)
             state = {key: getattr(source, key) for key in _STATE}
-            state.update(_workspace_lock=RLock(), dashboard_html='', dashboard_info={},
+            state.update(_workspace_lock=RLock(), dashboard_html=DashboardShell(), dashboard_info={},
                          _speech_generation=0, api_base=f'/w/{identifier}/api')
             # Launch overrides belong to the startup view; new projects use their own configuration.
             state['project_open_overrides'] = dict(source.project_open_overrides) if publish else {}
@@ -128,6 +129,9 @@ class WorkspaceRegistry:
             getattr(bound, 'do_' + method)()
         finally:
             request.close_connection = bound.close_connection
+            request._response_status = bound._response_status
+            request._response_bytes = bound._response_bytes
+            request._workspace_wait_ms = bound._workspace_wait_ms
             if selection and not bound._workspace_selection_ok:
                 with self._lock:
                     self._pending.pop(context.api_base.split('/')[2], None)

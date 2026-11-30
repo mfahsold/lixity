@@ -524,6 +524,8 @@ def render_prepared_dashboard(data: DashboardRenderInput, options: DashboardOpti
     body_class = "lixity-workspace" if controls else "lixity-report"
     if controls and has_reading:
         body_class += " has-reading"
+    if options.live_workspace:
+        body_class += " live-workspace"
     parts = [
         "<!DOCTYPE html>",
         f'<html lang="{html_lang}">',
@@ -637,6 +639,12 @@ def render_prepared_dashboard(data: DashboardRenderInput, options: DashboardOpti
     if status:
         parts.append(status_strip(labels, status))
     parts.append("<!--dashboard-freshness-->")
+    if options.live_workspace and paragraphs:
+        parts.append(
+            f'<noscript><p>{L("workspace_javascript")} '
+            '<a href="https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#lixity-dashboard">'
+            f'{L("workspace_offline_report")}</a></p></noscript>'
+        )
     parts.append(render_analysis_identity(data.content.identity, labels))
 
     if document_context:
@@ -1536,26 +1544,28 @@ def render_prepared_dashboard(data: DashboardRenderInput, options: DashboardOpti
                         if evidence.get("tense", {}).get("grammar"):
                             meta["grammar"] = True
                         paragraph_content[f"p-{idx}"].extend((None, meta))
-                # The fallback preserves the full offline report without JavaScript.
-                # JavaScript removes the inert fallback before lazy rendering.
-                parts.append(
-                    f'<noscript><div class="ptext-inner"><p>{esc(p.text)}</p><details class="paragraph-values">'
-                    f"<summary>{L('paragraph_values')}</summary>"
-                    f'<div class="anchor">{esc(anchor)}</div><div class="stats">{esc(stats)}</div></details>'
-                )
-                if can_edit:
-                    buttons = " ".join(
-                        f'<button class="ctl" data-marker-kind="{esc(kind, quote=True)}" '
-                        f'data-line="{p.start_line}">{esc(label(labels, "marker_action_" + kind))}</button>'
-                        for kind in ("pruefen", "sachcheck", "todo", "achtung")
-                    )
+                if not options.live_workspace:
+                    # The fallback preserves the full offline report without JavaScript.
+                    # JavaScript removes the inert fallback before lazy rendering.
                     parts.append(
-                        f'<div class="row marker-row">{buttons}'
-                        f'<span class="marker-note-slot" '
-                        f'data-placeholder="{esc(label(labels, "marker_note"), quote=True)}"></span>'
-                        f"</div>"
+                        f'<noscript><div class="ptext-inner"><p>{esc(p.text)}</p><details class="paragraph-values">'
+                        f"<summary>{L('paragraph_values')}</summary>"
+                        f'<div class="anchor">{esc(anchor)}</div><div class="stats">{esc(stats)}</div></details>'
                     )
-                parts.append("</div></noscript></div>")
+                    if can_edit:
+                        buttons = " ".join(
+                            f'<button class="ctl" data-marker-kind="{esc(kind, quote=True)}" '
+                            f'data-line="{p.start_line}">{esc(label(labels, "marker_action_" + kind))}</button>'
+                            for kind in ("pruefen", "sachcheck", "todo", "achtung")
+                        )
+                        parts.append(
+                            f'<div class="row marker-row">{buttons}'
+                            f'<span class="marker-note-slot" '
+                            f'data-placeholder="{esc(label(labels, "marker_note"), quote=True)}"></span>'
+                            f"</div>"
+                        )
+                    parts.append("</div></noscript>")
+                parts.append("</div>")
                 profile_markup[idx] = "".join(parts[paragraph_start:])
         parts.append("</section>")
     if reader_document is not None:

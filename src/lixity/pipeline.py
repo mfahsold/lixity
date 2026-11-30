@@ -15,7 +15,7 @@ from .corridors import evaluate_genre_corridor, pacing_corridor_observation
 from .dialogue import dialogue_report
 from .language import ResolvedLanguage, resolve_language
 from .log import get_logger, log_event
-from .markdown_parser import parse_markdown_blocks
+from .markdown_parser import parse_markdown_blocks, split_chapters
 from .models import CorpusConfig, CorpusMetrics
 from .motifs import motif_report, resolve_motif_settings
 from .pacing import MEDIUM_SENTENCE_MAX as PACING_MEDIUM_SENTENCE_MAX
@@ -276,16 +276,19 @@ def report_parts(
     resolved = resolve_language(config, sample_text=text)
     read_prose = cache(partial(quoted_prose, config=config, language=resolved, chapter_body=True))
     reports: dict[str, Any] = {}
+    chapters = (split_chapters(text, config)
+                if selected.intersection(("dialogue", "pacing", "motifs", "scenes", "genre_corridor")) else None)
 
     if "dialogue" in selected:
-        reports["dialogue"] = dialogue_report(text, config, _read_prose=read_prose).to_display_dict(config)
+        reports["dialogue"] = dialogue_report(text, config, _read_prose=read_prose, _chapters=chapters).to_display_dict(config)
 
     pacing_obj = None
     effective_genre = genre_corridor or config.genre_corridor
     need_corridor = "genre_corridor" in selected and bool(effective_genre)
     if "pacing" in selected or need_corridor:
         pacing_obj = pacing_report(
-            text, config, _include_sticky_identity=analysis.evidence is not None, _read_prose=read_prose,
+            text, config, _include_sticky_identity=analysis.evidence is not None,
+            _read_prose=read_prose, _chapters=chapters,
         )
     if "pacing" in selected and pacing_obj is not None:
         pacing_dict = pacing_obj.to_dict()
@@ -307,6 +310,7 @@ def report_parts(
             config=config,
             _paragraphs=analysis.paragraphs if with_locations else None,
             _projection=analysis.projection,
+            _chapters=chapters,
         ).to_display_dict()
 
     if "showing" in selected:
@@ -319,7 +323,7 @@ def report_parts(
             scene_settings,
             premeasured_chapters=analysis.metrics.chapters,
             pov_by_chapter=pov_by_chapter,
-            _read_prose=read_prose,
+            _read_prose=read_prose, _chapters=chapters,
         )
 
     if need_corridor and pacing_obj is not None and effective_genre:

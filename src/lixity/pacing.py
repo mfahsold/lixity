@@ -559,6 +559,7 @@ def _chapter_flow_stats(
 def pacing_report(
     text: str, config: CorpusConfig | None = None, *, _include_sticky_identity: bool = False,
     _read_prose: Callable[[str], QuotedProse] | None = None,
+    _chapters: Sequence[tuple[int, str, str]] | None = None,
 ) -> PacingReport:
     """Scene structure, pacing signals and chapter hooks (deterministic)."""
     config = config or CorpusConfig()
@@ -583,7 +584,7 @@ def pacing_report(
     all_sticky_items: list[dict[str, Any]] = []
     all_corpus_sentence_lengths: list[int] = []
 
-    for number, title, body in split_chapters(text, config):
+    for number, title, body in (_chapters if _chapters is not None else split_chapters(text, config)):
         chapter = read_prose(body)
         clean = chapter.text
         words = len(word_re.findall(clean))

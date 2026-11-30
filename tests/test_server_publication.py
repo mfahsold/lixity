@@ -38,9 +38,9 @@ def test_settings_save_prepares_complete_metadata_and_returns_fresh_context(tmp_
     assert handler.response[1]["project_token"] == current != previous
     assert handler.response[1]["manuscript_project_token"] == current_manuscript
     assert current_manuscript != current
-    assert 'value="Saved Book"' in handler.dashboard_html
-    assert 'value="Synthetic Publisher"' in handler.dashboard_html
-    assert current in handler.dashboard_html
+    assert 'value="Saved Book"' in handler.dashboard_html.body.decode()
+    assert 'value="Synthetic Publisher"' in handler.dashboard_html.body.decode()
+    assert current in handler.dashboard_html.body.decode()
 
 
 @pytest.mark.parametrize("save_defaults", [None, False, True])
@@ -82,7 +82,7 @@ def test_saving_analysis_defaults_requires_current_project_context(tmp_path: Pat
     assert handler.response[0] == 409
     assert handler.response[1]["code"] == "stale-context"
     assert handler.language == "en"
-    assert handler.dashboard_html == "Old HTML"
+    assert handler.dashboard_html.body.decode() == "Old HTML"
     assert not (tmp_path / "lixity.toml").exists()
 
 
@@ -105,7 +105,7 @@ def test_analysis_defaults_reject_actual_changed_project_context(tmp_path: Path,
     handler._handle_settings({"language": "fr", "save_analysis_defaults": True, "project_token": token})
     assert handler.response[0] == 409
     assert handler.language == "en"
-    assert handler.dashboard_html == "Old HTML"
+    assert handler.dashboard_html.body.decode() == "Old HTML"
     assert load_project_config(tmp_path).get("language") == (None if change == "selected_project" else "de")
     if change == "selected_project":
         assert not (other / "lixity.toml").exists()
@@ -157,7 +157,7 @@ def test_saved_analysis_defaults_validate_project_values_and_keep_session_on_fai
     assert handler.response[0] == 400
     assert path.read_text() == original
     assert handler.thresholds.z_strong == 3.5
-    assert handler.dashboard_html == "Old HTML"
+    assert handler.dashboard_html.body.decode() == "Old HTML"
 
 
 @pytest.mark.parametrize("failure", ["decode", "render", "write"])
@@ -188,7 +188,7 @@ def test_failed_settings_preparation_or_commit_keeps_original_data_and_session(
     assert path.read_bytes() == original
     assert handler.language == "en"
     assert handler.title is None
-    assert handler.dashboard_html == "Old HTML"
+    assert handler.dashboard_html.body.decode() == "Old HTML"
     assert handler.dashboard_info == {"old": True}
 
 
@@ -256,4 +256,4 @@ def test_config_change_between_token_check_and_preparation_is_not_overwritten(tm
     assert handler.response[0] == 409
     assert path.read_text() == concurrent
     assert handler.language == "en"
-    assert handler.dashboard_html == "Old HTML"
+    assert handler.dashboard_html.body.decode() == "Old HTML"

@@ -152,8 +152,8 @@ def test_register_settings_save_nested_profiles_and_rebuild_before_commit(tmp_pa
     assert saved["chapter_registers"] == assignments
     assert saved["motifs"] == {"rain": "rain"}
     assert path.read_text().startswith(original)
-    assert 'id="settings-registers"' in handler.dashboard_html
-    assert 'data-register="Voice &quot;A&quot;"' in handler.dashboard_html
+    assert 'id="settings-registers"' in handler.dashboard_html.body.decode()
+    assert 'data-register="Voice &quot;A&quot;"' in handler.dashboard_html.body.decode()
     assert handler.response[1]["project_token"] != token
     # Reload and replace a normal nested TOML table without losing other tables.
     path.write_text(original + '[register_profiles."Old voice"]\nasl = [4, 8]\n'
@@ -180,7 +180,7 @@ def test_register_settings_reject_invalid_or_stale_updates_without_writing(tmp_p
     handler._handle_settings({**changes, "project_token": project_settings_token(tmp_path, handler.source_input)})
     assert handler.response[0] == 400
     assert path.read_bytes() == original
-    assert handler.dashboard_html == "Old HTML"
+    assert handler.dashboard_html.body.decode() == "Old HTML"
     handler._handle_settings({"register_profiles": {}, "chapter_registers": {}, "project_token": "stale"})
     assert handler.response[0] == 409
     assert path.read_bytes() == original

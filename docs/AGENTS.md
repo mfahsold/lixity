@@ -1371,6 +1371,12 @@ and archive root. Omit `expected_preview_sha256` to read the character refresh
 preview. Send the exact preview digest to apply the reviewed update through
 the guarded archive revision transaction.
 
+Workspace analysis accepts manuscript sources up to 16 MiB. An oversized
+source is rejected with HTTP 413 when opening a project or explicitly
+rebuilding an analysis. An existing view retains its last successful display
+with a source-availability notice if its file grows beyond the limit. The
+process runs up to two native dashboard builds concurrently.
+
 **Live paragraph evidence:** `GET <prefix>/paragraph-evidence?view=…&batch=…`
 reads one batch from the selected rendered view. Use the issued view and batch
 identifiers. The view identifier covers the selected source and the exact

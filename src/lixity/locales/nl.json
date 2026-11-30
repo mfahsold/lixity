@@ -2640,6 +2640,8 @@
   "workflow_choose_section": "Onderdelen",
   "workflow_sections": "Weergaven van deze werkwijze",
   "workspace": "Werkruimte",
+  "workspace_javascript": "Schakel JavaScript in om het manuscript in deze werkruimte te lezen.",
+  "workspace_offline_report": "Een offline HTML-rapport maken",
   "workspace_analysis": "Manuscript",
   "workspace_analysis_help": "Manuscripttekst, redactionele signalen en doorlopend lezen.",
   "workspace_project": "Project",

@@ -2640,6 +2640,8 @@
   "workflow_choose_section": "Secciones",
   "workflow_sections": "Vistas de este flujo",
   "workspace": "Espacio de trabajo",
+  "workspace_javascript": "Activa JavaScript para leer el manuscrito en este espacio de trabajo.",
+  "workspace_offline_report": "Generar un informe HTML sin conexión",
   "workspace_analysis": "Manuscrito",
   "workspace_analysis_help": "Texto del manuscrito, señales editoriales y lectura continua.",
   "workspace_project": "Proyecto",

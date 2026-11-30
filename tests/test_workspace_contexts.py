@@ -32,7 +32,7 @@ def test_two_projects_keep_their_tabs_and_routes_independent(tmp_path, monkeypat
     handler = type('SyntheticApp', (LixityServerHandler,), {
         '_handle_project_open': slow_open,
         '_workspace_lock': RLock(), 'workspace_root': str(tmp_path), 'source_input': None,
-        'exports_dir': str(tmp_path / 'exports'), 'dashboard_info': {}, 'dashboard_html': '',
+        'exports_dir': str(tmp_path / 'exports'), 'dashboard_info': {},
         'project_open_overrides': {'language': 'fr'},
     })
     handler.refresh()
@@ -132,3 +132,107 @@ def test_two_projects_keep_their_tabs_and_routes_independent(tmp_path, monkeypat
         assert request('GET', urls[1])[0] == 410
         assert files[1].is_file()
         assert 'First' in request('GET', urls[0])[1]
+
+
+def test_marker_writes_and_editor_reads_finish_concurrently(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from tests.support import LoopbackServer, make_handler
+
+    source = tmp_path / "manuscript.md"
+    source.write_text("# Synthetic\n\nA bird crosses the garden.\n")
+    handler = make_handler(tmp_path, source_input=source)
+    handler.refresh()
+
+    def add_marker(server):
+        return server.request("/api/marker-add", payload={"line": 3, "kind": "todo", "note": "Check"},
+                              timeout=5).status
+
+    def open_editor(server):
+        opened = server.request("/api/manuscript-edit", timeout=5)
+        assert opened.status == 200
+        from urllib.parse import urlencode
+
+        query = urlencode({key: opened.json[key] for key in ("document", "revision")})
+        return server.request("/api/manuscript-view?" + query, timeout=5).status
+
+    with LoopbackServer(handler) as server, ThreadPoolExecutor(max_workers=4) as executor:
+        operations = [(executor.submit(add_marker, server), executor.submit(open_editor, server))
+                      for _ in range(100)]
+        for marker, editor in operations:
+            assert marker.result(timeout=10) == 200
+            assert editor.result(timeout=10) in (200, 409)
+
+
+def test_live_dashboard_omits_duplicate_fallback_and_keeps_nonce_per_response(tmp_path):
+    import re
+
+    from lixity.server.views import build_server_dashboard
+    from tests.support import LoopbackServer, make_handler
+
+    source = tmp_path / "manuscript.md"
+    source.write_text("# Synthetic\n\nThe compass 🧭 stayed on the table.\n")
+    handler = make_handler(tmp_path, source_input=source)
+    handler.refresh()
+
+    with LoopbackServer(handler) as server:
+        first, second = server.request("/"), server.request("/")
+    assert first.status == second.status == 200
+    assert b"<noscript><div class=\"ptext-inner\">" not in first.body
+    assert b"Generate an offline HTML report" in first.body
+    nonces = []
+    for response in (first, second):
+        assert len(response.body) == int(response.headers["content-length"])
+        match = re.search(r"'nonce-([^']+)'", response.headers["content-security-policy"])
+        assert match is not None
+        nonces.append(match[1])
+        assert f'<script nonce="{match[1]}"'.encode() in response.body
+        assert b"<script>" not in response.body
+    assert nonces[0] != nonces[1]
+    offline, _ = build_server_dashboard(str(source), controls=False)
+    assert '<noscript><div class="ptext-inner"><p>The compass 🧭 stayed on the table.' in offline
+
+
+def test_workspace_limit_rejects_large_source_and_retains_current_view(tmp_path):
+    from lixity.server.constants import MAX_DASHBOARD_SOURCE_BYTES
+    from tests.support import LoopbackServer, make_handler
+
+    source = tmp_path / "manuscript.md"
+    source.write_text("# Synthetic\n\nThe compass stayed on the table.\n")
+    handler = make_handler(tmp_path, source_input=source)
+    handler.refresh()
+
+    other = tmp_path / "large"
+    other.mkdir()
+    with (other / "manuscript.md").open("wb") as stream:
+        stream.truncate(MAX_DASHBOARD_SOURCE_BYTES + 1)
+
+    with LoopbackServer(handler) as server:
+        response = server.request("/api/project-open", payload={"path": str(other)})
+        assert response.status == 413
+        assert "16 MiB" in response.json["message"]
+        assert handler.source_input == str(source)
+        with source.open("r+b") as stream:
+            stream.truncate(MAX_DASHBOARD_SOURCE_BYTES + 1)
+        assert server.request("/api/analyze", payload={}).status == 413
+        page = server.request("/")
+        assert page.status == 200 and b"The compass stayed on the table." in page.body
+        assert b'data-dashboard-freshness="unreadable"' in page.body
+
+
+def test_unexpected_route_failure_returns_one_generic_response(tmp_path, caplog):
+    from tests.support import LoopbackServer, make_handler
+
+    def unexpected(_self):
+        raise KeyError("private response details")
+
+    handler = make_handler(tmp_path, _handle_api_index=unexpected)
+    handler.refresh()
+    with LoopbackServer(handler) as server:
+        failed = server.request("/api")
+        assert failed.status == 500
+        assert failed.json["message"] == "Unexpected server error"
+        assert server.request("/").status == 200
+    assert "HTTP handler failed method=GET" in caplog.text
+    assert "error=KeyError" in caplog.text
+    assert "private response details" not in caplog.text

@@ -2640,6 +2640,8 @@
   "workflow_choose_section": "Sezioni",
   "workflow_sections": "Viste di questo percorso",
   "workspace": "Area di lavoro",
+  "workspace_javascript": "Attiva JavaScript per leggere il manoscritto in questo spazio di lavoro.",
+  "workspace_offline_report": "Genera un rapporto HTML offline",
   "workspace_analysis": "Manoscritto",
   "workspace_analysis_help": "Testo del manoscritto, segnali editoriali e lettura continua.",
   "workspace_project": "Progetto",

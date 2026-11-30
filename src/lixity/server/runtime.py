@@ -127,8 +127,6 @@ def run_server(
     LixityServerHandler.title_custom = "title" in overrides
     LixityServerHandler.project_open_overrides = overrides
     LixityServerHandler.thresholds = thresholds or FingerprintThresholds()
-    LixityServerHandler.refresh()
-
     workspaces = WorkspaceRegistry(LixityServerHandler)
     server = None
     for attempt in range(15):
@@ -146,7 +144,7 @@ def run_server(
     server.desktop_session = desktop_session
     bound_port = int(getattr(server, "server_port", port))
     url = f"http://{host}:{bound_port}/"
-    info = LixityServerHandler.dashboard_info
+    info = workspaces.default.dashboard_info
     debug_tag = " (debug mode active)" if is_debug else ""
 
     if announce and desktop_session is None:

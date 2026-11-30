@@ -40,7 +40,7 @@ def test_research_only_renderer_and_claim_list_share_one_current_contract(worksp
     project, handler, first, second, request = workspace
     token = research_context_token(project)
     before = Repository(project).snapshot()
-    assert f'data-research-token="{token}"' in handler.dashboard_html
+    assert f'data-research-token="{token}"' in handler.dashboard_html.body.decode()
     status, current = request("/api/research/claims")
     assert status == 200 and set(current) == {"ok", "schema_version", "claims", "project_id", "snapshot"}
     assert current["schema_version"] == "research-claims-local/2"

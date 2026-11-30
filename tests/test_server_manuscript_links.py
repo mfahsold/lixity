@@ -96,8 +96,8 @@ def test_native_link_review_uses_selected_root_for_nested_manuscript(tmp_path):
 
 def test_explicit_save_and_review_use_selected_manuscript(workspace):
     project, manuscript, handler, body, request = workspace
-    assert body["expected_source_sha256"] in handler.dashboard_html
-    assert body["selection"]["paragraph_sha256"] in handler.dashboard_html
+    assert body["expected_source_sha256"] in handler.dashboard_html.body.decode()
+    assert body["selection"]["paragraph_sha256"] in handler.dashboard_html.body.decode()
     before = Repository(project).snapshot().digest
     status, reviewed = request(review_route(body))
     assert status == 200 and reviewed["ok"] and reviewed["links"] == []

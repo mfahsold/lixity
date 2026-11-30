@@ -167,9 +167,12 @@ class FileUtils:
         return FileUtils.read_source_snapshot(filepath, encoding)[0]
 
     @staticmethod
-    def read_source_snapshot(filepath: str, encoding: str = "utf-8") -> tuple[str, str]:
-        """Return normalized text and its original-byte digest from one read."""
-        content = FileUtils._read_regular_bytes(filepath)
+    def read_source_snapshot(
+        filepath: str, encoding: str = "utf-8", *, maximum: int | None = None,
+    ) -> tuple[str, str]:
+        """Return normalized text and its original-byte digest from one bounded read."""
+        content = (FileUtils._read_regular_bytes(filepath) if maximum is None else
+                   FileUtils.read_bounded_regular_bytes(filepath, maximum=maximum, nofollow=False)[0])
         try:
             text = content.decode(encoding)
         except UnicodeDecodeError as exc:

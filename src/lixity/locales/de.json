@@ -2640,6 +2640,8 @@
   "workflow_choose_section": "Bereiche",
   "workflow_sections": "Ansichten dieses Arbeitswegs",
   "workspace": "Arbeitsbereich",
+  "workspace_javascript": "Aktiviere JavaScript, um das Manuskript in dieser Arbeitsumgebung zu lesen.",
+  "workspace_offline_report": "Offline-HTML-Bericht erstellen",
   "workspace_analysis": "Manuskript",
   "workspace_analysis_help": "Manuskripttext, lektorische Signale und Leseansicht.",
   "workspace_project": "Projekt",

@@ -127,7 +127,7 @@ def test_rendered_settings_submit_without_rounding_thresholds(settings_server):
     original = asdict(handler.thresholds)
     handler.refresh()
     controls = HtmlControls()
-    controls.feed(handler.dashboard_html)
+    controls.feed(handler.dashboard_html.body.decode())
     payload = {name: float(controls.inputs[control_id]["value"]) for name, control_id in (
         ("z_mild", "set-z-mild"), ("z_strong", "set-z-strong"),
         ("fdr_q", "set-fdr-q"), ("dim_score_threshold", "set-dim-threshold"),

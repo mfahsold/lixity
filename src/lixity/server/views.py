@@ -6,11 +6,15 @@ return content, which keeps them independent of the request layer.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
-from collections.abc import Mapping
+import time
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
+from threading import BoundedSemaphore
 from typing import Any
 
 import orjson
@@ -23,7 +27,8 @@ from ..config import (
     validate_author_name,
 )
 from ..dossier_draft_settings import AUTOMATIC_LOCATION_NAMES, DOSSIER_DRAFT_SETTINGS_KEY
-from ..io import FileUtils
+from ..io import FileSizeLimitError, FileUtils
+from ..log import get_logger, log_event
 from ..markers import list_markers
 from ..models import CORPUS_DETAIL_KEYS
 from ..paragraph_evidence import ParagraphEvidence
@@ -35,13 +40,27 @@ from ..pipeline import (
 )
 from ..project_identity import manuscript_identity_check, project_title
 from ..publication import load_publication
+from ..sentences import reuse_sentence_spans
 from ..style_fingerprint import FingerprintThresholds
 from ..ui import render_analysis
 from ..ui.manuscript_document import reader_blocks
 from ..ui.render_contracts import DashboardContent, DashboardOptions
-from .constants import NATIVE_UI_ACTIONS
+from .constants import MAX_DASHBOARD_SOURCE_BYTES, NATIVE_UI_ACTIONS
 from .middleware import ANALYSIS_OVERRIDE_KEYS, load_selected_project_config
 from .pdf_context import manuscript_pdf_token, project_settings_token, research_context_token
+
+_logger = get_logger("server")
+_BUILD_SLOTS = BoundedSemaphore(2)
+
+
+@contextmanager
+def _dashboard_build() -> Iterator[None]:
+    queued = time.monotonic()
+    with _BUILD_SLOTS, reuse_sentence_spans():
+        log_event(_logger, "dashboard_build_slot", logging.DEBUG,
+                  wait_ms=round((time.monotonic() - queued) * 1000))
+        yield
+
 
 _EVIDENCE_BATCH_PARAGRAPHS = 64
 _EVIDENCE_BATCH_SCHEMA = "lixity-paragraph-evidence-batch/1"
@@ -110,6 +129,15 @@ def collect_artifacts(exports_dir: str) -> list[dict[str, Any]]:
 
 
 
+def read_workspace_source(path: str) -> tuple[str, str]:
+    """Apply the workspace analysis limit before decoding or parsing a source."""
+    try:
+        return FileUtils.read_source_snapshot(path, maximum=MAX_DASHBOARD_SOURCE_BYTES)
+    except FileSizeLimitError as exc:
+        raise FileSizeLimitError("Manuscript exceeds the 16 MiB workspace analysis limit") from exc
+
+
+@_dashboard_build()
 def build_server_dashboard(
     source_input: str | None,
     language: str = "en",
@@ -138,10 +166,12 @@ def build_server_dashboard(
     if source_input:
         if os.path.isfile(source_input):
             try:
-                text, manuscript_source_sha256 = FileUtils.read_source_snapshot(source_input)
+                text, manuscript_source_sha256 = read_workspace_source(source_input)
                 manuscript_readable = True
                 is_empty = not text.strip()
                 manuscript_name = os.path.basename(source_input)
+            except FileSizeLimitError:
+                raise
             except OSError:
                 if strict_source:
                     raise
@@ -209,8 +239,10 @@ def build_server_dashboard(
     )
     resolved_thresholds = thresholds or resolve_thresholds(project_config=settings)
 
+    analysis_started = time.monotonic()
     analysis = analyze_document(text, config, resolved_thresholds, include_evidence=True)
     evidence_assignments, evidence_batches = _reader_evidence_batches(analysis) if controls else ({}, {})
+    analysis_finished = time.monotonic()
     paragraphs, chapters = analysis.paragraphs, analysis.chapters
     markers = list_markers(text) if text else []
 
@@ -272,6 +304,7 @@ def build_server_dashboard(
             identity.update(len(batch).to_bytes(8, "big"))
             identity.update(batch)
         evidence_view = identity.hexdigest()
+    render_started = time.monotonic()
     html_doc = render_analysis(
         analysis,
         resolved,
@@ -324,6 +357,7 @@ def build_server_dashboard(
             paragraph_evidence_view=evidence_view,
             paragraph_evidence_batches=evidence_assignments,
             external_diagram_library=True,
+            live_workspace=controls,
         ),
     )
 
@@ -349,4 +383,9 @@ def build_server_dashboard(
         "paragraph_evidence_view": evidence_view,
         "paragraph_evidence_batches": evidence_batches,
     }
+    log_event(_logger, "dashboard_build", logging.DEBUG,
+              analysis_ms=round((analysis_finished - analysis_started) * 1000),
+              supplementary_ms=round((render_started - analysis_finished) * 1000),
+              render_ms=round((time.monotonic() - render_started) * 1000),
+              html_chars=len(html_doc), evidence_bytes=sum(map(len, evidence_batches.values())))
     return html_doc, info

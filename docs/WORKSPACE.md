@@ -519,8 +519,9 @@ measurements, with your previous choices still available inside each task.
 Selecting **Manuscript measurements** opens its overview. Deep links reveal
 their owning section before navigating, including nested style views.
 **Back to passage** restores the manuscript position and analysis choice.
-CLI standalone reports retain direct section navigation; without JavaScript their
-complete text and tables remain readable.
+The live workspace uses JavaScript to display manuscript paragraphs. For
+reading with JavaScript disabled, [generate a standalone HTML report](USAGE.md#lixity-dashboard).
+Standalone reports show the complete text and tables.
 
 With **Analysis On**, open **Analysis help (?)** in the reader toolbar. It
 explains the selected measure and the steps from counted text to comparison.

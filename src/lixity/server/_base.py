@@ -10,7 +10,7 @@ import json
 import os
 import re
 import secrets
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from html import escape
 from logging import DEBUG, WARNING
 from pathlib import Path
@@ -30,6 +30,7 @@ from ..ui.components import status_strip
 from ..workspace_labels import workspace_labels_for
 from ._state import RefreshOutcome, WorkspaceState
 from .constants import AUDIO_CAPTURE_ROUTE, DEFAULT_PORT
+from .dashboard_shell import DashboardShell
 from .middleware import (
     SelectedManuscriptContext,
     analysis_open_overrides,
@@ -86,6 +87,7 @@ class ResponseMixin(WorkspaceState):
         self, code: int, content_length: int, content_type: str, *, headers: Mapping[str, str] | None = None
     ) -> None:
         extra = dict(headers or {})
+        self._response_bytes = content_length
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(content_length))
@@ -107,10 +109,17 @@ class ResponseMixin(WorkspaceState):
     def _send(
         self, code: int, body: bytes, content_type: str, *, headers: Mapping[str, str] | None = None
     ) -> bool:
-        self._write_response_headers(code, len(body), content_type, headers=headers)
+        return self._send_chunks(code, (body,), content_type, headers=headers)
+
+    def _send_chunks(
+        self, code: int, chunks: Sequence[bytes | memoryview], content_type: str, *,
+        headers: Mapping[str, str] | None = None,
+    ) -> bool:
+        self._write_response_headers(code, sum(map(len, chunks)), content_type, headers=headers)
         try:
             self.end_headers()
-            self.wfile.write(body)
+            for chunk in chunks:
+                self.wfile.write(chunk)
             return True
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             # A cancelled request cannot receive another response. Keep transport
@@ -148,15 +157,17 @@ class ResponseMixin(WorkspaceState):
             return False
 
     def _send_dashboard_shell(
-        self, html: str, *, freshness: RefreshOutcome = RefreshOutcome.UNKNOWN, language: str = "en",
-        allow_microphone: bool = False,
-        editor_view: bool = False,
+        self, shell: DashboardShell, *, freshness: RefreshOutcome = RefreshOutcome.UNKNOWN, language: str = "en",
+        has_source: bool, allow_microphone: bool = False,
+        editor_identity: tuple[str, str] | None = None,
     ) -> None:
         """Serve the dashboard with a per-response script nonce and strict CSP.
 
         Nonced scripts and inline styles retain the default-deny policy. A
         microphone-enabled page can also load its exact packaged AudioWorklet URL.
         """
+        replaces: dict[bytes, bytes] = {}
+        editor_view = editor_identity is not None
         notice_keys = {
             RefreshOutcome.MISSING: "status_source_missing",
             RefreshOutcome.UNREADABLE: "status_source_unreadable",
@@ -175,12 +186,21 @@ class ResponseMixin(WorkspaceState):
             )
             retry = f'<a class="ctl" href="{escape(self.api_base.removesuffix("/api") + "/")}">{escape(labels["status_retry_refresh"])}</a>'
             notice = notice.removesuffix("</div>") + retry + "</div>"
-            html = html.replace("<!--dashboard-freshness-->", notice, 1)
+            replaces[b"<!--dashboard-freshness-->"] = notice.encode("utf-8")
         nonce = secrets.token_urlsafe(16)
-        body = html.replace("<script>", f'<script nonce="{nonce}">')
-        if self.source_input and not editor_view:
-            bootstrap = (f'<script nonce="{nonce}" src="{escape(self.api_base)}/editor-bootstrap.js"></script>')
-            body = body.replace("</body>", bootstrap + "</body>")
+        replaces[b"<script>"] = f'<script nonce="{nonce}">'.encode("ascii")
+        if has_source and not editor_view:
+            bootstrap = f'<script nonce="{nonce}" src="{escape(self.api_base)}/editor-bootstrap.js"></script>'
+            replaces[b"</body>"] = (bootstrap + "</body>").encode("utf-8")
+        if editor_identity is not None:
+            document, revision = editor_identity
+            replaces[b"<body"] = (f'<body data-editor-document="{document}" '
+                                  f'data-editor-revision="{revision}"').encode("ascii")
+            replaces[b"</head>"] = (
+                b"<style>#project-actions,[data-view=project],#view-pane-project,"
+                b".workspace-shell-header,.workspace-shell .project-header,.workspace-product-details "
+                b"{display:none!important;}</style></head>"
+            )
         script_policy = f"script-src 'nonce-{nonce}'"
         if allow_microphone and self._trusted_host():
             # AudioWorklet loads through script-src and cannot attach a document nonce.
@@ -200,15 +220,15 @@ class ResponseMixin(WorkspaceState):
                 "font-src 'self' data:",
                 "media-src 'self' blob:",
                 connect_src,
-                "frame-src 'self'" if self.source_input and not editor_view else "frame-src 'none'",
+                "frame-src 'self'" if has_source and not editor_view else "frame-src 'none'",
                 "base-uri 'none'",
                 "form-action 'none'",
                 "frame-ancestors 'self'" if editor_view else "frame-ancestors 'none'",
             )
         )
-        self._send(
+        self._send_chunks(
             200,
-            body.encode("utf-8"),
+            shell.chunks(replaces),
             "text/html; charset=utf-8",
             headers={
                 "Content-Security-Policy": policy,

@@ -42,7 +42,7 @@ class TestServerDebug(unittest.TestCase):
             self.assertEqual(self.request("GET", "/"), 200)
             self.assertEqual(self.request("POST", "/api/marker-add", "invalid JSON"), 400)
         lines = output.getvalue().splitlines()
-        self.assertEqual(len(lines), 3)
+        self.assertEqual(sum("event=http_request" in line for line in lines), 2)
         self.assertTrue(any("HTTP 400" in line for line in lines))
         self.assertTrue(any("GET /" in line and "200" in line for line in lines))
         for line in lines:

@@ -260,7 +260,7 @@ def test_unreadable_snapshot_keeps_cache_until_same_bytes_are_validated(
 
     with LoopbackServer(handler) as server:
         with monkeypatch.context() as failure:
-            failure.setattr(_state.FileUtils, "read_source_snapshot", unreadable)
+            failure.setattr(_state, "read_workspace_source", unreadable)
             for _ in range(2):
                 response = server.request("/")
                 _assert_notice(response, "unreadable", "de", "status_source_unreadable")
@@ -411,7 +411,7 @@ def test_failed_old_source_check_cannot_mark_new_project_stale(tmp_path: Path, m
     handler = make_handler(first, source_input=manuscript)
     _render_project(handler)
     read_started, allow_read = Event(), Event()
-    read_snapshot = _state.FileUtils.read_source_snapshot
+    read_snapshot = _state.read_workspace_source
 
     def delayed_snapshot(path, *args, **kwargs):
         if path == str(manuscript):
@@ -420,7 +420,7 @@ def test_failed_old_source_check_cannot_mark_new_project_stale(tmp_path: Path, m
             raise OSError("old project snapshot unavailable")
         return read_snapshot(path, *args, **kwargs)
 
-    monkeypatch.setattr(_state.FileUtils, "read_source_snapshot", delayed_snapshot)
+    monkeypatch.setattr(_state, "read_workspace_source", delayed_snapshot)
     with LoopbackServer(handler) as server, ThreadPoolExecutor(max_workers=2) as pool:
         reading = pool.submit(server.request, "/")
         assert read_started.wait(5)

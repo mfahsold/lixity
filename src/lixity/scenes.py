@@ -324,6 +324,7 @@ def scene_report_for_display(
     premeasured_chapters: Sequence[ChapterMetrics] | None = None,
     pov_by_chapter: Mapping[int, Sequence[str]] | None = None,
     _read_prose: Callable[[str], QuotedProse] | None = None,
+    _chapters: Sequence[tuple[int, str, str]] | None = None,
 ) -> dict[str, Any]:
     """Return scene measurements or a displayable settings error.
 
@@ -336,6 +337,7 @@ def scene_report_for_display(
             _premeasured_chapters=premeasured_chapters,
             pov_by_chapter=pov_by_chapter,
             _read_prose=_read_prose,
+            _chapters=_chapters,
         )
     except ValueError as exc:
         return {"error": str(exc)}
@@ -390,6 +392,7 @@ def scene_report(
     pov_by_chapter: Mapping[int, Sequence[str]] | None = None,
     _include_draft_evidence: bool = False,
     _read_prose: Callable[[str], QuotedProse] | None = None,
+    _chapters: Sequence[tuple[int, str, str]] | None = None,
 ) -> dict[str, Any]:
     """Use existing analysis features per pacing unit; never analyze sources.
 
@@ -416,7 +419,7 @@ def scene_report(
     chapter_dividers: dict[int, int] = {}
     breaks = 0
     implicit_breaks: list[dict[str, Any]] = []
-    for chapter_num, title, body in split_chapters(text, config):
+    for chapter_num, title, body in (_chapters if _chapters is not None else split_chapters(text, config)):
         chapter_prose = read_prose(body)
         recurring_names = _chapter_recurring_names(
             chapter_prose.parts,

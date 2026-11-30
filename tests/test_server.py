@@ -1707,7 +1707,7 @@ class TestLixityServer(unittest.TestCase):
                         self.assertEqual(LixityServerHandler.title, "Second title")
                         self.assertEqual(LixityServerHandler.thresholds.fdr_q, 0.12)
                         self.assertEqual(LixityServerHandler.dashboard_info["language_key"], "fr")
-                        self.assertIn("Second title", LixityServerHandler.dashboard_html)
+                        self.assertIn("Second title", LixityServerHandler.dashboard_html.body.decode())
 
                 LixityServerHandler.project_open_overrides = {
                     "language": "en",
@@ -1724,7 +1724,7 @@ class TestLixityServer(unittest.TestCase):
                 self.assertEqual(LixityServerHandler.language, "en")
                 self.assertEqual(LixityServerHandler.title, "Second title")
                 self.assertEqual(LixityServerHandler.thresholds.fdr_q, 0.03)
-                self.assertIn("Second title", LixityServerHandler.dashboard_html)
+                self.assertIn("Second title", LixityServerHandler.dashboard_html.body.decode())
         finally:
             restore_handler_state(original_state)
 
@@ -1838,9 +1838,9 @@ class TestLixityServer(unittest.TestCase):
                 self.assertEqual(status, 200, body)
                 self.assertEqual(LixityServerHandler.title, "Second title")
                 self.assertFalse(LixityServerHandler.title_custom)
-                self.assertIn('id="nda-project-name"', LixityServerHandler.dashboard_html)
-                self.assertIn('value="Second title"', LixityServerHandler.dashboard_html)
-                self.assertNotIn('value="Direct override"', LixityServerHandler.dashboard_html)
+                self.assertIn('id="nda-project-name"', LixityServerHandler.dashboard_html.body.decode())
+                self.assertIn('value="Second title"', LixityServerHandler.dashboard_html.body.decode())
+                self.assertNotIn('value="Direct override"', LixityServerHandler.dashboard_html.body.decode())
         finally:
             restore_handler_state(original_state)
 

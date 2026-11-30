@@ -208,13 +208,14 @@ def _reader_block_ranges(
     chapter_prose: Mapping[int, str],
     paragraphs: Sequence[ParagraphProfile | ParagraphText],
     projection: QuotedProse,
+    chapters: Sequence[tuple[int, str, str]],
 ) -> dict[int, list[_ReaderBlock]]:
     """Align the counted chapter projection to exact profiled line anchors."""
     by_line = {(p.chapter_num, p.start_line, p.end_line): (index, p)
                for index, p in enumerate(paragraphs)}
     offsets = chapter_body_line_offsets(text, config)
     output: dict[int, list[_ReaderBlock]] = {}
-    for number, _title, body in split_chapters(text, config):
+    for number, _title, body in chapters:
         line_offset = offsets.get(number)
         if line_offset is None:
             continue
@@ -262,6 +263,7 @@ def motif_report(
     *,
     _paragraphs: Sequence[ParagraphProfile | ParagraphText] | None = None,
     _projection: QuotedProse | None = None,
+    _chapters: Sequence[tuple[int, str, str]] | None = None,
 ) -> MotifReport:
     """Motif presence and repetition signals (deterministic, offline).
 
@@ -274,7 +276,7 @@ def motif_report(
     word_re = compile_word_pattern(resolved.word_regex)
     content_blacklist = resolved.function_words | resolved.stopwords
 
-    chapters = split_chapters(text, config)
+    chapters = _chapters if _chapters is not None else split_chapters(text, config)
     chapter_bodies = {
         number: prose_text(body, _front_matter=False)
         for number, _title, body in chapters
@@ -287,7 +289,8 @@ def motif_report(
                           for number, body in chapter_bodies.items()}
     else:
         reader_blocks = _reader_block_ranges(
-            text, config, chapter_bodies, _paragraphs, _projection or quoted_prose(text, config, language=resolved)
+            text, config, chapter_bodies, _paragraphs,
+            _projection or quoted_prose(text, config, language=resolved), chapters,
         )
         token_group = 1 if word_re.groups == 1 else 0
         for number, body in chapter_bodies.items():

@@ -258,7 +258,7 @@ def test_rendered_selection_token_is_accepted_with_implicit_title(pdf_server):
     handler.refresh()
     token = re.search(
         r'<form\b[^>]*id="manuscript-pdf-form"[^>]*data-project-token="([0-9a-f]{64})"',
-        handler.dashboard_html,
+        handler.dashboard_html.body.decode(),
     ).group(1)
     status, _headers, body = request(port, {"layout": "book", "project_token": token})
     assert status == 200 and body.startswith(b"%PDF-1.4")

@@ -974,8 +974,8 @@ def test_reselecting_same_project_cannot_revive_an_earlier_job(speech_server):
             break
         time.sleep(0.01)
     assert send(port, "/api/speech-audio?" + query).status == 200
-    handler.publish_dashboard(handler.dashboard_html, handler.dashboard_info)
-    handler.publish_dashboard(handler.dashboard_html, handler.dashboard_info)
+    handler.publish_dashboard(handler.dashboard_html.body.decode(), handler.dashboard_info)
+    handler.publish_dashboard(handler.dashboard_html.body.decode(), handler.dashboard_info)
     assert send(port, "/api/speech-audio?" + query).status == 400
 
 

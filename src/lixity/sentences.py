@@ -18,6 +18,9 @@ heuristic, not a parser – unknown abbreviations still split.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from unicodedata import category
 
 # Universal abbreviations (titles, Latin loans, common English forms).
@@ -216,9 +219,33 @@ def _sentence_spans(protected: str) -> list[tuple[int, int]]:
     return spans
 
 
+_SpanCache = dict[tuple[str, str], tuple[tuple[int, int], ...]]
+_sentence_cache: ContextVar[_SpanCache | None] = ContextVar("sentence_span_cache", default=None)
+
+
+@contextmanager
+def reuse_sentence_spans() -> Iterator[None]:
+    """Reuse exact immutable spans within one analysis build."""
+    token = _sentence_cache.set({})
+    try:
+        yield
+    finally:
+        _sentence_cache.reset(token)
+
+
 def split_sentence_spans(text: str, language_key: str = "generic") -> list[tuple[int, int]]:
     """Exact codepoint ranges from the shared abbreviation-aware splitter."""
-    return _sentence_spans(_protect(text, language_key))
+    memo = _sentence_cache.get()
+    if memo is None or len(text) > 4096:
+        return _sentence_spans(_protect(text, language_key))
+    key = (language_key, text)
+    cached = memo.get(key)
+    if cached is not None:
+        return list(cached)
+    spans = _sentence_spans(_protect(text, language_key))
+    if len(memo) < 8192:
+        memo[key] = tuple(spans)
+    return spans
 
 
 def split_sentences(text: str, language_key: str = "generic") -> list[str]:

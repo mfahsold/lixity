@@ -15,10 +15,10 @@ from pathlib import Path
 from threading import RLock
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from ..io import FileUtils
 from ..style_fingerprint import FingerprintThresholds
+from .dashboard_shell import DashboardShell
 from .pdf_context import project_settings_token
-from .views import build_server_dashboard
+from .views import build_server_dashboard, read_workspace_source
 
 if TYPE_CHECKING:
     pass
@@ -61,6 +61,9 @@ class WorkspaceState:
         def end_headers(self) -> None: ...
         def address_string(self) -> str: ...
 
+    _response_status: int | None = None
+    _response_bytes: int = 0
+    _workspace_wait_ms: int = 0
     _workspace_dispatched: bool = False
     _workspace_selection: bool = False
     _workspace_selection_ok: bool = False
@@ -77,7 +80,7 @@ class WorkspaceState:
     title_custom: ClassVar[bool] = False
     thresholds: ClassVar[FingerprintThresholds] = FingerprintThresholds()
     project_open_overrides: ClassVar[dict[str, Any]] = {}
-    dashboard_html: ClassVar[str] = ""
+    dashboard_html: ClassVar[DashboardShell] = DashboardShell()
     dashboard_info: ClassVar[dict[str, Any]] = {}
     refresh_outcome: ClassVar[RefreshOutcome] = RefreshOutcome.UNKNOWN
     _refresh_needs_validation: ClassVar[bool] = False
@@ -102,8 +105,9 @@ class WorkspaceState:
     @classmethod
     def publish_dashboard(cls, html: str, info: dict[str, Any]) -> None:
         """Publish an already prepared view under the caller's workspace lock."""
+        shell = DashboardShell.from_html(html)
         cls._speech_generation += 1
-        cls.dashboard_html, cls.dashboard_info = html, info
+        cls.dashboard_html, cls.dashboard_info = shell, info
         cls.refresh_outcome = RefreshOutcome.REBUILT
         cls._refresh_needs_validation = False
 
@@ -117,7 +121,7 @@ class WorkspaceState:
         with cls._workspace_lock:
             if strict_source and cls.source_input:
                 try:
-                    FileUtils.read_source_snapshot(cls.source_input)
+                    read_workspace_source(cls.source_input)
                 except FileNotFoundError:
                     cls.refresh_outcome = RefreshOutcome.MISSING
                     raise
@@ -167,7 +171,7 @@ class WorkspaceState:
             current = rendered
             if source:
                 try:
-                    _, current = FileUtils.read_source_snapshot(source)
+                    _, current = read_workspace_source(source)
                 except FileNotFoundError:
                     cls.refresh_outcome = RefreshOutcome.MISSING
                     return cls.refresh_outcome

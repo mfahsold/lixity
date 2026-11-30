@@ -20,6 +20,7 @@ from typing import Any
 from lixity.language import get_language_profile
 from lixity.server import LixityServerHandler
 from lixity.server._state import RefreshOutcome
+from lixity.server.dashboard_shell import DashboardShell
 from lixity.server.runtime import _LoopbackHTTPServer
 from lixity.style_fingerprint import FingerprintThresholds
 from lixity.workspace_labels import WORKSPACE_LABELS
@@ -132,13 +133,15 @@ def make_handler(
         "title_custom": title_custom,
         "thresholds": thresholds if thresholds is not None else FingerprintThresholds(),
         "project_open_overrides": {},
-        "dashboard_html": "",
+        "dashboard_html": DashboardShell(),
         "dashboard_info": {},
         "refresh_outcome": RefreshOutcome.UNKNOWN,
         "_refresh_needs_validation": False,
         "debug": False,
     }
     defaults.update(attributes)
+    if isinstance(defaults["dashboard_html"], str):
+        defaults["dashboard_html"] = DashboardShell.from_html(defaults["dashboard_html"])
     for name, value in defaults.items():
         setattr(handler, name, value)
     return handler

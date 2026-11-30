@@ -2038,7 +2038,14 @@ Neither path edits audio or manuscripts.
 
 Native workspace routing uses one bounded `WorkspaceRegistry` per
 HTTP server. A project view owns independent handler state, cached HTML and an
-RLock. The request adapter reuses the parsed HTTP transport and existing route
+RLock. The startup view is built once with its final route prefix. A published
+dashboard owns UTF-8 bytes and offsets for response-specific markup. The
+request sends unchanged slices alongside its CSP nonce, source-freshness
+notice or editor identity. Native dashboard builds share a two-slot process
+limit and read at most 16 MiB of manuscript data per source. Marker and editor
+routes acquire the workspace lock before the document lock. Marker writes
+release the document lock before rebuilding the view.
+The request adapter reuses the parsed HTTP transport and existing route
 mixins; it opens no extra listener and does not swap process-global selection.
 Project changes prepare a candidate view before publishing its URL. All scoped
 API, artifact and native dossier-image links retain the prefix. The shared

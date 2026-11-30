@@ -6,6 +6,7 @@ from ..config import DEFAULT_HOST as DEFAULT_HOST  # re-exported
 from ..config import DEFAULT_PORT as DEFAULT_PORT  # re-exported
 from ..language import LANGUAGE_CHOICES as LANGUAGE_CHOICES  # re-exported
 
+MAX_DASHBOARD_SOURCE_BYTES = 16 * 1024 * 1024
 MAX_PAYLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_IMAGE_PAYLOAD_BYTES = 32 * 1024 * 1024
 MAX_MEDIA_PAYLOAD_BYTES = 72 * 1024 * 1024

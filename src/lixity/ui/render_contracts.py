@@ -85,6 +85,7 @@ class DashboardOptions:
     scene_intents_token: str = ""
     research_context_token: str = ""
     external_diagram_library: bool = False
+    live_workspace: bool = False
     publication: Mapping[str, Any] | None = None
     publication_error: str = ""
     project_token: str = ""

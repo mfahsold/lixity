@@ -9,6 +9,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Build the default workspace once at startup, retain live dashboards as UTF-8
+  bytes and send their per-response markup without copying the complete page.
+- Reuse chapter splits across reports and sentence spans within a dashboard
+  build. Keep chapter layout work near the viewport in the live reader.
+- Use workspace-before-document lock ordering for marker writes. Bound native
+  dashboard builds to two at a time and manuscript sources to 16 MiB.
 - Verify the saved revision and paragraph anchor before opening a review
   comparison from the analysis overview or evidence card.
 - Save a revision-bound review decision on an exact repetition or passive-pattern

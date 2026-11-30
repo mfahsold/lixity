@@ -56,19 +56,11 @@ class EditingRoutesMixin(ResponseMixin):
                         or store.open()["revision"] != opened["revision"]
                         or self._refresh_needs_validation):
                     raise EditConflict("Analysis does not match the requested manuscript revision")
-                # Values originate in the store, never in arbitrary request text.
-                html = self.dashboard_html.replace(
-                    "<body", f'<body data-editor-document="{opened["document"]}" '
-                    f'data-editor-revision="{opened["revision"]}"', 1,
-                )
-                # This reading session is bound to one project. Switching projects
-                # belongs to the outer workspace, where editor state is visible.
-                html = html.replace("</head>", "<style>"
-                    "#project-actions,[data-view=project],#view-pane-project,"
-                    ".workspace-shell-header,.workspace-shell .project-header,.workspace-product-details "
-                    "{display:none!important;}"
-                    "</style></head>", 1)
-                self._send_dashboard_shell(html, language=self.language, editor_view=True)
+                shell, language = self.dashboard_html, self.language
+            self._send_dashboard_shell(
+                shell, language=language, has_source=True,
+                editor_identity=(opened["document"], opened["revision"]),
+            )
         except EditConflict as exc:
             self._error(str(exc), 409)
         except (ValueError, OSError, sqlite3.Error) as exc:

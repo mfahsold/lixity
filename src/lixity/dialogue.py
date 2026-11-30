@@ -694,6 +694,7 @@ def _turn_stats(
 def dialogue_report(
     text: str, config: CorpusConfig | None = None, *,
     _read_prose: Callable[[str], QuotedProse] | None = None,
+    _chapters: Sequence[tuple[int, str, str]] | None = None,
 ) -> DialogueReport:
     """Dialogue turn structure of a manuscript (deterministic, heuristic)."""
     config = config or CorpusConfig()
@@ -721,7 +722,7 @@ def dialogue_report(
     adverbial_tag_available = tag_available and (resolved.key in _MANNER_ADVERB_PATTERNS)
     ind_speech_available = indirect_speech_available(resolved.key)
 
-    for number, title, body in split_chapters(text, config):
+    for number, title, body in (_chapters if _chapters is not None else split_chapters(text, config)):
         stats = _turn_stats(
             read_prose(body),
             config,

@@ -2640,6 +2640,8 @@
   "workflow_choose_section": "Sections",
   "workflow_sections": "Views in this workflow",
   "workspace": "Workspace",
+  "workspace_javascript": "Enable JavaScript to read the manuscript in this workspace.",
+  "workspace_offline_report": "Generate an offline HTML report",
   "workspace_analysis": "Manuscript",
   "workspace_analysis_help": "Manuscript text, editorial signals and continuous reading.",
   "workspace_project": "Project",

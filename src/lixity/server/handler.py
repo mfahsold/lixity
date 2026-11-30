@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 import logging
 import time
+import traceback
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, ClassVar
@@ -206,7 +208,40 @@ class LixityServerHandler(
         "marker-add", "marker-resolve", "research-init",
     })
 
+    def _run_request(self, dispatch: Callable[[], None]) -> None:
+        started = time.monotonic()
+        self._response_status = None
+        self._response_bytes = 0
+        self._workspace_wait_ms = 0
+        try:
+            dispatch()
+        except FileSizeLimitError as exc:
+            if self._response_status is None:
+                self._error(str(exc), 413)
+            else:
+                self.close_connection = True
+        except Exception as exc:  # noqa: BLE001 - catch unexpected errors at the HTTP boundary
+            stack = " → ".join(f"{Path(frame.f_code.co_filename).name}:{line}:{frame.f_code.co_name}"
+                               for frame, line in traceback.walk_tb(exc.__traceback__))
+            self._log.error("HTTP handler failed method=%s route=%s error=%s stack=%s",
+                            self._safe_debug_method(self.command), self._safe_debug_route(self.path),
+                            type(exc).__name__, stack)
+            if self._response_status is None:
+                self._error("Unexpected server error", 500)
+            else:
+                self.close_connection = True
+        finally:
+            if self.debug and not self._workspace_dispatched:
+                log_event(self._log, "http_request", logging.DEBUG,
+                          method=self._safe_debug_method(self.command), route=self._safe_debug_route(self.path),
+                          status=self._response_status, response_bytes=self._response_bytes,
+                          duration_ms=round((time.monotonic() - started) * 1000),
+                          workspace_wait_ms=self._workspace_wait_ms)
+
     def do_GET(self) -> None:
+        self._run_request(self._dispatch_get)
+
+    def _dispatch_get(self) -> None:
         if not self._trusted_host():
             self._reject_untrusted_host()
             return
@@ -235,9 +270,12 @@ class LixityServerHandler(
                            headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"})
                 return
         if path in ("/", "/index.html"):
+            lock_requested = time.monotonic()
             with self._workspace_lock:
+                self._workspace_wait_ms = round((time.monotonic() - lock_requested) * 1000)
                 outcome = self.refresh_when_source_changed()
                 html = self.dashboard_html
+                has_source = bool(self.source_input)
                 language = self.dashboard_info.get("language_key", self.language)
                 if not self.dashboard_info.get("manuscript_source_sha256"):
                     outcome = RefreshOutcome.UNKNOWN  # no last-good manuscript to label
@@ -250,7 +288,7 @@ class LixityServerHandler(
                     and outcome in (RefreshOutcome.CURRENT, RefreshOutcome.REBUILT)
                 )
             self._send_dashboard_shell(
-                html, freshness=outcome, language=language, allow_microphone=allow_microphone,
+                html, freshness=outcome, language=language, has_source=has_source, allow_microphone=allow_microphone,
             )
             return
 
@@ -404,6 +442,9 @@ class LixityServerHandler(
     def _handle_refresh(self, _payload: dict[str, Any]) -> None:
         try:
             self.refresh(strict_source=True)
+        except FileSizeLimitError as exc:
+            self._error(str(exc), 413)
+            return
         except (OSError, ValueError, RuntimeError, UserWarning):
             language = self.dashboard_info.get("language_key", self.language)
             labels = workspace_labels_for(language)
@@ -481,6 +522,9 @@ class LixityServerHandler(
         self._send(200, content, ctype, headers=headers)
 
     def do_POST(self) -> None:
+        self._run_request(self._route_post)
+
+    def _route_post(self) -> None:
         path = self.path.split("?", 1)[0]
         if path == "/_desktop/nonce" and not getattr(self, "_workspace_dispatched", False):
             if not self._trusted_host():
@@ -550,7 +594,9 @@ class LixityServerHandler(
                 "research_token" in payload or relation_write or dossier_withdrawal
             )
             if action in self.WORKSPACE_MUTATING_ACTIONS or bound_research:
+                lock_requested = time.monotonic()
                 with self._workspace_lock:
+                    self._workspace_wait_ms = round((time.monotonic() - lock_requested) * 1000)
                     if bound_research and not self._research_context_matches(payload.get("research_token")):
                         return
                     getattr(self, handler_name)(payload)
@@ -607,6 +653,7 @@ class LixityServerHandler(
         return payload
 
     def send_response(self, code: int, message: str | None = None) -> None:
+        self._response_status = code
         super().send_response(code, message)
         if self._audio_request is None:
             return

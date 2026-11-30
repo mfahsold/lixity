@@ -24,6 +24,7 @@ from ..config import (
     validate_author_name,
     validate_project_title,
 )
+from ..io import FileSizeLimitError
 from ..manuscript_import import convert_docx, preview_docx
 from ..project_backup import restore
 from ..project_structure import MAX_CONFIG_BYTES, inspect_project
@@ -255,6 +256,9 @@ class ProjectRoutesMixin(ResponseMixin):
                         prepared.commit()
                 else:
                     prepared.commit()
+        except FileSizeLimitError as exc:
+            self._error(str(exc), 413)
+            return
         except (OSError, TypeError, ValueError, RuntimeError, UserWarning) as exc:
             if publication_save:
                 self._log.warning("Publication profiles stage=save_failed error=%s errno=%s",
@@ -550,6 +554,9 @@ class ProjectRoutesMixin(ResponseMixin):
                                             if key in ("tense_model", "tense_scope")},
                 strict_source=True,
             )
+        except FileSizeLimitError as exc:
+            self._error(str(exc), 413)
+            return
         except (
             OSError,
             UnicodeError,
