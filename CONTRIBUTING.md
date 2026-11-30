@@ -891,29 +891,10 @@ documentation-only and outreach changes do not require a desktop rebuild.
 3. **Browser service.** For runtime or shared-UI changes, run `make restart` and
    `make doctor`. Reopen a synthetic project on the managed port and repeat the
    changed action.
-4. **Installed desktop app.** For changes to `src/`, `desktop/`, packaged UI
-   assets or other bytes shipped in the app, use a clean checkout of the reviewed
-   commit and run:
-
-   ```sh
-   make macos-desktop-rollout
-   make macos-desktop-verify
-   make desktop-native-check
-   ```
-
-   The build requires a clean tree and updates `/Applications/Lixity.app` with a
-   verified backup. Open the installed app in a new instance with a synthetic
-   project:
-
-   ```sh
-   open -n -a /Applications/Lixity.app --args /absolute/path/to/synthetic/lixity.toml
-   ```
-
-   Confirm the window names the synthetic project, match **Tools → System Status
-   & Extensions → Build** to the commit, exercise the changed workflow, quit the
-   app and confirm its loopback engine exits. Never invoke bundled Python without
-   `-B` or `PYTHONDONTWRITEBYTECODE=1`; direct execution can modify signed app
-   resources.
+4. **Installed desktop app.** When packaged product bytes change, follow the
+   [local macOS rollout](desktop/README.md#local-macos-development-rollout).
+   Build from the reviewed commit and exercise the changed workflow in the
+   installed app with a synthetic project.
 5. **Report.** State the commit SHA, installed app code hash, browser-service
    state, checks and any surface not verified. A green build or test suite alone
    does not complete the rollout.

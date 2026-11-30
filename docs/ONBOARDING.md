@@ -165,21 +165,11 @@ work without the tile background.
 
 ## Work through review notes
 
-Open **Analysis overview → Review passages → Tense findings** to inspect
-heuristic tense patterns. The highest flag level is called **strong difference**.
-Filter by chapter or stage, inspect **Why here?**, and choose **Read passage**
-or **Read next visible passage**. Marker counts, mixed-tense classification and
-switch-from-prior-paragraph explain this list; sentence-length baselines do not.
-
-The native app can save **Deliberately kept**, **Changed by me** or **Review later**
-as explicit decisions in the selected project. Choosing an option alone saves
-nothing; **Save decision** is required. “Changed by me” is the author's
-assessment, not verified editing. Deferred entries remain open. The state is
-separate from manuscript markers and research decisions; after text or analysis
-changes, an earlier matching decision is marked stale rather than silently
-counted as complete. Use the status filter to revisit unreviewed, stale or
-deferred entries. A failed state read is unavailable, never “everything unreviewed.”
-Reading exports permit inspection/filtering but do not include this private state.
+Open **Analysis overview → Review passages → Tense findings**. Expand a
+finding's explanation, then read the passage and decide whether the shift
+serves the scene. You can also start from a repetition or passive-pattern
+example in **Paragraph details**.
+[Save or revisit a review decision](WORKSPACE.md#save-review-decisions)
 
 Read a passage before adding a marker. **Save marker** explicitly writes a
 Markdown comment; cancelling writes nothing. Dashboards include marker notes,

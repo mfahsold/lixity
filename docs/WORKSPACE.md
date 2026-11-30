@@ -16,7 +16,7 @@ and [research manual](research/USAGE.md) for specialist workflows.
 | Inspect one language pattern while reading | [Connected first session](#a-connected-first-session), then [Reading paragraphs](#reading-paragraphs) |
 | Investigate rhythm, vocabulary or readability | [Explore language in the browser](#explore-language-in-the-browser) |
 | Understand a marked word or value | [Counted text and paragraph comparison](#counted-text-and-paragraph-comparison), then [Explore a passage](#explore-a-passage) |
-| Find text or review tense observations | [Search](#searching-the-manuscript), [Start a review](#start-a-review), [Save review decisions](#save-review-decisions) |
+| Find text or review analysis findings | [Search](#searching-the-manuscript), [Start a review](#start-a-review), [Save review decisions](#save-review-decisions) |
 | Compare language patterns across chapters | [Style area](#style-area), [Settings and interpretation](#settings-and-interpretation), [Style-space navigation](#style-space-navigation) |
 | Read evidence beside the text | [Dossier alongside](#read-a-dossier-beside-the-manuscript), [Claim associations](#link-a-manuscript-quote-to-a-claim) |
 | Review and save character, scene or place notes | [Manuscript dossiers](#research-in-context), [Dossier proposal rules](research/USAGE.md#manuscript-driven-dossier-drafts) |
@@ -243,8 +243,8 @@ SQLite retains selected aggregate measurements for saved versions. The
 chapter matrix uses the same chapter measurements as
 the version comparison. Look for the baseline date and changes below the word,
 sentence-length or quoted-speech value. Deltas require a matched chapter and the
-source revision shown in the reader. Tense review uses its own saved decisions
-in `.lixity/analysis-review.json`. [Revision comparison](#compare-versions-and-resolve-a-conflict)
+source revision shown in the reader.
+[Revision comparison](#compare-versions-and-resolve-a-conflict)
 
 **Quotes and marked speech** underlines the words recognized in the manuscript.
 Open a mark to see how many of the paragraph's words contributed. A standalone
@@ -484,15 +484,7 @@ passage** to review its examples independently of the selected manuscript
 layer. **Current measurement** uses the manuscript layer, including when it
 has no mapped example there.
 
-In the live workspace, open **Open review decision** on a repetition or
-passive-pattern example. Save **Deliberately kept**, **Changed by me** or
-**Review later** for that match. The decision records the source revision,
-analysis settings and exact match. A surviving match with an earlier decision
-shows its previous state after the source or analysis changes. Open **Compare
-reviewed version** when that revision is available in manuscript recovery.
-Reopen deferred matches from **Deferred passage reviews** in the analysis
-overview's flagged passages section. If the original anchor can no longer be
-verified, the queue still offers the retained revision comparison.
+[Save a decision for a repetition or passive-pattern match](#save-review-decisions).
 
 The measurement card shows the selected quotation and count, the reason for
 the mark and a reading question when a text example is visible. Paragraph
@@ -574,41 +566,29 @@ from the reader. The saved state belongs to the project and stays local.
 
 ### Save review decisions
 
-Open **Analysis overview → Review passages → Tense findings** in the local
-app. Expand a finding's explanation to see the configured present and past
-marker counts and the criteria for a mix or a switch. Use **Show in manuscript**
-to read the passage in context. Chapter, severity and decision filters narrow
-the list, and **Review next finding** follows the visible findings.
+| Finding | Where to open its decision |
+| --- | --- |
+| Tense | **Analysis overview → Review passages → Tense findings**. Expand the explanation to see marker counts and the rule for a mix or switch. Filter the list or use **Review next finding**. From a flagged paragraph, **Paragraph details → Open review decision** takes you to its entry. |
+| Repetition or passive pattern | In **Paragraph details**, choose the measurement and select **Explain this passage**. Find the exact match, then select **Open review decision** on its evidence card. |
 
-From a flagged paragraph, **Paragraph details → Open review decision** returns to
-the matching entry and clears any filters that hide it. Choose **Deliberately
-kept**, **Changed by me** or **Review later**, then click **Save decision**.
-Choosing a value alone leaves the previous decision in place. **Changed by me**
-records your assessment. To edit the manuscript itself, use **Write** and save
-the edit there.
+Choose **Deliberately kept**, **Changed by me** or **Review later**, then select
+**Save decision**. Use **Write** to edit the manuscript itself. The saved
+decision records your assessment for the exact finding and revision.
 
-Completed counts cover current kept and changed decisions. Deferred items stay
-open. A change to the source or analysis settings can leave earlier decisions
-stale or unmatched. A stale entry with the same observation identity shows the
-previous decision, its time, the reviewed manuscript's short SHA-256 and
-whether source or analysis context changed. The revision identifier does not
-retain the old text. Use the editor's version comparison if you have that
-revision. Lixity retains decisions and counts unmatched decisions for the
-current manuscript path. A renamed file has a different path. Previous decisions
-for the old path remain in the project state. To resolve an out-of-date review,
-refresh the analysis, reopen the finding and save a decision for the current
-passage.
+**Review later** keeps the finding open. Use the decision filter for tense
+findings and **Deferred passage reviews** under **Tense findings** for
+repetitions and passive patterns. **Show in manuscript** opens the current
+passage when its anchor can be verified.
 
-Use **Compare reviewed version** to select the earlier paragraph in the
-read-only version dialog. Lixity reads the exact saved revision from the
-existing recovery journal and verifies the original paragraph identity.
-If the revision or anchor cannot be verified, the reason appears beside
-the decision. Expand the unmatched decision count to inspect individual
-decisions whose observation is absent from the current analysis.
+Source or analysis changes can make a decision stale or leave it unmatched.
+In **Tense findings**, expand the unmatched count to inspect those decisions.
+From an earlier decision, **Compare reviewed version** opens the verified
+paragraph in the read-only version dialog when manuscript recovery still has
+that revision. If its revision or anchor is unavailable, Lixity reports
+the reason beside the decision. Refresh the analysis before saving a decision
+for the current finding.
 
-The [CLI review workflow](USAGE.md#lixity-analysis-review) explains the exact
-identity checks, storage limits and backup scope. Reading exports omit saved
-decisions. Author work markers are a separate action in the paragraph menu.
+[CLI commands, local storage and backup scope](USAGE.md#lixity-analysis-review)
 
 ### Keyboard, touch and focus reading
 

@@ -497,8 +497,8 @@ Read the current tense observations and saved decisions for an explicit project.
 Reading creates no files. To save, choose an observation and copy all three exact
 identity values from that read into the write command below; `ID`, `SOURCE`,
 `ANALYSIS` and `REVIEW` are placeholders. Status is `kept`, `changed` or `later`.
-The [workspace review procedure](WORKSPACE.md#save-review-decisions) uses the same
-observations and guards.
+The [workspace review procedure](WORKSPACE.md#save-review-decisions) covers
+tense decisions and exact repetition or passive-pattern matches.
 
 ```sh
 lixity analysis-review --project ./novel --json
@@ -508,7 +508,8 @@ lixity analysis-review --project ./novel --observation ID --status kept \
 ```
 
 The human-readable CLI also reports the unmatched count when it is nonzero;
-the versioned JSON reports it as `unmatched_decisions`.
+the versioned JSON reports it as `unmatched_decisions`. Decisions are scoped to
+the manuscript path. Renaming a file leaves its earlier decisions at the old path.
 Use exact identities from the current read. A stale tab/writer/settings/source
 returns an error; read again before deciding. **Changed by me** is explicitly
 self-reported. State lives in `.lixity/analysis-review.json` with schema
