@@ -673,8 +673,13 @@ mod tests {
         create_sidecar_log_dir(&fixture.0).unwrap();
         let path = fixture.0.join("desktop-sidecar.log");
         let previous = fixture.0.join("desktop-sidecar.log.1");
+        // Windows append-only handles cannot set the length. Seed the fixture
+        // before opening the same append handle used by the child.
+        fs::File::create(&path)
+            .unwrap()
+            .set_len(MAX_LOG_BYTES + 1)
+            .unwrap();
         let mut child_stderr = open_sidecar_log(&path).unwrap();
-        child_stderr.set_len(MAX_LOG_BYTES + 1).unwrap();
         append_desktop_event(&path, "INFO", "event=fixture_host_ready");
         child_stderr.write_all(b"fixture child output\n").unwrap();
         assert!(!previous.exists());

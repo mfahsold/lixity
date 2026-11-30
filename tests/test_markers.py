@@ -92,6 +92,34 @@ class TestMarkerLifecycle(unittest.TestCase):
         self.assertEqual(marker.note, "böse -> Notiz")
         self.assertEqual(list_markers(text)[0].note, "böse -> Notiz")
 
+    def test_note_round_trip_preserves_quotes_and_literal_entities(self):
+        note = 'Check "this" & keep &quot; and &#34; as written.'
+        text, marker = add_marker(SAMPLE, "todo", note, 5)
+        self.assertEqual(list_markers(text), [marker])
+        self.assertEqual(add_marker(text, "todo", note, 5)[0], text)
+        updated, changed = update_marker(text, marker.id, note='"A different note"')
+        self.assertEqual(list_markers(updated), [changed])
+        self.assertEqual(resolve_marker(updated, marker.id), SAMPLE)
+
+    def test_legacy_entities_keep_their_literal_meaning(self):
+        text = '<!-- LIXITY-MARKER id="old" kind="todo" note="Keep &quot; &amp;" -->'
+        self.assertEqual(list_markers(text)[0].note, "Keep &quot; &amp;")
+
+    def test_end_of_file_and_bom_survive_marker_round_trip(self):
+        for source in ("", "No final newline", "\ufeffText\r\n", "Text\r\nLast line"):
+            for target in (1, 10):
+                with self.subTest(source=source, target=target):
+                    marked, marker = add_marker(source, "todo", '"Check"', target)
+                    self.assertEqual(resolve_marker(marked, marker.id), source)
+                    if source.startswith("\ufeff"):
+                        self.assertTrue(marked.startswith("\ufeff"))
+
+    def test_inline_marker_changes_leave_surrounding_prose_intact(self):
+        source = 'Before<!-- LIXITY-MARKER id="old" kind="todo" note="Old" -->after.\r\n'
+        updated, marker = update_marker(source, "old", note='"New"')
+        self.assertEqual(list_markers(updated), [marker])
+        self.assertEqual(resolve_marker(updated, "old"), "Beforeafter.\r\n")
+
     def test_prose_is_untouched(self):
         text, _ = add_marker(SAMPLE, "pruefen", "", 5)
         self.assertIn("Ich trinke Kaffee. Ich gehe zum Fenster.", text)

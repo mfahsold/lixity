@@ -7,11 +7,13 @@ Updating a marker preserves its ID. Resolving it removes every line with that ID
 import hashlib
 import re
 from dataclasses import dataclass
+from html import escape, unescape
 
 MARKER_PREFIX = "LIXITY-MARKER"
 MARKER_KINDS = ("pruefen", "sachcheck", "todo", "achtung")
 
 _MARKER_RE = re.compile(r"<!--\s*LIXITY-MARKER\s+(.*?)\s*-->")
+_LINE_END = re.compile(r"\r\n|[\r\n]")
 _ATTR_RE = re.compile(r'([a-zA-Z_][\w-]*)="([^"]*)"')
 
 
@@ -28,7 +30,11 @@ class Marker:
         return f"<!-- {MARKER_PREFIX} {self.render_attrs()} -->"
 
     def render_attrs(self) -> str:
-        return f'id="{self.id}" kind="{self.kind}" note="{_sanitize(self.note)}"'
+        note = _sanitize(self.note)
+        attrs = f'id="{self.id}" kind="{self.kind}"'
+        if '"' in note:
+            return f'{attrs} note_encoding="html" note="{escape(note)}"'
+        return f'{attrs} note="{note}"'
 
 
 def _sanitize(note: str) -> str:
@@ -45,7 +51,10 @@ def marker_id(kind: str, note: str, line: int) -> str:
 
 
 def _parse_attrs(raw: str) -> dict[str, str]:
-    return dict(_ATTR_RE.findall(raw))
+    attrs = dict(_ATTR_RE.findall(raw))
+    if attrs.get("note_encoding") == "html" and "note" in attrs:
+        attrs["note"] = unescape(attrs["note"])
+    return attrs
 
 
 def list_markers(text: str) -> list[Marker]:
@@ -81,7 +90,9 @@ def add_marker(
     if kind not in MARKER_KINDS:
         allowed = ", ".join(MARKER_KINDS)
         raise ValueError(f"Unknown marker kind: {kind} (allowed: {allowed})")
-    lines = text.splitlines()
+    bom = "\ufeff" if text.startswith("\ufeff") else ""
+    body = text[len(bom):]
+    lines = body.splitlines(keepends=True)
     anchor = max(1, min(int(target_line), len(lines) + 1))
     marker_id_value = marker_id_value or marker_id(kind, note, anchor)
     marker = Marker(id=marker_id_value, kind=kind, note=_sanitize(note), line=anchor)
@@ -90,45 +101,54 @@ def add_marker(
         return text, marker
     if anchor - 2 >= 0 and anchor - 2 < len(lines) and lines[anchor - 2].strip() == rendered:
         return text, marker
-    insert_at = anchor - 1 if anchor <= len(lines) else len(lines)
-    lines.insert(insert_at, rendered)
-    new_text = "\n".join(lines)
-    if text.endswith(("\n",)) and not new_text.endswith("\n"):
-        new_text += "\n"
-    return new_text, marker
+    ending_match = _LINE_END.search(body)
+    ending = ending_match.group() if ending_match else "\n"
+    if anchor <= len(lines) or body.endswith(("\n", "\r")):
+        lines.insert(anchor - 1, rendered + ending)
+    else:
+        if lines:
+            lines[-1] += ending
+        lines.append(rendered)
+    return bom + "".join(lines), marker
 
 
 def resolve_marker(text: str, marker_id_value: str) -> str:
-    """Remove every line whose first marker match has the given ID."""
-    lines = text.splitlines()
-    kept = [
-        line
-        for line in lines
-        if not (
-            (match := _MARKER_RE.search(line))
-            and _parse_attrs(match.group(1)).get("id") == marker_id_value
-        )
-    ]
-    return "\n".join(kept) + ("\n" if text.endswith("\n") else "")
+    """Remove matching marker comments while retaining surrounding prose."""
+    bom = "\ufeff" if text.startswith("\ufeff") else ""
+    kept = []
+    for line in text[len(bom):].splitlines(keepends=True):
+        match = _MARKER_RE.search(line)
+        if match and _parse_attrs(match.group(1)).get("id") == marker_id_value:
+            remainder = line[:match.start()] + line[match.end():]
+            if remainder.strip():
+                kept.append(remainder)
+            elif not line.endswith(("\r", "\n")) and kept:
+                # A terminal marker without a line ending follows an added separator.
+                kept[-1] = kept[-1].rstrip("\r\n")
+        else:
+            kept.append(line)
+    return bom + "".join(kept)
 
 
 def update_marker(
     text: str, marker_id_value: str, kind: str | None = None, note: str | None = None
 ) -> tuple[str, Marker | None]:
     """Updates kind/note of the first marker with the given id (id stays stable)."""
-    lines = text.splitlines()
+    lines = text.splitlines(keepends=True)
     for idx, line in enumerate(lines):
         match = _MARKER_RE.search(line)
-        if not match or _parse_attrs(match.group(1)).get("id") != marker_id_value:
+        if not match:
             continue
         attrs = _parse_attrs(match.group(1))
+        if attrs.get("id") != marker_id_value:
+            continue
         new_kind = kind if kind is not None else attrs.get("kind", "pruefen")
         new_note = note if note is not None else attrs.get("note", "")
         if new_kind not in MARKER_KINDS:
             raise ValueError(f"Unknown marker kind: {new_kind}")
         marker = Marker(id=marker_id_value, kind=new_kind, note=_sanitize(new_note), line=idx + 1)
-        lines[idx] = marker.render()
-        return "\n".join(lines) + ("\n" if text.endswith("\n") else ""), marker
+        lines[idx] = line[:match.start()] + marker.render() + line[match.end():]
+        return "".join(lines), marker
     return text, None
 
 

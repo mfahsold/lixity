@@ -67,7 +67,8 @@ def short_tour_recording(
     assert FFMPEG
     subprocess.run(  # noqa: S603 - fixed synthetic media fixture invocation
         [FFMPEG, "-v", "error", "-f", "lavfi", "-i", "color=size=2880x1800:rate=25",
-         "-t", "0.4", "-c:v", "libvpx", str(source)], check=True,
+         "-t", "0.4", "-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "8",
+         "-threads", "2", str(source)], check=True, timeout=30,
     )
     plan = make_videos._tour_plan()
     timing = {

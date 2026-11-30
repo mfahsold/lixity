@@ -3,6 +3,7 @@
 import ast
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -185,8 +186,11 @@ def test_only_fully_signed_main_desktop_builds_supply_release_bundle():
 
 def test_desktop_runtime_action_builds_and_verifies_the_complete_current_distribution():
     action = (ROOT / ".github" / "actions" / "build-desktop-runtime" / "action.yml").read_text(encoding="utf-8")
-    assert "uv build --no-sources --managed-python --python" in action
-    assert "--wheel --out-dir dist" not in action
+    build = shlex.split(next(line.strip() for line in action.splitlines() if line.strip().startswith("uv build ")))
+    assert {"--no-create-gitignore", "--no-sources", "--managed-python", "--python", "--out-dir"} <= set(build)
+    assert build[build.index("--python") + 1] == "$LIXITY_DESKTOP_PYTHON_VERSION"
+    assert build[build.index("--out-dir") + 1] == "dist"
+    assert {"--wheel", "--sdist"}.isdisjoint(build)
     assert "from scripts.check_release import validate, write_checksums" in action
     assert action.index("validate(root, dist)") < action.index("write_checksums(dist)")
     assert action.index("write_checksums(dist)") < action.index("python desktop/scripts/build_runtime_bundle.py")

@@ -25,8 +25,9 @@ class MarkerRoutesMixin(ResponseMixin):
             return
 
         try:
-            text = FileUtils.read_file(src)
-        except OSError as exc:
+            raw, _ = FileUtils.read_bounded_regular_bytes(src, nofollow=False)
+            text = raw.decode("utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
             self._json({"ok": False, "message": f"Failed to read manuscript: {exc}"}, 500)
             return
 
@@ -34,16 +35,20 @@ class MarkerRoutesMixin(ResponseMixin):
             kind = str(payload.get("kind") or "pruefen").strip().lower()
             try:
                 line = int(payload.get("line") or 0)
-            except ValueError:
+            except (TypeError, ValueError, OverflowError):
                 line = 0
             note = str(payload.get("note") or "").strip()
             if line < 1:
                 self._json({"ok": False, "message": "Valid line number required"}, 400)
                 return
 
-            new_text, marker = add_marker(text, kind, note, line)
             try:
-                FileUtils.atomic_write_if_changed(src, new_text)
+                new_text, marker = add_marker(text, kind, note, line)
+            except ValueError as exc:
+                self._json({"ok": False, "message": str(exc)}, 400)
+                return
+            try:
+                FileUtils.atomic_write_bytes_if_changed(src, new_text.encode("utf-8"))
             except OSError as exc:
                 self._json({"ok": False, "message": f"Failed to write manuscript: {exc}"}, 500)
                 return
@@ -65,7 +70,7 @@ class MarkerRoutesMixin(ResponseMixin):
 
             new_text = resolve_marker(text, marker_id)
             try:
-                FileUtils.atomic_write_if_changed(src, new_text)
+                FileUtils.atomic_write_bytes_if_changed(src, new_text.encode("utf-8"))
             except OSError as exc:
                 self._json({"ok": False, "message": f"Failed to write manuscript: {exc}"}, 500)
                 return

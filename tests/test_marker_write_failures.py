@@ -83,3 +83,39 @@ def test_marker_http_replacement_failure_returns_json_500(tmp_path, action, payl
         assert "write manuscript" in body["message"].lower()
         assert source.read_bytes() == original
         assert sorted(path.name for path in tmp_path.iterdir()) == ["manuscript.md"]
+
+
+def test_marker_http_round_trip_keeps_quoted_note_and_source_bytes(tmp_path):
+    from lixity.markers import list_markers
+
+    source = tmp_path / "manuscript.md"
+    original = b"\xef\xbb\xbf## Synthetic\r\n\r\nSynthetic paragraph."
+    source.write_bytes(original)
+    note = 'Check "this" & keep &quot;'
+
+    with LoopbackServer(make_handler(tmp_path, source_input=source)) as server:
+        added = server.request("/api/marker-add", payload={"line": 3, "kind": "todo", "note": note})
+        assert added.status == 200
+        marked = source.read_bytes()
+        assert marked.startswith(b"\xef\xbb\xbf## Synthetic\r\n\r\n")
+        assert marked.endswith(b" -->\r\nSynthetic paragraph.")
+        marker, = list_markers(marked.decode("utf-8-sig"))
+        assert marker.note == note
+        resolved = server.request("/api/marker-resolve", payload={"id": marker.id})
+        assert resolved.status == 200
+        assert source.read_bytes() == original
+
+
+@pytest.mark.parametrize("payload", [
+    {"line": 1, "kind": "unknown"},
+    {"line": [1], "kind": "todo"},
+])
+def test_marker_http_invalid_input_preserves_source(tmp_path, payload):
+    source = tmp_path / "manuscript.md"
+    original = b"Synthetic paragraph.\n"
+    source.write_bytes(original)
+    with LoopbackServer(make_handler(tmp_path, source_input=source)) as server:
+        response = server.request("/api/marker-add", payload=payload)
+        assert response.status == 400
+        assert response.json["ok"] is False
+        assert source.read_bytes() == original

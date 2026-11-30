@@ -305,6 +305,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Preserve quoted work-marker notes across save and reload, keep existing
+  literal entity text readable, and preserve manuscript line endings when
+  adding, updating or resolving markers.
+- Check desktop build flags without depending on their order and initialize
+  the log-rotation fixture before opening its Windows append-only handle.
+
 - Publish project backups and restores with owner-only root permissions on Unix,
   reject restore destinations inside the bundle, and avoid rereading the staged
   backup to enforce its final size limit.
