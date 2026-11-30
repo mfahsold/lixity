@@ -50,7 +50,8 @@ def _sync_article_tour(base: Path, *, check_only: bool) -> list[str]:
 
     original = article.read_text(encoding='utf-8')
     updated = original
-    for path in (TOUR_MEDIA[field] for field in ('tour_landscape_mp4', 'tour_landscape_webm', 'tour_landscape_poster')):
+    for path in (TOUR_MEDIA[field] for field in ('tour_portrait_mp4', 'tour_landscape_mp4',
+                                                'tour_landscape_webm', 'tour_landscape_poster')):
         updated = re.sub(rf'"\.\./{re.escape(path)}(?:\?v=[a-fA-F0-9]+)?"',
                          f'"../{_tour_media_url(base, path)}"', updated)
     if updated == original:
