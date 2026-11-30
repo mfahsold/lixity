@@ -540,13 +540,10 @@ development source explicitly, verify its version, and restart its service.
 
 #### Refresh a checkout or a packaged service
 
-Choose the executable and port used by the browser tab you want to update.
-`lixity doctor --port 8765 --json` pairs the invoked installation with its
-observation of that listener. In a checkout, use `.venv/bin/lixity doctor`
-with the same port. Module and interpreter paths identify the environment.
-The ready listener reports its own package version. If its version is
-unavailable, the diagnostic reports that explicitly. Use the table below
-to choose the evidence for the surface you are checking.
+Use the port from the browser address and the executable for that service.
+For example, run `lixity doctor --port 8765 --json`, or use
+`.venv/bin/lixity` in a checkout. An unavailable listener version is reported
+explicitly.
 
 | Surface | Where to check | What the result identifies |
 | --- | --- | --- |

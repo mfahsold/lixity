@@ -258,13 +258,7 @@ lixity service stop</code></pre>
 <h3 id="custom-port">Use a different port</h3>
 <p>If port 8765 is occupied, inspect it with <code>lixity service status --port 8765</code>. Reuse the browser address if a managed instance is ready. Choose a free port when you need a separate app process, and use that port for its browser address and every service or diagnostic command.</p>
 <pre><code>lixity service start "./My Novel" --port 9000 --open</code></pre>
-<p>This example opens <code>http://127.0.0.1:9000/</code>. Any service on port 8765 keeps running.</p>
-<ul>
-<li>Check the address and state with <code>lixity service status --port 9000</code>.</li>
-<li>Check installed and running versions with <code>lixity doctor --port 9000</code>.</li>
-<li>Reload the service with <code>lixity service restart --port 9000 --open</code>.</li>
-<li>Close that instance with <code>lixity service stop --port 9000</code>.</li>
-</ul>
+<p>This opens <code>http://127.0.0.1:9000/</code>. Use <code>--port 9000</code> with the service commands above. If you see the wrong build, <a href="#troubleshooting">check the browser's port and running version</a>.</p>
 
 </details>
 
@@ -279,18 +273,12 @@ lixity service stop</code></pre>
 <p>See the <a href="#desktop">desktop download section</a> for available installers and the <a href="https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#update-a-desktop-test-build">desktop update guide</a> for verification and rollback. Keep manuscript and research folders in their current locations during an app update.</p>
 
 <details id="browser-updates"><summary>Update the browser and CLI build</summary>
-<p>For a PyPI installation, stop each managed instance before upgrading:</p>
-<pre><code>uv tool run lixity service stop
-uv tool upgrade lixity
-uv tool run lixity --version
-uv tool run lixity service restart --open</code></pre>
-<p>Use the same port to stop and restart each instance. After restart, reload the browser at the address the service reports. <code>uv tool run lixity doctor --port 9000</code> compares the installed package with the service on port 9000. For an installation pinned to a wheel, install the new release wheel explicitly. See <a href="https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#storage-lifecycle-and-recovery">archive compatibility</a> when sharing research data with older readers.</p>
-<p>For removal, stop all managed instances and disable any login-startup entry you configured, then run <code>uv tool uninstall lixity</code>. Manuscript folders and research archives remain. See the <a href="https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#updates-and-removal">complete update/removal reference</a>.</p>
+<p>For PyPI, stop each managed instance, run <code>uv tool upgrade lixity</code>, then reopen the service on the same port. For a pinned installation, replace the wheel explicitly. The <a href="https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#update-the-cli-and-browser-app">update and removal procedure</a> covers active audio jobs, custom ports, backup and rollback.</p>
 </details>
 
 <h2 id="troubleshooting">The project exists, but the server cannot open it</h2>
 <p>The chooser shows folders available to the computer and account running Lixity. A container or service account may have different access from your terminal. Check the project path and permissions, then restart the intended server. Use Open Project to reconnect the original folder rather than importing another copy.</p>
-<p>If the browser shows an unexpected project or version, check its address against <code>lixity service status</code> and inspect the same port with <code>lixity doctor</code>. See <a href="https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#troubleshooting">installation troubleshooting</a>.</p>
+<p>If the browser shows an unexpected project or build, use <code>lixity service status</code> to find the running address. Run <code>lixity doctor --port PORT</code> with the port in that address, such as <code>8765</code>. The <a href="https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#refresh-a-checkout-or-a-packaged-service">build verification table</a> explains what to compare.</p>
 
 <h2 id="audio">Optional speech and audio tools</h2>
 <p>Use the teleprompter to rehearse a passage, or export its timing and delivery cues as JSON or SSML. To generate speech, configure a local engine or a compatible service, then listen to a short passage before rendering a chapter. The configured service receives the spoken text. The audio manual covers author voice recordings, model setup and the external provider configuration. <a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#getting-started">Get started with audio</a></p>

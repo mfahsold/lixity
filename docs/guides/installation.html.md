@@ -269,15 +269,7 @@ If port 8765 is occupied, inspect it with `lixity service status --port 8765`. R
 lixity service start "./My Novel" --port 9000 --open
 ```
 
-This example opens `http://127.0.0.1:9000/`. Any service on port 8765 keeps running.
-
-- Check the address and state with `lixity service status --port 9000`.
-
-- Check installed and running versions with `lixity doctor --port 9000`.
-
-- Reload the service with `lixity service restart --port 9000 --open`.
-
-- Close that instance with `lixity service stop --port 9000`.
+This opens `http://127.0.0.1:9000/`. Use `--port 9000` with the service commands above. If you see the wrong build, [check the browser's port and running version](#troubleshooting).
 
 <a id="updates"></a>
 
@@ -301,18 +293,7 @@ See the [desktop download section](#desktop) for available installers and the [d
 
 **Update the browser and CLI build**
 
-For a PyPI installation, stop each managed instance before upgrading:
-
-```
-uv tool run lixity service stop
-uv tool upgrade lixity
-uv tool run lixity --version
-uv tool run lixity service restart --open
-```
-
-Use the same port to stop and restart each instance. After restart, reload the browser at the address the service reports. `uv tool run lixity doctor --port 9000` compares the installed package with the service on port 9000. For an installation pinned to a wheel, install the new release wheel explicitly. See [archive compatibility](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#storage-lifecycle-and-recovery) when sharing research data with older readers.
-
-For removal, stop all managed instances and disable any login-startup entry you configured, then run `uv tool uninstall lixity`. Manuscript folders and research archives remain. See the [complete update/removal reference](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#updates-and-removal).
+For PyPI, stop each managed instance, run `uv tool upgrade lixity`, then reopen the service on the same port. For a pinned installation, replace the wheel explicitly. The [update and removal procedure](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#update-the-cli-and-browser-app) covers active audio jobs, custom ports, backup and rollback.
 
 <a id="troubleshooting"></a>
 
@@ -320,7 +301,7 @@ For removal, stop all managed instances and disable any login-startup entry you 
 
 The chooser shows folders available to the computer and account running Lixity. A container or service account may have different access from your terminal. Check the project path and permissions, then restart the intended server. Use Open Project to reconnect the original folder rather than importing another copy.
 
-If the browser shows an unexpected project or version, check its address against `lixity service status` and inspect the same port with `lixity doctor`. See [installation troubleshooting](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#troubleshooting).
+If the browser shows an unexpected project or build, use `lixity service status` to find the running address. Run `lixity doctor --port PORT` with the port in that address, such as `8765`. The [build verification table](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#refresh-a-checkout-or-a-packaged-service) explains what to compare.
 
 <a id="audio"></a>
 

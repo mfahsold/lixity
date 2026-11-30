@@ -888,9 +888,9 @@ documentation-only and outreach changes do not require a desktop rebuild.
    `git diff --cached --name-status` and the complete staged diff.
 2. **Commit and push.** Record the commit SHA. Do not mix unrelated local edits
    into the commit.
-3. **Browser service.** For runtime or shared-UI changes, run `make restart` and
-   `make doctor`. Reopen a synthetic project on the managed port and repeat the
-   changed action.
+3. **Browser service.** For runtime or shared-UI changes, follow the
+   [service refresh and build verification procedure](docs/INSTALLATION.md#refresh-a-checkout-or-a-packaged-service).
+   Reopen a synthetic project on the managed port and repeat the changed action.
 4. **Installed desktop app.** When packaged product bytes change, follow the
    [local macOS rollout](desktop/README.md#local-macos-development-rollout).
    Build from the reviewed commit and exercise the changed workflow in the

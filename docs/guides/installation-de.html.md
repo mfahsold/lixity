@@ -137,6 +137,8 @@ uv tool run lixity service start --open
 
 [Weitere Dienstbefehle auf Englisch](installation.html#restart).
 
+Zeigt der Browser eine unerwartete Version, prüfe den Port aus der angezeigten Adresse, zum Beispiel mit `uv tool run lixity doctor --port 8765`. Das [technische Handbuch](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#refresh-a-checkout-or-a-packaged-service) erklärt den Vergleich und den Neustart nach einem Update.
+
 <a id="first-dashboard"></a>
 
 ## Beim ersten Start
