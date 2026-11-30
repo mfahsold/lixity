@@ -9,8 +9,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Build the default workspace once at startup, retain live dashboards as UTF-8
-  bytes and send their per-response markup without copying the complete page.
+- Build the default workspace once at startup, render live dashboards directly
+  to UTF-8 and send per-response markup without copying the complete page.
 - Reuse chapter splits across reports and sentence spans within a dashboard
   build. Keep chapter layout work near the viewport in the live reader.
 - Use workspace-before-document lock ordering for marker writes. Bound native

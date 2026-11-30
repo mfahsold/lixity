@@ -13,8 +13,8 @@ class DashboardShell:
     slots: tuple[tuple[int, int, bytes], ...] = ()
 
     @classmethod
-    def from_html(cls, html: str) -> "DashboardShell":
-        body = html.encode("utf-8")
+    def from_html(cls, html: str | bytes) -> "DashboardShell":
+        body = html if isinstance(html, bytes) else html.encode("utf-8")
         return cls(body, tuple((match.start(), match.end(), match[0]) for match in _SLOTS.finditer(body)))
 
     def chunks(self, replacements: Mapping[bytes, bytes]) -> list[bytes | memoryview]:

@@ -43,6 +43,7 @@ from ..publication import load_publication
 from ..sentences import reuse_sentence_spans
 from ..style_fingerprint import FingerprintThresholds
 from ..ui import render_analysis
+from ..ui.dashboard import render_analysis_utf8
 from ..ui.manuscript_document import reader_blocks
 from ..ui.render_contracts import DashboardContent, DashboardOptions
 from .constants import MAX_DASHBOARD_SOURCE_BYTES, NATIVE_UI_ACTIONS
@@ -154,7 +155,8 @@ def build_server_dashboard(
     strict_source: bool = False,
     *,
     project_create_base: str = "",
-) -> tuple[str, dict[str, Any]]:
+    encode_html: bool = False,
+) -> tuple[str | bytes, dict[str, Any]]:
     """Generates the interactive dashboard HTML and returns (html, info_dict)."""
     text = ""
     is_empty = True
@@ -305,7 +307,8 @@ def build_server_dashboard(
             identity.update(batch)
         evidence_view = identity.hexdigest()
     render_started = time.monotonic()
-    html_doc = render_analysis(
+    renderer = render_analysis_utf8 if encode_html else render_analysis
+    html_doc = renderer(
         analysis,
         resolved,
         title=doc_title,
@@ -387,5 +390,6 @@ def build_server_dashboard(
               analysis_ms=round((analysis_finished - analysis_started) * 1000),
               supplementary_ms=round((render_started - analysis_finished) * 1000),
               render_ms=round((time.monotonic() - render_started) * 1000),
-              html_chars=len(html_doc), evidence_bytes=sum(map(len, evidence_batches.values())))
+              html_size=len(html_doc), html_unit="bytes" if encode_html else "codepoints",
+              evidence_bytes=sum(map(len, evidence_batches.values())))
     return html_doc, info

@@ -189,6 +189,9 @@ def test_live_dashboard_omits_duplicate_fallback_and_keeps_nonce_per_response(tm
         assert f'<script nonce="{match[1]}"'.encode() in response.body
         assert b"<script>" not in response.body
     assert nonces[0] != nonces[1]
+    html, _ = build_server_dashboard(str(source))
+    encoded, _ = build_server_dashboard(str(source), encode_html=True)
+    assert isinstance(html, str) and encoded == html.encode("utf-8")
     offline, _ = build_server_dashboard(str(source), controls=False)
     assert '<noscript><div class="ptext-inner"><p>The compass 🧭 stayed on the table.' in offline
 

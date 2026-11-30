@@ -246,6 +246,7 @@ class ProjectRoutesMixin(ResponseMixin):
                                                               if key in ("tense_model", "tense_scope")}},
                     project_config_bytes=prepared.content if prepared else None,
                     strict_source=True,
+                    encode_html=True,
                 )
             if prepared:
                 if audio_profile_removal and root is not None:
@@ -553,6 +554,7 @@ class ProjectRoutesMixin(ResponseMixin):
                 identity_settings_override={key: value for key, value in overrides.items()
                                             if key in ("tense_model", "tense_scope")},
                 strict_source=True,
+                encode_html=True,
             )
         except FileSizeLimitError as exc:
             self._error(str(exc), 413)

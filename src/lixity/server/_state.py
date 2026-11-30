@@ -103,7 +103,7 @@ class WorkspaceState:
         return root.resolve() if root and (root / "research").is_dir() else None
 
     @classmethod
-    def publish_dashboard(cls, html: str, info: dict[str, Any]) -> None:
+    def publish_dashboard(cls, html: str | bytes, info: dict[str, Any]) -> None:
         """Publish an already prepared view under the caller's workspace lock."""
         shell = DashboardShell.from_html(html)
         cls._speech_generation += 1
@@ -145,6 +145,7 @@ class WorkspaceState:
                         research_root=cls.get_research_root(),
                         project_create_base=cls.project_create_base,
                         strict_source=strict_source,
+                        encode_html=True,
                         identity_settings_override={key: value for key, value in cls.project_open_overrides.items()
                                                     if key in ("tense_model", "tense_scope")},
                     )

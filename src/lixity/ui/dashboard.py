@@ -199,13 +199,45 @@ def render_analysis(
     content: DashboardContent | None = None,
     options: DashboardOptions | None = None,
 ) -> str:
+    """Render one prepared analysis as a standalone HTML string."""
+    return "\n".join(_analysis_dashboard_parts(
+        analysis, resolved, title=title, flag_min_severity=flag_min_severity, content=content, options=options,
+    )) + "\n"
+
+
+def render_analysis_utf8(
+    analysis: DocumentAnalysis,
+    resolved: ResolvedLanguage,
+    *,
+    title: str,
+    flag_min_severity: int,
+    content: DashboardContent | None = None,
+    options: DashboardOptions | None = None,
+) -> bytes:
+    """Encode the prepared markup in pieces without joining a large Unicode string."""
+    parts = _analysis_dashboard_parts(
+        analysis, resolved, title=title, flag_min_severity=flag_min_severity, content=content, options=options,
+    )
+    parts.append("")
+    return b"\n".join(part.encode("utf-8") for part in parts)
+
+
+def _analysis_dashboard_parts(
+    analysis: DocumentAnalysis,
+    resolved: ResolvedLanguage,
+    *,
+    title: str,
+    flag_min_severity: int,
+    content: DashboardContent | None = None,
+    options: DashboardOptions | None = None,
+) -> list[str]:
     """Render one prepared analysis with typed content and host capabilities."""
     presentation = replace(
         options or DashboardOptions(), title=title, labels=resolved.labels,
         language_name=resolved.name, language_key=resolved.key,
         flag_min_severity=flag_min_severity,
     )
-    return render_prepared_dashboard(
+    return _dashboard_parts(
         DashboardRenderInput(
             analysis.chapters, analysis.paragraphs, analysis.paragraph_layers,
             metrics=analysis.metrics, fingerprint=analysis.fingerprint,
@@ -352,6 +384,10 @@ def render_dashboard(
 
 def render_prepared_dashboard(data: DashboardRenderInput, options: DashboardOptions) -> str:
     """Render prepared data without deriving statistical measurements."""
+    return "\n".join(_dashboard_parts(data, options)) + "\n"
+
+
+def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> list[str]:
     chapters = data.chapters
     paragraphs = data.paragraphs
     metrics = data.metrics
@@ -2069,4 +2105,4 @@ def render_prepared_dashboard(data: DashboardRenderInput, options: DashboardOpti
             "</html>",
         ]
     )
-    return "\n".join(parts) + "\n"
+    return parts
