@@ -2677,7 +2677,7 @@
   "desktop_env_open_downloads": "Ouvrir les téléchargements",
   "desktop_env_open_downloads_failed": "Impossible d’ouvrir les téléchargements.",
   "desktop_env_update_failed": "Impossible de vérifier les téléchargements. Réessayez plus tard.",
-  "desktop_env_no_public_installer": "Les programmes d’installation ne sont pas encore publics.",
+  "desktop_env_no_public_installer": "Aucun programme d’installation stable n’est encore publié. Les versions de prévisualisation publiques figurent dans le guide d’installation.",
   "desktop_env_no_matching_installer": "Aucun programme d’installation n’a été publié pour ce système.",
   "desktop_env_installed_ahead": "Cette installation est plus récente que le paquet publié.",
   "desktop_env_build": "Compilation",

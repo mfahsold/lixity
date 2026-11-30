@@ -109,8 +109,6 @@ declared version appears on more than one build.
 [PyPI](https://pypi.org/project/lixity/) ·
 [Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md)
 
-The first project funding is intended for signed public desktop installers
-and the Android and iOS / iPadOS ports.
 [Project funding and payment status](guides/support.html) ·
 [Desktop distribution](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads)
 

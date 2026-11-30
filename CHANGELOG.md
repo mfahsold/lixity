@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Clarify that the desktop update check reports stable installers, and point
+  users to the download guide for public previews. Align the installation and
+  first-launch instructions with the shipped app.
 - Update installation, audio, recovery and automation guidance to reflect
   the published capabilities and clarify how to identify each build.
 - Explain word matching and the searched record types after an empty research

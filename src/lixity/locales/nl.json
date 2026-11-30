@@ -2677,7 +2677,7 @@
   "desktop_env_open_downloads": "Desktopdownloads openen",
   "desktop_env_open_downloads_failed": "De desktopdownloads konden niet worden geopend.",
   "desktop_env_update_failed": "De desktopdownloads konden niet worden gecontroleerd. Probeer het later opnieuw.",
-  "desktop_env_no_public_installer": "Installatiepakketten voor de desktopapp zijn nog niet openbaar.",
+  "desktop_env_no_public_installer": "Er is nog geen stabiel installatiepakket gepubliceerd. De openbare proefversies staan in de installatiehandleiding.",
   "desktop_env_no_matching_installer": "Er is geen openbaar installatiepakket voor dit systeem.",
   "desktop_env_installed_ahead": "Deze installatie is nieuwer dan het gepubliceerde desktop-pakket.",
   "desktop_env_build": "Build",

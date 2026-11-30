@@ -287,7 +287,7 @@ This example opens `http://127.0.0.1:9000/`. Any service on port 8765 keeps runn
 
 ### Update a desktop build
 
-In Lixity, choose **Help → Check for Updates** to check for a published desktop update for your system. Before replacing a preview, save your work, finish any audio jobs and close Lixity. Verify the replacement installer, then check that your project opens in the new build. Keep the previous installer for rollback.
+In Lixity, choose **Help → Check for Updates** to check for a newer stable desktop installer for your system. Check the [download section](#desktop) for newer previews. Before replacing a preview, save your work, finish any audio jobs and close Lixity. Verify the replacement installer, then check that your project opens in the new build. Keep the previous installer for rollback.
 
 - **macOS.** Open the new DMG and replace **Lixity** in **Applications**.
 

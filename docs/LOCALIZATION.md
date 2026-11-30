@@ -57,7 +57,9 @@ explicit selection takes precedence over a linked sample's language and the
 shared website preference. A plain Sandbox URL uses a supported saved website
 preference or the browser's languages. Switching within the Sandbox updates
 its URL while retaining the current text and the saved website preference.
-Public demo links identify the English reading and analysis interface.
+All homepages link to the same English Warehouse 4 demo and offer the German
+`effi-briest` preset as a separate exercise. The preset selects German analysis
+for its text. The linked German or English Sandbox interface stays as chosen.
 
 ## Product vocabulary and ownership
 

@@ -26,7 +26,7 @@ command's `--help`.
 | I want to… | Open in the workspace | Commands and details |
 | --- | --- | --- |
 | Record a voice or import a take | **Project → Settings → Audio and services → Record author's voice** | `audio-reference` · [Record and review](#author-voice-recording-and-listening) |
-| Build a manuscript-specific voice calibration set | **Author's voice → Project voice probe** | `audio-reference probe-script` · [Voice probe](#project-specific-voice-calibration-probe-unreleased) |
+| Build a manuscript-specific voice calibration set | **Author's voice → Project voice probe** | `audio-reference probe-script` · [Voice probe](#project-specific-voice-calibration-probe) |
 | Choose the narrator or edit pronunciation | **Project → Settings → Audio and services → Voice profiles** | [Voice profiles](#voice-profiles) · [Project pronunciations](#project-pronunciations) |
 | Choose an input or check its level | **Project → Settings → Audio and services → Microphone and levels** | `audio-microphone`, `audio-calibrate` · [Microphone and calibration](#microphone-settings-and-calibration-audio-microphone-audio-calibrate-audio-reference-record) |
 | Hear a paragraph or shape its delivery | **Manuscript → Listen and direct → Listen & direct** | `read-aloud`, `audio-direction` · [Passage direction](#passage-direction) |

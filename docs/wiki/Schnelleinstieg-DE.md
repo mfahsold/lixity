@@ -4,7 +4,7 @@ Kurzeinstieg; Details stehen in [ONBOARDING](https://github.com/mfahsold/lixity/
 
 Wähle den Desktop-Download für deinen Rechner und folge den Schritten für dein
 Betriebssystem. Öffne danach Lixity und wähle **Beispiel offline ausprobieren**.
-[Download und Einrichtung (Englisch)](https://lixity.de/guides/installation.html#desktop)
+[Download und Einrichtung auf Deutsch](https://lixity.de/guides/installation-de.html#desktop)
 
 - [Produktübersicht auf Deutsch](https://lixity.de/index-de.html)
 - [Bebilderter Einstieg auf Deutsch](https://lixity.de/guides/first-look-de.html)
@@ -12,4 +12,4 @@ Betriebssystem. Öffne danach Lixity und wähle **Beispiel offline ausprobieren*
 - [Metrikreferenz auf Deutsch](https://lixity.de/guides/metrics/de.html)
 
 Falls für deinen Rechner keine passende Desktop-Version verfügbar ist, kannst du
-die lokale Browser-App installieren. [Browser-App und Kommandozeile (Englisch)](https://lixity.de/guides/installation.html#install)
+die lokale Browser-App installieren. [Browser-App und Kommandozeile auf Deutsch](https://lixity.de/guides/installation-de.html#install)

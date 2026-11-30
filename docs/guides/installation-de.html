@@ -129,16 +129,20 @@
 <p>Bei einer Fehlermeldung zu FUSE oder Systembibliotheken findest du weitere Hilfe in der <a href="installation.html#linux-setup" hreflang="en">englischen Linux-Anleitung</a>.</p>
 <h2 id="install">Lixity im lokalen Browser einrichten</h2>
 <p>Diese Variante installiert Lixity auf deinem Rechner und öffnet die Oberfläche im Browser. Die Installation benötigt Internet. Danach läuft die eingebaute Analyse offline. Du brauchst ein Terminal. Öffne unter Windows die App <strong>Terminal</strong> oder <strong>PowerShell</strong>, auf dem Mac <strong>Terminal</strong>.</p>
-<ol>
-<li>Wenn du Python 3.10 oder neuer und pipx bereits eingerichtet hast, nutze die folgenden Befehle. Falls pipx fehlt, folge der <a href="https://pipx.pypa.io/stable/installation/" hreflang="en">Anleitung für dein Betriebssystem</a>.</li>
-<li>Kopiere diesen Befehl ins Terminal, drücke die Eingabetaste und warte, bis die Installation fertig ist.
-<pre><code>pipx install lixity</code></pre></li>
-<li>Starte Lixity mit diesem Befehl.
-<pre><code>lixity service start --open</code></pre></li>
-</ol>
-<p>Wird <code>lixity</code> noch nicht gefunden, führe <code>pipx ensurepath</code> aus, starte das Terminal neu und wiederhole den Startbefehl. Die <a href="installation.html#install" hreflang="en">englische Vollanleitung</a> enthält zusätzlich die Einrichtung mit uv.</p>
+<p>Installiere zuerst <a href="https://docs.astral.sh/uv/getting-started/installation/" hreflang="en">uv</a>, falls es noch fehlt. uv richtet für Lixity Python 3.12 ein. Führe nacheinander diese Befehle aus:</p>
+<pre><code>uv tool install --python 3.12 --managed-python lixity
+uv tool run lixity service start --open</code></pre>
+<p>Mit <code>uv tool run lixity --version</code> prüfst du die installierte Version. Für den direkten Befehl <code>lixity</code> führe einmal <code>uv tool update-shell</code> aus und öffne ein neues Terminal.</p>
+<details><summary>Ich verwende bereits pipx</summary>
+<p>Mit Python 3.10 oder neuer kannst du bei pipx bleiben:</p>
+<pre><code>pipx install lixity
+lixity service start --open</code></pre>
+<p>Wird <code>lixity</code> nicht gefunden, führe <code>pipx ensurepath</code> aus und öffne ein neues Terminal.</p>
+</details>
 <h2 id="restart">Wenn der Browser Lixity nicht öffnet</h2>
-<p>Öffne das Terminal, in dem du Lixity gestartet hast, und gib <code>lixity service status</code> ein. Läuft Lixity bereits, öffne die dort angezeigte Adresse im Browser. Wenn der Dienst noch nicht läuft, starte ihn erneut mit <code>lixity service start --open</code>.</p>
+<p>Öffne das Terminal, in dem du Lixity gestartet hast, und prüfe mit den folgenden Befehlen den Dienst und starte ihn bei Bedarf. Läuft Lixity bereits, öffne die bei <code>status</code> angezeigte Adresse. Bei einer pipx-Installation beginnen dieselben Befehle direkt mit <code>lixity</code>.</p>
+<pre><code>uv tool run lixity service status
+uv tool run lixity service start --open</code></pre><p><a href="installation.html#restart" hreflang="en">Weitere Dienstbefehle auf Englisch</a>.</p>
 <h2 id="first-dashboard">Beim ersten Start</h2>
 <ol>
 <li>Wähle <strong>Beispiel offline ausprobieren</strong> (in der englischen Oberfläche <strong lang="en">Try the example offline</strong>). Lixity legt eine bearbeitbare Kopie des englischen Warehouse-4-Manuskripts mit seinem Recherchearchiv an.</li>

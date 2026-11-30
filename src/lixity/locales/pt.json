@@ -2677,7 +2677,7 @@
   "desktop_env_open_downloads": "Abrir as transferências para computador",
   "desktop_env_open_downloads_failed": "Não foi possível abrir as transferências para computador.",
   "desktop_env_update_failed": "Não foi possível consultar as transferências. Tenta novamente mais tarde.",
-  "desktop_env_no_public_installer": "Os instaladores para computador ainda não estão disponíveis ao público.",
+  "desktop_env_no_public_installer": "Ainda não foi publicado um instalador estável para computador. O guia de instalação apresenta as versões de pré-visualização públicas.",
   "desktop_env_no_matching_installer": "Não há um instalador publicado para este sistema.",
   "desktop_env_installed_ahead": "Esta instalação é mais recente do que o pacote publicado.",
   "desktop_env_build": "Compilação",

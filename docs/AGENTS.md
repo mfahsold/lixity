@@ -2283,7 +2283,7 @@ Supplied `lixity-audio-transcript/1` has exact `audio_sha256`, `words` entries `
 nonoverlapping finite second timestamps within the recording. Wrong hashes
 and malformed timing fail. Missing expected words have no invented timestamp;
 neighboring transcript timings only provide bounds. An inter-word gap is not
-necessarily silence. See [Usage](AUDIO.md#audio-export-and-external-providers-unreleased),
+necessarily silence. See [Usage](AUDIO.md#audio-export-and-external-providers),
 [Methods](METHODS.md) and [Stability](STABILITY.md) for limits.
 
 The native `POST <prefix>/speech-plan` response keeps `plan` and adds `timeline`,
@@ -2371,7 +2371,7 @@ editor preserves the older global map. Changed synthesized text changes the
 segment cache key. Schema `/1` remains valid on current versions. Versions
 that predate `/2` require updating before opting into the newer settings.
 
-Unreleased builds can also store the optional
+Audio settings can also store the optional
 `pronunciation_lexicon` table, with its own
 `schema_version = "lixity-pronunciation-lexicon/1"` and up to 200 `entries`,
 in audio settings `/5`. Each term (1–100 characters) keys an object with
@@ -2463,7 +2463,7 @@ text, word count, terms, sentence records, `substitutions` and `phonemes`.
 Span offsets are Unicode code points with an exclusive end
 in that part's text, not Markdown bytes or UTF-16 positions.
 
-Only `status: "ready"` permits saving. See the [voice probe workflow](AUDIO.md#project-specific-voice-calibration-probe-unreleased)
+Only `status: "ready"` permits saving. See the [voice probe workflow](AUDIO.md#project-specific-voice-calibration-probe)
 for all three statuses and the 3–6 sentence-aligned part and 120–180 second
 estimate rules. See [methods](METHODS.md#145-project-specific-voice-probe-script)
 and [limits](STABILITY.md#voice-probe-and-reference-set-limits).
@@ -2702,7 +2702,7 @@ reference set it also includes the aggregation contract/version and the Qwen
 Base fallback index. It does not fingerprint local checkpoint bytes. Clear or
 refresh the cache after those assets change.
 
-Unreleased PCM assembly applies bounded internal 5 ms edge fades after any
+PCM assembly applies bounded internal 5 ms edge fades after any
 per-segment tempo conversion. Frame counts and explicit pause lengths stay
 unchanged. The raw cache is stored before tempo, fades and pauses so reads can
 reuse the same synthesis in a different sequence. Audio cache entries remain

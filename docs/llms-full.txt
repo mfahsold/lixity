@@ -1107,7 +1107,7 @@ JSON mode reports the first limit crossing and exits with status 1. See the
 workspace manual for
 [format and inclusion choices](WORKSPACE.md#export-a-reading-website),
 [publication profile TOML](WORKSPACE.md#curate-a-reader-publication),
-[chapter audio](WORKSPACE.md#include-existing-chapter-recordings-unreleased),
+[chapter audio](WORKSPACE.md#include-existing-chapter-recordings),
 [sharing limits](WORKSPACE.md#sharing-limits-and-automation) and
 [browser checks](WORKSPACE.md#check-a-reading-website-before-exporting).
 [Preflight JSON contract](AGENTS.md#website-export-preflight)
@@ -1872,7 +1872,7 @@ controls and sharing. Earlier bookmarks lead to the corresponding sections.
 - <a id="inspect-project-structure"></a>[Inspect project structure](WORKSPACE.md#inspect-project-structure)
 - <a id="download-a-manuscript-pdf-since-v240"></a><a id="download-a-manuscript-pdf"></a>[Download a manuscript PDF](WORKSPACE.md#download-a-manuscript-pdf)
 - <a id="export-a-reading-website"></a>[Export a reading website](WORKSPACE.md#export-a-reading-website)
-- <a id="include-existing-chapter-recordings-unreleased"></a><a id="include-existing-chapter-recordings"></a>[Include existing chapter recordings](WORKSPACE.md#include-existing-chapter-recordings-unreleased)
+- <a id="include-existing-chapter-recordings-unreleased"></a><a id="include-existing-chapter-recordings"></a>[Include existing chapter recordings](WORKSPACE.md#include-existing-chapter-recordings)
 - <a id="curate-a-reader-publication"></a>[Curate a reader publication](WORKSPACE.md#curate-a-reader-publication)
 - <a id="sharing-limits-and-automation"></a>[Sharing limits and automation](WORKSPACE.md#sharing-limits-and-automation)
 - <a id="check-a-reading-website-before-exporting"></a>[Check a reading website before exporting](WORKSPACE.md#check-a-reading-website-before-exporting)
@@ -1894,19 +1894,19 @@ dictionary](AUDIO.md#project-pronunciations) for engine-specific routes.
 
 <a id="audio-commands-and-workflows"></a>
 
-- <a id="audio-export-and-external-providers-unreleased"></a><a id="audio-export-and-external-providers"></a>[Audio export and external providers](AUDIO.md#audio-export-and-external-providers-unreleased)
-- <a id="inspect-and-compare-externally-generated-audio-unreleased"></a><a id="inspect-and-compare-externally-generated-audio"></a>[Inspect and compare externally generated audio](AUDIO.md#inspect-and-compare-externally-generated-audio-unreleased)
+- <a id="audio-export-and-external-providers-unreleased"></a><a id="audio-export-and-external-providers"></a>[Audio export and external providers](AUDIO.md#audio-export-and-external-providers)
+- <a id="inspect-and-compare-externally-generated-audio-unreleased"></a><a id="inspect-and-compare-externally-generated-audio"></a>[Inspect and compare externally generated audio](AUDIO.md#inspect-and-compare-externally-generated-audio)
 - <a id="audio-status"></a>[Audio status](AUDIO.md#audio-status)
 - <a id="lixity-read-aloud"></a>[lixity read-aloud](AUDIO.md#lixity-read-aloud)
 - <a id="author-voice-recording-and-listening"></a>[Author voice recording and listening](AUDIO.md#author-voice-recording-and-listening)
 - <a id="experimental-qwen-voicedesign"></a>[Experimental Qwen VoiceDesign](AUDIO.md#experimental-qwen-voicedesign)
-- <a id="experimental-coqui-and-openvoice-audio-unreleased"></a><a id="experimental-coqui-and-openvoice-audio"></a>[Experimental Coqui and OpenVoice audio](AUDIO.md#experimental-coqui-and-openvoice-audio-unreleased)
+- <a id="experimental-coqui-and-openvoice-audio-unreleased"></a><a id="experimental-coqui-and-openvoice-audio"></a>[Experimental Coqui and OpenVoice audio](AUDIO.md#experimental-coqui-and-openvoice-audio)
 - <a id="experimental-reference-voices"></a>[Experimental reference voices](AUDIO.md#experimental-reference-voices)
 - <a id="microphone-settings-and-calibration-audio-microphone-audio-calibrate-audio-reference-record"></a>[Microphone settings and calibration (audio-microphone, audio-calibrate, audio-reference record)](AUDIO.md#microphone-settings-and-calibration-audio-microphone-audio-calibrate-audio-reference-record)
 - <a id="manuscript-teleprompter-direction-cues-phonetics-and-synchronized-dossier-images"></a>[Manuscript Teleprompter: Direction cues, phonetics, and synchronized dossier images](AUDIO.md#manuscript-teleprompter-direction-cues-phonetics-and-synchronized-dossier-images)
 - <a id="audio-and-video-playback"></a>[Audio and video playback](AUDIO.md#audio-and-video-playback)
-- <a id="retained-f5-tts-profiles-unreleased"></a><a id="retained-f5-tts-profiles"></a>[Retained F5-TTS profiles](AUDIO.md#retained-f5-tts-profiles-unreleased)
-- <a id="ims-toucan-phonetics-and-structured-direction-unreleased"></a><a id="ims-toucan-phonetics-and-structured-direction"></a>[IMS-Toucan phonetics and structured direction](AUDIO.md#ims-toucan-phonetics-and-structured-direction-unreleased)
+- <a id="retained-f5-tts-profiles-unreleased"></a><a id="retained-f5-tts-profiles"></a>[Retained F5-TTS profiles](AUDIO.md#retained-f5-tts-profiles)
+- <a id="ims-toucan-phonetics-and-structured-direction-unreleased"></a><a id="ims-toucan-phonetics-and-structured-direction"></a>[IMS-Toucan phonetics and structured direction](AUDIO.md#ims-toucan-phonetics-and-structured-direction)
 - <a id="single-narrator-and-delivery-variation"></a>[Single narrator and delivery variation](AUDIO.md#single-narrator-and-delivery-variation)
 - <a id="check-narration-continuity-before-a-chapter-render"></a>[Check narration continuity before a chapter render](AUDIO.md#check-narration-continuity-before-a-chapter-render)
 - <a id="passage-direction"></a>[Passage direction](AUDIO.md#passage-direction)
@@ -3212,7 +3212,7 @@ lixity export-site --project . -o listening-copy --mode reader \
 
 Exports copy retained chapter WAVs without synthesis. The files must match the
 current manuscript exactly and fall within the chapter cap. Generate or
-explicitly import them first. See [formats and steps](AUDIO.md#retain-or-import-chapter-audio-unreleased).
+explicitly import them first. See [formats and steps](AUDIO.md#retain-or-import-chapter-audio).
 
 Each included chapter offers the shared player and a WAV download. Partial
 coverage is visible, with text-only chapters where no recording matches. A
@@ -3448,7 +3448,7 @@ command's `--help`.
 | I want to… | Open in the workspace | Commands and details |
 | --- | --- | --- |
 | Record a voice or import a take | **Project → Settings → Audio and services → Record author's voice** | `audio-reference` · [Record and review](#author-voice-recording-and-listening) |
-| Build a manuscript-specific voice calibration set | **Author's voice → Project voice probe** | `audio-reference probe-script` · [Voice probe](#project-specific-voice-calibration-probe-unreleased) |
+| Build a manuscript-specific voice calibration set | **Author's voice → Project voice probe** | `audio-reference probe-script` · [Voice probe](#project-specific-voice-calibration-probe) |
 | Choose the narrator or edit pronunciation | **Project → Settings → Audio and services → Voice profiles** | [Voice profiles](#voice-profiles) · [Project pronunciations](#project-pronunciations) |
 | Choose an input or check its level | **Project → Settings → Audio and services → Microphone and levels** | `audio-microphone`, `audio-calibrate` · [Microphone and calibration](#microphone-settings-and-calibration-audio-microphone-audio-calibrate-audio-reference-record) |
 | Hear a paragraph or shape its delivery | **Manuscript → Listen and direct → Listen & direct** | `read-aloud`, `audio-direction` · [Passage direction](#passage-direction) |
@@ -9527,7 +9527,7 @@ MP3 output encodes the assembled PCM separately.
 Timeline exports contain planned pauses and set speech start, end and duration
 to `null`. Measured timing comes from separate evidence. Model-generated
 silence and breath can extend the observed gap between successive words.
-[Chapter audio audit](#13-chapter-audio-audit-unreleased) uses supplied word
+[Chapter audio audit](#13-chapter-audio-audit) uses supplied word
 timings for that gap and reports level-based silence separately.
 
 ### 14.5. Project-specific voice probe script
@@ -10536,7 +10536,7 @@ for storage and provider boundaries.
 ### Chapter audio comparison limits
 
 `audio-inspect` and `audio-verify` add local chapter-level observations and
-optional plan/transcript comparison; [METHODS](METHODS.md#13-chapter-audio-audit-unreleased)
+optional plan/transcript comparison; [METHODS](METHODS.md#13-chapter-audio-audit)
 defines their formulas. Synthetic fixtures test PCM arithmetic, stereo handling,
 silence boundaries, malformed input and transcript identity. They do not establish
 perceptual quality, natural rhythm, recognition accuracy or speaker consistency.
@@ -10603,7 +10603,7 @@ See the [pronunciation, delivery and PCM methods](METHODS.md#143-pronunciation-a
 The current bundled F5 loader is unavailable. Existing profiles and retained
 artifacts remain readable; transport, cache or export support does not establish
 a working local inference runtime. Do not select an F5 profile expecting model
-installation or a worker switch. See [retained F5 profiles](AUDIO.md#retained-f5-tts-profiles-unreleased)
+installation or a worker switch. See [retained F5 profiles](AUDIO.md#retained-f5-tts-profiles)
 for the explicit external-worker boundary and current alternatives.
 
 No model architecture guarantees repetition-free, intelligible or speaker-matched
@@ -11076,7 +11076,9 @@ explicit selection takes precedence over a linked sample's language and the
 shared website preference. A plain Sandbox URL uses a supported saved website
 preference or the browser's languages. Switching within the Sandbox updates
 its URL while retaining the current text and the saved website preference.
-Public demo links identify the English reading and analysis interface.
+All homepages link to the same English Warehouse 4 demo and offer the German
+`effi-briest` preset as a separate exercise. The preset selects German analysis
+for its text. The linked German or English Sandbox interface stays as chosen.
 
 ## Product vocabulary and ownership
 
@@ -13575,7 +13577,7 @@ Supplied `lixity-audio-transcript/1` has exact `audio_sha256`, `words` entries `
 nonoverlapping finite second timestamps within the recording. Wrong hashes
 and malformed timing fail. Missing expected words have no invented timestamp;
 neighboring transcript timings only provide bounds. An inter-word gap is not
-necessarily silence. See [Usage](AUDIO.md#audio-export-and-external-providers-unreleased),
+necessarily silence. See [Usage](AUDIO.md#audio-export-and-external-providers),
 [Methods](METHODS.md) and [Stability](STABILITY.md) for limits.
 
 The native `POST <prefix>/speech-plan` response keeps `plan` and adds `timeline`,
@@ -13663,7 +13665,7 @@ editor preserves the older global map. Changed synthesized text changes the
 segment cache key. Schema `/1` remains valid on current versions. Versions
 that predate `/2` require updating before opting into the newer settings.
 
-Unreleased builds can also store the optional
+Audio settings can also store the optional
 `pronunciation_lexicon` table, with its own
 `schema_version = "lixity-pronunciation-lexicon/1"` and up to 200 `entries`,
 in audio settings `/5`. Each term (1–100 characters) keys an object with
@@ -13755,7 +13757,7 @@ text, word count, terms, sentence records, `substitutions` and `phonemes`.
 Span offsets are Unicode code points with an exclusive end
 in that part's text, not Markdown bytes or UTF-16 positions.
 
-Only `status: "ready"` permits saving. See the [voice probe workflow](AUDIO.md#project-specific-voice-calibration-probe-unreleased)
+Only `status: "ready"` permits saving. See the [voice probe workflow](AUDIO.md#project-specific-voice-calibration-probe)
 for all three statuses and the 3–6 sentence-aligned part and 120–180 second
 estimate rules. See [methods](METHODS.md#145-project-specific-voice-probe-script)
 and [limits](STABILITY.md#voice-probe-and-reference-set-limits).
@@ -13994,7 +13996,7 @@ reference set it also includes the aggregation contract/version and the Qwen
 Base fallback index. It does not fingerprint local checkpoint bytes. Clear or
 refresh the cache after those assets change.
 
-Unreleased PCM assembly applies bounded internal 5 ms edge fades after any
+PCM assembly applies bounded internal 5 ms edge fades after any
 per-segment tempo conversion. Frame counts and explicit pause lengths stay
 unchanged. The raw cache is stored before tempo, fades and pauses so reads can
 reuse the same synthesis in a different sequence. Audio cache entries remain

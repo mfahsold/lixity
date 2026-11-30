@@ -21,8 +21,9 @@ where you saved it. On systems without a compatible desktop build, use the
 ## 3. Opening a manuscript
 
 Connect an existing project, import a copy or start a new manuscript. On the
-desktop welcome screen, **Try the example offline** opens a preview of the
-bundled sample. Confirm its destination to create an editable project.
+desktop or local browser welcome screen, **Try the example offline** creates
+an editable sample in `~/Lixity/warehouse-4`. To reopen a copy you already
+created, choose **Open a project folder**.
 [Choose your starting point](https://github.com/mfahsold/lixity/blob/main/docs/ONBOARDING.md#choose-your-starting-point)
 
 To explore from your browser, try the

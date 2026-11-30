@@ -2677,7 +2677,7 @@
   "desktop_env_open_downloads": "Open desktop downloads",
   "desktop_env_open_downloads_failed": "Could not open desktop downloads.",
   "desktop_env_update_failed": "Could not check desktop downloads. Try again later.",
-  "desktop_env_no_public_installer": "Desktop installers are not publicly available yet.",
+  "desktop_env_no_public_installer": "No stable desktop installer is published yet. Public previews are listed in the download guide.",
   "desktop_env_no_matching_installer": "There is no published desktop installer for this system.",
   "desktop_env_installed_ahead": "This installation is newer than the public desktop package.",
   "desktop_env_build": "Build",

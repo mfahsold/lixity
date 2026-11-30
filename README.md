@@ -45,8 +45,8 @@ Try the [browser exercise](https://lixity.de/sandbox/index.html)
 or follow a finding in the [read-only demo](https://lixity.de/demo/report.html)
 before installing. The published
 [local browser app and CLI](https://lixity.de/guides/installation.html#install)
-are available through PyPI. If you already use pipx with Python 3.10 or newer, run
-`pipx install lixity`, then `lixity service start --open`. [Installation and updates](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md)
+are available through PyPI. Follow the [German setup guide](https://lixity.de/guides/installation-de.html#install)
+or the [technical installation manual](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md)
 
 <a id="choose-what-leaves-the-project"></a>
 
@@ -127,11 +127,9 @@ to check which build is running.
 [Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md)
 
 Lixity is licensed under **AGPL-3.0-or-later**. You can write and sell your
-books with it, including through self-publishing. The first project funding is
-intended for public desktop installers and the Android and iOS / iPadOS ports.
-A separate commercial license is available for closed-source integrations.
+books with it, including through self-publishing. A separate commercial license is available for closed-source integrations.
 [Licensing guide](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) ·
-[Support Lixity](https://lixity.de/guides/support.html) ·
+[Funding information](https://lixity.de/guides/support.html) ·
 [Legal notice and contact](https://lixity.de/#impressum)
 
 For a specific release, cite its version DOI from the

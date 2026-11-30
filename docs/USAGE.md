@@ -990,7 +990,7 @@ JSON mode reports the first limit crossing and exits with status 1. See the
 workspace manual for
 [format and inclusion choices](WORKSPACE.md#export-a-reading-website),
 [publication profile TOML](WORKSPACE.md#curate-a-reader-publication),
-[chapter audio](WORKSPACE.md#include-existing-chapter-recordings-unreleased),
+[chapter audio](WORKSPACE.md#include-existing-chapter-recordings),
 [sharing limits](WORKSPACE.md#sharing-limits-and-automation) and
 [browser checks](WORKSPACE.md#check-a-reading-website-before-exporting).
 [Preflight JSON contract](AGENTS.md#website-export-preflight)
@@ -1755,7 +1755,7 @@ controls and sharing. Earlier bookmarks lead to the corresponding sections.
 - <a id="inspect-project-structure"></a>[Inspect project structure](WORKSPACE.md#inspect-project-structure)
 - <a id="download-a-manuscript-pdf-since-v240"></a><a id="download-a-manuscript-pdf"></a>[Download a manuscript PDF](WORKSPACE.md#download-a-manuscript-pdf)
 - <a id="export-a-reading-website"></a>[Export a reading website](WORKSPACE.md#export-a-reading-website)
-- <a id="include-existing-chapter-recordings-unreleased"></a><a id="include-existing-chapter-recordings"></a>[Include existing chapter recordings](WORKSPACE.md#include-existing-chapter-recordings-unreleased)
+- <a id="include-existing-chapter-recordings-unreleased"></a><a id="include-existing-chapter-recordings"></a>[Include existing chapter recordings](WORKSPACE.md#include-existing-chapter-recordings)
 - <a id="curate-a-reader-publication"></a>[Curate a reader publication](WORKSPACE.md#curate-a-reader-publication)
 - <a id="sharing-limits-and-automation"></a>[Sharing limits and automation](WORKSPACE.md#sharing-limits-and-automation)
 - <a id="check-a-reading-website-before-exporting"></a>[Check a reading website before exporting](WORKSPACE.md#check-a-reading-website-before-exporting)
@@ -1777,19 +1777,19 @@ dictionary](AUDIO.md#project-pronunciations) for engine-specific routes.
 
 <a id="audio-commands-and-workflows"></a>
 
-- <a id="audio-export-and-external-providers-unreleased"></a><a id="audio-export-and-external-providers"></a>[Audio export and external providers](AUDIO.md#audio-export-and-external-providers-unreleased)
-- <a id="inspect-and-compare-externally-generated-audio-unreleased"></a><a id="inspect-and-compare-externally-generated-audio"></a>[Inspect and compare externally generated audio](AUDIO.md#inspect-and-compare-externally-generated-audio-unreleased)
+- <a id="audio-export-and-external-providers-unreleased"></a><a id="audio-export-and-external-providers"></a>[Audio export and external providers](AUDIO.md#audio-export-and-external-providers)
+- <a id="inspect-and-compare-externally-generated-audio-unreleased"></a><a id="inspect-and-compare-externally-generated-audio"></a>[Inspect and compare externally generated audio](AUDIO.md#inspect-and-compare-externally-generated-audio)
 - <a id="audio-status"></a>[Audio status](AUDIO.md#audio-status)
 - <a id="lixity-read-aloud"></a>[lixity read-aloud](AUDIO.md#lixity-read-aloud)
 - <a id="author-voice-recording-and-listening"></a>[Author voice recording and listening](AUDIO.md#author-voice-recording-and-listening)
 - <a id="experimental-qwen-voicedesign"></a>[Experimental Qwen VoiceDesign](AUDIO.md#experimental-qwen-voicedesign)
-- <a id="experimental-coqui-and-openvoice-audio-unreleased"></a><a id="experimental-coqui-and-openvoice-audio"></a>[Experimental Coqui and OpenVoice audio](AUDIO.md#experimental-coqui-and-openvoice-audio-unreleased)
+- <a id="experimental-coqui-and-openvoice-audio-unreleased"></a><a id="experimental-coqui-and-openvoice-audio"></a>[Experimental Coqui and OpenVoice audio](AUDIO.md#experimental-coqui-and-openvoice-audio)
 - <a id="experimental-reference-voices"></a>[Experimental reference voices](AUDIO.md#experimental-reference-voices)
 - <a id="microphone-settings-and-calibration-audio-microphone-audio-calibrate-audio-reference-record"></a>[Microphone settings and calibration (audio-microphone, audio-calibrate, audio-reference record)](AUDIO.md#microphone-settings-and-calibration-audio-microphone-audio-calibrate-audio-reference-record)
 - <a id="manuscript-teleprompter-direction-cues-phonetics-and-synchronized-dossier-images"></a>[Manuscript Teleprompter: Direction cues, phonetics, and synchronized dossier images](AUDIO.md#manuscript-teleprompter-direction-cues-phonetics-and-synchronized-dossier-images)
 - <a id="audio-and-video-playback"></a>[Audio and video playback](AUDIO.md#audio-and-video-playback)
-- <a id="retained-f5-tts-profiles-unreleased"></a><a id="retained-f5-tts-profiles"></a>[Retained F5-TTS profiles](AUDIO.md#retained-f5-tts-profiles-unreleased)
-- <a id="ims-toucan-phonetics-and-structured-direction-unreleased"></a><a id="ims-toucan-phonetics-and-structured-direction"></a>[IMS-Toucan phonetics and structured direction](AUDIO.md#ims-toucan-phonetics-and-structured-direction-unreleased)
+- <a id="retained-f5-tts-profiles-unreleased"></a><a id="retained-f5-tts-profiles"></a>[Retained F5-TTS profiles](AUDIO.md#retained-f5-tts-profiles)
+- <a id="ims-toucan-phonetics-and-structured-direction-unreleased"></a><a id="ims-toucan-phonetics-and-structured-direction"></a>[IMS-Toucan phonetics and structured direction](AUDIO.md#ims-toucan-phonetics-and-structured-direction)
 - <a id="single-narrator-and-delivery-variation"></a>[Single narrator and delivery variation](AUDIO.md#single-narrator-and-delivery-variation)
 - <a id="check-narration-continuity-before-a-chapter-render"></a>[Check narration continuity before a chapter render](AUDIO.md#check-narration-continuity-before-a-chapter-render)
 - <a id="passage-direction"></a>[Passage direction](AUDIO.md#passage-direction)

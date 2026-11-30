@@ -1284,7 +1284,7 @@ MP3 output encodes the assembled PCM separately.
 Timeline exports contain planned pauses and set speech start, end and duration
 to `null`. Measured timing comes from separate evidence. Model-generated
 silence and breath can extend the observed gap between successive words.
-[Chapter audio audit](#13-chapter-audio-audit-unreleased) uses supplied word
+[Chapter audio audit](#13-chapter-audio-audit) uses supplied word
 timings for that gap and reports level-based silence separately.
 
 ### 14.5. Project-specific voice probe script

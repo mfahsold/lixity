@@ -2677,7 +2677,7 @@
   "desktop_env_open_downloads": "Desktop-Downloads öffnen",
   "desktop_env_open_downloads_failed": "Die Desktop-Downloads konnten nicht geöffnet werden.",
   "desktop_env_update_failed": "Die Versionsprüfung ist gerade nicht möglich. Versuche es später erneut.",
-  "desktop_env_no_public_installer": "Desktop-Pakete sind noch nicht öffentlich verfügbar.",
+  "desktop_env_no_public_installer": "Es gibt noch keinen stabilen Desktop-Installer. Öffentliche Vorschauversionen findest du in der Installationsanleitung.",
   "desktop_env_no_matching_installer": "Für dieses System steht kein öffentliches Desktop-Paket bereit.",
   "desktop_env_installed_ahead": "Diese Installation ist neuer als das veröffentlichte Desktop-Paket.",
   "desktop_env_build": "Build-Stand",

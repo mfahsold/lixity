@@ -2677,7 +2677,7 @@
   "desktop_env_open_downloads": "Abrir las descargas de escritorio",
   "desktop_env_open_downloads_failed": "No se pudieron abrir las descargas de escritorio.",
   "desktop_env_update_failed": "No se pudieron consultar las descargas de escritorio. Inténtalo de nuevo más tarde.",
-  "desktop_env_no_public_installer": "Los instaladores de escritorio aún no están disponibles públicamente.",
+  "desktop_env_no_public_installer": "Todavía no hay un instalador de escritorio estable publicado. La guía de instalación incluye las versiones preliminares públicas.",
   "desktop_env_no_matching_installer": "No hay un instalador de escritorio publicado para este sistema.",
   "desktop_env_installed_ahead": "Esta instalación es más reciente que el paquete de escritorio publicado.",
   "desktop_env_build": "Compilación",

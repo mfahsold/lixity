@@ -1270,7 +1270,7 @@ lixity export-site --project . -o listening-copy --mode reader \
 
 Exports copy retained chapter WAVs without synthesis. The files must match the
 current manuscript exactly and fall within the chapter cap. Generate or
-explicitly import them first. See [formats and steps](AUDIO.md#retain-or-import-chapter-audio-unreleased).
+explicitly import them first. See [formats and steps](AUDIO.md#retain-or-import-chapter-audio).
 
 Each included chapter offers the shared player and a WAV download. Partial
 coverage is visible, with text-only chapters where no recording matches. A

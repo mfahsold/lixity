@@ -2677,7 +2677,7 @@
   "desktop_env_open_downloads": "Apri i download per desktop",
   "desktop_env_open_downloads_failed": "Impossibile aprire i download per desktop.",
   "desktop_env_update_failed": "Impossibile verificare i download per desktop. Riprova più tardi.",
-  "desktop_env_no_public_installer": "I programmi di installazione desktop non sono ancora disponibili pubblicamente.",
+  "desktop_env_no_public_installer": "Non è ancora disponibile un programma di installazione stabile. Le anteprime pubbliche sono elencate nella guida all’installazione.",
   "desktop_env_no_matching_installer": "Non è stato pubblicato un programma di installazione desktop per questo sistema.",
   "desktop_env_installed_ahead": "Questa installazione è più recente del pacchetto desktop pubblicato.",
   "desktop_env_build": "Build",

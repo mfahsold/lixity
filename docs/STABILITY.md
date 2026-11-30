@@ -492,7 +492,7 @@ for storage and provider boundaries.
 ### Chapter audio comparison limits
 
 `audio-inspect` and `audio-verify` add local chapter-level observations and
-optional plan/transcript comparison; [METHODS](METHODS.md#13-chapter-audio-audit-unreleased)
+optional plan/transcript comparison; [METHODS](METHODS.md#13-chapter-audio-audit)
 defines their formulas. Synthetic fixtures test PCM arithmetic, stereo handling,
 silence boundaries, malformed input and transcript identity. They do not establish
 perceptual quality, natural rhythm, recognition accuracy or speaker consistency.
@@ -559,7 +559,7 @@ See the [pronunciation, delivery and PCM methods](METHODS.md#143-pronunciation-a
 The current bundled F5 loader is unavailable. Existing profiles and retained
 artifacts remain readable; transport, cache or export support does not establish
 a working local inference runtime. Do not select an F5 profile expecting model
-installation or a worker switch. See [retained F5 profiles](AUDIO.md#retained-f5-tts-profiles-unreleased)
+installation or a worker switch. See [retained F5 profiles](AUDIO.md#retained-f5-tts-profiles)
 for the explicit external-worker boundary and current alternatives.
 
 No model architecture guarantees repetition-free, intelligible or speaker-matched

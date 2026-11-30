@@ -65,7 +65,7 @@ shows where to check the source, installed apps and public delivery channels.
 | Demo, example reports and screenshots | Follow the [demo maintenance guide](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md) and [screenshot procedure](screenshots/README.md). They identify the source fixture, reviewed outputs and generation order. |
 | Product tours and software or website walkthroughs | Use the [video runbook](videos/README.md). |
 | Agent skills and local discovery | Use the [agent setup and verification guide](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#agent-setup-and-verification). |
-| Wiki and offline reference bundle | `wiki/` provides short entries into the manuals. The `llms-full.txt` bundle is generated from maintained documentation. |
+| Wiki and offline reference bundle | `docs/wiki/` provides short entries into the manuals. The `llms-full.txt` bundle is generated from maintained documentation. |
 
 Use the [public guides](https://lixity.de/#guides),
 [articles](blog/index.html) or [Wiki](https://github.com/mfahsold/lixity/wiki)

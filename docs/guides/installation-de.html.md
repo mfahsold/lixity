@@ -104,19 +104,38 @@ Bei einer Fehlermeldung zu FUSE oder Systembibliotheken findest du weitere Hilfe
 
 Diese Variante installiert Lixity auf deinem Rechner und öffnet die Oberfläche im Browser. Die Installation benötigt Internet. Danach läuft die eingebaute Analyse offline. Du brauchst ein Terminal. Öffne unter Windows die App **Terminal** oder **PowerShell**, auf dem Mac **Terminal**.
 
-1. Wenn du Python 3.10 oder neuer und pipx bereits eingerichtet hast, nutze die folgenden Befehle. Falls pipx fehlt, folge der [Anleitung für dein Betriebssystem](https://pipx.pypa.io/stable/installation/).
+Installiere zuerst [uv](https://docs.astral.sh/uv/getting-started/installation/), falls es noch fehlt. uv richtet für Lixity Python 3.12 ein. Führe nacheinander diese Befehle aus:
 
-2. Kopiere diesen Befehl ins Terminal, drücke die Eingabetaste und warte, bis die Installation fertig ist. `pipx install lixity`
+```
+uv tool install --python 3.12 --managed-python lixity
+uv tool run lixity service start --open
+```
 
-3. Starte Lixity mit diesem Befehl. `lixity service start --open`
+Mit `uv tool run lixity --version` prüfst du die installierte Version. Für den direkten Befehl `lixity` führe einmal `uv tool update-shell` aus und öffne ein neues Terminal.
 
-Wird `lixity` noch nicht gefunden, führe `pipx ensurepath` aus, starte das Terminal neu und wiederhole den Startbefehl. Die [englische Vollanleitung](installation.html#install) enthält zusätzlich die Einrichtung mit uv.
+**Ich verwende bereits pipx**
+
+Mit Python 3.10 oder neuer kannst du bei pipx bleiben:
+
+```
+pipx install lixity
+lixity service start --open
+```
+
+Wird `lixity` nicht gefunden, führe `pipx ensurepath` aus und öffne ein neues Terminal.
 
 <a id="restart"></a>
 
 ## Wenn der Browser Lixity nicht öffnet
 
-Öffne das Terminal, in dem du Lixity gestartet hast, und gib `lixity service status` ein. Läuft Lixity bereits, öffne die dort angezeigte Adresse im Browser. Wenn der Dienst noch nicht läuft, starte ihn erneut mit `lixity service start --open`.
+Öffne das Terminal, in dem du Lixity gestartet hast, und prüfe mit den folgenden Befehlen den Dienst und starte ihn bei Bedarf. Läuft Lixity bereits, öffne die bei `status` angezeigte Adresse. Bei einer pipx-Installation beginnen dieselben Befehle direkt mit `lixity`.
+
+```
+uv tool run lixity service status
+uv tool run lixity service start --open
+```
+
+[Weitere Dienstbefehle auf Englisch](installation.html#restart).
 
 <a id="first-dashboard"></a>
 

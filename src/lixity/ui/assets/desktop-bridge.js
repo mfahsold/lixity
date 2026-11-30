@@ -223,7 +223,7 @@
     try {
       var result = await desktop.checkForUpdates();
       var messages = {
-        no_public_installer: label("desktop_env_no_public_installer", "Desktop installers are not publicly available yet."),
+        no_public_installer: label("desktop_env_no_public_installer", "No stable desktop installer is published yet. Public previews are listed in the download guide."),
         no_matching_installer: label("desktop_env_no_matching_installer", "There is no published desktop installer for this system."),
         current: label("desktop_env_up_to_date", "Installed and published desktop version numbers match."),
         available: label("desktop_env_update_available", "A newer desktop installer is available."),

@@ -216,7 +216,7 @@ or an optional speech runtime.
 | Channel | Use it for | Notes |
 |---|---|---|
 | [Desktop preview download guide](guides/installation.html#desktop) | desktop app | shows the verified public installers when available and the test route while they are being qualified |
-| [`lixity` on PyPI](https://pypi.org/project/lixity/) | browser app and CLI | `uv tool install lixity`; pipx and pip work as well |
+| [`lixity` on PyPI](https://pypi.org/project/lixity/) | browser app and CLI | [Install using uv](#cli-current-release); pipx and pip are alternatives |
 | [GitHub Releases](https://github.com/mfahsold/lixity/releases) | pinned, checksum-verified setups | published packages and checksum lists; build attestations via `gh attestation verify` |
 | Zenodo | citing a released version | releases are archived automatically; concept DOI `10.5281/zenodo.23390297` (see [`CITATION.cff`](https://github.com/mfahsold/lixity/blob/main/CITATION.cff)) |
 
@@ -441,8 +441,9 @@ and back up before a release that changes the project or research format.
 
 For a desktop test build, use the verified installer supplied for that test.
 Test builds can share a version string, so check the source revision or the
-artifact's SHA-256. **Help → Check for Updates…** checks the public desktop
-channel when you are online. Installation is a separate manual step.
+artifact's SHA-256. **Help → Check for Updates…** checks for a newer stable
+installer for your system when you are online. For a newer preview, check the
+download guide. Installation is a separate manual step.
 [Desktop preview downloads and platform instructions](guides/installation.html#desktop)
 
 Save any open drafts and finish or deliberately cancel recordings and audio
@@ -463,8 +464,8 @@ the release-specific rollback procedure and a compatible backup.
 [Check startup diagnostics](#find-the-desktop-logs)
 
 When an installation is owned by an external package manager, use its normal
-update command. Lixity currently provides templates for future Homebrew and
-WinGet distribution.
+update command. The repository provides Homebrew and WinGet packaging
+templates. The download guide lists the installers released by Lixity.
 [Homebrew upgrade](https://docs.brew.sh/Manpage#upgrade-options-installed_formulainstalled_cask-)
 · [WinGet upgrade](https://learn.microsoft.com/en-us/windows/package-manager/winget/upgrade)
 · [Debian package management](https://www.debian.org/doc/manuals/debian-handbook/apt.en.html)
