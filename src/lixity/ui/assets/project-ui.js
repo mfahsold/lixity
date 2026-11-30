@@ -626,7 +626,7 @@ function renderRecentProjects() {
 
       var del = document.createElement("button");
       del.type = "button";
-      del.className = "recent-project-del";
+      del.className = "ctl ctl-compact ctl-icon ctl-remove recent-project-del";
       del.innerHTML = '<span aria-hidden="true">✕</span>';
       del.setAttribute("aria-label", uiLabel("remove_recent_project") + " " + path);
       del.title = uiLabel("remove_recent_project");

@@ -2410,7 +2410,7 @@
     fields.recLimit = node("p", fields.reference_section, "ctl-note");
     fields.recLimit.id = "speech-record-limit"; fields.recLimit.hidden = true;
     recControls.before(fields.recLimit);
-    fields.recBtn = node("button", recControls, "ctl primary voice-rec-btn");
+    fields.recBtn = node("button", recControls, "ctl ctl-danger voice-rec-btn");
     actionLabel(fields.recBtn, "record_start", "mic");
     fields.recBtn.type = "button"; addHelp(fields.recBtn, "record_start");
     fields.recBtn.setAttribute("aria-describedby", fields.recLimit.id);
@@ -2914,9 +2914,11 @@
     fields.audio.addEventListener("playing", function() { generatedAudioEvent("generated_audio_playing"); });
     fields.player_controls = node("div", content, "speech-player-controls"); fields.player_controls.hidden = true;
     var skipBack = button(fields.player_controls, "skip_back", function() { fields.audio.currentTime = Math.max(0, fields.audio.currentTime - 5); });
+    skipBack.classList.add("ctl-compact");
     skipBack.textContent = "−5 s";
     window.LixityComponents.setControlLabel(skipBack, label("playback_back"));
     var skipForward = button(fields.player_controls, "skip_forward", function() { fields.audio.currentTime = Math.min(fields.audio.duration || 0, fields.audio.currentTime + 5); });
+    skipForward.classList.add("ctl-compact");
     skipForward.textContent = "+5 s";
     window.LixityComponents.setControlLabel(skipForward, label("playback_forward"));
     var rateFormat = new Intl.NumberFormat(document.documentElement.lang || undefined);
@@ -2924,18 +2926,15 @@
       var rateBtn = button(fields.player_controls, "rate_" + rate, function() {
         fields.audio.playbackRate = rate;
         fields.player_controls.querySelectorAll(".speech-rate-btn").forEach(function(b) {
-          b.classList.remove("active");
           b.setAttribute("aria-pressed", "false");
         });
-        rateBtn.classList.add("active");
         rateBtn.setAttribute("aria-pressed", "true");
       });
       var rateText = rateFormat.format(rate) + "×";
       rateBtn.textContent = rateText;
       window.LixityComponents.setControlLabel(rateBtn, uiFormat("speech_playback_rate", {rate:rateText}));
-      rateBtn.classList.add("speech-rate-btn");
+      rateBtn.classList.add("ctl-compact", "speech-rate-btn");
       var isDefaultRate = rate === 1.0;
-      if (isDefaultRate) rateBtn.classList.add("active");
       rateBtn.setAttribute("aria-pressed", String(isDefaultRate));
     });
     fields.download = node("a", content, "ctl", label("download")); fields.download.download = "speech.wav"; fields.download.hidden = true;

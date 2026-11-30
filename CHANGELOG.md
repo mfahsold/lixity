@@ -9,6 +9,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Align measurement-card typography across analysis and research. Reuse shared
+  compact controls for playback speed, skipping and recent-project removal.
+  Show recording state without a continuous pulse.
+
 - Share overlay surfaces and heading styles across the workspace. Give the
   floating passage evidence card a stable title and more readable spacing.
 

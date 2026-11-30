@@ -377,6 +377,8 @@ server.serve_forever()
         await record.focus();
         await page.keyboard.press('Enter');
         await page.waitForFunction(() => document.querySelector('.voice-rec-btn')?.classList.contains('is-recording'));
+        assert.equal(await record.evaluate(node => getComputedStyle(node).animationName), 'none',
+          'Recording state stays visible without a looping pulse');
         assert.equal(await record.evaluate(button => button === document.activeElement), true);
         assert.equal(await record.getAttribute('data-help'), labels.speech_record_stop_help);
         assert.match(await page.locator('.voice-rec-timer').innerText(), /^\d\d:\d\d \/ 00:28$/);

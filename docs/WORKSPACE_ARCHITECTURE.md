@@ -631,6 +631,15 @@ Shared controls retain their geometry across hover and pressed states. Color,
 border, shadow and focus feedback identify the action without moving its hit
 target underneath a stationary pointer, including after dialog error messages.
 
+Analysis and research measurement cards share their surface, spacing and type
+roles. Evidence counts use the same measurement size. Each view retains its
+grid, labels, units and comparison semantics. Compact playback and removal
+actions use the shared control sizing and focus feedback. Playback speed uses
+the existing pressed state. Recording pairs its visible start/stop label and
+icon with the shared action color and a static active state. The flagged-passage
+list uses the shared table frame and sticky header. Editor comparison text
+resolves its prose and technical metadata from the existing typography tokens.
+
 Dialogs, evidence cards, reader settings, context menus and action toasts
 share opaque overlay surfaces, borders, rounding and elevation. The evidence
 card reuses the dialog heading and keeps its title and close action visible

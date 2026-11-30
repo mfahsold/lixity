@@ -1,3 +1,7 @@
+/* Playback controls use the common compact and pressed button states. */
+.speech-player-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-2); }
+.voice-rec-btn.ctl-danger.is-recording { background: var(--action-danger-hover); border-color: var(--action-danger-hover); }
+
 /* Reusable controls for a recording take, reference and rendered speech. */
 .speech-player-native { display: none !important; }
 .speech-player { min-width: 0; width: 100%; box-sizing: border-box; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--fg); }
@@ -128,6 +132,7 @@
 #speech-microphone-current { overflow-wrap: anywhere; }
 @media (max-width: 540px) {
   #modal-speech .modal-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #modal-speech .modal-tab-btn { padding-inline: var(--space-1); }
   #modal-speech .modal-tab-btn > .speech-icon-label { gap: var(--space-1); }
   #modal-speech .speech-profile-footer { align-items: stretch; }
   #modal-speech .speech-profile-footer > .ctl { flex: 1 1 0; }
@@ -135,15 +140,15 @@
   #modal-speech .voice-reading-card, #modal-speech .voice-prompt-box { padding: .6rem; }
   #modal-speech .voice-record-controls { gap: .5rem; }
 }
+@media (max-width: 22.5rem) {
+  #modal-speech .modal-tab-btn > .speech-icon-label > .lixity-icon { display: none; }
+}
 @media (max-height: 32rem) {
   #modal-speech .modal-card:has(> .speech-profile-footer:not([hidden])) { overflow-y: auto; }
   #modal-speech .modal-card:has(> .speech-profile-footer:not([hidden])) > .modal-body {
     flex: none;
     overflow: visible;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  #modal-speech .voice-rec-btn { animation: none; transition: none; }
 }
 
 #modal-speech .modal-header [data-speech-action="close"] { flex-shrink: 0; white-space: nowrap; }

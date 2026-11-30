@@ -219,6 +219,32 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   color: var(--fg-secondary);
   font-size: var(--text-small);
 }
+/* Measurement cards share typography and chrome. Views own their grids and data. */
+:is(.kpi, .grounding-kpi-card) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+:is(.kpi > b, .grounding-kpi-val) {
+  color: var(--fg);
+  font-size: var(--text-measurement);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-heading);
+  overflow-wrap: anywhere;
+}
+:is(.kpi > span, .grounding-kpi-label) {
+  color: var(--muted);
+  font-size: var(--text-note);
+  line-height: var(--line-control);
+  overflow-wrap: anywhere;
+}
+
 .metric-context-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-2); margin: 0; }
 .metric-context-comparison > div { padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .metric-context-comparison dt { color: var(--fg-secondary); font-size: var(--text-small); }
@@ -336,6 +362,17 @@ button.ctl.active,
 button.ctl[aria-pressed="true"],
 .view-nav-tab.active { background: var(--action-bg); color: var(--on-action); border-color: var(--action-bg); }
 button.ctl.ctl-choice[aria-pressed="true"]:where(:not(.primary)) { background: var(--accent-light); color: var(--fg); border-color: var(--accent); }
+button.ctl.ctl-danger { background: var(--action-danger); color: var(--on-action); border-color: var(--action-danger); }
+button.ctl.ctl-danger:where(:enabled):is(:hover, :active, [aria-pressed="true"]) {
+  background: var(--action-danger-hover);
+  color: var(--on-action);
+  border-color: var(--action-danger-hover);
+}
+button.ctl.ctl-remove:where(:enabled):hover {
+  background: var(--flag-light);
+  color: var(--flag);
+  border-color: var(--flag);
+}
 /* Progress lives beside the action so the button and its label stay in place. */
 .ctl-status.loading::before,
 .loading-spinner { content: ""; display: inline-block; box-sizing: border-box; inline-size: .8rem; block-size: .8rem; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; flex: none; }
@@ -487,10 +524,6 @@ tablists on one recipe, with an inset focus ring inside the scrollport. */
 }
 /* --- Native Modals & Template Cards ----------------------------------- */
 audio.media-player { width: 100%; max-width: 100%; }
-.speech-player-controls { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.35rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
-.speech-player-controls button { padding: 0.2rem 0.55rem; font-size: 0.8rem; border-radius: var(--radius-sm); background: var(--surface-raised); border: 1px solid var(--line); color: var(--fg); cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
-.speech-player-controls button:hover { background: var(--surface-hover); border-color: var(--line-strong); }
-.speech-player-controls button.speech-rate-btn.active { background: var(--action-bg); color: var(--on-action); border-color: var(--action-bg); font-weight: 600; }
 /* Inner bodies own scrolling. Account for the dialog border so focusing a
 field cannot scroll the outer shell and move its header or click target. */
 dialog.lixity-modal { position: fixed; inset: 0; margin: auto; padding: 0; max-width: 38rem; width: min(94vw, 38rem); max-height: min(90dvh, 44rem); overflow: clip; }

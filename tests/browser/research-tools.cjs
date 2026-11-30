@@ -267,6 +267,12 @@ print(json.dumps(api.ingest(project, source, source_id=sys.argv[2], allow_retent
       const values = await details.locator('.grounding-kpi-val').allTextContents();
       assert.equal(values.length, 4);
       assert.ok(values.slice(0, 3).every(value => !/[0-9]|NaN/.test(value)), 'Cross-language similarity KPIs remain unknown');
+      assert.equal(await page.evaluate(() => {
+        const analysis = getComputedStyle(document.querySelector('.kpi > b'));
+        const research = getComputedStyle(document.querySelector('.grounding-kpi-val'));
+        return ['fontSize', 'fontWeight', 'fontVariantNumeric'].every(key => analysis[key] === research[key]);
+      }), true, 'Research and analysis share the measurement type roles');
+      await details.locator('.grounding-kpis').screenshot({path:path.join(artifacts, `measurement-cards-${width}.png`)});
       await page.unroute('**/api/research-compare');
       await page.locator('#research-tool-close').click();
       await page.locator('[data-rtab=claims]').click();

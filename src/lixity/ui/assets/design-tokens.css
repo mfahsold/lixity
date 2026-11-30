@@ -41,6 +41,8 @@
   --action-bg: #2949cc;
   --action-hover: #203ba6;
   --on-action: #ffffff;
+  --action-danger: light-dark(#a82e23, #b83a30);
+  --action-danger-hover: light-dark(#8c251d, #a12f26);
   /* One radius ladder. Inline bits use --radius-xs, every control (buttons,
      inputs, selects, tabs) --radius-sm, cards and panels --radius, modals and
      large surfaces --radius-lg; only true pills (badges, status chips, tracks)
@@ -80,6 +82,7 @@
   --text-section-title: var(--text-body);
   --text-body: 1rem;
   --text-subhead: 1.125rem;
+  --text-measurement: 1.25rem;
   --text-heading: clamp(1.375rem, 2.2vw, 1.75rem);
   --text-display: clamp(2.1rem, 4vw, 3.35rem);
   --weight-normal: 400;
