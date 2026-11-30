@@ -25,8 +25,12 @@ async function checkHomeGeometry(page, description) {
     const issues = [];
     if (document.documentElement.scrollWidth > innerWidth) issues.push('page');
     const header = document.querySelector('.header-inner').getBoundingClientRect();
-    const intro = document.querySelector('.home-intro').getBoundingClientRect();
-    if (Math.abs(header.left - intro.left) > 1 || Math.abs(header.right - intro.right) > 1) {
+    const hero = document.querySelector('.home-hero');
+    const heroBounds = hero.getBoundingClientRect();
+    const heroStyle = getComputedStyle(hero);
+    const contentLeft = heroBounds.left + parseFloat(heroStyle.paddingLeft);
+    const contentRight = heroBounds.right - parseFloat(heroStyle.paddingRight);
+    if (Math.abs(header.left - contentLeft) > 1 || Math.abs(header.right - contentRight) > 1) {
       issues.push('homepage gutters');
     }
     const actionable = '.header-inner .brand, .home-nav a, .language-picker summary, .header-inner button, .hero-cta a, .home-footer a[href="guides/support.html"]';

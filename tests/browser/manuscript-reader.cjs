@@ -554,8 +554,12 @@ async function settleGeometry(page) {
           await divider.press('ArrowRight');
           assert.equal(Number(await divider.getAttribute('aria-valuenow')), initial);
           const box = await divider.boundingBox();
-          await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 50));
-          await page.mouse.down(); await page.mouse.move(box.x - 70, box.y + 50, {steps: 6}); await page.mouse.up();
+          const visibleTop = Math.max(0, box.y);
+          const visibleBottom = Math.min(page.viewportSize().height, box.y + box.height);
+          assert.ok(visibleBottom > visibleTop, 'The divider intersects the viewport');
+          const dragY = (visibleTop + visibleBottom) / 2;
+          await page.mouse.move(box.x + box.width / 2, dragY);
+          await page.mouse.down(); await page.mouse.move(box.x - 70, dragY, {steps: 6}); await page.mouse.up();
           assert.ok(Number(await divider.getAttribute('aria-valuenow')) < initial,
             'Dragging the divider gives either document more horizontal space');
         } else assert.equal(await divider.isVisible(), false, 'Stacked mobile reading does not expose an unusable divider');
