@@ -703,7 +703,10 @@ integer port; service overrides (`LIXITY_HOST`, `LIXITY_DIR`,
 `LIXITY_SERVICE_STATE_DIR`, `LIXITY_SERVICE_RUNTIME_DIR`), optional tool paths
 (`LIXITY_SOUNDCRAFT_CLI`), and OCR overrides (`LIXITY_OCR_BACKEND`,
 `LIXITY_OCR_WORKER`, `LIXITY_OCR_LANGUAGES`, `LIXITY_OCR_TIMEOUT`,
-`LIXITY_OCR_FALLBACK`) share the same module.
+`LIXITY_OCR_FALLBACK`) share the same module. XDG data, cache and state overrides
+must be absolute paths; empty or relative values use the per-user defaults.
+`XDG_RUNTIME_DIR` must additionally name a usable directory or remains
+unavailable.
 
 Starting the service rotates an oversized `service-PORT.log` to
 `service-PORT.log.1` … `.3` (oldest dropped). The file can grow between starts;

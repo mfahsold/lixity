@@ -1,8 +1,8 @@
-"""Centralized runtime environment and XDG directory configuration for Lixity.
+"""Shared runtime environment and XDG directory configuration for Lixity.
 
-Single owner for reading ``LIXITY_*`` and ``XDG_*`` environment variables with
-consistent boolean, integer and path parsing semantics. Never reads project
-files or mutates process state.
+Centralizes common ``LIXITY_*`` and ``XDG_*`` accessors with consistent boolean,
+integer and path parsing semantics. Domain-specific variables remain with their
+owners. Never reads project files or mutates process state.
 """
 
 from __future__ import annotations
@@ -75,13 +75,19 @@ def service_runtime_dir(default_base: Path) -> Path:
 
 
 def xdg_data_home() -> Path:
-    """Return ``XDG_DATA_HOME`` or ``~/.local/share``."""
-    return Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share")))
+    """Return ``XDG_DATA_HOME`` if absolute, else ``~/.local/share``."""
+    configured = os.environ.get("XDG_DATA_HOME")
+    if configured and Path(configured).is_absolute():
+        return Path(configured)
+    return Path.home() / ".local" / "share"
 
 
 def xdg_cache_home() -> Path:
-    """Return ``XDG_CACHE_HOME`` or ``~/.cache``."""
-    return Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache")))
+    """Return ``XDG_CACHE_HOME`` if absolute, else ``~/.cache``."""
+    configured = os.environ.get("XDG_CACHE_HOME")
+    if configured and Path(configured).is_absolute():
+        return Path(configured)
+    return Path.home() / ".cache"
 
 
 def xdg_state_home() -> Path:

@@ -214,6 +214,36 @@ def test_project_selection_and_output_paths_are_strict(project, tmp_path):
     assert not (project / '.git').exists()
 
 
+def test_symlinked_destination_parent_is_resolved_before_publication_guards(project, tmp_path):
+    module = exporter()
+    real_parent = tmp_path / 'real-output'
+    real_parent.mkdir()
+    alias = tmp_path / 'output-alias'
+    alias.symlink_to(real_parent, target_is_directory=True)
+
+    receipt = module.export_site(project, alias / 'site')
+
+    resolved = real_parent / 'site'
+    assert receipt['schema_version'] == 'lixity-read-only-site/1'
+    assert (resolved / 'index.html').is_file()
+    assert (alias / 'site' / 'index.html').read_bytes() == (resolved / 'index.html').read_bytes()
+    assert not list(real_parent.glob('.lixity-site-*'))
+
+    outside = tmp_path / 'unrequested-output'
+    target_link = alias / 'linked-site'
+    target_link.symlink_to(outside, target_is_directory=True)
+    with pytest.raises((ResearchError, ValueError), match=r'exist|symlink'):
+        module.export_site(project, target_link)
+    assert target_link.is_symlink()
+    assert not outside.exists()
+
+    protected_alias = tmp_path / 'protected-alias'
+    protected_alias.symlink_to(project / 'research', target_is_directory=True)
+    with pytest.raises((ResearchError, ValueError), match=r'protected|output|destination'):
+        module.export_site(project, protected_alias / 'site')
+    assert not (project / 'research').exists()
+
+
 def test_source_change_during_render_fails_before_publication(project, tmp_path, monkeypatch):
     module = exporter()
     original = module.render_analysis
@@ -239,6 +269,40 @@ def test_archive_change_during_render_is_not_a_mixed_snapshot(project, research,
     destination = tmp_path / 'mixed-site'
     with pytest.raises((ResearchError, ValueError), match='changed'):
         module.export_site(project, destination, include_research=True)
+    assert not destination.exists()
+
+
+def test_config_aba_race_during_render_fails_before_publication(project, tmp_path, monkeypatch):
+    module = exporter()
+    config = project / 'lixity.toml'
+    initial = config.read_bytes()
+    (project / 'alternate.md').write_text('## Snapshot B\n\nThis manuscript was selected by the transient config.\n')
+    alternate = b'manuscript = "alternate.md"\nlanguage = "en"\ntitle = "Snapshot B"\n'
+    original_target = module.resolve_manuscript_target
+
+    def changing(*args, **kwargs):
+        # The subsequent workspace selection reopens the root config and uses B.
+        config.write_bytes(alternate)
+        return original_target(*args, **kwargs)
+
+    rendered_titles = []
+    rendered_manuscripts = []
+    original_render = module.render_analysis
+
+    def restoring(*args, **kwargs):
+        rendered_titles.append(kwargs['title'])
+        rendered_manuscripts.append(kwargs['options'].manuscript_name)
+        config.write_bytes(initial)
+        return original_render(*args, **kwargs)
+
+    monkeypatch.setattr(module, 'resolve_manuscript_target', changing)
+    monkeypatch.setattr(module, 'render_analysis', restoring)
+    destination = tmp_path / 'config-aba-site'
+    with pytest.raises((ResearchError, ValueError), match='settings changed'):
+        module.export_site(project, destination)
+    assert rendered_titles == ['The gate']
+    assert rendered_manuscripts == ['alternate.md']
+    assert config.read_bytes() == initial
     assert not destination.exists()
 
 

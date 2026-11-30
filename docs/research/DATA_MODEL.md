@@ -41,7 +41,7 @@ flowchart TD
     Curated --> Extras[Optional reader analysis and source-bound chapter audio]
     Review --> Bundle[SiteBundle with static files and versioned manifest]
     Extras --> Bundle
-    Bundle --> Check[Recheck source, config hashes and any selected research HEAD; validate inventory]
+    Bundle --> Check[Recheck source, config identity and bytes, and any selected research HEAD; validate inventory]
     Check -->|Changed or invalid| Reject[Explicit failure; no output published]
     Check -->|Current| CLI[CLI directory export]
     Check -->|Current| HTTP[Native HTTP ZIP export]

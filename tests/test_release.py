@@ -776,6 +776,78 @@ def test_build_cli_smokes_candidate_before_replacing_output(
     release_script.verify_checksums(dist, "0.3.0")
 
 
+def test_install_report_rejects_symlink_without_touching_its_target(
+        release_script, release_tree, tmp_path, monkeypatch):
+    root, dist, _files = release_tree
+    target = tmp_path / "important.txt"
+    target.write_bytes(b"preserve me")
+    report = tmp_path / "install-report.json"
+    try:
+        report.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlinks unavailable on this platform")
+    monkeypatch.setattr(
+        release_script.subprocess, "run",
+        lambda *_args, **_kwargs: pytest.fail("build started before report destination validation"),
+    )
+
+    with pytest.raises(ValueError, match="regular non-symlink"):
+        release_script.build(root, dist, smoke_wheel=True, install_report=report)
+    assert target.read_bytes() == b"preserve me"
+    assert report.is_symlink()
+
+
+def test_install_report_rejects_non_regular_destination(release_script, release_tree, tmp_path):
+    root, dist, _files = release_tree
+    report = tmp_path / "install-report.json"
+    report.mkdir()
+
+    with pytest.raises(ValueError, match="regular non-symlink"):
+        release_script.build(root, dist, smoke_wheel=True, install_report=report)
+    assert report.is_dir()
+
+
+def test_install_report_replaces_an_existing_regular_file(release_script, tmp_path):
+    source = tmp_path / "staged-report.json"
+    source.write_bytes(b"new report")
+    destination = tmp_path / "install-report.json"
+    destination.write_bytes(b"previous report")
+
+    release_script._publish_install_report(source, destination)
+    assert destination.read_bytes() == b"new report"
+    assert not list(tmp_path.glob(".install-report.json-*"))
+
+
+def test_install_report_replacement_is_atomic_and_preserves_previous_on_failure(
+        release_script, release_tree, tmp_path, monkeypatch):
+    root, dist, files = release_tree
+    report = tmp_path / "install-report.json"
+    report.write_bytes(b"previous report")
+
+    def isolated_build(command, **_kwargs):
+        fresh = Path(command[-1])
+        fresh.mkdir()
+        write_artifacts((root, fresh, files))
+
+    def smoke(_candidate, _version, *, install_report, root):
+        install_report.write_bytes(b"new report")
+
+    replace = Path.replace
+
+    def failed_report_replace(source, destination):
+        if Path(destination) == report and Path(source).name.startswith(".install-report.json-"):
+            raise OSError("injected report publication failure")
+        return replace(source, destination)
+
+    monkeypatch.setattr(release_script.subprocess, "run", isolated_build)
+    monkeypatch.setattr(release_script, "smoke", smoke)
+    monkeypatch.setattr(Path, "replace", failed_report_replace)
+    with pytest.raises(OSError, match="injected report publication failure"):
+        release_script.build(root, dist, smoke_wheel=True, install_report=report)
+    assert report.read_bytes() == b"previous report"
+    assert not list(tmp_path.glob(".install-report.json-*"))
+
+
 def test_failed_rollback_retains_and_reports_previous_artifacts(
         release_script, release_tree, monkeypatch):
     root, dist, files = release_tree

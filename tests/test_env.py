@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -79,6 +80,54 @@ def test_logging_and_service_accessors(monkeypatch: pytest.MonkeyPatch, tmp_path
     assert service_state_dir(tmp_path) == tmp_path / "state"
     assert service_runtime_dir(tmp_path) == tmp_path / "run"
     assert soundcraft_cli_path() == "/usr/local/bin/soundcraft-cli"
+
+
+@pytest.mark.parametrize(
+    ("name", "accessor", "fallback"),
+    [
+        ("XDG_DATA_HOME", xdg_data_home, Path(".local/share")),
+        ("XDG_CACHE_HOME", xdg_cache_home, Path(".cache")),
+        ("XDG_STATE_HOME", xdg_state_home, Path(".local/state")),
+        ("XDG_RUNTIME_DIR", xdg_runtime_dir, None),
+    ],
+)
+@pytest.mark.parametrize("raw", [None, "", "relative/path"])
+def test_xdg_paths_ignore_unset_empty_and_relative_values(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    name: str,
+    accessor: Callable[[], Path | None],
+    fallback: Path | None,
+    raw: str | None,
+) -> None:
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    if raw is None:
+        monkeypatch.delenv(name, raising=False)
+    else:
+        monkeypatch.setenv(name, raw)
+    expected = tmp_path / fallback if fallback is not None else None
+    assert accessor() == expected
+
+
+@pytest.mark.parametrize(
+    ("name", "accessor"),
+    [
+        ("XDG_DATA_HOME", xdg_data_home),
+        ("XDG_CACHE_HOME", xdg_cache_home),
+        ("XDG_STATE_HOME", xdg_state_home),
+        ("XDG_RUNTIME_DIR", xdg_runtime_dir),
+    ],
+)
+def test_xdg_paths_retain_absolute_values(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    name: str,
+    accessor: Callable[[], Path | None],
+) -> None:
+    configured = tmp_path / "configured"
+    configured.mkdir()
+    monkeypatch.setenv(name, str(configured))
+    assert accessor() == configured
 
 
 def test_ocr_and_xdg_accessors(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

@@ -3447,7 +3447,9 @@ its own access controls. For saved manuscripts, selected settings and attachment
 alongside retained research, use [project backup and restore](PROJECT_BACKUP.md)
 in 0.8.1. [Research archive export and restoration](research/USAGE.md#export-and-restoration)
 covers the research store, not the manuscript or editor drafts.
-Limits fail explicitly rather than silently dropping
+CLI destination parents are canonicalized, so system aliases such as macOS
+`/tmp` work. A symlink at the final destination and paths inside protected project
+data are rejected. Limits fail explicitly rather than silently dropping
 material: 64 MiB each for manuscript input, archived record input and prepared
 website data; 50,000 prepared research responses; and 200 MiB for the complete bundle.
 

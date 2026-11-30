@@ -16,6 +16,7 @@ import os
 import stat
 import sys
 import tempfile
+import warnings
 import zipfile
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
@@ -27,7 +28,13 @@ from urllib.parse import urlencode
 
 from ._version import __version__
 from .characters import presence_report, resolve_character_settings
-from .config import read_explicit_project_config, resolve_thresholds, validate_author_name
+from .config import (
+    TOOL_KEYS,
+    _load_toml,
+    project_config_snapshot,
+    resolve_thresholds,
+    validate_author_name,
+)
 from .io import FileUtils
 from .log import get_logger
 from .markdown_parser import _without_comments, split_chapters
@@ -219,18 +226,31 @@ def _public_data(value: Any) -> Any:
     return value
 
 
-def _config_state(repository: Repository) -> dict[str, str | None]:
-    result: dict[str, str | None] = {}
-    for name in ("pyproject.toml", "lixity.toml"):
-        path = repository.safe(repository.root / name)
-        if not path.exists():
-            result[name] = None
-            continue
-        info = path.stat()
-        if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_SITE_DATA_BYTES:
-            raise ResearchError("Project settings must be bounded regular files")
-        result[name] = _checksum(repository.read(path, maximum=MAX_SITE_DATA_BYTES))
-    return result
+_ConfigState = dict[str, tuple[tuple[int, ...] | None, bytes]]
+
+
+def _config_state(repository: Repository) -> _ConfigState:
+    """Capture each root config's identity and exact bytes in one bounded read."""
+    return {name: project_config_snapshot(repository.root / name, maximum_bytes=MAX_SITE_DATA_BYTES)
+            for name in ("pyproject.toml", "lixity.toml")}
+
+
+def _config_settings(repository: Repository, state: _ConfigState) -> dict[str, Any]:
+    """Apply the strict loader semantics without reopening the captured paths."""
+    settings: dict[str, Any] = {}
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", UserWarning)
+            for name, (identity, content) in state.items():
+                if identity is None:
+                    continue
+                path = repository.root / name
+                # Match FileUtils.read_file's universal-newline semantics.
+                text = content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+                settings.update(_load_toml(path, text=text))
+    except (UserWarning, OSError, UnicodeDecodeError) as exc:
+        raise ValueError(f"Could not resolve project configuration: {exc}") from exc
+    return {key: value for key, value in settings.items() if key in TOOL_KEYS}
 
 
 def _snapshot(repository: Repository, *, include_history: bool) -> Snapshot:
@@ -673,7 +693,7 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
     if not repository.root.is_dir():
         raise ResearchError("Select an existing project directory")
     settings_state = _config_state(repository)
-    settings = read_explicit_project_config(repository.root)
+    settings = _config_settings(repository, settings_state)
     workspace = resolve_manuscript_target(str(manuscript) if manuscript is not None else None,
                                           project=repository.root)
     canonical_manuscript, _ = resolve_project_manuscript_path(repository, workspace.manuscript)
@@ -854,17 +874,14 @@ def export_site(project: str | Path, output: str | Path, *, manuscript: str | Pa
                 max_chapter: int | None = None, analysis_sections: list[AnalysisSection] | None = None) -> dict[str, Any]:
     """Publish a complete new local folder; never replace an existing target."""
     root = Path(project).expanduser().resolve()
-    target = Path(output).expanduser().absolute()
+    requested = Path(output).expanduser().absolute()
+    # Resolve parent aliases (including OS temp-directory links), but keep the
+    # final component unresolved so an existing or dangling target symlink fails.
+    target = requested.parent.resolve() / requested.name
     if target.exists() or target.is_symlink():
         raise ResearchError("Website destination must not exist or be a symlink")
-    for parent in target.parents:
-        if parent.is_symlink():
-            raise ResearchError("Website output must not traverse a symlink")
-    target = target.resolve()
-    if target.exists() or target.is_symlink():
-        raise ResearchError("Website destination must not exist")
     for protected in (root / "research", root / ".lixity", root / ".git"):
-        if target.is_relative_to(protected):
+        if target.is_relative_to(protected.resolve()):
             raise ResearchError("Website output must remain outside protected project data")
     bundle = prepare_site(project, manuscript=manuscript, language=language, title=title,
                           thresholds=thresholds, include_research=include_research,

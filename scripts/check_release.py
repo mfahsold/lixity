@@ -365,13 +365,35 @@ def promote_artifacts(root: Path, fresh: Path, dist: Path, tag: str | None) -> N
             shutil.rmtree(staging)
 
 
+def _publish_install_report(source: Path, destination: Path) -> None:
+    """Atomically replace a regular report path without following a final symlink."""
+    if destination.is_symlink() or (destination.exists() and not destination.is_file()):
+        raise ValueError("install report destination must be a regular non-symlink path")
+    descriptor, name = tempfile.mkstemp(prefix=f".{destination.name}-", dir=destination.parent)
+    staged = Path(name)
+    try:
+        with os.fdopen(descriptor, "wb") as output, source.open("rb") as input_stream:
+            shutil.copyfileobj(input_stream, output)
+            output.flush()
+            os.fsync(output.fileno())
+        staged.replace(destination)
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 def build(root: Path, dist: Path, tag: str | None = None, *, smoke_wheel: bool = False,
           install_report: Path | None = None) -> None:
     """Replace managed outputs only after candidate validation and requested smoke checks."""
     version = source_version(root, tag)
     check_artifact_destination(dist)
-    if install_report is not None and (not smoke_wheel or install_report.resolve().is_relative_to(dist.resolve())):
-        raise ValueError("install report requires a smoke check and an output path outside dist")
+    if install_report is not None:
+        if not smoke_wheel:
+            raise ValueError("install report requires a smoke check and an output path outside dist")
+        if install_report.is_symlink() or (install_report.exists() and not install_report.is_file()):
+            raise ValueError("install report destination must be a regular non-symlink path")
+        install_report = install_report.resolve()
+        if install_report.is_relative_to(dist.resolve()):
+            raise ValueError("install report requires a smoke check and an output path outside dist")
     with tempfile.TemporaryDirectory(prefix="lixity-build-") as directory:
         fresh = Path(directory) / "dist"
         staged_report = Path(directory) / "install-report.json" if install_report is not None else None
@@ -384,7 +406,7 @@ def build(root: Path, dist: Path, tag: str | None = None, *, smoke_wheel: bool =
         write_checksums(fresh)
         promote_artifacts(root, fresh, dist, tag)
         if install_report is not None and staged_report is not None:
-            shutil.copyfile(staged_report, install_report)
+            _publish_install_report(staged_report, install_report)
 
 
 def _loopback_get(port: int, path: str) -> tuple[int, str, str, bytes]:

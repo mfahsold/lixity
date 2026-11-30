@@ -579,7 +579,7 @@ flowchart TD
     Curated --> Extras[Optional reader analysis and source-bound chapter audio]
     Review --> Bundle[SiteBundle with static files and versioned manifest]
     Extras --> Bundle
-    Bundle --> Check[Recheck source, config hashes and any selected research HEAD; validate inventory]
+    Bundle --> Check[Recheck source, config identity and bytes, and any selected research HEAD; validate inventory]
     Check -->|Changed or invalid| Reject[Explicit failure; no output published]
     Check -->|Current| CLI[CLI directory export]
     Check -->|Current| HTTP[Native HTTP ZIP export]
@@ -860,6 +860,9 @@ environment settings, enforcing consistent boolean (`1`/`true`/`yes`/`on`), port
 and path parsing without reading project files or mutating process state.
 Domain-specific variables remain with their owners, including `LIXITY_LANG`,
 `LIXITY_PDF_FONT_*`, `LIXITY_SERVICE_RECORD` and OCR checkpoint fingerprint inputs.
+XDG data, cache and state overrides must be absolute; empty or relative values
+use the per-user defaults. `XDG_RUNTIME_DIR` must additionally name a usable
+directory or remains unavailable.
 
 `src/lixity/log.py` is the one logging entry point. Modules log through
 `get_logger()` under the `lixity` tree; the CLI keeps stdout as its result

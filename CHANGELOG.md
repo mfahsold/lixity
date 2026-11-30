@@ -322,6 +322,15 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   upgrade. Bind the upgrade review to the manuscript open in the app.
 - Show the selected speech worker's availability and setup link beside the
   rendering controls.
+- Bind reading-site exports to the exact project-configuration bytes and file
+  identity used for rendering, and allow canonical temporary-directory aliases
+  while still rejecting symlink targets and protected project destinations.
+- Ignore relative `XDG_DATA_HOME` and `XDG_CACHE_HOME` values consistently with
+  the other XDG directories instead of creating working-directory-dependent
+  backup or speech-cache paths.
+- Publish smoke-install reports through an atomic sibling-file replacement and
+  reject symlink or non-regular report destinations without overwriting their
+  targets.
 
 ## [0.9.3] - 2026-11-25
 
