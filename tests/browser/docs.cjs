@@ -1636,7 +1636,13 @@ async function checkSandboxQuotationPairs(page) {
         await page.locator('#download-cta').click();
         await expect(page, 'An eager visitor can reach installation from the hero')
           .toHaveURL(origin + '/lixity/guides/installation.html#desktop');
-        const platformLinks = page.getByRole('navigation', {name: 'Desktop installation by operating system'});
+        const downloads = page.locator('#desktop:target');
+        await expect(downloads.getByRole('heading', {name: 'Desktop preview downloads'})).toBeInViewport();
+        const firstDownload = downloads.locator('.desktop-download-actions a').first();
+        await expect(firstDownload).toBeInViewport();
+        assert.ok(await firstDownload.evaluate(link => link.getBoundingClientRect().top < 230),
+          'The desktop link opens at the download controls even on narrow screens');
+        const platformLinks = downloads.getByRole('navigation', {name: 'Desktop installation by operating system'});
         await expect(page.locator('.install-heading img')).toBeVisible();
         assert.equal(await page.locator('.install-heading img').evaluate(img => img.naturalWidth > 0), true);
         for (const [label, anchor] of [['Mac', 'macos'], ['Windows', 'windows'], ['Linux', 'linux']]) {

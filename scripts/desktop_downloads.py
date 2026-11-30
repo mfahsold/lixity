@@ -376,12 +376,12 @@ def render(catalog: dict[str, Any], test_build: dict[str, Any] | None = None) ->
                     links.append((asset["target"],
                                   f'<a class="ctl primary" href="{RELEASES}/download/{preview_tag}/{filename}">'
                                   f'<strong>Download · {label}</strong><span>Preview · {filename} · {size:.1f} MiB</span></a>'))
-                return (f'<p id="desktop-test-downloads">These {test_build["tag"]} desktop preview builds are '
+                return (f'{render_platforms(links)}\n'
+                        f'<p id="desktop-test-downloads">These {test_build["tag"]} desktop preview builds are '
                         'available as direct downloads without a GitHub account. Choose a Download button for your system. '
                         'macOS builds use ad hoc signing, and Windows builds are unsigned. '
                         'For a PyPI installation, use the '
                         '<a href="#install">published local browser app and CLI</a>.</p>\n'
-                        f'{render_platforms(links)}\n'
                         f'{render_verification(installers)}\n'
                         f'<p><a href="{RELEASES}/tag/{preview_tag}">Preview release {preview_tag}</a> · '
                         f'<a href="{RELEASES}/download/{preview_tag}/{CHECKSUMS}">Check SHA-256 sums</a> · '
@@ -427,10 +427,11 @@ def render(catalog: dict[str, Any], test_build: dict[str, Any] | None = None) ->
         size = asset["bytes"] / (1024 * 1024)
         links.append((asset["target"], f'<a class="ctl" href="{RELEASES}/download/{tag}/{filename}">'
                                        f'<strong>Download · {label}</strong><span>{filename} · {size:.1f} MiB</span></a>'))
-    return ('<p>Choose the installer for your computer to run Lixity as a desktop app. '
+    return (f'{render_platforms(links)}\n'
+            '<p>Choose the installer for your computer to run Lixity as a desktop app. '
             f'<a href="{RELEASES}/tag/{tag}">Release {tag}</a> · '
             f'<a href="{RELEASES}/download/{tag}/{CHECKSUMS}">Check SHA-256 sums</a>.</p>\n'
-            f'{render_platforms(links)}\n{render_verification(installers)}')
+            f'{render_verification(installers)}')
 
 
 def build(*, check_only: bool, root: Path) -> list[str]:

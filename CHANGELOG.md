@@ -102,6 +102,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Land the desktop installation link at the installer cards, including on small screens.
+
 - Bring the browser exercise into the shared website layout and theme, and
   reuse the app’s measurement cards and selected control states.
 

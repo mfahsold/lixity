@@ -254,6 +254,10 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
 @media (max-width: 34rem) { .install-heading h1 { font-size: clamp(1.8rem, 7vw, var(--text-display)); } }
 .guide h2 { margin-block-start: calc(2 * var(--panel-padding)); }
 .install-platforms { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.guide .desktop-downloads { margin-block-start: calc(2 * var(--panel-padding)); scroll-margin-block-start: var(--space-4); }
+.guide .desktop-downloads > h2 { margin-block-start: 0; }
+.desktop-downloads > .install-platforms { margin-block-end: var(--space-3); }
+.desktop-download-grid + p { margin-block-start: var(--space-4); }
 .desktop-download-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-3); }
 .desktop-download-card { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
 .desktop-download-card :is(h3, p) { margin: 0; }

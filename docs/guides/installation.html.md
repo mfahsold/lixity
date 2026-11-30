@@ -10,9 +10,9 @@ Updated 30 November 2026
 
 <a id="desktop"></a>
 
-## Desktop preview downloads
+<a id="desktop-title"></a>
 
-These v0.9.3 desktop preview builds are available as direct downloads without a GitHub account. Choose a Download button for your system. macOS builds use ad hoc signing, and Windows builds are unsigned. For a PyPI installation, use the [published local browser app and CLI](#install).
+## Desktop preview downloads
 
 <a id="macos"></a>
 
@@ -51,6 +51,8 @@ macOS 12 or later
 [**Download · Linux AppImage**Preview · Lixity_0.9.3_amd64.AppImage · 117.9 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_amd64.AppImage)
 
 [Linux setup steps](#linux-setup)
+
+These v0.9.3 desktop preview builds are available as direct downloads without a GitHub account. Choose a Download button for your system. macOS builds use ad hoc signing, and Windows builds are unsigned. For a PyPI installation, use the [published local browser app and CLI](#install).
 
 <a id="installer-check"></a>
 
