@@ -480,7 +480,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   }
   await expect(page.locator('[data-rtab=dossiers]')).toHaveAttribute('aria-selected', 'true');
   const dossierCards = page.locator('#research-dossiers-list .research-card');
-  await expect(dossierCards).toHaveCount(4);
+  await expect(dossierCards).toHaveCount(5);
   const exhibits = dossierCards.filter({hasText: 'Warehouse 4 exhibit book'});
   await exhibits.locator('[data-research-detail=dossier]').click();
   const exhibitDetails = exhibits.locator('.research-details-body');
@@ -501,7 +501,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   await expect(character.locator('.research-details-body')).toContainText('Port Authority Customs Log (synthetic)');
   await expect(character.locator('[data-dossier-pdf-export]')).toHaveCount(0);
   await page.locator('[data-rtab=sources]').click();
-  await expect(page.locator('#research-sources-list .research-card')).toHaveCount(9);
+  await expect(page.locator('#research-sources-list .research-card')).toHaveCount(11);
   await expect(page.locator('#zotero-box')).not.toHaveAttribute('open', '');
   const zoteroReturn = page.locator('#research-sources-list .research-zotero-link');
   await expect(zoteroReturn).toHaveCount(0);
@@ -513,7 +513,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   await expect(source.locator('.research-details-body')).toContainText('circa-1900');
   await page.locator('#r-filter-sources').fill('');
   await page.locator('[data-rtab=dossiers]').click();
-  await expect(dossierCards).toHaveCount(4);
+  await expect(dossierCards).toHaveCount(5);
   const dossier = dossierCards.filter({hasText: 'Warehouse 4 case notes'});
   await dossier.locator('[data-research-detail=dossier]').click();
   const detail = dossier.locator('.research-details-body');
@@ -578,7 +578,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   await expect(history.locator('.dossier-geography')).toContainText("Night watchman's walk");
   await page.keyboard.press('Escape');
   await page.locator('[data-rtab=claims]').click();
-  await expect(page.locator('#research-claims-list .research-card')).toHaveCount(9);
+  await expect(page.locator('#research-claims-list .research-card')).toHaveCount(10);
   const claim = page.locator('#research-claims-list .research-card').filter({hasText: 'Attempted warehouse entry'});
   await claim.locator('[data-load-evidence]').click();
   await expect(claim.locator('.claim-evidence-subpanel')).toContainText('synthetic');
@@ -607,7 +607,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   await emptyClaim.screenshot({path: path.join(artifacts, `research-empty-evidence-${width}-${colorScheme}.png`)});
   await page.locator('#r-open-timeline').click();
   await expect(page.locator('#research-claims-timeline .research-timeline-strip-row')).toHaveCount(8);
-  await expect(page.locator('#research-claims-timeline .research-timeline-unplaced > li')).toHaveCount(1);
+  await expect(page.locator('#research-claims-timeline .research-timeline-unplaced > li')).toHaveCount(2);
   await expect(page.locator('#research-claims-timeline')).toContainText('present day');
   await page.locator('#research-tab-claims').click();
   const causalLink = page.locator('#research-claim-relations .research-relation-card');
@@ -992,7 +992,7 @@ async function checkDemoCapabilities(page, width) {
   const markdown = fs.readFileSync(matrixPath, 'utf8');
   assert.match(markdown, /^# Research Claim-Evidence Matrix: The Crate at Warehouse 4/m);
   assert.match(markdown, /Attempted warehouse entry/);
-  assert.match(markdown, /\*\*Total Evidence Citations:\*\* 13/);
+  assert.match(markdown, /\*\*Total Evidence Citations:\*\* 15/);
   assert.match(markdown, /Warehouse 4 case notes/);
   await expect(matrixButton).toBeEnabled();
   await assertDemoReadOnly(page);
