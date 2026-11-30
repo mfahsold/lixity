@@ -1113,33 +1113,26 @@ a running service, its bounded scanning limits and exit codes. Use
 
 ## Saved project settings
 
-UI path for the same fields defined in [USAGE configuration](USAGE.md#configuration-corpusconfig).
-Isolation rules live in [architecture](ARCHITECTURE.md#configuration-and-multiple-projects).
+Open **Project → Settings** to edit project metadata and publication profiles.
+**Apply** commits the form and rebuilds the dashboard, which can reload the
+view. Restoring defaults changes the form until you apply it. Title, author,
+publication and register settings persist in the selected root. Language and
+thresholds are session-only unless you select **Save analysis defaults for
+this project**. Export and research revision saves are separate actions.
 
-Use **Project → Settings** for metadata, publication profiles and project-specific
-configuration. **Audio and services** is where you prepare the project's author
-voice, voice profiles and microphone. **Apply** commits the submitted settings. Restoring
-defaults changes the form until you apply it. Title, author and publication/register
-settings persist in the selected root. Analysis language and thresholds remain
-session choices unless **Save analysis defaults for this project** is selected.
+Font size, line spacing and reading width apply immediately. The browser
+remembers them when local storage is available. They leave project files intact.
 
-Reading appearance is different: font size, line spacing and reading width apply
-immediately and are remembered in this browser when local storage is available.
-They do not change project files. Project settings currently require **Apply**;
-typing into that form does not save it automatically. Applying settings rebuilds
-the dashboard and can reload the view. Exporting a file or saving a research
-revision remains a separate, explicit action.
+**Audio and services** contains author voice, profiles and microphone setup.
+**Save profiles** applies voices and pronunciations. **Save passage direction**
+applies passage delivery. **Preview paragraph** auditions the current draft.
+Check saved directions before planning or rendering a chapter. See
+[audio setup](AUDIO.md#getting-started).
 
-Audio has dedicated save actions. Use **Save profiles** to apply the voice
-profiles and pronunciation edits, and **Save passage direction** to apply a
-paragraph's delivery. **Preview paragraph** lets you hear the current delivery
-draft. Check the saved directions before planning or rendering a chapter.
-[Save and check audio settings](AUDIO.md#getting-started)
-
-See the [configuration reference](USAGE.md#configuration-corpusconfig) for the
-complete persistence rules, root-local TOML examples and configuration discovery.
-If another writer changes the project or configuration, reload before applying;
-a conflict or invalid value keeps the draft and previous saved state.
+Reload before applying after a project or configuration change. Invalid input
+or a conflict keeps the draft and prior saved state. See [configuration](USAGE.md#configuration-corpusconfig)
+for TOML, persistence and discovery and [architecture](ARCHITECTURE.md#configuration-and-multiple-projects)
+for isolation.
 
 <a id="download-a-manuscript-pdf-since-v240"></a>
 
@@ -1197,28 +1190,21 @@ The website is a fixed copy. The recipient can open the unpacked copy locally
 or from static hosting. Export a new copy after project changes. For terminal
 commands and fresh output directories, see [`lixity export-site`](USAGE.md#lixity-export-site).
 
-**Since v0.7.7:** a manuscript-and-background reader copy can optionally include
-analysis. Select chapter figures and/or language measurements, or the complete
-analysis. The default is no analysis. In the CLI, repeat `--analysis chapters`
-and `--analysis language` for the two summaries; `--analysis full` (or `all`)
-selects the complete analysis instead. These choices require `--mode reader`.
-They produce a separate `analysis.html` linked from the reading copy. Summaries
-contain figures and chapter titles, not paragraphs; the full analysis contains
-the exported manuscript text and evidence. Neither includes work-marker notes.
+Since v0.7.7, reader copies can add chapter figures, language measurements,
+both summaries or full analysis. The default is off. A separate linked
+`analysis.html` contains figures and chapter titles for summaries, or capped
+manuscript text and evidence for full analysis. All omit work-marker notes.
+The export remeasures included chapters with language defaults, so findings can
+differ from the project. Reading progress does not hide these figures or
+evidence. Set a chapter cap to omit later content from delivered files. See the
+[CLI flags and manifest contract](AGENTS.md#reading-website-export-contract).
 
-Analysis is recomputed from only the chapters physically included by the export
-cap, using the chosen language's default rules and default thresholds. It can
-therefore differ from the project's analysis. Reading progress does not hide
-the resulting figures or full-analysis evidence; use a chapter cap when later
-content must be omitted from the delivered files. Opt-in analysis copies use
-manifest schema `lixity-read-only-site/2`; existing exports retain version 1.
-`--include-research` adds authored dossiers, claims, decisions, their accessible
-revision history, cited excerpts, manuscript associations, timelines and map
-geometry. This can include internal notes and superseded wording; review the
-copy before sharing it. In review mode, original source files and complete
-extracted source text require `--include-source-files` together with
-`--include-research`. Local retention permission does not establish permission
-to redistribute a source.
+`--include-research` adds dossiers, claims, decisions, accessible authored
+history, cited excerpts, manuscript associations, timelines and map geometry.
+Check for internal notes and superseded wording before sharing. Review copies
+need both `--include-research` and `--include-source-files` for original files
+and full extraction text. Local retention permission is separate from
+redistribution permission.
 
 <a id="include-existing-chapter-recordings-unreleased"></a>
 <a id="include-existing-chapter-recordings"></a>
@@ -1233,21 +1219,14 @@ lixity export-site --project . -o listening-copy --mode reader \
   --publication-profile readers --include-audio
 ```
 
-This copies completed chapter recordings; it does not synthesize speech during
-export. Use the [audio manual](AUDIO.md) to record, render and review them first. Successful native chapter renders retain project-local audio artifacts.
-Explicitly imported chapter WAVs can also be included. Only artifacts bound to the
-exact current manuscript and inside the export chapter cap qualify. A changed
-manuscript does not silently reuse an older recording.
+Exports copy retained chapter WAVs without synthesis. The files must match the
+current manuscript exactly and fall within the chapter cap. Generate or
+explicitly import them first. See [formats and steps](AUDIO.md#retain-or-import-chapter-audio-unreleased).
 
-Use [Retain or import chapter audio](AUDIO.md#retain-or-import-chapter-audio-unreleased)
-for the supported WAV format and the browser or CLI steps. The import associates
-the recording with the selected chapter and manuscript revision.
-
-Each included chapter has the shared audio player and a WAV download. Partial
-coverage is allowed and shown: a chapter without a matching recording stays text
-only. If no current recording qualifies, the requested audio export fails clearly
-instead of producing a misleading silent copy. Export without this option remains
-available. Review and companion formats do not accept `--include-audio`.
+Each included chapter offers the shared player and a WAV download. Partial
+coverage is visible, with text-only chapters where no recording matches. A
+request with no qualifying recording fails. You can still export without audio.
+Review and companion formats reject `--include-audio`.
 
 The delivered files contain chapter/title, WAV hash and size, duration and whether
 the recording was generated or imported. They contain no voice-reference bytes,

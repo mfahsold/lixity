@@ -208,19 +208,8 @@ or equivalent validation across languages. See [Stability](STABILITY.md) and
 
 ## Command reference
 
-Choose the command above for a task, or use these groups:
-
-- Analysis: [analyze](#lixity-analyze), [profile](#lixity-profile),
-  [grammatical tense](#grammatical-tense), [dialogue](#lixity-dialogue),
-  [characters](#lixity-characters), [pacing](#lixity-pacing),
-  [scenes and registers](#scene-registers-and-project-targets), [motifs](#lixity-motifs),
-  [showing](#lixity-showing), [style](#lixity-style), [diff](#lixity-diff).
-- Project and review: [project](#lixity-project), [analysis-review](#lixity-analysis-review),
-  [research](#lixity-research), [audio](AUDIO.md).
-- Outputs: [dashboard](#lixity-dashboard), [pdf](#lixity-pdf),
-  [export-site](#lixity-export-site), [build](#lixity-build).
-- Application and discovery: [serve](#lixity-serve), [service](#lixity-service),
-  [doctor](#lixity-doctor), [about, schema and completion](#lixity-about-and-lixity-completion).
+The [task table](#which-command-for-which-question) links to command workflows.
+See also [grammatical tense](#grammatical-tense) and the [audio manual](AUDIO.md).
 
 ### Common options
 
@@ -231,13 +220,11 @@ lixity --help
 lixity style --help
 ```
 
-Use `lixity COMMAND --help` for any command below. Explicit analysis options
-override project settings. English is the default analysis language; automatic
-detection requires `--language auto`. `lixity about --json` lists installed
-commands, formats, feature identifiers, languages and thresholds. `lixity schema`
-emits the same capability metadata, not a JSON Schema for every result.
-[Automation contracts](AGENTS.md) describe versioned output envelopes and exit
-codes; a running server advertises registered operations at `GET /api`.
+Use `lixity COMMAND --help` for command options. Explicit analysis flags
+override project settings. [Report language](#report-language) explains
+language selection. See [capability discovery](#lixity-about-and-lixity-completion)
+for commands, formats, feature IDs, languages and thresholds. [Automation
+contracts](AGENTS.md) cover versioned envelopes, exit codes and `GET /api`.
 
 `analyze`, `profile`, `style`, `dialogue`, `pacing` and `showing`
 accept `-o PATH` / `--output PATH` for their text or JSON report. Without it,

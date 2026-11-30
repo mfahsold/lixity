@@ -1259,28 +1259,25 @@ the explicit guards below.
 
 ### 5.2 HTTP Server Endpoints (for web UI and interactive agent loops)
 
-Read-only project inspection is also
-available without HTTP through `api.inspect_project(project,
-selected_manuscript=None)` and `lixity project [PATH] [--json]` (or `--project
-PATH`). `lixity-project-structure/1` returns `ok`, `has_errors`, absolute local
-`root`, `roles`, `artifacts`, `issues` and `truncated`. Roles contain `role`,
-nullable relative `path` and `state`; the manuscript also records `selection`
-and nullable `configured_path`. States are `available`, `missing`, `unassigned`,
-`invalid`, `ambiguous`, `unreadable`, `unsafe` or `unknown`. Artifacts contain
-`name`, relative `path`, nullable `size_bytes`, `provenance: "unknown"` and
-`downloadable`. Issues carry a stable `code`, `severity` and nullable relative
-`path`; translate these through the shared workspace label pack, not exception
-strings. An existing root returns `ok: true` even with findings. CLI error
-findings exit 1; optional missing roles do not. Unavailable roots raise
-`ValueError`/`OSError` in Python and fail the CLI without an invented report.
+Read-only inspection is also available via `api.inspect_project(project,
+selected_manuscript=None)` and `lixity project [PATH] [--json]` (or
+`--project PATH`). `lixity-project-structure/1` returns `ok`, `has_errors`,
+absolute local `root`, `roles`, `artifacts`, `issues` and `truncated`.
+Roles contain `role`, nullable relative `path` and `state`
+(`available|missing|unassigned|invalid|ambiguous|unreadable|unsafe|unknown`).
+The manuscript adds `selection` and nullable `configured_path`. Artifacts
+contain `name`, relative `path`, nullable `size_bytes`, `provenance: "unknown"`
+and `downloadable`. Issues carry stable `code`, `severity` and nullable
+relative `path`. Localize codes through the shared workspace label pack and
+keep exception strings out of labels.
 
-Only root-local settings bytes are read (maximum 1 MiB each); no manuscript,
-artifact contents or research revisions are loaded. Scans stop at 2,000 entries
-and return at most 200 flat outputs. `truncated: true` means incomplete, including
-conservative termination exactly at a scan boundary. Availability is metadata,
-not integrity or provenance. Returned local paths are private and are never
-included by this feature in static reports/reading websites. For limits and
-human interpretation, see [project inspection](WORKSPACE.md#inspect-project-structure).
+An existing root returns `ok: true` even with findings. CLI errors exit 1.
+Unavailable roots raise `ValueError`/`OSError` in Python or fail the CLI without
+a report. Optional missing roles are normal. See [scan ceilings and read
+scope](USAGE.md#lixity-project) and [workspace interpretation](WORKSPACE.md#inspect-project-structure).
+`truncated: true` includes conservative stops exactly at a scan boundary.
+Availability reflects metadata. Local paths remain private and are omitted from
+static reports and reading websites.
 
 `GET /api/project-structure?project_token=...` requires the current token from
 `#settings-form` and an explicitly selected project. It rejects absent/duplicate
@@ -1396,6 +1393,8 @@ Overlapping automatic browser
 same root/project/source and exact request. Settled responses are not cached.
 Explicit refreshes always read again; context changes and writes invalidate
 pending sharing. This changes no endpoint, response envelope or write guard.
+
+<a id="reading-website-export-contract"></a>
 
 **Since v0.7.4:** `POST /api/site-export` requires
 `{"project_token":"<current manuscript metadata token>","include_research":false,"include_source_files":false}`.

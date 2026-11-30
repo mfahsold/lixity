@@ -325,19 +325,8 @@ or equivalent validation across languages. See [Stability](STABILITY.md) and
 
 ## Command reference
 
-Choose the command above for a task, or use these groups:
-
-- Analysis: [analyze](#lixity-analyze), [profile](#lixity-profile),
-  [grammatical tense](#grammatical-tense), [dialogue](#lixity-dialogue),
-  [characters](#lixity-characters), [pacing](#lixity-pacing),
-  [scenes and registers](#scene-registers-and-project-targets), [motifs](#lixity-motifs),
-  [showing](#lixity-showing), [style](#lixity-style), [diff](#lixity-diff).
-- Project and review: [project](#lixity-project), [analysis-review](#lixity-analysis-review),
-  [research](#lixity-research), [audio](AUDIO.md).
-- Outputs: [dashboard](#lixity-dashboard), [pdf](#lixity-pdf),
-  [export-site](#lixity-export-site), [build](#lixity-build).
-- Application and discovery: [serve](#lixity-serve), [service](#lixity-service),
-  [doctor](#lixity-doctor), [about, schema and completion](#lixity-about-and-lixity-completion).
+The [task table](#which-command-for-which-question) links to command workflows.
+See also [grammatical tense](#grammatical-tense) and the [audio manual](AUDIO.md).
 
 ### Common options
 
@@ -348,13 +337,11 @@ lixity --help
 lixity style --help
 ```
 
-Use `lixity COMMAND --help` for any command below. Explicit analysis options
-override project settings. English is the default analysis language; automatic
-detection requires `--language auto`. `lixity about --json` lists installed
-commands, formats, feature identifiers, languages and thresholds. `lixity schema`
-emits the same capability metadata, not a JSON Schema for every result.
-[Automation contracts](AGENTS.md) describe versioned output envelopes and exit
-codes; a running server advertises registered operations at `GET /api`.
+Use `lixity COMMAND --help` for command options. Explicit analysis flags
+override project settings. [Report language](#report-language) explains
+language selection. See [capability discovery](#lixity-about-and-lixity-completion)
+for commands, formats, feature IDs, languages and thresholds. [Automation
+contracts](AGENTS.md) cover versioned envelopes, exit codes and `GET /api`.
 
 `analyze`, `profile`, `style`, `dialogue`, `pacing` and `showing`
 accept `-o PATH` / `--output PATH` for their text or JSON report. Without it,
@@ -3075,33 +3062,26 @@ a running service, its bounded scanning limits and exit codes. Use
 
 ## Saved project settings
 
-UI path for the same fields defined in [USAGE configuration](USAGE.md#configuration-corpusconfig).
-Isolation rules live in [architecture](ARCHITECTURE.md#configuration-and-multiple-projects).
+Open **Project → Settings** to edit project metadata and publication profiles.
+**Apply** commits the form and rebuilds the dashboard, which can reload the
+view. Restoring defaults changes the form until you apply it. Title, author,
+publication and register settings persist in the selected root. Language and
+thresholds are session-only unless you select **Save analysis defaults for
+this project**. Export and research revision saves are separate actions.
 
-Use **Project → Settings** for metadata, publication profiles and project-specific
-configuration. **Audio and services** is where you prepare the project's author
-voice, voice profiles and microphone. **Apply** commits the submitted settings. Restoring
-defaults changes the form until you apply it. Title, author and publication/register
-settings persist in the selected root. Analysis language and thresholds remain
-session choices unless **Save analysis defaults for this project** is selected.
+Font size, line spacing and reading width apply immediately. The browser
+remembers them when local storage is available. They leave project files intact.
 
-Reading appearance is different: font size, line spacing and reading width apply
-immediately and are remembered in this browser when local storage is available.
-They do not change project files. Project settings currently require **Apply**;
-typing into that form does not save it automatically. Applying settings rebuilds
-the dashboard and can reload the view. Exporting a file or saving a research
-revision remains a separate, explicit action.
+**Audio and services** contains author voice, profiles and microphone setup.
+**Save profiles** applies voices and pronunciations. **Save passage direction**
+applies passage delivery. **Preview paragraph** auditions the current draft.
+Check saved directions before planning or rendering a chapter. See
+[audio setup](AUDIO.md#getting-started).
 
-Audio has dedicated save actions. Use **Save profiles** to apply the voice
-profiles and pronunciation edits, and **Save passage direction** to apply a
-paragraph's delivery. **Preview paragraph** lets you hear the current delivery
-draft. Check the saved directions before planning or rendering a chapter.
-[Save and check audio settings](AUDIO.md#getting-started)
-
-See the [configuration reference](USAGE.md#configuration-corpusconfig) for the
-complete persistence rules, root-local TOML examples and configuration discovery.
-If another writer changes the project or configuration, reload before applying;
-a conflict or invalid value keeps the draft and previous saved state.
+Reload before applying after a project or configuration change. Invalid input
+or a conflict keeps the draft and prior saved state. See [configuration](USAGE.md#configuration-corpusconfig)
+for TOML, persistence and discovery and [architecture](ARCHITECTURE.md#configuration-and-multiple-projects)
+for isolation.
 
 <a id="download-a-manuscript-pdf-since-v240"></a>
 
@@ -3159,28 +3139,21 @@ The website is a fixed copy. The recipient can open the unpacked copy locally
 or from static hosting. Export a new copy after project changes. For terminal
 commands and fresh output directories, see [`lixity export-site`](USAGE.md#lixity-export-site).
 
-**Since v0.7.7:** a manuscript-and-background reader copy can optionally include
-analysis. Select chapter figures and/or language measurements, or the complete
-analysis. The default is no analysis. In the CLI, repeat `--analysis chapters`
-and `--analysis language` for the two summaries; `--analysis full` (or `all`)
-selects the complete analysis instead. These choices require `--mode reader`.
-They produce a separate `analysis.html` linked from the reading copy. Summaries
-contain figures and chapter titles, not paragraphs; the full analysis contains
-the exported manuscript text and evidence. Neither includes work-marker notes.
+Since v0.7.7, reader copies can add chapter figures, language measurements,
+both summaries or full analysis. The default is off. A separate linked
+`analysis.html` contains figures and chapter titles for summaries, or capped
+manuscript text and evidence for full analysis. All omit work-marker notes.
+The export remeasures included chapters with language defaults, so findings can
+differ from the project. Reading progress does not hide these figures or
+evidence. Set a chapter cap to omit later content from delivered files. See the
+[CLI flags and manifest contract](AGENTS.md#reading-website-export-contract).
 
-Analysis is recomputed from only the chapters physically included by the export
-cap, using the chosen language's default rules and default thresholds. It can
-therefore differ from the project's analysis. Reading progress does not hide
-the resulting figures or full-analysis evidence; use a chapter cap when later
-content must be omitted from the delivered files. Opt-in analysis copies use
-manifest schema `lixity-read-only-site/2`; existing exports retain version 1.
-`--include-research` adds authored dossiers, claims, decisions, their accessible
-revision history, cited excerpts, manuscript associations, timelines and map
-geometry. This can include internal notes and superseded wording; review the
-copy before sharing it. In review mode, original source files and complete
-extracted source text require `--include-source-files` together with
-`--include-research`. Local retention permission does not establish permission
-to redistribute a source.
+`--include-research` adds dossiers, claims, decisions, accessible authored
+history, cited excerpts, manuscript associations, timelines and map geometry.
+Check for internal notes and superseded wording before sharing. Review copies
+need both `--include-research` and `--include-source-files` for original files
+and full extraction text. Local retention permission is separate from
+redistribution permission.
 
 <a id="include-existing-chapter-recordings-unreleased"></a>
 <a id="include-existing-chapter-recordings"></a>
@@ -3195,21 +3168,14 @@ lixity export-site --project . -o listening-copy --mode reader \
   --publication-profile readers --include-audio
 ```
 
-This copies completed chapter recordings; it does not synthesize speech during
-export. Use the [audio manual](AUDIO.md) to record, render and review them first. Successful native chapter renders retain project-local audio artifacts.
-Explicitly imported chapter WAVs can also be included. Only artifacts bound to the
-exact current manuscript and inside the export chapter cap qualify. A changed
-manuscript does not silently reuse an older recording.
+Exports copy retained chapter WAVs without synthesis. The files must match the
+current manuscript exactly and fall within the chapter cap. Generate or
+explicitly import them first. See [formats and steps](AUDIO.md#retain-or-import-chapter-audio-unreleased).
 
-Use [Retain or import chapter audio](AUDIO.md#retain-or-import-chapter-audio-unreleased)
-for the supported WAV format and the browser or CLI steps. The import associates
-the recording with the selected chapter and manuscript revision.
-
-Each included chapter has the shared audio player and a WAV download. Partial
-coverage is allowed and shown: a chapter without a matching recording stays text
-only. If no current recording qualifies, the requested audio export fails clearly
-instead of producing a misleading silent copy. Export without this option remains
-available. Review and companion formats do not accept `--include-audio`.
+Each included chapter offers the shared player and a WAV download. Partial
+coverage is visible, with text-only chapters where no recording matches. A
+request with no qualifying recording fails. You can still export without audio.
+Review and companion formats reject `--include-audio`.
 
 The delivered files contain chapter/title, WAV hash and size, duration and whether
 the recording was generated or imported. They contain no voice-reference bytes,
@@ -5181,23 +5147,18 @@ full audit JSON for download; it does not create a saved chapter recording. See 
 
 ## Retain or import chapter audio
 
-A complete chapter recording can accompany the same chapter in a
-[reader export](WORKSPACE.md#include-existing-chapter-recordings). To generate
-one, open **Chapter audio**, select the chapter and choose **Render chapter**.
-The player appears when the result is ready. Listen through the chapter and
-download its WAV for an external review if needed.
+In **Chapter audio**, select a chapter and choose **Render chapter**. Listen
+in the player when ready and download its WAV for external review if needed.
 
-In **Chapter audio**, select the intended chapter, open **Chapter recording**,
-choose **Completed chapter WAV** and select **Import chapter WAV**. The browser
-accepts at most 48 MiB. **Ready for reader export** confirms that the project
-artifact was saved. Import replaces this chapter's previous recording and binds
-it to the exact full manuscript revision; it does not check whether the recording
-speaks that chapter or infer word/paragraph timing.
+To import, open **Chapter recording → Completed chapter WAV → Import chapter
+WAV** (48 MiB maximum in the browser). **Ready for reader export** confirms
+that the replacement was saved for the exact full manuscript revision.
+Import verifies the binding and WAV format. Spoken chapter identity and
+word or paragraph timing require separate evidence.
 
-**Discard file selection** clears a WAV chosen for import. **Delete chapter
-recording** removes the saved recording shown for the selected chapter from
-the project after confirmation. Existing exports and the original imported
-file keep their copies.
+**Discard file selection** clears the pending WAV. Confirm **Delete chapter
+recording** to remove the selected chapter's saved recording. Existing exports
+and the original input keep their copies.
 
 For larger recordings or scripts, use the CLI with an explicit project, chapter
 and the full `source_sha256` from `audio-direction inspect`:
@@ -5221,13 +5182,11 @@ WAV output; previews, manuscript-wide renders and MP3 files do not take that
 CLI retention path. Retained recordings live in `.lixity/audio/exports/`. Copy
 them with their metadata using [private audio backup](PROJECT_BACKUP.md#back-up-private-audio-separately).
 
-Reader export includes only recordings matching the exact current manuscript
-hash and its selected chapter range. A text change anywhere in the manuscript
-makes old recordings ineligible for that new revision. Missing coverage is
-reported; mismatched files are not substituted. The selected inventory has a
-combined 200 MiB budget and a 1,000-chapter budget. Review each completed
-recording before sharing it: a valid hash binds bytes to a revision, not spoken
-fidelity or permission to distribute a voice.
+[Reader export](WORKSPACE.md#include-existing-chapter-recordings) selects
+matching recordings within the chapter cap. Editing the manuscript invalidates
+eligibility for the new revision. The combined selection is capped at 200 MiB
+and 1,000 chapters. Review the recording and redistribution rights before
+sharing. The source hash binds bytes to a revision.
 
 ## Native speech worker setup
 
@@ -12470,28 +12429,25 @@ the explicit guards below.
 
 ### 5.2 HTTP Server Endpoints (for web UI and interactive agent loops)
 
-Read-only project inspection is also
-available without HTTP through `api.inspect_project(project,
-selected_manuscript=None)` and `lixity project [PATH] [--json]` (or `--project
-PATH`). `lixity-project-structure/1` returns `ok`, `has_errors`, absolute local
-`root`, `roles`, `artifacts`, `issues` and `truncated`. Roles contain `role`,
-nullable relative `path` and `state`; the manuscript also records `selection`
-and nullable `configured_path`. States are `available`, `missing`, `unassigned`,
-`invalid`, `ambiguous`, `unreadable`, `unsafe` or `unknown`. Artifacts contain
-`name`, relative `path`, nullable `size_bytes`, `provenance: "unknown"` and
-`downloadable`. Issues carry a stable `code`, `severity` and nullable relative
-`path`; translate these through the shared workspace label pack, not exception
-strings. An existing root returns `ok: true` even with findings. CLI error
-findings exit 1; optional missing roles do not. Unavailable roots raise
-`ValueError`/`OSError` in Python and fail the CLI without an invented report.
+Read-only inspection is also available via `api.inspect_project(project,
+selected_manuscript=None)` and `lixity project [PATH] [--json]` (or
+`--project PATH`). `lixity-project-structure/1` returns `ok`, `has_errors`,
+absolute local `root`, `roles`, `artifacts`, `issues` and `truncated`.
+Roles contain `role`, nullable relative `path` and `state`
+(`available|missing|unassigned|invalid|ambiguous|unreadable|unsafe|unknown`).
+The manuscript adds `selection` and nullable `configured_path`. Artifacts
+contain `name`, relative `path`, nullable `size_bytes`, `provenance: "unknown"`
+and `downloadable`. Issues carry stable `code`, `severity` and nullable
+relative `path`. Localize codes through the shared workspace label pack and
+keep exception strings out of labels.
 
-Only root-local settings bytes are read (maximum 1 MiB each); no manuscript,
-artifact contents or research revisions are loaded. Scans stop at 2,000 entries
-and return at most 200 flat outputs. `truncated: true` means incomplete, including
-conservative termination exactly at a scan boundary. Availability is metadata,
-not integrity or provenance. Returned local paths are private and are never
-included by this feature in static reports/reading websites. For limits and
-human interpretation, see [project inspection](WORKSPACE.md#inspect-project-structure).
+An existing root returns `ok: true` even with findings. CLI errors exit 1.
+Unavailable roots raise `ValueError`/`OSError` in Python or fail the CLI without
+a report. Optional missing roles are normal. See [scan ceilings and read
+scope](USAGE.md#lixity-project) and [workspace interpretation](WORKSPACE.md#inspect-project-structure).
+`truncated: true` includes conservative stops exactly at a scan boundary.
+Availability reflects metadata. Local paths remain private and are omitted from
+static reports and reading websites.
 
 `GET /api/project-structure?project_token=...` requires the current token from
 `#settings-form` and an explicitly selected project. It rejects absent/duplicate
@@ -12607,6 +12563,8 @@ Overlapping automatic browser
 same root/project/source and exact request. Settled responses are not cached.
 Explicit refreshes always read again; context changes and writes invalidate
 pending sharing. This changes no endpoint, response envelope or write guard.
+
+<a id="reading-website-export-contract"></a>
 
 **Since v0.7.4:** `POST /api/site-export` requires
 `{"project_token":"<current manuscript metadata token>","include_research":false,"include_source_files":false}`.

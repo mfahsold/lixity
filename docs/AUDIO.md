@@ -1767,23 +1767,18 @@ full audit JSON for download; it does not create a saved chapter recording. See 
 
 ## Retain or import chapter audio
 
-A complete chapter recording can accompany the same chapter in a
-[reader export](WORKSPACE.md#include-existing-chapter-recordings). To generate
-one, open **Chapter audio**, select the chapter and choose **Render chapter**.
-The player appears when the result is ready. Listen through the chapter and
-download its WAV for an external review if needed.
+In **Chapter audio**, select a chapter and choose **Render chapter**. Listen
+in the player when ready and download its WAV for external review if needed.
 
-In **Chapter audio**, select the intended chapter, open **Chapter recording**,
-choose **Completed chapter WAV** and select **Import chapter WAV**. The browser
-accepts at most 48 MiB. **Ready for reader export** confirms that the project
-artifact was saved. Import replaces this chapter's previous recording and binds
-it to the exact full manuscript revision; it does not check whether the recording
-speaks that chapter or infer word/paragraph timing.
+To import, open **Chapter recording → Completed chapter WAV → Import chapter
+WAV** (48 MiB maximum in the browser). **Ready for reader export** confirms
+that the replacement was saved for the exact full manuscript revision.
+Import verifies the binding and WAV format. Spoken chapter identity and
+word or paragraph timing require separate evidence.
 
-**Discard file selection** clears a WAV chosen for import. **Delete chapter
-recording** removes the saved recording shown for the selected chapter from
-the project after confirmation. Existing exports and the original imported
-file keep their copies.
+**Discard file selection** clears the pending WAV. Confirm **Delete chapter
+recording** to remove the selected chapter's saved recording. Existing exports
+and the original input keep their copies.
 
 For larger recordings or scripts, use the CLI with an explicit project, chapter
 and the full `source_sha256` from `audio-direction inspect`:
@@ -1807,13 +1802,11 @@ WAV output; previews, manuscript-wide renders and MP3 files do not take that
 CLI retention path. Retained recordings live in `.lixity/audio/exports/`. Copy
 them with their metadata using [private audio backup](PROJECT_BACKUP.md#back-up-private-audio-separately).
 
-Reader export includes only recordings matching the exact current manuscript
-hash and its selected chapter range. A text change anywhere in the manuscript
-makes old recordings ineligible for that new revision. Missing coverage is
-reported; mismatched files are not substituted. The selected inventory has a
-combined 200 MiB budget and a 1,000-chapter budget. Review each completed
-recording before sharing it: a valid hash binds bytes to a revision, not spoken
-fidelity or permission to distribute a voice.
+[Reader export](WORKSPACE.md#include-existing-chapter-recordings) selects
+matching recordings within the chapter cap. Editing the manuscript invalidates
+eligibility for the new revision. The combined selection is capped at 200 MiB
+and 1,000 chapters. Review the recording and redistribution rights before
+sharing. The source hash binds bytes to a revision.
 
 ## Native speech worker setup
 
