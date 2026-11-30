@@ -264,13 +264,54 @@ function processImportedFiles(files) {
   reader.readAsText(file);
 }
 
+var exampleOpening = false;
+async function openExample(button, form, fragment) {
+  if (exampleOpening) return;
+  exampleOpening = true;
+  try {
+    await submitProjectForm(form, "project-create", {template: "warehouse-4"}, button, fragment);
+  } finally {
+    exampleOpening = false;
+  }
+}
 var exampleButton = document.getElementById("hero-btn-example");
 if (exampleButton) {
   exampleButton.addEventListener("click", function () {
-    void submitProjectForm(exampleButton.closest(".welcome-option"), "project-create",
-                           {template: "warehouse-4"}, exampleButton);
+    void openExample(exampleButton, exampleButton.closest(".welcome-option"));
   });
 }
+
+// Use the checked paragraph identities so public excerpts need not embed sample prose.
+const exampleTasks = {
+  compare: {
+    paragraph: "3947427b301b000648966b8996e583af266f095034a61801f1055d941ba4d0a1",
+    replacement: "Only then did she wonder why he had left the line blank.",
+  },
+  source: {paragraph: "87fdbdbf2f70fd128d261618d69bf4d3d51733e9e88a3e385966b14f6a7bdf1b"},
+};
+document.querySelectorAll("[data-example-task]").forEach(function(button) {
+  button.addEventListener("click", function() {
+    void openExample(button, button.closest("[data-welcome-tasks]"), "#example-task-" + button.dataset.exampleTask);
+  });
+});
+
+window.addEventListener("load", function() {
+  const match = /^#example-task-(compare|source)$/.exec(location.hash);
+  if (!match || document.body.dataset.readOnly === "true") return;
+  history.replaceState(history.state, "", location.pathname + location.search);
+  const task = exampleTasks[match[1]];
+  const links = window.LixityManuscriptLinks;
+  const panels = Array.from(document.querySelectorAll("#chapters .ptext")).filter(function(panel) {
+    return panel.dataset.paragraphSha256 === task.paragraph;
+  });
+  if (panels.length !== 1) return;
+  links.navigate(panels[0]);
+  if (task.replacement) {
+    void window.LixityManuscriptEditor?.openExampleComparison(panels[0], links.text(panels[0]), task.replacement);
+  } else {
+    void links.passage?.(panels[0]);
+  }
+});
 
 document.addEventListener("click", function (event) {
   var manuscriptDrop = event.target.closest("#manuscript-dropzone");
@@ -632,14 +673,14 @@ function projectPathMessage(data) {
   }
 }
 
-async function submitProjectForm(form, action, payload, button) {
+async function submitProjectForm(form, action, payload, button, workspaceFragment) {
   if (button && button.disabled) return;
   var feedback = form.querySelector(".project-form-status");
   if (feedback) {
     feedback.hidden = true;
     feedback.textContent = "";
   }
-  var result = await runAction(action, payload, button);
+  var result = await runAction(action, payload, button, undefined, undefined, workspaceFragment);
   if (result && result.ok) {
     var projectFolder = result.workspace_root || result.path;
     var openedPath = result.manuscript || projectFolder || payload.path;

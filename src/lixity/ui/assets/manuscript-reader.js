@@ -68,7 +68,7 @@
     }
     return {reading: reading, control: control, context: context(), state: workbench.state(),
       tab: document.querySelector(".research-tabs button.active"), scrolls: scrolls,
-      top: window.scrollY, left: window.scrollX};
+      top: window.scrollY, left: window.scrollX, controlTop: control.getBoundingClientRect().top};
   }
   document.addEventListener("click", function(event) {
     var action = event.target.closest("[data-manuscript-links-claim], [data-manuscript-links-dossier], [data-research-global], [data-dossier-claim], [data-dossier-decision], [data-use-passage], [data-research-history=claim]");
@@ -135,6 +135,9 @@
       if (window.LixityReader) window.LixityReader.fitContext();
       value.scrolls.forEach(function(scroll) { scroll.node.scrollTo({top: scroll.top, left: scroll.left, behavior: "instant"}); });
       window.scrollTo({top: value.top, left: value.left, behavior: "instant"});
+      if (Math.abs(value.control.getBoundingClientRect().top - value.controlTop) >= 2) {
+        window.LixityComponents.scrollIntoViewSafe(value.control, {block: "nearest", behavior: "instant"});
+      }
       flashOnArrival(value.control);
     }); });
   });

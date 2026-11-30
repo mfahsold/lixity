@@ -1419,7 +1419,7 @@ if (fdrFilter) {
   fdrFilter.disabled = false;
 }
 var projectSelectionRevision = 0;
-async function runAction(action, payload, button, canReload, acceptResponse) {
+async function runAction(action, payload, button, canReload, acceptResponse, workspaceFragment = "") {
   var selectionRevision = ["project-open", "project-create", "load"].includes(action) ? ++projectSelectionRevision : null;
   var savingSettings = action === "settings";
   var status = document.getElementById(savingSettings ? "settings-save-status" : "ctl-status");
@@ -1448,7 +1448,7 @@ async function runAction(action, payload, button, canReload, acceptResponse) {
     if (data.ok && data.reload) {
       setTimeout(function () { if (!canReload || canReload()) {
         if (typeof data.workspace_url === "string" && /^\/w\/[a-f0-9]{32}\/$/.test(data.workspace_url)) {
-          if (selectionRevision === projectSelectionRevision) location.assign(data.workspace_url);
+          if (selectionRevision === projectSelectionRevision) location.assign(data.workspace_url + workspaceFragment);
         }
         else location.reload();
       } }, 1200);

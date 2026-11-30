@@ -679,6 +679,14 @@ def render_prepared_dashboard(data: DashboardRenderInput, options: DashboardOpti
         )
         parts.append(f'    <p class="welcome-desc">{L("welcome_desc")}</p>')
         if controls:
+            if first_workspace:
+                parts.append(
+                    f'<h3>{L("welcome_task_heading")}</h3>'
+                    '<div class="row" data-welcome-tasks>'
+                    f'<button type="button" class="ctl" data-example-task="compare">{L("welcome_task_compare")}</button>'
+                    f'<button type="button" class="ctl" data-example-task="source">{L("welcome_task_source")}</button>'
+                    '<p class="ctl-status project-form-status" role="status" hidden></p></div>'
+                )
             parts.append('    <ul class="welcome-actions">')
             parts.append(
                 '    <li class="welcome-option" id="welcome-sample">'

@@ -85,7 +85,7 @@ async function assertReturnAvailable(page) {
     return box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth;
   }), {message: 'The dossier return is immediately inside the destination viewport'}).toBe(true);
 }
-async function depart(page, control, tab) {
+async function depart(page, control, tab, changeLayout = false) {
   // Supplemental dossier actions require an explicit native disclosure click.
   const actions = control.locator('xpath=ancestor::details[contains(@class,"research-dossier-actions")]');
   if (await actions.count() && await actions.getAttribute('open') === null) {
@@ -144,9 +144,23 @@ async function depart(page, control, tab) {
     })).toBe(true);
     await original.dispose();
   }
+  if (changeLayout) {
+    await control.evaluate(element => {
+      const spacer = document.createElement('div');
+      spacer.id = 'return-layout-probe';
+      spacer.style.height = '1800px';
+      element.parentElement.before(spacer);
+    });
+  }
   const dossierReads = page.dossierReads;
   await page.locator('#workbench-return').click();
-  await assertReturned(page, control, before, 'Dossier return restores the requesting control and exact scroll position');
+  if (changeLayout) {
+    await expect(control).toBeFocused();
+    await expect(control).toBeInViewport();
+    await page.locator('#return-layout-probe').evaluate(element => element.remove());
+  } else {
+    await assertReturned(page, control, before, 'Dossier return restores the requesting control and exact scroll position');
+  }
   if (page.dossierEvidence && !page.dossierEvidence.returnCaptured) {
     page.dossierEvidence.returnCaptured = true;
     await page.screenshot({path: page.dossierEvidence.prefix + '-return-cue.png'});
@@ -235,6 +249,7 @@ async function depart(page, control, tab) {
           if (await actions.getAttribute('open') === null) await actions.locator(':scope > summary').click();
           await depart(page, detail.locator('[data-research-global=claims]'), 'claims');
           await depart(page, detail.locator('[data-research-global=decisions]'), 'decisions');
+          await depart(page, detail.locator('[data-research-global=claims]'), 'claims', true);
           await expect(page.locator('#r-claim-title')).toHaveValue('Unsubmitted claim draft');
           await expect(page.locator('#r-link-rationale')).toHaveValue('Unsubmitted evidence rationale');
           await expect(page.locator('#r-decision-title')).toHaveValue('Unsubmitted decision draft');

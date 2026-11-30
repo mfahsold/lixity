@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Start the Warehouse 4 example from a version-comparison or source-check task.
+- Show a decision tied to the exact claim version alongside the passage.
+- Bring the original dossier control into view after a return when the layout shifts.
 - Open revision-specific source quotations from the manuscript research panel.
 - Reject oversized native runtime responses with a declared length before
   reading their bodies, and reserve bounded space for ordinary responses.

@@ -869,6 +869,21 @@
               associations.appendChild(element("p", label("manuscript_link_resolved"), "ctl-note"));
             });
             claimItem.append(associations, passageCitations(owner, version, report.snapshot));
+            var decision = version.linked_decision;
+            if (decision && typeof decision.title === "string" && typeof decision.rationale === "string" &&
+                Number.isInteger(decision.revision) && decision.revision > 0) {
+              var decisionDetails = element("section", "", "research-passage-card");
+              decisionDetails.dataset.passageLinkedDecision = "";
+              decisionDetails.append(
+                element("p", label("research_revision_kind_decision") + " · " +
+                  uiFormat("research_revision_number", {revision: decision.revision}), "ctl-note"),
+                element("p", decision.title, "research-card-title"),
+                element("p", decision.rationale),
+                element("p", label(decision.deviation_from_fact ?
+                  "research_deliberate_deviation" : "research_no_deviation_recorded"), "ctl-note")
+              );
+              claimItem.appendChild(decisionDetails);
+            }
           });
           item.appendChild(claimItem);
         });

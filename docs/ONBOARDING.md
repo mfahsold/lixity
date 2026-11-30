@@ -25,6 +25,12 @@ or the published browser app and CLI.
 | A new manuscript | Choose **Start writing**, enter a title and manuscript language, and create the project. From an open workspace, use **Project actions → New Project → Start new manuscript**. |
 | An example to explore first | Choose **Try the example offline** in the desktop or local browser app to open the editable English Warehouse 4 manuscript and its research archive. |
 
+On the first welcome screen, choose **Compare two versions** or **Check a
+statement against its source** to start with a task in the editable example.
+Comparing the proposed wording leaves the file unchanged until you explicitly
+save it. If you already created the example, use **Open a project folder**
+to reopen your copy.
+
 In the desktop app, new and imported manuscripts use a new folder under
 `~/Lixity` by default. Check the proposed folder in the form. You can enter
 a different folder before creating the project.

@@ -454,20 +454,22 @@
     field.scrollIntoView({block:'nearest', behavior:'instant'});
     return true;
   }
-  const compareBtn = button(comparisonWords[1], 'manuscript-compare', () => readVersion(async ({signal, revision, selected, isCurrent}) => {
+  const compareVersions = (proposal) => readVersion(async ({signal, revision, selected, isCurrent}) => {
     const current = await request('/manuscript-edit', null, {signal});
     if (!isCurrent()) return;
     const recovered = selected ? await readRecovery(selected, signal) : null;
     if (!isCurrent()) return;
     if (current.document !== snapshot.document || recovered && recovered.document !== snapshot.document) throw new Error(comparisonWords[8]);
-    comparisonSnapshot = current;
     const buffer = editor.text();
+    if (proposal && (dirty || buffer !== current.text || buffer.split(proposal.quote).length !== 2)) return;
+    comparisonSnapshot = current;
     comparisonBuffer.open = false;
     comparisonBuffer.hidden = !dirty;
     comparisonBufferText.value = dirty ? buffer : '';
     comparisonFields[0].field.value = snapshot.text; comparisonFields[0].identity.textContent = revision.slice(0,12);
     comparisonFields[1].field.value = current.text; comparisonFields[1].identity.textContent = current.revision.slice(0,12);
-    comparisonFields[2].field.value = recovered ? recovered.text : buffer;
+    comparisonFields[2].field.value = proposal ? buffer.replace(proposal.quote, proposal.replacement) :
+      recovered ? recovered.text : buffer;
     comparisonFields[2].identity.textContent = recovered ? recovered.revision.slice(0,12) : '';
     comparisonFields[2].identity.hidden = !recovered;
     comparisonOriginal = comparisonFields[2].field.value;
@@ -480,7 +482,9 @@
     refreshComparisonMeasurements();
     if (window.LixityMotion && window.LixityMotion.surface) window.LixityMotion.surface(comparisonGrid);
     comparisonCancel.focus();
-  }), L('editor_compare_versions_help'), {icon: 'git-compare'});
+  });
+  const compareBtn = button(comparisonWords[1], 'manuscript-compare', () => compareVersions(),
+    L('editor_compare_versions_help'), {icon: 'git-compare'});
   versionActions.append(recoverBtn, discardBtn, compareBtn, downloadBtn);
   versionsGroup.append(recovery, recoveryNote, versionActions, pulse);
   document.addEventListener('click', event => {
@@ -1489,6 +1493,12 @@
   window.LixityManuscriptEditor = {
     openAtLine: line => open(line),
     openReviewComparison,
+    async openExampleComparison(panel, quote, replacement) {
+      await open(Number(panel.dataset.start));
+      if (!editor || section.hidden || dirty) return;
+      versions.open = true;
+      await compareVersions({quote, replacement});
+    },
     openPassage: (panel, metric, selection) => open(Number(panel.dataset.start), panel, metric, selection),
   };
 })();

@@ -12521,6 +12521,9 @@ with one `current` identity and distinct `versions` containing pinned identities
 retained association quotes and flags, each version's pinned `dossier_revision`,
 and the current dossier's decisions once.
 Records are summaries (`id`, `title`, `revision`), not full bodies or source reads.
+A claim version may carry `linked_decision` with the latest linked decision's
+title, rationale, deviation flag and revision. It matches the exact saved claim
+reference and is resolved from the same archive snapshot.
 At most five associations per paragraph are projected; `total` preserves the
 complete count and the existing Review route exposes all associations. A withdrawn
 selected claim or dossier makes its paragraph `unavailable`, never empty.

@@ -144,6 +144,37 @@ async function checkRetainedAssociation(page, api, claimId) {
     'The customs log describes an attempted entry at Warehouse 4 in October 1923.');
 }
 
+async function checkWelcomeTasks(browser, directory) {
+  const emptyCode = fixtureCode.replace('LixityServerHandler.source_input = str(manuscript)',
+    "LixityServerHandler.source_input = None\nLixityServerHandler.workspace_root = str(project.parent)\nLixityServerHandler.project_create_base = str(project.parent / 'copies')");
+  for (const [task, width] of [['compare', 1440], ['source', 320]]) {
+    const target = path.join(directory, task);
+    fs.mkdirSync(target);
+    const server = await startNativeServer(emptyCode, target);
+    const page = await browser.newPage({viewport: {width, height: 900}, colorScheme: task === 'source' ? 'dark' : 'light'});
+    try {
+      await page.goto(server.fixture.url);
+      const initialPath = new URL(page.url()).pathname;
+      const button = page.locator(`[data-example-task="${task}"]`);
+      await expect(button).toBeVisible();
+      await button.press('Enter');
+      await expect.poll(() => new URL(page.url()).pathname).not.toBe(initialPath);
+      if (task === 'compare') {
+        await expect(page.locator('#manuscript-comparison')).toBeVisible();
+        await expect(page.locator('#manuscript-comparison-draft')).toHaveValue(new RegExp(revision.replace('.', '\\.')));
+      } else {
+        await expect(page.locator('[data-passage-linked-decision]')).toContainText('Keep the inspection at dawn');
+      }
+      assert.doesNotMatch(new URL(page.url()).hash, /^#example-task-/);
+      const copy = path.join(target, 'copies', 'warehouse-4', 'harbour-manuscript.md');
+      assert.ok(fs.readFileSync(copy, 'utf8').includes(sentence), 'The example task never saves a revision');
+    } finally {
+      await page.close();
+      await server.close();
+    }
+  }
+}
+
 (async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-warehouse-author-'));
   let server, browser;
@@ -157,6 +188,7 @@ async function checkRetainedAssociation(page, api, claimId) {
     const edited = Buffer.from(text.replace(sentence, revision), 'utf8');
 
     browser = await launchChromium();
+    await checkWelcomeTasks(browser, directory);
     const page = await browser.newPage({viewport: {width: 1440, height: 960}, reducedMotion: 'reduce'});
     const errors = [], outsideWorkspace = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -168,6 +200,18 @@ async function checkRetainedAssociation(page, api, claimId) {
     const workspace = new URL(page.url());
     assert.match(workspace.pathname, /^\/w\/[a-f0-9]{32}\/$/);
     const api = new URL('api', workspace).href;
+
+    await page.goto(workspace.href + '#example-task-compare');
+    await page.reload();
+    await page.locator('#manuscript-comparison').waitFor({state: 'visible'});
+    await expect(page.locator('#manuscript-comparison-draft')).toHaveValue(edited.toString('utf8').replaceAll('\r\n', '\n'));
+    assert.deepEqual(fs.readFileSync(manuscript), original, 'The example task leaves the manuscript unchanged');
+    await page.goto(workspace.href + '#example-task-source');
+    // Force a document navigation after the same-origin task fragment.
+    await page.reload();
+    await expect(page.locator('[data-passage-linked-decision]')).toContainText('Keep the inspection at dawn');
+    await expect(page.locator('[data-passage-research]')).toContainText('Source quotations');
+    await page.reload();
 
     await checkPassageEvidence(page);
     await compareAndSave(page, api, manuscript, original, edited);

@@ -16,6 +16,7 @@ from ..status import ManuscriptFlag, ManuscriptState
 from ..style_profile import ParagraphProfile, ParagraphText
 from .models import (
     Claim,
+    Decision,
     Dossier,
     Identifier,
     ManuscriptAnchor,
@@ -301,6 +302,14 @@ def _passage_context_data(snapshot: Snapshot, rows: Sequence[dict[str, Any]]) ->
             by_paragraph.setdefault(key, []).append(row)
     unavailable = {(kind, identifier) for _operation, kind, identifier in snapshot.lifecycle}
     decisions: dict[str, list[dict[str, Any]]] | None = None
+    decisions_by_claim: dict[Reference, Decision] = {}
+    for record in snapshot.records.values():
+        if isinstance(record, Decision) and record.claim_ref and ("decision", record.id) not in unavailable:
+            previous = decisions_by_claim.get(record.claim_ref)
+            if previous is None or (record.created_at, record.id) > (
+                previous.created_at, previous.id
+            ):
+                decisions_by_claim[record.claim_ref] = record
     paragraphs = []
     for (start, end, paragraph_hash), associations in by_paragraph.items():
         groups: dict[str, dict[str, Any]] = {}
@@ -345,6 +354,12 @@ def _passage_context_data(snapshot: Snapshot, rows: Sequence[dict[str, Any]]) ->
                 version: dict[str, Any] = {"pinned": summary(claim), "confidence": claim.confidence,
                                           "dossier_revision": dossier.revision if dossier else None,
                                           "associations": []}
+                decision = decisions_by_claim.get(Reference(id=claim.id, revision=claim.revision))
+                if decision is not None:
+                    version["linked_decision"] = {
+                        "id": decision.id, "revision": decision.revision, "title": decision.title,
+                        "rationale": decision.rationale, "deviation_from_fact": decision.deviation_from_fact,
+                    }
                 versions[version_key] = version
                 claims[claim_key]["versions"].append(version)
             versions[version_key]["associations"].append({
