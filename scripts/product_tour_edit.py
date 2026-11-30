@@ -597,8 +597,8 @@ def _body_rect(width: int, height: int, name: str) -> Rect:
     right = name in RIGHT_HEADINGS
     below = name in LOW_HEADINGS
     if width < height:
-        return (56 if right else 36, 401 if below else 554, width - 88, 680 if below else 686)
-    return (60 if right else 36, 125 if below else 250, width - 92, 560 if below else 558)
+        return (56 if right else 36, 401 if below else 554, width - 88, 680 if below else 694)
+    return (60 if right else 36, 125 if below else 250, width - 92, 560)
 
 
 def _body(edit: Edit, name: str) -> Rect:
@@ -614,10 +614,10 @@ def _paired_boxes(width: int, height: int, name: str) -> tuple[Rect, Rect]:
         if right:
             return (x, y, w, h - 172), (x + w * .22, y + h - 148, w * .78, 148)
         return (x, y + 132, w, h - 132), (x, y, w * .60, 108)
-    inset_width = w * (.34 if right else .25)
-    main_width = w - inset_width - 32
-    main_box = (x if right else x + inset_width + 32, y, main_width, h)
-    inset_box = (x + main_width + 32 if right else x, y + (34 if right else h - 205), inset_width, 150)
+    inset_width = w * (.26 if right else .20)
+    main_width = w - inset_width - 24
+    main_box = (x if right else x + inset_width + 24, y, main_width, h)
+    inset_box = (x + main_width + 24 if right else x, y + (34 if right else h - 205), inset_width, 150)
     return main_box, inset_box
 
 
@@ -625,9 +625,9 @@ def _comparison_rows(width: int, height: int) -> tuple[Rect, Rect]:
     """Compute the two side-by-side or staggered comparison slots."""
     x, y, w, _ = _body_rect(width, height, "compare")
     if width < height:
-        return (x, y + 62, w - 46, 254), (x + 46, y + 399, w - 46, 254)
-    across = (w - 48) / 2
-    return (x, y + 116, across, 300), (x + across + 48, y + 116, across, 300)
+        return (x, y + 62, w - 46, 290), (x + 46, y + 399, w - 46, 290)
+    across = (w - 28) / 2
+    return (x, y + 116, across, 320), (x + across + 28, y + 116, across, 320)
 
 
 def _separate(main: Rect, inset: Rect) -> bool:

@@ -1410,14 +1410,16 @@ async function checkSandboxQuotationPairs(page) {
             nodes.filter(node => node.getClientRects().length > 0).map(node => {
               const box = node.getBoundingClientRect();
               return {source: node.getAttribute('src') || node.getAttribute('poster'),
-                width: box.width, height: box.height,
+                width: box.width, height: box.height, left: box.left, right: box.right,
+                containerWidth: node.closest("figure").clientWidth,
                 aspect: Number(node.getAttribute('width')) / Number(node.getAttribute('height')),
                 fit: getComputedStyle(node).objectFit,
                 fullSize: node.tagName !== 'IMG' || node.closest('a')?.getAttribute('href') === node.getAttribute('src')};
             }));
           for (const preview of previews) {
-            assert.ok(preview.height <= Math.min(450, 900 * .7 + 2) && preview.width <= 706,
-              `${route}: product preview stays bounded: ${JSON.stringify(preview)}`);
+            assert.ok(preview.width > 0 && preview.height > 0 && preview.left >= -1 &&
+              preview.right <= width + 1 && preview.width <= preview.containerWidth + 1,
+              `${route}: product preview stays within the page and figure: ${JSON.stringify(preview)}`);
             assert.ok(Math.abs(preview.width / preview.height - preview.aspect) < .01 || preview.fit === 'contain',
               `${route}: the complete image fits without cropping or stretching: ${JSON.stringify(preview)}`);
             assert.equal(preview.fullSize, true, `${route}: screenshot keeps a native full-size link`);

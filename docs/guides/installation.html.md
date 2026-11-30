@@ -124,25 +124,6 @@ This source guide describes **v0.9.3**. See the [release notes](https://github.c
 
 **Published local browser app and CLI (no GitHub account required)**
 
-<a id="requirements"></a>
-
-## Install with a Python environment
-
-If you already have Python 3.10 or later, you can install Lixity in a virtual environment. For direct analysis commands, see the [CLI quick start](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#quick-start).
-
-```
-python3 -m venv .venv
-.venv/bin/python -m pip install lixity
-.venv/bin/python -m lixity --version
-.venv/bin/python -m lixity doctor
-```
-
-Windows PowerShell: use `py -3.12 -m venv .venv`, then call `.\.venv\Scripts\python.exe -m pip` and `.\.venv\Scripts\python.exe -m lixity`. Explicit paths avoid activating the environment or changing a global Python.
-
-Both the virtual environment and uv setup download the published package. After installation, built-in analysis runs offline. The release wheel and checksums are available on [GitHub Releases](https://github.com/mfahsold/lixity/releases/latest). See the [requirements for PDF import](research-pdf.html#ocr) if you work with scanned sources.
-
-Lixity is open source under AGPL-3.0-or-later. You can write and self-publish with it. A separate commercial license is available for closed-source integrations. [Licensing guide](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)
-
 ## Install with uv
 
 Use [uv](https://docs.astral.sh/uv/getting-started/installation/) to install Lixity as a command-line tool with managed Python 3.12.
@@ -174,6 +155,25 @@ uv tool run lixity service start --open
 ```
 
 To run `lixity` directly in later terminals, run `uv tool update-shell` once and open a new terminal. Use `uv tool run lixity --version` to check your installed version.
+
+<a id="requirements"></a>
+
+**Install in an existing Python environment**
+
+If you already have Python 3.10 or later, you can install Lixity in a virtual environment. For direct analysis commands, see the [CLI quick start](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#quick-start).
+
+```
+python3 -m venv .venv
+.venv/bin/python -m pip install lixity
+.venv/bin/python -m lixity --version
+.venv/bin/python -m lixity doctor
+```
+
+Windows PowerShell: use `py -3.12 -m venv .venv`, then call `.\.venv\Scripts\python.exe -m pip` and `.\.venv\Scripts\python.exe -m lixity`. Explicit paths avoid activating the environment or changing a global Python.
+
+Both the virtual environment and uv setup download the published package. After installation, built-in analysis runs offline. The release wheel and checksums are available on [GitHub Releases](https://github.com/mfahsold/lixity/releases/latest). See the [requirements for PDF import](research-pdf.html#ocr) if you work with scanned sources.
+
+Lixity is open source under AGPL-3.0-or-later. You can write and self-publish with it. A separate commercial license is available for closed-source integrations. [Licensing guide](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)
 
 <a id="first-dashboard"></a>
 
@@ -220,18 +220,6 @@ lixity dashboard warehouse-4.md --language en -o warehouse-4.html
 ```
 
 Open `warehouse-4.html` in your browser. This generates an analysis report from the same six chapters; the public demo also includes prepared research records. The short synthetic manuscript exercises the workflow, not a reliable literary baseline. Read [how to interpret the results](interpretation.html). English is the default; use `--language de` for German or explicit `--language auto` for detection.
-
-<a id="audio"></a>
-
-## Optional speech and audio tools
-
-Use the teleprompter to rehearse a passage, or export its timing and delivery cues as JSON or SSML. To generate speech, configure a local engine or a compatible service, then listen to a short passage before rendering a chapter. The configured service receives the spoken text. The audio manual covers author voice recordings, model setup and the external provider configuration. [Get started with audio](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#getting-started)
-
-<a id="zotero"></a>
-
-## Optional Zotero Desktop
-
-For source capture, install Zotero 10 or later on the same computer and enable its local API in Settings → Advanced. Download the attachments you need. Lixity can browse collections and retain selected PDF, text, PNG and JPEG attachments with your permission. Retention permits a local copy, not redistribution or factual acceptance. No cloud account is needed. See [Zotero capture and migration](research-pdf.html#zotero); audio and video remain in Zotero.
 
 <a id="existing-project"></a>
 
@@ -331,6 +319,18 @@ For removal, stop all managed instances and disable any login-startup entry you 
 The chooser shows folders available to the computer and account running Lixity. A container or service account may have different access from your terminal. Check the project path and permissions, then restart the intended server. Use Open Project to reconnect the original folder rather than importing another copy.
 
 If the browser shows an unexpected project or version, check its address against `lixity service status` and inspect the same port with `lixity doctor`. See [installation troubleshooting](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#troubleshooting).
+
+<a id="audio"></a>
+
+## Optional speech and audio tools
+
+Use the teleprompter to rehearse a passage, or export its timing and delivery cues as JSON or SSML. To generate speech, configure a local engine or a compatible service, then listen to a short passage before rendering a chapter. The configured service receives the spoken text. The audio manual covers author voice recordings, model setup and the external provider configuration. [Get started with audio](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#getting-started)
+
+<a id="zotero"></a>
+
+## Optional Zotero Desktop
+
+For source capture, install Zotero 10 or later on the same computer and enable its local API in Settings → Advanced. Download the attachments you need. Lixity can browse collections and retain selected PDF, text, PNG and JPEG attachments with your permission. Retention permits a local copy, not redistribution or factual acceptance. No cloud account is needed. See [Zotero capture and migration](research-pdf.html#zotero); audio and video remain in Zotero.
 
 <a id="python-api"></a>
 

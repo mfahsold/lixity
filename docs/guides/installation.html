@@ -186,16 +186,6 @@
 <p class="notice-box">This source guide describes <strong>v0.9.3</strong>. See the <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.3.md">release notes</a> for the changes in that version. The browser app and CLI below install from <a href="https://pypi.org/project/lixity/">PyPI</a>. Use <code>lixity --version</code> to check your installation and <a href="https://github.com/mfahsold/lixity/releases/latest">Latest on GitHub</a> to find the published release. Historical 1.x and 3.x tags predate the version reset.</p>
 
 <details id="install" open><summary>Published local browser app and CLI (no GitHub account required)</summary>
-<h2 id="requirements">Install with a Python environment</h2>
-<p>If you already have Python 3.10 or later, you can install Lixity in a virtual environment. For direct analysis commands, see the <a href="https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#quick-start">CLI quick start</a>.</p>
-<pre><code>python3 -m venv .venv
-.venv/bin/python -m pip install lixity
-.venv/bin/python -m lixity --version
-.venv/bin/python -m lixity doctor</code></pre>
-<p>Windows PowerShell: use <code>py -3.12 -m venv .venv</code>, then call <code>.\.venv\Scripts\python.exe -m pip</code> and <code>.\.venv\Scripts\python.exe -m lixity</code>. Explicit paths avoid activating the environment or changing a global Python.</p>
-<p>Both the virtual environment and uv setup download the published package. After installation, built-in analysis runs offline. The release wheel and checksums are available on <a href="https://github.com/mfahsold/lixity/releases/latest">GitHub Releases</a>. See the <a href="research-pdf.html#ocr">requirements for PDF import</a> if you work with scanned sources.</p>
-<p class="notice-box">Lixity is open source under AGPL-3.0-or-later. You can write and self-publish with it. A separate commercial license is available for closed-source integrations. <a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">Licensing guide</a></p>
-
 <h2>Install with uv</h2>
 <p>Use <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> to install Lixity as a command-line tool with managed Python 3.12.</p>
 <details><summary>uv is not installed yet</summary>
@@ -208,6 +198,17 @@
 <p>After installation succeeds, start Lixity from the same terminal:</p>
 <pre><code>uv tool run lixity service start --open</code></pre>
 <p>To run <code>lixity</code> directly in later terminals, run <code>uv tool update-shell</code> once and open a new terminal. Use <code>uv tool run lixity --version</code> to check your installed version.</p>
+
+<details id="requirements"><summary>Install in an existing Python environment</summary>
+<p>If you already have Python 3.10 or later, you can install Lixity in a virtual environment. For direct analysis commands, see the <a href="https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#quick-start">CLI quick start</a>.</p>
+<pre><code>python3 -m venv .venv
+.venv/bin/python -m pip install lixity
+.venv/bin/python -m lixity --version
+.venv/bin/python -m lixity doctor</code></pre>
+<p>Windows PowerShell: use <code>py -3.12 -m venv .venv</code>, then call <code>.\.venv\Scripts\python.exe -m pip</code> and <code>.\.venv\Scripts\python.exe -m lixity</code>. Explicit paths avoid activating the environment or changing a global Python.</p>
+</details>
+<p>Both the virtual environment and uv setup download the published package. After installation, built-in analysis runs offline. The release wheel and checksums are available on <a href="https://github.com/mfahsold/lixity/releases/latest">GitHub Releases</a>. See the <a href="research-pdf.html#ocr">requirements for PDF import</a> if you work with scanned sources.</p>
+<p class="notice-box">Lixity is open source under AGPL-3.0-or-later. You can write and self-publish with it. A separate commercial license is available for closed-source integrations. <a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">Licensing guide</a></p>
 
 <h2 id="first-dashboard">Start the workspace</h2>
 <p>The default browser address is <code>http://127.0.0.1:8765/</code>. Starting without a project path or <code>LIXITY_DIR</code> opens an empty workspace. If Lixity is already running on that port, <code>start --open</code> opens the existing workspace.</p>
@@ -233,11 +234,6 @@
 <pre><code>lixity dashboard warehouse-4.md --language en -o warehouse-4.html</code></pre>
 <p>Open <code>warehouse-4.html</code> in your browser. This generates an analysis report from the same six chapters; the public demo also includes prepared research records. The short synthetic manuscript exercises the workflow, not a reliable literary baseline. Read <a href="interpretation.html">how to interpret the results</a>. English is the default; use <code>--language de</code> for German or explicit <code>--language auto</code> for detection.</p>
 </details>
-
-<h2 id="audio">Optional speech and audio tools</h2>
-<p>Use the teleprompter to rehearse a passage, or export its timing and delivery cues as JSON or SSML. To generate speech, configure a local engine or a compatible service, then listen to a short passage before rendering a chapter. The configured service receives the spoken text. The audio manual covers author voice recordings, model setup and the external provider configuration. <a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#getting-started">Get started with audio</a></p>
-<h2 id="zotero">Optional Zotero Desktop</h2>
-<p>For source capture, install Zotero 10 or later on the same computer and enable its local API in Settings → Advanced. Download the attachments you need. Lixity can browse collections and retain selected PDF, text, PNG and JPEG attachments with your permission. Retention permits a local copy, not redistribution or factual acceptance. No cloud account is needed. See <a href="research-pdf.html#zotero">Zotero capture and migration</a>; audio and video remain in Zotero.</p>
 
 <h2 id="existing-project">Open an existing project and research archive</h2>
 <p>When the app is running, open its home address in a new browser tab and choose <strong>Project actions → Open Project</strong> to keep a second project open on the same port.</p>
@@ -291,6 +287,11 @@ uv tool run lixity service restart --open</code></pre>
 <h2 id="troubleshooting">The project exists, but the server cannot open it</h2>
 <p>The chooser shows folders available to the computer and account running Lixity. A container or service account may have different access from your terminal. Check the project path and permissions, then restart the intended server. Use Open Project to reconnect the original folder rather than importing another copy.</p>
 <p>If the browser shows an unexpected project or version, check its address against <code>lixity service status</code> and inspect the same port with <code>lixity doctor</code>. See <a href="https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#troubleshooting">installation troubleshooting</a>.</p>
+
+<h2 id="audio">Optional speech and audio tools</h2>
+<p>Use the teleprompter to rehearse a passage, or export its timing and delivery cues as JSON or SSML. To generate speech, configure a local engine or a compatible service, then listen to a short passage before rendering a chapter. The configured service receives the spoken text. The audio manual covers author voice recordings, model setup and the external provider configuration. <a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#getting-started">Get started with audio</a></p>
+<h2 id="zotero">Optional Zotero Desktop</h2>
+<p>For source capture, install Zotero 10 or later on the same computer and enable its local API in Settings → Advanced. Download the attachments you need. Lixity can browse collections and retain selected PDF, text, PNG and JPEG attachments with your permission. Retention permits a local copy, not redistribution or factual acceptance. No cloud account is needed. See <a href="research-pdf.html#zotero">Zotero capture and migration</a>; audio and video remain in Zotero.</p>
 
 <h2 id="python-api">Using the Python API?</h2>
 <p>Install Lixity in your Python project's own environment. The isolated command-line installation does not make <code>import lixity</code> available to other Python programs. See the <a href="https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#python-api-project-environment">Python setup commands</a>.</p>

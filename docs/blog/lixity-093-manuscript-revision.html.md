@@ -22,9 +22,9 @@ For a clue that arrives several scenes later, open **Story rehearsal**. Write â€
 
 The film follows a different scene in the same manuscript. Mara wonders why the receiving line was left blank. I inspect the marked sentence and the research linked from the next paragraph, compare a shorter version, save it, record a local voice take in the teleprompter and open the exported reading copy.
 
-[Video walkthrough](../videos/product-tour.mp4?v=c97d5e842b7f)
+[Video walkthrough](../videos/product-tour.mp4?v=482c35b94062)
 
-[Video walkthrough](../videos/product-tour.webm?v=3def85dd5acd)
+[Video walkthrough](../videos/product-tour.webm?v=dfe1a8bbf96b)
 
 *Why is this sentence marked? A silent, 74-second film about checking a passage, recording a local teleprompter take and preparing a reading copy in Lixity.*
 

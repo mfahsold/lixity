@@ -20,10 +20,9 @@ from urllib.parse import urljoin
 
 from desktop.scripts.verify_desktop_artifacts import DesktopArtifact, public_installer_inventory
 from scripts import desktop_downloads
-from scripts.stage_pages import CUSTOM_PAGES_BASE_URL, LEGACY_PAGES_BASE_URL, stage
+from scripts.stage_pages import CUSTOM_PAGES_BASE_URL, stage
 
 SITE = CUSTOM_PAGES_BASE_URL
-LEGACY_SITE = LEGACY_PAGES_BASE_URL
 BASH = shutil.which("bash")
 GIT = shutil.which("git")
 PREVIEW_BUILD = {
@@ -572,23 +571,16 @@ class TestPagesStaging(unittest.TestCase):
         docs = Path(__file__).resolve().parents[1] / "docs"
         with tempfile.TemporaryDirectory() as directory:
             apex_site = Path(directory) / "apex"
-            legacy_site = Path(directory) / "project"
-            self.assertEqual(stage(docs, apex_site, base_url="https://lixity.de"),
-                             stage(docs, legacy_site, base_url=LEGACY_SITE))
+            stage(docs, apex_site, base_url="https://lixity.de")
             for name in ("index.html", "blog/feed.xml", "sitemap.xml", "demo/manifest.json"):
                 self.assertEqual((apex_site / name).read_bytes(), (docs / name).read_bytes(), name)
-            # robots.txt strips its deployment notes during staging; only the last line is base-specific.
             self.assertNotIn(b"Deployment note", (apex_site / "robots.txt").read_bytes())
 
             new_base = CUSTOM_PAGES_BASE_URL
             sitemap = (apex_site / "sitemap.xml").read_bytes()
             self.assertEqual(sitemap, (apex_site / "sitemap-alt.xml").read_bytes())
             apex_urls = [(node.text or "") for node in ET.parse(apex_site / "sitemap.xml").findall("{*}url/{*}loc")]  # noqa: S314
-            legacy_sitemap = (legacy_site / "sitemap.xml").read_bytes()
-            legacy_parsed = [node.text for node in ET.fromstring(legacy_sitemap).findall("{*}url/{*}loc")]  # noqa: S314
-            self.assertEqual(legacy_parsed, [url.replace(SITE, LEGACY_SITE, 1) for url in apex_urls])
             self.assertIn(new_base + "demo/report.html", apex_urls)
-            self.assertNotIn(LEGACY_SITE.encode("utf-8"), sitemap)
             self.assertEqual((apex_site / "robots.txt").read_text(encoding="utf-8").splitlines()[-1],
                              f"Sitemap: {new_base}sitemap.xml")
             self.assertNotIn("policy template", (apex_site / "robots.txt").read_text(encoding="utf-8"))
@@ -610,41 +602,21 @@ class TestPagesStaging(unittest.TestCase):
                 if "og:url" in head.meta:
                     self.assertEqual(head.meta["og:url"], [canonical], relative)
 
-            old_feed = ET.parse(legacy_site / "blog/feed.xml")  # noqa: S314
-            new_feed = ET.parse(apex_site / "blog/feed.xml")  # noqa: S314
-            self.assertEqual([node.text for node in old_feed.iterfind(".//{*}id")],
-                             [node.text for node in new_feed.iterfind(".//{*}id")])
-            old_links = [link.attrib["href"] for link in old_feed.iterfind(".//{*}link")]
-            new_links = [link.attrib["href"] for link in new_feed.iterfind(".//{*}link")]
-            self.assertEqual(new_links, [url.replace(LEGACY_SITE, new_base, 1) for url in old_links])
-
             for bundle in ("demo", "demo/reader", "demo/companion"):
-                default_bundle = legacy_site / bundle
-                custom_bundle = apex_site / bundle
-                default_manifest = json.loads((default_bundle / "manifest.json").read_bytes())
-                custom_manifest = json.loads((custom_bundle / "manifest.json").read_bytes())
-                default_members = default_manifest.pop("files")
-                custom_members = custom_manifest.pop("files")
-                self.assertEqual(default_manifest, custom_manifest)
-                self.assertEqual(set(default_members), set(custom_members))
-                for name, record in custom_members.items():
-                    revised = (custom_bundle / name).read_bytes()
-                    self.assertEqual(record, {"sha256": hashlib.sha256(revised).hexdigest(),
-                                              "byte_length": len(revised)}, name)
-                    if name.endswith(".html"):
-                        original = (default_bundle / name).read_bytes()
-                        old_head, marker, body = original.partition(b"</head>")
-                        self.assertTrue(revised == old_head.replace(LEGACY_SITE.encode(), new_base.encode()) + marker + body,
-                                        name)
-                    else:
-                        self.assertEqual(default_members[name], record, name)
+                staged_bundle = apex_site / bundle
+                manifest = json.loads((staged_bundle / "manifest.json").read_bytes())
+                for name, record in manifest["files"].items():
+                    staged = (staged_bundle / name).read_bytes()
+                    self.assertEqual(staged, (docs / bundle / name).read_bytes(), name)
+                    self.assertEqual(record, {"sha256": hashlib.sha256(staged).hexdigest(),
+                                              "byte_length": len(staged)}, name)
 
     def test_pages_staging_rejects_other_base_urls(self):
         docs = Path(__file__).resolve().parents[1] / "docs"
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "site"
             for base in ("http://lixity.de/", "https://www.lixity.de/", "https://lixity.de/other/",
-                         "https://lixity.de/?other", "https://mfahsold.github.io/", "https://lixity.de//"):
+                         "https://lixity.de/?other", "https://mfahsold.github.io/lixity/", "https://lixity.de//"):
                 with self.subTest(base=base), self.assertRaisesRegex(ValueError, "supported public site"):
                     stage(docs, output, base_url=base)
                 self.assertFalse(output.exists())

@@ -33,24 +33,7 @@ except ModuleNotFoundError:
     from scripts.public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES
     from scripts.public_documents import iter_public_paths
 
-LEGACY_PAGES_BASE_URL = "https://mfahsold.github.io/lixity/"
 CUSTOM_PAGES_BASE_URL = "https://lixity.de/"
-CANONICAL_PAGES_BASE_URL = CUSTOM_PAGES_BASE_URL
-PAGES_BASE_URLS = frozenset({LEGACY_PAGES_BASE_URL, CUSTOM_PAGES_BASE_URL})
-_LEGACY_SITE_LINK = re.compile(
-    re.escape(LEGACY_PAGES_BASE_URL.rstrip("/")) + r"""(?:/|(?=$|[\s"'<>?#)\]`]))"""
-)
-_APEX_SITE_LINK = re.compile(
-    re.escape(CUSTOM_PAGES_BASE_URL.rstrip("/")) + r"""(?:/|(?=$|[\s"'<>?#)\]`]))"""
-)
-_ANY_SITE_LINK = re.compile(
-    r"(?:"
-    + re.escape(LEGACY_PAGES_BASE_URL.rstrip("/"))
-    + r"|"
-    + re.escape(CUSTOM_PAGES_BASE_URL.rstrip("/"))
-    + r""")(?:/|(?=$|[\s"'<>?#)\]`]))"""
-)
-_SITE_TEXT_SUFFIXES = frozenset({".html", ".md", ".txt", ".xml"})
 
 #: Approved files inside ``docs/``, keyed by their path relative to it.
 #:
@@ -226,54 +209,11 @@ def _demo_bundle_files(source: Path, *, directory: str = "demo", entrypoint: str
 
 
 def normalize_pages_base_url(base_url: str) -> str:
-    """Accept either deployed HTTPS base, with or without a terminal slash."""
+    """Require the canonical HTTPS base, with or without a terminal slash."""
     normalized = base_url if base_url.endswith("/") else base_url + "/"
-    if normalized not in PAGES_BASE_URLS:
+    if normalized != CUSTOM_PAGES_BASE_URL:
         raise ValueError("Pages base URL must be a supported public site")
     return normalized
-
-
-def _site_text(content: str, relative_path: Path, base_url: str) -> str:
-    """Use the deployment base for public links and preserve Atom identifiers."""
-    if relative_path.as_posix() == "blog/feed.xml":
-        return "".join(
-            line if line.lstrip().startswith("<id>") else _ANY_SITE_LINK.sub(base_url, line)
-            for line in content.splitlines(keepends=True)
-        )
-    if relative_path.as_posix() == "robots.txt":
-        content = "".join(line for line in content.splitlines(keepends=True)
-                          if not line.startswith(("# Deployment note:", "# Only /robots.txt")))
-    # Canonical source is apex; rewrite either known host to the deployment base
-    # so legacy staging still verifies old deep links and apex staging is a copy.
-    rewritten = _ANY_SITE_LINK.sub(base_url, content)
-    return rewritten
-
-
-def _demo_html_for_base(content: bytes, base_url: str) -> bytes:
-    # Keep reviewed publication bodies, assets and citations byte-identical.
-    head, closing_tag, body = content.partition(b"</head>")
-    if not closing_tag:
-        return content
-    metadata = _ANY_SITE_LINK.sub(base_url, head.decode("utf-8"))
-    return metadata.encode("utf-8") + closing_tag + body
-
-
-def _update_demo_manifests(
-    output: Path, demo_files: set[str], changes: dict[Path, dict[str, int | str]],
-) -> None:
-    """Record the exact staged bytes after changing reviewed HTML heads."""
-    for relative in sorted(demo_files):
-        manifest = output / relative
-        if manifest.name != "manifest.json":
-            continue
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        changed_members = {
-            name: changes[manifest.parent / name]
-            for name in data["files"] if manifest.parent / name in changes
-        }
-        if changed_members:
-            data["files"].update(changed_members)
-            manifest.write_bytes((json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8"))
 
 
 def _canonical_assets_dir(source: Path, checkout_root: Path | None) -> tuple[Path, Path]:
@@ -302,7 +242,7 @@ def stage(
     checkout_root: Path | None = None,
 ) -> int:
     """Stage approved public paths and metadata for the selected deployment base."""
-    base_url = normalize_pages_base_url(base_url)
+    normalize_pages_base_url(base_url)
     if source.is_symlink():
         raise ValueError("Symlink in documentation source root")
     if not source.is_dir():
@@ -361,27 +301,10 @@ def stage(
         if approved:
             selected.append(path)
     output.mkdir(parents=True, exist_ok=False)
-    demo_changes: dict[Path, dict[str, int | str]] = {}
     for path in selected:
-        relative = path.relative_to(source)
-        target = output / relative
+        target = output / path.relative_to(source)
         target.parent.mkdir(parents=True, exist_ok=True)
-        if (relative.as_posix() == "BingSiteAuth.xml"
-                or path.suffix not in _SITE_TEXT_SUFFIXES):
-            shutil.copyfile(path, target)
-        elif relative.as_posix() not in demo_files:
-            content = path.read_bytes().decode("utf-8")
-            target.write_bytes(_site_text(content, relative, base_url).encode("utf-8"))
-        elif path.suffix == ".html":
-            original = path.read_bytes()
-            revised = _demo_html_for_base(original, base_url)
-            target.write_bytes(revised)
-            if revised != original:
-                demo_changes[target] = {"sha256": hashlib.sha256(revised).hexdigest(), "byte_length": len(revised)}
-        else:
-            shutil.copyfile(path, target)
-    if demo_changes:
-        _update_demo_manifests(output, demo_files, demo_changes)
+        shutil.copyfile(path, target)
     for canonical in (tokens, components):
         target = output / "assets" / canonical.name
         target.parent.mkdir(parents=True, exist_ok=True)

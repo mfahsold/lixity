@@ -2,7 +2,8 @@
 (() => {
   const figure = document.querySelector('.product-tour');
   if (!figure) return;
-  const video = figure.querySelector('video');
+  const screen = figure.querySelector('.tour-screen');
+  const video = screen.querySelector('video');
   const toggle = figure.querySelector('.tour-toggle');
   const caption = figure.querySelector('.tour-caption');
   const line = caption.querySelector('span');
@@ -20,14 +21,14 @@
     portrait.addEventListener('change', () => {
       applyPoster();
       if (!attempted && video.readyState === 0) {
-        video.style.removeProperty('--tour-aspect');
+        screen.style.removeProperty('--tour-aspect');
         video.load();
       }
     });
   }
   video.addEventListener('loadedmetadata', () => {
     if (video.videoWidth && video.videoHeight) {
-      video.style.setProperty('--tour-aspect', `${video.videoWidth} / ${video.videoHeight}`);
+      screen.style.setProperty('--tour-aspect', `${video.videoWidth} / ${video.videoHeight}`);
     }
   });
   const motion = matchMedia('(prefers-reduced-motion: reduce)');

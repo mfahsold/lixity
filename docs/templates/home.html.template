@@ -80,7 +80,7 @@ $og_locales
 <div class="home-editorial-links"><a class="ctl primary" href="$rhythm_guide_path" hreflang="$passage_guide_language" id="scene-cta">$scene_cta</a><a class="ctl" href="#product-tour-preview" id="examples">$discover</a></div>
 </section>
 <section class="home-section home-film" aria-labelledby="film-title">
-<div class="film-intro"><p class="film-project">$film_project</p><h2 id="film-title">$film_title</h2><p>$film_context</p></div>
+<div class="film-intro"><h2 id="film-title">$film_title</h2><p>$film_context</p></div>
 <figure id="product-tour-preview" tabindex="-1" class="product-preview product-tour">
 <div class="tour-screen">
 <video id="product-tour" width="1440" height="900" poster="$tour_landscape_poster" data-portrait-poster="$tour_portrait_poster" preload="none" muted playsinline controls aria-label="$tour_title" aria-describedby="tour-note tour-transcript">
@@ -106,15 +106,16 @@ $tour_cues
 </figcaption>
 </figure>
 </section>
-<section class="home-section" id="features" aria-labelledby="features-title"><h2 id="features-title">$tasks_title</h2><div class="home-tasks">
-<article id="writing" class="home-feature"><h3>$read_title</h3><p>$read_text</p><div class="home-task-links"><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">$editor_link</a></div></article>
-<article id="research-workspace" class="home-feature"><h3>$research_title</h3><p>$research_text</p><div class="home-task-links"><a href="demo/report.html#research-manager" hreflang="en">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div></article>
-<article id="reading-copies" class="home-feature home-feature-wide"><h3>$listen_title</h3><p>$listen_text</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">$audio_example_link</a><a href="demo/reader/index.html" hreflang="en">$reading_copy</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">$dossier_example</a></div></article>
-</div></section>
 <section class="home-section home-editorial" id="sandbox" aria-labelledby="sandbox-title">
 <div><h2 id="sandbox-title">$sandbox_title</h2><p>$sandbox_text</p></div>
 <div class="home-editorial-links"><a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="try-passage">$sandbox_cta <span aria-hidden="true">→</span></a></div>
 </section>
+<section class="home-section" id="features" aria-labelledby="features-title"><h2 id="features-title">$tasks_title</h2><div class="home-tasks">
+<article id="writing" class="home-feature"><h3>$read_title</h3><p>$read_text</p><div class="home-task-links"><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">$editor_link</a></div></article>
+<article id="research-workspace" class="home-feature"><h3>$research_title</h3><p>$research_text</p><div class="home-task-links"><a href="demo/report.html#research-manager" hreflang="en">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div></article>
+<article id="reading-copies" class="home-feature"><h3>$listen_title</h3><p>$listen_text</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">$audio_example_link</a><a href="demo/reader/index.html" hreflang="en">$reading_copy</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">$dossier_example</a></div></article>
+</div></section>
+<section class="home-section home-start" id="installation"><div><h2>$start_title</h2><p>$start_text</p><a class="ctl primary" href="guides/installation.html#install" hreflang="en">$install_browser_link</a> <a class="ctl" href="https://github.com/mfahsold/lixity/releases/tag/desktop-preview-v$version" hreflang="en">$desktop_preview_link</a><p class="section-note">$install_note</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v$version.md" id="current-release" lang="en">v$version release notes</a></p></div></section>
 <section class="home-section" id="compare" aria-labelledby="product-questions-title">
 <h2 id="product-questions-title">$questions_title</h2><div class="home-tasks home-answers">
 <article><h3>$question_marks</h3><p>$answer_marks</p></article>
@@ -122,7 +123,6 @@ $tour_cues
 <article><h3>$question_demo</h3><p>$answer_demo</p></article>
 <article><h3>$question_language</h3><p>$answer_language</p></article>
 </div></section>
-<section class="home-section home-start" id="installation"><div><h2>$start_title</h2><p>$start_text</p><a class="ctl primary" href="guides/installation.html#install" hreflang="en">$install_browser_link</a> <a class="ctl" href="https://github.com/mfahsold/lixity/releases/tag/desktop-preview-v$version" hreflang="en">$desktop_preview_link</a><p class="section-note">$install_note</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v$version.md" id="current-release" lang="en">v$version release notes</a></p></div></section>
 <section class="home-section" id="languages"><h2>$languages_title</h2><p>$languages_text</p><nav class="language-list" aria-label="$language">$language_links</nav><p class="section-note">$limits</p></section>
 <section class="home-section home-resources" id="guides"><div><h2>$docs_title</h2><p>$docs_note</p><nav class="resource-links" aria-label="$docs_title"><a href="guides/first-look-de.html" lang="de" hreflang="de">$first_look_link</a><a href="guides/interpretation.html" hreflang="en">$interpretation_link</a><a href="guides/metrics/$lang.html" hreflang="$lang">$linguistics_link</a><a href="guides/research-pdf.html" hreflang="en">$research_pdf_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">$audio_docs_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">$all_docs_link</a><a href="blog/index.html">$articles_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">$cli_api_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">$methods_link</a></nav></div><div id="feedback"><h2>$feedback_title</h2><p>$feedback_text</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">$feedback_link</a></div></section>
 </main>

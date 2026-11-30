@@ -258,7 +258,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
 .blog-grid article > p:last-child { max-width: 60ch; margin: 0; color: var(--fg-secondary); }
 .blog-grid .blog-featured { grid-column: 1 / -1; border-color: var(--accent-light); background: var(--accent-light); }
 .blog-grid .blog-featured > h2 { max-width: 26ch; font-size: clamp(1.55rem, 2.2vw, 2rem); }
-.blog-featured-story { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); padding: 0; overflow: hidden; }
+.blog-grid .blog-featured-story { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); padding: 0; overflow: hidden; }
 .blog-featured-media { position: relative; display: block; aspect-ratio: 16 / 10; background: #0d2338; overflow: hidden; }
 .blog-featured-media img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transition: transform .25s ease; }
 .blog-featured-media:hover img { transform: scale(1.015); }
@@ -267,14 +267,11 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
 .blog-featured-content { display: flex; flex-direction: column; justify-content: center; min-inline-size: 0; padding: clamp(1.35rem, 3vw, 2.25rem); }
 .blog-featured-content > h2 { max-width: 24ch; font-size: clamp(1.55rem, 2.2vw, 2rem); }
 @media (max-width: 700px) {
-  .blog-featured-story { grid-template-columns: 1fr; }
+  .blog-grid .blog-featured-story { display: grid; grid-template-columns: 1fr; }
   .blog-featured-content { padding: 1.35rem 1.45rem 1.5rem; }
 }
-.blog-article { max-inline-size: 58rem; counter-reset: article-section; }
 .blog-article :is(h1, h2) { hyphens: manual; }
-.blog-article > .article-lede { max-inline-size: 54ch; color: var(--fg); font-size: var(--text-subhead); line-height: var(--line-reading); }
-.blog-article h2 { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: baseline; counter-increment: article-section; }
-.blog-article h2::before { content: counter(article-section, decimal-leading-zero); color: var(--accent); font-family: var(--font-mono); font-size: var(--text-small); font-weight: var(--weight-semibold); letter-spacing: .08em; }
+.blog-article main > .article-lede { max-inline-size: 54ch; color: var(--fg); font-size: var(--text-subhead); line-height: var(--line-reading); }
 .blog-article blockquote { margin-block: var(--space-4) var(--space-5); padding: var(--space-4) var(--space-5); border-inline-start: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--surface-alt); font-family: var(--font-title); font-size: var(--text-subhead); line-height: var(--line-reading); }
 .blog-article blockquote p { margin: 0; }
 .blog-article figure { margin-block: var(--space-5); }
@@ -290,7 +287,6 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
 .article-evidence-meta a { justify-self: start; }
 @media (max-width: 700px) { .article-evidence-grid { grid-template-columns: 1fr; } }
 .article-pullquote { max-inline-size: 48ch; margin-block: var(--space-5); padding-block: var(--space-4); border-block: 1px solid var(--line-strong); color: var(--fg-heading); font-family: var(--font-title); font-size: clamp(1.35rem, 2.4vw, 1.85rem); line-height: var(--line-heading); }
-.article-film { max-inline-size: 48rem; }
 .article-film figcaption { max-inline-size: 62ch; }
 .notice-box { margin: 1.5rem 0; padding: 1rem 1.2rem; border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--accent-light); line-height: var(--line-reading); }
 .notice-box p:last-child { margin-bottom: 0; }
@@ -318,13 +314,17 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
 .tech-metric { font-family: var(--font-mono); font-size: var(--text-small); color: var(--accent); }
 
 figure.walkthrough { margin: 1.4rem 0; }
-/* Product captures are previews; their linked originals retain the full UI. */
-.frame, figure.walkthrough { max-width: 44rem; }
+/* Keep prose at reading width and give intact UI captures their own width. */
+.guide > :is(figure.frame, figure.walkthrough) {
+  --media-overhang: clamp(0rem, (100vw - 54rem) / 2 - var(--site-gutter), 9rem);
+  inline-size: calc(100% + 2 * var(--media-overhang));
+  margin-inline: calc(-1 * var(--media-overhang));
+}
 .frame :is(img, video), figure.walkthrough :is(img, video) {
-  display: block; width: 100%; height: auto; max-width: 100%;
-  max-height: min(28rem, 70vh); margin-inline: auto;
+  display: block; width: 100%; height: auto;
   object-fit: contain; object-position: top center; background: var(--surface);
 }
+.frame figcaption, figure.walkthrough figcaption { max-inline-size: var(--measure-reading); }
 figure.walkthrough :is(img, video) { border: 1px solid var(--line); border-radius: var(--radius); }
 figure.walkthrough figcaption { margin-top: .5rem; color: var(--muted, #555); font-size: var(--text-small); }
 

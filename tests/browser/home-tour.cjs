@@ -247,15 +247,14 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       if (width === 1440) {
         for (const [viewportWidth, viewportHeight] of [[320, 568], [390, 640], [820, 1180], [1056, 900], [1440, 950], [2560, 1440]]) {
           await page.setViewportSize({width: viewportWidth, height: viewportHeight});
-          const {available, player, horizontalGap, verticalGap, overflowing} = await page.locator('.home-film').evaluate(section => {
+          const {available, player, verticalGap, overflowing} = await page.locator('.home-film').evaluate(section => {
             const style = getComputedStyle(section);
             const intro = section.querySelector('.film-intro').getBoundingClientRect();
             const figure = section.querySelector('.product-tour');
-            const box = figure.getBoundingClientRect();
+            const box = figure.querySelector('.tour-screen').getBoundingClientRect();
             return {
               available: section.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
               player: box.width,
-              horizontalGap: box.left - intro.right,
               verticalGap: box.top - intro.bottom,
               overflowing: document.documentElement.scrollWidth > document.documentElement.clientWidth ||
                 figure.scrollWidth > figure.clientWidth,
@@ -263,11 +262,13 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
           });
           const size = `${viewportWidth}×${viewportHeight}`;
           assert.ok(!overflowing && player <= available + 1, `Tour fits at ${size}`);
-          if (viewportWidth >= 1056) {
-            assert.ok(horizontalGap > 0 && player >= available * .71, `Player leads the two-column layout at ${size}`);
+          assert.ok(verticalGap > 0, `Player follows its heading at ${size}`);
+          if (viewportWidth >= viewportHeight) {
+            assert.ok(player >= Math.min(available, viewportHeight * .8 * 1.6) - 12,
+              `Landscape video uses the available width within its height budget at ${size}`);
           } else {
-            assert.ok(verticalGap > 0 && player >= Math.min(available, viewportHeight * 9 / 16) - 1,
-              `Portrait player fills the available space at ${size}`);
+            assert.ok(player >= Math.min(available, 34 * 16) - 12,
+              `Portrait video uses the available width up to its reading size at ${size}`);
           }
         }
       }

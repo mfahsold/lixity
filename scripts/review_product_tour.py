@@ -108,9 +108,9 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _receipts() -> list[tuple[Path, dict]]:
+def _receipts(directory: Path = TOUR) -> list[tuple[Path, dict]]:
     receipts = []
-    for path in TOUR.glob("receipt-*.json"):
+    for path in directory.glob("receipt-*.json"):
         receipt = json.loads(path.read_text(encoding="utf-8"))
         if receipt.get("schema_version") == "lixity-product-tour-build/1":
             receipts.append((path, receipt))
@@ -213,7 +213,8 @@ def _contact_sheet(ffmpeg: str, images: list[Path], destination: Path) -> None:
     ])
 
 
-def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan: dict) -> None:
+def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan: dict,
+           *, output: Path | None = None) -> None:
     video = OUT_DIR / layout.asset
     digest = _sha256(video)
     latest = next(((path, record) for path, record in receipts if layout.asset in record["outputs_sha256"]), None)
@@ -240,7 +241,7 @@ def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan:
         video, fps=fps, frames=total, width=layout.width, height=layout.height, audio_mode=audio_mode,
     )
 
-    destination = OUTPUT / layout.output_name
+    destination = (output or OUTPUT) / layout.output_name
     destination.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="review-", dir=destination) as temporary:
         work = Path(temporary)
@@ -278,21 +279,22 @@ def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan:
         for path in destination.iterdir():
             if path.name not in keep and (FRAME_NAME.fullmatch(path.name) or SHEET_NAME.fullmatch(path.name)):
                 path.unlink()
-    print(f"{layout.output_name} · {len(images)} decoded samples · {(destination / 'index.md').relative_to(BASE_DIR)}")
+    print(f"{layout.output_name} · {len(images)} decoded samples · {(destination / 'index.md')}")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", choices=LAYOUTS, help="Review one deliverable format")
+    parser.add_argument("--review-dir", type=Path, default=TOUR, help="Directory containing the FilmCraft build receipts")
     args = parser.parse_args()
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         parser.error("FFmpeg is required to extract the encoded frames")
     try:
         plan = _tour_plan()
-        receipts = _receipts()
+        receipts = _receipts(args.review_dir)
         for name in [args.only] if args.only else LAYOUTS:
-            _build(ffmpeg, LAYOUTS[name], receipts, plan)
+            _build(ffmpeg, LAYOUTS[name], receipts, plan, output=args.review_dir / "layout-review" / "final")
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")
     return 0

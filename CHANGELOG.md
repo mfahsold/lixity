@@ -65,6 +65,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Reorder the public homepage and installation guide around first-use tasks.
+  Give guide screenshots and videos more room, and enlarge the product tour's
+  focal areas in landscape and portrait. Stage Pages from the canonical
+  Lixity domain without rewriting published documents.
+
 - Add practical interpretation prompts to the analysis help and measurement
   reference, and show how to read related metrics together in the author guide.
 

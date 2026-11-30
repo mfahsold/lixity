@@ -391,6 +391,7 @@ def convert_product_tour(
     inspect_cuts: bool = False,
     keep_projects: bool = True,
     max_workers: int | None = None,
+    review_dir: Path | None = None,
 ) -> None:
     """Encode the editable FilmCraft cut once per destination codec."""
     plan = _tour_plan()
@@ -437,7 +438,7 @@ def convert_product_tour(
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     fps = plan["fps"]
     frames = plan["duration"] * fps
-    review = BASE_DIR / ".artifacts" / "filmcraft" / "warehouse-4-tour"
+    review = review_dir or BASE_DIR / ".artifacts" / "filmcraft" / "warehouse-4-tour"
     review.mkdir(parents=True, exist_ok=True)
     filmcraft = shutil.which("filmcraft-cli")
     ffprobe = shutil.which("ffprobe")
@@ -588,17 +589,18 @@ def main() -> int:
         default=True,
         help="Keep editable FilmCraft .fcproj files and *-cuts samples under .artifacts/filmcraft/warehouse-4-tour/ (default: true).",
     )
+    parser.add_argument("--review-dir", type=Path, help="Separate directory for the tour's editable FilmCraft projects and review files.")
     args = parser.parse_args()
     walkthrough_names = {item[0] for item in WALKTHROUGHS}
-    if (args.variant or args.inspect_cuts) and args.only in walkthrough_names:
-        parser.error("--variant and --inspect-cuts apply only to product-tour builds")
+    if (args.variant or args.inspect_cuts or args.review_dir) and args.only in walkthrough_names:
+        parser.error("Tour-specific options apply only to product-tour builds")
     if args.inspect_cuts:
         convert_product_tour(args.only, variant=args.variant, inspect_cuts=True, keep_projects=args.keep_projects)
         return 0
     # Avoid nested thread pools: run the tour's bounded pool first, then any walkthroughs in one bounded pool.
     max_workers = max(1, min(3, (os.cpu_count() or 2) // 2))
     if args.variant or args.only in (None, "product-tour", "portrait", "social"):
-        convert_product_tour(args.only, variant=args.variant, keep_projects=args.keep_projects, max_workers=max_workers)
+        convert_product_tour(args.only, variant=args.variant, keep_projects=args.keep_projects, max_workers=max_workers, review_dir=args.review_dir)
     walkthrough_jobs = []
     if not args.variant:
         for name, poster_at, max_mp4, max_gif in WALKTHROUGHS:

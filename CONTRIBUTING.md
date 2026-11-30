@@ -746,8 +746,7 @@ verification in Webmaster Tools.
 3. Run the [documentation and browser checks](#select-the-checks-for-your-change).
    Inspect desktop and mobile layouts, titles, links and reviewed media.
 4. Serve the staged preview from the apex root on a loopback-only address and
-   open `http://127.0.0.1:8000/` while the server is running (the legacy
-   `/lixity/` path redirects to apex on production). The staging rules select
+   open `http://127.0.0.1:8000/` while the server is running. The staging rules select
    published content and copy the shared design-token and component assets. Add
    public paths deliberately and use absolute GitHub URLs for repository-root
    documents. The documentation tests validate links in the staged tree.
@@ -804,7 +803,7 @@ checked in the staged artifact.
 #### Move Pages to the verified custom domain
 
 The Pages workflow uses the base URL reported by GitHub. The staging script
-supports the existing project address and the custom domain at its root.
+requires the canonical custom domain at its root.
 Preview the custom-domain output in a fresh directory before switching DNS.
 
 ```sh
@@ -820,9 +819,8 @@ DNS, wait for the Pages certificate and enable HTTPS before announcing the new
 address. Follow the [GitHub custom-domain procedure](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
 
 Deploy from the intended commit and run
-`make pages-verify PAGES_BASE_URL=https://lixity.de/`. Try legacy deep links,
-the `www` redirect, the feed and the desktop download catalog. Existing desktop
-test builds that reject redirects need a new installer for in-app update checks.
+`make pages-verify PAGES_BASE_URL=https://lixity.de/`. Check the `www` redirect,
+the feed and the desktop download catalog.
 Verify the new property in Search Console, submit its sitemap and record the
 switch time in the measurement history.
 
