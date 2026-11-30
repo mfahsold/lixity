@@ -7855,7 +7855,7 @@ if (passageMotionPreference) passageMotionPreference.addEventListener("change", 
   if (event.matches && passageArrival && passageArrival.smooth) interruptPassageArrival();
 });
 
-function flashOnArrival(target, smooth) {
+function flashOnArrival(target, smooth, realign) {
   // A window scrollend can precede its nested scrollports. Observe the actual
   // destination and all scrolling ancestors, including layout changes.
   cancelPassageArrival(true);
@@ -7885,6 +7885,18 @@ function flashOnArrival(target, smooth) {
     if (!previous || position.some(function(value, index) { return Math.abs(value - previous[index]) > .5; })) stableSince = now;
     previous = position;
     var visible = rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right;
+    if (now - stableSince >= 100 && realign) {
+      // The first distant jump makes skipped chapters lay out. Retry once
+      // against their measured geometry before announcing the destination.
+      var retry = realign;
+      realign = null;
+      if (retry(rect, visible)) {
+        previous = null;
+        stableSince = now;
+        arrival.frame = requestAnimationFrame(watch);
+        return;
+      }
+    }
     if (visible && now - stableSince >= 100) {
       arrival.frame = 0;
       target.classList.add("flash");
@@ -7952,8 +7964,14 @@ function scrollAndFlash(target, options) {
     target.focus({preventScroll: true});
   }
   setPassageScrollMargin(target);
-  var behavior = options.behavior || "smooth";
-  if (passageMotionPreference?.matches && behavior !== "instant") behavior = "instant";
+  var behavior = options.behavior || "smooth", distant = false;
+  if (target.closest(".live-workspace #chapters > .chapter")) {
+    // Offscreen chapters use estimated heights. A long smooth scroll can keep
+    // its original offset after those chapters lay out, overshooting the target.
+    var bounds = target.getBoundingClientRect();
+    distant = bounds.top > 2 * innerHeight || bounds.bottom < -innerHeight;
+  }
+  if (passageMotionPreference?.matches || (distant && behavior === "smooth")) behavior = "instant";
   var block = options.block || "start";
   // A tall passage cannot fit below sticky controls. "nearest" may align its
   // bottom and hide its beginning underneath them; preserve the reading start.
@@ -7965,7 +7983,13 @@ function scrollAndFlash(target, options) {
     target.scrollIntoView({ behavior: behavior, block: block, inline: "nearest" });
   }
   if (typeof scheduleOutlierNavigation === "function") scheduleOutlierNavigation();
-  flashOnArrival(target, behavior === "smooth");
+  flashOnArrival(target, behavior === "smooth", distant && function(rect, visible) {
+    var margin = parseFloat(target.style.scrollMarginTop);
+    if (visible && (block !== "start" || rect.top >= margin - 1)) return false;
+    setPassageScrollMargin(target);
+    target.scrollIntoView({behavior: "instant", block: block, inline: "nearest"});
+    return true;
+  });
 }
 
 var PASSAGE_SCROLL_GAP = 12;

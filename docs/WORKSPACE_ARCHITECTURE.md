@@ -315,7 +315,10 @@ feedback observes the destination and its scrolling ancestors until stable;
 new jumps cancel pending and visible obsolete cues. Manual wheel, touch and scroll-key input interrupts a pending jump. Leaving its
 workspace view or enabling reduced motion during a smooth jump also stops it at
 the current position. Exact context restoration observes the restored position
-without realigning it. Reduced-motion navigation uses instant scrolling even
+without realigning it. Distant manuscript targets use an instant jump because
+offscreen chapter height estimates can shift during a long animation. A single
+realignment after layout restores clearance when the first jump lands off target.
+Reduced-motion navigation uses instant scrolling even
 when a scroll container requests smooth behavior in CSS. Command palette
 keyboard selection keeps the active option in view with an instant reveal. [W3C C43](https://www.w3.org/WAI/WCAG22/Techniques/css/C43)
 and [focus-obscuration guidance](https://www.w3.org/WAI/WCAG22/Techniques/failures/F110.html)

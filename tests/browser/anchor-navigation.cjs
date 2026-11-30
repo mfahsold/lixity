@@ -320,6 +320,37 @@ async function nestedFixture(page) {
       } finally { await page.close(); }
     });
 
+    await check('distant manuscript jumps use live chapter geometry', async () => {
+      const state = await createPage(browser, 1440, 900, 'no-preference'), {page} = state;
+      try {
+        const arrival = await page.evaluate(() => {
+          // The fixture uses standalone report assembly. Enable live chapter layout.
+          document.body.classList.add('live-workspace');
+          const target = Array.from(document.querySelectorAll('#chapters .ptext')).at(-8);
+          window.scrollTo({top: 0, behavior: 'instant'});
+          const initial = target.getBoundingClientRect().top;
+          const scrollIntoView = target.scrollIntoView;
+          let behavior;
+          target.scrollIntoView = function(options) {
+            behavior = options.behavior;
+            return scrollIntoView.call(this, options);
+          };
+          try {
+            scrollAndFlash(target);
+          } finally {
+            delete target.scrollIntoView;
+          }
+          return {id: target.id, initial, behavior, height: innerHeight};
+        });
+        assert.ok(arrival.initial > 2 * arrival.height, 'The fixture starts more than a viewport away');
+        assert.equal(arrival.behavior, 'instant');
+        await page.waitForFunction(id => document.getElementById(id).classList.contains('flash'), arrival.id);
+        const box = await page.locator('#' + arrival.id).boundingBox();
+        assert.ok(box.y >= 0 && box.y < arrival.height, JSON.stringify(box));
+        await finish(state);
+      } finally { await page.close(); }
+    });
+
     await check('explicit centered instant destination', async () => {
       const state = await createPage(browser, 1440, 900, 'no-preference'), {page} = state;
       try {

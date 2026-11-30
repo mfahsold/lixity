@@ -10,7 +10,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Stop pending reader jumps when scrolling takes over or the destination view
-  closes. Apply reduced motion to shared scrolls and update command palette
+  closes. Land distant manuscript jumps directly while offscreen chapters use
+  estimated heights. Apply reduced motion to shared scrolls and update command palette
   keyboard selection without animating the list.
 
 - Build option grammar only for the selected Research CLI command while keeping
