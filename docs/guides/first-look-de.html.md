@@ -12,6 +12,8 @@ Aktualisiert am 30. November 2026
 
 Im [einminütigen Film](../index-de.html#product-tour-preview) muss Mara entscheiden, was sie mit ihrer Unterschrift bestätigen kann. Auf ihrem Versandbeleg steht die Nummer 17, die Empfangszeile ist leer. Dieselbe Nummer taucht in einem früheren Rückgabeeintrag auf.
 
+[![Recherchebereich mit der Dossierliste zu Warehouse 4.](../screenshots/dashboard-research-dossiers.png)](../screenshots/dashboard-research-dossiers.png)
+
 1. [Öffne die Recherche in der englischen, schreibgeschützten Demo](../demo/report.html#research-manager). Wähle unter **Dossiers** beim **Warehouse 4 exhibit book** die Aktion **View entry**.
 
 2. Prüfe im Dossier die Abschnitte **Dispatch receipt** und **Office ledger**. Um 20:00 Uhr schreibt Mara die Nummer 17 ab. Im Register steht dieselbe Nummer bei einer Rückgabe um 18:40 Uhr. Auf der Quittung fehlt die Empfangsunterschrift.

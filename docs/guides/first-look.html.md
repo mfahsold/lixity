@@ -16,6 +16,8 @@ This walkthrough follows the generated demo. It uses the same reading website ex
 
 In the [one-minute film](../#product-tour-preview), Mara has to decide what she can sign for. On her dispatch receipt, the cart number is 17 and the receiving line is blank. The same number appears in an earlier return entry.
 
+[![Research workspace with the Warehouse 4 dossier list.](../screenshots/dashboard-research-dossiers.png)](../screenshots/dashboard-research-dossiers.png)
+
 1. [Open Research in the read-only demo](../demo/report.html#research-manager). Under **Dossiers**, open **Warehouse 4 exhibit book** with **View entry**.
 
 2. In the exhibit book, inspect the **Dispatch receipt** and **Office ledger** sections. Mara copied 17 at 20:00. The ledger lists 17 as returned at 18:40. The receipt leaves the receiving signature blank.

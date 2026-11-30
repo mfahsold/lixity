@@ -204,6 +204,35 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
 /* --- Feature blocks --------------------------------------------------- */
 .feature { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 3rem; align-items: center; padding: 3rem 0; border-top: 1px solid var(--line); }
 
+/* Shared picture-and-copy layouts. Keep copy first in document order. */
+.site-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--site-split-media, 1fr));
+  grid-template-areas: "copy media";
+  align-items: center;
+  gap: var(--site-split-gap, clamp(var(--space-4), 4vw, 3rem));
+}
+.site-split > :first-child { grid-area: copy; min-inline-size: 0; }
+.site-split > :nth-child(2) { grid-area: media; min-inline-size: 0; }
+.site-split--media-first { grid-template-areas: "media copy"; }
+.site-panel {
+  padding: clamp(var(--space-4), 3vw, 2.5rem);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+:is(.site-media, figure.walkthrough :is(img, video)) {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+@media (max-width: 48rem) {
+  .site-split { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "media"; }
+}
+
 /* --- Editorial content (guides, blog, legal) -------------------------- */
 code { font-family: var(--font-mono); font-size: .875em; background: var(--bg-subtle); padding: .1rem .25rem; border-radius: var(--radius-xs); }
 pre { min-inline-size: 0; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--panel-padding); font: var(--text-control)/var(--line-reading) var(--font-mono); overflow-x: auto; }
@@ -325,7 +354,6 @@ figure.walkthrough { margin: 1.4rem 0; }
   object-fit: contain; object-position: top center; background: var(--surface);
 }
 .frame figcaption, figure.walkthrough figcaption { max-inline-size: var(--measure-reading); }
-figure.walkthrough :is(img, video) { border: 1px solid var(--line); border-radius: var(--radius); }
 figure.walkthrough figcaption { margin-top: .5rem; color: var(--muted, #555); font-size: var(--text-small); }
 
 /* --- Responsive ------------------------------------------------------- */
