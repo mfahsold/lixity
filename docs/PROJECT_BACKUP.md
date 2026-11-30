@@ -23,12 +23,25 @@ lixity project --project ./restored-novel --json
 Successful backup and restore commands print JSON with `research_included` and
 the exclusions. Failures report a diagnostic and return a nonzero exit status.
 Choose a new backup directory outside the project and a restore destination that
-does not exist. Failed verification does not publish a restored project.
+does not exist outside the backup bundle. On Unix, newly published backup and
+restore roots are accessible only to their owner. Failed verification does not publish a restored project.
 
 Check the restored manuscript selection, settings and file paths. If the restore
 reports `research_included: true`, run `lixity research audit --project ./restored-novel`
 and check a quotation you expect to find. To continue in the browser, use
 **Open Project** and select the restored copy in the existing app.
+
+## Project folder and local stores
+
+Keep each project in its own folder. The selected manuscript and root settings
+are ordinary files. Use project-relative paths for project-owned assets you plan
+to move to another machine. The accepted research archive lives under
+`research/`; the recovery journal holds editor history separately at
+`.lixity/editing/recovery.sqlite3`. The research catalogue under
+`.lixity/research/` is a rebuildable local index. Back up the project as a unit using its explicit inventory. Copy the
+result to separate private storage and test restoration into a sibling folder.
+The backup command leaves both the working project and previously published
+backups in place.
 
 ## Inventory and scope
 

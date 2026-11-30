@@ -302,6 +302,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Publish project backups and restores with owner-only root permissions on Unix,
+  reject restore destinations inside the bundle, and avoid rereading the staged
+  backup to enforce its final size limit.
+- Mark the primary content of exported companion sites as an HTML main landmark
+  and declare the dimensions of retained images in curated exports.
 - Keep guide walkthrough captions readable as they fade out and refresh the
   published clips.
 - Share integer-PCM WAV validation (including partial-frame rejection) across

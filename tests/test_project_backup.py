@@ -1,5 +1,7 @@
 """Synthetic project backups preserve bytes and fail closed on damaged inputs."""
 import json
+import os
+import stat
 from pathlib import Path
 
 import pytest
@@ -24,6 +26,9 @@ def test_roundtrip(tmp_path: Path) -> None:
     restored = tmp_path / 'restored'
     assert project_backup.restore(bundle, restored)['ok']
     assert api.audit(restored)['ok']
+    if os.name != 'nt':
+        assert stat.S_IMODE(bundle.stat().st_mode) == 0o700
+        assert stat.S_IMODE(restored.stat().st_mode) == 0o700
     for name in ['novel.md', 'lixity.toml', 'image.png']:
         assert (restored / name).read_bytes() == (project / name).read_bytes()
     assert not (restored / '.env').exists()
@@ -52,6 +57,9 @@ def test_restore_inventory_and_limits(tmp_path: Path, monkeypatch: pytest.Monkey
     project_backup.backup(project, bundle, manuscript='novel.md')
     with pytest.raises(ResearchError):
         project_backup.restore(bundle, project)
+    with pytest.raises(ResearchError, match='outside the backup bundle'):
+        project_backup.restore(bundle, bundle / 'nested' / 'restore')
+    assert not (bundle / 'nested').exists()
     marker = bundle / 'BACKUP.json'
     manifest = json.loads(marker.read_text())
     manifest['files']['../escape'] = manifest['files']['files/novel.md']

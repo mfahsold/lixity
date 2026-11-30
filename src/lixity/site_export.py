@@ -44,7 +44,13 @@ from .pipeline import analyze_document, resolve_document_config, supplementary_r
 from .project_identity import manuscript_identity_check, project_title
 from .research import api, editorial
 from .research.dossier_analysis import dossier_display_body
-from .research.images import IMAGE_TYPES, read_image, resolve_dossier_images, resolve_dossier_media
+from .research.images import (
+    IMAGE_TYPES,
+    read_image,
+    resolve_dossier_images,
+    resolve_dossier_media,
+    validate_image,
+)
 from .research.manuscript import (
     manuscript_links_data,
     manuscript_review_data,
@@ -350,8 +356,8 @@ class _Reads:
 
 
 def _retain_source(repository: Repository, snapshot: Snapshot, version: SourceVersion,
-                   files: dict[str, bytes], resources: dict[str, str]) -> None:
-    """Copy one exact approved blob and register only its safe static mappings."""
+                   files: dict[str, bytes], resources: dict[str, str]) -> str:
+    """Copy one approved blob and return its registered static path."""
     extension = {"image/png": ".png", "image/jpeg": ".jpg", "application/pdf": ".pdf", "video/mp4": ".mp4", "video/webm": ".webm",
                  "text/plain": ".txt"}.get(version.blob.media_type)
     if extension is None:
@@ -372,6 +378,7 @@ def _retain_source(repository: Repository, snapshot: Snapshot, version: SourceVe
     elif version.blob.media_type in MEDIA_TYPES:
         resources["/api/research/media?" + urlencode(sorted({"project_id": snapshot.project.id,
             "source_id": version.source_ref.id, "version_id": version.id}.items()))] = path
+    return path
 
 
 def _publication(repository: Repository, snapshot: Snapshot, text: str, config: Any,
@@ -399,13 +406,17 @@ def _publication(repository: Repository, snapshot: Snapshot, text: str, config: 
         for image in images:
             if image["availability"] != "available":
                 raise ResearchError("A selected publication image is missing, withdrawn or purged")
-            public_images.append({key: image[key] for key in (
-                "project_id", "source_id", "source_version_id", "alt", "url", "availability", "media_type")})
+            public_image = {key: image[key] for key in (
+                "project_id", "source_id", "source_version_id", "alt", "url", "availability", "media_type")}
+            public_images.append(public_image)
             if options.include_source_files:
                 version = snapshot.records[image["source_version_id"]]
                 if not isinstance(version, SourceVersion):
                     raise ResearchError("Publication image provenance is unavailable")
-                _retain_source(repository, snapshot, version, files, resources)
+                path = _retain_source(repository, snapshot, version, files, resources)
+                if image["media_type"] in IMAGE_TYPES:
+                    dimensions = validate_image(files[path])
+                    public_image.update(width=dimensions["width"], height=dimensions["height"])
         citations = []
         if selected.include_citations:
             # Dossier evidence has whole-record scope, including for a selected

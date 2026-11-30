@@ -222,13 +222,13 @@ async function checkReturnNavigation(page, route, exercise) {
     await expect(navigation.getByRole('link', {name:'Short tour', exact:true})).toHaveAttribute('href', '../../guides/first-look.html');
     await expect(breadcrumbs).toHaveCount(0);
   } else {
+    const german = await page.locator('html').getAttribute('lang') === 'de';
     if (route.startsWith('examples/')) {
       await expect(navigation.locator('a[href="../"]')).toBeVisible();
       const demo = navigation.getByRole('link', {name: 'Demo', exact: true});
       await expect(demo).toHaveAttribute('href', '../demo/report.html');
       await expect(demo).not.toHaveAttribute('aria-current', /.+/);
     } else {
-      const german = route.endsWith('-de.html');
       const home = german ? '../index-de.html' : '../';
       await expect(page.locator('.site-header .brand')).toHaveAttribute('href', home);
       await expect(navigation.getByRole('link', {name: german ? 'Anleitungen' : 'Guides', exact: true})).toHaveAttribute('href', home + '#guides');
@@ -238,7 +238,7 @@ async function checkReturnNavigation(page, route, exercise) {
     }
     await expect(breadcrumbs).toBeVisible();
     await expect(breadcrumbs.locator('[aria-current=page]')).toHaveCount(1);
-    const parent = route.startsWith('guides/') ? (route.endsWith('-de.html') ? '../index-de.html#guides' : '../#guides')
+    const parent = route.startsWith('guides/') ? (german ? '../index-de.html#guides' : '../#guides')
       : route === 'blog/index.html' ? '../'
         : route.startsWith('blog/') ? 'index.html' : '../';
     await expect(breadcrumbs.locator('a').last()).toHaveAttribute('href', parent);

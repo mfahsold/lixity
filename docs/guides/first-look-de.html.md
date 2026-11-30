@@ -140,6 +140,8 @@ Im lokalen Projekt kannst du die Textstelle im **Teleprompter** (`P`) laut lesen
 
 Mit [IMS-Toucan](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#ims-toucan-author-voice-and-phonetic-direction) kannst du für Deutsch und Englisch eine Stimmreferenz mit IPA-Lautschrift und konkreten Angaben zu Dauer, Tonhöhe und Energie verbinden. In v0.9.3 speicherst du Ausspracheangaben im Stimmprofil. Der Entwicklungsstand ergänzt ein [Aussprachewörterbuch für das Projekt](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#project-pronunciations) mit IPA-Lautschrift und alternativer Schreibweise.
 
+[Werkzeuge für die Manuskriptanalyse vergleichen](manuskriptanalyse-werkzeuge.html)
+
 [English tour with more controls](first-look.html) · [Praxisbeispiel zu Wiederholungen (Englisch)](../blog/local-word-echoes.html)
 
 Weiter geht es im [UI-Handbuch](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md), in der [CLI-Referenz](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md) oder über die [Dokumentationsübersicht](https://github.com/mfahsold/lixity/blob/main/docs/README.md) (Englisch).

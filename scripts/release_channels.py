@@ -55,6 +55,8 @@ PAGES_VERIFY_FILES = (
     "guides/first-look.html",
     "guides/first-look-de.html",
     "guides/installation.html",
+    "guides/manuskriptanalyse-werkzeuge.html",
+    "guides/manuskriptanalyse-werkzeuge.html.md",
     "guides/support.html",
     "guides/support.html.md",
     "FUNDING.md",
@@ -81,6 +83,7 @@ PAGES_VERIFY_FILES = (
     "demo/report.html",
     "demo/manifest.json",
     "demo/reader/manifest.json",
+    "demo/companion/index.html",
     "demo/companion/manifest.json",
 )
 _ASKPASS_ENV_VARS = (

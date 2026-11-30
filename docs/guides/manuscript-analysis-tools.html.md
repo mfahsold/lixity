@@ -2,6 +2,8 @@
 
 Start with the question you need to answer about the manuscript. Grammar checking, corpus patterns and chapter comparison are different jobs, so choose the tool for that task and try the same passage before committing to a workflow.
 
+[Werkzeugvergleich auf Deutsch](manuskriptanalyse-werkzeuge.html)
+
 Updated 29 November 2026
 
 <a id="families"></a>

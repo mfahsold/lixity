@@ -108,9 +108,12 @@
         (video || audio ? '<p class="ctl-note">' + safe(uiLabel("media_playback")) + '</p>' : '') +
         sourceContextHtml(image, true) + '</figcaption></figure>';
     }
+    var dimensions = Number.isSafeInteger(image.width) && image.width > 0 &&
+      Number.isSafeInteger(image.height) && image.height > 0
+      ? ' width="' + image.width + '" height="' + image.height + '"' : '';
     return '<figure class="dossier-image"><button type="button" class="dossier-image-enlarge" data-dossier-enlarge aria-label="' +
       safe(label("enlarge") + (alt ? ": " + alt : "")) + '"><img src="' + safe(url) + '" alt="' + safe(alt) +
-      '" loading="lazy" decoding="async"></button><figcaption>' + safe(image.title || alt || label("attachment")) +
+      '"' + dimensions + ' loading="lazy" decoding="async"></button><figcaption>' + safe(image.title || alt || label("attachment")) +
       ' <span class="ctl-note">' + safe(label("retained")) + '</span>' + sourceContextHtml(image, true) + '</figcaption></figure>';
   }
   function sourcePreviewHtml(detail, projectId) {

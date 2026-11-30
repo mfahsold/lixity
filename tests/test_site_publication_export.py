@@ -77,6 +77,8 @@ def test_standalone_companion_contains_only_curated_content_and_no_manuscript_or
                      'APPROVED_CITATION_QUOTE', 'UNSELECTED_SOURCE_PASSAGE', 'PRIVATE_SOURCE_CONTEXT',
                      'PRIVATE_LATE_IMAGE_TITLE', 'private-filename.md'):
         assert sentinel.encode() not in public, sentinel
+    assert bundle.files['index.html'].count(b'<main ') == 1
+    assert b'<main class="publication-context panel" id="publication-context"' in bundle.files['index.html']
     assert bundle.manifest['mode'] == 'companion'
     assert bundle.manifest['analysis'] is None
     assert bundle.manifest['capabilities']['analysis'] is False

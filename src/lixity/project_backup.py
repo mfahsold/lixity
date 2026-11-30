@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import shutil
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -60,13 +61,13 @@ def _digest(path: Path) -> dict[str, Any]:
     return {'sha256': digest.hexdigest(), 'bytes': size}
 
 
-def _inventory(root: Path) -> dict[str, dict[str, Any]]:
+def _inventory(root: Path, *, reserved_entries: int = 0) -> dict[str, dict[str, Any]]:
     _plain_path(root)
     if not root.is_dir():
         raise ResearchError('Bundle must be a directory')
     result: dict[str, dict[str, Any]] = {}
     total = 0
-    entries = 0
+    entries = reserved_entries
     for path in root.rglob('*'):
         entries += 1
         if entries > MAX_FILES * 2:
@@ -106,7 +107,7 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.lixity-backup-', dir=target.parent) as directory:
         stage = Path(directory) / 'bundle'
-        stage.mkdir()
+        stage.mkdir(mode=0o700)
         for name in names:
             dest = stage / 'files' / name
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -119,14 +120,16 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
             api.restore_archive(stage / 'research.tar.gz', Path(directory) / 'verified')
         if {n: _digest(root / n) for n in names} != before:
             raise ResearchError('Selected files changed during backup')
+        files = _inventory(stage, reserved_entries=1)
         manifest = {'schema_version': SCHEMA, 'selected': selected,
                     'research': research_info, 'exclusions': EXCLUSIONS,
-                    'files': _inventory(stage)}
+                    'files': files}
         content = json.dumps(manifest, indent=2).encode('utf-8')
         if len(content) > MAX_MANIFEST_BYTES:
             raise ResearchError('Project backup manifest exceeds limit')
+        if len(files) >= MAX_FILES or sum(item['bytes'] for item in files.values()) + len(content) > MAX_BYTES:
+            raise ResearchError('Project backup exceeds size or file limit')
         (stage / 'BACKUP.json').write_bytes(content)
-        _inventory(stage)
         _destination(target)
         _publish_new_directory(stage, target)
     return {'schema_version': SCHEMA, 'ok': True, 'output': str(target),
@@ -138,6 +141,8 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
     """Verify the complete bundle before publishing a newly restored project."""
     source = _plain_path(Path(bundle))
     target = _destination(output)
+    if source in target.parents:
+        raise ResearchError('Restore output must be outside the backup bundle')
     marker = source / 'BACKUP.json'
     _plain_path(marker)
     if not marker.is_file() or marker.stat().st_size > MAX_MANIFEST_BYTES:
@@ -177,6 +182,8 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
                 raise ResearchError('Project bundle research archive must not include root settings')
         else:
             stage.mkdir()
+        if os.name != 'nt':
+            stage.chmod(0o700)
         for name in names:
             dest = stage / name
             dest.parent.mkdir(parents=True, exist_ok=True)

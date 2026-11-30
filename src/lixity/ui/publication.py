@@ -168,8 +168,10 @@ def render_publication(
         if opened:
             parts.append('</section>')
         parts.append('</main></section>')
+    context_tag = "aside" if reading else "main"
     parts.extend([
-        '<aside class="publication-context panel" id="publication-context" aria-labelledby="publication-context-title">',
+        f'<{context_tag} class="publication-context panel" id="publication-context" '
+        'aria-labelledby="publication-context-title" tabindex="-1">',
         f'<h2 id="publication-context-title">{L("publication_context")}</h2>',
         *progress,
         f'<label for="publication-context-search">{L("publication_search")}</label>',
@@ -177,7 +179,7 @@ def render_publication(
         '<p class="ctl-note" id="publication-context-count" role="status" aria-live="polite"></p>',
         f'<nav id="publication-contents" aria-label="{L("research_sections")}"></nav>',
         '<div id="publication-entries"></div>',
-        f'<noscript><p>{L("publication_javascript")}</p></noscript></aside></div>',
+        f'<noscript><p>{L("publication_javascript")}</p></noscript></{context_tag}></div>',
         '<footer>' + product_details(labels) + '</footer></div>',
         *(('<script type="application/json" id="research-diagram-library">' +
            script_json(bundle_assets((DIAGRAM_LIBRARY_FILE,))) + '</script>',)
