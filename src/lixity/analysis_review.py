@@ -37,6 +37,17 @@ class ReviewDecision(StrictModel):
     updated_at: str
 
 
+    def context(self, source_sha256: str, analysis_sha256: str) -> dict[str, str | bool]:
+        """Describe the stored decision relative to the requested analysis."""
+        return {
+            "source_sha256": self.source_sha256,
+            "analysis_sha256": self.analysis_sha256,
+            "updated_at": self.updated_at,
+            "source_changed": self.source_sha256 != source_sha256,
+            "analysis_changed": self.analysis_sha256 != analysis_sha256,
+        }
+
+
 class ReviewState(StrictModel):
     schema_version: Literal["lixity-analysis-review-state/1"] = "lixity-analysis-review-state/1"
     decisions: Annotated[list[ReviewDecision], Field(max_length=10000)] = Field(default_factory=list)
@@ -103,13 +114,16 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
         identity = paragraph_identity(paragraph)
         observation_id = _hash({"source_path": relative, **identity})
         previous = saved.get(observation_id)
-        stale = bool(previous and (previous.source_sha256 != source_hash or previous.analysis_sha256 != analysis_hash))
+        source_changed = previous is not None and previous.source_sha256 != source_hash
+        analysis_changed = previous is not None and previous.analysis_sha256 != analysis_hash
+        stale = source_changed or analysis_changed
         observations.append({"id": observation_id, **identity, "chapter": paragraph.chapter_num,
             "chapter_title": paragraph.chapter_title, "severity": paragraph.severity,
             "present_hits": paragraph.present_hits, "past_hits": paragraph.past_hits,
             "switch": paragraph.switch, "mixed": paragraph.mixed,
             "status": "stale" if stale else previous.status if previous else "unreviewed",
-            "previous_status": previous.status if previous else None})
+            "previous_status": previous.status if previous else None,
+            "previous_decision": previous.context(source_hash, analysis_hash) if previous else None})
     current_ids = {row["id"] for row in observations}
     return {"schema_version": "lixity-analysis-review/1", "source_path": relative,
             "source_sha256": source_hash, "analysis_sha256": analysis_hash, "review_sha256": state_hash,
@@ -155,7 +169,9 @@ def record_analysis_review(project: str | Path, observation_id: str, status: Rev
                 raise ResearchConflictError("Manuscript, analysis or review decisions changed before publication")
 
         FileUtils.atomic_write_bytes_if_changed(str(target), raw, before_replace=check)
-    observations = [{**item, "status": status, "previous_status": status} if item["id"] == observation_id else item
-                    for item in current["observations"]]
+    observations = [{
+        **item, "status": status, "previous_status": status,
+        "previous_decision": decision.context(current["source_sha256"], current["analysis_sha256"]),
+    } if item["id"] == observation_id else item for item in current["observations"]]
     return {**current, "review_sha256": hashlib.sha256(raw).hexdigest(), "observations": observations,
             "completed": sum(item["status"] in ("kept", "changed") for item in observations)}

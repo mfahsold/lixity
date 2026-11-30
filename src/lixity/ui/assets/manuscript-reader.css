@@ -299,7 +299,7 @@ body.manuscript-reading.only-flags:not(.text-search-active) .chip.sev-1 { displa
 }
 .manuscript-reading #chapters {
   max-width: min(100%, calc(var(--reader-measure, 68ch) + 4rem));
-  margin: 1.5rem auto 4rem;
+  margin: 1.5rem auto var(--reader-bottom-space, 4rem);
   background: var(--surface); border: 1px solid transparent; border-radius: var(--radius-lg);
   box-shadow: 0 0 2.5rem .5rem color-mix(in srgb, var(--surface) 65%, transparent);
 }

@@ -78,12 +78,23 @@ def test_source_settings_and_concurrent_decisions_invalidate_old_context(project
     stale = review_analysis(project)
     assert stale["observations"][0]["status"] == "stale"
     assert stale["observations"][0]["previous_status"] == "kept"
+    previous = stale["observations"][0]["previous_decision"]
+    assert previous["source_sha256"] == report["source_sha256"]
+    assert previous["analysis_sha256"] == report["analysis_sha256"]
+    assert previous["updated_at"]
+    assert previous["source_changed"] is True
+    assert previous["analysis_changed"] is False
+    combined = review_analysis(project, thresholds=replace(FingerprintThresholds(), z_mild=2.7))
+    assert combined["observations"][0]["previous_decision"] == {**previous, "analysis_changed": True}
     assert stale["completed"] == 0
     with pytest.raises(ResearchConflictError):
         save(project, saved)
     (project / "manuscript.md").write_text(TEXT)
     settings = review_analysis(project, thresholds=replace(FingerprintThresholds(), z_mild=2.7))
     assert settings["observations"][0]["status"] == "stale"
+    assert settings["observations"][0]["previous_decision"] == {
+        **previous, "source_changed": False, "analysis_changed": True,
+    }
 
 
 @pytest.mark.parametrize("previous_version", ["tense-review/1", "tense-review/2", "tense-review/3", "tense-review/4"])

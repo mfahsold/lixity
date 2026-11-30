@@ -197,7 +197,7 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     await baseSummary.filter({hasText:'Average words per sentence'}).waitFor();
     await currentSummary.filter({hasText:'25%'}).waitFor();
     await draftSummary.filter({hasText:'Average words per sentence'}).waitFor();
-    const textChanges = page.locator('#manuscript-comparison-text fieldset');
+    const textChanges = page.locator('#manuscript-comparison-text .manuscript-comparison-pair');
     const equivalentDraft = external.replace('rain again', 'hail again');
     const measuredWording = page.waitForResponse(response => response.url().endsWith('/manuscript-compare') &&
       response.request().postDataJSON().draft_text === equivalentDraft);
@@ -230,8 +230,26 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     page.once('dialog', dialog => dialog.dismiss());
     await page.locator('#manuscript-comparison-cancel').click();
     assert.equal(await page.locator('#manuscript-comparison').evaluate(el=>el.open),true,'Cancelled discard keeps edited comparison');
+    const comparisonGeometry = await page.locator('#manuscript-comparison').evaluate(dialog => {
+      dialog.querySelector('.modal-body').scrollTop = 0;
+      const top = selector => dialog.querySelector(selector).getBoundingClientRect().top;
+      return {
+        headerBottom: dialog.querySelector('.modal-header').getBoundingClientRect().bottom,
+        referenceTop: top('.comparison-note a'),
+        fieldTops: Array.from(dialog.querySelectorAll('.manuscript-comparison-grid textarea'),
+          field => field.getBoundingClientRect().top),
+      };
+    });
+    assert.ok(comparisonGeometry.referenceTop >= comparisonGeometry.headerBottom);
+    assert.ok(Math.max(...comparisonGeometry.fieldTops) - Math.min(...comparisonGeometry.fieldTops) <= 1);
     await page.screenshot({path:path.join(root,'comparison-desktop.png')});
     await page.setViewportSize({width:390,height:844});
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.locator('#manuscript-comparison').evaluate(dialog => {
+      const body = dialog.querySelector('.modal-body').getBoundingClientRect();
+      const footer = dialog.querySelector('.modal-footer').getBoundingClientRect();
+      return body.bottom <= footer.top + 1 && footer.bottom <= innerHeight;
+    }), true, 'The comparison actions have their own visible area below the scrollport');
     await page.screenshot({path:path.join(root,'comparison-mobile.png')});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.setViewportSize({width:320,height:844});

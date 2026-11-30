@@ -7,7 +7,9 @@
 .workspace-reader-panel .workspace-reader-controls .setting-field { margin: 0; flex-basis: 6rem; }
 .reader-controls { display: inline-flex; align-items: center; gap: .25rem; flex-basis: auto; }
 .reader-controls .ctl-note { display: none !important; }
-.workspace-reader-layout.is-open { display: grid; grid-template-columns: minmax(0, var(--manuscript-share, 62%)) .75rem minmax(0, 1fr); gap: .35rem; align-items: start; }
+/* Reserve reading height separately from the divider so the handle follows the content row. */
+.workspace-reader-layout { --reader-bottom-space: 4rem; }
+.workspace-reader-layout.is-open { display: grid; grid-template-columns: minmax(0, var(--manuscript-share, 62%)) .75rem minmax(0, 1fr); gap: .35rem; align-items: start; align-content: start; min-block-size: calc(100dvh - 2rem); }
 #workspace-analysis-body { min-width: 0; grid-column: 1; grid-row: 1; }
 .workspace-context-panel {
   min-width: 0;
@@ -35,9 +37,9 @@
   margin: 0;
 }
 .context-tool-tabs .ctl {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 0.45rem 0.65rem;
+  padding: 0.45rem 0.3rem;
   font-size: var(--text-small);
   border-radius: var(--radius-xs);
   border: 0;
@@ -45,9 +47,8 @@
   color: var(--fg-secondary);
   box-shadow: none;
   transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
   text-align: center;
   font-weight: 500;
 }
@@ -85,7 +86,7 @@
   overflow-wrap: anywhere;
   padding: var(--space-4);
 }
-.workspace-reader-divider { grid-column: 2; grid-row: 1; position: sticky; top: 1rem; height: calc(100dvh - 2rem); cursor: col-resize; touch-action: none; border-radius: var(--radius-sm); background: linear-gradient(to right, transparent 40%, var(--line-strong) 40%, var(--line-strong) 60%, transparent 60%); }
+.workspace-reader-divider { grid-column: 2; grid-row: 1; align-self: stretch; margin-block-end: var(--reader-bottom-space); cursor: col-resize; touch-action: none; border-radius: var(--radius-sm); background: linear-gradient(to right, transparent 40%, var(--line-strong) 40%, var(--line-strong) 60%, transparent 60%); }
 .workspace-reader-divider[hidden] { display: none; }
 .workspace-reader-divider:hover { background-color: var(--accent-light); }
 .workspace-reader-divider:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
@@ -102,7 +103,7 @@
 .workspace-reader-panel .math-display { max-width: 100%; overflow-x: auto; }
 .workspace-reader-panel .math-inline { white-space: nowrap; max-width: 100%; overflow-x: auto; }
 @media (max-width: 900px) {
-  .workspace-reader-layout.is-open { grid-template-columns: minmax(0, 1fr); }
+  .workspace-reader-layout.is-open { grid-template-columns: minmax(0, 1fr); min-block-size: 0; }
   .workspace-reader-layout.is-open #workspace-analysis-body { grid-column: 1; grid-row: 2; }
   .workspace-context-panel { grid-column: 1; grid-row: 1; position: static; max-height: 55dvh; border-block: 1px solid var(--line); }
   .workspace-reader-divider { display: none; }

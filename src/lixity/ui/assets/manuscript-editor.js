@@ -223,8 +223,10 @@
   const comparisonTitle = document.createElement('h2'); comparisonTitle.textContent = comparisonWords[1];
   const comparisonClose = document.createElement('button'); comparisonClose.type = 'button'; comparisonClose.className = 'modal-close'; comparisonClose.textContent = '✕'; comparisonClose.setAttribute('aria-label', comparisonWords[6]); comparisonClose.title = comparisonWords[6];
   const comparisonBody = document.createElement('div'); comparisonBody.className = 'modal-body';
-  const comparisonNote = document.createElement('p'); comparisonNote.className = 'ctl-note';
-  comparisonNote.textContent = comparisonWords[7] + ' ' + L('editor_compare_metrics_reference');
+  const comparisonNote = document.createElement('div'); comparisonNote.className = 'comparison-note';
+  const explanation = document.createElement('p'); explanation.className = 'ctl-note';
+  explanation.textContent = comparisonWords[7] + ' ' + L('editor_compare_metrics_reference');
+  comparisonNote.append(explanation);
   const metricGuide = document.body.dataset.metricGuide;
   if (metricGuide) {
     const reference = document.createElement('a');
@@ -233,7 +235,7 @@
     reference.target = '_blank';
     reference.rel = 'noopener noreferrer';
     reference.textContent = L('metric_reference_link');
-    comparisonNote.append(' ', reference);
+    comparisonNote.append(reference);
   }
   const comparisonBuffer = document.createElement('details'); comparisonBuffer.className = 'panel-disclosure';
   const comparisonBufferSummary = document.createElement('summary');
@@ -245,11 +247,12 @@
   comparisonBuffer.append(comparisonBufferSummary, comparisonBufferText);
   const comparisonGrid = document.createElement('div'); comparisonGrid.className = 'manuscript-comparison-grid';
   const comparisonFields = ['base','current','draft'].map((name, index) => {
-    const label = document.createElement('label'); label.textContent = comparisonWords[index+2];
+    const label = document.createElement('label');
+    const nameLabel = document.createElement('span'); nameLabel.textContent = comparisonWords[index+2];
     const identity = document.createElement('small'); identity.style.display = 'block';
     const summary = document.createElement('small'); summary.className = 'manuscript-compare-metrics'; summary.style.display = 'block';
     const field = document.createElement('textarea'); field.id = 'manuscript-comparison-' + name; field.readOnly = index !== 2;
-    label.append(identity,summary,field); comparisonGrid.append(label); return {field,identity,summary};
+    label.append(nameLabel,identity,summary,field); comparisonGrid.append(label); return {field,identity,summary};
   });
   const comparisonText = document.createElement('section');
   comparisonText.id = 'manuscript-comparison-text';
@@ -270,8 +273,12 @@
       if (start > 0 && /[\uD800-\uDBFF]/.test(a[start - 1])) start--;
       // Keep the first mismatch in its source line. The text areas hold the
       // full versions, including any later changes.
-      const pair = document.createElement('fieldset');
-      const title = document.createElement('legend');
+      const pair = document.createElement('div');
+      pair.className = 'manuscript-comparison-pair';
+      pair.setAttribute('role', 'group');
+      const title = document.createElement('h4');
+      title.id = 'manuscript-comparison-pair-' + left;
+      pair.setAttribute('aria-labelledby', title.id);
       title.textContent = `${comparisonWords[left + 2]} → ${comparisonWords[right + 2]}`;
       pair.append(title);
       for (const [index, field] of [[left, before], [right, after]]) {
@@ -510,19 +517,22 @@
   const css = document.createElement('style'); css.textContent = `
     #manuscript-comparison {width:min(1200px,95vw);max-width:min(1200px,95vw);max-height:min(92dvh,56rem);}
     #manuscript-comparison .modal-card {max-height:min(calc(92dvh - 2px),calc(56rem - 2px));}
-    #manuscript-comparison .modal-body > .ctl-note {margin:0;}
+    #manuscript-comparison .comparison-note {display:grid;justify-items:start;gap:var(--space-2);}
+    #manuscript-comparison .comparison-note p {margin:0;}
     #manuscript-comparison-text h3 {font-size:var(--text-small,.875rem);margin:0 0 6px;}
-    #manuscript-comparison-text fieldset {min-inline-size:0;border:1px solid var(--line);border-radius:var(--radius-sm);margin:0 0 8px;padding:6px 10px;}
-    #manuscript-comparison-text legend {font-size:var(--text-small,.875rem);overflow-wrap:anywhere;}
-    .manuscript-comparison-excerpt {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-block:4px;}
+    .manuscript-comparison-pair {min-inline-size:0;border:1px solid var(--line);border-radius:var(--radius-sm);margin:0 0 8px;padding:6px 10px;}
+    .manuscript-comparison-pair h4 {font-size:var(--text-small,.875rem);margin:0 0 var(--space-2);overflow-wrap:anywhere;}
+    .manuscript-comparison-excerpt {display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);align-items:baseline;gap:4px 10px;margin-block:4px;}
     .manuscript-comparison-excerpt code {overflow-wrap:anywhere;white-space:pre-wrap;}
-    .manuscript-comparison-excerpt .ctl {white-space:normal;text-align:start;}
+    .manuscript-comparison-excerpt .ctl {white-space:normal;text-align:start;justify-self:start;}
+    @media(max-width:480px) {.manuscript-comparison-excerpt {grid-template-columns:minmax(0,1fr);}}
     #manuscript-comparison-buffer {inline-size:100%;box-sizing:border-box;}
-    .manuscript-comparison-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4,16px);}
-    .manuscript-comparison-grid label {display:flex;flex-direction:column;min-width:0;font-weight:var(--weight-semibold,600);font-size:var(--text-small,.875rem);}
+    .manuscript-comparison-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--space-4,16px);}
+    .manuscript-comparison-grid label {display:grid;grid-row:span 4;grid-template-rows:subgrid;min-width:0;font-weight:var(--weight-semibold,600);font-size:var(--text-small,.875rem);}
     .manuscript-comparison-grid small {color:var(--muted);font-family:var(--font-mono,monospace);margin-top:2px;}
-    .manuscript-comparison-grid textarea {display:block;box-sizing:border-box;width:100%;flex:1 1 auto;min-height:clamp(14rem,42dvh,30rem);margin-top:8px;padding:12px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius-sm,8px);font-family:var(--font-title,serif);font-size:1rem;line-height:1.6;resize:vertical;}
-    @media(max-width:760px) {.manuscript-comparison-grid {grid-template-columns:1fr;}.manuscript-comparison-grid textarea {min-height:clamp(9rem,22dvh,15rem);}}
+    .manuscript-comparison-grid .manuscript-compare-metrics {grid-row:3;}
+    .manuscript-comparison-grid textarea {grid-row:4;display:block;box-sizing:border-box;width:100%;flex:1 1 auto;min-height:clamp(14rem,42dvh,30rem);margin-top:8px;padding:12px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius-sm,8px);font-family:var(--font-title,serif);font-size:1rem;line-height:1.6;resize:vertical;}
+    @media(max-width:760px) {.manuscript-comparison-grid {grid-template-columns:1fr;row-gap:var(--space-2);}.manuscript-comparison-grid label {grid-row:auto;grid-template-rows:auto;}.manuscript-comparison-grid :is(textarea,.manuscript-compare-metrics) {grid-row:auto;}.manuscript-comparison-grid textarea {min-height:clamp(9rem,22dvh,15rem);}}
     #manuscript-analysis-freshness {position:relative;z-index:20;margin:0;padding:.2rem .5rem;background:transparent;border:0;box-shadow:none;font-size:var(--text-note,.8125rem);color:var(--muted);}
     #manuscript-analysis-freshness[hidden] {display:none;}
     #manuscript-editor {container:editor-tools / inline-size;min-width:0;padding:4px 0 24px;width:100%;}

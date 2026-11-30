@@ -35,11 +35,40 @@
       control.disabled = disabled || !control.closest(".flag-row").dataset.observationId;
     });
   }
+  function showPrevious(row, item) {
+    var detail = row.querySelector(".triage-previous");
+    detail.hidden = true;
+    detail.replaceChildren();
+    var saved = item?.previous_decision;
+    if (item?.status !== "stale" || !saved ||
+        !["kept", "changed", "later"].includes(item.previous_status) ||
+        !/^[0-9a-f]{64}$/.test(saved.source_sha256)) return;
+    var reason = saved.source_changed && saved.analysis_changed ? "both" :
+      saved.source_changed ? "source" : "analysis";
+    var when = new Date(saved.updated_at);
+    var description = document.createElement("p");
+    description.textContent = uiFormat("triage_previous_decision", {
+      decision: label(item.previous_status),
+      revision: saved.source_sha256.slice(0, 12)
+    });
+    if (Number.isFinite(when.getTime())) {
+      var time = document.createElement("time");
+      time.dateTime = saved.updated_at;
+      time.textContent = new Intl.DateTimeFormat(document.documentElement.lang,
+        {dateStyle:"medium", timeStyle:"short"}).format(when);
+      description.append(" · ", time);
+    }
+    var changed = document.createElement("p");
+    changed.textContent = label("previous_" + reason);
+    detail.append(description, changed);
+    detail.hidden = false;
+  }
   function failed() {
     accepted = null;
     controls(true);
     rows.forEach(function(row) {
       row.dataset.reviewState = "unknown";
+      showPrevious(row, null);
       row.querySelector(".triage-saved-state").textContent = label("unknown");
     });
     setStatus(status, label("unavailable"), "err");
@@ -68,6 +97,7 @@
       var item = observations.get(row.dataset.reviewLine + ":" + row.dataset.reviewSha);
       row.dataset.observationId = item.id;
       row.dataset.reviewState = item.status;
+      showPrevious(row, item);
       row.querySelector(".triage-saved-state").textContent = label(item.status);
       row.querySelector(".triage-choice").value = ["kept", "changed", "later"].includes(item.status) ? item.status : "";
     });

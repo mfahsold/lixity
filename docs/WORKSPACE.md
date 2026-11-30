@@ -564,7 +564,11 @@ the edit there.
 
 Completed counts cover current kept and changed decisions. Deferred items stay
 open. A change to the source or analysis settings can leave earlier decisions
-stale or unmatched. Lixity retains them and counts unmatched decisions for the
+stale or unmatched. A stale entry with the same observation identity shows the
+previous decision, its time, the reviewed manuscript's short SHA-256 and
+whether source or analysis context changed. The revision identifier does not
+retain the old text. Use the editor's version comparison if you have that
+revision. Lixity retains decisions and counts unmatched decisions for the
 current manuscript path. A renamed file has a different path. Previous decisions
 for the old path remain in the project state. To resolve an out-of-date review,
 refresh the analysis, reopen the finding and save a decision for the current

@@ -2506,7 +2506,11 @@ the edit there.
 
 Completed counts cover current kept and changed decisions. Deferred items stay
 open. A change to the source or analysis settings can leave earlier decisions
-stale or unmatched. Lixity retains them and counts unmatched decisions for the
+stale or unmatched. A stale entry with the same observation identity shows the
+previous decision, its time, the reviewed manuscript's short SHA-256 and
+whether source or analysis context changed. The revision identifier does not
+retain the old text. Use the editor's version comparison if you have that
+revision. Lixity retains decisions and counts unmatched decisions for the
 current manuscript path. A renamed file has a different path. Previous decisions
 for the old path remain in the project state. To resolve an out-of-date review,
 refresh the analysis, reopen the finding and save a decision for the current
@@ -12560,6 +12564,10 @@ jobs. Use service status for routine listener checks. `POST <prefix>/workspace-c
 reads the selected displayed analysis's review state. `POST /api/analysis-review`
 accepts only `project_token`, `observation_id`, `status`,
 `expected_source_sha256`, `expected_analysis_sha256`, `expected_review_sha256`.
+A matching observation includes additive `previous_decision` metadata, or
+`null` without a saved decision. It carries `source_sha256`, `analysis_sha256`,
+`updated_at`, `source_changed` and `analysis_changed`. It returns no historical
+passage text.
 The token is `body[data-manuscript-project-token]`, shared with manuscript export
 selection. Same-origin/host rules and the workspace lock apply; obsolete source,
 settings or review state returns 409, invalid input 400. Unreadable state never

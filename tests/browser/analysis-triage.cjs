@@ -176,6 +176,11 @@ server.serve_forever()
     execFileSync(python, ['-c', "from pathlib import Path; import sys; p=Path(sys.argv[1]); p.write_text(p.read_text()+'\\nNew unrelated text.\\n')", server.fixture.source]);
     await page.reload(); await overview();
     await expect(rows.first().locator('.triage-saved-state')).toHaveText('Earlier decision is stale');
+    const earlier = rows.first().locator('.triage-previous');
+    await expect(earlier).toContainText('Previous decision: Deliberately kept');
+    await expect(earlier).toContainText('The manuscript changed after this decision.');
+    await expect(earlier.locator('time')).toHaveAttribute('datetime', /T/);
+    await expect(rows.first().locator('.triage-choice')).toHaveValue('');
     await expect(page.locator('#triage-progress')).toContainText('0 /');
     await page.locator('#triage-status-filter').selectOption('stale');
     assert.ok(await page.locator('#flags .flag-row:not([hidden])').count() >= 2);

@@ -48,6 +48,8 @@
 .research-pane-navigation[data-ribbon-wrap="true"] {
   flex-wrap: wrap;
 }
+/* A multi-row research strip should give its height back while reading. */
+.research-pane-navigation[data-ribbon-wrap="true"] { position: static; }
 .pane-ribbon > .ctl[hidden],
 .research-pane-navigation > .ctl[hidden] { display: none; }
 #r-manuscript-drafts { min-inline-size: 0; }
@@ -97,6 +99,7 @@
   /* Keep destinations inside the pane as the viewport changes, before density is measured. */
   .pane-ribbon,
   .research-pane-navigation { flex-wrap: wrap; }
+  .research-pane-navigation { position: static; }
   .pane-ribbon { max-height: 45dvh; overflow-y: auto; overscroll-behavior: contain; }
   .pane-ribbon > .ctl,
   .research-pane-navigation > .ctl { white-space: normal; }

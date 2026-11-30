@@ -1828,6 +1828,7 @@ def render_prepared_dashboard(data: DashboardRenderInput, options: DashboardOpti
             if review_capable:
                 parts.append(
                     f'<td class="triage-decision-cell"><span class="ctl-note triage-saved-state">{L("triage_loading")}</span>'
+                    '<div class="ctl-note triage-previous" hidden></div>'
                     f'<select class="ctl triage-choice" disabled aria-label="{L("triage_status")}">'
                     f'<option value="">{L("triage_choose")}</option>'
                     + "".join(f'<option value="{status}">{L("triage_" + status)}</option>'

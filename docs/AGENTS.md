@@ -1326,6 +1326,10 @@ jobs. Use service status for routine listener checks. `POST <prefix>/workspace-c
 reads the selected displayed analysis's review state. `POST /api/analysis-review`
 accepts only `project_token`, `observation_id`, `status`,
 `expected_source_sha256`, `expected_analysis_sha256`, `expected_review_sha256`.
+A matching observation includes additive `previous_decision` metadata, or
+`null` without a saved decision. It carries `source_sha256`, `analysis_sha256`,
+`updated_at`, `source_changed` and `analysis_changed`. It returns no historical
+passage text.
 The token is `body[data-manuscript-project-token]`, shared with manuscript export
 selection. Same-origin/host rules and the workspace lock apply; obsolete source,
 settings or review state returns 409, invalid input 400. Unreadable state never

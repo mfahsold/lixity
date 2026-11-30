@@ -1100,6 +1100,8 @@ border-radius: 0; text-align: left; overflow-wrap: anywhere;
 .triage-reason p { white-space: normal; line-height: var(--line-reading); }
 .flag-row .triage-choice { width: 100%; min-width: 12rem; margin-block: var(--space-2); }
 .triage-saved-state { display: block; white-space: normal; }
+.triage-previous { overflow-wrap: anywhere; }
+.triage-previous p { margin: var(--space-1) 0; }
 @container flagged-passages (max-width: 68rem) {
 .flags-wrap td.triage-read-cell { grid-area: 4 / 1 / auto / -1; }
 .flags-wrap td.triage-decision-cell { grid-area: 5 / 1 / auto / -1; }

@@ -2227,6 +2227,8 @@ border-radius: 0; text-align: left; overflow-wrap: anywhere;
 .triage-reason p { white-space: normal; line-height: var(--line-reading); }
 .flag-row .triage-choice { width: 100%; min-width: 12rem; margin-block: var(--space-2); }
 .triage-saved-state { display: block; white-space: normal; }
+.triage-previous { overflow-wrap: anywhere; }
+.triage-previous p { margin: var(--space-1) 0; }
 @container flagged-passages (max-width: 68rem) {
 .flags-wrap td.triage-read-cell { grid-area: 4 / 1 / auto / -1; }
 .flags-wrap td.triage-decision-cell { grid-area: 5 / 1 / auto / -1; }
@@ -3269,6 +3271,8 @@ div.pswp__img--placeholder,
 .research-pane-navigation[data-ribbon-wrap="true"] {
   flex-wrap: wrap;
 }
+/* A multi-row research strip should give its height back while reading. */
+.research-pane-navigation[data-ribbon-wrap="true"] { position: static; }
 .pane-ribbon > .ctl[hidden],
 .research-pane-navigation > .ctl[hidden] { display: none; }
 #r-manuscript-drafts { min-inline-size: 0; }
@@ -3318,6 +3322,7 @@ div.pswp__img--placeholder,
   /* Keep destinations inside the pane as the viewport changes, before density is measured. */
   .pane-ribbon,
   .research-pane-navigation { flex-wrap: wrap; }
+  .research-pane-navigation { position: static; }
   .pane-ribbon { max-height: 45dvh; overflow-y: auto; overscroll-behavior: contain; }
   .pane-ribbon > .ctl,
   .research-pane-navigation > .ctl { white-space: normal; }
@@ -4120,7 +4125,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .workspace-reader-panel .workspace-reader-controls .setting-field { margin: 0; flex-basis: 6rem; }
 .reader-controls { display: inline-flex; align-items: center; gap: .25rem; flex-basis: auto; }
 .reader-controls .ctl-note { display: none !important; }
-.workspace-reader-layout.is-open { display: grid; grid-template-columns: minmax(0, var(--manuscript-share, 62%)) .75rem minmax(0, 1fr); gap: .35rem; align-items: start; }
+/* Reserve reading height separately from the divider so the handle follows the content row. */
+.workspace-reader-layout { --reader-bottom-space: 4rem; }
+.workspace-reader-layout.is-open { display: grid; grid-template-columns: minmax(0, var(--manuscript-share, 62%)) .75rem minmax(0, 1fr); gap: .35rem; align-items: start; align-content: start; min-block-size: calc(100dvh - 2rem); }
 #workspace-analysis-body { min-width: 0; grid-column: 1; grid-row: 1; }
 .workspace-context-panel {
   min-width: 0;
@@ -4148,9 +4155,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   margin: 0;
 }
 .context-tool-tabs .ctl {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 0.45rem 0.65rem;
+  padding: 0.45rem 0.3rem;
   font-size: var(--text-small);
   border-radius: var(--radius-xs);
   border: 0;
@@ -4158,9 +4165,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   color: var(--fg-secondary);
   box-shadow: none;
   transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
   text-align: center;
   font-weight: 500;
 }
@@ -4198,7 +4204,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   overflow-wrap: anywhere;
   padding: var(--space-4);
 }
-.workspace-reader-divider { grid-column: 2; grid-row: 1; position: sticky; top: 1rem; height: calc(100dvh - 2rem); cursor: col-resize; touch-action: none; border-radius: var(--radius-sm); background: linear-gradient(to right, transparent 40%, var(--line-strong) 40%, var(--line-strong) 60%, transparent 60%); }
+.workspace-reader-divider { grid-column: 2; grid-row: 1; align-self: stretch; margin-block-end: var(--reader-bottom-space); cursor: col-resize; touch-action: none; border-radius: var(--radius-sm); background: linear-gradient(to right, transparent 40%, var(--line-strong) 40%, var(--line-strong) 60%, transparent 60%); }
 .workspace-reader-divider[hidden] { display: none; }
 .workspace-reader-divider:hover { background-color: var(--accent-light); }
 .workspace-reader-divider:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
@@ -4215,7 +4221,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .workspace-reader-panel .math-display { max-width: 100%; overflow-x: auto; }
 .workspace-reader-panel .math-inline { white-space: nowrap; max-width: 100%; overflow-x: auto; }
 @media (max-width: 900px) {
-  .workspace-reader-layout.is-open { grid-template-columns: minmax(0, 1fr); }
+  .workspace-reader-layout.is-open { grid-template-columns: minmax(0, 1fr); min-block-size: 0; }
   .workspace-reader-layout.is-open #workspace-analysis-body { grid-column: 1; grid-row: 2; }
   .workspace-context-panel { grid-column: 1; grid-row: 1; position: static; max-height: 55dvh; border-block: 1px solid var(--line); }
   .workspace-reader-divider { display: none; }
@@ -4614,7 +4620,7 @@ body.manuscript-reading.only-flags:not(.text-search-active) .chip.sev-1 { displa
 }
 .manuscript-reading #chapters {
   max-width: min(100%, calc(var(--reader-measure, 68ch) + 4rem));
-  margin: 1.5rem auto 4rem;
+  margin: 1.5rem auto var(--reader-bottom-space, 4rem);
   background: var(--surface); border: 1px solid transparent; border-radius: var(--radius-lg);
   box-shadow: 0 0 2.5rem .5rem color-mix(in srgb, var(--surface) 65%, transparent);
 }
