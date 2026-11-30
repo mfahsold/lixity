@@ -188,6 +188,7 @@
   "editor_compare_replace_unsaved": "¿Sustituir el texto sin guardar del editor por este borrador?",
   "editor_compare_unsaved_text": "Texto sin guardar en el editor",
   "editor_compare_use_draft": "Usar como borrador",
+  "editor_compare_first_text_change": "Primera diferencia en el texto",
   "editor_compare_versions": "Comparar versiones",
   "editor_compare_versions_help": "Compara el archivo guardado con el texto actual o la copia de recuperación seleccionada.",
   "editor_conflict_retained": "Conflicto — borrador conservado",

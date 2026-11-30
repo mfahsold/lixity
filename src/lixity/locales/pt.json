@@ -188,6 +188,7 @@
   "editor_compare_replace_unsaved": "Substituir o texto por guardar no editor por este rascunho?",
   "editor_compare_unsaved_text": "Texto por guardar no editor",
   "editor_compare_use_draft": "Usar como rascunho",
+  "editor_compare_first_text_change": "Primeira diferença no texto",
   "editor_compare_versions": "Comparar versões",
   "editor_compare_versions_help": "Compara o ficheiro guardado com o texto atual ou com a cópia de recuperação selecionada.",
   "editor_conflict_retained": "Conflito — rascunho preservado",

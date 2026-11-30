@@ -188,6 +188,7 @@
   "editor_compare_replace_unsaved": "Den ungespeicherten Text im Editor durch diesen Entwurf ersetzen?",
   "editor_compare_unsaved_text": "Ungespeicherter Text im Editor",
   "editor_compare_use_draft": "Als Entwurf übernehmen",
+  "editor_compare_first_text_change": "Erster Textunterschied",
   "editor_compare_versions": "Fassungen vergleichen",
   "editor_compare_versions_help": "Die Datei auf dem Datenträger mit dem aktuellen Text oder der gewählten Wiederherstellungskopie vergleichen.",
   "editor_conflict_retained": "Konflikt — Entwurf gesichert",

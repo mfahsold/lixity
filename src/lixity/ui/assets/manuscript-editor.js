@@ -251,6 +251,59 @@
     const field = document.createElement('textarea'); field.id = 'manuscript-comparison-' + name; field.readOnly = index !== 2;
     label.append(identity,summary,field); comparisonGrid.append(label); return {field,identity,summary};
   });
+  const comparisonText = document.createElement('section');
+  comparisonText.id = 'manuscript-comparison-text';
+  const comparisonTextHeading = document.createElement('h3');
+  comparisonTextHeading.textContent = L('editor_compare_first_text_change');
+  const comparisonTextPairs = document.createElement('div');
+  comparisonText.append(comparisonTextHeading, comparisonTextPairs);
+  function renderTextComparison() {
+    comparisonTextPairs.replaceChildren();
+    for (const [left, right] of [[0, 1], [1, 2]]) {
+      const before = comparisonFields[left].field, after = comparisonFields[right].field;
+      const [a, b] = [before.value, after.value];
+      if (a === b) continue;
+
+      let start = 0;
+      const sharedLength = Math.min(a.length, b.length);
+      while (start < sharedLength && a[start] === b[start]) start++;
+      if (start > 0 && /[\uD800-\uDBFF]/.test(a[start - 1])) start--;
+      // Keep the first mismatch in its source line. The text areas hold the
+      // full versions, including any later changes.
+      const pair = document.createElement('fieldset');
+      const title = document.createElement('legend');
+      title.textContent = `${comparisonWords[left + 2]} → ${comparisonWords[right + 2]}`;
+      pair.append(title);
+      for (const [index, field] of [[left, before], [right, after]]) {
+        const endOfLine = field.value.indexOf('\n', start);
+        const end = Math.min(endOfLine === -1 ? field.value.length : endOfLine, start + 100);
+        const lineStart = start > 0 ? field.value.lastIndexOf('\n', start - 1) + 1 : 0;
+        const excerptStart = Math.max(lineStart, start - 44);
+        const excerpt = document.createElement('code');
+        const mismatch = end > start ? String.fromCodePoint(field.value.codePointAt(start)) : '';
+        const mark = document.createElement('mark');
+        mark.textContent = mismatch;
+        excerpt.append((excerptStart > lineStart ? '…' : '') + field.value.slice(excerptStart, start));
+        if (mismatch) excerpt.append(mark);
+        excerpt.append(field.value.slice(start + mismatch.length, end) +
+          (end < (endOfLine === -1 ? field.value.length : endOfLine) ? '…' : ''));
+        const jump = document.createElement('button');
+        jump.type = 'button';
+        jump.className = 'ctl';
+        jump.textContent = comparisonWords[index + 2];
+        jump.addEventListener('click', () => {
+          field.focus();
+          field.setSelectionRange(start, start + mismatch.length);
+        });
+        const row = document.createElement('div');
+        row.className = 'manuscript-comparison-excerpt';
+        row.append(jump, excerpt);
+        pair.append(row);
+      }
+      comparisonTextPairs.append(pair);
+    }
+    comparisonText.hidden = !comparisonTextPairs.childElementCount;
+  }
   const comparisonChapters = document.createElement('div');
   comparisonChapters.id = 'manuscript-comparison-chapters';
   comparisonChapters.className = 'manuscript-comparison-chapters';
@@ -281,7 +334,7 @@
   const comparisonCancel = button(comparisonWords[6], 'manuscript-comparison-cancel', closeComparison, comparisonWords[6], {icon: 'x', shortcut: 'Escape', className: 'ctl'});
   const comparisonActions = document.createElement('div'); comparisonActions.className = 'modal-footer'; comparisonActions.append(comparisonCancel,comparisonUse);
   comparisonHeader.append(comparisonTitle, comparisonClose);
-  comparisonBody.append(comparisonNote, comparisonBuffer, comparisonGrid, comparisonChapters);
+  comparisonBody.append(comparisonNote, comparisonText, comparisonBuffer, comparisonGrid, comparisonChapters);
   comparisonCard.append(comparisonHeader, comparisonBody, comparisonActions);
   comparison.append(comparisonCard); document.body.append(comparison);
   const compareBtn = button(comparisonWords[1], 'manuscript-compare', () => readVersion(async ({signal, revision, selected, isCurrent}) => {
@@ -304,6 +357,7 @@
     comparisonSettings = null;
     comparisonFields.forEach(({summary}) => {summary.textContent = L('editor_compare_metrics_loading');});
     comparisonChapters.hidden = true;
+    renderTextComparison();
     comparison.showModal();
     refreshComparisonMeasurements();
     if (window.LixityMotion && window.LixityMotion.surface) window.LixityMotion.surface(comparisonGrid);
@@ -457,6 +511,12 @@
     #manuscript-comparison {width:min(1200px,95vw);max-width:min(1200px,95vw);max-height:min(92dvh,56rem);}
     #manuscript-comparison .modal-card {max-height:min(calc(92dvh - 2px),calc(56rem - 2px));}
     #manuscript-comparison .modal-body > .ctl-note {margin:0;}
+    #manuscript-comparison-text h3 {font-size:var(--text-small,.875rem);margin:0 0 6px;}
+    #manuscript-comparison-text fieldset {min-inline-size:0;border:1px solid var(--line);border-radius:var(--radius-sm);margin:0 0 8px;padding:6px 10px;}
+    #manuscript-comparison-text legend {font-size:var(--text-small,.875rem);overflow-wrap:anywhere;}
+    .manuscript-comparison-excerpt {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-block:4px;}
+    .manuscript-comparison-excerpt code {overflow-wrap:anywhere;white-space:pre-wrap;}
+    .manuscript-comparison-excerpt .ctl {white-space:normal;text-align:start;}
     #manuscript-comparison-buffer {inline-size:100%;box-sizing:border-box;}
     .manuscript-comparison-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4,16px);}
     .manuscript-comparison-grid label {display:flex;flex-direction:column;min-width:0;font-weight:var(--weight-semibold,600);font-size:var(--text-small,.875rem);}
@@ -752,6 +812,7 @@
   comparisonFields[2].field.addEventListener('input', () => {
     if (!comparison.open || !comparisonSnapshot) return;
     notifyDesktopDirty();
+    renderTextComparison();
     cancelComparisonMeasurements();
     comparisonFields[2].summary.textContent = L('editor_compare_metrics_loading');
     comparisonChapters.hidden = true;

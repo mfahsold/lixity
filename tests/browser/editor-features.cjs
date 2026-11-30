@@ -197,6 +197,29 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     await baseSummary.filter({hasText:'Average words per sentence'}).waitFor();
     await currentSummary.filter({hasText:'25%'}).waitFor();
     await draftSummary.filter({hasText:'Average words per sentence'}).waitFor();
+    const textChanges = page.locator('#manuscript-comparison-text fieldset');
+    const equivalentDraft = external.replace('rain again', 'hail again');
+    const measuredWording = page.waitForResponse(response => response.url().endsWith('/manuscript-compare') &&
+      response.request().postDataJSON().draft_text === equivalentDraft);
+    await page.locator('#manuscript-comparison-draft').fill(equivalentDraft);
+    const wording = textChanges.last();
+    assert.match(await wording.innerText(), /rain again[\s\S]*hail again/);
+    assert.deepEqual(await wording.locator('mark').allTextContents(), ['r', 'h']);
+    await wording.locator('button').last().click();
+    assert.equal(await page.locator('#manuscript-comparison-draft').evaluate(field => {
+      return document.activeElement === field && field.value.slice(field.selectionStart, field.selectionEnd) === 'h';
+    }), true);
+    const equivalentChapter = (await (await measuredWording).json()).current_to_draft.chapter_deltas[0];
+    assert.equal(equivalentChapter.match_status, 'matched');
+    assert.deepEqual([equivalentChapter.words_delta, equivalentChapter.asl_delta, equivalentChapter.dialog_pct_delta], [0, 0, 0]);
+    assert.equal(equivalentChapter.changed, false);
+
+    await page.route('**/manuscript-compare', route => route.fulfill({
+      status: 503, json: {ok: false, message: 'Temporary fixture failure'},
+    }), {times: 1});
+    await page.locator('#manuscript-comparison-draft').fill(external.replace('rain again', 'snow again'));
+    await draftSummary.filter({hasText:'Measurements could not be calculated.'}).waitFor();
+    assert.match(await textChanges.last().innerText(), /snow again/);
     await page.locator('#manuscript-comparison-draft').fill('# External\n\n“Rain falls. Storm clouds” bring rain again soon.\n');
     await draftSummary.filter({hasText:'50% (Δ +25.0 percentage points)'}).waitFor();
     await chaptersCompare.filter({hasText:'+25.0 percentage points'}).waitFor();

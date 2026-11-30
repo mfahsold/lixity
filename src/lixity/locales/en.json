@@ -188,6 +188,7 @@
   "editor_compare_replace_unsaved": "Replace the unsaved text in the editor with this draft?",
   "editor_compare_unsaved_text": "Unsaved text in the editor",
   "editor_compare_use_draft": "Use as draft",
+  "editor_compare_first_text_change": "First text difference",
   "editor_compare_versions": "Compare versions",
   "editor_compare_versions_help": "Compare the file on disk with your current text or the selected recovery copy.",
   "editor_conflict_retained": "Conflict — draft retained",
