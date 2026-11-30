@@ -695,37 +695,28 @@ Inspect scene lengths, sentence-length curves and chapter-ending cues:
 lixity pacing manuscript.md
 ```
 
-Explicit Markdown dividers split scenes. With no dividers,
-`explicit_scene_breaks=0` and `scenes_are_chapters=true`: scene counts are chapter
-placeholders and give no independent pacing evidence. Tempo proxies are sentence
-length, staccato share (sentences ≤ `short_sentence_max`), dialogue share and scene length.
-The hook score (0–3) adds one for each closing cue: at most eight words (configurable via
-`hook_short_sentence`), terminal `?`/`!`/`…`, and closing dialogue. It measures these cues,
-not suspense or reader response.
+Markdown dividers split scenes. Without them, `explicit_scene_breaks=0` and
+`scenes_are_chapters=true` describe chapter placeholders with no independent pacing evidence. Tempo proxies are
+sentence length, staccato share (≤ `short_sentence_max` words), dialogue share
+and scene length. The 0–3 hook score counts three closing cues: a nonempty
+sentence of at most `hook_short_sentence` words (default 8), a terminal
+`?`/`!`/`…`, and closing dialogue. These cues measure neither suspense nor
+reader response.
 
-Pacing analysis also examines paragraph-local coherence and rhythmic monotony:
-- **Adjacent sentence overlap (`sentence_overlap_pct`)**: share of consecutive within-paragraph
-  sentence pairs that share at least one content word.
-  Narrows the gap between developmental macro-flow and line editing.
-- **Repeated start runs (`repeated_start_runs`)**: runs of 3 or more consecutive sentences
-  in a single paragraph opening with the identical word token (configurable via `monotony_min_run`),
-  surfacing unintentional grammatical repetition or deliberate anaphora.
+`sentence_overlap_pct` is the share of eligible adjacent sentence pairs within
+a paragraph that share a content word. `repeated_start_runs` counts runs of
+consecutive sentences in a paragraph with the same lowercased first token
+(default minimum 3, under `monotony_min_run`). See [counting rules and limits](METHODS.md#sentence-repetition-and-overlap).
 
-Text summaries identify the chapters with the shortest and
-longest mean sentence length. The historical JSON keys `fastest_chapter` and
-`slowest_chapter` retain their ASL-based meaning; they do not measure narrative
-speed or reading time.
+Text summaries name the chapters with the lowest and highest mean sentence
+length (`fastest_chapter` and `slowest_chapter` in JSON). Neither value measures
+reading time or narrative speed. The pacing panel labels ASL in words per
+sentence, scales bars to the largest chapter ASL and explains the hook cues.
 
-The pacing panel labels average sentence length
-as **ASL**, gives its words-per-sentence unit and explains that bars are scaled
-to the largest chapter average. The **Hook** help describes the same 0–3
-heuristic; it adds no new suspense or quality score.
-
-In the browser's **Sentence rhythm & scenes** and **Surface signals (word patterns,
-quotes & short sentences)** panels, long chapter charts scroll within their
-bounded area. Use the mouse wheel or touch, or focus
-a chapter row and use the keyboard's scrolling keys. All rows remain readable
-at the end; a short chart that already fits needs no inner scrolling.
+Long chapter charts in **Sentence rhythm & scenes** and **Surface signals
+(word patterns, quotes & short sentences)** scroll within their panels. Use the
+wheel, touch or keyboard scrolling with a focused chapter row. All rows stay
+reachable. Short charts fit without inner scrolling.
 
 ### Scene registers and project targets
 
@@ -1631,6 +1622,8 @@ Under **Project → Settings → Detection thresholds**, choose from four config
 - **Conservative multiplicity (`conservative_by`)**: `|z*| ≥ 2.5`, Benjamini–Yekutieli FDR under arbitrary dependence (`fdr_method = "by"`).
 
 In the CLI, select presets via `--preset {balanced,developmental,line_editing,conservative_by}` across `analyze`, `profile`, `style`, `dashboard`, `pdf`, and `build`. Explicit CLI flags (such as `--z-mild`) override preset values.
+
+<a id="structural-thresholds"></a>
 
 #### Configurable structural thresholds (`[tool.lixity]` / `lixity.toml`)
 
@@ -9030,7 +9023,7 @@ restating formulas.
 | Sentence-length distribution | By default ≤ 6 / 7–15 / 16–25 / > 25 words (`analyzer.py`) | Project sentence boundaries control these four bins. Tokenless fragments are excluded. |
 | Rhythm entropy | By default ≤ 6 / 7–20 / > 20 words (`pacing.py`, `rhythm_profile`) | The three-bin entropy uses its own medium/long threshold. Its buckets and entropy are comparable between reports with the same settings. |
 | Hook | Closing sentence ≤ `HOOK_SHORT_SENTENCE` (8) words, ending in `?`, `!` or `…`, or containing detected dialogue (`pacing.py`) | Each condition adds one point; the displayed mean is over chapter endings, not scenes. This is not a validated suspense measure. Only the ellipsis character scores; `...` does not |
-| Sentence-start monotony & adjacent overlap | `repeated_start_runs`: count of runs of ≥ `MONOTONY_MIN_RUN` (3) consecutive sentences in the same paragraph starting with the identical lowercased word token; `sentence_overlap_pct`: share of within-paragraph adjacent sentence pairs sharing at least one lowercased content word (tokens of length ≥ 2 not in `function_words`, or length ≥ `COHESION_FALLBACK_MIN_LEN` = 4 when `function_words` is empty) (`pacing.py`) | Repeated starts can be deliberate anaphora or unwitting monotony; lexical overlap ignores synonyms, pronouns, morphology and cross-paragraph links |
+| <a id="sentence-repetition-and-overlap"></a>Sentence-start monotony & adjacent overlap | `repeated_start_runs`: count of runs of ≥ `MONOTONY_MIN_RUN` (3) consecutive sentences in the same paragraph starting with the identical lowercased word token; `sentence_overlap_pct`: percentage of within-paragraph adjacent pairs with a shared lowercased content word, among pairs with content words on both sides (0.0 when no pair qualifies) (tokens of length ≥ 2 not in `function_words`, or length ≥ `COHESION_FALLBACK_MIN_LEN` = 4 when `function_words` is empty) (`pacing.py`) | Repeated starts can be deliberate anaphora or unwitting monotony; lexical overlap ignores synonyms, pronouns, morphology and cross-paragraph links |
 | Dialogue paragraph | ≥ 50 % of the paragraph's words inside chapter-wide recognized dialogue spans (`dialogue.py`); a span may cover multiple paragraphs | Quotation conventions differ per language; an unrecognized or unclosed quotation is not counted |
 | Dialogue cadence & voice contrast | `short_turns` / `short_turn_pct`: quoted spans with 1–`SHORT_TURN_MAX_WORDS` (12) words; `long_turns`: quoted spans with ≥ `LONG_TURN_MIN_WORDS` (80) words; `dialogue_asl` vs. `narration_asl` and `asl_contrast = dialogue_asl - narration_asl` over recognized quoted spans vs. chapter prose outside unioned quoted spans (`dialogue.py`) | Split quotes around a reporting clause count as separate spans (`"Alpha," she said, "and beta."`); `asl_contrast` is `null` when either quoted speech or unquoted narration is absent |
 | Tense mixed/switch | `mixed`: ≥ 2 present and ≥ 2 past markers and minority share ≥ 25 %; `switch`: the dominant tense changes between consecutive paragraphs (`style_profile.py`) | Lexical cues and language-specific patterns are incomplete and can be ambiguous; they are not grammatical parses. Since v0.7.7, an unknown German `-te/-ten/-test` ending alone is not a past cue; no productive present pattern |
@@ -11947,9 +11940,8 @@ deterministic proxies, with the following scope and availability rules.
 - `pacing`: scene breaks are explicit dividers (`---`, `- - -`, `***`, `* * *`,
   `___`, `_ _ _`, `•••`, `• • •`, `———`, `⁂`); `scenes` per chapter = breaks + 1. When no dividers exist,
   `explicit_scene_breaks=0` and `scenes_are_chapters=true` (scenes ≡
-  chapters) — do not read scene counts as pacing evidence then. `hook_score`
-  (0–3, heuristic): +1 closing sentence ≤ 8 words, +1 terminal `?`/`!`/`…`,
-  +1 closing in dialogue. Scenes also expose `entry_hook_type`, `exit_hook_type`
+  chapters). See [pacing](USAGE.md#lixity-pacing) for the configurable 0–3
+  `hook_score` and interpretation. Scenes also expose `entry_hook_type`, `exit_hook_type`
   (`"dialogue"|"question"|"reflection"|"action"|"unknown"`), `exit_hook_score`,
   `asl_shift` (`float | null`), `dialogue_shift` (`float | null`),
   `scene_dynamic` (`"accelerating"|"decelerating"|"dialogue_surge"|"steady"|"insufficient_length"`
@@ -13159,51 +13151,37 @@ reference = api.fingerprint(
 )
 ```
 
-`project_config` supplies thresholds, editorial presets, and known `CorpusConfig`
-settings (such as `short_sentence_max`, `medium_sentence_max`, `long_sentence_max`,
-`short_turn_max_words`, `long_turn_min_words`, `dialogue_paragraph_share`,
-`hook_short_sentence`, and `monotony_min_run`) to `profile`, `fingerprint`,
-`passport` and `dashboard`. Explicit
-language/pattern arguments win. `{}` prevents current-directory threshold lookup;
-`None` retains threshold lookup for compatibility. Scene/register settings are
-explicit: `api.scenes(text, language="de", project_config=settings)` does not
-discover a project. It returns `{meta: {schema_version: 1, ...}, scenes}` with
-`items`, `baselines`, `explicit_scene_breaks` and `scenes_are_chapters`.
-Each item contains `id` (chapter:scene), `group`, sample counts, the existing
-16 `features`, approximate `standard_errors`, `targets` and `data_support`.
-Additive v1 fields report `quote_block_limits`
-(`short_max_words`, `long_min_words`) and `within_scene_limits` (`min_words`,
-`min_sentences`, `asl_delta_words`, `quote_delta_pp`). Each measured item
-also exposes `quote_blocks` (`short`, `medium`, `long`, `words`,
-`unresolved_ranges`) and `within_scene`. When the sample meets the floor,
-`within_scene.first` and `within_scene.second` include `words`, `sentences`
-and `quote_words`. Otherwise `within_scene` and both signed differences are
-`null`. `asl_shift` is measured in words per sentence and `dialogue_shift`
-in percentage points. The `scene_dynamic` wire values retain their existing
-selection rules for compatibility. Display the measured differences with
-their units and label the [evidence level](LOCALIZATION.md#evidence-levels-for-analysis-claims).
-Opt-in `scene_analysis.planned` lists assigned IDs that may lack measurable text.
-Only explicitly listed missing IDs appear in additive `planned_items` with
-`id`, `chapter`, `scene`, `group`, `state: "planned"`; there are no fabricated
-metrics. Measured rows and baselines exclude plans. Unlisted missing assignments
-still fail, and a listed ID becomes measured normally when text is available.
-Without a nonempty planned list the response is unchanged.
+`project_config` supplies thresholds, presets and known `CorpusConfig` settings
+to `profile`, `fingerprint`, `passport` and `dashboard`. See [structural
+thresholds](USAGE.md#structural-thresholds).
+Explicit language/pattern arguments win. `{}` prevents current-directory
+threshold lookup. `None` retains it for compatibility.
 
-CLI `scenes` accepts optional file, `--chapter N`, `--scene C:S` and `--latest`.
-Filtering follows complete validation/measurement; the Python API stays text-based
-and unfiltered. Filtered CLI v1 adds `scenes.selection` with chapter/scene/latest,
-measured selected/total counts and `reference_scope: "full_manuscript"`; configured
-plans add selected/total planned counts. Latest selects the last measured row in
-source order, never a plan or modification time. Original IDs, full baselines
-and global divider metadata remain unchanged.
-See [scene settings and limits](USAGE.md#scene-registers-and-project-targets).
-`min_chapters` must be an integer of at least 2 and is also exposed
-as `--min-chapters` on `style`, `dashboard` and `build`. Since v3.0.1, foreground
-`serve` and managed `service start`/`restart` also accept it, including saved
-restart values.
-Re-read active settings from passport `meta`; `about` reports defaults.
-Use `lixity.pipeline.analyze_document` when several views need the same
-analysis result, rather than recalculating the corpus through multiple calls.
+`api.scenes(text, language="de", project_config=settings)` uses explicit
+scene/register settings without project discovery. The unfiltered response is
+`{meta: {schema_version: 1, ...}, scenes}` with `items`, `baselines`,
+`explicit_scene_breaks` and `scenes_are_chapters`. Items contain a chapter:scene
+`id`, `group`, sample counts, 16 `features`, approximate `standard_errors`,
+`targets` and `data_support`. Additive v1 fields include:
+
+- `quote_block_limits` (`short_max_words`, `long_min_words`) and per-item
+  `quote_blocks` (`short`, `medium`, `long`, `words`, `unresolved_ranges`).
+- `within_scene_limits` (`min_words`, `min_sentences`, `asl_delta_words`,
+  `quote_delta_pp`). Eligible items report `within_scene.first` and `second`
+  with `words`, `sentences` and `quote_words`. Below the floor, `within_scene`
+  and both shifts are null. Report `asl_shift` in words per sentence,
+  `dialogue_shift` in percentage points and retain the legacy `scene_dynamic`
+  selection rules. Label the [evidence level](LOCALIZATION.md#evidence-levels-for-analysis-claims).
+
+The [scene workflow](USAGE.md#scene-registers-and-project-targets) defines the
+additive `planned_items` and CLI-only `scenes.selection` fields, including
+validation, unchanged baselines and document-order selection.
+
+`min_chapters` is an integer ≥ 2. CLI `--min-chapters` applies to `style`,
+`dashboard` and `build`. Since v3.0.1 it also applies to foreground `serve`
+and managed `service start`/`restart`, including saved restart values. Read
+active settings from passport `meta` and defaults from `about`. Reuse
+`lixity.pipeline.analyze_document` across views to avoid repeated analysis.
 
 ### 5.4 Keep an adapter aligned with the native dashboard
 
@@ -13616,13 +13594,10 @@ text, word count, terms, sentence records, `substitutions` and `phonemes`.
 Span offsets are Unicode code points with an exclusive end
 in that part's text, not Markdown bytes or UTF-16 positions.
 
-Status is `ready`, `insufficient_source` or `invalid_configuration`. Only `ready`
-is savable. A ready script has 3–6 sentence-aligned parts and an estimated
-120–180 seconds at the declared 130 WPM method; this is not measured speech time.
-Short manuscripts retain an explicit unsavable preview, and invalid settings
-retain an explicit diagnostic. Generation never pads, duplicates or invents
-prose. See [probe methods](METHODS.md#145-project-specific-voice-probe-script) and
-[limits](STABILITY.md#voice-probe-and-reference-set-limits).
+Only `status: "ready"` permits saving. See the [voice probe workflow](AUDIO.md#project-specific-voice-calibration-probe-unreleased)
+for all three statuses and the 3–6 sentence-aligned part and 120–180 second
+estimate rules. See [methods](METHODS.md#145-project-specific-voice-probe-script)
+and [limits](STABILITY.md#voice-probe-and-reference-set-limits).
 
 `POST <prefix>/audio-reference-set` implements `action: "save"|"inspect"|"delete"`.
 All actions require the current `project_token` and `source_sha256`; tokens guard

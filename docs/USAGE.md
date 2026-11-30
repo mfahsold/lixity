@@ -578,37 +578,28 @@ Inspect scene lengths, sentence-length curves and chapter-ending cues:
 lixity pacing manuscript.md
 ```
 
-Explicit Markdown dividers split scenes. With no dividers,
-`explicit_scene_breaks=0` and `scenes_are_chapters=true`: scene counts are chapter
-placeholders and give no independent pacing evidence. Tempo proxies are sentence
-length, staccato share (sentences ≤ `short_sentence_max`), dialogue share and scene length.
-The hook score (0–3) adds one for each closing cue: at most eight words (configurable via
-`hook_short_sentence`), terminal `?`/`!`/`…`, and closing dialogue. It measures these cues,
-not suspense or reader response.
+Markdown dividers split scenes. Without them, `explicit_scene_breaks=0` and
+`scenes_are_chapters=true` describe chapter placeholders with no independent pacing evidence. Tempo proxies are
+sentence length, staccato share (≤ `short_sentence_max` words), dialogue share
+and scene length. The 0–3 hook score counts three closing cues: a nonempty
+sentence of at most `hook_short_sentence` words (default 8), a terminal
+`?`/`!`/`…`, and closing dialogue. These cues measure neither suspense nor
+reader response.
 
-Pacing analysis also examines paragraph-local coherence and rhythmic monotony:
-- **Adjacent sentence overlap (`sentence_overlap_pct`)**: share of consecutive within-paragraph
-  sentence pairs that share at least one content word.
-  Narrows the gap between developmental macro-flow and line editing.
-- **Repeated start runs (`repeated_start_runs`)**: runs of 3 or more consecutive sentences
-  in a single paragraph opening with the identical word token (configurable via `monotony_min_run`),
-  surfacing unintentional grammatical repetition or deliberate anaphora.
+`sentence_overlap_pct` is the share of eligible adjacent sentence pairs within
+a paragraph that share a content word. `repeated_start_runs` counts runs of
+consecutive sentences in a paragraph with the same lowercased first token
+(default minimum 3, under `monotony_min_run`). See [counting rules and limits](METHODS.md#sentence-repetition-and-overlap).
 
-Text summaries identify the chapters with the shortest and
-longest mean sentence length. The historical JSON keys `fastest_chapter` and
-`slowest_chapter` retain their ASL-based meaning; they do not measure narrative
-speed or reading time.
+Text summaries name the chapters with the lowest and highest mean sentence
+length (`fastest_chapter` and `slowest_chapter` in JSON). Neither value measures
+reading time or narrative speed. The pacing panel labels ASL in words per
+sentence, scales bars to the largest chapter ASL and explains the hook cues.
 
-The pacing panel labels average sentence length
-as **ASL**, gives its words-per-sentence unit and explains that bars are scaled
-to the largest chapter average. The **Hook** help describes the same 0–3
-heuristic; it adds no new suspense or quality score.
-
-In the browser's **Sentence rhythm & scenes** and **Surface signals (word patterns,
-quotes & short sentences)** panels, long chapter charts scroll within their
-bounded area. Use the mouse wheel or touch, or focus
-a chapter row and use the keyboard's scrolling keys. All rows remain readable
-at the end; a short chart that already fits needs no inner scrolling.
+Long chapter charts in **Sentence rhythm & scenes** and **Surface signals
+(word patterns, quotes & short sentences)** scroll within their panels. Use the
+wheel, touch or keyboard scrolling with a focused chapter row. All rows stay
+reachable. Short charts fit without inner scrolling.
 
 ### Scene registers and project targets
 
@@ -1514,6 +1505,8 @@ Under **Project → Settings → Detection thresholds**, choose from four config
 - **Conservative multiplicity (`conservative_by`)**: `|z*| ≥ 2.5`, Benjamini–Yekutieli FDR under arbitrary dependence (`fdr_method = "by"`).
 
 In the CLI, select presets via `--preset {balanced,developmental,line_editing,conservative_by}` across `analyze`, `profile`, `style`, `dashboard`, `pdf`, and `build`. Explicit CLI flags (such as `--z-mild`) override preset values.
+
+<a id="structural-thresholds"></a>
 
 #### Configurable structural thresholds (`[tool.lixity]` / `lixity.toml`)
 

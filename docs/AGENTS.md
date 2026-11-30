@@ -777,9 +777,8 @@ deterministic proxies, with the following scope and availability rules.
 - `pacing`: scene breaks are explicit dividers (`---`, `- - -`, `***`, `* * *`,
   `___`, `_ _ _`, `•••`, `• • •`, `———`, `⁂`); `scenes` per chapter = breaks + 1. When no dividers exist,
   `explicit_scene_breaks=0` and `scenes_are_chapters=true` (scenes ≡
-  chapters) — do not read scene counts as pacing evidence then. `hook_score`
-  (0–3, heuristic): +1 closing sentence ≤ 8 words, +1 terminal `?`/`!`/`…`,
-  +1 closing in dialogue. Scenes also expose `entry_hook_type`, `exit_hook_type`
+  chapters). See [pacing](USAGE.md#lixity-pacing) for the configurable 0–3
+  `hook_score` and interpretation. Scenes also expose `entry_hook_type`, `exit_hook_type`
   (`"dialogue"|"question"|"reflection"|"action"|"unknown"`), `exit_hook_score`,
   `asl_shift` (`float | null`), `dialogue_shift` (`float | null`),
   `scene_dynamic` (`"accelerating"|"decelerating"|"dialogue_surge"|"steady"|"insufficient_length"`
@@ -1989,51 +1988,37 @@ reference = api.fingerprint(
 )
 ```
 
-`project_config` supplies thresholds, editorial presets, and known `CorpusConfig`
-settings (such as `short_sentence_max`, `medium_sentence_max`, `long_sentence_max`,
-`short_turn_max_words`, `long_turn_min_words`, `dialogue_paragraph_share`,
-`hook_short_sentence`, and `monotony_min_run`) to `profile`, `fingerprint`,
-`passport` and `dashboard`. Explicit
-language/pattern arguments win. `{}` prevents current-directory threshold lookup;
-`None` retains threshold lookup for compatibility. Scene/register settings are
-explicit: `api.scenes(text, language="de", project_config=settings)` does not
-discover a project. It returns `{meta: {schema_version: 1, ...}, scenes}` with
-`items`, `baselines`, `explicit_scene_breaks` and `scenes_are_chapters`.
-Each item contains `id` (chapter:scene), `group`, sample counts, the existing
-16 `features`, approximate `standard_errors`, `targets` and `data_support`.
-Additive v1 fields report `quote_block_limits`
-(`short_max_words`, `long_min_words`) and `within_scene_limits` (`min_words`,
-`min_sentences`, `asl_delta_words`, `quote_delta_pp`). Each measured item
-also exposes `quote_blocks` (`short`, `medium`, `long`, `words`,
-`unresolved_ranges`) and `within_scene`. When the sample meets the floor,
-`within_scene.first` and `within_scene.second` include `words`, `sentences`
-and `quote_words`. Otherwise `within_scene` and both signed differences are
-`null`. `asl_shift` is measured in words per sentence and `dialogue_shift`
-in percentage points. The `scene_dynamic` wire values retain their existing
-selection rules for compatibility. Display the measured differences with
-their units and label the [evidence level](LOCALIZATION.md#evidence-levels-for-analysis-claims).
-Opt-in `scene_analysis.planned` lists assigned IDs that may lack measurable text.
-Only explicitly listed missing IDs appear in additive `planned_items` with
-`id`, `chapter`, `scene`, `group`, `state: "planned"`; there are no fabricated
-metrics. Measured rows and baselines exclude plans. Unlisted missing assignments
-still fail, and a listed ID becomes measured normally when text is available.
-Without a nonempty planned list the response is unchanged.
+`project_config` supplies thresholds, presets and known `CorpusConfig` settings
+to `profile`, `fingerprint`, `passport` and `dashboard`. See [structural
+thresholds](USAGE.md#structural-thresholds).
+Explicit language/pattern arguments win. `{}` prevents current-directory
+threshold lookup. `None` retains it for compatibility.
 
-CLI `scenes` accepts optional file, `--chapter N`, `--scene C:S` and `--latest`.
-Filtering follows complete validation/measurement; the Python API stays text-based
-and unfiltered. Filtered CLI v1 adds `scenes.selection` with chapter/scene/latest,
-measured selected/total counts and `reference_scope: "full_manuscript"`; configured
-plans add selected/total planned counts. Latest selects the last measured row in
-source order, never a plan or modification time. Original IDs, full baselines
-and global divider metadata remain unchanged.
-See [scene settings and limits](USAGE.md#scene-registers-and-project-targets).
-`min_chapters` must be an integer of at least 2 and is also exposed
-as `--min-chapters` on `style`, `dashboard` and `build`. Since v3.0.1, foreground
-`serve` and managed `service start`/`restart` also accept it, including saved
-restart values.
-Re-read active settings from passport `meta`; `about` reports defaults.
-Use `lixity.pipeline.analyze_document` when several views need the same
-analysis result, rather than recalculating the corpus through multiple calls.
+`api.scenes(text, language="de", project_config=settings)` uses explicit
+scene/register settings without project discovery. The unfiltered response is
+`{meta: {schema_version: 1, ...}, scenes}` with `items`, `baselines`,
+`explicit_scene_breaks` and `scenes_are_chapters`. Items contain a chapter:scene
+`id`, `group`, sample counts, 16 `features`, approximate `standard_errors`,
+`targets` and `data_support`. Additive v1 fields include:
+
+- `quote_block_limits` (`short_max_words`, `long_min_words`) and per-item
+  `quote_blocks` (`short`, `medium`, `long`, `words`, `unresolved_ranges`).
+- `within_scene_limits` (`min_words`, `min_sentences`, `asl_delta_words`,
+  `quote_delta_pp`). Eligible items report `within_scene.first` and `second`
+  with `words`, `sentences` and `quote_words`. Below the floor, `within_scene`
+  and both shifts are null. Report `asl_shift` in words per sentence,
+  `dialogue_shift` in percentage points and retain the legacy `scene_dynamic`
+  selection rules. Label the [evidence level](LOCALIZATION.md#evidence-levels-for-analysis-claims).
+
+The [scene workflow](USAGE.md#scene-registers-and-project-targets) defines the
+additive `planned_items` and CLI-only `scenes.selection` fields, including
+validation, unchanged baselines and document-order selection.
+
+`min_chapters` is an integer ≥ 2. CLI `--min-chapters` applies to `style`,
+`dashboard` and `build`. Since v3.0.1 it also applies to foreground `serve`
+and managed `service start`/`restart`, including saved restart values. Read
+active settings from passport `meta` and defaults from `about`. Reuse
+`lixity.pipeline.analyze_document` across views to avoid repeated analysis.
 
 ### 5.4 Keep an adapter aligned with the native dashboard
 
@@ -2446,13 +2431,10 @@ text, word count, terms, sentence records, `substitutions` and `phonemes`.
 Span offsets are Unicode code points with an exclusive end
 in that part's text, not Markdown bytes or UTF-16 positions.
 
-Status is `ready`, `insufficient_source` or `invalid_configuration`. Only `ready`
-is savable. A ready script has 3–6 sentence-aligned parts and an estimated
-120–180 seconds at the declared 130 WPM method; this is not measured speech time.
-Short manuscripts retain an explicit unsavable preview, and invalid settings
-retain an explicit diagnostic. Generation never pads, duplicates or invents
-prose. See [probe methods](METHODS.md#145-project-specific-voice-probe-script) and
-[limits](STABILITY.md#voice-probe-and-reference-set-limits).
+Only `status: "ready"` permits saving. See the [voice probe workflow](AUDIO.md#project-specific-voice-calibration-probe-unreleased)
+for all three statuses and the 3–6 sentence-aligned part and 120–180 second
+estimate rules. See [methods](METHODS.md#145-project-specific-voice-probe-script)
+and [limits](STABILITY.md#voice-probe-and-reference-set-limits).
 
 `POST <prefix>/audio-reference-set` implements `action: "save"|"inspect"|"delete"`.
 All actions require the current `project_token` and `source_sha256`; tokens guard
