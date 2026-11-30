@@ -171,7 +171,7 @@ async function checkSupportContact(page) {
         if (width === 390) {
           await page.locator('#fontane-exercise').click();
           await expect(page).toHaveURL(`${origin}/lixity/sandbox/index.html?lang=${exerciseLanguage}&preset=effi-briest`);
-          assert.match(await page.locator('#input').inputValue(), /Pfarr- und Kantorhause/);
+          await expect(page.locator('#input')).toHaveValue(/Pfarr- und Kantorhause/);
           await page.goBack();
         }
         if (width === 390 || width === 768) {
