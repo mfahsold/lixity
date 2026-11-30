@@ -56,6 +56,14 @@ INSTALLER_LABELS = {
     ("x86_64-unknown-linux-gnu", "linux-deb"): "Ubuntu and Debian",
     ("x86_64-unknown-linux-gnu", "linux-appimage"): "Linux AppImage",
 }
+GERMAN_INSTALLER_LABELS = {
+    ("aarch64-apple-darwin", "macos-dmg"): "Mac mit Apple-Chip",
+    ("x86_64-apple-darwin", "macos-dmg"): "Mac mit Intel-Prozessor",
+    ("x86_64-pc-windows-msvc", "windows-nsis"): "Windows-Installationsprogramm",
+    ("x86_64-pc-windows-msvc", "windows-msi"): "Windows MSI",
+    ("x86_64-unknown-linux-gnu", "linux-deb"): "Ubuntu und Debian",
+    ("x86_64-unknown-linux-gnu", "linux-appimage"): "Linux AppImage",
+}
 TEST_TARGETS = {
     "aarch64-apple-darwin": ("Mac with Apple silicon", "macos", "DMG disk image"),
     "x86_64-apple-darwin": ("Mac with an Intel processor", "macos", "DMG disk image"),
@@ -326,32 +334,70 @@ def validate_test_build(test_build: dict[str, Any]) -> None:
     validate_catalog({"schema_version": SCHEMA, "tag": tag, "installers": test_build["installers"]})
 
 
-def render_platforms(links: Iterable[tuple[str, str]]) -> str:
+def render_platforms(links: Iterable[tuple[str, str]], *, german: bool = False) -> str:
     by_platform: dict[str, list[str]] = {platform: [] for platform in PLATFORMS}
     for target, link in links:
         by_platform[TEST_TARGETS[target][1]].append(link)
     sections = []
-    for platform, (name, requirement) in PLATFORMS.items():
+    for platform, (name, english_requirement) in PLATFORMS.items():
         choices = by_platform[platform]
         actions = '<div class="desktop-download-actions">' + '\n'.join(choices) + '</div>' if choices else ''
+        requirement = english_requirement
+        if german:
+            requirement = "macOS 12 oder neuer" if platform == "macos" else "64-Bit-Rechner mit Intel- oder AMD-Prozessor"
+        setup = f"Installation auf {name}" if german else f"{name} setup steps"
         sections.append(f'<section class="desktop-download-card" aria-labelledby="{platform}">\n'
                         f'<h3 id="{platform}">{name}</h3>\n'
                         f'<p class="desktop-platform-requirement">{requirement}</p>\n{actions}\n'
-                        f'<p><a href="#{platform}-setup">{name} setup steps</a></p>\n</section>')
+                        f'<p><a href="#{platform}-setup">{setup}</a></p>\n</section>')
     return '<div class="desktop-download-grid">\n' + '\n'.join(sections) + '\n</div>'
 
 
-def render_verification(installers: list[dict[str, Any]]) -> str:
-    digests = [{key: item[key] for key in ("filename", "bytes", "sha256")} for item in installers]
+def render_verification(installers: list[dict[str, Any]], *, german: bool = False) -> str:
+    ordered = sorted(installers, key=installer_order)
+    digests = [{key: item[key] for key in ("filename", "bytes", "sha256")} for item in ordered]
+    if german:
+        heading = "Installationsdatei prüfen"
+        description = ("Wähle die heruntergeladene Datei aus. Wenn du eine ZIP-Datei geladen hast, "
+                       "entpacke sie zuerst. Die Prüfung findet in deinem Browser statt.")
+        label = "Heruntergeladene Installationsdatei auswählen"
+    else:
+        heading = "Check the installer"
+        description = ("Choose the downloaded installer. If it came in a ZIP, extract it first. "
+                       "Your browser checks the file on this computer.")
+        label = "Select the downloaded installer"
     return ('<section id="installer-check" class="notice-box" aria-labelledby="installer-check-heading" hidden>\n'
-            '<h3 id="installer-check-heading">Check the installer</h3>\n'
-            '<p>Choose the downloaded installer. If it came in a ZIP, extract it first. '
-            'Your browser checks the file on this computer.</p>\n'
-            '<label for="installer-check-file">Select the downloaded installer</label>\n'
+            f'<h3 id="installer-check-heading">{heading}</h3>\n'
+            f'<p>{description}</p>\n'
+            f'<label for="installer-check-file">{label}</label>\n'
             '<input id="installer-check-file" type="file" accept=".dmg,.exe,.msi,.deb,.appimage"/>\n'
             '<p id="installer-check-status" role="status"></p>\n'
             f'<script id="installer-check-digests" type="application/json">{json.dumps(digests)}</script>\n'
             '</section>')
+
+
+def installer_order(item: dict[str, Any]) -> tuple[int, str]:
+    return tuple(INSTALLER_LABELS).index((item["target"], item["kind"])), item["filename"]
+
+
+def installer_links(installers: list[dict[str, Any]], tag: str, *, preview: bool, german: bool = False) -> list[tuple[str, str]]:
+    labels = GERMAN_INSTALLER_LABELS if german else INSTALLER_LABELS
+    links = []
+    for asset in sorted(installers, key=installer_order):
+        label = labels[(asset["target"], asset["kind"])]
+        filename = asset["filename"]
+        if asset["kind"] == "windows-msi":
+            msi_languages = ("Deutsch", "Englisch") if german else ("German", "English")
+            label += f" ({msi_languages[0 if filename.endswith('_de-DE.msi') else 1]})"
+        size = f'{asset["bytes"] / (1024 * 1024):.1f}'
+        if german:
+            size = size.replace(".", ",")
+        download = "Herunterladen" if german else "Download"
+        badge = ("Vorschau · " if german else "Preview · ") if preview else ""
+        classes = "ctl primary" if preview else "ctl"
+        links.append((asset["target"], f'<a class="{classes}" href="{RELEASES}/download/{tag}/{filename}">'
+                     f'<strong>{download} · {label}</strong><span>{badge}{filename} · {size} MiB</span></a>'))
+    return links
 
 
 def render(catalog: dict[str, Any], test_build: dict[str, Any] | None = None) -> str:
@@ -363,19 +409,8 @@ def render(catalog: dict[str, Any], test_build: dict[str, Any] | None = None) ->
             run = f'{REPOSITORY}/actions/runs/{test_build["run_id"]}'
             preview_tag = test_build.get("preview_release_tag")
             if preview_tag:
-                installers = sorted(test_build["installers"], key=lambda asset: (
-                    tuple(INSTALLER_LABELS).index((asset["target"], asset["kind"])), asset["filename"],
-                ))
-                links = []
-                for asset in installers:
-                    label = INSTALLER_LABELS[(asset["target"], asset["kind"])]
-                    filename = asset["filename"]
-                    if asset["kind"] == "windows-msi":
-                        label += " (German)" if filename.endswith("_de-DE.msi") else " (English)"
-                    size = asset["bytes"] / (1024 * 1024)
-                    links.append((asset["target"],
-                                  f'<a class="ctl primary" href="{RELEASES}/download/{preview_tag}/{filename}">'
-                                  f'<strong>Download · {label}</strong><span>Preview · {filename} · {size:.1f} MiB</span></a>'))
+                installers = test_build["installers"]
+                links = installer_links(installers, preview_tag, preview=True)
                 return (f'{render_platforms(links)}\n'
                         f'<p id="desktop-test-downloads">These {test_build["tag"]} desktop preview builds are '
                         'available as direct downloads without a GitHub account. Choose a Download button for your system. '
@@ -415,18 +450,8 @@ def render(catalog: dict[str, Any], test_build: dict[str, Any] | None = None) ->
                 'To start with the published release, <a href="#install">install the local browser app and CLI</a>. '
                 f'To test the desktop app, <a href="{TEST_BUILDS}">sign in to GitHub and find a test build</a>.</p>\n'
                 + render_platforms([]))
-    installers = sorted(catalog["installers"], key=lambda asset: (
-        tuple(INSTALLER_LABELS).index((asset["target"], asset["kind"])), asset["filename"],
-    ))
-    links = []
-    for asset in installers:
-        label = INSTALLER_LABELS[(asset["target"], asset["kind"])]
-        filename = asset["filename"]
-        if asset["kind"] == "windows-msi":
-            label += " (German)" if filename.endswith("_de-DE.msi") else " (English)"
-        size = asset["bytes"] / (1024 * 1024)
-        links.append((asset["target"], f'<a class="ctl" href="{RELEASES}/download/{tag}/{filename}">'
-                                       f'<strong>Download · {label}</strong><span>{filename} · {size:.1f} MiB</span></a>'))
+    installers = catalog["installers"]
+    links = installer_links(installers, tag, preview=False)
     return (f'{render_platforms(links)}\n'
             '<p>Choose the installer for your computer to run Lixity as a desktop app. '
             f'<a href="{RELEASES}/tag/{tag}">Release {tag}</a> · '
@@ -434,23 +459,49 @@ def render(catalog: dict[str, Any], test_build: dict[str, Any] | None = None) ->
             f'{render_verification(installers)}')
 
 
+def render_german(catalog: dict[str, Any], test_build: dict[str, Any] | None) -> str:
+    tag = catalog["tag"]
+    preview_tag = test_build.get("preview_release_tag") if tag is None and test_build else None
+    release = tag or preview_tag
+    if not release:
+        return ('<p>Derzeit gibt es hier keine direkten Desktop-Downloads. '
+                'Du kannst <a href="#install">Lixity lokal im Browser installieren</a> oder '
+                '<a href="installation.html#desktop" hreflang="en">englische Hinweise zu Test-Downloads öffnen</a>.</p>\n'
+                + render_platforms([], german=True))
+    installers = test_build["installers"] if preview_tag and test_build else catalog["installers"]
+    links = installer_links(installers, release, preview=bool(preview_tag), german=True)
+    note = ('<p>Die Vorschau ist ohne GitHub-Konto verfügbar. Mac-Dateien sind ohne Apple-Zertifikat '
+            'signiert, Windows-Dateien sind unsigniert. Prüfe die Datei vor dem Öffnen.</p>\n'
+            if preview_tag else '')
+    return (f'{render_platforms(links, german=True)}\n{note}'
+            f'{render_verification(installers, german=True)}\n'
+            f'<p><a href="{RELEASES}/download/{release}/{CHECKSUMS}">Prüfsummen für alle Dateien</a> · '
+            f'<a href="{RELEASES}/tag/{release}">Dateien auf GitHub ansehen</a></p>')
+
+
 def build(*, check_only: bool, root: Path) -> list[str]:
-    guide = root / GUIDE
-    content = guide.read_text(encoding="utf-8")
     catalog = json.loads((root / CATALOG).read_text(encoding="utf-8"))
     test_path = root / TEST_BUILD
     test_build = None
     if isinstance(catalog, dict) and catalog.get("tag") is None and test_path.is_file():
         test_build = json.loads(test_path.read_text(encoding="utf-8"))
-    replacement = render(catalog, test_build)
-    updated, count = DOWNLOAD_BLOCK.subn(lambda match: match[1] + replacement + match[2], content)
-    if count != 1:
-        raise ValueError("Installation guide must contain one desktop download block")
-    if updated == content:
-        return []
-    if not check_only:
-        guide.write_text(updated, encoding="utf-8")
-    return [str(GUIDE)]
+    renderers = {GUIDE: render}
+    german_guide = GUIDE.with_name("installation-de.html")
+    if (root / german_guide).is_file():
+        renderers[german_guide] = render_german
+    changed = []
+    for relative, renderer in renderers.items():
+        guide = root / relative
+        content = guide.read_text(encoding="utf-8")
+        replacement = renderer(catalog, test_build)
+        updated, count = DOWNLOAD_BLOCK.subn(lambda match, block=replacement: match[1] + block + match[2], content)
+        if count != 1:
+            raise ValueError(f"{relative} must contain one desktop download block")
+        if updated != content:
+            changed.append(str(relative))
+            if not check_only:
+                guide.write_text(updated, encoding="utf-8")
+    return changed
 
 
 def main() -> None:

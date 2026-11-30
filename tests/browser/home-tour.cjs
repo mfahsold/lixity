@@ -62,7 +62,7 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       await expect(heroActions.nth(1)).toHaveAttribute('id', 'download-cta');
       await expect(heroActions.nth(2)).toHaveAttribute('id', 'example-cta');
       await expect(page.locator('.hero-cta #example-cta')).toHaveAttribute('href', 'demo/report.html');
-      await expect(page.locator('.hero-cta #download-cta')).toHaveAttribute('href', 'guides/installation.html#desktop');
+      await expect(page.locator('.hero-cta #download-cta')).toHaveAttribute('href', 'guides/installation-de.html#desktop');
       await expect(page.locator('.hero-cta .primary')).toHaveAttribute('href', 'sandbox/index.html?lang=de');
       await expect(page.locator('#sandbox #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=de');
       await expect(page.locator('#scene #examples')).toHaveAttribute('href', '#product-tour-preview');

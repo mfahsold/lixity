@@ -30,7 +30,7 @@ for (const route of publicationAnalysisRoutes) assert.ok(routes.includes(route),
 for (const route of metricReferenceRoutes) assert.ok(routes.includes(route), `Missing metric reference: ${route}`);
 // Every content page gets all widths. Shared surface types cover theme/JS variants.
 const fullMatrixRoutes = new Set([...homeRoutes, 'guides/first-look.html', 'guides/first-look-de.html', 'guides/interpretation.html', 'guides/research-pdf.html', 'demo/report.html',
-  'sandbox/index.html', 'examples/effi-briest.html', 'blog/index.html', 'blog/whats-new-lixity.html', 'blog/manuscript-reading-workbench.html', ...publicationRoutes, ...publicationAnalysisRoutes,
+  'sandbox/index.html', 'guides/installation-de.html', 'examples/effi-briest.html', 'blog/index.html', 'blog/whats-new-lixity.html', 'blog/manuscript-reading-workbench.html', ...publicationRoutes, ...publicationAnalysisRoutes,
   ...metricReferenceRoutes]);
 const returnJourneyRoutes = new Set(['', 'guides/first-look.html', 'blog/index.html',
   'blog/whats-new-lixity.html', 'examples/effi-briest.html', ...publicationRoutes, ...publicationAnalysisRoutes]);
@@ -209,7 +209,7 @@ async function checkReturnNavigation(page, route, exercise) {
   }
   const top = page.locator('body#top.site-page');
   await expect(top).toHaveAttribute('tabindex', '-1');
-  const navigation = homeRoutes.has(route) ? page.locator('nav.home-nav') : page.locator('nav.site-return[aria-label="Lixity navigation"]');
+  const navigation = homeRoutes.has(route) ? page.locator('nav.home-nav') : page.locator('.site-header nav.site-return');
   await expect(navigation).toBeVisible();
   const breadcrumbs = page.locator('.site-breadcrumbs');
   if (homeRoutes.has(route)) {
@@ -232,7 +232,8 @@ async function checkReturnNavigation(page, route, exercise) {
       const home = german ? '../index-de.html' : '../';
       await expect(page.locator('.site-header .brand')).toHaveAttribute('href', home);
       await expect(navigation.getByRole('link', {name: german ? 'Anleitungen' : 'Guides', exact: true})).toHaveAttribute('href', home + '#guides');
-      await expect(navigation.getByRole('link', {name: german ? 'Installieren' : 'Install', exact: true})).toHaveAttribute('href', route.startsWith('blog/') ? '../guides/installation.html' : 'installation.html');
+      await expect(navigation.getByRole('link', {name: german ? 'Installieren' : 'Install', exact: true})).toHaveAttribute('href', route.startsWith('blog/') ? '../guides/installation.html'
+        : ['guides/first-look-de.html', 'guides/installation-de.html', 'guides/manuskriptanalyse-werkzeuge.html'].includes(route) ? 'installation-de.html' : 'installation.html');
       await expect(navigation.getByRole('link', {name: 'Demo', exact: true})).toHaveCount(0);
       await expect(page.locator('.guide-nav')).toHaveCount(0);
     }
@@ -1456,7 +1457,8 @@ async function checkSandboxQuotationPairs(page) {
           if (route === 'sandbox/index.html') {
             await expect(page.locator('.site-header .brand img')).toBeVisible();
             await expect(page.locator('.site-breadcrumbs [aria-current="page"]')).toHaveText('Sandbox');
-            await expect(page.locator('.site-header #nav-install')).toHaveAttribute('href', '../guides/installation.html#desktop');
+            const suffix = await page.locator('html').getAttribute('lang') === 'de' ? '-de' : '';
+            await expect(page.locator('.site-header #nav-install')).toHaveAttribute('href', `../guides/installation${suffix}.html#desktop`);
             await expect(page.locator('#content .metric-context-comparison')).toHaveCount(3);
             if (!javaScriptEnabled) await expect(page.locator('#themeToggle')).toBeHidden();
             await checkSandboxReferences(page, await page.locator('html').getAttribute('lang'));
@@ -1530,7 +1532,7 @@ async function checkSandboxQuotationPairs(page) {
               await expect(page.locator('main')).toContainText('erfundenes englisches Hafenmanuskript');
               await expect(themeControl).toContainText('Darstellung:');
               await expect(page.locator('a[hreflang=en][href="first-look.html"]')).toBeVisible();
-              await expect(page.locator('#eigenes-manuskript + p a').first()).toHaveAttribute('href', 'installation.html#desktop');
+              await expect(page.locator('#eigenes-manuskript + p a').first()).toHaveAttribute('href', 'installation-de.html#desktop');
               if (javaScriptEnabled) {
                 const initialTheme = await page.locator('html').getAttribute('data-theme');
                 for (let index = 0; index < 3; index++) {
@@ -1554,7 +1556,22 @@ async function checkSandboxQuotationPairs(page) {
           }
           assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), canonicalBase + route);
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} overflows at ${width}px`);
-          if (route === 'guides/installation.html') {
+          if (route === 'guides/installation-de.html') {
+            await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+            await expect(page.locator('#install')).toHaveText('Lixity im lokalen Browser einrichten');
+            await expect(page.locator('#desktop .desktop-download-actions a').first()).toContainText('Herunterladen');
+            const check = page.locator('#installer-check');
+            if (javaScriptEnabled) {
+              await expect(check).toBeVisible();
+              await check.locator('input').setInputFiles({
+                name: 'wrong-size.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('not an installer'),
+              });
+              await expect(check.getByRole('status')).toContainText('Die Dateigröße passt zu keinem Installer');
+            } else {
+              await expect(check).toBeHidden();
+            }
+          }
+          if (['guides/installation.html', 'guides/installation-de.html'].includes(route)) {
             const markWidth = await page.locator('.install-heading img').evaluate(img => img.getBoundingClientRect().width);
             assert.ok(markWidth >= 40 && markWidth <= 64, `The installation mark stays icon-sized at ${width}px`);
           }
@@ -1604,7 +1621,8 @@ async function checkSandboxQuotationPairs(page) {
                 .map(link => link.textContent)), [], `${route || 'home'} keeps navigation and action labels visible at ${width}px`);
             await expect(page.locator('#sandbox #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
             await expect(page.locator('#examples')).toHaveAttribute('href', '#product-tour-preview');
-            await expect(page.locator('#installation a.primary')).toHaveAttribute('href', 'guides/installation.html#install');
+            const installGuide = locale === 'de' ? 'installation-de.html' : 'installation.html';
+            await expect(page.locator('#installation a.primary')).toHaveAttribute('href', `guides/${installGuide}#desktop`);
             await expect(page.locator('.language-picker nav a')).toHaveCount(7);
             await expect(page.locator('head link[hreflang]')).toHaveCount(8);
             await expect(page.locator('.language-picker nav a[aria-current=page]')).toHaveAttribute('lang', locale);

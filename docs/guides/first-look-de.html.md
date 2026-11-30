@@ -120,13 +120,13 @@ Unter **Chapter audio** kannst du die ersten beiden Kapitel mit einer synthetisc
 
 ## Mit einem eigenen Manuskript arbeiten
 
-Wähle in der [englischen Download-Anleitung](installation.html#desktop) die Desktop-Testversion für macOS, Windows oder Linux. Die Anleitung erklärt auch die [Einrichtung per Terminal](installation.html#install). Auf diesem Weg startest du die lokale Lixity-App im Browser mit `lixity service start --open`.
+Wähle in der [Download-Anleitung](installation-de.html#desktop) die Desktop-Testversion für macOS, Windows oder Linux. Die Anleitung erklärt auch die [Einrichtung per Terminal](installation-de.html#install). Auf diesem Weg startest du die lokale Lixity-App im Browser mit `lixity service start --open`.
 
 Der Manuskriptimport unterstützt Markdown (`.md`, `.markdown`) und reinen Text (`.txt`). Der Dateiimport akzeptiert auch jeweils eine Word/DOCX-Datei. Exportiere Scrivener-Dokumente vorher in ein unterstütztes Dateiformat und prüfe die Importvorschau. PDFs lassen sich getrennt als Recherchequellen aufnehmen.
 
 Lixity ist kostenlos und Open Source; auch ein kommerzielles Buchprojekt benötigt keine zusätzliche Erlaubnis. Besondere Bedingungen für Softwareintegrationen erläutert die [Lizenzübersicht](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md).
 
-Wähle **Projektordner öffnen**, um in einem vorhandenen Ordner weiterzuarbeiten. Mit **Manuskript importieren** prüfst du die Importvorschau für ein neues Projekt. Bestätige **Deutsch** als Analysesprache. Englisch ist die Voreinstellung. Falls der Browser einen anderen Arbeitsbereich öffnet, prüfe Adresse und Port in der [Anleitung zum lokalen Dienst](installation.html#restart).
+Wähle **Projektordner öffnen**, um in einem vorhandenen Ordner weiterzuarbeiten. Mit **Manuskript importieren** prüfst du die Importvorschau für ein neues Projekt. Bestätige **Deutsch** als Analysesprache. Englisch ist die Voreinstellung. Falls der Browser einen anderen Arbeitsbereich öffnet, prüfe Adresse und Port in der [Anleitung zum lokalen Dienst](installation-de.html#restart).
 
 Die öffentliche Demo zeigt ein fiktives Projekt. Das installierte Paket und sein Funktionsumfang sind über `lixity --version` und die [Versionshinweise](https://github.com/mfahsold/lixity/releases/latest) prüfbar. Die Demo kann weder importieren noch Änderungen speichern.
 
@@ -170,4 +170,4 @@ Nein. Eine Messung zeigt, welche Wörter oder Sätze gezählt wurden und wie Kap
 
 Zwischen Schreibprogrammen wählen? [Manuskriptwerkzeuge nach Aufgabe vergleichen](manuskriptanalyse-werkzeuge.html), bevor du dich auf einen Arbeitsablauf festlegst.
 
-[Über Lixity](../index-de.html)[Installation](installation.html)[Lizenz](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website-Messung](../index-de.html#website-measurement)[Impressum](../index-de.html#impressum)
+[Über Lixity](../index-de.html)[Installation](installation-de.html)[Lizenz](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website-Messung](../index-de.html#website-measurement)[Impressum](../index-de.html#impressum)

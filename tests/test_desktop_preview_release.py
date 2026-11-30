@@ -271,6 +271,7 @@ def test_homepages_link_to_the_platform_download_guide():
 
     pages = build_public_site.render_pages()
     assert len(pages) == 7
-    for page in pages.values():
-        assert 'href="guides/installation.html#desktop"' in page
+    for name, page in pages.items():
+        guide = "installation-de.html" if name == "index-de.html" else "installation.html"
+        assert f'href="guides/{guide}#desktop"' in page
         assert '/releases/tag/desktop-preview-' not in page

@@ -20,6 +20,7 @@ const fixture = `<!doctype html><title>Lixity public guide</title>
 <a id="clip" href="/lixity/videos/social-hook-9x16.mp4?private=SECRET">Share clip</a>
 <a id="other-sandbox" href="/lixity/sandbox/other.html">Other sandbox path</a>
 <a id="install" href="/lixity/guides/installation.html">Install</a>
+<a id="install-de" href="/lixity/guides/installation-de.html#desktop">Installieren</a>
 <a id="install-reference" href="/lixity/INSTALLATION.md">Installation reference</a>
 <a id="install-anchor" href="/lixity/#install">Install section</a>
 <a id="local-installation" href="#installation">Install section on this page</a>
@@ -266,15 +267,16 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
       })));
       await settle(page);
       assert.equal(state.pixels.length, 1, 'The public demo completion event is ignored on other pages');
-      const clicks = ['demo', 'sandbox', 'clip', 'other-sandbox', 'install', 'repository', 'download', 'checksums', 'pdf', 'untracked', 'spoof', 'demo',
+      const clicks = ['demo', 'sandbox', 'clip', 'other-sandbox', 'install', 'install-de', 'repository', 'download', 'checksums', 'pdf', 'untracked', 'spoof', 'demo',
         'install-reference', 'install-anchor', 'pdf-editor', 'pdf-sheet', 'pdf-report', 'pdf-document', 'other-pdf',
         'pypi', 'mastodon', 'bluesky', 'blog', 'outside-mount', 'other-origin'];
       for (const id of clicks) await page.locator('#' + id).click();
-      await expect.poll(() => state.pixels.length).toBe(19);
+      await expect.poll(() => state.pixels.length).toBe(20);
       assert.deepEqual(payloads(state).slice(1), [
         {p: 'demo-open', e: 'true', t: 'Open demo', r: ''},
         {p: 'sandbox-open', e: 'true', t: 'Open sandbox', r: ''},
         {p: 'social-clip-open', e: 'true', t: 'Open share clip', r: ''},
+        {p: 'install-open', e: 'true', t: 'Open installation', r: ''},
         {p: 'install-open', e: 'true', t: 'Open installation', r: ''},
         {p: 'repository-open', e: 'true', t: 'Open repository', r: ''},
         {p: 'download-click', e: 'true', t: 'Download desktop installer', r: ''},
@@ -291,7 +293,7 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
       assert.deepEqual(await page.evaluate(() => window.__navigationPrevented), Array(clicks.length).fill(false));
       await page.addScriptTag({url: origin + mount + '/assets/analytics.js'});
       await settle(page);
-      assert.equal(state.pixels.length, 19, 'Duplicate inclusion cannot add a pageview or event listener');
+      assert.equal(state.pixels.length, 20, 'Duplicate inclusion cannot add a pageview or event listener');
       assert.deepEqual(state.unexpected, []);
       assert.deepEqual(state.warnings, []);
       assert.deepEqual(state.errors, []);

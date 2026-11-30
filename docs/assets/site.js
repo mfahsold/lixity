@@ -57,6 +57,21 @@ if (installerCheck && window.crypto?.subtle) {
   const input = document.getElementById('installer-check-file');
   const status = document.getElementById('installer-check-status');
   const installers = JSON.parse(document.getElementById('installer-check-digests').textContent);
+  const messages = root.lang === 'de' ? {
+    large: 'Diese Datei ist zu groß für die Prüfung im Browser. Vergleiche sie mit der Liste der Prüfsummen.',
+    size: 'Die Dateigröße passt zu keinem Installer auf dieser Seite. Wähle die eigentliche Installationsdatei. Eine ZIP-Datei musst du zuerst entpacken.',
+    checking: 'Installationsdatei wird geprüft …',
+    match: filename => `Die Prüfsumme für ${filename} stimmt. Fahre mit der Anleitung für dein System fort.`,
+    mismatch: 'Die Prüfsumme stimmt nicht. Lade die Datei erneut von dieser Seite herunter, bevor du sie öffnest.',
+    failed: 'Die Datei konnte nicht gelesen werden. Versuche es erneut oder nutze die Prüfsummenliste.',
+  } : {
+    large: 'For this file size, use the SHA-256 checksum list and verification instructions.',
+    size: 'This file does not match the expected installer sizes. Select the installer itself. If it came in a ZIP, extract it first.',
+    checking: 'Checking the installer…',
+    match: filename => `Checksum matches ${filename}. Continue with its setup steps.`,
+    mismatch: 'Checksum differs. Download the installer again from this page before opening it.',
+    failed: 'Could not read the installer. Try again or use the SHA-256 instructions.',
+  };
   const maximumBytes = 256 * 1024 * 1024;
   let selection = 0;
   installerCheck.hidden = false;
@@ -66,25 +81,23 @@ if (installerCheck && window.crypto?.subtle) {
     status.textContent = '';
     if (!file) return;
     if (file.size > maximumBytes) {
-      status.textContent = 'For this file size, use the SHA-256 checksum list and verification instructions.';
+      status.textContent = messages.large;
       return;
     }
     const candidates = installers.filter(item => file.size === item.bytes);
     if (!candidates.length) {
-      status.textContent = 'This file does not match the expected installer sizes. Select the installer itself. If it came in a ZIP, extract it first.';
+      status.textContent = messages.size;
       return;
     }
-    status.textContent = 'Checking the installer…';
+    status.textContent = messages.checking;
     try {
       const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       if (current !== selection) return;
       const hex = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
       const match = candidates.find(item => item.sha256 === hex);
-      status.textContent = match
-        ? `Checksum matches ${match.filename}. Continue with its setup steps.`
-        : 'Checksum differs. Download the installer again from this page before opening it.';
+      status.textContent = match ? messages.match(match.filename) : messages.mismatch;
     } catch {
-      if (current === selection) status.textContent = 'Could not read the installer. Try again or use the SHA-256 instructions.';
+      if (current === selection) status.textContent = messages.failed;
     }
   });
 }

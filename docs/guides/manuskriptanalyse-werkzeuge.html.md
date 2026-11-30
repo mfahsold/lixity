@@ -71,7 +71,7 @@ Im installierten Projekt kannst du danach im Editor weiterschreiben und die Fass
 
 Die installierte Anwendung analysiert das Manuskript, speichert den Projektstand und erzeugt PDFs auf deinem Gerät. Ein optional eingerichteter Sprachdienst erhält den Text der angeforderten Vertonung. Für gemeinsame Kommentare und gleichzeitiges Schreiben brauchst du einen dafür vorgesehenen Editor. Beim Schlusslektorat helfen dir Stilhinweise und Messwerte, Stellen für die eigene Prüfung auszuwählen.
 
-[Installation und aktuelle Download-Optionen](installation.html)
+[Installation und aktuelle Download-Optionen](installation-de.html)
 
 <a id="faq"></a>
 

@@ -98,7 +98,7 @@
           if (opensPage && path === '/demo/report.html') name = 'demo-open';
           else if (['/sandbox/', '/sandbox/index.html'].includes(path)) name = 'sandbox-open';
           else if (/^\/videos\/social-hook-(9x16|16x9)\.mp4$/.test(path)) name = 'social-clip-open';
-          else if ((opensPage && ['/INSTALLATION.md', '/guides/installation.html'].includes(path)) ||
+          else if ((opensPage && ['/INSTALLATION.md', '/guides/installation.html', '/guides/installation-de.html'].includes(path)) ||
                    ((path === '/' || /^\/index(?:-(?:de|es|fr|it|nl|pt))?\.html$/.test(path)) &&
                     ['#install', '#installation'].includes(destination.hash))) name = 'install-open';
           else if (/^\/demo\/warehouse-4-(book|editor|sheet|report|document)\.pdf$/.test(path)) name = 'pdf-download';

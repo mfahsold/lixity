@@ -68,7 +68,7 @@ $og_locales
 <div class="home-intro-copy"><p class="home-lead">$intro</p>
 <div class="hero-cta">
 <a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="exercise-cta">$sandbox_cta</a>
-<a class="ctl" href="guides/installation.html#desktop" hreflang="en" id="download-cta">$hero_preview_cta</a>
+<a class="ctl" href="$install_path#desktop" hreflang="$install_language" id="download-cta">$hero_preview_cta</a>
 <a class="ctl" href="demo/report.html" hreflang="en" id="example-cta">$example_cta</a>
 </div></div>
 </div>
@@ -126,7 +126,7 @@ $tour_cues
 <div><h2 id="sandbox-title">$sandbox_title</h2><p>$sandbox_text</p></div>
 <div class="home-editorial-links"><a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="try-passage">$sandbox_cta <span aria-hidden="true">→</span></a></div>
 </section>
-<section class="home-section home-start" id="installation"><div><h2>$start_title</h2><p>$start_text</p><a class="ctl primary" href="guides/installation.html#install" hreflang="en">$install_browser_link</a> <a class="ctl" href="guides/installation.html#desktop" hreflang="en">$desktop_preview_link</a><p class="section-note">$install_note</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v$version.md" id="current-release" lang="en">v$version release notes</a></p></div></section>
+<section class="home-section home-start" id="installation"><div><h2>$start_title</h2><p>$start_text</p><a class="ctl primary" href="$install_path#desktop" hreflang="$install_language">$desktop_preview_link</a> <a class="ctl" href="$install_path#install" hreflang="$install_language">$install_browser_link</a><p class="section-note">$install_note</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v$version.md" id="current-release" lang="en">v$version release notes</a></p></div></section>
 <section class="home-section" id="compare" aria-labelledby="product-questions-title">
 <h2 id="product-questions-title">$questions_title</h2><div class="home-answers">
 <details><summary>$question_marks</summary><p>$answer_marks</p></details>

@@ -455,7 +455,7 @@ class TestPagesStaging(unittest.TestCase):
             self.assertIn('hreflang="en" href="' + SITE + 'guides/first-look.html"', german)
             self.assertIn("erfundenes englisches Hafenmanuskript", german)
             self.assertIn("<code>lixity service start --open</code>", german)
-            self.assertIn('href="installation.html#restart"', german)
+            self.assertIn('href="installation-de.html#restart"', german)
             self.assertTrue((output / "guides/first-look-de.html.md").is_file())
 
     def test_demo_uses_the_native_rail_for_guidance(self):
@@ -1129,6 +1129,7 @@ class TestPublicLanguages(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for relative in ("docs/templates/home.html.template", "docs/templates/home-footer.html.template",
+                             "docs/templates/home-footer-de.html.template", "docs/templates/home-operator.html.template",
                              "docs/videos/product-tour-timing.json",
                              *(f"docs/locales/{language}.json" for language in LANGUAGES)):
                 target = root / relative
@@ -1354,7 +1355,8 @@ class TestPublicLanguages(unittest.TestCase):
                 self.assertIn(f'href="sandbox/index.html?lang={sandbox_language}" hreflang="{sandbox_language}"', text)
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
                 self.assertEqual(head.meta["og:image:alt"], [content["preview"]])
-                self.assertIn('href="guides/installation.html#desktop"', text)
+                install = "installation-de.html" if language == "de" else "installation.html"
+                self.assertIn(f'href="guides/{install}#desktop"', text)
                 self.assertIn(
                     f'href="blog/index.html">{html.escape(content["articles_link"], quote=True)}</a>', text,
                 )

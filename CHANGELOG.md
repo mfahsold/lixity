@@ -102,6 +102,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Offer a German installation guide with the same verified desktop downloads,
+  localized file-check feedback and German website notices.
+
 - Lead with revision across the homepages, browser exercise and local welcome
   screen. Compare two drafts of the Warehouse 4 sentence in the browser and
   follow it into the chapter walkthrough.

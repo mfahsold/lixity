@@ -56,6 +56,7 @@ PAGES_VERIFY_FILES = (
     "guides/first-look.html",
     "guides/first-look-de.html",
     "guides/installation.html",
+    "guides/installation-de.html",
     "guides/manuskriptanalyse-werkzeuge.html",
     "guides/manuskriptanalyse-werkzeuge.html.md",
     "guides/support.html",

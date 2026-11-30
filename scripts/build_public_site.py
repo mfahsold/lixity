@@ -82,6 +82,8 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
     )
     template = Template((base / 'docs/templates/home.html.template').read_text(encoding="utf-8"))
     footer = Template((base / 'docs/templates/home-footer.html.template').read_text(encoding="utf-8"))
+    german_footer = Template((base / 'docs/templates/home-footer-de.html.template').read_text(encoding="utf-8"))
+    operator = Template((base / 'docs/templates/home-operator.html.template').read_text(encoding="utf-8").strip())
     version = source_version(base)
     preview_image = base / 'docs/screenshots/dashboard-light.png'
     image_width, image_height = struct.unpack('>II', preview_image.read_bytes()[16:24])
@@ -113,6 +115,8 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         fields['canonical'] = page_url(lang)
         fields['home_path'] = './' if lang == 'en' else page_path(lang)
         fields['funding_url'] = FUNDING_DETAILS_PATH
+        fields['install_path'] = 'guides/installation-de.html' if lang == 'de' else 'guides/installation.html'
+        fields['install_language'] = 'de' if lang == 'de' else 'en'
         fields['sandbox_language'] = 'de' if lang == 'de' else 'en'
         fields['comparison_path'] = (
             'guides/manuskriptanalyse-werkzeuge.html' if lang == 'de'
@@ -156,7 +160,12 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
                 'url': 'https://github.com/mfahsold',
             },
         }, ensure_ascii=False).replace('<', '\\u003c')
-        fields['footer'] = footer.substitute(fields)
+        fields['operator_address'] = operator.substitute(
+            country='Deutschland' if lang == 'de' else 'Germany',
+            phone_label='Telefon:' if lang == 'de' else 'Phone:',
+            email_label='E-Mail:' if lang == 'de' else 'Email:',
+        )
+        fields['footer'] = (german_footer if lang == 'de' else footer).substitute(fields)
         results[page_path(lang)] = template.substitute(fields)
     return results
 
