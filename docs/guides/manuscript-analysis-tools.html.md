@@ -22,7 +22,15 @@ Open the [English scene draft](../sandbox/index.html?lang=en&preset=rough-draft-
 
 - **novelWriter** Search for the literal word in the editor or across the project and open a match in context. This route locates occurrences of the word you entered. [Documented workflow](https://novelwriter.io/docs/user_interface/main_window.html#project-search)
 
-The Lixity result is reproducible in the public example. The other workflows come from their linked product documentation. Match counts, screenshots and times for those three tools have yet to be verified in a hands-on run. [Methods](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) · [Measurement limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
+On 30 November 2026, the Lixity exercise surfaced **hall** three times automatically. In novelWriter 26.3, a whole-word project search returned the same three matches, and the first result opened with the word selected in the editor. Both tools also returned three matches for **want** in the [public-domain Austen excerpt](../sandbox/index.html?lang=en&preset=pride-prejudice). These checks verify matches. The ProWritingAid and AutoCrit steps above come from their documentation. Comparable task times for the four tools are unavailable. [Methods](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) · [Measurement limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
+
+![Three occurrences of hall highlighted in the Lixity exercise](../assets/comparison/lixity-hall-matches.png)
+
+*The exercise highlights the repeated word in the scene.*
+
+![Three occurrences of hall in novelWriter project search](../assets/comparison/novelwriter-search.png)
+
+*novelWriter project search gives a context snippet for each match.*
 
 <a id="open-source"></a>
 

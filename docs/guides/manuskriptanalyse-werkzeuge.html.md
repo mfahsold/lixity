@@ -20,7 +20,15 @@ Wähle das Werkzeug nach der Frage, die du mit deinem Manuskript beantworten mö
 
 - **novelWriter** Suche im Editor oder im Projekt nach dem konkreten Wort und öffne einen Treffer im Kontext. Damit findest du Vorkommen des eingegebenen Wortes. [Dokumentierter Ablauf](https://novelwriter.io/docs/user_interface/main_window.html#project-search)
 
-Die Lixity-Fundstellen sind am öffentlichen Beispiel nachvollziehbar. Die übrigen Schritte beruhen auf den verlinkten Herstelleranleitungen. Trefferzahlen, Screenshots und Laufzeiten der drei Fremdwerkzeuge sind hier noch nicht gemessen. [Methoden](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) · [Grenzen der Messung](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
+Am 30. November 2026 fand die Lixity-Sandbox **hall** dreimal automatisch. Die Projektsuche von novelWriter 26.3 fand dieselben drei ganzen Wörter nach Eingabe des Suchbegriffs. Der erste Treffer öffnete und markierte das Wort im Editor. Im gemeinfreien [Austen-Ausschnitt](../sandbox/index.html?lang=en&preset=pride-prejudice) lieferten beide Werkzeuge außerdem drei Treffer für **want**. Die Läufe prüfen Fundstellen. Für ProWritingAid und AutoCrit sind die Schritte oben aus der Dokumentation übernommen. Für die vier Werkzeuge liegen keine vergleichbaren Bearbeitungszeiten vor. [Methoden](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) · [Grenzen der Messung](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
+
+![Drei markierte Vorkommen von hall in der Lixity-Sandbox](../assets/comparison/lixity-hall-matches.png)
+
+*Die Sandbox zeigt die Wiederholung im Szenentext.*
+
+![Drei Vorkommen von hall in der novelWriter-Projektsuche](../assets/comparison/novelwriter-search.png)
+
+*Die Projektsuche von novelWriter zeigt jede Fundstelle mit ihrem Umfeld.*
 
 <a id="opensource"></a>
 
