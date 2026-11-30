@@ -372,16 +372,18 @@ jobs:
           RELEASE_INFO="$RUNNER_TEMP/desktop-preview-release.json"
           RUN_ARTIFACTS_INFO="$RUNNER_TEMP/desktop-preview-run-artifacts.json"
           GH_ERROR="$RUNNER_TEMP/desktop-preview-gh-error.txt"
-          TAG_SHA_FILE="$RUNNER_TEMP/desktop-preview-tag-sha.txt"
           TAG_ERROR="$RUNNER_TEMP/desktop-preview-tag-error.txt"
           TAG_EXISTS=false
           new_suffix_instruction() {
             echo "::error::${PREVIEW_TAG} cannot be reused. Dispatch desktop-release.yml with a new positive numeric preview_release_suffix."
           }
 
-          if gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIEW_TAG" --jq .sha >"$TAG_SHA_FILE" 2>"$TAG_ERROR"; then
+          # Query the exact ref for existence. The commits API can return 422
+          # for an absent tag, so use it only to resolve an existing ref.
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$PREVIEW_TAG" >/dev/null 2>"$TAG_ERROR"; then
             TAG_EXISTS=true
-            if [[ "$(cat "$TAG_SHA_FILE")" != "$SOURCE_SHA" ]]; then
+            if ! TAG_COMMIT="$(gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIEW_TAG" --jq .sha)" ||
+                [[ "$TAG_COMMIT" != "$SOURCE_SHA" ]]; then
               echo "::error::Preview tag ${PREVIEW_TAG} targets a different source commit."
               new_suffix_instruction
               exit 1

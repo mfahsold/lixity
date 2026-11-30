@@ -207,6 +207,7 @@ def test_desktop_previews_use_unique_immutable_tags_and_generate_the_download_re
     assert "gh release upload" not in preview
     assert "--clobber" not in preview
     assert 'grep -q \'HTTP 404\'' in preview
+    assert 'if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$PREVIEW_TAG"' in preview
     assert 'repos/$GITHUB_REPOSITORY/commits/$PREVIEW_TAG' in preview
     assert 'TAG_EXISTS=false' in preview
     assert 'already exists without a published immutable release' in preview
