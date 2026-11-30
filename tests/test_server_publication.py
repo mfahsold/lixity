@@ -176,7 +176,7 @@ def test_failed_settings_preparation_or_commit_keeps_original_data_and_session(
         payload.update(save_analysis_defaults=True,
                        project_token=project_settings_token(tmp_path, str(manuscript)))
     if failure == "render":
-        context = patch("lixity.server.views.render_analysis", side_effect=ValueError("Synthetic render failure"))
+        context = patch("lixity.server.views.render_analysis_utf8", side_effect=ValueError("Synthetic render failure"))
     elif failure == "write":
         context = patch("lixity.io.os.replace", side_effect=OSError("Synthetic replace failure"))
     else:
