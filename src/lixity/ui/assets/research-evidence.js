@@ -194,9 +194,14 @@ function researchCitationHtml(cite, interactive) {
   var unavailable = Boolean(cite.error) || !["available", "withdrawn"].includes(cite.availability);
   var withdrawn = cite.availability === "withdrawn";
   var availability = unavailable ? uiLabel("research_evidence_unavailable") : (withdrawn ? uiLabel("research_evidence_withdrawn_context") : uiLabel("research_evidence_retained_unreviewed"));
+  var sourceVersion = "";
+  if (Number.isInteger(cite.source_sequence) && cite.source_sequence > 0) {
+    sourceVersion = ' · ' + uiLabel("research_search_source_version") + ': ' +
+      uiFormat("research_revision_number", {revision: cite.source_sequence});
+  }
   return '<div class="research-passage-card">' +
     '<span class="research-badge ' + (unavailable || withdrawn ? 'badge-warning' : 'badge-neutral') + '">' + escapeHtml(availability) + '</span>' +
-    '<div class="ctl-note">' + escapeHtml(researchRecordLabel({title:cite.source_title}, "source")) + '</div>' +
+    '<div class="ctl-note">' + escapeHtml(researchRecordLabel({title:cite.source_title}, "source") + sourceVersion) + '</div>' +
     '<div class="research-passage-quote">' + (!unavailable && cite.verbatim ? escapeHtml(cite.verbatim) : escapeHtml(uiLabel("research_no_quote"))) + '</div>' +
     (cite.evidence_link_id ? '<div class="ctl-note">' + escapeHtml(uiLabel("research_revision_kind_evidence_link")) + ': ' +
       escapeHtml(uiFormat("research_revision_number", {revision: cite.evidence_link_revision})) +

@@ -963,7 +963,7 @@ server.serve_forever()
     await page.locator('[data-rtab=search]').click();
     await page.locator('#r-search-btn').click();
     await expect(page.locator('#research-search-results')).toContainText('Synthetic search failure');
-    await expect(page.locator('#research-status-bar.err')).toContainText('Synthetic search failure');
+    await expect(page.locator('#research-search-status')).toContainText('Synthetic search failure');
     await page.unroute('**/api/research-search');
     // Keep empty-manuscript onboarding coverage above; comparison requires loaded prose.
     await openProjectActions(page);

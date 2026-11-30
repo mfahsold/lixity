@@ -9,6 +9,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Explain word matching and the searched record types after an empty research
+  search, and discard results when the query or scope changes.
+- Show the retained source version alongside the title in evidence citations
+  that carry a verified source sequence.
+
 - Align the revision workflow and privacy promise across all seven homepages.
   Offer the German Effi Briest exercise alongside the shared Warehouse 4
   example. Clarify both comparison guides and remove homepage funding links.

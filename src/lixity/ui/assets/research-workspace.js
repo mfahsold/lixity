@@ -375,33 +375,34 @@ async function searchResearch() {
   var searchRead = ++researchSearchRead;
   var searchContext = researchReadContext();
   var toolContext = window.LixityResearchTools && window.LixityResearchTools.context();
-  var qEl = document.getElementById("r-search-query");
-  var query = qEl ? qEl.value.trim() : "";
-  if (!query) { researchStatus(uiLabel("research_query_required"), false); return; }
+  var query = document.getElementById("r-search-query").value.trim();
   var resultsHost = document.getElementById("research-search-results");
+  var status = document.getElementById("research-search-status");
   if (window.LixityResearchTools) window.LixityResearchTools.showResults();
-  if (resultsHost) resultsHost.innerHTML = '<p class="ctl-note">' + escapeHtml(uiLabel("research_searching")) + '</p>';
+  status.textContent = uiLabel(query ? "research_searching" : "research_query_required");
+  resultsHost.innerHTML = '<p class="ctl-note">' + escapeHtml(status.textContent) + '</p>';
+  if (!query) return;
   var scopeEl = document.getElementById("r-search-scope");
-  var sres = await researchApiPost("research-search", { query: query, scope: scopeEl ? scopeEl.value : "sources" });
+  var scope = scopeEl.value;
+  var scopeLabel = scopeEl.selectedOptions[0].textContent;
+  var sres = await researchApiPost("research-search", { query: query, scope: scope });
   if (searchRead !== researchSearchRead || !acceptResearchContext(searchContext, sres) ||
       (window.LixityResearchTools && toolContext !== window.LixityResearchTools.context())) return;
-  if (!sres.ok) {
-    if (resultsHost) resultsHost.innerHTML = '<p class="ctl-note">' + escapeHtml(sres.message || uiLabel("research_search_failed")) + '</p>';
-    researchStatus(sres.message || uiLabel("research_search_failed"), false);
+  if (!sres.ok || sres.completeness !== "complete" || !Array.isArray(sres.hits)) {
+    status.textContent = sres.message || uiLabel("research_search_failed");
+    resultsHost.innerHTML = '<p class="ctl-note">' + escapeHtml(status.textContent) + '</p>';
     return;
   }
-  var hits = sres.hits || [];
+  var hits = sres.hits;
   if (!hits.length) {
-    var currentScope = scopeEl ? scopeEl.value : "sources";
-    var scopeHint = "";
-    if (currentScope !== "all") {
-      scopeHint = '<div class="mt-2">' +
-        '<span class="ctl-note">' + escapeHtml(uiLabel("research_search_scope_hint")) + ' </span>' +
-        '<button type="button" class="ctl ctl-sm" id="r-search-all-btn">' + escapeHtml(uiLabel("research_search_all_records")) + '</button>' +
-        '</div>';
-    }
-    if (resultsHost) resultsHost.innerHTML = '<p class="ctl-note">' + escapeHtml(uiFormat("research_no_hits", { query: query })) + '</p>' + scopeHint;
-    researchStatus(uiFormat("research_no_hits", { query: query }), true);
+    var summary = uiFormat("research_no_hits", {query: query});
+    var help = uiLabel("research_search_query_help");
+    var scopeHint = uiFormat("research_search_scope_hint", {scope: scopeLabel});
+    var broaden = scope === "all" ? "" :
+      '<button type="button" class="ctl ctl-sm" id="r-search-all-btn">' + escapeHtml(uiLabel("research_search_all_records")) + '</button>';
+    resultsHost.innerHTML = '<p class="ctl-note">' + escapeHtml(summary) + '</p>' +
+      '<p class="ctl-note">' + escapeHtml(help + " " + scopeHint) + '</p>' + broaden;
+    status.textContent = summary + " " + help + " " + scopeHint;
     return;
   }
   if (resultsHost) {
@@ -433,7 +434,7 @@ async function searchResearch() {
       '</div>';
     }).join("");
   }
-  researchStatus(uiCountFormat("research_hits_count", hits.length), true);
+  status.textContent = uiCountFormat("research_hits_count", hits.length);
   return;
 }
 
@@ -443,7 +444,18 @@ document.addEventListener("submit", function(event) {
   searchResearch();
 });
 
+function invalidateResearchSearchResults() {
+  ++researchSearchRead;
+  document.getElementById("research-search-results")?.replaceChildren();
+  document.getElementById("research-search-status")?.replaceChildren();
+}
+
+document.addEventListener("input", function(event) {
+  if (event.target.id === "r-search-query") invalidateResearchSearchResults();
+});
+
 document.addEventListener("change", function(event) {
+  if (event.target.id === "r-search-scope") invalidateResearchSearchResults();
   if (event.target.id !== "r-ingest-file") return;
   var clear = document.getElementById("r-ingest-file-clear");
   if (clear) clear.hidden = clear.disabled = !event.target.files || !event.target.files.length;
@@ -923,7 +935,10 @@ document.addEventListener("click", async function (event) {
     var scopeSel = document.getElementById("r-search-scope");
     if (scopeSel) scopeSel.value = "all";
     var sBtn = document.getElementById("r-search-btn");
-    if (sBtn) sBtn.click();
+    if (sBtn) {
+      sBtn.focus({preventScroll: true});
+      sBtn.click();
+    }
     return;
   }
 

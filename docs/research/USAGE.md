@@ -96,6 +96,11 @@ maintained procedure for each task; UI and CLI use the same project archive.
 | Share a reading copy | [Reading website manual](../WORKSPACE.md#export-a-reading-website); this is separate from archive backup |
 | Automate the archive | [Python entrypoint](#python-api), [API contracts](../AGENTS.md#51-research-api-lixityresearchapi), [data model](DATA_MODEL.md) |
 
+In the browser's research search, enter words from a source or authored
+record. If you enter several words, all must match. A zero-result message
+names the searched record types. Try a name, place or distinctive word,
+or broaden the search to all record types.
+
 ## Try it
 
 Install using the [installation guide](../INSTALLATION.md#cli-current-release)

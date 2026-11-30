@@ -21,7 +21,7 @@ async function checkResearchSearch(browser, artifacts, mode = 'all') {
         const pathname = new URL(route.request().url()).pathname;
         if (pathname.endsWith('/research-search')) {
           requests.push(route.request().postDataJSON());
-          return route.fulfill({json: {ok: true, hits: [
+          return route.fulfill({json: {ok: true, completeness: 'complete', hits: [
             {kind: 'passage', passage_id: 'synthetic-passage', source_title: 'Synthetic source', verbatim: quote},
             {kind: 'dossier', record_id: 'synthetic-dossier', revision: 1, title: 'Synthetic dossier', excerpt},
           ]}});

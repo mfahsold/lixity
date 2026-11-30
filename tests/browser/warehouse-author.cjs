@@ -134,6 +134,12 @@ async function checkRetainedAssociation(page, api, claimId) {
   const record = await response.json();
   assert.equal(record.record.revision, 1);
   assert.equal(record.is_latest, false);
+  const cited = record.citations.find(citation => Number.isInteger(citation.source_sequence));
+  assert.ok(cited, 'The fixture contains a retained source version');
+  await expect(page.locator('#research-revision-citations .research-passage-card')
+    .filter({hasText: cited.source_title}).first())
+    .toContainText('Retained source version: Version ' + cited.source_sequence);
+
   await expect(page.locator('#research-revision-history-detail')).toContainText(
     'The customs log describes an attempted entry at Warehouse 4 in October 1923.');
 }

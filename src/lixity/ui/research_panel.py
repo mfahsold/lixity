@@ -233,7 +233,7 @@ def render_research_panel(
     parts.append(
         f'<label class="ctl-label" for="r-search-query" data-help="{L("help_research_search")}">'
         f'{L("research_search_heading")}</label>'
-        f'<span class="sr-only" id="research-search-scope-help">{L("help_research_search")}</span>'
+        f'<span class="sr-only" id="research-search-scope-help">{L("research_search_query_help")}</span>'
     )
     parts.append('<div class="row">')
     parts.append(
@@ -263,6 +263,7 @@ def render_research_panel(
     parts.append("</div>")
     parts.append("</form>")
     parts.append(f'<p class="ctl-note">{L("research_search_hint")}</p>')
+    parts.append(status_banner("research-search-status", css_class="sr-only"))
     parts.append('<div id="research-search-results"></div>')
     parts.append("</div>")
 
