@@ -4699,6 +4699,10 @@ energetic or prevent a final section from drifting. Lixity therefore separates:
 - **Authored delivery:** model-interpreted instructions, IMS-Toucan numeric
   prosody, or official ZONOS3 hidden-space controls.
 
+The progress indicator is visible while a render is pending or running.
+The completed preview keeps scope metadata separate from its optional text
+excerpt. The live spectrum appears during playback or microphone monitoring.
+
 Use short A/B previews on the same passage when comparing these layers. A changed
 final section can come from a different direction/profile, a cache entry, a
 reference switch, segmentation or assembly leveling; the audible difference alone

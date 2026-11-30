@@ -9,6 +9,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Clear finished speech progress, show preview text on demand and hide the spectrum while playback is idle.
+
 - Align measurement-card typography across analysis and research. Reuse shared
   compact controls for playback speed, skipping and recent-project removal.
   Show recording state without a continuous pulse.

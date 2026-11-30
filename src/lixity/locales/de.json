@@ -2366,6 +2366,8 @@
   "speech_take_unsaved": "Speichere oder verwirf die Aufnahme vor dem Schließen. Lade sie zuerst herunter, wenn du sie als Datei behalten willst.",
   "speech_target": "Berechnen auf",
   "speech_target_jetson": "dem konfigurierten Jetson",
+  "speech_render_local": "Auf diesem Computer",
+  "speech_render_excerpt": "Textauszug",
   "speech_target_local": "diesem Computer",
   "speech_target_scope": "Rechenort für diese Audiositzung.",
   "speech_title": "Audio",

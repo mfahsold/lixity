@@ -2366,6 +2366,8 @@
   "speech_take_unsaved": "Enregistrez ou abandonnez cette prise avant de fermer. Téléchargez une copie pour la conserver sous forme de fichier.",
   "speech_target": "Calculer sur",
   "speech_target_jetson": "Jetson configuré",
+  "speech_render_local": "Cet ordinateur",
+  "speech_render_excerpt": "Extrait du texte",
   "speech_target_local": "Cet ordinateur",
   "speech_target_scope": "Lieu de traitement pour cette session audio.",
   "speech_title": "Audio",

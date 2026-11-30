@@ -2366,6 +2366,8 @@
   "speech_take_unsaved": "Guarda o descarta la toma antes de cerrar. Descarga una copia si quieres conservarla como archivo.",
   "speech_target": "Calcular en",
   "speech_target_jetson": "Jetson configurado",
+  "speech_render_local": "Este ordenador",
+  "speech_render_excerpt": "Fragmento del texto",
   "speech_target_local": "Este ordenador",
   "speech_target_scope": "Lugar de procesamiento para esta sesión de audio.",
   "speech_title": "Audio",

@@ -690,6 +690,9 @@
     finally { fields.audit_run.disabled = false; }
   }
   function clearAudio() {
+    fields.render_excerpt.hidden = true;
+    fields.render_excerpt.open = false;
+    fields.render_excerpt_text.textContent = "";
     generatedAudio = null;
     fields.audio.pause(); fields.audio.removeAttribute("src"); fields.audio.load(); fields.audio.hidden = true;
     fields.playback_section.hidden = true;
@@ -1144,7 +1147,8 @@
         fields.audio.src = url("speech-audio", {id: active.id});
         fields.playback_section.hidden = fields.audio.hidden = false;
         if (fields.player_controls) fields.player_controls.hidden = false;
-        fields.context.textContent += result.context && result.context.excerpt ? " · " + result.context.excerpt : "";
+        fields.render_excerpt_text.textContent = result.context?.excerpt || "";
+        fields.render_excerpt.hidden = !fields.render_excerpt_text.textContent;
         if (result.context && result.context.truncated) fields.context.textContent += " · " + label("truncated");
         fields.download.href = fields.audio.src; fields.download.hidden = false; finish();
         if (result.context && result.context.mode === "chapter") refreshChapterAudio();
@@ -1160,7 +1164,7 @@
     }
   }
   function finish() {
-    job = null; fields.cancel.hidden = fields.cancel.disabled = true;
+    job = null; fields.progress.hidden = fields.cancel.hidden = fields.cancel.disabled = true;
     fields.preview.disabled = fields.chapter_render.disabled = !canRender || !settings || !settings.selected || !fields.chapter.options.length || openedContext !== context();
   }
   function selectedChapterAudio() {
@@ -1285,10 +1289,11 @@
         var draft = direction.draft(); if (draft) { payload.draft_direction = draft; var replacement=direction.replacement(); if (replacement) payload.draft_replace_id=replacement; }
       }
       var cap = capabilities[profile.engine];
-      var execution = providerFields(cap) ? cap.short_name || cap.name : label("target_" + payload.target);
+      var execution = providerFields(cap) ? cap.short_name || cap.name :
+        label(payload.target === "local" ? "render_local" : "target_" + payload.target);
       fields.context.textContent = (planOnly ? label("direction_plan") : execution) + " · " + (mode === "manuscript" ? label("scope_manuscript") : fields.chapter.selectedOptions[0].textContent) +
         (mode === "preview" ? " · " + label(paragraph ? "paragraph_preview" : "first_preview") : "") +
-        (mode === "preview" && paragraph ? " · " + paragraph.identity.start_line + "–" + paragraph.identity.end_line : "");
+        (mode === "preview" && paragraph ? " · " + paragraph.identity.start_line + (paragraph.identity.end_line !== paragraph.identity.start_line ? "–" + paragraph.identity.end_line : "") : "");
       var data = await request(planOnly ? "speech-plan" : "speech-render", payload, null, planOnly ? null : attempt);
       if (planOnly) {
         if (!valid(serial)) return;
@@ -2906,6 +2911,10 @@
     fields.chapter_render = button(actions, "chapter_render", function() { render("chapter"); }, "headphones");
     fields.cancel = button(actions, "cancel", cancel, "square"); fields.cancel.disabled = true;
     fields.context = node("p", content, "ctl-note"); fields.progress = node("progress", content); fields.progress.hidden = true; fields.progress.setAttribute("aria-label", label("progress"));
+    fields.render_excerpt = node("details", content, "speech-render-excerpt");
+    fields.render_excerpt.hidden = true;
+    node("summary", fields.render_excerpt, "", label("render_excerpt"));
+    fields.render_excerpt_text = node("p", fields.render_excerpt, "ctl-note");
     fields.playback_section = node("div", content, "speech-playback");
     fields.audio = node("audio", fields.playback_section, "media-player"); fields.audio.id = "speech-audio-player"; fields.audio.controls = true; fields.audio.hidden = true;
     fields.audioWidget = window.createSpeechPlayer(fields.audio, {label: label, onError: function(message) {
@@ -2977,7 +2986,7 @@
     serviceActions.append(fields.worker_guide, fields.worker_refresh);
     fields.service_section.append(fields.worker_target.closest("label"), fields.worker_status, serviceActions);
     actions.prepend(fields.chapter_render);
-    fields.render_section.append(actions, fields.context, fields.progress, fields.runtime_hint, fields.runtime_guide);
+    fields.render_section.append(actions, fields.context, fields.render_excerpt, fields.progress, fields.runtime_hint, fields.runtime_guide);
     fields.run_options.append(reuse);
     fields.playback_section.append(fields.player_controls, fields.download);
     fields.profile_row.before(fields.schema_section);

@@ -67,11 +67,13 @@
       mute.textContent = audio.muted ? "×♪" : "♪"; mute.setAttribute("aria-pressed", String(audio.muted));
       volume.value = String(audio.volume); volume.setAttribute("aria-valuetext", Math.round(audio.volume * 100) + "%");
       spectrumState.textContent = spectrumFailed ? label("player_spectrum_unavailable") : liveAnalyser ? label("player_live") : "";
-      if (element.hidden) stopDrawing(); else startDrawing();
+      spectrum.hidden = !liveAnalyser && !playing && !spectrumFailed;
+      if (spectrum.hidden) element.dataset.spectrum = "idle";
+      if (element.hidden || spectrum.hidden) stopDrawing(); else startDrawing();
     }
     function draw() {
       frame = null;
-      if (destroyed || element.hidden) return;
+      if (destroyed || element.hidden || spectrum.hidden) return;
       var active = liveAnalyser || (!audio.paused && !audio.ended ? analyser : null);
       element.dataset.spectrum = liveAnalyser ? "live" : active ? "playback" : "idle";
       var width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight), scale = window.devicePixelRatio || 1;

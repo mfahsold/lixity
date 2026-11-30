@@ -2366,6 +2366,8 @@
   "speech_take_unsaved": "Sla deze opname op of verwerp haar voordat je sluit. Download eerst een kopie om de opname als bestand te bewaren.",
   "speech_target": "Berekenen op",
   "speech_target_jetson": "Ingestelde Jetson",
+  "speech_render_local": "Deze computer",
+  "speech_render_excerpt": "Tekstfragment",
   "speech_target_local": "Deze computer",
   "speech_target_scope": "Verwerkingslocatie voor deze audiosessie.",
   "speech_title": "Audio",

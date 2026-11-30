@@ -2366,6 +2366,8 @@
   "speech_take_unsaved": "Salva o scarta questa registrazione prima di chiudere. Scaricane una copia se vuoi conservarla come file.",
   "speech_target": "Calcola su",
   "speech_target_jetson": "Jetson configurato",
+  "speech_render_local": "Questo computer",
+  "speech_render_excerpt": "Estratto del testo",
   "speech_target_local": "Questo computer",
   "speech_target_scope": "Dove elaborare l’audio in questa sessione.",
   "speech_title": "Audio",

@@ -2366,6 +2366,8 @@
   "speech_take_unsaved": "Save or discard this take before closing. Download a copy first to keep the take as a file.",
   "speech_target": "Render on",
   "speech_target_jetson": "Configured Jetson",
+  "speech_render_local": "This computer",
+  "speech_render_excerpt": "Text excerpt",
   "speech_target_local": "This computer",
   "speech_target_scope": "Render location for this audio session.",
   "speech_title": "Audio",
