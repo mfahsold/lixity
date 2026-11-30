@@ -22,13 +22,13 @@ For a clue that arrives several scenes later, open **Story rehearsal**. Write â€
 
 The film follows a different scene in the same manuscript. Mara wonders why the receiving line was left blank. I inspect the marked sentence and the research linked from the next paragraph, compare a shorter version, save it, record a local voice take in the teleprompter and open the exported reading copy.
 
-[Video walkthrough](../videos/product-tour-portrait.mp4?v=f7bb8c9c72f8)
+[Video walkthrough](../videos/product-tour-portrait.mp4?v=3fc2e1a4618d)
 
-[Video walkthrough](../videos/product-tour.mp4?v=73ef3c36a522)
+[Video walkthrough](../videos/product-tour.mp4?v=d44bd314953e)
 
-[Video walkthrough](../videos/product-tour.webm?v=975ff0ea32de)
+[Video walkthrough](../videos/product-tour.webm?v=f56e612cfb4b)
 
-*Why is this sentence marked? This silent film uses the development build. It follows a passage through review, local recording and preparation of a reading copy.*
+*What can Mara prove from an unsigned receipt? This silent film uses the development build. It follows a passage through review, local recording and preparation of a reading copy.*
 
 [Watch with captions](../#product-tour-preview) Â· [Read the written walkthrough](../#tour-transcript)
 

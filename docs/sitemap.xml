@@ -27,8 +27,8 @@
     </image:image>
     <video:video>
       <video:thumbnail_loc>https://lixity.de/videos/product-tour.webp</video:thumbnail_loc>
-      <video:title>Why is this sentence marked? A 74-second Lixity product film</video:title>
-      <video:description>Follow a Warehouse 4 sentence through a checked measurement, a linked source, a draft comparison, an explicit save, a local teleprompter voice take and a reading website.</video:description>
+      <video:title>What can Mara prove? A 74-second Lixity product film</video:title>
+      <video:description>Follow an unsigned receipt through Warehouse 4: inspect a marked sentence, open the exhibit book, revise, read aloud and export the result.</video:description>
       <video:content_loc>https://lixity.de/videos/product-tour.mp4</video:content_loc>
       <video:duration>74</video:duration>
       <video:publication_date>2026-11-26</video:publication_date>
@@ -80,7 +80,7 @@
   </url>
   <url>
     <loc>https://lixity.de/guides/installation.html</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/guides/support.html</loc>

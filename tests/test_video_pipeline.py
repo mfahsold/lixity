@@ -7,6 +7,7 @@ import re
 import shutil
 import struct
 import subprocess
+from itertools import accumulate
 from pathlib import Path
 
 import pytest
@@ -249,9 +250,13 @@ def test_partial_tour_refreshes_one_portrait_and_both_destinations(tmp_path: Pat
     portrait_hash = hashlib.sha256((output / master).read_bytes()).hexdigest()
     assert receipt["outputs_sha256"][master] == portrait_hash
     assert receipt["outputs_sha256"][alias] != portrait_hash
-    expected_frames = [0, make_videos._tour_plan()["duration"] * 25 - 1]
+    plan = make_videos._tour_plan()
+    expected_frames = [0, plan["duration"] * plan["fps"] - 1]
     assert receipt["review_frames"][master] == expected_frames
-    assert receipt["review_frames"][alias] == [0, 199, 200, 549, 550, 649]
+    endings = list(accumulate((end - start) * plan["fps"] for start, end in plan["social_ranges"]))
+    assert receipt["review_frames"][alias] == [
+        0, *(frame for end in endings[:-1] for frame in (end - 1, end)), endings[-1] - 1,
+    ]
     assert (horizontal in receipt["review_frames"]) == (selection == "social")
     marker_reports = receipt["filmcraft_marker_reports_sha256"]
     assert len(marker_reports) == len(rendered)

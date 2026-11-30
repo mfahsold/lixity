@@ -570,13 +570,13 @@ class Edit:
 
 
 SCENE_HEADINGS = {
-    "passage": ("PASSAGE", "Inspect the word count", INK),
-    "research": ("RESEARCH", "Open the linked claim", INK),
-    "compare": ("REVISION", "Compare the new draft", LILAC),
-    "save": ("SAVE", "Keep the reviewed change", LILAC),
-    "teleprompter": ("TELEPROMPTER", "Read aloud and record", INK),
-    "export": ("EXPORT", "Check the reading copy", PAPER),
-    "reader": ("READING COPY", "Open the result", PAPER),
+    "passage": ("PASSAGE", "Find the words that snag", INK),
+    "research": ("RESEARCH", "Follow the receipt", INK),
+    "compare": ("REVISION", "Cut the sentence down", LILAC),
+    "save": ("SAVE", "Keep the question", LILAC),
+    "teleprompter": ("TELEPROMPTER", "Test it aloud", INK),
+    "export": ("EXPORT", "Choose what to share", PAPER),
+    "reader": ("READING COPY", "Read what survives", PAPER),
 }
 
 # Stable editorial choices keep the action readable while changing the layout at cuts.
@@ -716,7 +716,7 @@ def compose(edit: Edit, root: Path, plan: dict[str, Any],
         heading_start = cursor
         if name == "passage":
             heading_start = plan["scenes"][0]["end"]
-            edit.heading(cursor, heading_start, "WAREHOUSE 4", "Why is this marked?", serif=True)
+            edit.heading(cursor, heading_start, "WAREHOUSE 4", "What can Mara prove?", serif=True)
             edit.cut_frames.add(heading_start * rate)
         kicker, title, color = SCENE_HEADINGS[name]
         edit.heading(heading_start, stop, kicker, title, background=color,
@@ -751,7 +751,7 @@ def compose(edit: Edit, root: Path, plan: dict[str, Any],
         raise SystemExit("The tour needs time for its final demo link")
     duration = plan["duration"]
     edit.cut_frames.add(cursor * rate)
-    end_title = edit.heading(cursor, duration, "WAREHOUSE 4", "Try this passage", serif=True, poster=True)
+    end_title = edit.heading(cursor, duration, "WAREHOUSE 4", "Read the case yourself", serif=True, poster=True)
     edit.text(cursor, duration, "lixity.de", edit.left, 718 if port else 473,
               58 if port else 47, GOLD, clip=end_title)
     logo_size = round((54 if port else 40) * LOGO_SCALE)

@@ -2,7 +2,7 @@
 
 Wann hilft eine Wiederholung? Was ändert sich, wenn ich zwei Sätze verbinde? Und wie finde ich später den Beleg zu einer Szene wieder? In diesen Artikeln geht es um solche Fragen am Text. When does a repetition belong, what changes when two sentences are joined, and how do you find the source behind a scene again? All examples use public-domain or synthetic texts.
 
-[![Warehouse 4 film title, Why is this marked?, beside a highlighted manuscript sentence](../videos/product-tour.webp?v=f92a66d16daa) ▶ 74 s](from-counting-to-finding-again.html#walkthrough)
+[![Warehouse 4 film title, What can Mara prove?, above a highlighted manuscript sentence](../videos/product-tour.webp?v=e3700ab2d32c) ▶ 74 s](from-counting-to-finding-again.html#walkthrough)
 
 ## [From counting to finding again: How Lixity grew out of my questions about the text](from-counting-to-finding-again.html)
 

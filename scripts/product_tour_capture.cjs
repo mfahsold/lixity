@@ -353,7 +353,8 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
     async passage() {
       await page.goto(origin);
       await page.evaluate(() => document.fonts.ready);
-      await page.locator('#manuscript-analysis-toggle').click();
+      const analysis = page.locator('#manuscript-analysis-toggle');
+      if (await analysis.getAttribute('aria-pressed') !== 'true') await analysis.click();
       await page.locator('#style-layer').selectOption('sticky');
       const readingMarks = page.locator('#reader-analysis-options > summary');
       await readingMarks.click();
@@ -372,15 +373,8 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       await proseAtTop(readParagraph(LINKED_PASSAGE));
     },
     async compare() {
-      await page.keyboard.press('Escape');
-      const close = page.locator('[data-passage-research-close]');
-      if (await close.isVisible()) await close.click();
-      const passage = readParagraph(ORIGINAL_SENTENCE);
-      await page.locator('#manuscript-analysis-toggle').evaluate(button => {
-        if (button.getAttribute('aria-pressed') !== 'true') button.click();
-      });
-      await proseAtTop(passage);
-      await openCountedPassage(passage);
+      await prep.passage();
+      await openCountedPassage(readParagraph(ORIGINAL_SENTENCE));
       await page.locator('#analysis-evidence-edit').waitFor();
     },
     async save() {},
@@ -455,7 +449,15 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       assert.match(await retained.locator('blockquote').innerText(), /She brought the torn edges together\. They did not fit\./);
       const claim = linked.locator('.passage-research-claim').first();
       await focus([claim], [], [], {at: retainedAt, reveal: true, pad: [10, 10]});
-      return [claim];
+      await page.waitForTimeout(1300);
+      const dossier = linked.locator('.passage-record-title[data-research-history="dossier"]').first();
+      const dossierAt = await click(dossier);
+      const title = page.getByRole('heading', {name: 'Warehouse 4 exhibit book', exact: true});
+      const provenance = page.locator('dialog[open] .research-dossier-folder')
+        .getByText('Written manually', {exact: true});
+      await provenance.waitFor({state:'visible'});
+      await focus([title, provenance], [], [], {at: dossierAt, reveal: true, pad: [12, 12]});
+      return [title, provenance];
     },
     async compare(focus) {
       const write = page.locator('#analysis-evidence-edit');

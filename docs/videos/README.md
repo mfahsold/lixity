@@ -79,26 +79,28 @@ contains only the approved fictional project before committing it.
 
 ## Homepage product tour
 
-**Why is this sentence marked?** follows one revision in the fictional
-Warehouse 4 manuscript. The 74-second tour starts in the running workspace and
+**What can Mara prove?** follows a missing signature through the fictional
+Warehouse 4 manuscript, its exhibit book and a revision. The 74-second tour starts in the running workspace and
 leads through the teleprompter recording flow to the exported reading copy.
 
 | Time | Story and evidence |
 | --- | --- |
-| 0–3 s | Find the marked sentence in the Lixity manuscript view. |
+| 0–3 s | Set up the question: what can Mara prove from an unsigned receipt? |
 | 3–10 s | Open its explanation and inspect the 22 counted function words out of 31. |
-| 10–22 s | Follow the research link from the next paragraph to the saved record. |
-| 22–35 s | Type the shorter version and compare the 31-word sentence with the 12-word draft. |
+| 10–22 s | Follow the claim to its pinned passage and open the exhibit book to show its manually written origin. |
+| 22–35 s | Compare the 31-word sentence with a 12-word draft that keeps Mara’s question about the blank line. |
 | 35–43 s | Apply the draft, save it explicitly and verify that the reader reopens the revised paragraph. |
 | 43–52 s | Open the revised passage in the teleprompter and record a local voice take. |
 | 52–63 s | Choose the scope of the reading website and check the export. |
 | 63–70 s | Open the exported reading copy and check the sentence the reader receives. |
-| 70–74 s | Invite viewers to check the same passage in the read-only demo. |
+| 70–74 s | Invite viewers to read the case and judge the receipt’s evidence. |
 
 The recorder uses one disposable copy of the English project. It verifies the
 counted words, the original text during comparison and the revised sentence
 after saving. The reading copy comes from the same workspace and shows the
-saved revision. The source documents are fictional facsimiles.
+saved revision. The source documents are fictional facsimiles. The tour follows
+a chapter-five edit. The chapter-six revision and evidence for the driver’s
+route appear in the [editorial article](../blog/warehouse-4-dossier-pruefung-de.html).
 
 ### Type, picture and motion
 

@@ -176,7 +176,8 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       const cueList = page.locator('#tour-transcript li');
       await expect(cueList).toHaveCount(sceneStarts.length);
       await expect(cueList.nth(1)).toBeVisible();
-      await expect(cueList.nth(1)).toContainText('22 of the 31');
+      await expect(cueList.nth(1)).toContainText(/22 function words.*31-word sentence/);
+      await expect(cueList.nth(2)).toContainText('written manually');
       await page.unroute(tourSources);
       const unavailable = width === 390 ? 'product-tour-portrait.mp4' : 'product-tour.mp4';
       await page.route(url => url.pathname.endsWith(`/videos/${unavailable}`), route => route.abort());

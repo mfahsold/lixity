@@ -6,13 +6,13 @@ Install Lixity on your computer with a desktop preview or the published browser 
 
 macOS preview builds use ad hoc signing and Windows preview builds are unsigned. Verify the installer before opening it.
 
-Updated 29 November 2026
+Updated 30 November 2026
 
 <a id="desktop"></a>
 
 ## Desktop preview downloads
 
-These v0.9.3 desktop preview builds are available as direct downloads without a GitHub account. macOS builds use ad hoc signing, and Windows builds are unsigned. For a PyPI installation, use the [published local browser app and CLI](#install).
+These v0.9.3 desktop preview builds are available as direct downloads without a GitHub account. Choose a Download button for your system. macOS builds use ad hoc signing, and Windows builds are unsigned. For a PyPI installation, use the [published local browser app and CLI](#install).
 
 <a id="macos"></a>
 
@@ -20,9 +20,9 @@ These v0.9.3 desktop preview builds are available as direct downloads without a 
 
 macOS 12 or later
 
-[**Mac with Apple silicon**Preview · Lixity_0.9.3_aarch64.dmg · 27.4 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_aarch64.dmg)
+[**Download · Mac with Apple silicon**Preview · Lixity_0.9.3_aarch64.dmg · 27.4 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_aarch64.dmg)
 
-[**Mac with an Intel processor**Preview · Lixity_0.9.3_x64.dmg · 39.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64.dmg)
+[**Download · Mac with an Intel processor**Preview · Lixity_0.9.3_x64.dmg · 39.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64.dmg)
 
 [Mac setup steps](#macos-setup)
 
@@ -32,11 +32,11 @@ macOS 12 or later
 
 64-bit Intel or AMD PCs
 
-[**Windows Setup**Preview · Lixity_0.9.3_x64-setup.exe · 14.8 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64-setup.exe)
+[**Download · Windows Setup**Preview · Lixity_0.9.3_x64-setup.exe · 14.8 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64-setup.exe)
 
-[**Windows MSI (German)**Preview · Lixity_0.9.3_x64_de-DE.msi · 21.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64_de-DE.msi)
+[**Download · Windows MSI (German)**Preview · Lixity_0.9.3_x64_de-DE.msi · 21.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64_de-DE.msi)
 
-[**Windows MSI (English)**Preview · Lixity_0.9.3_x64_en-US.msi · 21.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64_en-US.msi)
+[**Download · Windows MSI (English)**Preview · Lixity_0.9.3_x64_en-US.msi · 21.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_x64_en-US.msi)
 
 [Windows setup steps](#windows-setup)
 
@@ -46,9 +46,9 @@ macOS 12 or later
 
 64-bit Intel or AMD PCs
 
-[**Ubuntu and Debian**Preview · Lixity_0.9.3_amd64.deb · 46.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_amd64.deb)
+[**Download · Ubuntu and Debian**Preview · Lixity_0.9.3_amd64.deb · 46.3 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_amd64.deb)
 
-[**Linux AppImage**Preview · Lixity_0.9.3_amd64.AppImage · 117.9 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_amd64.AppImage)
+[**Download · Linux AppImage**Preview · Lixity_0.9.3_amd64.AppImage · 117.9 MiB](https://github.com/mfahsold/lixity/releases/download/desktop-preview-v0.9.3-46411135645/Lixity_0.9.3_amd64.AppImage)
 
 [Linux setup steps](#linux-setup)
 
@@ -110,7 +110,7 @@ Compare your installer with the checksum for its filename. Use the linked SHA-25
 
 ### First launch
 
-1. Choose **Try the example offline** to open an editable copy of the English Warehouse 4 manuscript and its research archive in `~/Lixity/warehouse-4`. Use **Open a project folder** to return to an existing copy.
+1. Choose **Try the example offline**. In the desktop preview linked above, confirm the import to create an editable copy of the English Warehouse 4 manuscript. In development builds with the full example archive, the same action creates the project directly in `~/Lixity/warehouse-4`. [Explore the current manuscript and research in the online demo](../demo/report.html#research-manager).
 
 2. In **Manuscript**, open a marked sentence to see what Lixity counted. Return to the passage to keep reading, or choose **Write** to try an edit. [Follow a marked passage in the public demo](first-look.html#passage)
 

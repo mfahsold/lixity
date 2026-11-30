@@ -74,11 +74,11 @@ That is why the number is not the goal. It is a way back to the text – more pr
 
 ## The path in 74 seconds
 
-The walkthrough shows this connection in a fictional project: from the marked passage through the draft comparison and the evidence to the reading copy. Watch the decision move back into the text, not just the number change.
+The walkthrough starts with an unsigned receipt. Follow Mara’s question from the marked sentence to the exhibit book, then compare the shorter draft and read what reaches the exported copy.
 
-[Video walkthrough](../videos/product-tour.mp4?v=c97d5e842b7f)
+[Video walkthrough](../videos/product-tour.mp4?v=d44bd314953e)
 
-[Video walkthrough](../videos/product-tour.webm?v=3def85dd5acd)
+[Video walkthrough](../videos/product-tour.webm?v=f56e612cfb4b)
 
 *A silent, 74-second film with English on-screen titles. It follows one marked sentence through its evidence, a shorter draft, a local voice take and the exported reading copy.*
 

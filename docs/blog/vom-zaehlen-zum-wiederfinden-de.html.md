@@ -76,11 +76,11 @@ Deshalb ist die Zahl nicht das Ziel. Sie ist ein Weg zurück zum Text – genaue
 
 Der Rundgang zeigt diesen Zusammenhang an einem fiktiven Projekt: von der markierten Textstelle über den Entwurfsvergleich und den Beleg bis zur Lesefassung. Im Film wird sichtbar, wie die Entscheidung zurück in den Text führt – nicht nur, wie sich die Zahl verändert.
 
-[Video walkthrough](../videos/product-tour.mp4?v=c97d5e842b7f)
+[Video walkthrough](../videos/product-tour.mp4?v=d44bd314953e)
 
-[Video walkthrough](../videos/product-tour.webm?v=3def85dd5acd)
+[Video walkthrough](../videos/product-tour.webm?v=f56e612cfb4b)
 
-*Ein stummer 74-Sekunden-Film mit englischen Einblendungen. Er folgt einem markierten Satz durch den Beleg, einen kürzeren Entwurf, eine lokale Sprachaufnahme und die exportierte Lesefassung.*
+*Eine Quittung ohne Unterschrift. Der 74-Sekunden-Film folgt Maras Frage vom markierten Satz über das Belegbuch bis zur Lesefassung. Der Film ist stumm und verwendet englische Einblendungen.*
 
 [Den schriftlichen Rundgang lesen](../index-de.html#tour-transcript) · [Mit deutschen Untertiteln ansehen](../index-de.html#product-tour-preview) · [Die schreibgeschützte Demo öffnen](../demo/report.html)
 

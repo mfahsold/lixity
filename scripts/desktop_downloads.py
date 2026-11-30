@@ -375,9 +375,9 @@ def render(catalog: dict[str, Any], test_build: dict[str, Any] | None = None) ->
                     size = asset["bytes"] / (1024 * 1024)
                     links.append((asset["target"],
                                   f'<a class="ctl primary" href="{RELEASES}/download/{preview_tag}/{filename}">'
-                                  f'<strong>{label}</strong><span>Preview · {filename} · {size:.1f} MiB</span></a>'))
+                                  f'<strong>Download · {label}</strong><span>Preview · {filename} · {size:.1f} MiB</span></a>'))
                 return (f'<p id="desktop-test-downloads">These {test_build["tag"]} desktop preview builds are '
-                        'available as direct downloads without a GitHub account. '
+                        'available as direct downloads without a GitHub account. Choose a Download button for your system. '
                         'macOS builds use ad hoc signing, and Windows builds are unsigned. '
                         'For a PyPI installation, use the '
                         '<a href="#install">published local browser app and CLI</a>.</p>\n'
@@ -426,7 +426,7 @@ def render(catalog: dict[str, Any], test_build: dict[str, Any] | None = None) ->
             label += " (German)" if filename.endswith("_de-DE.msi") else " (English)"
         size = asset["bytes"] / (1024 * 1024)
         links.append((asset["target"], f'<a class="ctl" href="{RELEASES}/download/{tag}/{filename}">'
-                                       f'<strong>{label}</strong><span>{filename} · {size:.1f} MiB</span></a>'))
+                                       f'<strong>Download · {label}</strong><span>{filename} · {size:.1f} MiB</span></a>'))
     return ('<p>Choose the installer for your computer to run Lixity as a desktop app. '
             f'<a href="{RELEASES}/tag/{tag}">Release {tag}</a> · '
             f'<a href="{RELEASES}/download/{tag}/{CHECKSUMS}">Check SHA-256 sums</a>.</p>\n'
