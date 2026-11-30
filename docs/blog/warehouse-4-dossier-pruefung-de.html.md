@@ -41,6 +41,32 @@ Der nächste Überarbeitungsschritt wäre klein: Die Gabelung früher sichtbar m
 
 Öffne anschließend den Claim *The driver may have left by the road* und seine zwei Belege. Der fiktive Privatbrief beschreibt einen Mann und ein Pferd auf der Straße. Seine Identität bleibt offen. Das fiktive Schichtprotokoll erfasst gewogene Fahrzeuge. Ein leeres Zeitfenster darin sagt nichts darüber aus, ob ein Pferd vorbeiging. Beide Belege sind deshalb als *Qualifies* verknüpft. Für die Handlung heißt das: Den Verdacht sichtbar machen und die Identität des Fahrers offenhalten. Der [Lesebegleiter](../demo/companion/index.html) zeigt die Hinweise passend zum Lesefortschritt.
 
+<a id="vorher-nachher"></a>
+
+## Morning Handover im Vorher-nachher-Vergleich
+
+Die Überarbeitung setzt die beiden Vorschläge in Kapitel 6 um. Am Anfang des Kapitels führen die Spuren des Zollkarrens an der Gabelung nach links zur Waage. Die Straße zweigt rechts ab. Wenn später ein Rad auf den Gullydeckel trifft, kennt man beide Wege bereits.
+
+Vorher, beim Geräusch“It meant the driver had reached the fork: left for the weighbridge, right for the road.” Nachher, beim Geräusch“The driver had reached the fork. If he took the road, he would soon be out of earshot.” Vorher, im Büro“She is standing there now, she has the receipt in her hand, and she looks down at the return time.” Nachher, im Büro“She was standing there with the receipt in her hand, looking down at the return time.”
+
+| Messwert | Vorher | Nachher |
+| --- | --- | --- |
+| Wörter | 446 | 430 |
+| Sätze | 44 | 45 |
+| Wörter je Satz, Mittelwert | 10,14 | 9,56 |
+| Markierte Tempusabsätze in der Erzählung | 1 | 0 |
+| Dynamik der Szene, heuristisch | gleichmäßig | gleichmäßig |
+
+Im bearbeiteten Absatz sinkt die Zahl der Präsensgruppen im Grammatiklauf von drei auf null. Beide Fassungen erhalten dieselbe Einstufung für die Szenendynamik. Ob die frühere Orientierung die Entscheidung am Ende leichter verständlich macht, ist eine Frage für das Lesen.
+
+[Ausgangsfassung herunterladen](https://lixity.de/research/examples/harbour-manuscript.md) · [Überarbeitete Fassung herunterladen](../research/examples/warehouse-4-revised.txt)
+
+Öffne im Offline-Beispiel **Schreiben → Fassungen → Fassungen vergleichen**. Kopiere die überarbeitete Markdown-Datei in das Feld „Entwurf zur Prüfung“. Lass die Ausgangsfassung im gespeicherten Manuskript stehen, solange du die Änderungen prüfst. Über die CLI kannst du die beiden vollständigen Dateien auch direkt vergleichen.
+
+```
+lixity diff harbour-manuscript.md warehouse-4-revised.md --language en --json
+```
+
 ## Die Prüfung im Offline-Beispiel wiederholen
 
 Öffne in der installierten App **Beispiel offline ausprobieren**. Gehe vom Kapitelvergleich zur Passage und über **Recherche → Dossiers** zum Szenendossier. Mit der CLI lässt sich dieselbe Prüfung für die unveränderte Beispielkopie wiederholen. Der Grammatiklauf setzt das lokal installierte englische Modell voraus.
