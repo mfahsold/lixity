@@ -93,7 +93,13 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
           getRuntimeEnvironment: async () => {
             ++window.desktopEnvironmentReads;
             if (window.desktopEnvironmentUnavailable) throw new Error('Synthetic native diagnostic');
-            return {ok: true, app: {version: '0.9.1', desktop_mode: true}};
+            return {
+              ok: true,
+              app: {version: '0.9.1', desktop_mode: true},
+              tools: {pdftotext: true, pdftoppm: true, tesseract: true, ffmpeg: true, spacy: true, stanza: true},
+              zotero: {status: 'ready', local_api_enabled: true, safe_refresh_available: true},
+              audio_workers: [],
+            };
           },
           checkForUpdates: () => new Promise((resolve, reject) => {
             ++window.desktopUpdateChecks;
@@ -247,6 +253,14 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
       ]});
       try {
         const page = desktop.page;
+        await page.evaluate(() => window.LixityDesktopBridge.openSystemStatus());
+        const environmentStatus = page.locator('#modal-desktop-environment [data-desktop-env-body]');
+        await environmentStatus.getByText('Zotero Local Bridge', {exact: false}).waitFor();
+        const environmentText = await environmentStatus.innerText();
+        for (const label of ['Tesseract (OCR)', 'Zotero Local Bridge', 'spaCy (Grammatical Tense)', 'Stanza (Grammatical Tense)']) {
+          assert.match(environmentText, new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':\\s*Available'));
+        }
+        await page.keyboard.press('Escape');
         const workspaceRoot = '/synthetic/Manuskript über Regen';
         const configuration = `${workspaceRoot}/lixity.toml`;
         const recentList = page.locator('#welcome-project-recent-list');

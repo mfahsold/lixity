@@ -331,6 +331,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Publish smoke-install reports through an atomic sibling-file replacement and
   reject symlink or non-regular report destinations without overwriting their
   targets.
+- Show the Zotero Local Bridge as available when the desktop runtime reports a
+  ready or connected local API, matching the existing Zotero status contract.
 
 ## [0.9.3] - 2026-11-25
 

@@ -165,7 +165,10 @@
         escapeHtml(revision) + '">' + escapeHtml(revision.slice(0, 8)) + "</code>"
       : "";
     var tools = res.tools || {};
-    var zoteroAvailable = Boolean(res.zotero && (res.zotero.available || res.zotero.reachable));
+    var zoteroAvailable = Boolean(res.zotero && (
+      res.zotero.available || res.zotero.reachable || res.zotero.local_api_enabled === true ||
+      res.zotero.status === "ready" || res.zotero.status === "connected"
+    ));
     var workers = Array.isArray(res.audio_workers) ? res.audio_workers : [];
     var rows = [
       ["Poppler (PDF)", Boolean(tools.pdftotext && tools.pdftoppm)],
