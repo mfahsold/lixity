@@ -712,12 +712,9 @@ have unequal morphology coverage (German and Dutch include preterite forms,
 the other five language profiles cover present forms only, and `generic` has no
 modal lexicon), so `modal_density` is **not comparable across languages**.
 
-In `generic` mode, `count_generic()` strips all characters outside ASCII `a–z`
-before counting `[aeiouy]+` vowel nuclei. Non-Latin scripts (such as Cyrillic,
-Greek, Arabic, or CJK) therefore yield zero estimated syllables (`asw == 0.0`,
-causing syllable-based readability to report unavailable while LIX remains
-measured), and non-ASCII Latin diacritics outside the seven named language
-profiles are silently stripped from syllable estimation.
+The [generic syllable estimator](METHODS.md#7-language-specific-readability) strips
+non-ASCII letters. Non-Latin input can therefore have zero estimated syllables,
+unavailable syllable-based readability and a measurable LIX.
 
 Readability coefficient tests verify the declared formulas, not their original
 calibration or reader comprehension. Amstad's original coefficient page and

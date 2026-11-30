@@ -3,23 +3,20 @@
 > Version line: this documentation describes source **v0.9.3** on the pre-1.0 **0.x** line.
 > Historical 1.x/3.x tags predate the numbering reset; a larger number does not mean a newer release.
 
-Definitions, defaults and implementation limits of Lixity's measurements for
-manuscript revision and exploratory linguistic text analysis. Start with the
-[linguistic workflow](USAGE.md#linguistic-text-analysis) to preserve inputs,
-settings and outputs for reproducible work.
-Research context and known limitations live in
-[`STABILITY.md`](STABILITY.md); command flags live in [`USAGE.md`](USAGE.md).
+These definitions, defaults and implementation limits serve manuscript revision
+and exploratory linguistics. The [linguistic workflow](USAGE.md#linguistic-text-analysis)
+covers reproducible inputs, settings and outputs. See [Stability](STABILITY.md)
+for research context and limits and [Usage](USAGE.md) for flags.
 
 Review thresholds are configurable heuristics, not universal laws. Read their
 active values from passport `meta`; formula constants and estimator conventions
 are separate from author preferences.
 
-The earlier 1.25 corrections changed measurements and derived results.
-Passport schema 5 also changes the ordered-baseline diagnostics described below.
-Regenerate chapter
-metrics, style passports and reports before comparing outputs from before the
-prose-scope, MTLD, robust-scale, segmentation, distribution and dimension
-corrections. A source update alone does not refresh stored outputs.
+The 1.25 corrections changed measurements and derived results, and passport
+schema 5 changes ordered-baseline diagnostics. Before comparing older outputs,
+regenerate chapter metrics, passports and reports with the corrected prose
+scope, MTLD, robust scale, segmentation, distribution and dimensions. Updating
+the source alone leaves stored outputs unchanged.
 
 ## 1. Robust house-style baseline
 
@@ -31,11 +28,10 @@ source–manuscript comparison produces a separate report, not a new baseline.
 
 ### Language and presentation boundary
 
-Language selection changes tokenization, linguistic feature extraction and
-the readability model. It does not translate or alter the definitions of
-median/MAD, FDR correction or eigendecomposition. JSON numbers remain numeric;
-locale-specific decimal separators are applied only when rendering reports.
-See [LOCALIZATION.md](LOCALIZATION.md) for supported profiles and limitations.
+Language selects tokenization, linguistic features and readability. Median/MAD,
+FDR and eigendecomposition use shared definitions. Reports localize decimal
+separators at rendering time. JSON values remain numeric. See
+[Localization](LOCALIZATION.md) for profiles and limits.
 
 Token, syllable, dialogue and sentence measures share the supported prose scope:
 body paragraphs, list items and blockquote paragraphs with `>` delimiters

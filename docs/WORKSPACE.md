@@ -1,19 +1,14 @@
 # Lixity workspace manual
 
-Use this manual to read a manuscript, inspect language patterns, keep research
-linked to passages and prepare copies for readers. These activities share one
-local project. The desktop app and local browser service use the same
-writing, reading and research workspace. The menus below follow the source
-version. Check your [installed build](INSTALLATION.md#where-lixity-is-published)
-when a label or control differs.
-Start with [Onboarding](ONBOARDING.md) to create, import or open a project;
-use [Installation](INSTALLATION.md) for application setup and service updates.
-The [CLI reference](USAGE.md), [audio manual](AUDIO.md) and
-[research manual](research/USAGE.md) provide the corresponding specialist workflows.
+The desktop and local browser apps share one project workspace for writing,
+reading, analysis, linked research and reader copies. Menus use the source
+version's English labels. Localized routes prioritize German. Check your
+[installed build](INSTALLATION.md#where-lixity-is-published) if controls differ.
 
-Labels below use the English interface. The same routes are localized, with
-German coverage prioritized. The installation guide covers setup for optional
-workers and integrations.
+[Onboarding](ONBOARDING.md) covers creating, importing and opening projects.
+[Installation](INSTALLATION.md) covers app setup, updates, optional workers
+and integrations. See the [CLI reference](USAGE.md), [audio manual](AUDIO.md)
+and [research manual](research/USAGE.md) for specialist workflows.
 
 | Your next task | Start here |
 | --- | --- |
@@ -47,12 +42,10 @@ that address opens the same view. After a restart, return to the home address
 and reopen the projects you need.
 [Service commands and view limits](USAGE.md#lixity-service)
 
-The DOCX importer accepts at most 32 MiB of source bytes, 4,096 ZIP
-entries, 32 MiB of streamed document XML and 16 MiB of converted UTF-8 text.
-Larger inputs fail explicitly before publication. Conversion preserves the
-original file, including when an output path aliases it; successful output is
-published atomically. These import ceilings do not increase the separate local
-manuscript editing limits.
+DOCX import caps source bytes and streamed document XML at 32 MiB each, ZIP
+entries at 4,096 and converted UTF-8 at 16 MiB. Oversize imports fail before
+publication. Atomic output preserves the source, including when a destination
+aliases it. Local editing has its own limits.
 
 <a id="write-a-manuscript-unreleased"></a>
 <a id="write-a-manuscript"></a>
@@ -66,20 +59,18 @@ UTF-8 BOM and uniform LF/CRLF are preserved. Mixed endings, CR-only text, binary
 content and unsupported encodings are rejected rather than silently converted.
 Public exports remain read-only and do not contain the editor bundle.
 
-Lixity starts saving to your project file after 800 ms without typing or after
-up to four seconds of continuous typing. **Saved locally** appears when the server
-acknowledges the save. The writing toolbar stays visible when you pause or
-scroll. Undo and redo work across autosaves. Open **Versions** to compare versions
-or manage recovery copies. **Download draft** in the same menu saves the current
-editor text as a separate Markdown file. For saved manuscript and research files, see
-[project backup and restore](PROJECT_BACKUP.md).
+Autosave starts after 800 ms idle or up to four seconds of continuous typing.
+**Saved locally** confirms server acknowledgement. The toolbar stays visible
+while paused or scrolling. Undo and redo span autosaves. **Versions** offers
+comparison, recovery and **Download draft**, which saves the editor buffer as
+separate Markdown. See [project backup and restore](PROJECT_BACKUP.md) for
+saved manuscript and research files.
 
-**Close writing** saves pending edits and returns to the reader. When the saved
-file changes, Lixity reloads the reader and recalculates its analysis. A reload
-resets undo history. Returning without a reload restores the previous analysis
-display and keeps the editor's cursor and undo history for the next time you open
-**Write**. A failed save or a conflicting edit keeps the editor open so you can
-check the save status, recover your text or compare versions.
+**Close writing** saves pending edits and returns to the reader. A changed file
+reloads the reader, recalculates analysis and resets undo history. Without a
+reload, the previous analysis returns and the next **Write** retains the cursor
+and undo history. Save failures and conflicts keep the editor open for status,
+recovery or comparison.
 
 Right-click in the editor, press **Shift+F10**, or open **Editing actions** in
 the writing toolbar to find editing and formatting commands. Escape returns
@@ -121,18 +112,15 @@ the editor stays available. With a network error or interrupted save, use
    file revision shown in the comparison. If the file changed again, open a
    fresh comparison before trying to save.
 
-The three texts use the same effective analysis settings. With automatic
-language detection, the current file supplies the language for all three.
-Chapter differences appear when the comparison can match the chapters. A
-dialogue share rising from 25% to 50% increases by 25 percentage points.
-Unavailable measurements leave the text available for review. Timeline values
-stay recorded under their original measurement rules. For a new comparison,
-Lixity remeasures retained source text where it can and leaves a gap when it
-cannot establish comparable values.
+All three texts use the same settings and, with detection enabled, the
+current file's detected language. Chapter deltas require a match. A dialogue
+share rising from 25% to 50% increases by 25 percentage points. Text remains
+available when measurements fail. Timeline values retain their original
+measurement rules. New comparisons remeasure retained text where possible and
+leave gaps when values cannot be compared.
 
-Open **Versions → Session evolution** when you want to check what changed in
-saved revisions. Its measurements load when you open it. Writing and autosave
-otherwise focus on the text and the current save status.
+**Versions → Session evolution** loads saved-revision measurements on demand.
+Writing and autosave show text and save status.
 
 ### Use recovery copies and project backups
 
@@ -686,42 +674,28 @@ assessments, manuscript-link repair and configured term variants retain their
 explicit review/save steps; they are not automatic corrections. **Terms &
 variants** is also reachable from manuscript inspection.
 
-To start a dossier from the text, open **Research → Dossiers → From
-manuscript** and choose **Show suggestions**. Browse the available characters,
-places and scenes, then select a suggestion to see why it appeared, the
-relevant excerpt and the text that will be saved.
-**Create dossier** confirms that preview. If the manuscript or settings change,
-reload the suggestions and review the new draft. After saving, **Open saved
-dossier** opens that record. **New dossier** in the Dossiers toolbar opens the form
-on the same page and places the cursor in its title field. Choose the
-**Character** template, then fill in the title and details before saving.
-Place previews show chapters with matches and the first and last matching
-passages. Automatic suggestions include the directional cue that qualified
-the name. Use the place settings action to enter a list or turn suggestions
-off.
-Scene previews use the measured opening and closing sentences. A problem in
-scene settings or the place list leaves the other suggestions available.
+Open **Research → Dossiers → From manuscript → Show suggestions** and select a
+character, place or scene to inspect its basis, excerpt and proposed text.
+**Create dossier** saves the reviewed preview. Reload if the manuscript or
+settings change. **Open saved dossier** opens the result. **New dossier** opens
+the inline form and focuses its title. Choose **Character** to start manually.
 
-In a generated character dossier, choose **Preview manuscript analysis** to
-review the count, chapters with matches and any excerpts included by your
-report settings.
-Choose **Save dossier version** to update the saved report alongside your
-notes, or use **Edit dossier text** to review and change the combined text.
-**Review character analysis** under **From manuscript** opens the same review
-for the dossier you select.
+Place previews show chapters with matches and the first and last passages.
+Inferred places show the qualifying directional cue. Use place settings to
+enter names or turn off suggestions. Scene previews show the measured opening
+and closing sentences. Invalid place or scene settings leave other proposals
+available.
 
-Set the inference limits and the contents of saved character reports under
-**Project → Analysis → Dossier suggestions and character reports**.
-The character preview also opens those settings. Choose **Apply** to
-save the project preferences. A compact draft shows the first passage for
-review separately from the text it will save.
+For **Preview manuscript analysis**, **Review character analysis** and saving
+or editing the combined report, follow the [character dossier workflow](research/USAGE.md#manuscript-driven-dossier-drafts).
+The preview opens **Project → Analysis → Dossier suggestions and character
+reports**. **Apply** saves inference and report settings. Compact drafts keep the
+first passage visible separately from the proposed saved text.
 
-Open **Current passages in the manuscript** for the live counts and matching
+**Current passages in the manuscript** shows live counts and matching
 paragraphs. Expand the chapter table for the full distribution, including
-zero counts, or select a chapter to focus the reading. Read the highlighted
-name in context to check who is meant. To include these passages in a PDF,
-review and save the analysis first. [Counting rules and scope](research/USAGE.md#manuscript-driven-dossier-drafts) ·
-[Dossier PDF](#download-a-dossier-pdf)
+zeros, or select one chapter. Check highlighted names in context. Review and
+save the analysis before including it in a [dossier PDF](#download-a-dossier-pdf).
 
 For an object or recurring expression, start with the **Object or term**
 template. After saving the dossier, choose it in **Linked dossier** in

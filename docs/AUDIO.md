@@ -1,10 +1,9 @@
 # Audio, author voice and passage direction
 
-Use audio to record your own voice, rehearse with the teleprompter, or test
-optional speech synthesis on a passage or chapter. This manual covers the
-desktop app, local browser app and CLI. Read the [workspace manual](WORKSPACE.md)
-for project work, the [CLI reference](USAGE.md) for commands, and the
-[installation manual](INSTALLATION.md#find-your-setup-task) for app and CLI setup.
+Record your voice, rehearse with the teleprompter or test optional speech
+synthesis in the desktop app, local browser app or CLI. See
+[Workspace](WORKSPACE.md) for project work, [Usage](USAGE.md) for commands and
+[Installation](INSTALLATION.md#find-your-setup-task) for setup.
 
 > [!NOTE]
 > **Feature maturity:** **Local voice recording and the Teleprompter work
@@ -107,25 +106,20 @@ lixity read-aloud --project ./novel --preview --speed 1.0 -o preview.wav
 lixity read-aloud --project ./novel --chapter 1 --progress -o chapter-1.wav
 ```
 
-Synthesis sends the effective spoken text to the selected runtime. A configured
-Jetson receives it through the operator's SSH forward. An explicitly selected
-remote provider receives it during rendering.
-
-Check the prerequisites for the controls you use.
+Synthesis sends effective spoken text to the selected runtime, including a
+Jetson over the operator's SSH forward or an explicitly selected remote provider.
 
 - Planning, direction editing and JSON/SSML export need no model or worker.
-- Synthesis needs the exact engine's optional runtime and local model files, or
-  an explicitly configured external service. Core analysis dependencies do not
-  install inference models.
-- MP3 output, WAV normalization and tempo postprocessing can require FFmpeg on
-  the Lixity computer. Check [tempo controls](#cache-tempo-and-saved-settings) and
-  the prerequisite for the selected engine before rendering.
-- Browser recording needs browser microphone permission. Hardware gain and
-  calibration use tools and devices on the server computer; they do not grant
-  that permission or select the browser's input.
-- A voice reference needs a reviewed 1–60 second mono, 24 kHz, 16-bit PCM WAV
-  and the exact spoken transcript. A complete chapter recording has
-  [different import limits](#retain-or-import-chapter-audio).
+- Rendering needs the chosen engine's optional runtime and model files or an
+  explicit external service. Core dependencies install no inference models.
+- MP3, WAV normalization and tempo processing can need FFmpeg on the Lixity
+  computer. Check [tempo controls](#cache-tempo-and-saved-settings) and engine
+  prerequisites.
+- Browser recording needs microphone permission. Server-side gain and
+  calibration tools neither grant permission nor select the browser input.
+- References need a reviewed 1–60 second mono 24 kHz 16-bit PCM WAV and exact
+  transcript. [Chapter recordings](#retain-or-import-chapter-audio) have
+  separate import limits.
 
 ## `lixity read-aloud`
 
@@ -2152,33 +2146,28 @@ settings requires a compatible prior application version.
 This section owns recording, voice-profile, direction and synthesis failures.
 For install/service failures see [installation troubleshooting](INSTALLATION.md#troubleshooting).
 
-Body paragraphs, quoted blocks and list prose use the shared Markdown text
-projection. Link labels are read; destinations, images, code, footnote definitions
-and YAML metadata are omitted. Long paragraphs use bounded sentence/word segments
-without inserting paragraph pauses between fragments. Recognised editorial
-markers are omitted unless `--keep-markers` is supplied. The manuscript is not
-edited. Unknown chapters, unsupported voices and unsupported languages fail explicitly.
+Speech uses the shared Markdown projection for paragraphs, blockquotes and
+list prose. It reads link labels and omits destinations, images, code, footnote
+definitions, YAML and recognized editorial markers. `--keep-markers` includes
+the markers. Bounded sentence/word segments add no intra-paragraph pauses.
+Rendering leaves the manuscript intact. Unknown chapters and unsupported voices
+or languages fail explicitly.
 
-Writing mono 16-bit PCM WAV at 24 kHz needs no conversion. Install FFmpeg on the
-Lixity computer for MP3 output, WAV normalization (including ZONOS3's 44.1 kHz
-output) and post-synthesis tempo. Missing, malformed, empty, truncated or
-mismatched PCM and failed conversion fail cleanly while preserving any existing
-output. See [Cache, tempo and saved settings](#cache-tempo-and-saved-settings)
-for level correction, edge fades and timeout limits.
+Mono 24 kHz PCM16 WAV needs no conversion. FFmpeg on the Lixity host handles MP3,
+WAV normalization including ZONOS3's 44.1 kHz output, and post-synthesis tempo.
+Missing, malformed, empty, truncated or mismatched PCM and conversion failures
+preserve existing outputs. See [cache and tempo](#cache-tempo-and-saved-settings)
+for timeouts, level correction and fades.
 
-WAV output is capped at 200 MiB during rendering, including inserted silence;
-browser jobs offer a temporary download tied to the selected source, settings,
-and selection generation, with at most four retained jobs and a 30-minute
-retention window after completion. Save the download when needed.
-Project/source changes invalidate old results; returning to an earlier project
-cannot revive them. Model-generated omissions, repetitions, pronunciation and
-expressive reading still need human review; successful encoding or an ASR
-transcript does not establish narration quality.
+WAV rendering, including silence, is capped at 200 MiB. Browser downloads bind
+source, settings and selection generation, with at most four jobs and 30 minutes
+of retention after completion. Save needed downloads. Context changes invalidate
+results permanently, even after returning to a prior selection. Listen for
+omissions, repetition, pronunciation and delivery. Encoding and ASR alone
+cannot establish narration quality.
 
-Completed chapter WAVs also have a separate
-[retained project artifact](#retain-or-import-chapter-audio). A temporary
-job download, a cached segment and a retained chapter are different files with
-different lifetimes.
+Temporary downloads, cached segments and [retained chapter WAVs](#retain-or-import-chapter-audio)
+have separate lifetimes.
 
 | Symptom | What to check next |
 | --- | --- |

@@ -3,12 +3,10 @@
 <a id="lixity--usage--reference"></a>
 <a id="lixity-usage-reference"></a>
 
-Use this handbook to select commands, produce reports and configure a project.
-For a first session, start with [Onboarding](ONBOARDING.md). Browser navigation
-belongs to the [workspace manual](WORKSPACE.md); recording, listening and speech
-belong to the [audio manual](AUDIO.md). The [research manual](research/USAGE.md)
-owns retained sources, citations, dossiers, Zotero, backups and OCR.
-[Automation contracts](AGENTS.md) define JSON envelopes and HTTP requests.
+For a first session, see [Onboarding](ONBOARDING.md). See [Workspace](WORKSPACE.md)
+for browser navigation, [Audio](AUDIO.md) for recording, listening and speech,
+[Research](research/USAGE.md) for retained sources, citations, dossiers, Zotero,
+backups and OCR, and [Automation](AGENTS.md) for JSON and HTTP contracts.
 
 - [Run a first analysis](#quick-start)
 - [Explore linguistic questions](#linguistic-text-analysis)
@@ -46,19 +44,15 @@ lixity research ingest --help
 lixity service --help
 ```
 
-**Since 0.8.0:** top-level commands are grouped by task. Command
-help includes examples, prerequisites, output behavior and a link to the relevant
-manual. Dense audio and export options are grouped by purpose; research help
-states defaults and distinguishes inspection from retention or other writes.
-Help describes the installed code and works without a project or running service.
-Examples use illustrative paths and IDs; replace them with your reviewed inputs.
-Reading help does not execute those examples, start audio or access a worker.
+Since 0.8.0, commands are grouped by task. English help lists examples,
+prerequisites, outputs and manual links. Audio/export options are grouped by
+purpose. Research help states defaults and distinguishes inspection from
+retention and other writes. Help needs no project or service and executes no
+examples or worker calls. Substitute reviewed paths and IDs in examples.
 
-Help is in English. `LIXITY_LANG` selects localized reports/messages; it does
-not change the help or select the manuscript's analysis language. Use the
-per-command `--language` option for analysis or speech, as described there.
-`lixity about --json` exposes installed metadata for automation; it is not a
-replacement for reading a command's applicable options and write effects.
+Use `LIXITY_LANG` for presentation and each command's `--language` for analysis
+or speech. `lixity about --json` gives automation metadata. Check installed help
+for applicable options and write effects.
 
 ## Report language
 
@@ -453,25 +447,22 @@ source line anchors:
 lixity profile manuscript.md > profile.json
 ```
 
-This command emits JSON. Language-neutral `dominant` values (`present`, `past`,
-`mixed`, `neutral`) become localized labels in reports. Without an explicit grammatical model, tense classification
-counts incomplete lexical and pattern cues: `mixed` requires at least two markers per tense and
-at least 25% minority share. `switch` compares consecutive dominant tenses;
-severity 0–3 prioritizes review. See the [classification contract](AGENTS.md)
-for the truth table and direct-library threshold controls.
+The default JSON uses language-neutral `dominant` values (`present`, `past`,
+`mixed`, `neutral`), localized in reports. With lexical/pattern cues, `mixed`
+needs at least two markers per tense and a ≥25% minority share. `switch`
+compares consecutive dominant tenses. Severity 0–3 ranks observations for review.
+See the [classification contract](AGENTS.md) for the truth table and library controls.
 
-**Since v0.7.7:** the default German patterns no longer treat an unknown
-`-te/-ten/-test` ending as sufficient evidence of past tense. This avoids some
-adjective matches and adds selected cues such as `übt`, but unlisted regular
-past forms such as `flatterten` can now be missed; other ambiguous matches remain.
-Recompute analyses before comparing with v0.7.6 results. Saved decisions for
-observations that remain are marked stale; disappeared observations are counted
-as unmatched. Stored decisions are not altered automatically.
+Since v0.7.7, German cues drop unknown `-te/-ten/-test` endings as sufficient
+past evidence and add forms such as `übt`. This avoids some adjective matches
+but misses some regular past forms such as `flatterten`. Ambiguities remain.
+Recompute before comparing with v0.7.6. Retained decisions become stale for
+observations still present and unmatched for those that disappear. The saved
+decisions remain intact.
 
-Densities are counts per 1,000 words, not percentages; short paragraphs can have
-large values from few matches. Nominalization suffix cues exclude curated
-function words unless a project regex override is supplied. They remain
-heuristics rather than a grammatical parse.
+Densities count matches per 1,000 words. A few hits can dominate a short
+paragraph. Nominalization suffix cues exclude curated function words unless a
+project regex overrides them. They are heuristic pattern counts.
 
 Inspect the same selected paragraph metric
 from the terminal, without printing manuscript prose:

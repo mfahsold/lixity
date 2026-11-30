@@ -3,32 +3,26 @@
 [Documentation map](../README.md) · [Browser workspace](../WORKSPACE.md) ·
 [Research overview and design history](README.md)
 
-**Local research and dossiers in an explicit project.**
-Keep selected text, PDF, PNG/JPEG and MP4/WebM sources in an explicit local project. Dossiers
-bring notes and evidence together; claims record assertions; decisions explain
-the author's choices. The workspace preserves saved versions and exact quotations.
-Text sources can be analysed separately or compared with a manuscript.
-[Design history and proposals](README.md#design-history) are available separately.
+Keep selected text, PDF, PNG/JPEG and MP4/WebM in an explicit local project.
+Dossiers collect notes and evidence, claims record assertions, and decisions
+explain author choices. Saved versions and exact quotations are preserved.
+Analyze text sources independently or compare them with a manuscript.
+See [design history and proposals](README.md#design-history).
 
-Product versions describe development maturity; response, record/manifest and
-physical storage versions are independent. The current reader supports research
-records/manifests v1–v9, including historical records. Reading does not upgrade
-record encodings. An older plaintext manifest store needs the explicit
-[storage migration](#migrate-manifest-storage) before normal use. See
-[compatibility and limits](#limits) before writing or opening an archive with
-another application version.
+The current reader supports record/manifest v1–v9, independently of product,
+response and physical storage versions. Reads preserve record encodings.
+Older plaintext stores require [manifest migration](#migrate-manifest-storage).
+Check [compatibility](#limits) before using another build.
 
-For a browsable copy, use [Reading website](../WORKSPACE.md#export-a-reading-website)
-in Project actions or `lixity export-site`. Research inclusion is explicit and
-includes authored history and cited excerpts; original source files and full
-extraction text are a separate choice. This is a static reading copy, not an
-archive restore format or a hosted account with revocable permissions.
+[Reading website](../WORKSPACE.md#export-a-reading-website) in Project actions
+and `lixity export-site` create static copies. Opt-in research includes authored
+history and cited excerpts. Original files and full extraction text are a
+separate choice. Restoration and revocable hosted access are outside this format.
 
-Use `lixity research --help` to discover implemented commands and
-`lixity research COMMAND --help` for exact arguments and output formats.
-Use `lixity about --section commands` to inspect command metadata and supported
-versions in a program. Run `lixity research schema` to export the archive
-entity JSON schema. For the running app and MCP, see [interface discovery](../AGENTS.md#choose-the-interface).
+Use `lixity research --help` for commands, `lixity research COMMAND --help` for
+arguments and formats, `lixity about --section commands` for command metadata
+and supported versions, and `lixity research schema` for entity JSON Schema.
+See [interface discovery](../AGENTS.md#choose-the-interface) for app and MCP.
 
 ### Output destinations at a glance
 
@@ -423,12 +417,9 @@ opens an earlier pin. Current dossier decisions have their own counted
 disclosure, including further decisions beyond the first five. Expanding these
 details neither upgrades a link nor reconstructs its historical decision set.
 
-Retraction and note/claim revisions use the existing record history and strict
-revision API. A uniquely resolvable anchor is re-pinned explicitly: `lixity
-research reconcile-manuscript --accept-moved` (or `POST /api/research-manuscript-reanchor`)
-writes a new link revision with the resolved line span, refreshed paragraph hash
-and offsets for adjusted paragraphs, and the current file digest; the earlier
-anchor stays in revision history.
+Use guarded record revisions for retraction and changes to notes or claims.
+`lixity research reconcile-manuscript --accept-moved` explicitly re-pins a
+unique anchor, preserving its history. See the [fields and HTTP equivalent](../AGENTS.md#manual-manuscript-associations).
 
 The same flow is scriptable from the CLI.
 `--selection` takes the JSON selection object above (literal or a local file);
@@ -2486,31 +2477,26 @@ Rollback requires the complete pre-upgrade backup, never editing HEAD, schema
 labels or provenance by hand. Source identity metadata cannot be edited in place;
 refresh creates a new capture.
 
-The 100,000-entry snapshot limit includes retained revisions. Status counts show
-current logical records; the audit's `records` count includes their history.
-Each accepted write retains a complete manifest of accepted revision entries,
-so manifest storage can grow faster than the newly added record bytes. Unchanged
-authored edits create no snapshot; batch operations reduce the number of complete
-manifests compared with separate writes. Keep old manifests: backup verifies their
-complete parent chain. The current live store compresses each complete manifest;
-[explicit migration](#migrate-manifest-storage) converts older plaintext stores.
-Delta manifests and pruning accepted history are not implemented.
+The 100,000-entry snapshot cap and audit `records` count include retained
+revisions. Status counts current logical records. Each accepted write retains
+a complete manifest, so manifests can outgrow added record bytes. No-op edits
+create no snapshot. Batches reduce manifest count. Backups verify the full
+parent chain, so keep old manifests. Live manifests are compressed. Use
+[explicit migration](#migrate-manifest-storage) for older plaintext stores.
+Delta manifests and accepted-history pruning are unavailable.
 
-Text inputs are at most 2 MiB and must be valid UTF-8 without NUL bytes.
-PDF inputs are at most 50 MiB. Both routes allow at most 5,000 nonempty extracted
-passages. Search uses literal Unicode words joined with AND; it is
-not stemming, translation or semantic search. BM25 scores are ranks, not truth
-probabilities. Language tags do not translate quotations. Empty or whitespace-only
-queries fail validation. Queries with no searchable words return no matches.
-Missing FTS5 support produces an error. For SQLite failures, the search error
-reports the path and the SQLite cause. After resolving the cause, use
-`research reindex` to rebuild the
-disposable catalogue. A rebuild failure before replacement keeps the previously
-published index; rebuilding does not modify canonical research records.
-Source analysis emits `original_language_supplied` when source context names
-an original language; that free-text field alone does not establish historical
-language variety. This replaces the earlier experimental
-`historical_language` limitation code.
+Text inputs require UTF-8 without NUL and are capped at 2 MiB. PDFs are capped
+at 50 MiB. Both allow 5,000 nonempty extracted passages. Search combines literal
+Unicode words with AND, without stemming, translation or semantics. BM25 ranks
+hits without assessing truth. Language tags leave quotations intact. Empty or whitespace-only queries
+fail. Queries without searchable words return no matches. Missing FTS5 fails.
+SQLite errors report the path and cause. After fixing it, run `research reindex`
+to rebuild the disposable catalogue. Failure before replacement keeps the
+published index. Rebuilding leaves canonical records intact.
+
+Source analysis uses `original_language_supplied` when context names an original
+language, replacing the experimental `historical_language` code. The free-text
+value alone cannot establish historical language variety.
 
 Audits check retained records, hashes and citations, not factual accuracy,
 permissions or historical completeness. A citation's `availability` indicates

@@ -32,19 +32,16 @@ English; unknown backend failures are not guessed or presented as known cases.
 
 ## Public website language
 
-The seven static product introductions have distinct URLs, reciprocal `hreflang`
-links and native language names in the switcher. With JavaScript enabled, a
-supported saved preference takes priority over the browser's ordered language
-list. Regional preferences such as `de-DE` and `pt-BR` match the corresponding
-available language. Unsupported languages leave the current page unchanged.
+The seven static introductions have distinct URLs, reciprocal `hreflang` links
+and native names in the switcher. With JavaScript, a supported saved preference
+outranks the browser's ordered languages. Regional codes such as `de-DE` and
+`pt-BR` match their available language. Unsupported codes leave the page unchanged.
 
-A visible suggestion offers a single-click switch; there is no automatic
-redirect. A manual choice (including staying on the current page) is stored as
-`lixity-site-language` in local storage when available. Blocked storage does not
-prevent navigation. Without JavaScript, the ordinary language links still work.
-Direct links remain authoritative; technical manuals stay in English and never
-show a language suggestion. Website preferences never change manuscript analysis,
-project configuration or the local app's interface language.
+A one-click suggestion leaves navigation to the reader. Manual choices, including
+staying, use local storage key `lixity-site-language` when available. Links work
+with blocked storage or JavaScript disabled. Direct URLs remain authoritative.
+English technical manuals show no suggestion. Site preferences affect neither
+manuscript analysis, project settings nor local app language.
 
 Public homepage copy follows one reader-first sequence across all languages:
 read a passage, compare it, inspect the count, decide, then reopen research,
