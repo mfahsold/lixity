@@ -4137,6 +4137,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   top: calc(1rem + var(--workbench-return-height, 0px));
   max-height: min(calc(100dvh - 2rem - var(--workbench-return-height, 0px)), var(--context-available-height, 100dvh));
   overflow: auto;
+  scroll-padding-block-start: calc(var(--context-tabs-height, 0px) + var(--space-1));
   overflow-wrap: anywhere;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -4170,6 +4171,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   text-align: center;
   font-weight: 500;
 }
+.context-tool-tabs .ctl:focus-visible { outline-offset: -3px; }
 .context-tool-tabs .ctl:hover {
   color: var(--fg);
   background: var(--surface-hover);

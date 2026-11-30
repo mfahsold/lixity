@@ -65,6 +65,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Keep comparison jumps and dock scroll targets visible below their headers on
+  short screens, with focus rings inside the dock tab boundaries.
+
 - Show the previously reviewed version, decision time and reason for staleness
   on matching tense findings. Align version comparison fields and keep reader
   dock labels and wrapped research navigation readable in narrow layouts.

@@ -254,6 +254,15 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.setViewportSize({width:320,height:844});
     assert.equal(await summaries.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth)), true);
+    await page.setViewportSize({width:320,height:480});
+    await textChanges.last().locator('button').last().click();
+    assert.equal(await page.locator('#manuscript-comparison-draft').evaluate(field => {
+      const viewport = field.closest('.modal-body').getBoundingClientRect();
+      const top = field.getBoundingClientRect().top;
+      return document.activeElement === field && top >= viewport.top && top <= viewport.bottom - 24;
+    }), true, 'A jump exposes the start of the selected text field on a short screen');
+    await page.screenshot({path:path.join(root,'comparison-jump-320x480.png')});
+    await page.setViewportSize({width:320,height:844});
     await page.locator('#manuscript-comparison-buffer-label').click();
     assert.equal(await editorBuffer.evaluate(node => {
       const bounds = node.getBoundingClientRect();

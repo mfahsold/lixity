@@ -299,8 +299,13 @@
         jump.className = 'ctl';
         jump.textContent = comparisonWords[index + 2];
         jump.addEventListener('click', () => {
-          field.focus();
+          field.focus({preventScroll: true});
           field.setSelectionRange(start, start + mismatch.length);
+          // Keep the beginning of the field in the dialog scrollport on short screens.
+          const fieldTop = field.getBoundingClientRect().top;
+          const viewportTop = comparisonBody.getBoundingClientRect().top;
+          const padding = parseFloat(getComputedStyle(comparisonBody).scrollPaddingBlockStart) || 0;
+          comparisonBody.scrollBy({top: fieldTop - viewportTop - padding, behavior: 'instant'});
         });
         const row = document.createElement('div');
         row.className = 'manuscript-comparison-excerpt';
@@ -531,7 +536,7 @@
     .manuscript-comparison-grid label {display:grid;grid-row:span 4;grid-template-rows:subgrid;min-width:0;font-weight:var(--weight-semibold,600);font-size:var(--text-small,.875rem);}
     .manuscript-comparison-grid small {color:var(--muted);font-family:var(--font-mono,monospace);margin-top:2px;}
     .manuscript-comparison-grid .manuscript-compare-metrics {grid-row:3;}
-    .manuscript-comparison-grid textarea {grid-row:4;display:block;box-sizing:border-box;width:100%;flex:1 1 auto;min-height:clamp(14rem,42dvh,30rem);margin-top:8px;padding:12px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius-sm,8px);font-family:var(--font-title,serif);font-size:1rem;line-height:1.6;resize:vertical;}
+    .manuscript-comparison-grid textarea {grid-row:4;display:block;box-sizing:border-box;width:100%;flex:1 1 auto;min-height:clamp(14rem,42dvh,30rem);margin-top:var(--space-4);padding:12px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius-sm,8px);font-family:var(--font-title,serif);font-size:1rem;line-height:1.6;resize:vertical;}
     @media(max-width:760px) {.manuscript-comparison-grid {grid-template-columns:1fr;row-gap:var(--space-2);}.manuscript-comparison-grid label {grid-row:auto;grid-template-rows:auto;}.manuscript-comparison-grid :is(textarea,.manuscript-compare-metrics) {grid-row:auto;}.manuscript-comparison-grid textarea {min-height:clamp(9rem,22dvh,15rem);}}
     #manuscript-analysis-freshness {position:relative;z-index:20;margin:0;padding:.2rem .5rem;background:transparent;border:0;box-shadow:none;font-size:var(--text-note,.8125rem);color:var(--muted);}
     #manuscript-analysis-freshness[hidden] {display:none;}

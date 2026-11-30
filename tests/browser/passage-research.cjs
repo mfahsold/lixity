@@ -168,7 +168,19 @@ async function localeJourneys(browser) {
         await (await savedResearchAction(page)).click();
         const context = page.locator('[data-passage-research]');
         await expect(context).toHaveAttribute('data-state', 'ready');
-        if (height === 480) await expect(context.locator('.passage-record-title').first()).toBeInViewport();
+        if (height === 480) {
+          const title = context.locator('.passage-record-title').first();
+          await expect(title).toBeInViewport();
+          const visibleBelowTabs = await title.evaluate(node => {
+            const dock = node.closest('.workspace-context-panel');
+            const tabs = dock.querySelector('.context-tool-tabs');
+            const pageTop = scrollY;
+            node.scrollIntoView({block: 'start', behavior: 'instant'});
+            window.scrollTo({top: pageTop, behavior: 'instant'});
+            return node.getBoundingClientRect().top >= tabs.getBoundingClientRect().bottom - 1;
+          });
+          assert.ok(visibleBelowTabs, locale + ' reveal keeps the dossier title below the sticky tabs');
+        }
         for (const label of Object.values(labels)) await expect(context).toContainText(label);
         assert.equal(await page.locator('[data-context-tool="research"]').evaluate(button => {
           const text = button.firstChild, range = document.createRange();

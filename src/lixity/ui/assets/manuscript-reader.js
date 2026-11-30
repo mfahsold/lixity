@@ -221,6 +221,10 @@
     var thread = document.getElementById("workbench-thread");
     if (layout) dockSizeObserver.observe(layout);
     if (thread) dockSizeObserver.observe(thread);
+    var dockTabs = dock && dock.querySelector(".context-tool-tabs");
+    if (dockTabs) new ResizeObserver(function() {
+      dock.style.setProperty("--context-tabs-height", Math.ceil(dockTabs.getBoundingClientRect().height) + "px");
+    }).observe(dockTabs);
   }
 
   var panels = Array.from(chapters.querySelectorAll(".ptext"));
