@@ -4,13 +4,9 @@
 > run `python scripts/build_llms_full.py` after changing a bundled document.
 > The individually published files remain authoritative. Product version 0.9.3.
 
-Lixity is open source under AGPL-3.0-or-later; writing for any purpose is
-covered. A separate written commercial license exists only for closed-source
-integrations that cannot meet the AGPL.
-
 Scope: CLI, workspace, audio, research, automation contracts, methods, stability and
-localization. See the llms.txt index for setup, architecture, storage internals
-and design history. These linked references are not bundled here.
+localization. See the llms.txt index for setup, architecture, storage internals,
+design history, licensing and the full documentation map.
 
 Links inside a section are relative to that file's directory in the repository;
 use the source URL printed above each section to resolve them.
@@ -115,92 +111,6 @@ The [project funding page](https://lixity.de/guides/support.html) records
 payment status and the priorities for desktop and mobile installers.
 A separate commercial license is available for integrations that cannot meet
 the AGPL. See the [licensing guide](https://lixity.de/LICENSING.md).
-
-===============================================================================
-## docs/README.md
-
-Source: https://github.com/mfahsold/lixity/blob/main/docs/README.md
-
-# Lixity documentation
-
-Use this index to find the reference for your task. The app and its metric
-guides are available in German, English, French, Spanish, Italian, Portuguese
-and Dutch. The technical manuals are maintained in English.
-[Language coverage](LOCALIZATION.md)
-
-## Start here
-
-| Starting point | Read or try |
-| --- | --- |
-| Start with a reading question | [Compare two Warehouse 4 chapters](guides/first-look.html#contrast) · [Read the passage behind a mark](guides/first-look.html#passage) |
-| Try a different entry point | [Editable browser exercise](sandbox/index.html) · [Read-only example project](demo/report.html) · [74-second walkthrough](index.html#product-tour-preview) |
-| Download Lixity or check your installed version | [Desktop previews](guides/installation.html#desktop) · [Browser app and CLI](guides/installation.html#install) · [Installation and updates](INSTALLATION.md) |
-| Open your first manuscript and inspect a finding | [First session in your project](ONBOARDING.md) |
-
-Use **Tools → System Status & Extensions** to identify a desktop build, or
-`lixity --version` for the CLI and local browser app. Check
-[Latest on GitHub](https://github.com/mfahsold/lixity/releases/latest) for the
-published version. The [installation manual](INSTALLATION.md#read-documentation-offline)
-explains offline help.
-
-## Find a task
-
-| I want to… | Workflow | Detailed reference |
-| --- | --- | --- |
-| Write, compare versions and recover a draft | [Editing and recovery](WORKSPACE.md#write-a-manuscript) · [Compare versions](WORKSPACE.md#compare-versions-and-resolve-a-conflict) | [Editing contract](AGENTS.md#native-manuscript-editing) |
-| Find counted text or compare chapters | [Analysis overview and reading marks](WORKSPACE.md#explore-language-in-the-browser) · [Read a difference in context](guides/interpretation.html) | [Metric reference](guides/metrics/en.html) · [Analysis commands](USAGE.md#linguistic-text-analysis) |
-| Follow a quotation or review a character dossier | [Dossier beside the manuscript](WORKSPACE.md#read-a-dossier-beside-the-manuscript) · [Review a draft dossier](ONBOARDING.md#review-a-manuscript-dossier) | [Research manual](research/USAGE.md#find-a-task) |
-| Retain material from Zotero or scanned PDFs | [First Zotero capture](ONBOARDING.md#first-zotero-capture) | [Zotero](research/USAGE.md#zotero-desktop-bridge) · [PDF extraction and OCR](research/USAGE.md#self-hosted-pdf-and-ocr-extraction) |
-| Share a manuscript, dossier or reading website | [Manuscript PDF](WORKSPACE.md#download-a-manuscript-pdf) · [Dossier PDF](WORKSPACE.md#download-a-dossier-pdf) · [Reading website](WORKSPACE.md#export-a-reading-website) | [PDF layouts](USAGE.md#lixity-pdf) · [Dossier PDF contents](research/USAGE.md#download-a-dossier-as-pdf) · [Website scope](USAGE.md#lixity-export-site) |
-| Rehearse a passage or record an author voice | [First recording and preview](ONBOARDING.md#record-or-share-a-reading) | [Teleprompter and author voice](AUDIO.md#author-voice-recording-and-listening) |
-| Set pronunciation, direct a passage or render chapter audio | [Audio workflow](AUDIO.md#getting-started) · [Project pronunciations](AUDIO.md#project-pronunciations) | [Synthesis routes and setup](AUDIO.md#choose-a-synthesis-route) · [Speech automation](AGENTS.md#native-speech) |
-| Reopen a project or inspect generated outputs | [Project structure and outputs](WORKSPACE.md#inspect-project-structure) | [Build outputs](USAGE.md#lixity-build) · [Service and diagnostics](INSTALLATION.md#running-the-server) |
-| Back up and restore | [Project backup](PROJECT_BACKUP.md) includes the selected project files and retained research | [Research archive recovery](research/USAGE.md#export-and-restoration) covers retained evidence |
-
-<a id="which-document-owns-an-instruction"></a>
-
-## Understand results and integrate Lixity
-
-| Information | Maintained reference |
-| --- | --- |
-| Counting rules, limits and tested language coverage | [Methods](METHODS.md) · [Validation and limits](STABILITY.md) · [Language support](LOCALIZATION.md) |
-| CLI, project settings and machine-readable responses | [Commands and configuration](USAGE.md) · [Automation contracts](AGENTS.md) |
-| Use Lixity from an AI agent | [Lixity skill](https://github.com/mfahsold/lixity/blob/main/skills/lixity/SKILL.md) · [MCP setup and tools](AGENTS.md#model-context-protocol-mcp-server) |
-| Application layers, local storage and evidence revisions | [Architecture](ARCHITECTURE.md) · [Research data model](research/DATA_MODEL.md) |
-| Public website events and statistics | [Measurement architecture](ARCHITECTURE.md#public-website-measurement) · [Retrieve and verify counts](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#public-website-measurement) |
-| Development, checks and publication | [Contributor guide](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md) · [Desktop maintainers' guide](https://github.com/mfahsold/lixity/blob/main/desktop/README.md) |
-| Product priorities, feedback criteria and user study | [Product direction](PRODUCT.md) · [Task-based user study protocol](https://github.com/mfahsold/lixity/blob/main/docs/USER_STUDY_PROTOCOL.md) · [Compare manuscript workflows](guides/manuscript-analysis-tools.html) |
-| Licensing and project funding | [Licensing](LICENSING.md) · [Project funding and use of funds](guides/support.html) |
-| Report a bug or security issue | [GitHub issues](https://github.com/mfahsold/lixity/issues) for reproducible bugs · [Security policy](https://github.com/mfahsold/lixity/blob/main/SECURITY.md) for private reports |
-
-## Maintain the documentation
-
-| Surface | Where to make the change |
-| --- | --- |
-| First session and UI workflows | [Onboarding](ONBOARDING.md) owns the first session; [Workspace](WORKSPACE.md) owns reading, writing, research and sharing controls. |
-| CLI, configuration and machine contracts | [Usage](USAGE.md) owns commands and settings; [Automation](AGENTS.md) owns JSON, MCP and HTTP contracts. |
-| Formulas, limits and audio | [Methods](METHODS.md) owns formulas; [Stability](STABILITY.md) owns caveats; [Audio](AUDIO.md) owns recording, direction and synthesis; [Research usage](research/USAGE.md) owns archive workflows. |
-| Product website and localized homepages | Edit `templates/` and `locales/`. These sources generate the public homepages. |
-| Illustrated guides and articles | Edit the HTML source under `guides/` or `blog/`. `make docs-sync` regenerates the paired `.html.md` alternates and the blog feed. |
-| Installer cards in the installation guide | Update the reviewed [release catalog](desktop-downloads.json) or [preview record](https://github.com/mfahsold/lixity/blob/main/docs/desktop-test-build.json) through the [desktop download procedure](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads). `make docs-sync` generates the download cards and installer checksums in the HTML. |
-| Localized metric reference | The app and Pages share the [metric reference renderer](https://github.com/mfahsold/lixity/blob/main/src/lixity/ui/metric_reference.py). `make docs-sync` generates `guides/metrics/` from it. |
-| Shared styles | [Packaged design tokens and components](https://github.com/mfahsold/lixity/tree/main/src/lixity/ui/assets) also ship on Pages. `assets/home.css` and `assets/site.css` own website layout. |
-| Demo, example reports and screenshots | Follow the [demo maintenance guide](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md) and [screenshot procedure](screenshots/README.md). They identify the source fixture, reviewed outputs and generation order. |
-| Product tours and software or website walkthroughs | Use the [video runbook](videos/README.md). |
-| Agent skills and local discovery | Use the [agent setup and verification guide](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#agent-setup-and-verification). |
-| Wiki and offline reference bundle | `wiki/` provides short entries into the manuals. The `llms-full.txt` bundle is generated from maintained documentation. |
-
-Use the [public guides](https://lixity.de/#guides),
-[articles](blog/index.html) or [Wiki](https://github.com/mfahsold/lixity/wiki)
-for shareable introductions.
-[Documentation workflow](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#updating-documentation-and-pages)
-
-## Historical records and proposals
-
-- [Published releases](https://github.com/mfahsold/lixity/releases) link to the code and packages for each tag. The [release-note sources](https://github.com/mfahsold/lixity/tree/main/docs/releases) preserve numbering and migration history. The [changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) tracks current development.
-- The [manuscript editing design archive](MANUSCRIPT_EDITING_RFC.md) leads to the original design and acceptance criteria. The [workspace manual](WORKSPACE.md#write-a-manuscript) describes current editing.
-- The [Rust evaluation](RUST_EVALUATION_RFC.md) records performance measurements and proposed experiments. [Architecture](ARCHITECTURE.md) describes the layers in use.
-- The [research documentation map](research/README.md) links to the scientific review, archive design and later proposals.
 
 ===============================================================================
 ## docs/USAGE.md
@@ -10119,8 +10029,7 @@ Source: https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md
 
 # Stability & known limitations
 
-> Version line: this documentation describes source **v0.9.3** on the pre-1.0 **0.x** line.
-> Historical 1.x/3.x tags predate the numbering reset; a larger number does not mean a newer release.
+> Version line: this documentation describes source **v0.9.3**. See the [changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) for release history.
 
 Use this page to judge what a result can support. Formula details live in
 [METHODS.md](METHODS.md); machine-readable thresholds and availability policies
@@ -10587,44 +10496,24 @@ set creation cannot establish word fidelity, accent, naturalness or permission t
 use the voice. A set with a missing, altered or corrupt member is unavailable;
 do not interpret that state as an empty library or reuse it for synthesis.
 
-`lixity-audio-reference-set/1` is an immutable ordered contract with 3–6 distinct
-single `/1` members, exact confirmed transcripts, source/settings/probe hashes,
-the complete probe and a 1-based fallback index. Actual total PCM duration is
-checked at both inclusive 120 and 180 second boundaries. Set deletion retains
-members, while member deletion is blocked until all set and profile references
-are removed. These are storage and lifecycle guarantees, not evidence of speaker
-consistency. Existing single references and audio settings `/5` are unchanged;
-there is no analysis, Research, project-backup or settings-schema migration.
+The [record and validation contract](AGENTS.md#project-voice-probes-and-reference-sets-unreleased)
+defines the set's membership, duration and deletion rules.
 
 ### Multi-part speaker embedding limits
 
-ZONOS3 and IMS-Toucan aggregation version `1` computes an equal-weight normalized
-mean of per-part L2-normalized speaker embeddings. The formula is reproducible
-for fixed model/runtime outputs and ordered inputs, but model extraction,
-checkpoint changes, recording conditions and numerical backends can change the
-vectors. Non-finite, zero-norm or mismatched embeddings fail explicitly rather
-than falling back to a fabricated speaker vector. Qwen Base uses only the declared
-fallback part through its existing singular protocol; Coqui/OpenVoice and retained
-F5-TTS reject sets.
-
-Embedding caches are versioned and process-memory-only. They are keyed by ordered
-audio hashes and aggregation version, replaced when the reference changes, and
-never persisted or logged. Segment-cache identity includes the set aggregation
-version and Qwen fallback index; old aggregation output is not silently reused.
-Single-reference behavior remains unchanged. `speaker_cfg_scale` remains
-unsafe/non-default and is not enabled or recommended by the probe workflow.
+The [aggregation method](METHODS.md#146-multi-part-reference-set-aggregation)
+is reproducible for fixed model/runtime outputs and ordered inputs. Model
+extraction, checkpoint changes, recording conditions and numerical backends can
+change the vectors.
 
 Averaging embeddings does not verify that every part contains the same speaker.
 Longer references are not automatically better: additional parts can introduce
 noise, different pronunciation or a different speaker. No blinded listening study
 or validated similarity improvement is claimed for multi-part aggregation.
 
-Manuscript-derived scripts, terms, transcripts, WAVs and embeddings stay local and
-private. Logs and cache metadata omit raw script, transcript, term and reference
-IDs. ZONOS3 receives temporary WAV paths, Toucan receives only local WAV/transcript
-pairs, and Qwen Base receives only its selected fallback part. OpenAI-compatible
-providers receive no local references. Static reading-site exports exclude
-`.lixity/audio-references/`; use the separate private audio backup for these files.
+See [audio privacy and compatibility](AUDIO.md#privacy-and-compatibility)
+and [private audio backup](PROJECT_BACKUP.md#back-up-private-audio-separately)
+for storage and provider boundaries.
 
 <a id="chapter-audio-comparison-limits-unreleased"></a>
 <a id="chapter-audio-comparison-limits"></a>
@@ -13915,15 +13804,10 @@ set's fallback part through the existing singular request fields. Coqui/OpenVoic
 and retained F5-TTS reject sets. OpenAI-compatible providers receive no local
 reference data.
 
-Scripts, terms, transcripts, WAVs and embeddings remain private local project
-data. Static reading-site exports exclude `.lixity/audio-references/`. Logs and
-cache metadata contain no raw script, transcript, term or reference ID;
-embeddings are versioned in-memory worker/model caches only, never persisted or
-logged. ZONOS3 receives temporary WAV paths, Toucan receives local WAV/transcript
-pairs, and Qwen Base receives only the selected fallback part. Single-reference
-behavior is unchanged. Longer sets are not automatically better, and no validated
-speaker-similarity improvement or speaker-identity verification is claimed.
-`speaker_cfg_scale` remains unsafe/non-default.
+See [audio privacy and compatibility](AUDIO.md#privacy-and-compatibility)
+for provider inputs, cache and logging boundaries, and
+[reference-set limits](STABILITY.md#voice-probe-and-reference-set-limits)
+for interpretation.
 
 Removed Piper profiles are rejected with actionable migration guidance. Existing
 Qwen records retain the `/1` wire contract; saved profiles without an explicit

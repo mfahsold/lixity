@@ -2521,15 +2521,10 @@ set's fallback part through the existing singular request fields. Coqui/OpenVoic
 and retained F5-TTS reject sets. OpenAI-compatible providers receive no local
 reference data.
 
-Scripts, terms, transcripts, WAVs and embeddings remain private local project
-data. Static reading-site exports exclude `.lixity/audio-references/`. Logs and
-cache metadata contain no raw script, transcript, term or reference ID;
-embeddings are versioned in-memory worker/model caches only, never persisted or
-logged. ZONOS3 receives temporary WAV paths, Toucan receives local WAV/transcript
-pairs, and Qwen Base receives only the selected fallback part. Single-reference
-behavior is unchanged. Longer sets are not automatically better, and no validated
-speaker-similarity improvement or speaker-identity verification is claimed.
-`speaker_cfg_scale` remains unsafe/non-default.
+See [audio privacy and compatibility](AUDIO.md#privacy-and-compatibility)
+for provider inputs, cache and logging boundaries, and
+[reference-set limits](STABILITY.md#voice-probe-and-reference-set-limits)
+for interpretation.
 
 Removed Piper profiles are rejected with actionable migration guidance. Existing
 Qwen records retain the `/1` wire contract; saved profiles without an explicit

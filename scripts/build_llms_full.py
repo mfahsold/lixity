@@ -26,7 +26,6 @@ OUTPUT = ROOT / "docs" / "llms-full.txt"
 #: Task index, operational guides, interpretation and coverage, then contracts.
 SOURCES: tuple[Path, ...] = (
     Path("docs/llms.txt"),
-    Path("docs/README.md"),
     Path("docs/USAGE.md"),
     Path("docs/WORKSPACE.md"),
     Path("docs/AUDIO.md"),
@@ -55,13 +54,9 @@ def build_bundle(root: Path | None = None) -> str:
         "> run `python scripts/build_llms_full.py` after changing a bundled document.\n"
         f"> The individually published files remain authoritative. Product version {get_version(base)}.\n"
         "\n"
-        "Lixity is open source under AGPL-3.0-or-later; writing for any purpose is\n"
-        "covered. A separate written commercial license exists only for closed-source\n"
-        "integrations that cannot meet the AGPL.\n"
-        "\n"
         "Scope: CLI, workspace, audio, research, automation contracts, methods, stability and\n"
-        "localization. See the llms.txt index for setup, architecture, storage internals\n"
-        "and design history. These linked references are not bundled here.\n"
+        "localization. See the llms.txt index for setup, architecture, storage internals,\n"
+        "design history, licensing and the full documentation map.\n"
         "\n"
         "Links inside a section are relative to that file's directory in the repository;\n"
         "use the source URL printed above each section to resolve them.\n"
