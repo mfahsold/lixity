@@ -496,6 +496,15 @@ server.serve_forever()
       await page.screenshot({path:path.join(artifacts, `native-settings-${width}.png`)});
       await actions.click(); await explainFromMenu(page);
       await page.locator('#analysis-evidence-card').waitFor({state:'visible'});
+      if (width === 1440) {
+        const dock = page.locator('#workspace-context-panel');
+        const card = page.locator('#analysis-evidence-card');
+        await dock.waitFor({state:'visible'});
+        const dockBox = await dock.boundingBox();
+        const cardBox = await card.boundingBox();
+        assert.ok(cardBox.x >= 0 && cardBox.x + cardBox.width <= dockBox.x,
+          'the desktop evidence card leaves the open context dock readable');
+      }
       assert.deepEqual(await ranges(page), [], 'explicit inspection works without enabling global marks');
       assert.equal(await page.locator('#analysis-evidence-enabled').isChecked(), false, 'inspection keeps the default preference');
       await page.keyboard.press('Escape');

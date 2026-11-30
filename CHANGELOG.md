@@ -9,6 +9,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Navigate between bounded text excerpts in the manuscript version comparison
+  and select each changed range in the full version.
+- Position counted-text cards with the locally bundled Floating UI engine,
+  respecting the viewport and, where space permits, the open context dock.
+
 - Add read-only discovery of covered manuscript dossier proposals and an
   explicit preview/apply CLI and Python workflow for character dossier
   refreshes bound to the reviewed manuscript and archive state.

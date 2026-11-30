@@ -214,41 +214,50 @@
     if (!notice && measured && !ranges.length) notice = "evidence_no_visible_matches";
     setStatus(!supported ? message("evidence_unsupported") : notice ? message(notice) : "");
   }
+  var placementRequest = 0;
   function position(rect) {
-    host.style.left = "8px"; host.style.top = "8px";
-    var bounds = host.getBoundingClientRect();
-    var below = innerHeight - rect.bottom - 12, above = rect.top - 12;
-    var top = below >= bounds.height || below >= above ? rect.bottom + 8 : rect.top - bounds.height - 8;
-    var left = card && card.pointerX !== undefined ? card.pointerX + 12 : rect.left;
-    var contextPanel = document.getElementById("workspace-context-panel");
-    var maxRight = innerWidth - bounds.width - 8;
-    if (contextPanel && !contextPanel.hidden && contextPanel.offsetWidth > 0) {
-      var panelRect = contextPanel.getBoundingClientRect();
-      if (panelRect.left > bounds.width + 24) {
-        maxRight = panelRect.left - bounds.width - 12;
-      }
-      if (card && card.trigger && contextPanel.contains(card.trigger)) {
-        if (panelRect.left > bounds.width + 24) {
-          left = panelRect.left - bounds.width - 16;
-          if (card.record && card.record.panel && card.record.panel.isConnected) {
-            var pRect = card.record.panel.getBoundingClientRect();
-            if (pRect.bottom > 0 && pRect.top < innerHeight) {
-              top = Math.max(12, Math.min(innerHeight - bounds.height - 12, pRect.top));
-            }
-          }
-        }
-      }
-    } else if ((!card || card.pointerX === undefined) && card && card.record && card.record.panel && card.record.panel.isConnected) {
-      var proseBox = card.record.panel.getBoundingClientRect();
-      if (proseBox.right + 14 <= maxRight) {
-        left = proseBox.right + 14;
-        top = Math.max(12, Math.min(innerHeight - bounds.height - 12, rect.top - 12));
-      } else if (proseBox.left - bounds.width - 14 >= 8) {
-        left = proseBox.left - bounds.width - 14;
-        top = Math.max(12, Math.min(innerHeight - bounds.height - 12, rect.top - 12));
-      }
+    var ticket = ++placementRequest;
+    var current = card;
+    var dock = document.getElementById("workspace-context-panel");
+    var dockRect = dock && !dock.hidden && dock.getBoundingClientRect();
+    var visual = window.visualViewport;
+    var viewportLeft = visual ? visual.offsetLeft : 0;
+    var viewportTop = visual ? visual.offsetTop : 0;
+    var width = visual ? visual.width : document.documentElement.clientWidth;
+    var height = visual ? visual.height : document.documentElement.clientHeight;
+    var floatingWidth = host.getBoundingClientRect().width;
+    var dockOffset = dockRect && dockRect.left - viewportLeft;
+    var reserveDock = dockOffset > floatingWidth + 24;
+    var boundary = new DOMRect(viewportLeft, viewportTop, reserveDock ? dockOffset - 4 : width, height);
+    var anchor = rect;
+    var placement = "bottom-start";
+    var prose = current.record.panel.getBoundingClientRect();
+    var pointerX = current.pointerX;
+    if (reserveDock && dock.contains(current.trigger)) {
+      anchor = new DOMRect(dockRect.left, prose.top, 0, 0);
+      placement = "left-start";
+    } else if (!reserveDock && pointerX === undefined &&
+               boundary.right - prose.right >= floatingWidth + 22) {
+      anchor = new DOMRect(prose.right, rect.top, 0, 0);
+      placement = "right-start";
+    } else if (!reserveDock && pointerX === undefined &&
+               prose.left - boundary.left >= floatingWidth + 22) {
+      anchor = new DOMRect(prose.left, rect.top, 0, 0);
+      placement = "left-start";
+    } else if (pointerX !== undefined) {
+      anchor = new DOMRect(pointerX + 12, rect.top, 0, rect.height);
     }
-    LixityComponents.placeClampedOverlay(host, left, top, {bounds: bounds, gutter: 8});
+    var {computePosition, offset, flip, shift} = window.FloatingUIDOM;
+    var overflow = {rootBoundary: boundary, padding: 8};
+    computePosition({getBoundingClientRect: function() {return anchor;}}, host, {
+      strategy: "fixed",
+      placement: placement,
+      middleware: [offset(8), flip(overflow), shift({...overflow, crossAxis: true})],
+    }).then(function(result) {
+      if (ticket !== placementRequest || current !== card) return;
+      host.style.left = result.x + "px";
+      host.style.top = result.y + "px";
+    });
   }
   function scrollPosition(containers, trigger) {
     if (trigger) containers = Array.from(new Set(containers.concat(passageScrollContainers(trigger))));

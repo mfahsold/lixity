@@ -258,22 +258,57 @@
   comparisonText.className = 'panel-disclosure';
   comparisonText.id = 'manuscript-comparison-text';
   const comparisonTextHeading = document.createElement('summary');
-  comparisonTextHeading.textContent = L('editor_compare_first_text_change');
+  comparisonTextHeading.textContent = L('editor_compare_text_changes');
   const comparisonTextPairs = document.createElement('div');
   comparisonText.append(comparisonTextHeading, comparisonTextPairs);
+
+  function changeRanges(before, after) {
+    if (before.length + after.length > 240_000) return null;
+    const parts = window.Diff.diffWordsWithSpace(before, after, {maxEditLength: 512, timeout: 40});
+    if (!parts) return null;
+    const changes = [];
+    const end = [0, 0];
+    let start = null;
+    for (const part of parts) {
+      if (!part.added && !part.removed) {
+        if (start) changes.push([start, end.slice()]);
+        start = null;
+        end[0] += part.value.length;
+        end[1] += part.value.length;
+      } else {
+        start ??= end.slice();
+        end[part.added ? 1 : 0] += part.value.length;
+      }
+    }
+    if (start) changes.push([start, end]);
+    return changes;
+  }
+
+  function changeExcerpt(value, start, end) {
+    const excerpt = document.createElement('code');
+    const lineStart = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1;
+    const newline = value.indexOf('\n', end);
+    const lineEnd = newline < 0 ? value.length : newline;
+    const first = Math.max(lineStart, start - 44);
+    const last = Math.min(lineEnd, end + 44);
+    const mark = document.createElement('mark');
+    mark.textContent = start === end ? L('editor_compare_empty_change') :
+      value.slice(start, Math.min(start + 200, end)) + (end - start > 200 ? '…' : '');
+    excerpt.append((first > lineStart ? '…' : '') + value.slice(first, start), mark,
+      value.slice(end, last) + (last < lineEnd ? '…' : ''));
+    return excerpt;
+  }
+
   function renderTextComparison() {
     comparisonTextPairs.replaceChildren();
+    const [base, current, draft] = comparisonFields.map(({field}) => field.value);
+    comparisonText.hidden = base === current && current === draft;
+    if (comparisonText.hidden || !comparisonText.open) return;
     for (const [left, right] of [[0, 1], [1, 2]]) {
-      const before = comparisonFields[left].field, after = comparisonFields[right].field;
-      const [a, b] = [before.value, after.value];
-      if (a === b) continue;
-
-      let start = 0;
-      const sharedLength = Math.min(a.length, b.length);
-      while (start < sharedLength && a[start] === b[start]) start++;
-      if (start > 0 && /[\uD800-\uDBFF]/.test(a[start - 1])) start--;
-      // Keep the first mismatch in its source line. The text areas hold the
-      // full versions, including any later changes.
+      const fields = [comparisonFields[left].field, comparisonFields[right].field];
+      const [before, after] = fields.map(field => field.value);
+      if (before === after) continue;
+      const changes = changeRanges(before, after);
       const pair = document.createElement('div');
       pair.className = 'manuscript-comparison-pair';
       pair.setAttribute('role', 'group');
@@ -282,40 +317,64 @@
       pair.setAttribute('aria-labelledby', title.id);
       title.textContent = `${comparisonWords[left + 2]} → ${comparisonWords[right + 2]}`;
       pair.append(title);
-      for (const [index, field] of [[left, before], [right, after]]) {
-        const endOfLine = field.value.indexOf('\n', start);
-        const end = Math.min(endOfLine === -1 ? field.value.length : endOfLine, start + 100);
-        const lineStart = start > 0 ? field.value.lastIndexOf('\n', start - 1) + 1 : 0;
-        const excerptStart = Math.max(lineStart, start - 44);
-        const excerpt = document.createElement('code');
-        const mismatch = end > start ? String.fromCodePoint(field.value.codePointAt(start)) : '';
-        const mark = document.createElement('mark');
-        mark.textContent = mismatch;
-        excerpt.append((excerptStart > lineStart ? '…' : '') + field.value.slice(excerptStart, start));
-        if (mismatch) excerpt.append(mark);
-        excerpt.append(field.value.slice(start + mismatch.length, end) +
-          (end < (endOfLine === -1 ? field.value.length : endOfLine) ? '…' : ''));
-        const jump = document.createElement('button');
-        jump.type = 'button';
-        jump.className = 'ctl';
-        jump.textContent = comparisonWords[index + 2];
-        jump.addEventListener('click', () => {
-          field.focus({preventScroll: true});
-          field.setSelectionRange(start, start + mismatch.length);
-          // Keep the beginning of the field in the dialog scrollport on short screens.
-          const fieldTop = field.getBoundingClientRect().top;
-          const viewportTop = comparisonBody.getBoundingClientRect().top;
-          const padding = parseFloat(getComputedStyle(comparisonBody).scrollPaddingBlockStart) || 0;
-          comparisonBody.scrollBy({top: fieldTop - viewportTop - padding, behavior: 'instant'});
-        });
-        const row = document.createElement('div');
-        row.className = 'manuscript-comparison-excerpt';
-        row.append(jump, excerpt);
-        pair.append(row);
+      if (!changes || !changes.length) {
+        const note = document.createElement('p');
+        note.textContent = L('editor_compare_changes_unavailable');
+        pair.append(note);
+      } else {
+        let index = 0;
+        const excerpts = document.createElement('div');
+        const counter = document.createElement('span');
+        counter.setAttribute('role', 'status');
+        const navigation = document.createElement('div');
+        navigation.className = 'manuscript-comparison-navigation';
+        const move = (label, direction) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'ctl';
+          button.textContent = L(label);
+          button.addEventListener('click', () => {
+            if (button.getAttribute('aria-disabled') === 'true') return;
+            index += direction;
+            showChange();
+          });
+          return button;
+        };
+        const previous = move('editor_compare_previous_change', -1);
+        const next = move('editor_compare_next_change', 1);
+        function showChange() {
+          const [starts, ends] = changes[index];
+          counter.textContent = L('editor_compare_change_position')
+            .replace('{current}', String(index + 1)).replace('{total}', String(changes.length));
+          previous.setAttribute('aria-disabled', String(index === 0));
+          next.setAttribute('aria-disabled', String(index + 1 === changes.length));
+          excerpts.replaceChildren(...fields.map((field, side) => {
+            const start = starts[side], end = ends[side];
+            const jump = document.createElement('button');
+            jump.type = 'button';
+            jump.className = 'ctl';
+            jump.textContent = comparisonWords[(side ? right : left) + 2];
+            jump.addEventListener('click', () => {
+              field.focus({preventScroll: true});
+              field.setSelectionRange(start, end);
+              const padding = parseFloat(getComputedStyle(comparisonBody).scrollPaddingBlockStart) || 0;
+              comparisonBody.scrollBy({
+                top: field.getBoundingClientRect().top - comparisonBody.getBoundingClientRect().top - padding,
+                behavior: 'instant',
+              });
+            });
+            const row = document.createElement('div');
+            row.className = 'manuscript-comparison-excerpt';
+            row.append(jump, changeExcerpt(field.value, start, end));
+            return row;
+          }));
+        }
+        navigation.append(previous, counter, next);
+        pair.append(navigation, excerpts);
+        showChange();
       }
       comparisonTextPairs.append(pair);
     }
-    comparisonText.hidden = !comparisonTextPairs.childElementCount;
   }
   const comparisonChapters = document.createElement('div');
   comparisonChapters.id = 'manuscript-comparison-chapters';
@@ -532,6 +591,8 @@
     #manuscript-comparison-text[open] > div {margin-block-start:var(--space-2);}
     .manuscript-comparison-pair {min-inline-size:0;border:1px solid var(--line);border-radius:var(--radius-sm);margin:0 0 8px;padding:6px 10px;}
     .manuscript-comparison-pair h4 {font-size:var(--text-small,.875rem);margin:0 0 var(--space-2);overflow-wrap:anywhere;}
+    .manuscript-comparison-navigation {display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-block-end:var(--space-2);}
+    .manuscript-comparison-navigation button[aria-disabled=true] {opacity:.65;cursor:default;}
     .manuscript-comparison-excerpt {display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);align-items:baseline;gap:4px 10px;margin-block:4px;}
     .manuscript-comparison-excerpt code {overflow-wrap:anywhere;white-space:pre-wrap;}
     .manuscript-comparison-excerpt .ctl {white-space:normal;text-align:start;justify-self:start;}
@@ -829,6 +890,9 @@
       if (comparisonRequest === controller) comparisonRequest = null;
     }
   }
+  comparisonText.addEventListener('toggle', () => {
+    if (comparisonText.open) renderTextComparison();
+  });
   comparisonFields[2].field.addEventListener('input', () => {
     if (!comparison.open || !comparisonSnapshot) return;
     notifyDesktopDirty();

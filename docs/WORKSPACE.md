@@ -111,10 +111,12 @@ the editor stays available. With a network error or interrupted save, use
    text**, **Current file** and **Draft to review**. The last acknowledged text
    is the editor's last confirmed revision. To compare a recovery copy, choose
    it in **Versions** before opening the comparison.
-2. Expand **First text difference** to see the first differing line for each adjacent
-   pair of texts. Select a version label to focus the difference in the full
-   text. The preview updates as you edit **Draft to review** and remains
-   available if the measurements fail or stay the same. Expand **Unsaved
+2. Expand **Text changes** to inspect each adjacent pair of versions. Use
+   **Previous change** and **Next change** to move between changed excerpts.
+   Select a version label to focus that part of the full text. The preview
+   updates as you edit **Draft to review**, independently of the measurements.
+   If the comparison exceeds the preview limits, the full versions remain
+   available below. Expand **Unsaved
    text in the editor** to copy from your current working text when there are
    unsaved changes. **Use as draft** brings your candidate into the editor with
    autosave paused. Lixity asks before replacing different unsaved text or

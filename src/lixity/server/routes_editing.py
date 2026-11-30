@@ -7,6 +7,7 @@ from typing import Any
 
 from ..manuscript_editing import MAX_TEXT_BYTES, EditConflict
 from ..research.models import StrictModel
+from ..ui.asset_bundle import bundle_assets
 from ._base import ResponseMixin
 
 # JSON can use six ASCII bytes for a one-byte UTF-8 character in either editor text.
@@ -208,6 +209,9 @@ class EditingRoutesMixin(ResponseMixin):
             self._error(str(exc), 400)
 
     def _handle_editor_asset(self) -> None:
-        name = "manuscript-editor.js" if self.path.split("?")[0].endswith("editor-bootstrap.js") else "vendor/codemirror-editor.js"
-        asset = Path(__file__).parents[1] / "ui" / "assets" / name
+        if self.path.split("?")[0].endswith("editor-bootstrap.js"):
+            script = bundle_assets(("vendor/jsdiff-9.0.0.min.js", "manuscript-editor.js"))
+            self._send(200, script.encode("utf-8"), "application/javascript; charset=utf-8")
+            return
+        asset = Path(__file__).parents[1] / "ui" / "assets" / "vendor" / "codemirror-editor.js"
         self._send(200, asset.read_bytes(), "application/javascript; charset=utf-8")

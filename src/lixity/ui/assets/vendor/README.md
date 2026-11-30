@@ -50,11 +50,27 @@ loader uses `globalThis.preact`. Preact 11 ships ES modules. A major update
 needs a compatible browser artifact or a reviewed change to the loader and CSP
 assumptions. [Preact upgrade guide](https://preactjs.com/guide/v11/upgrade-guide/)
 
-Leaflet renders the existing authored GeoJSON locally. Tiles are absent by
-default. The separate OpenStreetMap control permits only the current viewport's
-standard HTTPS tiles after an explicit action; it adds no prefetch, offline tile
-cache, geocoding or routing. Tile approval belongs to the visible map instance
-and is cleared when its view or project changes.
+Leaflet renders authored GeoJSON locally. Visible maps in editable native
+workspaces enable standard HTTPS OpenStreetMap tiles by default. The map
+control can disable the background. Read-only exports start without tiles.
+Requests follow the visible map instance and viewport. The integration adds
+no prefetch, offline tile cache, geocoding or routing.
+
+## Evidence cards and version comparison
+
+The bundled Floating UI Core and DOM UMD builds (both 1.8.0, MIT) position
+counted-text cards in workspace and standalone analysis reports. Lixity owns
+the card content, focus, dismissal and context dock boundary. The DOM UMD
+already includes its utility code. The pinned tarballs, emitted files and
+retained MIT notices are listed in `scripts/browser-vendor.json`.
+
+The native editor bootstrap loads JsDiff 9.0.0 (BSD-3-Clause) for the
+word-and-whitespace comparison preview. The preview is limited to 240,000
+combined UTF-16 code units per pair, 512 token edits and a 40 ms search
+budget. Its offsets select text in the existing version fields. The editor's
+revision history and numerical comparisons use their existing backend.
+The scripts retain their license notices when served or embedded in reports.
+Both integrations load locally, without a CDN or dynamic code evaluation.
 
 ## Updating
 
