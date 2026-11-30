@@ -15,7 +15,7 @@ from ..io import FileUtils
 from ..project_structure import MAX_CONFIG_BYTES
 from . import editorial
 from .character_evidence import character_dossier_text
-from .dossier_analysis import dossier_display_body, prepare_character_analysis
+from .dossier_analysis import dossier_display_body, dossier_origin, prepare_character_analysis
 from .geography import summarize_geography
 from .images import image_descriptions, resolve_dossier_images, resolve_dossier_media
 from .limits import MAX_DOSSIER_BODY_CHARS
@@ -727,19 +727,6 @@ def generated_character_binding(project: str | Path, dossier_id: str) -> tuple[d
 
 DRAFT_CONFIRMATION_ERROR = "A draft ID and valid preview digest are required to confirm a manuscript draft"
 _DRAFT_ORIGIN_TAG = "manuscript-draft:"
-MANUAL_DOSSIER_TAG = "origin:manual"
-
-
-def dossier_origin(snapshot: Snapshot, dossier: Dossier) -> str:
-    """Describe the creation record without attributing later edits."""
-    initial = snapshot.get(Reference(id=dossier.id, revision=1), Dossier)
-    tags = {_draft_label(tag) for tag in initial.tags}
-    if "manuscript-draft" in tags:
-        return "lixity-manuscript"
-    if MANUAL_DOSSIER_TAG in tags:
-        return "manual"
-    return "unrecorded"
-
 _DRAFT_TITLE_PREFIXES = {
     "character": ("figur:", "character:"),
     "location": ("ort:", "location:"),

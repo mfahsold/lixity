@@ -5,13 +5,27 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from itertools import pairwise
+from unicodedata import normalize
 
 from ..workspace_labels import workspace_labels_for
 from .dossier_markdown import chapter_heading, name_mentions_summary
 from .images import markdown_code_mask
-from .models import Dossier
+from .models import Dossier, Reference
 from .repository import Snapshot, digest
 from .sections import _section_spans
+
+MANUAL_DOSSIER_TAG = "origin:manual"
+
+
+def dossier_origin(snapshot: Snapshot, dossier: Dossier) -> str:
+    """Describe the creation record without attributing later edits."""
+    initial = snapshot.get(Reference(id=dossier.id, revision=1), Dossier)
+    tags = {normalize("NFC", tag.strip().casefold()) for tag in initial.tags}
+    if "manuscript-draft" in tags:
+        return "lixity-manuscript"
+    if MANUAL_DOSSIER_TAG in tags:
+        return "manual"
+    return "unrecorded"
 
 # Stored Markdown can outlive translations. These are the exact headings and
 # interchangeable gap labels written by the two unmarked character exporters.

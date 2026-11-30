@@ -50,6 +50,9 @@ def test_shipped_example_restores_current_manuscript_and_evidence(tmp_path):
     mara = dossiers["Character: Mara"]
     assert mara["revision"] == 2
     assert api.get_dossier(target, mara["id"])["origin"] == "lixity-manuscript"
+    assert api.get_record(target, "dossier", mara["id"], revision=1)["origin"] == "lixity-manuscript"
+    exhibit = dossiers["Warehouse 4 exhibit book"]
+    assert api.get_record(target, "dossier", exhibit["id"])["origin"] == "manual"
     claims = api.list_claims(target)["claims"]
     lead = next(claim for claim in claims if claim["title"] == "The driver may have left by the road")
     links = api.list_evidence_links(target, claim_id=lead["id"])["evidence_links"]

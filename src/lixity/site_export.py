@@ -43,8 +43,7 @@ from .models import CorpusConfig
 from .pipeline import analyze_document, resolve_document_config, supplementary_reports
 from .project_identity import manuscript_identity_check, project_title
 from .research import api, editorial
-from .research.dossier_analysis import dossier_display_body
-from .research.dossiers import dossier_origin
+from .research.dossier_analysis import dossier_display_body, dossier_origin
 from .research.images import (
     IMAGE_TYPES,
     read_image,

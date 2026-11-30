@@ -7,6 +7,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+
 ### Added
 
 - Show how a dossier was created in Research and reader exports. Add a native
@@ -374,6 +375,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   download catalog redirect during the domain change.
 
 ### Fixed
+
+- Keep dossier creation labels visible when opening a saved dossier from a
+  passage or inspecting an earlier revision.
 
 - Replace the withdrawn `sha2` 0.11.2 dependency used by Tauri code generation
   with the compatible 0.11.3 release.

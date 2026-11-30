@@ -51,7 +51,7 @@ def reviewed_visual_sources(asset_dir: Path | None = None) -> list[tuple[dict, b
 
 def _populate(work_dir: Path) -> dict:
     from lixity.research import api as research_api
-    from lixity.research.dossiers import MANUAL_DOSSIER_TAG
+    from lixity.research.dossier_analysis import MANUAL_DOSSIER_TAG
     from lixity.speech_direction import direction_state, save_direction
 
     research_proj = work_dir / "research-demo"
@@ -609,7 +609,7 @@ The watchman saw the two figures leave towards the basin. Mara saw a launch ligh
 def add_weighbridge_records(project: Path, work_dir: Path) -> str:
     """Retain two independent fictional accounts with different coverage."""
     from lixity.research import api
-    from lixity.research.dossiers import MANUAL_DOSSIER_TAG
+    from lixity.research.dossier_analysis import MANUAL_DOSSIER_TAG
 
     dossier = api.create_dossier(
         project, title="The road or the weighbridge?",
