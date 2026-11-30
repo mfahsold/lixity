@@ -1,6 +1,6 @@
 # Local research data model and storage contracts
 
-[Research usage](USAGE.md) owns workflows; [architecture](../ARCHITECTURE.md)
+[Research usage](USAGE.md) owns workflows; [research and publication architecture](../RESEARCH_ARCHITECTURE.md)
 owns component boundaries. This document describes the implemented local model,
 not the broader interchange proposal. Inspect installed entity definitions with
 `lixity research schema` and supported contracts with `lixity about --json`.
