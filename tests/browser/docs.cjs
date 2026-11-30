@@ -1470,6 +1470,16 @@ async function checkSandboxQuotationPairs(page) {
             await page.locator('#more-title').click();
             await expect(page.locator('#k-entropy')).toBeVisible();
             await page.locator('#more-title').click();
+            await expect(page.locator('#k-words')).toHaveText('31');
+            await page.locator('#revision-shorter').press('Enter');
+            await expect(page.locator('#k-words')).toHaveText('12');
+            await expect(page.locator('#revision-status')).toHaveText(/12/);
+            await expect(page.locator('#input')).toHaveValue('Only then did she wonder why he had left the line blank.');
+            await page.reload();
+            await expect(page.locator('#k-words')).toHaveText('12');
+            await page.locator('#revision-original').press('Enter');
+            await expect(page.locator('#k-words')).toHaveText('31');
+            await expect(page.locator('#revision-next')).toHaveAttribute('href', /first-look(?:-de)?[.]html#(?:passage|beleg)$/);
             await checkSandboxDraft(page, await page.locator('html').getAttribute('lang'));
             await checkSandboxOverlappingHighlights(page);
             const passage = 'In der Stadt haben wir ihn gestern gesehen. In der Stadt haben wir ihn gesehen.';

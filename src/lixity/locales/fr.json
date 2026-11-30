@@ -2551,7 +2551,7 @@
   "welcome_sample_action": "Essayer l’exemple hors ligne",
   "welcome_sample_error": "Impossible de créer le projet d’exemple. Vérifiez les droits d’écriture dans le dossier de destination.",
   "welcome_sample_exists": "Le dossier warehouse-4 existe déjà. Choisissez Ouvrir un dossier de projet pour retrouver votre copie.",
-  "welcome_sample_help": "Crée et ouvre une copie locale modifiable de Warehouse 4 avec le manuscrit en anglais et ses archives de recherche.",
+  "welcome_sample_help": "Ouvre une copie locale modifiable de Warehouse 4. Compare deux chapitres, examine une phrase marquée et essaie une révision. Le manuscrit anglais et ses archives sont inclus.",
   "welcome_show": "Afficher les conseils",
   "welcome_show_help": "Afficher le guide d'introduction et la présentation de l'atelier.",
   "welcome_style": "Projection des rangs en 3D",

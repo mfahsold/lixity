@@ -2551,7 +2551,7 @@
   "welcome_sample_action": "Probeer het voorbeeld offline",
   "welcome_sample_error": "Het voorbeeldproject kon niet worden gemaakt. Controleer de schrijfrechten van de doelmap.",
   "welcome_sample_exists": "De map warehouse-4 bestaat al. Kies Een projectmap openen om je kopie opnieuw te openen.",
-  "welcome_sample_help": "Maakt en opent een bewerkbare lokale kopie van Warehouse 4 met het Engelse manuscript en het onderzoeksarchief.",
+  "welcome_sample_help": "Open een bewerkbare lokale kopie van Warehouse 4. Vergelijk twee hoofdstukken, bekijk een gemarkeerde zin en probeer een revisie. Het Engelse manuscript en het onderzoeksarchief zijn inbegrepen.",
   "welcome_show": "Uitleg tonen",
   "welcome_show_help": "Toon de introductiegids en rondleiding door de werkruimte.",
   "welcome_style": "3D-rangprojectie",

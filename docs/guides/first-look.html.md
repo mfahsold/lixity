@@ -40,7 +40,7 @@ The records are fictional facsimiles. In a local project you can compare an edit
 
 3. Press Escape or close the explanation to continue reading. In your draft, keep the wording if it fits the scene, or revise it and compare the versions using the same settings.
 
-Use the [browser exercise](../sandbox/index.html) to edit a sample paragraph and see its simplified counts change.
+Compare [the two versions of the sentence about the blank line](../sandbox/index.html?lang=en). The shorter draft uses 12 words instead of 31. Read both versions in the exercise and check what survives.
 
 [Video walkthrough](../videos/analysis-review.mp4)
 

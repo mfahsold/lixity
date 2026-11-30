@@ -3,12 +3,12 @@
 > Version line: this documentation describes source **v0.9.3** on the pre-1.0 **0.x** line.
 > Historical 1.x/3.x tags predate the numbering reset; a larger number does not mean a newer release.
 
-## Start in two minutes
+## First revision
 
-1. Start with a reading question: compare the harbour description and the tipping
-   crate in the [Warehouse 4 chapter comparison](guides/first-look.html#contrast).
-2. Open the passage behind the difference and inspect what was counted. Decide
-   whether the rhythm belongs to the scene before changing anything.
+1. Load two versions of a Warehouse 4 sentence in the [browser exercise](sandbox/index.html?lang=en).
+   Compare what changed and decide whether Mara’s question about the blank line survives.
+2. [Open the passage in context](guides/first-look.html#passage) and inspect what was counted.
+   Compare the surrounding chapters before changing your own draft.
 3. Install for your system: [desktop preview](guides/installation.html#desktop)
    or the [published CLI and browser app](INSTALLATION.md#cli-current-release).
 4. In your own project, compare a draft with the saved version, reopen linked
@@ -18,9 +18,10 @@ If you only read one more page after this, make it the [documentation map](READM
 
 ## The promise
 
-Lixity helps writers and editors read a manuscript, notice what changed and
-decide what to do next. A chapter comparison locates a passage; a mark shows
-what entered the count; a draft comparison shows what changed during revision.
+Lixity helps authors revise a novel with the passage in view. It is especially
+useful when a draft depends on research or when an editor needs to explain a
+change against an earlier version. A chapter comparison locates a passage. A mark shows
+what entered the count, and a draft comparison shows what changed during revision.
 When a detail depends on research, the linked source version can be reopened.
 Listening and sharing come after the editorial decision, not before it.
 

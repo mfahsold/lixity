@@ -5,12 +5,12 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](https://github.com/mfahsold/lixity/blob/main/LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23390297.svg)](https://doi.org/10.5281/zenodo.23390297)
 
-Lixity is an open-source manuscript workspace for writers, editors and
-researchers. Start with a passage that made you pause: compare chapters or
-drafts, open the text behind a measurement, and decide whether to keep or revise
-it. Reopen the exact source version when research matters, then listen or share
-the reading copy you choose. Built-in analysis runs offline.
+Lixity is an open-source workspace for revising a novel. Compare chapters or
+drafts, open the text behind a measurement, and decide what to change. When a
+scene depends on research, reopen the source version linked to that passage.
+Built-in analysis runs locally.
 
+[Try a revision in three minutes](https://lixity.de/sandbox/index.html?lang=en) ·
 [Download the desktop preview](https://lixity.de/guides/installation.html#desktop) ·
 [Visit the product website](https://lixity.de/)
 

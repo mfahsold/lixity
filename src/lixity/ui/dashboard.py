@@ -680,6 +680,13 @@ def render_prepared_dashboard(data: DashboardRenderInput, options: DashboardOpti
         parts.append(f'    <p class="welcome-desc">{L("welcome_desc")}</p>')
         if controls:
             parts.append('    <ul class="welcome-actions">')
+            parts.append(
+                '    <li class="welcome-option" id="welcome-sample">'
+                '<button type="button" class="ctl primary" id="hero-btn-example" '
+                f'aria-describedby="welcome-sample-help">{L("welcome_sample_action")}</button>'
+                f'<p class="ctl-note" id="welcome-sample-help">{L("welcome_sample_help")}</p>'
+                '<p class="ctl-status project-form-status" role="status" hidden></p></li>'
+            )
             for button_id, caption, description in (
                 ("hero-btn-new-project", "welcome_import_action", "welcome_import_help"),
                 ("hero-btn-open-project", "welcome_open_action", "welcome_open_help"),
@@ -692,13 +699,6 @@ def render_prepared_dashboard(data: DashboardRenderInput, options: DashboardOpti
                     f'aria-describedby="{guide_id}">{L(caption)}</button>'
                     f'<p class="ctl-note" id="{guide_id}">{L(description)}</p></li>'
                 )
-            parts.append(
-                '    <li class="welcome-option" id="welcome-sample">'
-                '<button type="button" class="ctl" id="hero-btn-example" '
-                f'aria-describedby="welcome-sample-help">{L("welcome_sample_action")}</button>'
-                f'<p class="ctl-note" id="welcome-sample-help">{L("welcome_sample_help")}</p>'
-                '<p class="ctl-status project-form-status" role="status" hidden></p></li>'
-            )
             parts.append('    </ul>')
             parts.append(
                 '    <section id="welcome-project-recent" class="recent-projects-panel" data-recent-projects hidden aria-labelledby="welcome-project-recent-heading">'

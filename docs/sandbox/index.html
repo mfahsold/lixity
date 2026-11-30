@@ -54,6 +54,16 @@
   <div class="sandbox-grid">
     <section class="panel" aria-labelledby="editor-title">
       <h2 id="editor-title">Text zum Ausprobieren</h2>
+      <div class="sandbox-revision" role="group" aria-labelledby="revision-title">
+        <h3 id="revision-title">Warehouse 4: Warum blieb die Zeile leer?</h3>
+        <p class="panel-guide" id="revision-note">Lade nacheinander beide Fassungen des englischen Satzes. Vergleiche die Wortzahl und prüfe, ob Maras Frage nach der leeren Zeile erhalten bleibt.</p>
+        <div class="presets">
+          <button type="button" class="ctl ctl-sm" data-preset="warehouse-original" aria-controls="input" id="revision-original">Ursprünglichen Satz laden</button>
+          <button type="button" class="ctl ctl-sm" data-preset="warehouse-revision" aria-controls="input" id="revision-shorter">Kürzere Fassung laden</button>
+        </div>
+        <p class="ctl-status" id="revision-status" role="status"></p>
+        <p class="panel-guide"><a href="../guides/first-look-de.html#beleg" id="revision-next" hreflang="de">Die markierte Stelle im Kapitel prüfen</a></p>
+      </div>
       <div class="presets">
         <span id="preset-lbl" class="ctl-label">Beispiele</span>
         <button type="button" class="ctl ctl-sm" id="preset-de" data-preset="effi-briest"><cite lang="de">Effi Briest</cite></button>
@@ -205,7 +215,10 @@
 <script>
 (function () {
   'use strict';
+  const DEFAULT_PRESET = 'warehouse-original';
   const PRESETS = {
+    'warehouse-original': 'It was only when she looked at it again that she began to think that there might have been a reason for the space that he had left on the form.',
+    'warehouse-revision': 'Only then did she wonder why he had left the line blank.',
     'effi-briest': 'Nach diesem im Pfarr- und Kantorhause gemachten Besuche, der keine halbe Stunde gedauert hatte, war Effi wieder nach drüben zurückgekehrt, wo man auf der Gartenveranda eben den Kaffee nehmen wollte. Schwiegervater und Schwiegersohn gingen auf dem Kieswege zwischen den zwei Platanen auf und ab. Briest sprach von dem Schwierigen einer landrätlichen Stellung; sie sei ihm verschiedentlich angetragen worden, aber er habe jedesmal gedankt. »So nach meinem eigenen Willen schalten und walten zu können ist mir immer das liebste gewesen, jedenfalls lieber - Pardon, Innstetten -, als so die Blicke beständig nach oben richten zu müssen. Man hat dann bloß immer Sinn und Merk für hohe und höchste Vorgesetzte. Das ist nichts für mich. Hier leb ich so freiweg und freue mich über jedes grüne Blatt und über den wilden Wein, der da drüben in die Fenster wächst.«\n\nEr glaubte nicht an Zeichen und ähnliches, im Gegenteil, wies alles Abergläubische weit zurück. Aber er konnte trotzdem von den zwei Worten nicht los, und während Briest immer weiterperorierte, war es ihm beständig, als wäre der kleine Hergang doch mehr als ein bloßer Zufall gewesen.',
     'pride-prejudice': 'It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.\n\nHowever little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered as the rightful property of some one or other of their daughters.\n\n“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”\n\nMr. Bennet replied that he had not.\n\n“But it is,” returned she; “for Mrs. Long has just been here, and she told me all about it.”\n\nMr. Bennet made no answer.\n\n“Do not you want to know who has taken it?” cried his wife, impatiently.\n\n“You want to tell me, and I have no objection to hearing it.”\n\nThis was invitation enough.\n\n“Why, my dear, you must know, Mrs. Long says that Netherfield is taken by a young man of large fortune from the north of England; that he came down on Monday in a chaise and four to see the place, and was so much delighted with it that he agreed with Mr. Morris immediately; that he is to take possession before Michaelmas, and some of his servants are to be in the house by the end of next week.”\n\n“What is his name?”',
     'rough-draft': 'Mara hatte den Schlüssel in die Manteltasche gesteckt, bevor sie durch den Flur ging, doch als sie vor der Tür stand, sah sie einen Spalt zwischen Tür und Rahmen. Sie blieb im Flur stehen. Hinter der Tür scharrte etwas.\n\n„Hast du abgeschlossen?“, fragte Jonas.\n\n„Ich habe den Schlüssel zweimal gedreht.“ Mara blickte den Flur hinunter.\n\nEr sagte, dass er das Klicken gehört hatte.',
@@ -230,6 +243,7 @@
   ]);
   const I18N = {
     de: {
+      revisionTitle: "Warehouse 4: Warum blieb die Zeile leer?", revisionNote: "Lade nacheinander beide Fassungen des englischen Satzes. Vergleiche die Wortzahl und prüfe, ob Maras Frage nach der leeren Zeile erhalten bleibt.", revisionOriginal: "Ursprünglichen Satz laden", revisionShorter: "Kürzere Fassung laden", revisionNext: "Die markierte Stelle im Kapitel prüfen", revisionHref: "../guides/first-look-de.html#beleg",
       pageTitle: 'Was ändert sich, wenn du den Absatz umschreibst?',
       skip: 'Zum Inhalt', breadcrumbs: 'Seitennavigation', homeLabel: 'Startseite', footerLabel: 'Weitere Informationen', backTop: 'Nach oben ↑',
       home: '../index-de.html', demo: 'Demo-Bericht (Englisch)', install: 'Lokal installieren', toggle: 'EN', switchLanguage: 'Switch to English',
@@ -283,6 +297,7 @@
       legal: 'Impressum', legalHref: '../index-de.html#impressum'
     },
     en: {
+      revisionTitle: "Warehouse 4: Why was the line left blank?", revisionNote: "Load each version of the sentence. Compare the word count and decide whether the shorter version keeps Mara’s question about the blank line.", revisionOriginal: "Load original sentence", revisionShorter: "Load shorter revision", revisionNext: "Inspect the marked passage in the chapter", revisionHref: "../guides/first-look.html#passage",
       pageTitle: 'What changes when you rewrite a paragraph?',
       skip: 'Skip to content', breadcrumbs: 'Breadcrumbs', homeLabel: 'Home', footerLabel: 'More information', backTop: 'Back to top ↑',
       home: '../index.html', demo: 'Full Interactive Demo', install: 'Install Locally', toggle: 'DE', switchLanguage: 'Auf Deutsch wechseln',
@@ -341,8 +356,13 @@
   const hasPreset = Object.hasOwn(PRESETS, initialPreset);
   const requestedLanguage = parameters.get('lang');
   const defaultLanguage = window.LixitySiteLanguage?.preferred(Object.keys(I18N)) || 'en';
-  const presetLanguage = initialPreset === 'pride-prejudice' || initialPreset === DRAFT_PRESETS.en ? 'en' : 'de';
-  let lang = Object.hasOwn(I18N, requestedLanguage) ? requestedLanguage : hasPreset ? presetLanguage : defaultLanguage;
+  const presetLanguages = {
+    'effi-briest': 'de', 'pride-prejudice': 'en',
+    [DRAFT_PRESETS.de]: 'de', [DRAFT_PRESETS.en]: 'en'
+  };
+  let lang = Object.hasOwn(I18N, requestedLanguage)
+    ? requestedLanguage
+    : (hasPreset && presetLanguages[initialPreset]) || defaultLanguage;
   let focusedEcho = '';
   let lastSnapshot = null;
   const el = id => document.getElementById(id);
@@ -416,6 +436,7 @@
   }
 
   function analyze() {
+    el('revision-status').textContent = '';
     const raw = input.value;
     const words = raw.match(/[\p{L}\p{N}_]+/gu) || [];
     const sents = splitSentences(raw);
@@ -614,6 +635,14 @@
     el('title').textContent = t.title;
     el('lead').textContent = t.lead;
     el('editor-title').textContent = t.editorTitle;
+    el('revision-title').textContent = t.revisionTitle;
+    el('revision-note').textContent = t.revisionNote;
+    el('revision-original').textContent = t.revisionOriginal;
+    el('revision-shorter').textContent = t.revisionShorter;
+    const next = el('revision-next');
+    next.textContent = t.revisionNext;
+    next.href = t.revisionHref;
+    next.hreflang = lang;
     el('results-title').textContent = t.resultsTitle;
     el('draft-guide').textContent = t.draftGuide;
     input.placeholder = t.placeholder;
@@ -712,8 +741,14 @@
     reader.readAsText(file, 'utf-8');
   }
 
-  el('preset-de').addEventListener('click', () => setPreset('effi-briest', true));
-  el('preset-en').addEventListener('click', () => setPreset('pride-prejudice', true));
+  document.querySelectorAll('[data-preset]').forEach(button => {
+    button.addEventListener('click', () => {
+      setPreset(button.dataset.preset, true);
+      if (button.closest('.sandbox-revision')) {
+        el('revision-status').textContent = `${I18N[lang].words}: ${lastSnapshot.words}`;
+      }
+    });
+  });
   el('preset-draft').addEventListener('click', () => setPreset(DRAFT_PRESETS[lang], true));
   el('preset-clear').addEventListener('click', () => {
     focusedEcho = '';
@@ -770,7 +805,7 @@
   });
   input.addEventListener('input', analyze);
 
-  input.value = PRESETS[hasPreset ? initialPreset : lang === 'de' ? 'effi-briest' : 'pride-prejudice'];
+  input.value = PRESETS[hasPreset ? initialPreset : DEFAULT_PRESET];
   applyLang();
 })();
 </script>

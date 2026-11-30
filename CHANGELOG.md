@@ -102,6 +102,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Lead with revision across the homepages, browser exercise and local welcome
+  screen. Compare two drafts of the Warehouse 4 sentence in the browser and
+  follow it into the chapter walkthrough.
+
 - Lead the seven homepages with the passage exercise and label the desktop
   preview explicitly. Use the same public scene in both tool comparison guides.
 

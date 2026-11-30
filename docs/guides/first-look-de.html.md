@@ -46,7 +46,7 @@ Die schreibgeschützte Demo zeigt ein erfundenes englisches Hafenmanuskript. Auc
 
 3. Schließe die Erklärung mit Escape und lies den ganzen Absatz. Sind die Zusammenhänge im Satz beim Lesen leicht zu verfolgen?
 
-Wenn du sehen möchtest, wie sich eine Änderung auf die Zählung auswirkt, bearbeite ein Beispiel in der [deutschen Browser-Sandbox](../sandbox/index.html?lang=de).
+Vergleiche [beide Fassungen des Satzes über die leere Zeile](../sandbox/index.html?lang=de). Die kürzere Fassung hat 12 statt 31 Wörter. Prüfe in der Übung, welche Bedeutung erhalten bleibt.
 
 <a id="recherche"></a>
 

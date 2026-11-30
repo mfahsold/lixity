@@ -2551,7 +2551,7 @@
   "welcome_sample_action": "Prova l’esempio offline",
   "welcome_sample_error": "Impossibile creare il progetto di esempio. Verifica i permessi di scrittura nella destinazione.",
   "welcome_sample_exists": "La cartella warehouse-4 esiste già. Scegli Apri una cartella di progetto per tornare alla tua copia.",
-  "welcome_sample_help": "Crea e apre una copia locale modificabile di Warehouse 4, con il manoscritto in inglese e il relativo archivio di ricerca.",
+  "welcome_sample_help": "Apri una copia locale modificabile di Warehouse 4. Confronta due capitoli, esamina una frase evidenziata e prova una revisione. Il manoscritto in inglese e il suo archivio sono inclusi.",
   "welcome_show": "Mostra la guida",
   "welcome_show_help": "Mostra la guida introduttiva e la panoramica del banco di lavoro.",
   "welcome_style": "Proiezione dei ranghi 3D",

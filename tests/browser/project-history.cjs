@@ -395,6 +395,9 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
           assert.ok(await hero.getByRole('link', {name: labels.welcome_example}).isVisible());
           const showSample = hero.getByRole('button', {name: labels.welcome_sample_action});
           assert.ok(await showSample.isVisible());
+          assert.equal(await hero.locator('.welcome-actions > li').first().getAttribute('id'), 'welcome-sample');
+          assert.ok((await showSample.getAttribute('class')).split(' ').includes('primary'));
+
           assert.equal(await showSample.getAttribute('aria-describedby'), 'welcome-sample-help');
           assert.equal(await hero.locator('#welcome-sample-help').textContent(), labels.welcome_sample_help);
           const write = hero.getByRole('button', {name: labels.welcome_write_action});

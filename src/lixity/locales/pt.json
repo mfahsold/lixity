@@ -2551,7 +2551,7 @@
   "welcome_sample_action": "Experimente o exemplo sem ligação",
   "welcome_sample_error": "Não foi possível criar o projeto de exemplo. Verifica as permissões de escrita no destino.",
   "welcome_sample_exists": "A pasta warehouse-4 já existe. Escolhe Abrir uma pasta de projeto para voltar à tua cópia.",
-  "welcome_sample_help": "Cria e abre uma cópia local editável de Warehouse 4 com o manuscrito em inglês e o arquivo de pesquisa.",
+  "welcome_sample_help": "Abre uma cópia local editável de Warehouse 4. Compara dois capítulos, examina uma frase assinalada e experimenta uma revisão. Inclui o manuscrito em inglês e o arquivo de pesquisa.",
   "welcome_show": "Mostrar orientação",
   "welcome_show_help": "Mostrar o guia introdutório e o tour da área de trabalho.",
   "welcome_style": "Projeção dos postos em 3D",
