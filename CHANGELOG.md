@@ -65,7 +65,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Return from **Edit passage** to refreshed paragraph details and the selected
+- Return from **Open paragraph in editor** to refreshed paragraph details and the selected
   analysis layer when the saved passage can be identified. Explain ambiguous
   or unavailable returns and open the original chapter when it can be located.
 

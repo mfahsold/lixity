@@ -91,7 +91,7 @@ normal autosave. A replace-all is one undoable operation.
 
 To edit a passage after reviewing an analysis finding, jump to the passage in
 the reader and choose **Write**. The editor starts at the visible source block.
-For a return to a specific measurement, use **Edit passage** in that
+For a return to a specific measurement, use **Open paragraph in editor** in that
 paragraph's evidence card. **Close writing** reopens **Paragraph details** and
 the selected analysis layer when the saved reader can identify the paragraph.
 This works for a unique passage that moved or a single replacement with

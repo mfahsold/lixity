@@ -185,7 +185,7 @@ explains retention and exports. Analysis does not rewrite prose.
 
 1. Open a marked passage and use **Paragraph details** to inspect the counted
    text and the rule behind it.
-2. Choose **Edit passage** in the evidence card, edit the passage and wait for
+2. Choose **Open paragraph in editor** in the evidence card, edit the passage and wait for
    **Saved locally**. Use
    **Versions → Compare versions** to check the wording against an earlier
    saved copy when needed. [Compare and recover drafts](WORKSPACE.md#compare-versions-and-resolve-a-conflict)
