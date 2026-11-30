@@ -56,6 +56,8 @@ Lixity läuft als lokale Browseranwendung; die eingebaute Analyse arbeitet offli
 
 Die öffentliche Demo enthält sechs erfundene englische Hafenkapitel und verknüpfte Notizen. Sie ist schreibgeschützt, benötigt kein Konto und keinen Upload deines Manuskripts. Eine gute erste Aufgabe: Öffne einen Kapitelvergleich, lies eine Erklärung und kehre zur Textstelle zurück. Ist danach klarer, was du prüfen möchtest?
 
+Wenn du verschiedene Schreibwerkzeuge ausprobierst, prüfe [dieselbe Wiederholung in derselben Textstelle](../guides/manuskriptanalyse-werkzeuge.html#same-passage).
+
 [Die Lixity-Demo öffnen](../demo/report.html) [Deutschsprachiger Einstieg](../guides/first-look-de.html) [Methoden und Grenzen](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md)
 
 Öffne **Schreiben** in einem lokalen Projekt, um einen Entwurf mit der gespeicherten Fassung zu vergleichen. Die Vorschau des Vergleichs lässt diese Fassung bestehen. Beim Bearbeiten speichert Lixity automatisch, sofern sich der Ausgangstext auf der Festplatte in der Zwischenzeit nicht geändert hat. [Zur Schreibanleitung (Englisch)](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript)

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lixity"
 dynamic = ["version"]
-description = "Write and revise manuscripts locally, compare drafts and chapters, and keep sources linked to passages."
+description = "Compare manuscript chapters and drafts locally, inspect the passage behind each measurement, and keep sources linked."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"
@@ -16,6 +16,8 @@ keywords = [
     "manuscript analysis",
     "manuscript revision",
     "draft comparison",
+    "chapter comparison",
+    "passage evidence",
     "novel writing",
     "book editing",
     "source tracking",

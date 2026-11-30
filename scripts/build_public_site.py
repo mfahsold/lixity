@@ -114,6 +114,10 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         fields['home_path'] = './' if lang == 'en' else page_path(lang)
         fields['funding_url'] = FUNDING_DETAILS_PATH
         fields['sandbox_language'] = 'de' if lang == 'de' else 'en'
+        fields['comparison_path'] = (
+            'guides/manuskriptanalyse-werkzeuge.html' if lang == 'de'
+            else 'guides/manuscript-analysis-tools.html'
+        )
         fields['passage_guide_language'], fields['passage_guide_path'] = (
             ('de', 'guides/first-look-de.html#beleg') if lang == 'de'
             else ('en', 'guides/first-look.html#passage')

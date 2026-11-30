@@ -84,7 +84,7 @@ and local HTTP APIs and the read-only MCP server.
 [Automation contracts](https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md) ·
 [Agent skill](https://github.com/mfahsold/lixity/blob/main/skills/lixity/SKILL.md)
 
-Choosing between writing tools? [Compare manuscript tools by task](https://lixity.de/guides/manuscript-analysis-tools.html)
+Try the same repeated word in four tools and trace the result to the passage. [Compare manuscript analysis tools](https://lixity.de/guides/manuscript-analysis-tools.html)
 first, then try the same passage in each tool before committing to a workflow.
 
 ## How the project is built

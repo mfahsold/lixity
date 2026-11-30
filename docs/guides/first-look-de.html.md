@@ -156,6 +156,10 @@ Unveröffentlicht: Die Stilreferenz erklärt die getrennten Schwellen für Korri
 
 ## Häufige Fragen
 
+**Wie übe ich mit einer einzigen Textstelle?**
+
+Öffne den Szenenentwurf in der Browser-Übung und wähle „hall“ unter den wiederholten Wörtern. [Übung öffnen](../sandbox/index.html?lang=en&preset=rough-draft-en)
+
 **Brauche ich eine Installation für diesen Rundgang?**
 
 Nein. Demo und Ein-Absatz-Übung laufen im Browser. Die installierte App brauchst du erst für dein eigenes Manuskript.

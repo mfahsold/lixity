@@ -1,12 +1,28 @@
-# Choose a tool for the manuscript question
+# Compare manuscript analysis tools with the same passage
 
 Start with the question you need to answer about the manuscript. Grammar checking, corpus patterns and chapter comparison are different jobs, so choose the tool for that task and try the same passage before committing to a workflow.
 
-**Short answer:** checkers polish sentences, organizers arrange drafts, corpus tools study collections. Lixity compares chapters and saved versions of your manuscript and links each result back to its passage — it complements a drafting app, it does not replace one.
+**Short answer:** Check the same repeated word in each tool and return to its occurrences in the draft. Lixity connects passage evidence to comparisons of chapters and saved versions.
 
 [Werkzeugvergleich auf Deutsch](manuskriptanalyse-werkzeuge.html)
 
 Updated 30 November 2026
+
+<a id="same-passage"></a>
+
+## Check the same passage in four tools
+
+Open the [English scene draft](../sandbox/index.html?lang=en&preset=rough-draft-en) and use the same passage in each tool. Find `hall`, check whether you can open all three occurrences in context, and decide whether the repetition helps orient the reader.
+
+- **Lixity** Select the scene draft in the browser exercise, then choose **hall ×3** to highlight all three occurrences. In the [Warehouse 4 chapter comparison](first-look.html#contrast), open the counted sentences behind the chapter result. The exercise uses simpler rules than the manuscript workspace. [Open exercise](../sandbox/index.html?lang=en&preset=rough-draft-en)
+
+- **ProWritingAid** Open the Echoes report under Repeats and inspect any highlighted instances. Distance, phrase length and frequency settings affect what the report highlights. [Documented workflow](https://help.prowritingaid.com/article/296-getting-started-with-prowritingaid)
+
+- **AutoCrit** Open Repeated Words and inspect nearby occurrences. The documented report groups nearby repetition. Word Frequency answers the separate question of how often a word appears across a manuscript. [Documented workflow](https://help.autocrit.com/en/articles/4052492-repeated-words)
+
+- **novelWriter** Search for the literal word in the editor or across the project and open a match in context. This route locates occurrences of the word you entered. [Documented workflow](https://novelwriter.io/docs/user_interface/main_window.html#project-search)
+
+The Lixity result is reproducible in the public example. The other workflows come from their linked product documentation. Match counts, screenshots and times for those three tools have yet to be verified in a hands-on run. [Methods](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) · [Measurement limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
 
 <a id="open-source"></a>
 
@@ -65,6 +81,10 @@ Before sharing a manuscript with an assistant, check the service’s features, c
 
 ## Follow a result back to the manuscript
 
+![Lixity marks A board moved. and shows a three-word sentence count.](../screenshots/dashboard-measurement-focus.png)
+
+*Warehouse 4 shows three words in “A board moved.” Open the passage and read what happens just before it.*
+
 Draft or revise a scene in Lixity’s Markdown editor, then open the words behind a measurement such as sentence length, quoted words or a repeated phrase. Compare chapters using the same manuscript as a reference, or compare an edit with the saved version under the same settings. Use what you notice to decide where to read next. [Methods and limits](interpretation.html)
 
 When the background matters, open the dossier beside the passage and revisit the retained source revision behind a saved quotation. Then choose what to share in a dossier PDF or a reading copy. In **Story rehearsal**, you can also write a beat such as a delayed answer and try a different order for your cards. [Research and exports](research-pdf.html) · [Story rehearsal](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#compare-scene-evidence-and-rehearse-an-intent)
@@ -89,29 +109,17 @@ Start with [the blank signature in Warehouse 4](first-look.html#receipt). The wa
 
 ## Frequently asked questions
 
-**Is Lixity an alternative to Grammarly or ProWritingAid?**
+**Can I use Lixity alongside Scrivener or novelWriter?**
 
-Use Grammarly or ProWritingAid for sentence-level suggestions. ProWritingAid also offers feedback on chapters and whole manuscripts. Use Lixity to inspect measured patterns in context and compare versions of a passage under the same settings.
+Yes. Export a chapter copy to inspect text patterns or compare it with an earlier draft.
 
-**Does my manuscript leave my computer when I use Lixity?**
+**Do I need to install Lixity to try the exercise?**
 
-Built-in analysis, dashboard generation and PDF export run on your computer without an account. Optional integrations handle data according to the services you configure. A speech provider receives the text for the audio you ask it to generate.
+The browser exercise runs without installation. Use the local workspace to compare chapters and saved manuscript versions.
 
-**Is Lixity free?**
+**Does a repeated word indicate a mistake?**
 
-Yes. Lixity is open source under the AGPL-3.0-or-later, so private, research and commercial writing (including self-publishing) needs no extra permission. A separate written commercial license is available for closed-source integrations.
-
-**Which languages does Lixity support?**
-
-The interface is available in German, English, French, Spanish, Italian, Portuguese and Dutch. Analysis coverage depends on the language. German and English have the most extensive profiles.
-
-**How does Lixity analyze my text?**
-
-Built-in analysis computes deterministic measurements for features such as sentence length and repeated phrases. Open the passage behind a result and decide whether to revise it.
-
-**I draft in Scrivener. Is Lixity a replacement?**
-
-No. Keep drafting where you are: export a chapter and use Lixity to compare it with earlier versions, inspect the words behind a measurement and keep research linked to passages.
+The matches show where the word occurs. Read them in context and decide whether repetition supports pace, orientation or voice.
 
 Use the linked documentation to check platform support and how the tool handles your files. When you try your passage, see how easily you can return to the draft from a result.
 

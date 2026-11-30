@@ -1,10 +1,26 @@
-# Werkzeuge für die Manuskriptanalyse im Vergleich
+# Manuskriptanalyse vergleichen: dieselbe Textstelle in vier Werkzeugen
 
 Wähle das Werkzeug nach der Frage, die du mit deinem Manuskript beantworten möchtest. Teste dafür dieselbe Textstelle und prüfe, ob du vom Ergebnis zurück zu den konkreten Wörtern gelangst.
 
-**Kurzantwort:** Prüfprogramme glätten Sätze, Organisationswerkzeuge ordnen Entwürfe, Korpuswerkzeuge untersuchen Sammlungen. Lixity vergleicht Kapitel und gespeicherte Fassungen deines Manuskripts und führt jedes Ergebnis zur Textstelle zurück — als Ergänzung zum Schreibprogramm, nicht als Ersatz.
+**Kurzantwort:** Prüfe in jedem Werkzeug dieselbe Wiederholung und öffne ihre Fundstellen. Lixity verbindet solche Textbelege mit dem Vergleich von Kapiteln und gespeicherten Fassungen.
 
 [Read the English guide](manuscript-analysis-tools.html)
+
+<a id="same-passage"></a>
+
+## Dieselbe Textstelle in vier Werkzeugen prüfen
+
+Öffne den [englischen Szenenentwurf](../sandbox/index.html?lang=en&preset=rough-draft-en) und verwende in jedem Werkzeug denselben Absatz. Suche nach `hall`. Prüfe, ob du alle drei Fundstellen im Zusammenhang öffnen kannst und welche Rolle die Wiederholung für die räumliche Orientierung spielt.
+
+- **Lixity** Wähle im Browser den Szenenentwurf und dann **hall ×3** für die drei Fundstellen. Öffne im [Warehouse-4-Kapitelvergleich](first-look-de.html#vergleichen) die gezählten Sätze. Die Browser-Übung verwendet einfachere Regeln als der Manuskript-Arbeitsraum. [Übung öffnen](../sandbox/index.html?lang=en&preset=rough-draft-en)
+
+- **ProWritingAid** Öffne den Echoes-Bericht unter Repeats und prüfe markierte Stellen. Einstellungen zu Abstand, Wortgruppenlänge und Häufigkeit beeinflussen die Markierungen. [Dokumentierter Ablauf](https://help.prowritingaid.com/article/296-getting-started-with-prowritingaid)
+
+- **AutoCrit** Öffne Repeated Words und prüfe nahe beieinanderliegende Treffer. Word Frequency beantwortet die separate Frage, wie oft ein Wort im gesamten Manuskript vorkommt. [Dokumentierter Ablauf](https://help.autocrit.com/en/articles/4052492-repeated-words)
+
+- **novelWriter** Suche im Editor oder im Projekt nach dem konkreten Wort und öffne einen Treffer im Kontext. Damit findest du Vorkommen des eingegebenen Wortes. [Dokumentierter Ablauf](https://novelwriter.io/docs/user_interface/main_window.html#project-search)
+
+Die Lixity-Fundstellen sind am öffentlichen Beispiel nachvollziehbar. Die übrigen Schritte beruhen auf den verlinkten Herstelleranleitungen. Trefferzahlen, Screenshots und Laufzeiten der drei Fremdwerkzeuge sind hier noch nicht gemessen. [Methoden](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) · [Grenzen der Messung](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
 
 <a id="opensource"></a>
 
@@ -31,6 +47,10 @@ Wähle das Werkzeug nach der Frage, die du mit deinem Manuskript beantworten mö
 
 ## Eine konkrete Textstelle prüfen
 
+![Lixity markiert A board moved. und zeigt die Satzlänge von drei Wörtern.](../screenshots/dashboard-measurement-focus.png)
+
+*Warehouse 4 zeigt drei Wörter in „A board moved.“ Öffne die Textstelle und lies, was unmittelbar davor passiert.*
+
 In der Lixity-Demo folgen auf eine Hafenbeschreibung zwei kurze Sätze: „A board moved. Mara turned.“ Im [deutschen Rundgang zum Kapitelvergleich](first-look-de.html#vergleichen) findest du die Schritte zur Kapitelmatrix und zur Zählung im Absatz. Prüfe anschließend im Text, ob der kürzere Rhythmus zur Handlung passt.
 
 Im installierten Projekt kannst du danach im Editor weiterschreiben und die Fassung mit dem gespeicherten Entwurf vergleichen. Wer in Scrivener entwirft, bleibt dort: Kapitel exportieren und in Lixity Fassungen vergleichen, statt den Entwurf umzuziehen. Mit einem Absatz und einfacheren Regeln geht das auch [direkt im Browser](../sandbox/index.html?lang=de). Der [Recherche- und PDF-Leitfaden auf Englisch](research-pdf.html) zeigt, wie du Quellenbelege festhältst und ein Dossier exportierst.
@@ -44,3 +64,19 @@ Im installierten Projekt kannst du danach im Editor weiterschreiben und die Fass
 Die installierte Anwendung analysiert das Manuskript, speichert den Projektstand und erzeugt PDFs auf deinem Gerät. Ein optional eingerichteter Sprachdienst erhält den Text der angeforderten Vertonung. Für gemeinsame Kommentare und gleichzeitiges Schreiben brauchst du einen dafür vorgesehenen Editor. Beim Schlusslektorat helfen dir Stilhinweise und Messwerte, Stellen für die eigene Prüfung auszuwählen.
 
 [Installation und aktuelle Download-Optionen](installation.html)
+
+<a id="faq"></a>
+
+## Häufige Fragen
+
+**Kann ich das neben Scrivener oder novelWriter nutzen?**
+
+Ja. Exportiere eine Kapitelkopie und prüfe darin Textmuster oder vergleiche sie mit einer früheren Fassung.
+
+**Muss ich Lixity für die Übung installieren?**
+
+Die Browser-Übung funktioniert ohne Installation. Der lokale Arbeitsraum verarbeitet ganze Manuskripte und gespeicherte Fassungen.
+
+**Wird jede Wiederholung als Fehler gewertet?**
+
+Die Fundstellen zeigen dir, wo die Wörter stehen. Ob eine Wiederholung Tempo, Orientierung oder Stimme stärkt, entscheidest du im Zusammenhang.

@@ -156,6 +156,10 @@ The reference panel explains its separate band, deviation, nominal FDR and parag
 
 ## Frequently asked questions
 
+**How do I practise with one passage?**
+
+Open the scene draft in the browser exercise and select “hall” under Repeated words. [Open exercise](../sandbox/index.html?lang=en&preset=rough-draft-en)
+
 **Do I need to install anything for this walkthrough?**
 
 No. The read-only demo and the one-paragraph browser exercise run on this site. Installing the local app is only needed for your own manuscript.
