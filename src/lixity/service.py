@@ -33,11 +33,15 @@ from typing import Any
 
 from . import __version__
 from .env import (
+    INVALID_SERVICE_PORT,
+    MAX_SERVICE_PORT,
+    MIN_SERVICE_PORT,
     parse_port_env,
     service_host,
     service_project_dir,
     service_runtime_dir,
     service_state_dir,
+    valid_service_port,
     xdg_runtime_dir,
     xdg_state_home,
 )
@@ -60,6 +64,7 @@ _OPTIONS = (
 )
 _CHILDREN: dict[int, subprocess.Popen[bytes]] = {}
 STATUS_SCHEMA = "lixity-service-status/1"
+_READY_SCHEMA = "lixity-service-ready/1"
 _STATUS_MESSAGES = {
     "running": "Lixity is running",
     "starting": "Owned Lixity process is still starting",
@@ -183,7 +188,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
     )
     instance.add_argument(
         "--port", type=int, default=None,
-        help=f"Instance port, 1-65535, for every action (default: LIXITY_PORT or {DEFAULT_PORT})",
+        help=f"Instance port, {MIN_SERVICE_PORT}-{MAX_SERVICE_PORT}, for every action (default: LIXITY_PORT or {DEFAULT_PORT})",
     )
     instance.add_argument(
         "--host", default=None,
@@ -262,8 +267,8 @@ def resolve_settings(
     port: int, overrides: Mapping[str, Any], saved: Mapping[str, Any] | None
 ) -> dict[str, Any]:
     """Resolve explicit startup choices; a plain restart retains saved choices."""
-    if not 1 <= port <= 65535:
-        raise ServiceError("Port must be between 1 and 65535")
+    if not valid_service_port(port):
+        raise ServiceError(INVALID_SERVICE_PORT)
     settings: dict[str, Any] = (
         dict(saved)
         if saved is not None
@@ -808,8 +813,8 @@ class ServiceManager:
         stop_timeout: float = 5,
         lock_timeout: float = 3,
     ) -> None:
-        if not 1 <= port <= 65535:
-            raise ServiceError("Port must be between 1 and 65535")
+        if not valid_service_port(port):
+            raise ServiceError(INVALID_SERVICE_PORT)
         state, runtime = _locations()
         self.port, self.backend = port, backend
         state_path, runtime_path = (
@@ -990,7 +995,7 @@ class ServiceManager:
             "pid": record.get("pid") if record else None,
             "backend": record.get("backend") if record else None,
             "installed_version": __version__,
-            "running_version": record.get("version")
+            "running_version": _reported_version(record.get("version"))
             if record and state in ("running", "starting")
             else None,
             "log": str(self.log_file),
@@ -1032,13 +1037,17 @@ class ServiceManager:
             ready = _read_json(self.ready_file)
             listening = bool(
                 ready
-                and ready.get("schema_version") == "lixity-service-ready/1"
+                and ready.get("schema_version") == _READY_SCHEMA
                 and ready.get("token") == record["token"]
                 and ready.get("pid") == record["pid"]
                 and ready.get("birth") == record["birth"]
                 and _port_open(str(settings["host"]), self.port)
             )
             state = "running" if listening else "starting"
+            # The launch record belongs to the controller. Only the owned
+            # child's readiness record identifies the package actually loaded.
+            if listening and ready is not None:
+                record = {**record, "version": ready.get("version")}
             return self._result(
                 state,
                 settings,
@@ -1060,7 +1069,7 @@ class ServiceManager:
         ready = _read_json(self.ready_file)
         if (
             ready
-            and ready.get("schema_version") == "lixity-service-ready/1"
+            and ready.get("schema_version") == _READY_SCHEMA
             and ready.get("token") == token
         ):
             self.ready_file.unlink()
@@ -1077,7 +1086,7 @@ class ServiceManager:
                     ready = _read_json(self.ready_file)
                     if (
                         isinstance(ready, dict)
-                        and ready.get("schema_version") == "lixity-service-ready/1"
+                        and ready.get("schema_version") == _READY_SCHEMA
                         and ready.get("port") == self.port
                         and ready.get("pid") is not None
                         and ready.get("birth") is not None
@@ -1152,7 +1161,8 @@ class ServiceManager:
             ):
                 warning = (
                     f"Running Lixity service version {running_version} differs from installed "
-                    f"version {__version__}; run 'lixity service restart' to upgrade"
+                    f"version {__version__}; run 'lixity service restart --port {self.port}' "
+                    "to use this installation"
                 )
                 status = {
                     **status,
@@ -1174,7 +1184,7 @@ class ServiceManager:
             ready = _read_json(self.ready_file)
             if (
                 isinstance(ready, dict)
-                and ready.get("schema_version") == "lixity-service-ready/1"
+                and ready.get("schema_version") == _READY_SCHEMA
                 and ready.get("port") == self.port
                 and ready.get("pid") is not None
                 and ready.get("birth") is not None
@@ -1384,14 +1394,14 @@ class ManagedServe:
             path = self.path.with_name(f"service-{self.port}.ready.json")
             old = _read_json(path)
             if old and (
-                old.get("schema_version") != "lixity-service-ready/1"
+                old.get("schema_version") != _READY_SCHEMA
                 or old.get("token") != self.token
             ):
                 raise ServiceError("Unrecognized readiness file was left unchanged")
             _write_json(
                 path,
                 {
-                    "schema_version": "lixity-service-ready/1",
+                    "schema_version": _READY_SCHEMA,
                     "port": self.port,
                     "token": self.token,
                     "pid": self.pid,
@@ -1408,13 +1418,22 @@ class ManagedServe:
                 ready_path.unlink()
 
 
+def _reported_version(version: object) -> str | None:
+    if not isinstance(version, str) or len(version) > 100 or not re.fullmatch(
+        r"[0-9]+(?:\.[0-9]+)*(?:(?:a|b|rc|\.dev|\.post)[0-9]+)*"
+        r"(?:\+[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*)?", version
+    ):
+        return None
+    return version
+
+
 def _status_data(result: Mapping[str, Any], port: int | None) -> dict[str, Any]:
     """Project one observation without exposing storage, launch settings or errors."""
     state = result.get("state")
     if state not in _STATUS_MESSAGES:
         state = "unknown"
     known = state != "unknown"
-    port = port if type(port) is int and 1 <= port <= 65535 else None
+    port = port if valid_service_port(port) else None
     url = result.get("url")
     if port is None or url not in (f"http://127.0.0.1:{port}/", f"http://localhost:{port}/"):
         url = None
@@ -1427,11 +1446,7 @@ def _status_data(result: Mapping[str, Any], port: int | None) -> dict[str, Any]:
         pid = None
     if backend not in ("process", "systemd"):
         backend = None
-    if not isinstance(version, str) or len(version) > 100 or not re.fullmatch(
-        r"[0-9]+(?:\.[0-9]+)*(?:(?:a|b|rc|\.dev|\.post)[0-9]+)*"
-        r"(?:\+[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*)?", version
-    ):
-        version = None
+    version = _reported_version(version)
     return {
         "schema_version": STATUS_SCHEMA,
         "ok": known,
@@ -1454,12 +1469,8 @@ def service_status(port: int) -> dict[str, Any]:
     ready. Unknown or unreadable state stays unknown rather than becoming stopped.
     """
     result: dict[str, Any] = {}
-    try:
-        if type(port) is not int:
-            raise ServiceError("Port must be an integer")
+    with contextlib.suppress(ServiceError, OSError, ValueError, RuntimeError):
         result = ServiceManager(port).control("status", {})
-    except (ServiceError, OSError, ValueError, RuntimeError):
-        pass
     return _status_data(result, port)
 
 

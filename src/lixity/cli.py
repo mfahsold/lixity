@@ -2075,12 +2075,12 @@ def _main(argv: list[str] | None = None) -> int:
         return run_research(args)
     if args.command == "doctor":
         from .diagnostics import DOCTOR_SCHEMA, doctor
-        from .env import parse_port_env
+        from .env import InvalidServicePort, parse_port_env
 
         try:
             port = args.port if args.port is not None else parse_port_env()
             result = doctor(port=port)
-        except ValueError:
+        except InvalidServicePort:
             result = {"schema_version": DOCTOR_SCHEMA, "ok": False,
                       "error": {"code": "invalid-service-port", "message": _m("doctor_invalid_service_port")}}
         if args.json:

@@ -9,10 +9,22 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import TypeGuard
 
 from .status import DEFAULT_HOST, DEFAULT_PORT
 
 TRUE_VALUES: frozenset[str] = frozenset({"1", "true", "yes", "on"})
+MIN_SERVICE_PORT = 1
+MAX_SERVICE_PORT = 65535
+INVALID_SERVICE_PORT = f"Service port must be an integer between {MIN_SERVICE_PORT} and {MAX_SERVICE_PORT}"
+
+
+class InvalidServicePort(ValueError):
+    """The selected service port cannot be used."""
+
+
+def valid_service_port(port: object) -> TypeGuard[int]:
+    return type(port) is int and MIN_SERVICE_PORT <= port <= MAX_SERVICE_PORT
 
 
 def parse_bool_env(name: str, *, default: bool = False) -> bool:
@@ -24,11 +36,15 @@ def parse_bool_env(name: str, *, default: bool = False) -> bool:
 
 
 def parse_port_env(name: str = "LIXITY_PORT", *, default: int = DEFAULT_PORT) -> int:
-    """Parse an integer port from the environment, falling back to ``default``."""
+    """Read a valid service port, reporting invalid values without echoing them."""
     raw = os.environ.get(name)
-    if not raw:
-        return default
-    return int(raw)
+    try:
+        port = int(raw) if raw else default
+    except ValueError:
+        raise InvalidServicePort(INVALID_SERVICE_PORT) from None
+    if not valid_service_port(port):
+        raise InvalidServicePort(INVALID_SERVICE_PORT)
+    return port
 
 
 def debug_enabled() -> bool:

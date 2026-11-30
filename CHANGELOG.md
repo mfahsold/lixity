@@ -359,6 +359,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Report the managed listener's package version from the owned process at
+  readiness. Include its port in the restart hint for version mismatches.
+- Apply the same port limits in service control, installation diagnostics and
+  MCP. Report invalid environment values without echoing their contents.
+
 - Recover quoted notes from malformed legacy work-marker comments when the
   original writer layout identifies the note unambiguously.
 

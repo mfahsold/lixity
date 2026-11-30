@@ -97,17 +97,21 @@ new exports. Use the same passage and task when assessing other tools.
 
 ## Installation and availability
 
-The [download guide](guides/installation.html#desktop) distinguishes the
-published browser app and CLI from desktop preview builds. Stable/signed desktop
-installers are qualification-gated; currently available previews are listed in
-the generated download catalog. The separate GitHub preview provides test files
-for macOS, Windows and Linux; macOS uses ad-hoc signing and Windows builds are
-unsigned. The browser app and CLI are published on GitHub and PyPI. The first
-project funding is intended for signed public desktop installers and the Android
-and iOS / iPadOS ports. [Project funding and payment status](guides/support.html) ·
-[Desktop distribution](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads) ·
-[Releases](https://github.com/mfahsold/lixity/releases) ·
+The browser app and CLI are distributed together as a Python package. The
+desktop download guide shows the available preview builds and any qualified
+release installers. Preview builds use ad-hoc signing on macOS and are
+unsigned on Windows. Development changes appear in the changelog before
+they reach a release. Check the source or artifact identity when the
+declared version appears on more than one build.
+[Downloads](guides/installation.html#desktop) ·
+[Check the build you're using](INSTALLATION.md#refresh-a-checkout-or-a-packaged-service) ·
+[PyPI](https://pypi.org/project/lixity/) ·
 [Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md)
+
+The first project funding is intended for signed public desktop installers
+and the Android and iOS / iPadOS ports.
+[Project funding and payment status](guides/support.html) ·
+[Desktop distribution](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads)
 
 <a id="what-should-come-next"></a>
 

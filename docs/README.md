@@ -15,10 +15,10 @@ and Dutch. The technical manuals are maintained in English.
 | Open your first manuscript and inspect a finding | [First session in your project](ONBOARDING.md) |
 
 Use **Tools → System Status & Extensions** to identify a desktop build, or
-`lixity --version` for the CLI and local browser app. Check
-[Latest on GitHub](https://github.com/mfahsold/lixity/releases/latest) for the
-published version. The [installation manual](INSTALLATION.md#read-documentation-offline)
-explains offline help.
+`lixity doctor --port PORT` to compare the invoked CLI with the managed browser
+listener on that port. The [installation manual](INSTALLATION.md#refresh-a-checkout-or-a-packaged-service)
+shows where to check the source, installed apps and public delivery channels.
+[Offline help](INSTALLATION.md#read-documentation-offline)
 
 ## Find a task
 

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .env import INVALID_SERVICE_PORT, InvalidServicePort, valid_service_port
 from .service import service_status
 from .status import DEFAULT_PORT
 
@@ -23,8 +24,8 @@ def doctor(*, port: int = DEFAULT_PORT) -> dict[str, Any]:
     """
     from .api import about
 
-    if type(port) is not int or not 1 <= port <= 65535:
-        raise ValueError("Service port must be an integer between 1 and 65535")
+    if not valid_service_port(port):
+        raise InvalidServicePort(INVALID_SERVICE_PORT)
     issues: list[dict[str, str]] = []
     distribution_version = None
     try:

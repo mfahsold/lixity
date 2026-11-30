@@ -16,6 +16,7 @@ from typing import Any
 from . import __version__
 from . import api as _api
 from .dossier_draft_settings import DOSSIER_DRAFT_SETTINGS_KEY, DossierInferenceSettings
+from .env import MAX_SERVICE_PORT, MIN_SERVICE_PORT, valid_service_port
 from .research.manuscript_drafts import DRAFT_KIND_CHOICES, DRAFT_KINDS
 from .status import (
     ABOUT_SECTIONS,
@@ -113,7 +114,7 @@ _TOOLS = (
         ),
         "inputSchema": {
             "type": "object",
-            "properties": {"port": {"type": "integer", "minimum": 1, "maximum": 65535}},
+            "properties": {"port": {"type": "integer", "minimum": MIN_SERVICE_PORT, "maximum": MAX_SERVICE_PORT}},
             "required": ["port"],
             "additionalProperties": False,
         },
@@ -485,9 +486,9 @@ def _call_tool(name: str, arguments: Any) -> dict[str, Any]:
             from .service import service_status
 
             port = arguments.get("port") if isinstance(arguments, dict) else None
-            if type(port) is not int or not 1 <= port <= 65535 or set(arguments) != {"port"}:
+            if not valid_service_port(port) or set(arguments) != {"port"}:
                 return {
-                    "content": [{"type": "text", "text": "lixity_service_status requires one integer port from 1 to 65535."}],
+                    "content": [{"type": "text", "text": f"lixity_service_status requires one integer port from {MIN_SERVICE_PORT} to {MAX_SERVICE_PORT}."}],
                     "isError": True,
                 }
             payload = service_status(port)

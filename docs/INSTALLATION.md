@@ -542,8 +542,23 @@ Choose the executable and port used by the browser tab you want to update.
 `lixity doctor --port 8765 --json` pairs the invoked installation with its
 observation of that listener. In a checkout, use `.venv/bin/lixity doctor`
 with the same port. Module and interpreter paths identify the environment.
-Version strings identify the version declared by each build. For exact source
-parity, compare the installed modules and UI assets with the verified wheel.
+The ready listener reports its own package version. If its version is
+unavailable, the diagnostic reports that explicitly. Use the table below
+to choose the evidence for the surface you are checking.
+
+| Surface | Where to check | What the result identifies |
+| --- | --- | --- |
+| Working checkout | `git status --short --branch` and `git rev-parse HEAD` | The source commit and whether the checkout has local changes. |
+| Invoked CLI | `lixity doctor --json` | The imported code, package metadata and interpreter used by that invocation. |
+| Managed browser app | `lixity doctor --port PORT --json` | The owned listener on the selected port and the version reported at readiness. |
+| Installed desktop app | **Tools → System Status & Extensions** | The separate desktop runtime. Use the verified wheel or installer checksums for exact build parity. |
+| Published Python package | [PyPI release history](https://pypi.org/project/lixity/#history) | The package available for CLI and local browser installation. |
+| Desktop distribution | [Download guide](guides/installation.html#desktop) | The published preview and release installer channels and their artifact checksums. |
+| Public website | `https://lixity.de/deployment.json` | The source commit and workflow that deployed the static website. |
+
+Development commits can use the same declared version as a published wheel.
+Compare source commits or verified artifact contents when checking whether
+a specific change is present.
 
 For a checkout service, run `make doctor` to check the virtual environment and
 listener together. If the editable package metadata is stale or development

@@ -26,6 +26,17 @@ def test_package_module_entrypoint_uses_the_installed_cli(tmp_path):
     assert result.stdout.strip() == f"lixity {__version__}"
 
 
+def test_invalid_service_port_environment_is_not_echoed(monkeypatch, capsys):
+    from lixity.cli import main
+    from lixity.env import INVALID_SERVICE_PORT
+
+    monkeypatch.setenv("LIXITY_PORT", "private-invalid-setting")
+    assert main(["service", "start", "--json"]) == 1
+    capture = capsys.readouterr()
+    assert json.loads(capture.out)["message"] == INVALID_SERVICE_PORT
+    assert "private-invalid-setting" not in capture.out + capture.err
+
+
 def test_service_defaults_are_explicit_empty_and_do_not_touch_cwd_projects(tmp_path, monkeypatch):
     from lixity.service import resolve_settings
 
@@ -516,6 +527,21 @@ def _status_owned_fixture(tmp_path, monkeypatch):
     monkeypatch.setattr(service, "_has_marker", lambda *_: True)
     monkeypatch.setattr(service, "_port_open", lambda *_: True)
     return manager, record
+
+
+@pytest.mark.parametrize("version, expected", [("0.8.2", "0.8.2"), (None, None), ("invalid\nvalue", None)])
+def test_running_version_comes_from_owned_child(tmp_path, monkeypatch, version, expected):
+    import lixity.service as service
+
+    manager, _ = _status_owned_fixture(tmp_path, monkeypatch)
+    ready = json.loads(manager.ready_file.read_text())
+    ready["version"] = version
+    service._write_json(manager.ready_file, ready)
+
+    result = manager.control("status", {})
+    assert result["state"] == "running"
+    assert result["running_version"] == expected
+    assert service._status_data(result, manager.port)["running_version"] == expected
 
 
 def test_status_retries_a_demonstrable_record_replacement(tmp_path, monkeypatch):
