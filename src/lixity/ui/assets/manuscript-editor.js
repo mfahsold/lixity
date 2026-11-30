@@ -254,9 +254,10 @@
     const field = document.createElement('textarea'); field.id = 'manuscript-comparison-' + name; field.readOnly = index !== 2;
     label.append(nameLabel,identity,summary,field); comparisonGrid.append(label); return {field,identity,summary};
   });
-  const comparisonText = document.createElement('section');
+  const comparisonText = document.createElement('details');
+  comparisonText.className = 'panel-disclosure';
   comparisonText.id = 'manuscript-comparison-text';
-  const comparisonTextHeading = document.createElement('h3');
+  const comparisonTextHeading = document.createElement('summary');
   comparisonTextHeading.textContent = L('editor_compare_first_text_change');
   const comparisonTextPairs = document.createElement('div');
   comparisonText.append(comparisonTextHeading, comparisonTextPairs);
@@ -369,6 +370,7 @@
     comparisonSettings = null;
     comparisonFields.forEach(({summary}) => {summary.textContent = L('editor_compare_metrics_loading');});
     comparisonChapters.hidden = true;
+    comparisonText.open = false;
     renderTextComparison();
     comparison.showModal();
     refreshComparisonMeasurements();
@@ -522,9 +524,12 @@
   const css = document.createElement('style'); css.textContent = `
     #manuscript-comparison {width:min(1200px,95vw);max-width:min(1200px,95vw);max-height:min(92dvh,56rem);}
     #manuscript-comparison .modal-card {max-height:min(calc(92dvh - 2px),calc(56rem - 2px));}
-    #manuscript-comparison .comparison-note {display:grid;justify-items:start;gap:var(--space-2);}
+    #manuscript-comparison .comparison-note {display:flex;align-items:start;flex-wrap:wrap;gap:var(--space-2) var(--space-4);}
+    #manuscript-comparison .comparison-note p {flex:1 1 32rem;}
+    #manuscript-comparison .comparison-note a {flex:0 1 auto;max-inline-size:100%;white-space:normal;}
     #manuscript-comparison .comparison-note p {margin:0;}
-    #manuscript-comparison-text h3 {font-size:var(--text-small,.875rem);margin:0 0 6px;}
+    #manuscript-comparison-text {margin:0;}
+    #manuscript-comparison-text[open] > div {margin-block-start:var(--space-2);}
     .manuscript-comparison-pair {min-inline-size:0;border:1px solid var(--line);border-radius:var(--radius-sm);margin:0 0 8px;padding:6px 10px;}
     .manuscript-comparison-pair h4 {font-size:var(--text-small,.875rem);margin:0 0 var(--space-2);overflow-wrap:anywhere;}
     .manuscript-comparison-excerpt {display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);align-items:baseline;gap:4px 10px;margin-block:4px;}

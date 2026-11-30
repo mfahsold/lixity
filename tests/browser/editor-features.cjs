@@ -197,6 +197,10 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     await baseSummary.filter({hasText:'Average words per sentence'}).waitFor();
     await currentSummary.filter({hasText:'25%'}).waitFor();
     await draftSummary.filter({hasText:'Average words per sentence'}).waitFor();
+    const textPreview = page.locator('#manuscript-comparison-text');
+    await expect(textPreview.locator('summary')).toBeVisible();
+    assert.equal(await textPreview.evaluate(node => node.open), false, 'The full versions have space when comparison opens');
+    await textPreview.locator('summary').press('Enter');
     const textChanges = page.locator('#manuscript-comparison-text .manuscript-comparison-pair');
     const equivalentDraft = external.replace('rain again', 'hail again');
     const measuredWording = page.waitForResponse(response => response.url().endsWith('/manuscript-compare') &&
@@ -242,6 +246,7 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     });
     assert.ok(comparisonGeometry.referenceTop >= comparisonGeometry.headerBottom);
     assert.ok(Math.max(...comparisonGeometry.fieldTops) - Math.min(...comparisonGeometry.fieldTops) <= 1);
+    await textPreview.locator('summary').press('Enter');
     await page.screenshot({path:path.join(root,'comparison-desktop.png')});
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -255,6 +260,7 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     await page.setViewportSize({width:320,height:844});
     assert.equal(await summaries.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth)), true);
     await page.setViewportSize({width:320,height:480});
+    await textPreview.locator('summary').press('Enter');
     await textChanges.last().locator('button').last().click();
     assert.equal(await page.locator('#manuscript-comparison-draft').evaluate(field => {
       const viewport = field.closest('.modal-body').getBoundingClientRect();

@@ -65,6 +65,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Give the full version texts more room in the comparison dialog. Expand
+  the first-difference preview when you need its excerpts and jump controls.
+
 - Keep comparison jumps and dock scroll targets visible below their headers on
   short screens, with focus rings inside the dock tab boundaries.
 
