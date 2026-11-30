@@ -804,8 +804,9 @@ for deployments from `main` and from release tags.
 After a broad website or asset update, run `make pages-verify PAGES_VERIFY_ALL=1`
 to compare the complete served staging inventory. This includes individual blog
 pages, fonts, screenshots and reader media. The verifier checks the deployment
-identity before and after the comparison. GitHub's `.nojekyll` control file is
-checked in the staged artifact.
+identity before and after the comparison. It retries transient gateway and
+transport failures on read-only requests and still requires exact bytes.
+GitHub's `.nojekyll` control file is checked in the staged artifact.
 
 #### Move Pages to the verified custom domain
 

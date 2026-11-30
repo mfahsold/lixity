@@ -457,6 +457,26 @@ def test_only_confirmed_404_is_absent(channels, status):
         channels.HttpClient(opener=Responses({url: absent})).json(url)
 
 
+def test_static_read_retries_transport_and_503_then_verifies_bytes(channels, monkeypatch):
+    url = channels.DEFAULT_PAGES_URL + "index.html"
+    results = iter([
+        urllib.error.HTTPError(url, 503, "unavailable", {}, io.BytesIO()),
+        urllib.error.URLError("transient connection failure"),
+        b"published bytes",
+    ])
+    delays = []
+    monkeypatch.setattr(channels.time, "sleep", delays.append)
+    opener = Responses({url: lambda: next(results)})
+    assert channels.HttpClient(opener=opener).bytes(url, retries=2) == b"published bytes"
+    assert len(opener.requests) == 3
+    assert delays == [0.25, 0.5]
+
+    opener = Responses({url: urllib.error.HTTPError(url, 404, "missing", {}, io.BytesIO())})
+    with pytest.raises(ValueError, match="HTTP 404"):
+        channels.HttpClient(opener=opener).bytes(url, retries=2)
+    assert len(opener.requests) == 1
+
+
 def test_network_and_malformed_responses_are_unknown(channels):
     url = API + "/releases"
     for value in (urllib.error.URLError("private proxy"), b"not json", [], b"x" * (2 * 1024 * 1024 + 1)):

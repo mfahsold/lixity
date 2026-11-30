@@ -7,6 +7,7 @@ included in diagnostics. All network operations here are read-only.
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -176,25 +177,31 @@ class HttpClient:
                 req_headers["Authorization"] = f"Bearer {self.token}"
         return urllib.request.Request(url, headers=req_headers)  # noqa: S310 - HTTPS and hosts checked above
 
-    def bytes(self, url, *, limit=ASSET_LIMIT, missing=False, accept="*/*", headers=None):
-        try:
-            with self.opener.open(self.request(url, accept=accept, headers=headers), timeout=30) as response:
-                raw = response.read(limit + 1)
-        except urllib.error.HTTPError as exc:
-            status = exc.code
-            exc.close()
-            if missing and status == 404:
-                return None
-            raise ValueError(f"channel query failed: HTTP {status}") from None
-        except (urllib.error.URLError, OSError, TimeoutError):
-            raise ValueError("channel query failed: transport state is unknown") from None
+    def bytes(self, url, *, limit=ASSET_LIMIT, missing=False, accept="*/*", headers=None, retries=0):
+        req = self.request(url, accept=accept, headers=headers)
+        for attempt in range(retries + 1):
+            try:
+                with self.opener.open(req, timeout=30) as response:
+                    raw = response.read(limit + 1)
+                break
+            except urllib.error.HTTPError as exc:
+                status = exc.code
+                exc.close()
+                if missing and status == 404:
+                    return None
+                if attempt == retries or status not in (502, 503, 504):
+                    raise ValueError(f"channel query failed: HTTP {status}") from None
+            except (urllib.error.URLError, OSError, TimeoutError, http.client.IncompleteRead):
+                if attempt == retries:
+                    raise ValueError("channel query failed: transport state is unknown") from None
+            time.sleep(0.25 * (2 ** attempt))
         if len(raw) > limit:
             raise ValueError("channel response exceeds the allowed byte limit")
         return raw
 
-    def json(self, url, *, missing=False, array=False, headers=None):
+    def json(self, url, *, missing=False, array=False, headers=None, retries=0):
         raw = self.bytes(url, limit=JSON_LIMIT, missing=missing, accept="application/json",
-                         headers=headers)
+                         headers=headers, retries=retries)
         if raw is None:
             return None
         try:
@@ -852,7 +859,7 @@ def verify_pages(root, tag, expected_commit, client, *, base_url=DEFAULT_PAGES_U
 
     headers = {"Cache-Control": "no-cache", "Accept-Encoding": "identity"}
     deployment_url = urllib.parse.urljoin(normalized_base, "deployment.json")
-    deployment = client.json(deployment_url, headers=headers)
+    deployment = client.json(deployment_url, headers=headers, retries=2)
     if deployment.get("schema_version") != 1 or deployment.get("source_sha") != expected_commit:
         raise ValueError("Pages deployment.json source_sha differs from expected commit")
 
@@ -860,7 +867,7 @@ def verify_pages(root, tag, expected_commit, client, *, base_url=DEFAULT_PAGES_U
     with tempfile.TemporaryDirectory(prefix="lixity-pages-verify-") as temp_dir:
         staged = Path(temp_dir) / "public"
         stage_pages.stage(root / "docs", staged, base_url=normalized_base)
-        root_bytes = client.bytes(normalized_base, headers=headers)
+        root_bytes = client.bytes(normalized_base, headers=headers, retries=2)
         if root_bytes != (staged / "index.html").read_bytes():
             raise ValueError("public Pages canonical root differs from staged index.html")
         paths = PAGES_VERIFY_FILES
@@ -874,12 +881,12 @@ def verify_pages(root, tag, expected_commit, client, *, base_url=DEFAULT_PAGES_U
             expected_bytes = (staged / rel_path).read_bytes()
             resource_url = urllib.parse.urljoin(normalized_base, urllib.parse.quote(rel_path))
             try:
-                actual_bytes = client.bytes(resource_url, headers=headers)
+                actual_bytes = client.bytes(resource_url, headers=headers, retries=2)
             except ValueError as error:
                 raise ValueError(f"could not verify public Pages resource {rel_path}: {error}") from None
             if actual_bytes != expected_bytes:
                 raise ValueError(f"public Pages resource differs from staged build: {rel_path}")
-    if client.json(deployment_url, headers=headers) != deployment:
+    if client.json(deployment_url, headers=headers, retries=2) != deployment:
         raise ValueError("Pages deployment changed during verification")
     return {
         "state": "verified",
