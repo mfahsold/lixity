@@ -117,10 +117,10 @@ const comparisonAction = 'Explain measurement';
 
       await help.focus();
       await expect(copy).toHaveText(explanation);
-      await expect(tip).toHaveCSS('backdrop-filter', 'blur(12px)');
-      await page.locator('html').evaluate(node => node.style.setProperty('--glass-blur', '4px'));
-      await expect(tip).toHaveCSS('backdrop-filter', 'blur(4px)');
-      await page.locator('html').evaluate(node => node.style.removeProperty('--glass-blur'));
+      await expect(tip).toHaveCSS('backdrop-filter', 'none');
+      await page.locator('html').evaluate(node => node.style.setProperty('--overlay-surface', 'rgb(25, 30, 40)'));
+      await expect(tip).toHaveCSS('background-color', 'rgb(25, 30, 40)');
+      await page.locator('html').evaluate(node => node.style.removeProperty('--overlay-surface'));
       assert.equal(await help.getAttribute('aria-describedby'), 'hint lixity-tooltip');
       await help.hover();
       await page.mouse.move(0, 0);

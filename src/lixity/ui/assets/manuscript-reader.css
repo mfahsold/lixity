@@ -85,12 +85,7 @@
 .reader-settings-body {
   position: fixed; z-index: 15;
   display: grid; gap: .55rem; width: 16rem; max-width: calc(100vw - 2rem);
-  padding: 1rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
-  backdrop-filter: blur(var(--glass-blur-lg, 16px));
-  -webkit-backdrop-filter: blur(var(--glass-blur-lg, 16px));
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: var(--shadow-modal); font-size: var(--text-small);
+  padding: var(--overlay-inset); font-size: var(--text-small);
   max-height: calc(100dvh - 1rem); overflow: auto; overscroll-behavior: contain;
 }
 .reader-settings-body select { width: 100%; }
@@ -356,9 +351,7 @@ body.manuscript-reading.only-flags:not(.text-search-active) .chip.sev-1 { displa
 .manuscript-reading .ptext:focus-within .reader-paragraph-actions { opacity: 1; }
 .manuscript-context-menu,
 .manuscript-selection-tools {
-  position: fixed; z-index: 80; background: var(--surface); color: var(--fg);
-  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-modal); padding: var(--space-2); max-width: calc(100vw - 1rem);
+  position: fixed; z-index: 80; padding: var(--space-2); max-width: calc(100vw - 1rem);
   max-height: calc(100dvh - 1rem); overflow: auto;
 }
 .manuscript-context-menu { display: grid; min-width: min(13rem, calc(100vw - 1rem)); }

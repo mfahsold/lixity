@@ -304,8 +304,9 @@
       if (!control) return;
       control.focus({preventScroll:true});
       var bounds = host.getBoundingClientRect(), rect = control.getBoundingClientRect();
+      var headingBottom = host.querySelector(".analysis-evidence-heading").getBoundingClientRect().bottom;
       if (rect.bottom > bounds.bottom) host.scrollTop += rect.bottom - bounds.bottom + 8;
-      if (rect.top < bounds.top) host.scrollTop -= bounds.top - rect.top + 8;
+      if (rect.top < headingBottom) host.scrollTop -= headingBottom - rect.top + 8;
     }
     function accept(result) {
       if (!result.ok || result.schema_version !== "lixity-passage-review/1" || result.source_sha256 !== source ||
@@ -424,6 +425,7 @@
     host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "false");
     host.setAttribute("aria-labelledby", "analysis-evidence-title");
     var sentenceWords = span && layer.value.kind === "sentence" && span.words !== null;
+    var wideQuote = sentenceWords && span.quote.length > 120;
     var countKnown = valueAllowed && !record.error && layer && layer.value.count !== null && layer.value.denominator !== 0;
     var share = countKnown && key === "dialogue" && Number.isSafeInteger(layer.value.denominator) && layer.value.denominator >= layer.value.count
       ? uiCountFormat("evidence_quotation_share", layer.value.denominator, {quoted:layer.value.count}) : "";
@@ -455,11 +457,12 @@
       : !echo ? ""
       : !span.echoGroup ? uiFormat("evidence_echo_single", {word:span.quote, total:layer.value.count})
       : uiCountFormat("evidence_echo_summary", span.echoGroup[0], {word:span.quote, total:layer.value.count});
-    LixityComponents.mount(host, html`<div class="analysis-evidence-heading">
-      <strong id="analysis-evidence-title">${option.textContent}</strong>
+    LixityComponents.mount(host, html`<div class="overlay-panel-heading analysis-evidence-heading">
+      <h2 id="analysis-evidence-title">${option.textContent}</h2>
       <button type="button" class="ctl-dismiss analysis-evidence-close" aria-label=${message("evidence_close")} aria-keyshortcuts="Escape" onClick=${function() {close(true);}}>✕</button>
       </div>
-      ${span || counted !== null ? html`<div class=${"analysis-evidence-selection" + (span && !matchSummary ? " analysis-evidence-has-quote" : "")}>
+      <div class="analysis-evidence-body">
+      ${span || counted !== null ? html`<div class=${"analysis-evidence-selection" + (span && !matchSummary ? " analysis-evidence-has-quote" : "") + (wideQuote ? " analysis-evidence-wide-quote" : "")}>
         ${span ? html`<blockquote aria-live=${card.pinned ? "polite" : "off"} aria-atomic="true">${markedQuote(span)}</blockquote>` : null}
         ${counted !== null && !matchSummary ? html`<div class="analysis-evidence-measure">
           <strong class="analysis-evidence-scope">${message(span ? sentenceWords ? "evidence_sentence_scope" : "evidence_selected_scope" : "evidence_paragraph_scope")}</strong>
@@ -519,7 +522,8 @@
         ${valueAllowed && !comparison && !comparisonGap && option.dataset.inlineEvidence !== "1" ? html`<p class="analysis-evidence-unavailable">${message("evidence_comparison_missing")}</p>` : null}
         ${countKnown ? html`<p>${uiCountFormat("evidence_coverage", layer.value.count, {mapped:layer.value.mapped_count})}</p>` : null}
         ${key === "sticky" ? html`<p>${message("evidence_reason_function")}</p>` : null}
-        <p>${option.dataset.hint || ""}</p><p>${message("evidence_limit")}</p></details>`);
+        <p>${option.dataset.hint || ""}</p><p>${message("evidence_limit")}</p></details>
+      </div>`);
     host.hidden = false;
     clearSelectionHighlights();
     if (supported && span && (enabled() || card.guided)) {

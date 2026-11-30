@@ -631,6 +631,12 @@ Shared controls retain their geometry across hover and pressed states. Color,
 border, shadow and focus feedback identify the action without moving its hit
 target underneath a stationary pointer, including after dialog error messages.
 
+Dialogs, evidence cards, reader settings, context menus and action toasts
+share opaque overlay surfaces, borders, rounding and elevation. The evidence
+card reuses the dialog heading and keeps its title and close action visible
+while its content scrolls. Compact tooltips use the same surface and border
+with a smaller shadow. Placement and keyboard behavior stay with each owner.
+
 Native `<dialog>` supplies modality, Escape and focus restoration. The shared
 dialog frame keeps the title and close action above a scrolling form, uses
 dynamic viewport height, and allows footer actions to wrap. Tabbed forms scroll

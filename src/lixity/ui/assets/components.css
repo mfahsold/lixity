@@ -367,6 +367,40 @@ details.nda .row { margin-top: .5rem; }
 .ctl-status.loading { display: inline-flex; align-items: center; gap: var(--space-2); }
 .ctl-status:empty { display: none; }
 
+/* Overlay chrome is shared. Each surface owns its placement and scroll behavior. */
+:where(dialog.lixity-modal, .analysis-evidence-card, .reader-settings-body,
+       .manuscript-context-menu, .manuscript-selection-tools, .action-toast) {
+  border: 1px solid var(--overlay-border);
+  border-radius: var(--overlay-radius);
+  background: var(--overlay-surface);
+  color: var(--fg);
+  box-shadow: var(--overlay-shadow);
+}
+:is(.modal-header, .overlay-panel-heading) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--separator-space) var(--overlay-inset);
+  border-block-end: 1px solid var(--line);
+  background: var(--overlay-surface);
+}
+:is(.modal-header, .overlay-panel-heading) :is(h2, h3) {
+  margin: 0;
+  font-size: var(--text-subhead);
+  line-height: var(--line-heading);
+  font-weight: var(--weight-strong);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  :where(dialog.lixity-modal, .analysis-evidence-card, .reader-settings-body,
+         .manuscript-context-menu, .manuscript-selection-tools, .action-toast) {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+}
+
 .action-toast {
   position: fixed;
   inset-inline-end: var(--space-4);
@@ -379,11 +413,6 @@ details.nda .row { margin-top: .5rem; }
   box-sizing: border-box;
   max-inline-size: min(var(--measure-reading), calc(100% - 2 * var(--space-4)));
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: var(--shadow-lift);
   font-size: var(--text-control);
 }
 .action-toast[hidden] { display: none; }
@@ -464,11 +493,10 @@ audio.media-player { width: 100%; max-width: 100%; }
 .speech-player-controls button.speech-rate-btn.active { background: var(--action-bg); color: var(--on-action); border-color: var(--action-bg); font-weight: 600; }
 /* Inner bodies own scrolling. Account for the dialog border so focusing a
 field cannot scroll the outer shell and move its header or click target. */
-dialog.lixity-modal { position: fixed; inset: 0; margin: auto; border: 1px solid var(--line); padding: 0; background: var(--surface); color: var(--fg); max-width: 38rem; width: min(94vw, 38rem); max-height: min(90dvh, 44rem); border-radius: var(--radius-lg); box-shadow: var(--shadow-modal); overflow: clip; }
+dialog.lixity-modal { position: fixed; inset: 0; margin: auto; padding: 0; max-width: 38rem; width: min(94vw, 38rem); max-height: min(90dvh, 44rem); overflow: clip; }
 dialog.lixity-modal::backdrop { background: var(--modal-backdrop); }
 .modal-card { background: transparent; border: 0; border-radius: 0; overflow: hidden; display: flex; flex-direction: column; min-width: 0; max-height: min(calc(90dvh - 2px), calc(44rem - 2px)); }
-.modal-header { display: flex; justify-content: space-between; align-items: center; padding: var(--separator-space) var(--space-4); flex: none; gap: var(--space-3); border-bottom: 1px solid var(--line); background: var(--surface); }
-.modal-header :is(h2, h3) { margin: 0; font-size: var(--text-subhead); line-height: var(--line-heading); font-weight: var(--weight-strong); color: var(--fg); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.modal-header { flex: none; }
 button:is(.modal-close, .ctl-dismiss) {
   box-sizing: border-box;
   inline-size: var(--control-size);

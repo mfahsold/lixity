@@ -66,6 +66,11 @@
   --shadow-modal-ink: light-dark(rgb(0 0 0 / .22), rgb(0 0 0 / .75));
   --shadow-modal-outline: light-dark(rgb(0 0 0 / .04), rgb(255 255 255 / .08));
   --shadow-modal: 0 20px 48px -10px var(--shadow-modal-ink), 0 0 0 1px var(--shadow-modal-outline);
+  --overlay-surface: var(--surface);
+  --overlay-border: var(--line-strong);
+  --overlay-radius: var(--radius-lg);
+  --overlay-shadow: var(--shadow-modal);
+  --overlay-inset: var(--space-4);
   --modal-backdrop: light-dark(rgb(18 24 34 / .48), rgb(5 8 13 / .68));
   --ease: cubic-bezier(.2, .7, .3, 1);
   --ease-out: var(--ease);
@@ -521,6 +526,40 @@ details.nda .row { margin-top: .5rem; }
 .ctl-status.loading { display: inline-flex; align-items: center; gap: var(--space-2); }
 .ctl-status:empty { display: none; }
 
+/* Overlay chrome is shared. Each surface owns its placement and scroll behavior. */
+:where(dialog.lixity-modal, .analysis-evidence-card, .reader-settings-body,
+       .manuscript-context-menu, .manuscript-selection-tools, .action-toast) {
+  border: 1px solid var(--overlay-border);
+  border-radius: var(--overlay-radius);
+  background: var(--overlay-surface);
+  color: var(--fg);
+  box-shadow: var(--overlay-shadow);
+}
+:is(.modal-header, .overlay-panel-heading) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--separator-space) var(--overlay-inset);
+  border-block-end: 1px solid var(--line);
+  background: var(--overlay-surface);
+}
+:is(.modal-header, .overlay-panel-heading) :is(h2, h3) {
+  margin: 0;
+  font-size: var(--text-subhead);
+  line-height: var(--line-heading);
+  font-weight: var(--weight-strong);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  :where(dialog.lixity-modal, .analysis-evidence-card, .reader-settings-body,
+         .manuscript-context-menu, .manuscript-selection-tools, .action-toast) {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+}
+
 .action-toast {
   position: fixed;
   inset-inline-end: var(--space-4);
@@ -533,11 +572,6 @@ details.nda .row { margin-top: .5rem; }
   box-sizing: border-box;
   max-inline-size: min(var(--measure-reading), calc(100% - 2 * var(--space-4)));
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: var(--shadow-lift);
   font-size: var(--text-control);
 }
 .action-toast[hidden] { display: none; }
@@ -618,11 +652,10 @@ audio.media-player { width: 100%; max-width: 100%; }
 .speech-player-controls button.speech-rate-btn.active { background: var(--action-bg); color: var(--on-action); border-color: var(--action-bg); font-weight: 600; }
 /* Inner bodies own scrolling. Account for the dialog border so focusing a
 field cannot scroll the outer shell and move its header or click target. */
-dialog.lixity-modal { position: fixed; inset: 0; margin: auto; border: 1px solid var(--line); padding: 0; background: var(--surface); color: var(--fg); max-width: 38rem; width: min(94vw, 38rem); max-height: min(90dvh, 44rem); border-radius: var(--radius-lg); box-shadow: var(--shadow-modal); overflow: clip; }
+dialog.lixity-modal { position: fixed; inset: 0; margin: auto; padding: 0; max-width: 38rem; width: min(94vw, 38rem); max-height: min(90dvh, 44rem); overflow: clip; }
 dialog.lixity-modal::backdrop { background: var(--modal-backdrop); }
 .modal-card { background: transparent; border: 0; border-radius: 0; overflow: hidden; display: flex; flex-direction: column; min-width: 0; max-height: min(calc(90dvh - 2px), calc(44rem - 2px)); }
-.modal-header { display: flex; justify-content: space-between; align-items: center; padding: var(--separator-space) var(--space-4); flex: none; gap: var(--space-3); border-bottom: 1px solid var(--line); background: var(--surface); }
-.modal-header :is(h2, h3) { margin: 0; font-size: var(--text-subhead); line-height: var(--line-heading); font-weight: var(--weight-strong); color: var(--fg); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.modal-header { flex: none; }
 button:is(.modal-close, .ctl-dismiss) {
   box-sizing: border-box;
   inline-size: var(--control-size);
@@ -1869,12 +1902,10 @@ padding: .4rem .6rem;
 border-radius: var(--radius-sm);
 font-size: var(--text-note);
 line-height: 1.35;
-background: var(--surface-popover);
-backdrop-filter: blur(var(--glass-blur));
--webkit-backdrop-filter: blur(var(--glass-blur));
-border: 1px solid var(--line-glass);
+background: var(--overlay-surface);
+border: 1px solid var(--overlay-border);
 color: var(--fg);
-box-shadow: 0 4px 16px light-dark(rgba(0,0,0,.12), rgba(0,0,0,.45));
+box-shadow: var(--shadow-lift);
 inline-size: max-content;
 max-inline-size: calc(100% - 2 * var(--space-2));
 max-block-size: calc(100% - 2 * var(--space-2));
@@ -1946,12 +1977,10 @@ body:not(.has-js-tooltips) .help:focus::after {
 width: max-content;
 max-width: min(18rem, 84vw);
 padding: .32rem .58rem;
-border-radius: var(--radius-sm);
-background: var(--surface-popover);
-backdrop-filter: blur(var(--glass-blur));
--webkit-backdrop-filter: blur(var(--glass-blur));
+border-radius: var(--radius);
+background: var(--overlay-surface);
 color: var(--fg);
-border: 1px solid var(--line-glass);
+border: 1px solid var(--overlay-border);
 font-size: var(--text-note);
 line-height: 1.35;
 white-space: normal;
@@ -1967,7 +1996,7 @@ max-height: calc(100dvh - 20px);
 overflow-y: auto;
 overflow-wrap: break-word;
 word-break: normal;
-box-shadow: 0 4px 16px light-dark(rgba(0, 0, 0, .12), rgba(0, 0, 0, .45)), 0 1px 3px light-dark(rgba(0, 0, 0, .06), rgba(0, 0, 0, .2));
+box-shadow: var(--shadow-lift);
 opacity: 0;
 transform: translateY(2px);
 visibility: hidden;
@@ -1996,7 +2025,7 @@ color: var(--fg-heading);
 .tooltip-copy { display: block; font-size: var(--text-note); line-height: var(--line-control); color: var(--fg-secondary); }
 /* Fallback pure CSS tooltip when JS is disabled */
 body:not(.has-js-tooltips) .help:hover::after,
-body:not(.has-js-tooltips) .help:focus::after { content: attr(data-help); position: absolute; bottom: calc(100% + 6px); left: 0; z-index: calc(var(--z-tooltip) - 1); max-width: min(18rem, 80vw); box-shadow: 0 4px 16px light-dark(rgba(0, 0, 0, .12), rgba(0, 0, 0, .45)); }
+body:not(.has-js-tooltips) .help:focus::after { content: attr(data-help); position: absolute; bottom: calc(100% + 6px); left: 0; z-index: calc(var(--z-tooltip) - 1); max-width: min(18rem, 80vw); box-shadow: var(--shadow-lift); }
 /* --- Marker notes (paragraph editors) --------------------------------- */
 .marker-note-slot { display: inline-flex; min-width: 0; max-width: 100%; }
 [data-marker-editor] { display: flex; flex-wrap: wrap; gap: .3rem; min-width: 0; max-width: 100%; }
@@ -4417,12 +4446,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .reader-settings-body {
   position: fixed; z-index: 15;
   display: grid; gap: .55rem; width: 16rem; max-width: calc(100vw - 2rem);
-  padding: 1rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
-  backdrop-filter: blur(var(--glass-blur-lg, 16px));
-  -webkit-backdrop-filter: blur(var(--glass-blur-lg, 16px));
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: var(--shadow-modal); font-size: var(--text-small);
+  padding: var(--overlay-inset); font-size: var(--text-small);
   max-height: calc(100dvh - 1rem); overflow: auto; overscroll-behavior: contain;
 }
 .reader-settings-body select { width: 100%; }
@@ -4688,9 +4712,7 @@ body.manuscript-reading.only-flags:not(.text-search-active) .chip.sev-1 { displa
 .manuscript-reading .ptext:focus-within .reader-paragraph-actions { opacity: 1; }
 .manuscript-context-menu,
 .manuscript-selection-tools {
-  position: fixed; z-index: 80; background: var(--surface); color: var(--fg);
-  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-modal); padding: var(--space-2); max-width: calc(100vw - 1rem);
+  position: fixed; z-index: 80; padding: var(--space-2); max-width: calc(100vw - 1rem);
   max-height: calc(100dvh - 1rem); overflow: auto;
 }
 .manuscript-context-menu { display: grid; min-width: min(13rem, calc(100vw - 1rem)); }
@@ -5267,23 +5289,28 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
   max-height: min(30rem, calc(100dvh - 16px));
   overflow: auto;
   overscroll-behavior: contain;
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
-  font: var(--text-control)/var(--line-compact) var(--font);
+  font: var(--text-control)/var(--line-control) var(--font);
   overflow-wrap: anywhere;
-  backdrop-filter: blur(var(--glass-blur-sm));
+  scroll-padding-block-start: calc(var(--control-size) + 2 * var(--separator-space));
 }
 .analysis-evidence-card[hidden] { display: none; }
-/* A quick explanation separates the counted span from its paragraph reference. */
-.analysis-evidence-heading, .analysis-evidence-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.analysis-evidence-heading { position: sticky; top: 0; z-index: 1; margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) var(--space-2); padding: var(--space-2) var(--space-3); background: color-mix(in srgb, var(--analysis-evidence-color, var(--accent)) 10%, var(--surface)); border-bottom: 1px solid var(--line); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.analysis-evidence-heading { position: sticky; inset-block-start: 0; z-index: 1; }
+.analysis-evidence-body { padding: var(--space-3) var(--overlay-inset) var(--overlay-inset); }
+.analysis-evidence-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .analysis-evidence-card p { margin: var(--space-1) 0; font: inherit; }
 .analysis-evidence-selection { padding-block: var(--space-1) var(--space-2); }
 .analysis-evidence-has-quote { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-3); }
+.analysis-evidence-wide-quote {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+.analysis-evidence-wide-quote .analysis-evidence-measure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  text-align: start;
+}
 .analysis-evidence-card blockquote { min-width: 0; margin: 0; padding: var(--space-1) var(--space-2); border-inline-start: 2px solid var(--analysis-evidence-color, var(--accent)); border-radius: 0 var(--radius-sm, 4px) var(--radius-sm, 4px) 0; background: color-mix(in srgb, var(--analysis-evidence-color, var(--accent)) 8%, transparent); color: var(--fg); line-height: var(--line-body); }
 .analysis-evidence-contribution { background-color: color-mix(in srgb, var(--analysis-evidence-color) 24%, transparent); color: inherit; font-weight: var(--weight-semibold); border-radius: .15em; }
 .analysis-evidence-card .ctl { min-height: 44px; white-space: normal; min-width: 0; }
@@ -5299,9 +5326,9 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 .analysis-evidence-quote-context { --status-neutral-fg: var(--fg); max-inline-size: 100%; margin-block-end: var(--space-2); white-space: normal; overflow-wrap: anywhere; }
 .analysis-evidence-card .analysis-evidence-key-note { color: var(--muted); font-size: var(--text-note); }
 .analysis-evidence-key-note mark { padding: .1em .35em; }
-.analysis-evidence-paragraph { padding-block: var(--space-2); border-block: 1px solid var(--line); }
+.analysis-evidence-paragraph { margin-block-start: var(--space-2); padding-block-start: var(--space-3); border-block-start: 1px solid var(--line); }
 .analysis-evidence-card .analysis-evidence-value { margin-block: var(--space-1) var(--space-2); font-weight: var(--weight-semibold); }
-.analysis-evidence-comparison { padding: var(--space-1) var(--space-2); margin-block-start: var(--space-2); border-radius: var(--radius-sm, var(--radius)); background: var(--bg-subtle); }
+.analysis-evidence-comparison { padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--bg-subtle); }
 .analysis-evidence-comparison-label { margin-block-end: var(--space-1); color: var(--fg-secondary); font-size: var(--text-note); }
 .analysis-evidence-comparison-label b { color: var(--fg); }
 .analysis-evidence-scale { position: relative; height: 8px; margin-block: var(--space-2) var(--space-1); border-radius: var(--radius-pill); background: var(--analysis-comparison-gradient); }
@@ -5341,7 +5368,6 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
   ::highlight(lixity-analysis-evidence), ::highlight(lixity-analysis-current), ::highlight(lixity-analysis-related), .analysis-evidence-swatch { background-color: Highlight; color: HighlightText; text-decoration-color: HighlightText; }
   ::highlight(lixity-analysis-contribution) { background-color: Highlight; color: HighlightText; text-decoration: underline dashed; }
   .analysis-evidence-contribution { background-color: Highlight; color: HighlightText; forced-color-adjust: none; }
-  .analysis-evidence-card { border: 2px solid CanvasText; box-shadow: none; }
   .analysis-evidence-scale { border: 1px solid CanvasText; }
   .analysis-evidence-scale::before { background: CanvasText; }
   .analysis-evidence-scale span { border-color: CanvasText; background: Canvas; }
@@ -20935,8 +20961,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       if (!control) return;
       control.focus({preventScroll:true});
       var bounds = host.getBoundingClientRect(), rect = control.getBoundingClientRect();
+      var headingBottom = host.querySelector(".analysis-evidence-heading").getBoundingClientRect().bottom;
       if (rect.bottom > bounds.bottom) host.scrollTop += rect.bottom - bounds.bottom + 8;
-      if (rect.top < bounds.top) host.scrollTop -= bounds.top - rect.top + 8;
+      if (rect.top < headingBottom) host.scrollTop -= headingBottom - rect.top + 8;
     }
     function accept(result) {
       if (!result.ok || result.schema_version !== "lixity-passage-review/1" || result.source_sha256 !== source ||
@@ -21055,6 +21082,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "false");
     host.setAttribute("aria-labelledby", "analysis-evidence-title");
     var sentenceWords = span && layer.value.kind === "sentence" && span.words !== null;
+    var wideQuote = sentenceWords && span.quote.length > 120;
     var countKnown = valueAllowed && !record.error && layer && layer.value.count !== null && layer.value.denominator !== 0;
     var share = countKnown && key === "dialogue" && Number.isSafeInteger(layer.value.denominator) && layer.value.denominator >= layer.value.count
       ? uiCountFormat("evidence_quotation_share", layer.value.denominator, {quoted:layer.value.count}) : "";
@@ -21086,11 +21114,12 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       : !echo ? ""
       : !span.echoGroup ? uiFormat("evidence_echo_single", {word:span.quote, total:layer.value.count})
       : uiCountFormat("evidence_echo_summary", span.echoGroup[0], {word:span.quote, total:layer.value.count});
-    LixityComponents.mount(host, html`<div class="analysis-evidence-heading">
-      <strong id="analysis-evidence-title">${option.textContent}</strong>
+    LixityComponents.mount(host, html`<div class="overlay-panel-heading analysis-evidence-heading">
+      <h2 id="analysis-evidence-title">${option.textContent}</h2>
       <button type="button" class="ctl-dismiss analysis-evidence-close" aria-label=${message("evidence_close")} aria-keyshortcuts="Escape" onClick=${function() {close(true);}}>✕</button>
       </div>
-      ${span || counted !== null ? html`<div class=${"analysis-evidence-selection" + (span && !matchSummary ? " analysis-evidence-has-quote" : "")}>
+      <div class="analysis-evidence-body">
+      ${span || counted !== null ? html`<div class=${"analysis-evidence-selection" + (span && !matchSummary ? " analysis-evidence-has-quote" : "") + (wideQuote ? " analysis-evidence-wide-quote" : "")}>
         ${span ? html`<blockquote aria-live=${card.pinned ? "polite" : "off"} aria-atomic="true">${markedQuote(span)}</blockquote>` : null}
         ${counted !== null && !matchSummary ? html`<div class="analysis-evidence-measure">
           <strong class="analysis-evidence-scope">${message(span ? sentenceWords ? "evidence_sentence_scope" : "evidence_selected_scope" : "evidence_paragraph_scope")}</strong>
@@ -21150,7 +21179,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         ${valueAllowed && !comparison && !comparisonGap && option.dataset.inlineEvidence !== "1" ? html`<p class="analysis-evidence-unavailable">${message("evidence_comparison_missing")}</p>` : null}
         ${countKnown ? html`<p>${uiCountFormat("evidence_coverage", layer.value.count, {mapped:layer.value.mapped_count})}</p>` : null}
         ${key === "sticky" ? html`<p>${message("evidence_reason_function")}</p>` : null}
-        <p>${option.dataset.hint || ""}</p><p>${message("evidence_limit")}</p></details>`);
+        <p>${option.dataset.hint || ""}</p><p>${message("evidence_limit")}</p></details>
+      </div>`);
     host.hidden = false;
     clearSelectionHighlights();
     if (supported && span && (enabled() || card.guided)) {

@@ -59,6 +59,11 @@
   --shadow-modal-ink: light-dark(rgb(0 0 0 / .22), rgb(0 0 0 / .75));
   --shadow-modal-outline: light-dark(rgb(0 0 0 / .04), rgb(255 255 255 / .08));
   --shadow-modal: 0 20px 48px -10px var(--shadow-modal-ink), 0 0 0 1px var(--shadow-modal-outline);
+  --overlay-surface: var(--surface);
+  --overlay-border: var(--line-strong);
+  --overlay-radius: var(--radius-lg);
+  --overlay-shadow: var(--shadow-modal);
+  --overlay-inset: var(--space-4);
   --modal-backdrop: light-dark(rgb(18 24 34 / .48), rgb(5 8 13 / .68));
   --ease: cubic-bezier(.2, .7, .3, 1);
   --ease-out: var(--ease);

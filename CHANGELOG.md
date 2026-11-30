@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Share overlay surfaces and heading styles across the workspace. Give the
+  floating passage evidence card a stable title and more readable spacing.
+
 - Reuse sentence tokenization for length and starter measurements, retain only
   one chapter's lexical tokens at a time, and scope chapter projections to a build.
 - Skip remaining dashboard stages when a newer view supersedes the build.
