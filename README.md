@@ -115,13 +115,13 @@ make check
 
 ## Release, citation and license
 
-> **Version line:** The documentation source version is **v0.9.3**, in the pre-1.0 **0.x** line.
+> **Version line:** The documentation source version is **v0.9.4**, in the pre-1.0 **0.x** line.
 > Historical 1.x and 3.x tags predate the numbering reset.
 
 The published package comes from the verified tag. The demo and test builds
 identify the source that produced them.
 [Latest GitHub release](https://github.com/mfahsold/lixity/releases/latest) ·
-[v0.9.3 release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.3.md) ·
+[v0.9.4 release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.4.md) ·
 [Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md)
 
 Lixity is licensed under **AGPL-3.0-or-later**. You can write and sell your

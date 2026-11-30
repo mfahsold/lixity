@@ -1,6 +1,6 @@
 # Mathematical methods
 
-> Version line: this documentation describes source **v0.9.3** on the pre-1.0 **0.x** line.
+> Version line: this documentation describes source **v0.9.4** on the pre-1.0 **0.x** line.
 > Historical 1.x/3.x tags predate the numbering reset; a larger number does not mean a newer release.
 
 These definitions, defaults and implementation limits serve manuscript revision

@@ -120,7 +120,7 @@ Compare your installer with the checksum for its filename. Use the linked SHA-25
 
 If startup fails, the error dialog can open the log folder. After the app opens, choose **Tools → Open Logs Folder**. You can also find it at the [log location for your operating system](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#find-the-desktop-logs).
 
-This source guide describes **v0.9.3**. See the [release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.3.md) for the changes in that version. The browser app and CLI below install from [PyPI](https://pypi.org/project/lixity/). Use `lixity --version` to check your installation and [Latest on GitHub](https://github.com/mfahsold/lixity/releases/latest) to find the published release. Historical 1.x and 3.x tags predate the version reset.
+This source guide describes **v0.9.4**. See the [release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.4.md) for the changes in that version. The browser app and CLI below install from [PyPI](https://pypi.org/project/lixity/). Use `lixity --version` to check your installation and [Latest on GitHub](https://github.com/mfahsold/lixity/releases/latest) to find the published release. Historical 1.x and 3.x tags predate the version reset.
 
 <a id="install"></a>
 

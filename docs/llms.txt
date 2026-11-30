@@ -4,9 +4,9 @@
 > research and reading exports. Browser, CLI and Python API share one offline
 > engine. Measurements describe supplied text and support author review.
 
-Documentation source version: 0.9.3. Check the [latest GitHub release](https://github.com/mfahsold/lixity/releases/latest)
+Documentation source version: 0.9.4. Check the [latest GitHub release](https://github.com/mfahsold/lixity/releases/latest)
 and [PyPI](https://pypi.org/project/lixity/) for published packages.
-[Release notes](https://lixity.de/releases/v0.9.3.md) describe this
+[Release notes](https://lixity.de/releases/v0.9.4.md) describe this
 source version. Product versions, response schemas and archive schemas are separate.
 
 ## Choose which version to evaluate
