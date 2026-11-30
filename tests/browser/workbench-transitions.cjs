@@ -251,8 +251,7 @@ async function assertToolbarDossierReturn(page, paragraph, width) {
       await page.locator('#workspace-reader-close').click();
       assert.equal(await page.locator('#workspace-context-panel').isVisible(), false,
         `${width}: The dossier close control closes its context tool`);
-      await assertPassageReturn(page, dossierOrigin, width, 'Dossier close',
-        width > 900 ? page.locator('#workspace-reader-toggle') : null);
+      await assertPassageReturn(page, dossierOrigin, width, 'Dossier close');
 
       if (width === 390) {
         await openFromPassage(page, 'companion');
@@ -320,8 +319,7 @@ async function assertToolbarDossierReturn(page, paragraph, width) {
       if (width > 900) await page.evaluate(() => window.releaseToolFrame());
       assert.equal(await page.locator('#workspace-context-panel').isVisible(), false,
         `${width}: Immediate Escape reverses an opening Dossier tool`);
-      await assertPassageReturn(page, dossierOrigin, width, 'Immediate Dossier reversal',
-        width > 900 ? page.locator('#workspace-reader-toggle') : null);
+      await assertPassageReturn(page, dossierOrigin, width, 'Immediate Dossier reversal');
       await assertToolbarDossierReturn(page, dossierOrigin.paragraph, width);
 
       if (width > 900) {
@@ -384,8 +382,7 @@ async function assertToolbarDossierReturn(page, paragraph, width) {
           'Rapid mobile tool reversals keep the final context heading in the viewport');
       }
       await page.locator('#workspace-reader-close').click();
-      await assertPassageReturn(page, motionOrigin, width, 'Rapid context reversal',
-        width > 900 ? page.locator('#workspace-reader-toggle') : null);
+      await assertPassageReturn(page, motionOrigin, width, 'Rapid context reversal');
       assert.deepEqual(await documentState(page), original, `${width}: Motion never replaces source text or IDs`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       assert.deepEqual(errors, [], `${width}: Motion and live preferences have no runtime errors`);

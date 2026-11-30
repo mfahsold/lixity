@@ -1020,8 +1020,13 @@
       closeMenu(false); selectionTools.hidden = true; settingsPanels.forEach(function(panel) {panel.open = false;});
     }
     if (analysisOptions && (!state.analysisVisible || state.focus)) analysisOptions.open = false;
-    var returnDossierFocus = !open && previous.contextTool === "dossier" &&
+    // A settled reader may have moved on. Preserve its current position and
+    // let the toolbar receive focus when the originating paragraph is offscreen.
+    var closingPassageDossier = !open && previous.contextTool === "dossier" &&
       dockOrigin?.trigger?.closest("#chapters") && dock.contains(document.activeElement);
+    var originBounds = closingPassageDossier && !pending ? dockOrigin.panel.getBoundingClientRect() : null;
+    var returnDossierFocus = closingPassageDossier && (pending ||
+      (originBounds.bottom > readingViewportTop() && originBounds.top < innerHeight));
     if (toolChanged && (narrowContext.matches || returnDossierFocus)) {
       var destination = open ? null : dockOrigin;
       var returnDockFocus = dock.contains(document.activeElement);
@@ -1047,9 +1052,9 @@
           if (window.LixityMotion) window.LixityMotion.passage(destination.panel);
         }
       });
-      if (!open) dockOrigin = null;
     } else if (state.surface === previous.surface && state.view === previous.view &&
         (state.contextTool !== previous.contextTool || state.analysisVisible !== previous.analysisVisible || state.focus !== previous.focus)) restore(anchor, toolChanged && !open);
+    if (toolChanged && !open) dockOrigin = null;
     if (window.LixityMotion) {
       if (state.surface !== previous.surface) window.LixityMotion.view(document.getElementById("view-pane-analysis"));
       if (toolChanged && open) window.LixityMotion.reveal(dock);

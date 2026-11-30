@@ -1038,8 +1038,11 @@ it and use
 manuscript-width limits. The split is a local browser preference. Narrow screens
 stack the readers and hide the divider. When opened from a paragraph's tools,
 the dossier heading scrolls into view on mobile; its close button or Escape
-returns to that paragraph and its control. Close with the same toggle or the
-dossier's close button; refresh explicitly for the latest revision. The
+returns to that paragraph and its control. On desktop, closing restores the
+paragraph control while its passage is visible. If you have read farther on,
+the current passage stays in view and focus returns to **Dossier alongside**.
+Close with the same toggle or the dossier's close button and refresh
+explicitly for the latest revision. The
 [research workflow](research/USAGE.md#reading-and-cli-workflows) owns
 selection, evidence and retention semantics.
 

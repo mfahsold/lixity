@@ -366,9 +366,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Replace the withdrawn `sha2` 0.11.2 dependency used by Tauri code generation
+  with the compatible 0.11.3 release.
+
 - Reopen the uniquely identified paragraph after rewriting a counted span.
   Report that the original words are missing and preserve the chapter fallback
   for ambiguous replacements and splits.
+- Keep the current desktop reading position when closing a dossier whose
+  originating paragraph has moved offscreen.
 
 - Report the managed listener's package version from the owned process at
   readiness. Include its port in the restart hint for version mismatches.
