@@ -41,7 +41,11 @@ fn read_runtime_json<T: DeserializeOwned>(
     maximum_bytes: usize,
     invalid_message: &str,
 ) -> Result<T, String> {
-    let mut body = Vec::new();
+    let length = response.content_length().unwrap_or(0);
+    if length > maximum_bytes as u64 {
+        return Err("Desktop runtime exceeded the response limit".to_string());
+    }
+    let mut body = Vec::with_capacity(length as usize);
     response
         .take((maximum_bytes + 1) as u64)
         .read_to_end(&mut body)
@@ -819,12 +823,23 @@ mod tests {
             } else {
                 ""
             };
-            write!(
+            let result = write!(
                 stream,
                 "HTTP/1.1 {code} Fixture\r\n{redirect}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
                 body.len()
-            )
-            .unwrap();
+            );
+            let oversized = body.len() > MAX_RUNTIME_STATUS_BYTES
+                || (request.starts_with("POST /_desktop/nonce ") && body.len() > MAX_NONCE_BYTES);
+            if let Err(error) = result {
+                assert!(
+                    oversized
+                        && matches!(
+                            error.kind(),
+                            std::io::ErrorKind::BrokenPipe | std::io::ErrorKind::ConnectionReset
+                        ),
+                    "unexpected fixture write failure: {error}",
+                );
+            }
         });
 
         let sidecar = PythonSidecar::fixture(port, "fixture");

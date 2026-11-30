@@ -19,6 +19,11 @@ project = Path(sys.argv[1]) / 'synthetic-project'
 api.init(project, title='Synthetic passage research')
 dossier = api.create_dossier(project, title='Synthetic pinned dossier', body='# Notes\\n\\nA saved author plan.')
 claim = api.create_claim(project, title='Synthetic saved claim <img src=x>', statement='An old authored statement.', confidence='disputed', dossier_id=dossier['dossier_id'])
+source = project / 'source.txt'
+source.write_text('The source records a different time.', encoding='utf-8')
+api.ingest(project, source, title='Retained source', allow_retention=True)
+source_hit = api.search(project, 'different', ensure_fresh=True)['hits'][0]
+api.link_evidence(project, claim_id=claim['claim_id'], passage_id=source_hit['passage_id'], relation='contradicts')
 decision = api.record_decision(project, title='Synthetic associated decision', rationale='An authored plan, not a fact.', dossier_ids=[dossier['dossier_id']])
 for index in range(6):
     api.record_decision(project, title=f'Additional decision {index + 1}', rationale='An explicit author choice.', dossier_ids=[dossier['dossier_id']])
@@ -562,6 +567,12 @@ async function guardJourneys(browser, server) {
       await expect(page.locator('[data-context-tool="research"]')).toHaveAttribute('aria-pressed', 'true');
       assert.deepEqual(reads, [], 'Passage summaries use the backend projection without per-record composition');
       assert.deepEqual(dossierReads, [], 'Passage summaries do not fetch a dossier body to assemble decisions');
+      const citations = context.locator('[data-passage-research-citations]');
+      await citations.locator('summary').click();
+      await expect(citations).toContainText('The source records a different time.');
+      await expect(citations).toContainText('Retained source version: Version 1');
+      await expect(citations).toContainText('Contradicts');
+      await citations.locator('summary').click();
       await decisions.locator('summary').first().click();
       await expect(decisions.locator('[data-research-history=decision]')).toHaveCount(5);
       const more = decisions.locator('details');

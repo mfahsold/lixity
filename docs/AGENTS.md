@@ -1972,8 +1972,8 @@ Python equivalents are `research_api.get_record`, `record_history` and
 `source_updates` and `reference_updates`. `citation_scope` is `pinned_passages`
 for dossiers and evidence links, or `current_links_to_pinned_claim_revision` for
 claims and decisions. The latter citations include `evidence_link_id`,
-`evidence_link_revision` and `claim_revision`; they do not reconstruct a historical
-archive snapshot. `reference_updates` reports newer revisions of an associated
+`evidence_link_revision`, `claim_revision` and the authored `evidence_relation`;
+they do not reconstruct a historical archive snapshot. `reference_updates` reports newer revisions of an associated
 claim or dossier without changing its pin.
 For `claim_relation`, `citation_scope` is `pinned_claim_revisions` and the view
 adds `from_claim`, `to_claim` and `review_needed`; it does not fabricate a source

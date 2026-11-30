@@ -220,7 +220,7 @@ def _view(repository: Repository, snapshot: Snapshot, record: Authored) -> dict[
     for link in links:
         citation = reader.read(link.passage_ref)
         citation.update(evidence_link_id=link.id, evidence_link_revision=link.revision,
-                        claim_revision=link.claim_ref.revision)
+                        claim_revision=link.claim_ref.revision, evidence_relation=link.relation)
         citations.append(citation)
     reference_updates = []
     if association:

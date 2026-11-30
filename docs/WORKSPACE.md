@@ -682,6 +682,11 @@ and style-space retains its own rotation and zoom controls.
 
 ## Research in context
 
+In **Research for this passage**, expand **Source quotations** to read the
+citations linked to the saved claim revision. The source version and the
+stored evidence relation appear with each quotation. If the archive changes
+while the passage is open, refresh the passage before reviewing its quotations.
+
 The research workspace uses five content tabs: **Dossiers**, **Claims &
 evidence**, **Timeline**, **Decisions** and **Sources**. **Search research** and
 **Review links** open shared tools above the selected content. Closing a tool

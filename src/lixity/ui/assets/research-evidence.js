@@ -199,10 +199,12 @@ function researchCitationHtml(cite, interactive) {
     sourceVersion = ' · ' + uiLabel("research_search_source_version") + ': ' +
       uiFormat("research_revision_number", {revision: cite.source_sequence});
   }
+  var relation = ["supports", "contradicts", "qualifies", "contextualizes"].includes(cite.evidence_relation)
+    ? '<div class="ctl-note">' + escapeHtml(uiLabel("research_relation_field") + ': ' + uiLabel("research_relation_" + cite.evidence_relation)) + '</div>' : "";
   return '<div class="research-passage-card">' +
     '<span class="research-badge ' + (unavailable || withdrawn ? 'badge-warning' : 'badge-neutral') + '">' + escapeHtml(availability) + '</span>' +
     '<div class="ctl-note">' + escapeHtml(researchRecordLabel({title:cite.source_title}, "source") + sourceVersion) + '</div>' +
-    '<div class="research-passage-quote">' + (!unavailable && cite.verbatim ? escapeHtml(cite.verbatim) : escapeHtml(uiLabel("research_no_quote"))) + '</div>' +
+    relation + '<div class="research-passage-quote">' + (!unavailable && cite.verbatim ? escapeHtml(cite.verbatim) : escapeHtml(uiLabel("research_no_quote"))) + '</div>' +
     (cite.evidence_link_id ? '<div class="ctl-note">' + escapeHtml(uiLabel("research_revision_kind_evidence_link")) + ': ' +
       escapeHtml(uiFormat("research_revision_number", {revision: cite.evidence_link_revision})) +
       ' · ' + escapeHtml(uiLabel("research_revision_kind_claim")) + ' · ' +

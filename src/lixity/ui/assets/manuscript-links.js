@@ -797,6 +797,32 @@
     if (shown !== model.shown) throw {state:"unavailable"};
     return model;
   }
+  function passageCitations(owner, version, snapshot) {
+    var pin = version.pinned;
+    var heading = label("research_citations") + " · " +
+      label("research_revision_kind_claim") + " · " + uiFormat("research_revision_number", {revision: pin.revision});
+    var citations = passageDetails(heading, "data-passage-research-citations");
+    var content = element("div");
+    citations.appendChild(content);
+    var loaded = false;
+    citations.addEventListener("toggle", async function() {
+      if (!citations.open || loaded || !passageCurrent(owner)) return;
+      loaded = true;
+      content.textContent = label("research_loading");
+      var data = await researchApiGet("research/record?kind=claim&id=" + encodeURIComponent(pin.id) +
+        "&revision=" + pin.revision);
+      if (!passageCurrent(owner) || !citations.isConnected) return;
+      if (!data.ok || data.snapshot !== snapshot || data.kind !== "claim" || data.record_id !== pin.id ||
+          data.record?.revision !== pin.revision || !Array.isArray(data.citations)) {
+        content.textContent = label("research_evidence_unavailable");
+        loaded = false;
+        return;
+      }
+      if (!data.citations.length) content.textContent = label("research_revision_no_citations");
+      else content.innerHTML = data.citations.map(function(cite) { return researchCitationHtml(cite, false); }).join("");
+    });
+    return citations;
+  }
   async function openPassage(panel, retry) {
     if (!panel || !panel.isConnected || !contextHost || !window.LixityReader) return;
     var owner = {panel: panel, hash: panel.dataset.paragraphSha256, context: context()};
@@ -842,7 +868,7 @@
               associations.appendChild(element("blockquote", row.anchor.quote));
               associations.appendChild(element("p", label("manuscript_link_resolved"), "ctl-note"));
             });
-            claimItem.appendChild(associations);
+            claimItem.append(associations, passageCitations(owner, version, report.snapshot));
           });
           item.appendChild(claimItem);
         });

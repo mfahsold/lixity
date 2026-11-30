@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Open revision-specific source quotations from the manuscript research panel.
+- Reject oversized native runtime responses with a declared length before
+  reading their bodies, and reserve bounded space for ordinary responses.
 - Clarify that the desktop update check reports stable installers, and point
   users to the download guide for public previews. Align the installation and
   first-launch instructions with the shipped app.

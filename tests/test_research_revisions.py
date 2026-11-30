@@ -447,6 +447,7 @@ class TestResearchRevisions(unittest.TestCase):
         self.assertEqual(claim["citation_scope"], "current_links_to_pinned_claim_revision")
         self.assertEqual(claim["citations"][0]["evidence_link_revision"], 2)
         self.assertEqual(claim["citations"][0]["claim_revision"], 2)
+        self.assertEqual(claim["citations"][0]["evidence_relation"], "qualifies")
         with self.assertRaises(ResearchError):
             self.revise("evidence_link", self.link, {"claim_revision": 99})
         with self.assertRaises(ResearchError):

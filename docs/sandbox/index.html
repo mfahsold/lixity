@@ -67,6 +67,7 @@
         <textarea id="input" aria-labelledby="editor-title" placeholder="Text hier einfügen oder eine .txt-/.md-Datei ablegen…"></textarea>
       </div>
       <p class="panel-guide"><a href="../guides/first-look-de.html#beleg" id="revision-next" hreflang="de">Die markierte Stelle im Kapitel prüfen</a></p>
+      <p class="panel-guide"><a href="../guides/first-look-de.html#recherche" id="source-task" hreflang="de">Eine Aussage an der Quelle prüfen</a></p>
       <div class="presets">
         <span id="preset-lbl" class="ctl-label">Beispiele</span>
         <button type="button" class="ctl ctl-sm" id="preset-de" data-preset="effi-briest"><cite lang="de">Effi Briest</cite></button>
@@ -244,6 +245,7 @@
   const I18N = {
     de: {
       revisionTitle: "Warehouse 4: Warum blieb die Zeile leer?", revisionNote: "Prüfe in beiden englischen Fassungen, ob Maras Frage nach der leeren Zeile erhalten bleibt.", revisionOriginal: "Ursprünglichen Satz laden", revisionShorter: "Kürzere Fassung laden", revisionNext: "Die markierte Stelle im Kapitel prüfen", revisionHref: "../guides/first-look-de.html#beleg",
+      sourceTask: "Eine Aussage an der Quelle prüfen", sourceTaskHref: "../guides/first-look-de.html#recherche",
       pageTitle: 'Was ändert sich, wenn du den Absatz umschreibst?',
       skip: 'Zum Inhalt', breadcrumbs: 'Seitennavigation', homeLabel: 'Startseite', footerLabel: 'Weitere Informationen', backTop: 'Nach oben ↑',
       home: '../index-de.html', demo: 'Demo-Bericht (Englisch)', install: 'Lokal installieren', toggle: 'EN', switchLanguage: 'Switch to English',
@@ -298,6 +300,7 @@
     },
     en: {
       revisionTitle: "Warehouse 4: Why was the line left blank?", revisionNote: "Check whether both versions keep Mara’s question about the blank line.", revisionOriginal: "Load original sentence", revisionShorter: "Load shorter revision", revisionNext: "Inspect the marked passage in the chapter", revisionHref: "../guides/first-look.html#passage",
+      sourceTask: "Check a statement against its source", sourceTaskHref: "../guides/first-look.html#decision",
       pageTitle: 'What changes when you rewrite a paragraph?',
       skip: 'Skip to content', breadcrumbs: 'Breadcrumbs', homeLabel: 'Home', footerLabel: 'More information', backTop: 'Back to top ↑',
       home: '../index.html', demo: 'Full Interactive Demo', install: 'Install Locally', toggle: 'DE', switchLanguage: 'Auf Deutsch wechseln',
@@ -646,6 +649,10 @@
     next.textContent = t.revisionNext;
     next.href = t.revisionHref;
     next.hreflang = lang;
+    const sourceTask = el('source-task');
+    sourceTask.textContent = t.sourceTask;
+    sourceTask.href = t.sourceTaskHref;
+    sourceTask.hreflang = lang;
     el('results-title').textContent = t.resultsTitle;
     el('draft-guide').textContent = t.draftGuide;
     input.placeholder = t.placeholder;
