@@ -62,6 +62,8 @@ DOCS_ROOT_FILES = {
     "PROJECT_BACKUP.md",
     "AUDIO.md",
     "AGENTS.md",
+    "AGENT_HTTP.md",
+    "AGENT_AUDIO.md",
     "ARCHITECTURE.md",
     "WORKSPACE_ARCHITECTURE.md",
     "RESEARCH_ARCHITECTURE.md",

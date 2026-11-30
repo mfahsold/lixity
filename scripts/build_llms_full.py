@@ -34,6 +34,8 @@ SOURCES: tuple[Path, ...] = (
     Path("docs/STABILITY.md"),
     Path("docs/LOCALIZATION.md"),
     Path("docs/AGENTS.md"),
+    Path("docs/AGENT_HTTP.md"),
+    Path("docs/AGENT_AUDIO.md"),
 )
 
 SEPARATOR = "\n" + "=" * 79 + "\n"

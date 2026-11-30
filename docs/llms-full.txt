@@ -63,7 +63,9 @@ source version. Product versions, response schemas and archive schemas are separ
 - [Installation](https://lixity.de/INSTALLATION.md): desktop and CLI setup, service lifecycle and updates.
 - [First session](https://lixity.de/ONBOARDING.md) and [Workspace](https://lixity.de/WORKSPACE.md): open, write, review, recover and share.
 - [CLI and configuration](https://lixity.de/USAGE.md): commands, settings, scoped analysis and exports.
-- [Automation contracts](https://lixity.de/AGENTS.md): JSON versions, MCP, Python, HTTP, guarded writes and error semantics.
+- [Automation contracts](https://lixity.de/AGENTS.md): JSON versions, MCP, Python and guarded writes.
+- [HTTP contracts](https://lixity.de/AGENT_HTTP.md): scoped routes, context tokens, response schemas and export limits.
+- [Audio contracts](https://lixity.de/AGENT_AUDIO.md): plans, synthesis, jobs, references and audio exchange.
 - [Audio](https://lixity.de/AUDIO.md): planning, [synthesis routes and worker setup](https://lixity.de/AUDIO.md#choose-a-synthesis-route), recordings, teleprompter and audio exchange.
 - [Research usage](https://lixity.de/research/USAGE.md) and [data model](https://lixity.de/research/DATA_MODEL.md): retained evidence, Zotero, dossiers, archival formats and recovery.
 - [Project backup and restore](https://lixity.de/PROJECT_BACKUP.md): included files, separate audio preservation and fresh-directory restoration.
@@ -12566,768 +12568,20 @@ snapshot; failed or changed reads mean unavailable, not zero. Different pinned
 revisions of the same logical dossier are marked for review.
 
 See the [update workflow](research/USAGE.md#update-one-reviewed-record) for
-CLI conveniences, read-only diff, conflicts and batch semantics. HTTP retains
-the explicit guards below.
+CLI conveniences, read-only diff, conflicts and batch semantics. See also the
+[HTTP request guards](AGENT_HTTP.md#scoped-workspace-requests).
 
 ### 5.2 HTTP Server Endpoints (for web UI and interactive agent loops)
 
-Read-only inspection is also available via `api.inspect_project(project,
-selected_manuscript=None)` and `lixity project [PATH] [--json]` (or
-`--project PATH`). `lixity-project-structure/1` returns `ok`, `has_errors`,
-absolute local `root`, `roles`, `artifacts`, `issues` and `truncated`.
-Roles contain `role`, nullable relative `path` and `state`
-(`available|missing|unassigned|invalid|ambiguous|unreadable|unsafe|unknown`).
-The manuscript adds `selection` and nullable `configured_path`. Artifacts
-contain `name`, relative `path`, nullable `size_bytes`, `provenance: "unknown"`
-and `downloadable`. Issues carry stable `code`, `severity` and nullable
-relative `path`. Localize codes through the shared workspace label pack and
-keep exception strings out of labels.
+[HTTP endpoints, response envelopes and context guards](AGENT_HTTP.md#scoped-workspace-requests)
 
-An existing root returns `ok: true` even with findings. CLI errors exit 1.
-Unavailable roots raise `ValueError`/`OSError` in Python or fail the CLI without
-a report. Optional missing roles are normal. See [scan ceilings and read
-scope](USAGE.md#lixity-project) and [workspace interpretation](WORKSPACE.md#inspect-project-structure).
-`truncated: true` includes conservative stops exactly at a scan boundary.
-Availability reflects metadata. Local paths remain private and are omitted from
-static reports and reading websites.
+<a id="author-intent-endpoints"></a>
 
-`GET /api/project-structure?project_token=...` requires the current token from
-`#settings-form` and an explicitly selected project. It rejects absent/duplicate
-tokens (400), stale selection/settings (409), and cross-origin requests (403).
-Its token check uses the same configuration ceiling. A completed inspection
-returns 200 even with findings; it neither changes the selection nor initializes
-research. Overview `/artifact/<encoded-name>?project_token=...` links revalidate
-the context and eligible file at download time (409 for a changed context).
-Legacy unscoped artifact URLs remain accepted, with the same safe file checks.
-Context tokens guard selection; they are not authentication or content-version
-locks. Local metadata can change after an observation.
-
-Use `lixity service start --open` for the ordinary managed app and
-`lixity serve` for a foreground process. A browser view stays bound to its
-origin and workspace prefix.
-
-**Since v0.7.6:** `GET /` redirects to a retained `/w/<id>/` view.
-Successful project-open/create/load responses add `workspace_url`; follow that
-URL instead of assuming the root selection changed. Each view exposes its
-`data-api` prefix and `GET <prefix>` advertises `api_base`; append action names
-to that prefix. Existing canonical `/api` requests address the startup view.
-All existing project/source/settings tokens remain required; a token from one
-project cannot authorize a request in another view. View IDs are process-lifetime
-identifiers, not authentication credentials. Expired scopes return 410.
-
-`GET <prefix>/runtime` supports the browser's **Services & audio queue** view.
-It uses `lixity-runtime-local/1` with `app`, `workspaces` and
-`audio` (`targets`, content-free `jobs`). Same-origin/host guards apply. Target
-health checks are bounded, use fixed loopback endpoints, ignore proxies, disallow
-redirects and verify the expected model identity. Failed model health never
-claims tunnel or GPU readiness. Runtime inventory also reconciles stale audio
-jobs. Use service status for routine listener checks. `POST <prefix>/workspace-close` accepts only
-`id`; it forgets an idle non-startup view without changing project files.
-
-
-**Analysis review endpoints:** `GET /api/analysis-review?project_token=...`
-reads the selected displayed analysis's review state. `POST /api/analysis-review`
-accepts `project_token`, `observation_id`, `status`,
-`expected_source_sha256`, `expected_analysis_sha256`, `expected_review_sha256`.
-Omit the scope for the existing tense review. For one passage, send the three
-GET query parameters `layer` (`echo` or `passive`), `start_line` and
-`paragraph_sha256` together. The `lixity-passage-review/1` response uses the
-same guards and reports one observation per mapped match with half-open
-Unicode code-point offsets `start` and `end` in the displayed paragraph.
-Pass those three scope fields as a `scope` object on POST and use the exact
-observation ID returned by GET. Scoped and tense saves share a state digest.
-The unscoped response includes `deferred_passages` for passage decisions
-saved as `later`. Each row includes the exact anchor and its saved source
-and analysis context. These rows do not contribute to the tense counters.
-A matching observation includes additive `previous_decision` metadata, or
-`null` without a saved decision. It carries `source_sha256`, `analysis_sha256`,
-`updated_at`, `source_changed` and `analysis_changed`. It returns no historical
-passage text.
-The token is `body[data-manuscript-project-token]`, shared with manuscript export
-selection. Same-origin/host rules and the workspace lock apply; obsolete source,
-settings or review state returns 409, invalid input 400. Unreadable state never
-becomes an empty success. Writes change only project-local author review state,
-never manuscript text or Research records. `enabled_actions=["analysis-review"]`
-is an explicit native save capability; static reading sites omit private state.
-
-The review envelope also returns `unmatched`, newest saves first, with saved
-observation ID, status, timestamp and source/analysis identities. Native
-`GET /api/analysis-review-history` takes `project_token`, `observation_id`,
-`source_sha256` and `review_sha256`. Its `lixity-analysis-review-history/1`
-response state is `ready`, `revision-unavailable` or `anchor-unavailable`.
-Ready returns exact reviewed/current revision identities and decoded text,
-with the verified earlier paragraph anchor. The comparison dialog requires the
-expected current revision, the saved decision's reviewed revision and an
-anchor within the reviewed text. This read never retains text or creates a
-decision.
-
-`POST /api/research-character-refresh` requires `project_token`,
-`research_token`, `dossier_id` and `source_sha256` for one selected manuscript
-and archive root. Omit `expected_preview_sha256` to read the character refresh
-preview. Send the exact preview digest to apply the reviewed update through
-the guarded archive revision transaction.
-
-Workspace analysis accepts manuscript sources up to 16 MiB. An oversized
-source is rejected with HTTP 413 when opening a project or explicitly
-rebuilding an analysis. An existing view retains its last successful display
-with a source-availability notice if its file grows beyond the limit. The
-process runs up to two native dashboard builds concurrently.
-
-**Live paragraph evidence:** `GET <prefix>/paragraph-evidence?view=…&batch=…`
-reads one batch from the selected rendered view. Use the issued view and batch
-identifiers. The view identifier covers the selected source and the exact
-evidence bytes. Reapplying identical settings keeps the identifier valid.
-The response uses `lixity-paragraph-evidence-batch/1` and returns
-`paragraphs` keyed by displayed paragraph ID; records retain the
-`paragraph-evidence/1` text hashes and Unicode code-point offsets. A replaced
-view returns 409 and an absent batch in the current view returns 404. The
-normal workspace, same-origin and desktop session guards apply. CLI evidence
-and offline reports continue to carry their own results.
-
-#### Author intent endpoints
-
-Native editable workspaces advertise `analysis_intents` in the
-API index. The selected view uses `GET /api/analysis-intents?project_token=...`,
-with its `body[data-manuscript-project-token]` selection token. A read returns
-`lixity-analysis-intents/1` with `source_sha256`, `analysis_sha256`,
-`intents_sha256` and `cards`. A card includes `id`, `scene_id`, `scene_title`,
-`kind`, `intent`, `hypothesis`, `voice`, `review_status` (`current` or `stale`)
-and `scene_available`. Availability tells whether the ID occurs in the current
-scene report. It gives no assurance that a stale card still refers to the same
-scene. Cards carry the author's text and last selected source and analysis identities.
-
-`POST /api/analysis-intents` requires a flat JSON object with `project_token`,
-`expected_source_sha256`, `expected_analysis_sha256`,
-`expected_intents_sha256` and one explicit `action`.
-
-| Action | Additional fields | Effect |
-| --- | --- | --- |
-| `save` | `scene_id`, `kind`, `intent`, optional `hypothesis`, `voice` and `id` | Save a new card or update an existing one. Explicitly selecting a current measured scene rebinds the card to the current analysis. |
-| `delete` | `id` | Remove the selected current manuscript's card. |
-| `save_order` | `ids` | Save a permutation containing each card for the selected manuscript once. Measured scene rows retain source order. |
-
-Kinds are `question`, `delayed_answer`, `turning_point`, `reveal` and
-`resolution`. The text limit is 600 characters each for `intent` and
-`hypothesis` and 160 for `voice`. IDs are opaque 32-character lowercase
-hexadecimal strings. The existing origin, host and selected-view guards apply.
-Obsolete source, settings or state returns 409. Invalid or unreadable input
-returns 400. On success the updated view uses the same response schema.
-
-Explicit writes update `.lixity/analysis-intents.json` with the independent
-`lixity-analysis-intents-state/1` schema. The project file is bounded to
-1,000 cards and 4 MiB. Writes check the displayed source, effective settings
-and state before atomic replacement. A read projects only the selected
-manuscript's cards and writes no data. Manuscript bytes, research records and
-reading exports are outside this state operation. Include the project file in
-private backups. [Author workflow](WORKSPACE.md#compare-scene-evidence-and-rehearse-an-intent)
-
-Browser API diagnostics report request metadata without copying response bodies
-to the console.
-Native reading-website exports additionally write content-free lifecycle logs
-at the default INFO level. Their `X-Lixity-Export-ID` response header correlates
-server preparation/socket writes with browser receipts. `POST /api/site-export-report`
-accepts nullable `export_id` (32 lowercase hexadecimal characters), `stage`
-(`response_read`, `zip_check`, `download_start`, `download_started`,
-`profiles_invalid`, `profiles_empty`, `profiles_unsaved`, `profiles_available`,
-`catalogue_failed`), nullable `error_name`
-(`AbortError`, `NetworkError`, `TypeError`, `Error`, `Other`), nullable strict
-integer `profile_count` (0–50) and `http_status` (0–599). Pre-export profile
-observations have no export ID. These diagnostics are included in v0.7.7.
-Extra fields are rejected. These same-origin receipts are browser observations,
-not proof of successful file saving. They contain no project token or content;
-see [service logging](INSTALLATION.md#logs).
-
-Overlapping automatic browser
-`GET /api/research/status` consumers share only a pending observation for the
-same root/project/source and exact request. Settled responses are not cached.
-Explicit refreshes always read again; context changes and writes invalidate
-pending sharing. This changes no endpoint, response envelope or write guard.
+[Author intent endpoints](AGENT_HTTP.md#author-intent-endpoints)
 
 <a id="reading-website-export-contract"></a>
 
-**Since v0.7.4:** `POST /api/site-export` requires
-`{"project_token":"<current manuscript metadata token>","include_research":false,"include_source_files":false}`.
-Optional fields are `mode` (`review`, `reader`, `companion`; default `review`),
-`publication_profile`, `max_chapter`, `analysis_sections` and the
-`include_audio` boolean (default false). The installed `export-site` command's
-`scope_schema` describes the strict shared request options. Review mode rejects
-profile/cap and requires research inclusion for source files. Reader/companion
-require a root-local profile and reject raw research inclusion; selected source
-files remain a separate choice. Booleans and chapter numbers are strict types.
-
-The route captures the explicit selected project, active language/title/thresholds,
-assembles a static website and rechecks its manuscript metadata token and selection
-before returning an `application/zip` attachment. It creates no source-project
-export files and never publishes. The attachment name uses the exported public
-title. Invalid input or unavailable data returns 400; stale selected context
-returns 409; an oversized download returns 413. Review mode refuses to silently
-combine a manuscript with a separately selected research root. Host and Origin
-checks apply to every format.
-
-Python callers use `lixity.site_export.prepare_site(project, *, manuscript=None,
-language=None, title=None, thresholds=None, include_research=False,
-include_source_files=False, mode="review", publication_profile=None,
-max_chapter=None, analysis_sections=None, include_audio=False)` to obtain a `SiteBundle` with `files`, `manifest` and `to_zip()`.
-`export_site(project, output, **same_options)` writes a new directory and returns
-its `lixity-read-only-site/1`, `/2` or `/3` manifest, depending on the selected
-analysis and audio. Existing destinations are rejected.
-The inline envelope is `lixity-read-only-site-data/1`. Review reads preserve native
-response contracts; mutation and unknown requests fail closed. Curated formats
-instead carry `lixity-reader-publication/1` with an empty response table. A
-reader can explicitly select `analysis_sections` as `chapters`, `language`, or
-both; `full` is an exclusive third choice. Empty is the default; review and
-companion reject nonempty choices. The CLI accepts repeated `--analysis` flags;
-`--analysis all` aliases `full`. Selected analysis is recomputed from the
-physically capped chapter bodies with default language rules and thresholds,
-with comments/work markers and project configuration omitted. Partial output
-contains only its selected figures and chapter titles; full output includes
-capped manuscript text and evidence. The files include `analysis.html` and the
-manifest uses `lixity-read-only-site/2`, with `publication.analysis_sections`
-and `capabilities.analysis=true`. Other exports retain the version 1 contract.
-Preflight reports opt-in `analysis_sections`, the entry page as `sizes.html_bytes`,
-the second page as `analysis_html_bytes` and their sum as `total_html_bytes`. The inline site
-data schema remains version 1. An export cap removes content before serialization; local chapter
-progress only hides included content. See [sharing scope](WORKSPACE.md#export-a-reading-website)
-and [projection semantics](research/DATA_MODEL.md#reading-website-projection).
-
-**Reader audio in 0.8.0:** `include_audio:true` is accepted only for reader mode.
-The CLI spelling is `--include-audio`; false is omitted from serialized default
-options. Export selects retained chapter artifacts matching the exact manuscript
-SHA-256 and chapter cap. It does not invoke a worker. Missing/stale-only selection
-fails; partial chapter coverage is valid and visible.
-
-`audio-import --project ROOT --audio WAV --chapter N --source-sha256 HASH
-[--manuscript manuscript.md]` retains an explicitly selected chapter recording after checking
-its manuscript binding. It accepts complete mono/stereo 16-bit PCM WAV at 8–192 kHz,
-without automatic conversion or transcript inference. The optional file selector uses
-the project's normal manuscript resolution; the caller supplies the exact source hash.
-
-The native `GET /api/speech-audio-artifacts` read requires the current
-`project_token` and `source_sha256`; it returns verified metadata for the selected
-source. `POST /api/speech-audio-import` accepts exactly those context fields,
-`chapter` and base64 `audio`. Its raw WAV limit is 48 MiB within a 72 MiB JSON
-request envelope; the CLI supports up to 200 MiB. Both use
-`lixity-chapter-audio/1`, with explicit `origin:"imported"`, source/audio hashes,
-chapter, byte length, duration, channel count, sample rate/width and frame count.
-The latest successful recording per chapter is retained under
-`.lixity/audio/exports`; previews and author-reference audio do not enter this store.
-`POST /api/speech-audio-delete` requires the same context fields, a `chapter`
-and the reviewed `audio_sha256`. A changed selection returns HTTP 409.
-Successful deletion removes the active chapter recording from subsequent
-exports. `cleanup_pending:true` means the selection was removed and the
-unselected WAV could not be cleaned up.
-
-Audio changes the site manifest to `lixity-read-only-site/3` and the curated
-publication to `lixity-reader-publication/2`. Both carry the same `audio` object:
-
-```json
-{
-  "schema_version": "lixity-reader-audio/1",
-  "source_sha256": "<exact manuscript SHA-256>",
-  "tracks": [{
-    "chapter": 1,
-    "title": "<chapter title>",
-    "file": "assets/audio/<audio SHA-256>.wav",
-    "sha256": "<audio SHA-256>",
-    "byte_length": 48044,
-    "duration_seconds": 1.0,
-    "origin": "generated"
-  }]
-}
-```
-
-`origin` is `generated` or `imported`. This is a public playback inventory, not
-an alignment or transcript-verification result. It excludes profiles, reference
-IDs/bytes/transcripts and service endpoints. The ordinary `/1` and analysis-only
-`/2` site contracts and publication `/1` remain unchanged when audio is absent.
-No reference-save, hardware or synthesis capabilities are enabled in static copies.
-Local `file:` playback avoids Web Audio routing because browser origin policy can
-silence it; the shared controls remain usable and the spectrum reports unavailable.
-Serving the same folder over local HTTP permits the measured spectrum without any
-speech-service request.
-
-The 10,000-revision limit applies
-only to authored history in review exports with `include_research=true`:
-`dossier`, `claim`, `evidence_link`, `decision`, `claim_relation` and
-`manuscript_claim_link`. Source and passage records do not count; reader/companion projections
-skip this history count. `manifest.research.revision_count` retains its existing
-meaning: all accepted record versions, including sources and passages, when research
-is included; otherwise 0. It is not the authored-history budget.
-Separate limits remain: 64 MiB each for manuscript input, archive record input
-and prepared website data, 50,000 prepared research responses and a 200 MiB
-complete bundle. Oversized inputs fail without publishing partial output.
-
-**Since v0.7.2:** `GET /` and `/index.html` validate the active
-manuscript before reusing the dashboard. Missing/unreadable input or failed
-config/render rebuilds retain the last successful HTML/info/source digest and add
-`#dashboard-freshness[data-dashboard-freshness]` with localized status and a plain
-GET retry link. These responses do not establish current-source availability or
-change the cached source identity. An initial unavailable file with no successful
-snapshot retains the missing-file presentation. Explicit `POST /api/analyze` and
-`POST /api/rebuild` failures return HTTP 500 with `{ok:false,message:...}`, without
-exception/path detail or a new success snapshot. Recovery clears the status only
-after the required validation/build succeeds. Existing JSON versions are unchanged;
-this is not a configuration watcher or browser preference/session API.
-
-CLI analysis, research and build commands do not select a project in an existing
-server. Use `POST /api/project-open`, or **Open Project** in the app, to switch
-that server's workspace. The native `serve` command accepts a positional project
-or manuscript path, not `--project` / `--manuscript` flags.
-
-`POST /api/manuscript-pdf` accepts
-`{"layout": "book", "project_token": "<opaque current-context token>"}`.
-Layouts are `book`, `sheet` and `report`; since v0.7.0 they also include
-`editor` for an A4 annotation copy, and v0.7.4 adds `document` for neutral A4 text.
-The latter retains authored headings, puts entered title/author in metadata only
-and adds no title page, byline, header/footer, line numbers or analysis.
-The token belongs to the selected
-manuscript context and must be passed unchanged; stale context is rejected
-instead of exporting another project's manuscript. The response is binary
-`application/pdf` with an attachment filename, not a JSON record envelope.
-The rendered `#manuscript-pdf-form` supplies the token in `data-project-token`.
-It identifies selected server metadata, not manuscript contents; generation
-reads the selected file when requested rather than retaining the rendered text.
-Generation uses the shared CLI composer,
-creates no server export files and mutates no manuscript or research archive.
-Invalid inputs or an unavailable/unrenderable manuscript return HTTP 400;
-changed selected context returns HTTP 409. Successful downloads use
-`<manuscript-slug>-<layout>.pdf` as the attachment filename. The token binds
-selection metadata; file edits alone do not create a content-version lock.
-
-- `GET /api/project-paths?path=<URL-encoded path>`: read-only browsing on the server computer. Omit `path` for the server user's home; a supported manuscript file lists its parent. Returns `{ok, path, parent, project, entries: [{name, path, kind, project?}], truncated}`, where `kind` is `directory` or `manuscript`. `project` on the listed folder is a minimal probe (`detected`, `config`, `research`, `title`, `language`, `manuscript`, `manuscripts`); directories additionally carry a boolean `project` marker so the chooser can badge known project folders. Reading the probe never changes the folder. Listings exclude hidden names, include at most 200 entries, and do not change the workspace. Use a typed path when a large listing is truncated. Host and Origin checks apply.
-- `POST /api/project-create`: `{"title": "...", "language": "de", "author_name": "...", "template": "three_act", "init_research": true}`. **0.8.0 behavior:** a supplied `language` must be a supported concrete code, including `generic`, but excluding `auto`; invalid values return HTTP 400 before any write instead of silently becoming English. If omitted, the server's current concrete language is used; an `auto` session requires an explicit choice. Optional `author_name` is validated with the shared author rules (single line, at most 500 characters, 400 on failure before any write) and is written into a newly created `lixity.toml`; an existing project config is never overwritten.
-  Configuration or requested Research setup failures return `{ok:false,message}`
-  with HTTP 400 for invalid setup or 500 for I/O failure, without `reload:true`.
-  Created files remain at the reported destination and the prior workspace stays
-  selected. Correct its configuration/archive, then use **Open Project** to
-  continue; initialize Research if needed. A valid existing archive is reused.
-- `POST /api/project-open`: `{"path": "/path/to/project/or/manuscript.md"}`; selects the existing archive, including a research-only folder. The response's `manuscript` is `null` when no manuscript exists.
-  Path errors from this route and `/api/project-paths` can include a `code`
-  such as `path-missing`, `path-unreadable`, `invalid-project-path`, or
-  `unsupported-manuscript-type` alongside the diagnostic `message`. A folder
-  that requires an explicit manuscript selection returns `ambiguous-manuscript`
-  from `project-open`. A folder without a manuscript or research archive can
-  return `manuscript-missing`. A missing file at the configured manuscript path
-  returns `configured-manuscript-missing`.
-  Custom/startup titles remain only for the same workspace. A
-  different workspace uses its configuration/shared manuscript title resolution
-  for the header and NDA defaults. New project views use the selected root's
-  language and thresholds. Launch overrides apply to the startup view.
-- `POST /api/load`: `{"name": "manuscript.md", "content": "..."}`; legacy upload into `exports/manuscripts/`, not an existing-project opener. An existing saved filename returns HTTP 409 without replacing its bytes or switching the active manuscript.
-- `POST /api/settings`: `{"language": "en", "z_mild": 2.5, "z_strong": 3.5, "fdr_q": 0.05}`.
-  Project metadata and analysis detail limits use the `native_settings.persisted_keys`
-  list from configuration discovery and save to the selected root's `lixity.toml`.
-  Language and editorial highlight thresholds are session-only by default.
-  Optional `author_name` needs
-  an active project and single-line text up to 500 characters (empty clears).
-  Publication uses the [shared field contract](USAGE.md#publication-settings).
-  Numeric fields use JSON numbers; integer fields reject fractions and booleans.
-  The shared threshold policy owns bounds/cross-field validation; see installed
-  configuration discovery above. Unposted threshold fields retain active values.
-  The workspace supplies the opaque `project_token` from `#settings-form` for
-  project writes. `dialogue_paragraph_share` uses a ratio from 0 (exclusive)
-  to 1 (inclusive), which the browser presents as a percentage.
-  Any supplied token must match the selected root, source and both root configs;
-  missing/stale required tokens return HTTP 409 with `code: "stale-context"`.
-  An unsupported language returns HTTP 400 with `code: "invalid-language"`.
-  A voice profile still referenced by a saved passage direction returns
-  HTTP 400 with `code: "voice-profile-in-use"`.
-  Title/author and session-only
-  threshold requests remain accepted without one; the native UI sends it for
-  active contexts. The server validates and renders before committing settings
-  and publishing session/cache state. Failures return HTTP 400 without that
-  publication. Success returns `{ok, message, reload, project_token}`.
-  The metric reference at `/w/<id>/guides/metrics/<language>.html` explains the
-  corpus limits shown in that workspace's dashboard. The unscoped public
-  reference uses defaults.
-- `POST /api/marker-add`: `{"kind": "todo", "line": 42, "note": "Check dialogue continuity"}`
-- `POST /api/marker-resolve`: `{"id": "m-abcd1234"}`
-
-**Since v0.6.0:** `save_analysis_defaults: true` also saves posted
-language/threshold fields through that same transaction. Omitted or false keeps
-session-only behavior. The value must be a JSON boolean (HTTP 400 otherwise);
-true requires an explicit project and current `project_token` (HTTP 409 if
-missing/stale). Unposted project defaults remain unchanged. See
-[settings usage](USAGE.md#configuration-corpusconfig) and discovery's
-`native_settings.optional_persistence` for the supported keys.
-
-**Settings addition since v0.5.0:** `POST /api/settings` accepts optional
-`register_profiles` and `chapter_registers` using the [chapter register
-configuration](USAGE.md#chapter-register-settings). Either field
-requires the current `project_token`. Both are validated as one candidate
-against the selected manuscript and saved by the existing prepared transaction;
-unposted register fields retain their current project values. Names and chapter
-assignments are explicit project data, never inherited from ancestor/user
-configuration. The native editor submits both fields together and preserves
-newer draft rows if an earlier save completes.
-
-Marker read/encoding/write failures return
-HTTP 500 with `{ok: false, message}`. A failed staged write preserves the
-manuscript and does not run a successful dashboard refresh.
-
-- `POST /api/research-ingest`: `{"file": "...", "allow_retention": true, "title": "..."}`
-- `POST /api/research-search`: `{"query": "...", "limit": 10}`
-- `POST /api/research-dossier`: `{"title": "...", "body": "...", "evidence_ids": [...]}`; since v0.7.0 it also accepts `geography` as a supported GeoJSON FeatureCollection or `null`.
-- `POST /api/research-compare`: `{"source_id": "...", "manuscript": "..."}`
-- `POST /api/research-init`: `{"title": "...", "language": "en"}`
-- `POST /api/research-claim-add`: `{"title": "...", "statement": "...", "confidence": "hypothetical", "dossier_id": "..."}`
-- `POST /api/research-evidence-link`: `{"claim_id": "...", "passage_id": "...", "relation": "supports", "rationale": "..."}`
-- `POST /api/research-decision-add`: `{"title": "...", "rationale": "...", "claim_id": "...", "dossier_ids": ["..."], "deviation_from_fact": false}`. Dossier IDs are optional strings in a list; new links pin their current revisions.
-- `GET /api/research/status`: initialization state, selected project root and record counts.
-- `GET /api/research/sources` and `GET /api/research/dossiers`: lists; add `?id=...` for details.
-- `GET /api/research/manuscript-terms`: configured occurrences in the open
-  project. Supply at most one of `?term=...` and `?dossier_id=...`. The dossier
-  response echoes `dossier_id` and returns that dossier's linked term profiles,
-  including overlap evidence on their occurrences. Current dossier details
-  expose `linked_terms_state` as `available`, `none` or `unavailable` where the
-  active manuscript is in scope. `unavailable` means configuration failed to load.
-- `GET /api/research/claims`: claim list; `?claim_id=...` returns linked evidence and citations.
-- `GET /api/research/decisions`: author decision list.
-- `GET /api/research/matrix?format=json|md|csv`: decision-matrix export.
-- `GET /api/research/ocr-status`: configured OCR worker state; `?probe=1` adds a live test.
-- `GET /api/research/zotero-status`: local Zotero bridge readiness.
-
-For claim creation, omitted `confidence` defaults to `hypothetical`; accepted
-values are `hypothetical|evidenced|disputed`. For evidence creation, omitted
-`relation` defaults to `supports`; accepted values are
-`supports|contradicts|qualifies|contextualizes`. Supplied strings are trimmed and
-case-normalized. Empty, unknown, null or non-string values return HTTP 400 without
-an archive write; omission alone receives a default.
-
-- `GET /api/research/timeline?dossier_id=...`: current claim chronology;
-  `dossier_id` is optional.
-- `GET /api/research/dossier-pdf?id=...&revision=...&research_token=...`
-  downloads an A4 PDF for one exact saved dossier version from the selected
-  local research workspace. The response is an `application/pdf` attachment
-  with `Cache-Control: no-store`. It contains saved body text, tables and
-  geography descriptions, section bookmarks and pinned quotations. Repeated
-  copies of the same generated character report are presented once. The
-  download is composed in memory and creates no archive revisions or output
-  files. An unavailable revision returns HTTP 404. A changed project returns HTTP 409
-  with `code: stale-context`. A closed workspace can return HTTP 410.
-- `GET /api/research/manuscript-dossier-drafts?kind=all|character|scene|location&language=...`:
-  read-only deterministic character, scene and location dossier drafts
-  (`manuscript-dossier-drafts/1`) derived from the loaded manuscript.
-  Drafts covered by existing dossiers are excluded by default and counted in
-  `skipped_existing`. Use `include_existing=1` to preview all suggestions.
-  In an initialized archive the response includes `project_id`. Each file-based
-  draft includes `preview_sha256` for its exact text, source and project settings.
-  The native routes use the selected manuscript workspace for those settings.
-  A combined request can return an `unavailable` map with `scene` or `location`
-  settings errors alongside the available drafts. An explicit request for the
-  affected kind fails with its settings error.
-  Scene evidence uses `scene_scope: register|scene|chapter` and marks
-  size-limited extracts with `excerpt_limited: true`. Character and place
-  evidence includes `basis: configured|inferred`. Their `first_hit` and
-  optional place `last_hit` carry chapter number, title, inclusive chapter-body
-  `line` and `end_line`, and a literal or shortened `quote`. Inferred places
-  include `reason_hit` for the directional cue and `qualifying_mentions` for
-  the matches near place cues. This count is distinct from the total name
-  count. Character hints include `includes_passages` for the proposed saved
-  text. The `first_hit` may still carry the evidence shown only in preview.
-  With `include_existing=1`, covered proposals carry `already_covered: true`.
-  A covered character proposal carries `existing_dossier` when it can be linked
-  to exactly one current generated dossier. Its `id`, `title`, `revision`,
-  `project_id` and `snapshot` identify that accepted dossier read. The editor
-  reads the selected character's full current analysis for a separate revision.
-- `GET /api/research/dossier-character?id=...&research_token=...` reads the selected manuscript
-  for a current dossier whose first revision was generated from a character
-  suggestion. Native dossier and revision reads may include `display_body`
-  for presentation. `body` and `record.body` retain the exact saved Markdown
-  for editing and reconciliation. Native current dossier details advertise
-  `character_analysis_available` when this reading is available. The read
-  returns `dossier-character-local/1` with count, chapter distribution,
-  available dialogue and declared viewpoint information, and a page of full
-  matching prose paragraphs. A chapter with no matches has a count of zero.
-  `context_sentences` gives the configured context target per side.
-  `longest_gap_chapters` gives the inclusive first and last chapter numbers
-  of the longest internal run without name matches, or null.
-  Each passage carries its chapter-body line range and name match offsets in
-  Unicode code points in `text`. The plain-text `context_before` and
-  `context_after` fields contain nearby sentences outside the matching
-  passage, when available. Presence counts refer to `matches` in `text`.
-  A passage mapped to a displayed paragraph includes `reader_anchor` with its
-  manuscript `start_line`, `end_line` and `paragraph_sha256`. Resolve it against
-  the response's `source_sha256` and the displayed paragraph identity before
-  opening the paragraph. Passages without a verified reader target omit it.
-  The optional `chapter` limits passages to that
-  chapter. To continue a page, repeat that selection and send `next_offset`
-  as `offset` together with `analysis_sha256`. Changed manuscript content or
-  analysis settings invalidate continuation. This read writes no archive
-  records and is outside the read-only site export.
-  To review a report for that exact current generated dossier, send
-  `format=markdown` without chapter or pagination parameters. The response
-  includes the complete Markdown `body`, aggregate counts, `analysis_sha256`,
-  `max_body_chars`, `includes_passages` and the exact `existing_dossier`
-  revision and snapshot for review. Add `prepare=1` to receive the proposed full `staged_body` that can
-  replace verified, unedited generated text. No matches or an oversized body
-  return a specific error. Saving the combined text uses the normal optimistic
-  dossier revision request with the returned revision and snapshot.
-- `POST /api/research-dossier-from-manuscript`: explicitly create one saved
-  dossier from a manuscript draft. For native confirmation send `draft_id`,
-  `preview_sha256` and the normal research context fields. Changed inputs or
-  an already covered proposal return HTTP 409 with `code: "stale-draft"`.
-  `language` and `actor` are optional. Omitted `manuscript` uses the loaded
-  file. The direct creation form without a draft ID selects the first
-  uncovered proposal matching `kind`. Explicit IDs from older previews
-  resolve only when they identify one candidate.
-- `GET /api/research/claim-relations?claim_id=...&include_retracted=true`:
-  recorded causal relations; both filters are optional, with retracted entries
-  omitted by default. `include_retracted` accepts `true|false`.
-- `GET /api/research/claims`: the uniform `research-claims-local/2` list above,
-  including coherent `project_id` and `snapshot` regardless of token use.
-- `POST /api/research-claim-relation`: requires `project_id`, `research_token`,
-  `expected_snapshot`, `from_claim_id`, `to_claim_id`, `from_claim_revision` and
-  `to_claim_revision`; optional `relation` (`causes|results_in`), `rationale` and
-  `actor`. It writes one explicitly reviewed causal assertion. Invalid inputs
-  return HTTP 400; changed selected context/project/snapshot returns HTTP 409.
-
-The native `#research-manager` supplies `data-research-token`, an opaque token
-derived from the selected resolved research root. It also works for research-only
-projects and distinguishes restored copies sharing an archive project ID.
-Pass it unchanged. `render_dashboard(..., research_context_token="")` accepts
-this optional renderer metadata; standalone renderers have no native selection
-token. Research GETs can include `research_token`; all research POSTs
-can include it in their bodies to bind the selected root under the server state
-lock. New causal writes, causal record revisions and causal revision-batch
-application require that token.
-
-Evidence POST additionally accepts `project_id`, `expected_snapshot` and
-`expected_claim_revision` as explicit guards. A stale guarded choice returns
-409 without creating a link; invalid/unavailable evidence returns 400. Search
-and read operations retain their own versioned envelopes. Tokens bind the root
-selection; snapshot and revision guards bind the accepted archive context.
-
-`GET /api/research/dossiers` also accepts optional
-`project_token`, using the opaque selected-manuscript metadata token described
-above. The companion reader supplies it to bind reads to the shown manuscript.
-Invalid tokens return HTTP 400 and changed selected context returns HTTP 409.
-Calls without the parameter retain their existing behavior and JSON envelope.
-
-Dossier detail GET additionally accepts `section=Heading` and positive `revision=N`
-for a bounded exact-version read. Full/section/summary reads include `project_id`,
-`images` and canonical `editable_sections`. Since v0.7.6, reads also
-include a separate `media` array for PDF/MP4/WebM; `images` remains PNG/JPEG only.
-Both resolver arrays identify exact
-source/version pins with `available|withdrawn|purged|missing` status; unavailable
-entries have no image URL. Historical reads resolve the pinned image version,
-not the latest source. Record/history dossier envelopes include both arrays.
-Summaries resolve those references from the entire selected body,
-not only its display excerpt. Python `list_dossier_images(project,
-dossier_id=None, limit=100, offset=0, missing_provenance=False)` and CLI `research dossier-images` return
-`research-dossier-images-local/1`: `project_id`, `snapshot`, `images`, `total`,
-`offset`, `limit`, `has_more`. Entries identify current active dossier/revision,
-nearest heading, exact marker/codepoint offsets and retained source/version,
-context, SHA-256 and availability; ordinary destinations are `unretained`.
-Counts are occurrences, not unique blobs. The limit is a strict integer 1–200;
-offset is a nonnegative strict integer. No file, URL or source bytes are read.
-See the [image inventory and replacement workflow](research/USAGE.md#keep-a-visual-reference-in-a-dossier).
-
-Selected dossier reads additionally report
-`section_level` (1–6 for an actual ATX heading, null for an implicit preamble).
-Human section reads preserve that level. CLI `--section HEADING --format text
---body-only` emits only the selected `content` as UTF-8, without a display wrapper,
-selected heading or appended newline. Existing surrounding CR/LF trimming and
-descendant headings are retained. Use an actual unique `editable_sections` target
-for section updates; explicit `--preamble` reads/edits the prefix before the first actual heading. Redirect source
-containing terminal controls or Unicode formatting to a file; raw unsafe terminal
-output is refused. See the [section roundtrip](research/USAGE.md#work-on-one-dossier-section).
-
-Local image endpoints:
-
-- `POST /api/research-image-ingest`: `{project_id, filename, content_base64,
-  allow_retention: true, expected_snapshot?, source_id?, title?, context?, origin_url?}`.
-- `POST /api/research-dossier-image`: additionally requires `dossier_id`,
-  `expected_snapshot`, `expected_revision`; optional `alt`, `caption`, `section`,
-  `reason`, `change_kind`. Capture and dossier revision are one commit. It returns
-  the existing record envelope plus `capture` metadata, never the uploaded bytes.
-- `GET /api/research/image?project_id=...&source_id=...&version_id=...`: exact retained
-  PNG/JPEG bytes after identity, media, hash and size checks. No arbitrary path or
-  remote URL is accepted. Host/Origin/fetch-site checks and no-store, nosniff and
-  same-origin resource headers apply.
-
-CLI/Python attachment uses the same atomic API. See the [image workflow](research/USAGE.md#keep-a-visual-reference-in-a-dossier)
-for reviewed snapshot/revision tokens, context and local-file examples.
-
-Image POST bodies use 32 MiB; the media POST bodies below use 72 MiB.
-Other JSON bodies remain limited to 5 MiB.
-Raw images are limited to 16 MiB / 64 million pixels. Permission must be the JSON
-boolean `true`; source notes/URLs have 2,000-character bounds, alternative text
-1,000 and captions 10,000. Structural/header checks are not full pixel decoding.
-Images contain no passages and cannot enter textual analysis/compare. No raster
-ingest path automatically retries an external conflict. Version-purge identity
-metadata uses `research-local/2` Tombstones; 2.0.0 readers reject those records.
-Existing v1 bytes stay unchanged. See [image workflow and limits](research/USAGE.md#keep-a-visual-reference-in-a-dossier).
-
-**Since v0.7.6, local document/video endpoints:**
-
-- `POST /api/research-media-ingest` and `POST /api/research-dossier-media` reuse
-  the corresponding image payload and atomic transaction. They also accept
-  PDF/MP4/WebM up to 50 MiB. They retain files without text extraction.
-- `GET /api/research/media?project_id=...&source_id=...&version_id=...` reads the
-  exact retained PDF/video. Same-origin, identity, hash and bounded-container
-  checks apply. Single byte ranges return 206; malformed, multiple and
-  unsatisfiable ranges return 416. PDFs use attachment disposition and a
-  sandbox response policy; no arbitrary path or URL is accepted.
-- `capabilities.research_media` advertises the registered native write routes.
-  Python equivalents are `ingest_media`, `attach_dossier_media` and `read_media`.
-
-Video and retained-only PDF `SourceVersion` records use `research-local/9`; manifests opt into
-`research-manifest-local/9` without rewriting older records. Earlier clients
-reject archives using this new version. PDF/video pins use `lixity:media/...`
-with the same exact UUID identities as image pins. See the
-[media workflow and compatibility limits](research/USAGE.md#retain-a-pdf-or-video-in-a-dossier).
-
-Confidentiality-agreement generation:
-
-- `POST /api/nda-draft` accepts `{name, address?, project_name, date, place,
-  format: "pdf" | "text"}`. Send `date` as a `YYYY-MM-DD` calendar date.
-- The response is binary `application/pdf` or UTF-8 `text/plain`, with an
-  attachment name `nda.pdf` or `nda.txt`; it is not a JSON record envelope.
-- The native server advertises `nda-draft`, including in an empty workspace.
-  An embedding host must advertise this action explicitly. For HTML rendering,
-  `nda_project_name` supplies a real project name; its default is empty so a
-  placeholder display title cannot become an agreement field.
-- Generation creates no server files, recipient identifiers or registry state.
-  The five personal/document fields and the returned text are not diagnostic
-  log data. Obtain explicit authorization before generating an agreement.
-- Python clients use `lixity.nda.draft_document(...)`, which returns an immutable
-  `NdaDraft` with `title`, `text`, `language` and `pdf()` returning bytes.
-- Document selection is `nda.language`, resolved server/project language,
-  project `language`, then `en`. Only the seven explicit supported codes are
-  accepted. Optional `nda.template` is project-owned UTF-8 text, at most 2 MiB.
-  See [the literal template fields](USAGE.md#project-nda-configuration-nda), including
-  optional `project_author` from project-wide `author_name`. Recipient/document
-  transport stays five fields; no author default is hardcoded.
-- Native PDF encoding is Windows-1252; download the UTF-8 text for local rendering
-  of a broader character repertoire. The friendly localized models in
-  `nda_templates.py` are editable agreements, not a legal certification. User-facing
-  titles use “Confidentiality agreement”; the technical route and `NdaDraft` type
-  keep their existing names. Generating a file does not record consent or signatures.
-
-Native-revision endpoints reuse that explicit workspace:
-
-The server also provides `GET /api/research/decision-impact?id=...` and
-`GET /api/research/review`, returning `research-decision-impact-local/1` and
-`research-editorial-review-local/1`. These use explicit links, dates and pins,
-not semantic inference. Python equivalents are `decision_impact(project, id)`
-and `editorial_review(project)`.
-
-`GET /api` and `/api/` return `lixity-api-index/1`: the actual registered GET/POST
-paths, implemented capability flags, cached project-state booleans/language and
-the interface-reference link. It works without a loaded project and omits paths,
-titles, manuscript text and archive records. A capability describes a registered
-operation; project-state fields indicate whether its data is initialized.
-
-`POST /api/research-decision-acknowledge` accepts `{decision_id, dossier_id,
-expected_snapshot, expected_decision_revision, expected_dossier_revision,
-status, note?}`, with `status: applied|review_needed`. It appends an explicit
-author event and returns `research-decision-acknowledgement-local/1`. Both exact
-versions and the snapshot are mandatory; stale inputs return 409 and write none.
-The pair must be structurally associated. This is an author's assessment, not
-verified manuscript incorporation; old pins/withdrawal warnings remain.
-The first event uses `research-local/5` and `research-manifest-local/5`; older
-readers reject upgraded snapshots. Earlier record bytes remain unchanged.
-CLI equivalents are `research mark-applied` and `research reopen`, with the same
-snapshot/version tokens. Python uses `research.api.acknowledge_decision`.
-
-`POST /api/research-record-prepare` accepts `{kind, id, base_revision, changes,
-resolutions?}` and returns `research-revision-preview-local/1` with current
-tokens, merged changes and unresolved conflicts. Resolution values are
-`current|mine`; associations and revision pins form one comparison field.
-It never writes. Save through the existing strict revise route.
-For a dossier section, additionally send `section` and only `changes: {body:
-"selected section content"}`. This uses `prepare_dossier_section`; conflicts
-contain bounded section values and the prepared changes contain the full merged
-current body. Unrelated current sections survive. Save through the same strict
-revision route with its returned tokens; another intervening write still fails.
-Prepared decision list changes include `dossier_revisions: {ID: revision}` for
-the selected existing dossiers. Preserve these pins when submitting the preview.
-
-Python `revise_record(..., expected_snapshot=None)` mirrors the CLI
-convenience path: the backend checks the reviewed revision, requires explicit pins
-for changed associations and commits against that same read; the strict HTTP
-route keeps requiring an explicit snapshot. Claim revisions add the same
-`warnings` list as claim creation.
-
-Python `prepare_record_revisions(project, operations)` returns a read-only
-`research-revision-batch-local/1` preview. Each operation supplies
-`kind/id/expected_revision/changes/change_kind/reason`.
-`apply_record_revisions(project, operations, expected_snapshot=...)` validates
-all operations before one commit; errors and races accept none. Since v0.7.2,
-normalized unchanged members retain their prior revision; only changed members
-are published. It returns
-record references, without duplicating full dossier bodies/citation graphs.
-Duplicate IDs and references to future revisions inside the same batch are
-rejected. See [research workflows](research/USAGE.md#research-workflows).
-v0.7.1 accepts the full ready preparation envelope as well as a raw list in
-both Python batch functions. A versioned envelope must match the selected project
-and reviewed snapshot; replacing its guard with a newer snapshot cannot rebase it.
-
-HTTP equivalents are `POST /api/research-revision-batch-prepare` with
-`{operations}` and `POST /api/research-revision-batch-apply` with
-`{operations, expected_snapshot}`. They return the same versioned envelope.
-
-- `GET /api/research/record?kind=dossier&id=...&revision=1`: inspect a pinned revision; omit `revision` for the current record. Other kinds are `claim`, `evidence_link`, `decision`, `claim_relation` and `manuscript_claim_link`.
-  An unpinned generated character dossier can expose `character_analysis_available: true`
-  in a local view with a loaded manuscript. The update still requires an exact
-  matching proposal from `manuscript-dossier-drafts`.
-- `GET /api/research/history?kind=dossier&id=...`: revision metadata, newest first.
-- `POST /api/research-record-revise`: `{kind, id, changes, expected_snapshot, expected_revision, change_kind, reason}`. `change_kind` is `correction` or `supersession`; reason is required. HTTP 409 means the draft's snapshot/revision is stale; reload explicitly before deciding what to save. HTTP 400 means invalid fields; immutable/unknown fields are rejected.
-
-Since v0.7.2, an authored save whose fully validated, normalized content equals
-the current record returns that exact prior revision and snapshot. Required
-revision metadata, editable-field and association validation still apply; stale
-revision/snapshot guards and the writer-locked concurrent HEAD check still run.
-A successful no-op leaves archive bytes, HEAD and the rebuildable SQLite index
-unchanged. This also applies to section saves and batch members; decision
-acknowledgements remain append-only events. No response or archive schema changes.
-
-Python equivalents are `research_api.get_record`, `record_history` and
-`revise_record`. Read/revise returns `research-record-local/1` with `project_id`,
-`snapshot`, `kind`, `record_id`, `record`, `latest_revision`, `is_latest`, `citations`, `citation_scope`,
-`source_updates` and `reference_updates`. `citation_scope` is `pinned_passages`
-for dossiers and evidence links, or `current_links_to_pinned_claim_revision` for
-claims and decisions. The latter citations include `evidence_link_id`,
-`evidence_link_revision`, `claim_revision` and the authored `evidence_relation`;
-they do not reconstruct a historical archive snapshot. `reference_updates` reports newer revisions of an associated
-claim or dossier without changing its pin.
-For `claim_relation`, `citation_scope` is `pinned_claim_revisions` and the view
-adds `from_claim`, `to_claim` and `review_needed`; it does not fabricate a source
-citation. Use `from_claim_revision`/`to_claim_revision` for explicit repinning.
-
-To repin explicitly, include `claim_revision` in evidence-link/decision changes
-or `dossier_revision` in claim changes. An unchanged associated ID without an
-explicit revision preserves its pin; a different ID without a revision selects
-that target's latest revision. History returns `research-history-local/1`.
-Revisions of dossiers, claims, evidence links and decisions use storage schema
-`research-local/2`; snapshots containing them require
-`research-manifest-local/2` or later. Causal relation revisions instead retain
-their `research-local/6` contract and require a v6 manifest. Existing revision-1 files and pinned references
-remain intact. Lixity 1.16.0 cannot read the resulting archive. See
-[native editing and compatibility](research/USAGE.md#native-editing-and-history).
-
-The standalone server renders one **Update analysis** action. Both
-`POST /api/analyze` and `POST /api/rebuild` aliases remain available; embedding
-hosts may advertise distinct supported actions. Its `POST /api/export`, `/api/sync`,
-`/api/audit`, `/api/prune` and `/api/gdrive` return HTTP 501 with `ok: false`;
-they do not create artifacts or report success. `render_dashboard` accepts
-`enabled_actions` for embedding adapters to list the optional actions they
-implement. `None` preserves the historical full control set for existing hosts;
-adapters should supply their actual capabilities. Project, settings and research
-controls are independent of that list.
-
-**Since v0.7.2:** `research-manuscript-review` enables saved quote
-review and highlights without association editing. Supply the selected
-`manuscript_pdf_token`, `research_context_token` and `manuscript_source_sha256`.
-The existing `research-manuscript-link` capability continues to enable both
-review and editing. This capability does not make other project controls read-only.
-
-Responses include `ok`; `message` is optional. Successful reads add the relevant
-data envelope. Treat `ok: false` as unavailable data, not an empty archive.
-Distinguish uninitialized status, empty lists and load failures. Respect
-citation `availability` and `error`; no marked deviation on a decision does
-not certify factual accuracy. Research calls never authorize edits to prose.
+[Reading website export contract](AGENT_HTTP.md#reading-website-export-contract)
 
 ### 5.3 Explicit calibration and project isolation
 
@@ -13473,6 +12727,382 @@ semantics. It cannot combine with a body/section replacement.
 
 <a id="website-export-preflight"></a>
 
+[Website preflight requests, measurements and limit errors](AGENT_HTTP.md#website-export-preflight)
+
+Current manifest storage uses `research/storage.json` (`research-storage-local/1`,
+`manifest_encoding: gzip`) and digest-named `.json.gz` files. Digests are still
+SHA-256 of canonical uncompressed JSON. `Repository.read_manifest` is the bounded
+verified read owner. CLI `research migrate-storage --project PATH --backup PATH
+[--expected-snapshot HASH]` returns `research-storage-migration-local/1`; it verifies
+backup restoration before switching accepted manifest storage, preserves HEAD and
+source/revision bytes, and supports interrupted-cleanup retry. Normal old-layout
+access fails with a migration requirement. Portable exports remain canonical
+`.json` transport and restore converts staging before publication.
+
+<a id="external-audio-exchange-and-inspection-unreleased"></a>
+
+## External audio exchange and inspection
+
+[Timeline, SSML, transcript and inspection contracts](AGENT_AUDIO.md#external-audio-exchange-and-inspection)
+
+## Native speech
+
+[Native speech, provider, job and rendering contracts](AGENT_AUDIO.md#native-speech)
+
+<a id="project-voice-probes-and-reference-sets-unreleased"></a>
+<a id="project-voice-probes-and-reference-sets"></a>
+
+[Project voice probes and reference sets](AGENT_AUDIO.md#project-voice-probes-and-reference-sets)
+
+## Optional grammatical tense contract
+
+`CorpusConfig.tense_model` is null (lightweight patterns) or an explicitly
+installed supported-language spaCy pipeline name, or explicit `stanza:fr_gsd` /
+`stanza:it_markit` CPU profile. `tense_scope` is `all` or `narration`; the
+latter requires a model and excludes recognized quotation spans only. Regex
+overrides and model selection are mutually exclusive. CLI analysis commands
+accept `--tense-model` and `--tense-scope`; root settings drive the native app
+and exports. Missing models/failed annotation are explicit failures.
+
+Profile JSON adds optional `tense_analysis` (`grammatical-tense/1`): policy, model
+name/version, runtime/version, scope and groups. Groups contain `components`
+([start,end] pairs in `counting_text_unicode_codepoint`), `tense`, `mood`, `voice`,
+`reason`, quotation `scope`, `selected` and nullable binary `bucket`. The existing
+present/past counts count selected resolved finite predicates in model mode (missing English/Dutch Mood
+is retained as `unmarked`);
+future/subjunctive/unresolved forms are retained separately. `tense.grammar` in
+paragraph evidence uses the same record. Drawn cue spans remain display-mapped
+Unicode offsets under `paragraph-evidence/1`; do not interpret grammatical
+component offsets as Markdown bytes or as original decomposed Unicode offsets.
+
+This is an explicit opt-in semantic extension; existing pattern fields/overrides
+retain their contracts; models are explicit per-language opt-ins. Review identities include the model,
+runtime and composition policy. See [limits and measured errors](STABILITY.md#grammatical-tense).
+
+## Passage speech direction
+
+[Source-bound direction ledger and request guards](AGENT_AUDIO.md#passage-speech-direction)
+
+## CLI audio status and previews
+
+[CLI audio status and preview contracts](AGENT_AUDIO.md#cli-audio-status-and-previews)
+
+===============================================================================
+## docs/AGENT_HTTP.md
+
+Source: https://github.com/mfahsold/lixity/blob/main/docs/AGENT_HTTP.md
+
+# HTTP automation contracts
+
+Scoped workspace routes, request guards, response schemas and export limits.
+
+[Automation entry point](AGENTS.md)
+
+- [Workspace scoping and discovery](#scoped-workspace-requests)
+- [Reading website export and preflight](#reading-website-export-contract)
+- [Dashboard refresh, settings and publication](#dashboard-refresh-settings-and-publication)
+- [Research routes](#research-routes) and [revision and editorial review](#revision-and-editorial-review-routes)
+
+## Scoped workspace requests
+
+### Route discovery
+
+`GET /api` and `/api/` return `lixity-api-index/1`: the actual registered GET/POST
+paths, implemented capability flags, cached project-state booleans/language and
+the interface-reference link. It works without a loaded project and omits paths,
+titles, manuscript text and archive records. A capability describes a registered
+operation; project-state fields indicate whether its data is initialized.
+
+### Project structure
+
+Read-only inspection is also available via `api.inspect_project(project,
+selected_manuscript=None)` and `lixity project [PATH] [--json]` (or
+`--project PATH`). `lixity-project-structure/1` returns `ok`, `has_errors`,
+absolute local `root`, `roles`, `artifacts`, `issues` and `truncated`.
+Roles contain `role`, nullable relative `path` and `state`
+(`available|missing|unassigned|invalid|ambiguous|unreadable|unsafe|unknown`).
+The manuscript adds `selection` and nullable `configured_path`. Artifacts
+contain `name`, relative `path`, nullable `size_bytes`, `provenance: "unknown"`
+and `downloadable`. Issues carry stable `code`, `severity` and nullable
+relative `path`. Localize codes through the shared workspace label pack and
+keep exception strings out of labels.
+
+An existing root returns `ok: true` even with findings. CLI errors exit 1.
+Unavailable roots raise `ValueError`/`OSError` in Python or fail the CLI without
+a report. Optional missing roles are normal. See [scan ceilings and read
+scope](USAGE.md#lixity-project) and [workspace interpretation](WORKSPACE.md#inspect-project-structure).
+`truncated: true` includes conservative stops exactly at a scan boundary.
+Availability reflects metadata. Local paths remain private and are omitted from
+static reports and reading websites.
+
+`GET /api/project-structure?project_token=...` requires the current token from
+`#settings-form` and an explicitly selected project. It rejects absent/duplicate
+tokens (400), stale selection/settings (409), and cross-origin requests (403).
+Its token check uses the same configuration ceiling. A completed inspection
+returns 200 even with findings; it neither changes the selection nor initializes
+research. Overview `/artifact/<encoded-name>?project_token=...` links revalidate
+the context and eligible file at download time (409 for a changed context).
+Legacy unscoped artifact URLs remain accepted, with the same safe file checks.
+Context tokens guard selection; they are not authentication or content-version
+locks. Local metadata can change after an observation.
+
+Use `lixity service start --open` for the ordinary managed app and
+`lixity serve` for a foreground process. A browser view stays bound to its
+origin and workspace prefix.
+
+**Since v0.7.6:** `GET /` redirects to a retained `/w/<id>/` view.
+Successful project-open/create/load responses add `workspace_url`; follow that
+URL instead of assuming the root selection changed. Each view exposes its
+`data-api` prefix and `GET <prefix>` advertises `api_base`; append action names
+to that prefix. Existing canonical `/api` requests address the startup view.
+All existing project/source/settings tokens remain required; a token from one
+project cannot authorize a request in another view. View IDs are process-lifetime
+identifiers, not authentication credentials. Expired scopes return 410.
+
+`GET <prefix>/runtime` supports the browser's **Services & audio queue** view.
+It uses `lixity-runtime-local/1` with `app`, `workspaces` and
+`audio` (`targets`, content-free `jobs`). Same-origin/host guards apply. Target
+health checks are bounded, use fixed loopback endpoints, ignore proxies, disallow
+redirects and verify the expected model identity. Failed model health never
+claims tunnel or GPU readiness. Runtime inventory also reconciles stale audio
+jobs. Use service status for routine listener checks. `POST <prefix>/workspace-close` accepts only
+`id`; it forgets an idle non-startup view without changing project files.
+
+
+### Analysis review and passage evidence
+
+`GET /api/analysis-review?project_token=...`
+reads the selected displayed analysis's review state. `POST /api/analysis-review`
+accepts `project_token`, `observation_id`, `status`,
+`expected_source_sha256`, `expected_analysis_sha256`, `expected_review_sha256`.
+Omit the scope for the existing tense review. For one passage, send the three
+GET query parameters `layer` (`echo` or `passive`), `start_line` and
+`paragraph_sha256` together. The `lixity-passage-review/1` response uses the
+same guards and reports one observation per mapped match with half-open
+Unicode code-point offsets `start` and `end` in the displayed paragraph.
+Pass those three scope fields as a `scope` object on POST and use the exact
+observation ID returned by GET. Scoped and tense saves share a state digest.
+The unscoped response includes `deferred_passages` for passage decisions
+saved as `later`. Each row includes the exact anchor and its saved source
+and analysis context. These rows do not contribute to the tense counters.
+A matching observation includes additive `previous_decision` metadata, or
+`null` without a saved decision. It carries `source_sha256`, `analysis_sha256`,
+`updated_at`, `source_changed` and `analysis_changed`. It returns no historical
+passage text.
+The token is `body[data-manuscript-project-token]`, shared with manuscript export
+selection. Same-origin/host rules and the workspace lock apply; obsolete source,
+settings or review state returns 409, invalid input 400. Unreadable state never
+becomes an empty success. Writes change only project-local author review state,
+never manuscript text or Research records. `enabled_actions=["analysis-review"]`
+is an explicit native save capability; static reading sites omit private state.
+
+The review envelope also returns `unmatched`, newest saves first, with saved
+observation ID, status, timestamp and source/analysis identities. Native
+`GET /api/analysis-review-history` takes `project_token`, `observation_id`,
+`source_sha256` and `review_sha256`. Its `lixity-analysis-review-history/1`
+response state is `ready`, `revision-unavailable` or `anchor-unavailable`.
+Ready returns exact reviewed/current revision identities and decoded text,
+with the verified earlier paragraph anchor. The comparison dialog requires the
+expected current revision, the saved decision's reviewed revision and an
+anchor within the reviewed text. This read never retains text or creates a
+decision.
+
+`POST /api/research-character-refresh` requires `project_token`,
+`research_token`, `dossier_id` and `source_sha256` for one selected manuscript
+and archive root. Omit `expected_preview_sha256` to read the character refresh
+preview. Send the exact preview digest to apply the reviewed update through
+the guarded archive revision transaction.
+
+Workspace analysis accepts manuscript sources up to 16 MiB. An oversized
+source is rejected with HTTP 413 when opening a project or explicitly
+rebuilding an analysis. An existing view retains its last successful display
+with a source-availability notice if its file grows beyond the limit. The
+process runs up to two native dashboard builds concurrently.
+
+**Live paragraph evidence:** `GET <prefix>/paragraph-evidence?view=…&batch=…`
+reads one batch from the selected rendered view. Use the issued view and batch
+identifiers. The view identifier covers the selected source and the exact
+evidence bytes. Reapplying identical settings keeps the identifier valid.
+The response uses `lixity-paragraph-evidence-batch/1` and returns
+`paragraphs` keyed by displayed paragraph ID; records retain the
+`paragraph-evidence/1` text hashes and Unicode code-point offsets. A replaced
+view returns 409 and an absent batch in the current view returns 404. The
+normal workspace, same-origin and desktop session guards apply. CLI evidence
+and offline reports continue to carry their own results.
+
+#### Author intent endpoints
+
+Native editable workspaces advertise `analysis_intents` in the
+API index. The selected view uses `GET /api/analysis-intents?project_token=...`,
+with its `body[data-manuscript-project-token]` selection token. A read returns
+`lixity-analysis-intents/1` with `source_sha256`, `analysis_sha256`,
+`intents_sha256` and `cards`. A card includes `id`, `scene_id`, `scene_title`,
+`kind`, `intent`, `hypothesis`, `voice`, `review_status` (`current` or `stale`)
+and `scene_available`. Availability tells whether the ID occurs in the current
+scene report. It gives no assurance that a stale card still refers to the same
+scene. Cards carry the author's text and last selected source and analysis identities.
+
+`POST /api/analysis-intents` requires a flat JSON object with `project_token`,
+`expected_source_sha256`, `expected_analysis_sha256`,
+`expected_intents_sha256` and one explicit `action`.
+
+| Action | Additional fields | Effect |
+| --- | --- | --- |
+| `save` | `scene_id`, `kind`, `intent`, optional `hypothesis`, `voice` and `id` | Save a new card or update an existing one. Explicitly selecting a current measured scene rebinds the card to the current analysis. |
+| `delete` | `id` | Remove the selected current manuscript's card. |
+| `save_order` | `ids` | Save a permutation containing each card for the selected manuscript once. Measured scene rows retain source order. |
+
+Kinds are `question`, `delayed_answer`, `turning_point`, `reveal` and
+`resolution`. The text limit is 600 characters each for `intent` and
+`hypothesis` and 160 for `voice`. IDs are opaque 32-character lowercase
+hexadecimal strings. The existing origin, host and selected-view guards apply.
+Obsolete source, settings or state returns 409. Invalid or unreadable input
+returns 400. On success the updated view uses the same response schema.
+
+Explicit writes update `.lixity/analysis-intents.json` with the independent
+`lixity-analysis-intents-state/1` schema. The project file is bounded to
+1,000 cards and 4 MiB. Writes check the displayed source, effective settings
+and state before atomic replacement. A read projects only the selected
+manuscript's cards and writes no data. Manuscript bytes, research records and
+reading exports are outside this state operation. Include the project file in
+private backups. [Author workflow](WORKSPACE.md#compare-scene-evidence-and-rehearse-an-intent)
+
+Browser API diagnostics report request metadata without copying response bodies
+to the console.
+Native reading-website exports additionally write content-free lifecycle logs
+at the default INFO level. Their `X-Lixity-Export-ID` response header correlates
+server preparation/socket writes with browser receipts. `POST /api/site-export-report`
+accepts nullable `export_id` (32 lowercase hexadecimal characters), `stage`
+(`response_read`, `zip_check`, `download_start`, `download_started`,
+`profiles_invalid`, `profiles_empty`, `profiles_unsaved`, `profiles_available`,
+`catalogue_failed`), nullable `error_name`
+(`AbortError`, `NetworkError`, `TypeError`, `Error`, `Other`), nullable strict
+integer `profile_count` (0–50) and `http_status` (0–599). Pre-export profile
+observations have no export ID. These diagnostics are included in v0.7.7.
+Extra fields are rejected. These same-origin receipts are browser observations,
+not proof of successful file saving. They contain no project token or content;
+see [service logging](INSTALLATION.md#logs).
+
+Overlapping automatic browser
+`GET /api/research/status` consumers share only a pending observation for the
+same root/project/source and exact request. Settled responses are not cached.
+Explicit refreshes always read again; context changes and writes invalidate
+pending sharing. This changes no endpoint, response envelope or write guard.
+
+## Reading website export contract
+
+**Since v0.7.4:** `POST /api/site-export` requires
+`{"project_token":"<current manuscript metadata token>","include_research":false,"include_source_files":false}`.
+Optional fields are `mode` (`review`, `reader`, `companion`; default `review`),
+`publication_profile`, `max_chapter`, `analysis_sections` and the
+`include_audio` boolean (default false). The installed `export-site` command's
+`scope_schema` describes the strict shared request options. Review mode rejects
+profile/cap and requires research inclusion for source files. Reader/companion
+require a root-local profile and reject raw research inclusion; selected source
+files remain a separate choice. Booleans and chapter numbers are strict types.
+
+The route captures the explicit selected project, active language/title/thresholds,
+assembles a static website and rechecks its manuscript metadata token and selection
+before returning an `application/zip` attachment. It creates no source-project
+export files and never publishes. The attachment name uses the exported public
+title. Invalid input or unavailable data returns 400; stale selected context
+returns 409; an oversized download returns 413. Review mode refuses to silently
+combine a manuscript with a separately selected research root. Host and Origin
+checks apply to every format.
+
+Python callers use `lixity.site_export.prepare_site(project, *, manuscript=None,
+language=None, title=None, thresholds=None, include_research=False,
+include_source_files=False, mode="review", publication_profile=None,
+max_chapter=None, analysis_sections=None, include_audio=False)` to obtain a `SiteBundle` with `files`, `manifest` and `to_zip()`.
+`export_site(project, output, **same_options)` writes a new directory and returns
+its `lixity-read-only-site/1`, `/2` or `/3` manifest, depending on the selected
+analysis and audio. Existing destinations are rejected.
+The inline envelope is `lixity-read-only-site-data/1`. Review reads preserve native
+response contracts; mutation and unknown requests fail closed. Curated formats
+instead carry `lixity-reader-publication/1` with an empty response table. A
+reader can explicitly select `analysis_sections` as `chapters`, `language`, or
+both; `full` is an exclusive third choice. Empty is the default; review and
+companion reject nonempty choices. The CLI accepts repeated `--analysis` flags;
+`--analysis all` aliases `full`. Selected analysis is recomputed from the
+physically capped chapter bodies with default language rules and thresholds,
+with comments/work markers and project configuration omitted. Partial output
+contains only its selected figures and chapter titles; full output includes
+capped manuscript text and evidence. The files include `analysis.html` and the
+manifest uses `lixity-read-only-site/2`, with `publication.analysis_sections`
+and `capabilities.analysis=true`. Other exports retain the version 1 contract.
+The [preflight report](#website-export-preflight) includes opt-in `analysis_sections`. An export cap removes content before serialization; local chapter
+progress only hides included content. See [sharing scope](WORKSPACE.md#export-a-reading-website)
+and [projection semantics](research/DATA_MODEL.md#reading-website-projection).
+
+**Reader audio in 0.8.0:** `include_audio:true` is accepted only for reader mode.
+The CLI spelling is `--include-audio`; false is omitted from serialized default
+options. Export selects retained chapter artifacts matching the exact manuscript
+SHA-256 and chapter cap. It does not invoke a worker. Missing/stale-only selection
+fails; partial chapter coverage is valid and visible.
+
+`audio-import --project ROOT --audio WAV --chapter N --source-sha256 HASH
+[--manuscript manuscript.md]` retains an explicitly selected chapter recording after checking
+its manuscript binding. It accepts complete mono/stereo 16-bit PCM WAV at 8–192 kHz,
+without automatic conversion or transcript inference. The optional file selector uses
+the project's normal manuscript resolution; the caller supplies the exact source hash.
+
+The native `GET /api/speech-audio-artifacts` read requires the current
+`project_token` and `source_sha256`; it returns verified metadata for the selected
+source. `POST /api/speech-audio-import` accepts exactly those context fields,
+`chapter` and base64 `audio`. Its raw WAV limit is 48 MiB within a 72 MiB JSON
+request envelope; the CLI supports up to 200 MiB. Both use
+`lixity-chapter-audio/1`, with explicit `origin:"imported"`, source/audio hashes,
+chapter, byte length, duration, channel count, sample rate/width and frame count.
+The latest successful recording per chapter is retained under
+`.lixity/audio/exports`; previews and author-reference audio do not enter this store.
+`POST /api/speech-audio-delete` requires the same context fields, a `chapter`
+and the reviewed `audio_sha256`. A changed selection returns HTTP 409.
+Successful deletion removes the active chapter recording from subsequent
+exports. `cleanup_pending:true` means the selection was removed and the
+unselected WAV could not be cleaned up.
+
+Audio changes the site manifest to `lixity-read-only-site/3` and the curated
+publication to `lixity-reader-publication/2`. Both carry the same `audio` object:
+
+```json
+{
+  "schema_version": "lixity-reader-audio/1",
+  "source_sha256": "<exact manuscript SHA-256>",
+  "tracks": [{
+    "chapter": 1,
+    "title": "<chapter title>",
+    "file": "assets/audio/<audio SHA-256>.wav",
+    "sha256": "<audio SHA-256>",
+    "byte_length": 48044,
+    "duration_seconds": 1.0,
+    "origin": "generated"
+  }]
+}
+```
+
+`origin` is `generated` or `imported`. This is a public playback inventory, not
+an alignment or transcript-verification result. It excludes profiles, reference
+IDs/bytes/transcripts and service endpoints. The ordinary `/1` and analysis-only
+`/2` site contracts and publication `/1` remain unchanged when audio is absent.
+No reference-save, hardware or synthesis capabilities are enabled in static copies.
+Local `file:` playback avoids Web Audio routing because browser origin policy can
+silence it; the shared controls remain usable and the spectrum reports unavailable.
+Serving the same folder over local HTTP permits the measured spectrum without any
+speech-service request.
+
+The 10,000-revision limit applies
+only to authored history in review exports with `include_research=true`:
+`dossier`, `claim`, `evidence_link`, `decision`, `claim_relation` and
+`manuscript_claim_link`. Source and passage records do not count; reader/companion projections
+skip this history count. `manifest.research.revision_count` retains its existing
+meaning: all accepted record versions, including sources and passages, when research
+is included; otherwise 0. It is not the authored-history budget.
+Separate limits remain: 64 MiB each for manuscript input, archive record input
+and prepared website data, 50,000 prepared research responses and a 200 MiB
+complete bundle. Oversized inputs fail without publishing partial output.
+
+### Website export preflight
+
 Native `POST /api/site-preflight` accepts the same strict
 `SiteExportRequest` as `/api/site-export`, including the selected project token
 and explicit research/source-file choices. It returns `{ok:true, preflight:...}`
@@ -13482,10 +13112,10 @@ selection/context conflicts fail as for export. No mobile or rights verification
 is inferred. CLI `export-site --preflight [--json]` requires no output destination;
 `--output` is refused in this mode. See [export checks](WORKSPACE.md#check-a-reading-website-before-exporting).
 
-Successful preflight measures `html_bytes`, `total_bytes`, `zip_bytes`,
-`source_file_bytes` and `file_count` for the prepared candidate. For reader
-analysis, `analysis_html_bytes` and `total_html_bytes` measure the additional
-page and both HTML pages together. Counts describe exported dossier revisions
+Successful preflight measures `sizes.html_bytes` for the entry page, together
+with `total_bytes`, `zip_bytes`, `source_file_bytes` and `file_count` for the prepared
+candidate. For reader analysis, `analysis_html_bytes` and `total_html_bytes` measure
+the additional page and both HTML pages together. Counts describe exported dossier revisions
 in review mode or selected publication entries after the chapter cap.
 Available retained media without copied files is `not_packaged`, separate
 from unavailable pins. Ordinary Markdown image destinations are counted
@@ -13505,18 +13135,487 @@ observations are not successful preflight totals. CLI `--json` emits the report
 on stdout with exit code 1; native HTTP 413 returns it as `preflight` alongside
 `ok:false` and `message`. Success retains `lixity-site-preflight/1`.
 
-Current manifest storage uses `research/storage.json` (`research-storage-local/1`,
-`manifest_encoding: gzip`) and digest-named `.json.gz` files. Digests are still
-SHA-256 of canonical uncompressed JSON. `Repository.read_manifest` is the bounded
-verified read owner. CLI `research migrate-storage --project PATH --backup PATH
-[--expected-snapshot HASH]` returns `research-storage-migration-local/1`; it verifies
-backup restoration before switching accepted manifest storage, preserves HEAD and
-source/revision bytes, and supports interrupted-cleanup retry. Normal old-layout
-access fails with a migration requirement. Portable exports remain canonical
-`.json` transport and restore converts staging before publication.
+## Dashboard refresh, settings and publication
+
+**Since v0.7.2:** `GET /` and `/index.html` validate the active
+manuscript before reusing the dashboard. Missing/unreadable input or failed
+config/render rebuilds retain the last successful HTML/info/source digest and add
+`#dashboard-freshness[data-dashboard-freshness]` with localized status and a plain
+GET retry link. These responses do not establish current-source availability or
+change the cached source identity. An initial unavailable file with no successful
+snapshot retains the missing-file presentation. Explicit `POST /api/analyze` and
+`POST /api/rebuild` failures return HTTP 500 with `{ok:false,message:...}`, without
+exception/path detail or a new success snapshot. Recovery clears the status only
+after the required validation/build succeeds. Existing JSON versions are unchanged;
+this is not a configuration watcher or browser preference/session API.
+
+CLI analysis, research and build commands do not select a project in an existing
+server. Use `POST /api/project-open`, or **Open Project** in the app, to switch
+that server's workspace. The native `serve` command accepts a positional project
+or manuscript path, not `--project` / `--manuscript` flags.
+
+`POST /api/manuscript-pdf` accepts
+`{"layout": "book", "project_token": "<opaque current-context token>"}`.
+Layouts are `book`, `sheet` and `report`; since v0.7.0 they also include
+`editor` for an A4 annotation copy, and v0.7.4 adds `document` for neutral A4 text.
+The latter retains authored headings, puts entered title/author in metadata only
+and adds no title page, byline, header/footer, line numbers or analysis.
+The token belongs to the selected
+manuscript context and must be passed unchanged; stale context is rejected
+instead of exporting another project's manuscript. The response is binary
+`application/pdf` with an attachment filename, not a JSON record envelope.
+The rendered `#manuscript-pdf-form` supplies the token in `data-project-token`.
+It identifies selected server metadata, not manuscript contents; generation
+reads the selected file when requested rather than retaining the rendered text.
+Generation uses the shared CLI composer,
+creates no server export files and mutates no manuscript or research archive.
+Invalid inputs or an unavailable/unrenderable manuscript return HTTP 400;
+changed selected context returns HTTP 409. Successful downloads use
+`<manuscript-slug>-<layout>.pdf` as the attachment filename. The token binds
+selection metadata; file edits alone do not create a content-version lock.
+
+- `GET /api/project-paths?path=<URL-encoded path>`: read-only browsing on the server computer. Omit `path` for the server user's home; a supported manuscript file lists its parent. Returns `{ok, path, parent, project, entries: [{name, path, kind, project?}], truncated}`, where `kind` is `directory` or `manuscript`. `project` on the listed folder is a minimal probe (`detected`, `config`, `research`, `title`, `language`, `manuscript`, `manuscripts`); directories additionally carry a boolean `project` marker so the chooser can badge known project folders. Reading the probe never changes the folder. Listings exclude hidden names, include at most 200 entries, and do not change the workspace. Use a typed path when a large listing is truncated. Host and Origin checks apply.
+- `POST /api/project-create`: `{"title": "...", "language": "de", "author_name": "...", "template": "three_act", "init_research": true}`. **0.8.0 behavior:** a supplied `language` must be a supported concrete code, including `generic`, but excluding `auto`; invalid values return HTTP 400 before any write instead of silently becoming English. If omitted, the server's current concrete language is used; an `auto` session requires an explicit choice. Optional `author_name` is validated with the shared author rules (single line, at most 500 characters, 400 on failure before any write) and is written into a newly created `lixity.toml`; an existing project config is never overwritten.
+  Configuration or requested Research setup failures return `{ok:false,message}`
+  with HTTP 400 for invalid setup or 500 for I/O failure, without `reload:true`.
+  Created files remain at the reported destination and the prior workspace stays
+  selected. Correct its configuration/archive, then use **Open Project** to
+  continue; initialize Research if needed. A valid existing archive is reused.
+- `POST /api/project-open`: `{"path": "/path/to/project/or/manuscript.md"}`; selects the existing archive, including a research-only folder. The response's `manuscript` is `null` when no manuscript exists.
+  Path errors from this route and `/api/project-paths` can include a `code`
+  such as `path-missing`, `path-unreadable`, `invalid-project-path`, or
+  `unsupported-manuscript-type` alongside the diagnostic `message`. A folder
+  that requires an explicit manuscript selection returns `ambiguous-manuscript`
+  from `project-open`. A folder without a manuscript or research archive can
+  return `manuscript-missing`. A missing file at the configured manuscript path
+  returns `configured-manuscript-missing`.
+  Custom/startup titles remain only for the same workspace. A
+  different workspace uses its configuration/shared manuscript title resolution
+  for the header and NDA defaults. New project views use the selected root's
+  language and thresholds. Launch overrides apply to the startup view.
+- `POST /api/load`: `{"name": "manuscript.md", "content": "..."}`; legacy upload into `exports/manuscripts/`, not an existing-project opener. An existing saved filename returns HTTP 409 without replacing its bytes or switching the active manuscript.
+- `POST /api/settings`: `{"language": "en", "z_mild": 2.5, "z_strong": 3.5, "fdr_q": 0.05}`.
+  Project metadata and analysis detail limits use the `native_settings.persisted_keys`
+  list from configuration discovery and save to the selected root's `lixity.toml`.
+  Language and editorial highlight thresholds are session-only by default.
+  Optional `author_name` needs
+  an active project and single-line text up to 500 characters (empty clears).
+  Publication uses the [shared field contract](USAGE.md#publication-settings).
+  Numeric fields use JSON numbers; integer fields reject fractions and booleans.
+  The shared threshold policy owns bounds/cross-field validation; see the
+  installed configuration metadata. Unposted threshold fields retain active values.
+  The workspace supplies the opaque `project_token` from `#settings-form` for
+  project writes. `dialogue_paragraph_share` uses a ratio from 0 (exclusive)
+  to 1 (inclusive), which the browser presents as a percentage.
+  Any supplied token must match the selected root, source and both root configs;
+  missing/stale required tokens return HTTP 409 with `code: "stale-context"`.
+  An unsupported language returns HTTP 400 with `code: "invalid-language"`.
+  A voice profile still referenced by a saved passage direction returns
+  HTTP 400 with `code: "voice-profile-in-use"`.
+  Title/author and session-only
+  threshold requests remain accepted without one; the native UI sends it for
+  active contexts. The server validates and renders before committing settings
+  and publishing session/cache state. Failures return HTTP 400 without that
+  publication. Success returns `{ok, message, reload, project_token}`.
+  The metric reference at `/w/<id>/guides/metrics/<language>.html` explains the
+  corpus limits shown in that workspace's dashboard. The unscoped public
+  reference uses defaults.
+- `POST /api/marker-add`: `{"kind": "todo", "line": 42, "note": "Check dialogue continuity"}`
+- `POST /api/marker-resolve`: `{"id": "m-abcd1234"}`
+
+**Since v0.6.0:** `save_analysis_defaults: true` also saves posted
+language/threshold fields through that same transaction. Omitted or false keeps
+session-only behavior. The value must be a JSON boolean (HTTP 400 otherwise);
+true requires an explicit project and current `project_token` (HTTP 409 if
+missing/stale). Unposted project defaults remain unchanged. See
+[settings usage](USAGE.md#configuration-corpusconfig) and discovery's
+`native_settings.optional_persistence` for the supported keys.
+
+**Settings addition since v0.5.0:** `POST /api/settings` accepts optional
+`register_profiles` and `chapter_registers` using the [chapter register
+configuration](USAGE.md#chapter-register-settings). Either field
+requires the current `project_token`. Both are validated as one candidate
+against the selected manuscript and saved by the existing prepared transaction;
+unposted register fields retain their current project values. Names and chapter
+assignments are explicit project data, never inherited from ancestor/user
+configuration. The native editor submits both fields together and preserves
+newer draft rows if an earlier save completes.
+
+Marker read/encoding/write failures return
+HTTP 500 with `{ok: false, message}`. A failed staged write preserves the
+manuscript and does not run a successful dashboard refresh.
+
+## Research routes
+
+- `POST /api/research-ingest`: `{"file": "...", "allow_retention": true, "title": "..."}`
+- `POST /api/research-search`: `{"query": "...", "limit": 10}`
+- `POST /api/research-dossier`: `{"title": "...", "body": "...", "evidence_ids": [...]}`; since v0.7.0 it also accepts `geography` as a supported GeoJSON FeatureCollection or `null`.
+- `POST /api/research-compare`: `{"source_id": "...", "manuscript": "..."}`
+- `POST /api/research-init`: `{"title": "...", "language": "en"}`
+- `POST /api/research-claim-add`: `{"title": "...", "statement": "...", "confidence": "hypothetical", "dossier_id": "..."}`
+- `POST /api/research-evidence-link`: `{"claim_id": "...", "passage_id": "...", "relation": "supports", "rationale": "..."}`
+- `POST /api/research-decision-add`: `{"title": "...", "rationale": "...", "claim_id": "...", "dossier_ids": ["..."], "deviation_from_fact": false}`. Dossier IDs are optional strings in a list; new links pin their current revisions.
+- `GET /api/research/status`: initialization state, selected project root and record counts.
+- `GET /api/research/sources` and `GET /api/research/dossiers`: lists; add `?id=...` for details.
+- `GET /api/research/manuscript-terms`: configured occurrences in the open
+  project. Supply at most one of `?term=...` and `?dossier_id=...`. The dossier
+  response echoes `dossier_id` and returns that dossier's linked term profiles,
+  including overlap evidence on their occurrences. Current dossier details
+  expose `linked_terms_state` as `available`, `none` or `unavailable` where the
+  active manuscript is in scope. `unavailable` means configuration failed to load.
+- `GET /api/research/claims`: the [`research-claims-local/2` list](AGENTS.md#51-research-api-lixityresearchapi)
+  includes coherent `project_id` and `snapshot` regardless of token use.
+  `?claim_id=...` returns linked evidence and citations.
+- `GET /api/research/decisions`: author decision list.
+- `GET /api/research/matrix?format=json|md|csv`: decision-matrix export.
+- `GET /api/research/ocr-status`: configured OCR worker state; `?probe=1` adds a live test.
+- `GET /api/research/zotero-status`: local Zotero bridge readiness.
+
+For claim creation, omitted `confidence` defaults to `hypothetical`; accepted
+values are `hypothetical|evidenced|disputed`. For evidence creation, omitted
+`relation` defaults to `supports`; accepted values are
+`supports|contradicts|qualifies|contextualizes`. Supplied strings are trimmed and
+case-normalized. Empty, unknown, null or non-string values return HTTP 400 without
+an archive write; omission alone receives a default.
+
+- `GET /api/research/timeline?dossier_id=...`: current claim chronology;
+  `dossier_id` is optional.
+- `GET /api/research/dossier-pdf?id=...&revision=...&research_token=...`
+  downloads an A4 PDF for one exact saved dossier version from the selected
+  local research workspace. The response is an `application/pdf` attachment
+  with `Cache-Control: no-store`. It contains saved body text, tables and
+  geography descriptions, section bookmarks and pinned quotations. Repeated
+  copies of the same generated character report are presented once. The
+  download is composed in memory and creates no archive revisions or output
+  files. An unavailable revision returns HTTP 404. A changed project returns HTTP 409
+  with `code: stale-context`. A closed workspace can return HTTP 410.
+- `GET /api/research/manuscript-dossier-drafts?kind=all|character|scene|location&language=...`:
+  read-only deterministic character, scene and location dossier drafts
+  (`manuscript-dossier-drafts/1`) derived from the loaded manuscript.
+  Drafts covered by existing dossiers are excluded by default and counted in
+  `skipped_existing`. Use `include_existing=1` to preview all suggestions.
+  In an initialized archive the response includes `project_id`. Each file-based
+  draft includes `preview_sha256` for its exact text, source and project settings.
+  The native routes use the selected manuscript workspace for those settings.
+  A combined request can return an `unavailable` map with `scene` or `location`
+  settings errors alongside the available drafts. An explicit request for the
+  affected kind fails with its settings error.
+  Scene evidence uses `scene_scope: register|scene|chapter` and marks
+  size-limited extracts with `excerpt_limited: true`. Character and place
+  evidence includes `basis: configured|inferred`. Their `first_hit` and
+  optional place `last_hit` carry chapter number, title, inclusive chapter-body
+  `line` and `end_line`, and a literal or shortened `quote`. Inferred places
+  include `reason_hit` for the directional cue and `qualifying_mentions` for
+  the matches near place cues. This count is distinct from the total name
+  count. Character hints include `includes_passages` for the proposed saved
+  text. The `first_hit` may still carry the evidence shown only in preview.
+  With `include_existing=1`, covered proposals carry `already_covered: true`.
+  A covered character proposal carries `existing_dossier` when it can be linked
+  to exactly one current generated dossier. Its `id`, `title`, `revision`,
+  `project_id` and `snapshot` identify that accepted dossier read. The editor
+  reads the selected character's full current analysis for a separate revision.
+- `GET /api/research/dossier-character?id=...&research_token=...` reads the selected manuscript
+  for a current dossier whose first revision was generated from a character
+  suggestion. Native dossier and revision reads may include `display_body`
+  for presentation. `body` and `record.body` retain the exact saved Markdown
+  for editing and reconciliation. Native current dossier details advertise
+  `character_analysis_available` when this reading is available. The read
+  returns `dossier-character-local/1` with count, chapter distribution,
+  available dialogue and declared viewpoint information, and a page of full
+  matching prose paragraphs. A chapter with no matches has a count of zero.
+  `context_sentences` gives the configured context target per side.
+  `longest_gap_chapters` gives the inclusive first and last chapter numbers
+  of the longest internal run without name matches, or null.
+  Each passage carries its chapter-body line range and name match offsets in
+  Unicode code points in `text`. The plain-text `context_before` and
+  `context_after` fields contain nearby sentences outside the matching
+  passage, when available. Presence counts refer to `matches` in `text`.
+  A passage mapped to a displayed paragraph includes `reader_anchor` with its
+  manuscript `start_line`, `end_line` and `paragraph_sha256`. Resolve it against
+  the response's `source_sha256` and the displayed paragraph identity before
+  opening the paragraph. Passages without a verified reader target omit it.
+  The optional `chapter` limits passages to that
+  chapter. To continue a page, repeat that selection and send `next_offset`
+  as `offset` together with `analysis_sha256`. Changed manuscript content or
+  analysis settings invalidate continuation. This read writes no archive
+  records and is outside the read-only site export.
+  To review a report for that exact current generated dossier, send
+  `format=markdown` without chapter or pagination parameters. The response
+  includes the complete Markdown `body`, aggregate counts, `analysis_sha256`,
+  `max_body_chars`, `includes_passages` and the exact `existing_dossier`
+  revision and snapshot for review. Add `prepare=1` to receive the proposed full `staged_body` that can
+  replace verified, unedited generated text. No matches or an oversized body
+  return a specific error. Saving the combined text uses the normal optimistic
+  dossier revision request with the returned revision and snapshot.
+- `POST /api/research-dossier-from-manuscript`: explicitly create one saved
+  dossier from a manuscript draft. For native confirmation send `draft_id`,
+  `preview_sha256` and the normal research context fields. Changed inputs or
+  an already covered proposal return HTTP 409 with `code: "stale-draft"`.
+  `language` and `actor` are optional. Omitted `manuscript` uses the loaded
+  file. The direct creation form without a draft ID selects the first
+  uncovered proposal matching `kind`. Explicit IDs from older previews
+  resolve only when they identify one candidate.
+- `GET /api/research/claim-relations?claim_id=...&include_retracted=true`:
+  recorded causal relations; both filters are optional, with retracted entries
+  omitted by default. `include_retracted` accepts `true|false`.
+- `POST /api/research-claim-relation`: requires `project_id`, `research_token`,
+  `expected_snapshot`, `from_claim_id`, `to_claim_id`, `from_claim_revision` and
+  `to_claim_revision`; optional `relation` (`causes|results_in`), `rationale` and
+  `actor`. It writes one explicitly reviewed causal assertion. Invalid inputs
+  return HTTP 400; changed selected context/project/snapshot returns HTTP 409.
+
+The native `#research-manager` supplies `data-research-token`, an opaque token
+derived from the selected resolved research root. It also works for research-only
+projects and distinguishes restored copies sharing an archive project ID.
+Pass it unchanged. `render_dashboard(..., research_context_token="")` accepts
+this optional renderer metadata; standalone renderers have no native selection
+token. Research GETs can include `research_token`; all research POSTs
+can include it in their bodies to bind the selected root under the server state
+lock. New causal writes, causal record revisions and causal revision-batch
+application require that token.
+
+Evidence POST additionally accepts `project_id`, `expected_snapshot` and
+`expected_claim_revision` as explicit guards. A stale guarded choice returns
+409 without creating a link; invalid/unavailable evidence returns 400. Search
+and read operations retain their own versioned envelopes. Tokens bind the root
+selection; snapshot and revision guards bind the accepted archive context.
+
+`GET /api/research/dossiers` also accepts optional
+`project_token`, using the opaque selected-manuscript metadata token used for website exports. The companion reader supplies it to bind reads to the shown manuscript.
+Invalid tokens return HTTP 400 and changed selected context returns HTTP 409.
+Calls without the parameter retain their existing behavior and JSON envelope.
+
+Dossier detail GET additionally accepts `section=Heading` and positive `revision=N`
+for a bounded exact-version read. Full/section/summary reads include `project_id`,
+`images` and canonical `editable_sections`. Since v0.7.6, reads also
+include a separate `media` array for PDF/MP4/WebM; `images` remains PNG/JPEG only.
+Both resolver arrays identify exact
+source/version pins with `available|withdrawn|purged|missing` status; unavailable
+entries have no image URL. Historical reads resolve the pinned image version,
+not the latest source. Record/history dossier envelopes include both arrays.
+Summaries resolve those references from the entire selected body,
+not only its display excerpt. Python `list_dossier_images(project,
+dossier_id=None, limit=100, offset=0, missing_provenance=False)` and CLI `research dossier-images` return
+`research-dossier-images-local/1`: `project_id`, `snapshot`, `images`, `total`,
+`offset`, `limit`, `has_more`. Entries identify current active dossier/revision,
+nearest heading, exact marker/codepoint offsets and retained source/version,
+context, SHA-256 and availability; ordinary destinations are `unretained`.
+Counts are occurrences, not unique blobs. The limit is a strict integer 1–200;
+offset is a nonnegative strict integer. No file, URL or source bytes are read.
+See the [image inventory and replacement workflow](research/USAGE.md#keep-a-visual-reference-in-a-dossier).
+
+Selected dossier reads additionally report
+`section_level` (1–6 for an actual ATX heading, null for an implicit preamble).
+Human section reads preserve that level. CLI `--section HEADING --format text
+--body-only` emits only the selected `content` as UTF-8, without a display wrapper,
+selected heading or appended newline. Existing surrounding CR/LF trimming and
+descendant headings are retained. Use an actual unique `editable_sections` target
+for section updates; explicit `--preamble` reads/edits the prefix before the first actual heading. Redirect source
+containing terminal controls or Unicode formatting to a file; raw unsafe terminal
+output is refused. See the [section roundtrip](research/USAGE.md#work-on-one-dossier-section).
+
+Local image endpoints:
+
+- `POST /api/research-image-ingest`: `{project_id, filename, content_base64,
+  allow_retention: true, expected_snapshot?, source_id?, title?, context?, origin_url?}`.
+- `POST /api/research-dossier-image`: additionally requires `dossier_id`,
+  `expected_snapshot`, `expected_revision`; optional `alt`, `caption`, `section`,
+  `reason`, `change_kind`. Capture and dossier revision are one commit. It returns
+  the existing record envelope plus `capture` metadata, never the uploaded bytes.
+- `GET /api/research/image?project_id=...&source_id=...&version_id=...`: exact retained
+  PNG/JPEG bytes after identity, media, hash and size checks. No arbitrary path or
+  remote URL is accepted. Host/Origin/fetch-site checks and no-store, nosniff and
+  same-origin resource headers apply.
+
+CLI/Python attachment uses the same atomic API. See the [image workflow](research/USAGE.md#keep-a-visual-reference-in-a-dossier)
+for reviewed snapshot/revision tokens, context and local-file examples.
+
+Image POST bodies use 32 MiB; the media POST bodies below use 72 MiB.
+Other JSON bodies remain limited to 5 MiB.
+Raw images are limited to 16 MiB / 64 million pixels. Permission must be the JSON
+boolean `true`; source notes/URLs have 2,000-character bounds, alternative text
+1,000 and captions 10,000. Structural/header checks are not full pixel decoding.
+Images contain no passages and cannot enter textual analysis/compare. No raster
+ingest path automatically retries an external conflict. Version-purge identity
+metadata uses `research-local/2` Tombstones; 2.0.0 readers reject those records.
+Existing v1 bytes stay unchanged. See [image workflow and limits](research/USAGE.md#keep-a-visual-reference-in-a-dossier).
+
+**Since v0.7.6, local document/video endpoints:**
+
+- `POST /api/research-media-ingest` and `POST /api/research-dossier-media` reuse
+  the corresponding image payload and atomic transaction. They also accept
+  PDF/MP4/WebM up to 50 MiB. They retain files without text extraction.
+- `GET /api/research/media?project_id=...&source_id=...&version_id=...` reads the
+  exact retained PDF/video. Same-origin, identity, hash and bounded-container
+  checks apply. Single byte ranges return 206; malformed, multiple and
+  unsatisfiable ranges return 416. PDFs use attachment disposition and a
+  sandbox response policy; no arbitrary path or URL is accepted.
+- `capabilities.research_media` advertises the registered native write routes.
+  Python equivalents are `ingest_media`, `attach_dossier_media` and `read_media`.
+
+Video and retained-only PDF `SourceVersion` records use `research-local/9`; manifests opt into
+`research-manifest-local/9` without rewriting older records. Earlier clients
+reject archives using this new version. PDF/video pins use `lixity:media/...`
+with the same exact UUID identities as image pins. See the
+[media workflow and compatibility limits](research/USAGE.md#retain-a-pdf-or-video-in-a-dossier).
+
+## Confidentiality-agreement generation
+
+- `POST /api/nda-draft` accepts `{name, address?, project_name, date, place,
+  format: "pdf" | "text"}`. Send `date` as a `YYYY-MM-DD` calendar date.
+- The response is binary `application/pdf` or UTF-8 `text/plain`, with an
+  attachment name `nda.pdf` or `nda.txt`; it is not a JSON record envelope.
+- The native server advertises `nda-draft`, including in an empty workspace.
+  An embedding host must advertise this action explicitly. For HTML rendering,
+  `nda_project_name` supplies a real project name; its default is empty so a
+  placeholder display title cannot become an agreement field.
+- Generation creates no server files, recipient identifiers or registry state.
+  The five personal/document fields and the returned text are not diagnostic
+  log data. Obtain explicit authorization before generating an agreement.
+- Python clients use `lixity.nda.draft_document(...)`, which returns an immutable
+  `NdaDraft` with `title`, `text`, `language` and `pdf()` returning bytes.
+- Document selection is `nda.language`, resolved server/project language,
+  project `language`, then `en`. Only the seven explicit supported codes are
+  accepted. Optional `nda.template` is project-owned UTF-8 text, at most 2 MiB.
+  See [the literal template fields](USAGE.md#project-nda-configuration-nda), including
+  optional `project_author` from project-wide `author_name`. Recipient/document
+  transport stays five fields; no author default is hardcoded.
+- Native PDF encoding is Windows-1252; download the UTF-8 text for local rendering
+  of a broader character repertoire. The friendly localized models in
+  `nda_templates.py` are editable agreements, not a legal certification. User-facing
+  titles use “Confidentiality agreement”; the technical route and `NdaDraft` type
+  keep their existing names. Generating a file does not record consent or signatures.
+
+## Revision and editorial review routes
+
+The server also provides `GET /api/research/decision-impact?id=...` and
+`GET /api/research/review`, returning `research-decision-impact-local/1` and
+`research-editorial-review-local/1`. These use explicit links, dates and pins,
+not semantic inference. Python equivalents are `decision_impact(project, id)`
+and `editorial_review(project)`.
+
+`POST /api/research-decision-acknowledge` accepts `{decision_id, dossier_id,
+expected_snapshot, expected_decision_revision, expected_dossier_revision,
+status, note?}`, with `status: applied|review_needed`. It appends an explicit
+author event and returns `research-decision-acknowledgement-local/1`. Both exact
+versions and the snapshot are mandatory; stale inputs return 409 and write none.
+The pair must be structurally associated. This is an author's assessment, not
+verified manuscript incorporation; old pins/withdrawal warnings remain.
+The first event uses `research-local/5` and `research-manifest-local/5`; older
+readers reject upgraded snapshots. Earlier record bytes remain unchanged.
+CLI equivalents are `research mark-applied` and `research reopen`, with the same
+snapshot/version tokens. Python uses `research.api.acknowledge_decision`.
+
+`POST /api/research-record-prepare` accepts `{kind, id, base_revision, changes,
+resolutions?}` and returns `research-revision-preview-local/1` with current
+tokens, merged changes and unresolved conflicts. Resolution values are
+`current|mine`; associations and revision pins form one comparison field.
+It never writes. Save through the existing strict revise route.
+For a dossier section, additionally send `section` and only `changes: {body:
+"selected section content"}`. This uses `prepare_dossier_section`; conflicts
+contain bounded section values and the prepared changes contain the full merged
+current body. Unrelated current sections survive. Save through the same strict
+revision route with its returned tokens; another intervening write still fails.
+Prepared decision list changes include `dossier_revisions: {ID: revision}` for
+the selected existing dossiers. Preserve these pins when submitting the preview.
+
+Python `revise_record(..., expected_snapshot=None)` mirrors the CLI
+convenience path: the backend checks the reviewed revision, requires explicit pins
+for changed associations and commits against that same read; the strict HTTP
+route keeps requiring an explicit snapshot. Claim revisions add the same
+`warnings` list as claim creation.
+
+Python `prepare_record_revisions(project, operations)` returns a read-only
+`research-revision-batch-local/1` preview. Each operation supplies
+`kind/id/expected_revision/changes/change_kind/reason`.
+`apply_record_revisions(project, operations, expected_snapshot=...)` validates
+all operations before one commit; errors and races accept none. Since v0.7.2,
+normalized unchanged members retain their prior revision; only changed members
+are published. It returns
+record references, without duplicating full dossier bodies/citation graphs.
+Duplicate IDs and references to future revisions inside the same batch are
+rejected. See [research workflows](research/USAGE.md#research-workflows).
+v0.7.1 accepts the full ready preparation envelope as well as a raw list in
+both Python batch functions. A versioned envelope must match the selected project
+and reviewed snapshot; replacing its guard with a newer snapshot cannot rebase it.
+
+HTTP equivalents are `POST /api/research-revision-batch-prepare` with
+`{operations}` and `POST /api/research-revision-batch-apply` with
+`{operations, expected_snapshot}`. They return the same versioned envelope.
+
+- `GET /api/research/record?kind=dossier&id=...&revision=1`: inspect a pinned revision; omit `revision` for the current record. Other kinds are `claim`, `evidence_link`, `decision`, `claim_relation` and `manuscript_claim_link`.
+  An unpinned generated character dossier can expose `character_analysis_available: true`
+  in a local view with a loaded manuscript. The update still requires an exact
+  matching proposal from `manuscript-dossier-drafts`.
+- `GET /api/research/history?kind=dossier&id=...`: revision metadata, newest first.
+- `POST /api/research-record-revise`: `{kind, id, changes, expected_snapshot, expected_revision, change_kind, reason}`. `change_kind` is `correction` or `supersession`; reason is required. HTTP 409 means the draft's snapshot/revision is stale; reload explicitly before deciding what to save. HTTP 400 means invalid fields; immutable/unknown fields are rejected.
+
+Since v0.7.2, an authored save whose fully validated, normalized content equals
+the current record returns that exact prior revision and snapshot. Required
+revision metadata, editable-field and association validation still apply; stale
+revision/snapshot guards and the writer-locked concurrent HEAD check still run.
+A successful no-op leaves archive bytes, HEAD and the rebuildable SQLite index
+unchanged. This also applies to section saves and batch members; decision
+acknowledgements remain append-only events. No response or archive schema changes.
+
+Python equivalents are `research_api.get_record`, `record_history` and
+`revise_record`. Read/revise returns `research-record-local/1` with `project_id`,
+`snapshot`, `kind`, `record_id`, `record`, `latest_revision`, `is_latest`, `citations`, `citation_scope`,
+`source_updates` and `reference_updates`. `citation_scope` is `pinned_passages`
+for dossiers and evidence links, or `current_links_to_pinned_claim_revision` for
+claims and decisions. The latter citations include `evidence_link_id`,
+`evidence_link_revision`, `claim_revision` and the authored `evidence_relation`;
+they do not reconstruct a historical archive snapshot. `reference_updates` reports newer revisions of an associated
+claim or dossier without changing its pin.
+For `claim_relation`, `citation_scope` is `pinned_claim_revisions` and the view
+adds `from_claim`, `to_claim` and `review_needed`; it does not fabricate a source
+citation. Use `from_claim_revision`/`to_claim_revision` for explicit repinning.
+
+To repin explicitly, include `claim_revision` in evidence-link/decision changes
+or `dossier_revision` in claim changes. An unchanged associated ID without an
+explicit revision preserves its pin; a different ID without a revision selects
+that target's latest revision. History returns `research-history-local/1`.
+Revisions of dossiers, claims, evidence links and decisions use storage schema
+`research-local/2`; snapshots containing them require
+`research-manifest-local/2` or later. Causal relation revisions instead retain
+their `research-local/6` contract and require a v6 manifest. Existing revision-1 files and pinned references
+remain intact. Lixity 1.16.0 cannot read the resulting archive. See
+[native editing and compatibility](research/USAGE.md#native-editing-and-history).
+
+The standalone server renders one **Update analysis** action. Both
+`POST /api/analyze` and `POST /api/rebuild` aliases remain available; embedding
+hosts may advertise distinct supported actions. Its `POST /api/export`, `/api/sync`,
+`/api/audit`, `/api/prune` and `/api/gdrive` return HTTP 501 with `ok: false`;
+they do not create artifacts or report success. `render_dashboard` accepts
+`enabled_actions` for embedding adapters to list the optional actions they
+implement. `None` preserves the historical full control set for existing hosts;
+adapters should supply their actual capabilities. Project, settings and research
+controls are independent of that list.
+
+**Since v0.7.2:** `research-manuscript-review` enables saved quote
+review and highlights without association editing. Supply the selected
+`manuscript_pdf_token`, `research_context_token` and `manuscript_source_sha256`.
+The existing `research-manuscript-link` capability continues to enable both
+review and editing. This capability does not make other project controls read-only.
+
+Responses include `ok`; `message` is optional. Successful reads add the relevant
+data envelope. Treat `ok: false` as unavailable data, not an empty archive.
+Distinguish uninitialized status, empty lists and load failures. Respect
+citation `availability` and `error`; no marked deviation on a decision does
+not certify factual accuracy. Research calls never authorize edits to prose.
+
+===============================================================================
+## docs/AGENT_AUDIO.md
+
+Source: https://github.com/mfahsold/lixity/blob/main/docs/AGENT_AUDIO.md
+
+# Audio automation contracts
+
+Speech planning, synthesis, native jobs, reference handling and audio exchange.
+
+[Automation entry point](AGENTS.md)
 
 <a id="external-audio-exchange-and-inspection-unreleased"></a>
-<a id="external-audio-exchange-and-inspection"></a>
 
 ## External audio exchange and inspection
 
@@ -14024,31 +14123,6 @@ per-segment tempo conversion. Frame counts and explicit pause lengths stay
 unchanged. The raw cache is stored before tempo, fades and pauses so reads can
 reuse the same synthesis in a different sequence. Audio cache entries remain
 distinct from retained references and from generated chapter artifacts.
-
-## Optional grammatical tense contract
-
-`CorpusConfig.tense_model` is null (lightweight patterns) or an explicitly
-installed supported-language spaCy pipeline name, or explicit `stanza:fr_gsd` /
-`stanza:it_markit` CPU profile. `tense_scope` is `all` or `narration`; the
-latter requires a model and excludes recognized quotation spans only. Regex
-overrides and model selection are mutually exclusive. CLI analysis commands
-accept `--tense-model` and `--tense-scope`; root settings drive the native app
-and exports. Missing models/failed annotation are explicit failures.
-
-Profile JSON adds optional `tense_analysis` (`grammatical-tense/1`): policy, model
-name/version, runtime/version, scope and groups. Groups contain `components`
-([start,end] pairs in `counting_text_unicode_codepoint`), `tense`, `mood`, `voice`,
-`reason`, quotation `scope`, `selected` and nullable binary `bucket`. The existing
-present/past counts count selected resolved finite predicates in model mode (missing English/Dutch Mood
-is retained as `unmarked`);
-future/subjunctive/unresolved forms are retained separately. `tense.grammar` in
-paragraph evidence uses the same record. Drawn cue spans remain display-mapped
-Unicode offsets under `paragraph-evidence/1`; do not interpret grammatical
-component offsets as Markdown bytes or as original decomposed Unicode offsets.
-
-This is an explicit opt-in semantic extension; existing pattern fields/overrides
-retain their contracts; models are explicit per-language opt-ins. Review identities include the model,
-runtime and composition policy. See [limits and measured errors](STABILITY.md#grammatical-tense).
 
 ## Passage speech direction
 

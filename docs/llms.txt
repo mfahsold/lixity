@@ -45,7 +45,9 @@ source version. Product versions, response schemas and archive schemas are separ
 - [Installation](https://lixity.de/INSTALLATION.md): desktop and CLI setup, service lifecycle and updates.
 - [First session](https://lixity.de/ONBOARDING.md) and [Workspace](https://lixity.de/WORKSPACE.md): open, write, review, recover and share.
 - [CLI and configuration](https://lixity.de/USAGE.md): commands, settings, scoped analysis and exports.
-- [Automation contracts](https://lixity.de/AGENTS.md): JSON versions, MCP, Python, HTTP, guarded writes and error semantics.
+- [Automation contracts](https://lixity.de/AGENTS.md): JSON versions, MCP, Python and guarded writes.
+- [HTTP contracts](https://lixity.de/AGENT_HTTP.md): scoped routes, context tokens, response schemas and export limits.
+- [Audio contracts](https://lixity.de/AGENT_AUDIO.md): plans, synthesis, jobs, references and audio exchange.
 - [Audio](https://lixity.de/AUDIO.md): planning, [synthesis routes and worker setup](https://lixity.de/AUDIO.md#choose-a-synthesis-route), recordings, teleprompter and audio exchange.
 - [Research usage](https://lixity.de/research/USAGE.md) and [data model](https://lixity.de/research/DATA_MODEL.md): retained evidence, Zotero, dossiers, archival formats and recovery.
 - [Project backup and restore](https://lixity.de/PROJECT_BACKUP.md): included files, separate audio preservation and fresh-directory restoration.

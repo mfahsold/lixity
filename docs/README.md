@@ -31,7 +31,7 @@ shows where to check the source, installed apps and public delivery channels.
 | Retain material from Zotero or scanned PDFs | [First Zotero capture](ONBOARDING.md#first-zotero-capture) | [Zotero](research/USAGE.md#zotero-desktop-bridge) · [PDF extraction and OCR](research/USAGE.md#self-hosted-pdf-and-ocr-extraction) |
 | Share a manuscript, dossier or reading website | [Manuscript PDF](WORKSPACE.md#download-a-manuscript-pdf) · [Dossier PDF](WORKSPACE.md#download-a-dossier-pdf) · [Reading website](WORKSPACE.md#export-a-reading-website) | [PDF layouts](USAGE.md#lixity-pdf) · [Dossier PDF contents](research/USAGE.md#download-a-dossier-as-pdf) · [Website scope](USAGE.md#lixity-export-site) |
 | Rehearse a passage or record an author voice | [First recording and preview](ONBOARDING.md#record-or-share-a-reading) | [Teleprompter and author voice](AUDIO.md#author-voice-recording-and-listening) |
-| Set pronunciation, direct a passage or render chapter audio | [Audio workflow](AUDIO.md#getting-started) · [Project pronunciations](AUDIO.md#project-pronunciations) | [Synthesis routes and setup](AUDIO.md#choose-a-synthesis-route) · [Speech automation](AGENTS.md#native-speech) |
+| Set pronunciation, direct a passage or render chapter audio | [Audio workflow](AUDIO.md#getting-started) · [Project pronunciations](AUDIO.md#project-pronunciations) | [Synthesis routes and setup](AUDIO.md#choose-a-synthesis-route) · [Speech automation](AGENT_AUDIO.md#native-speech) |
 | Reopen a project or inspect generated outputs | [Project structure and outputs](WORKSPACE.md#inspect-project-structure) | [Build outputs](USAGE.md#lixity-build) · [Service and diagnostics](INSTALLATION.md#running-the-server) |
 | Back up and restore | [Project backup](PROJECT_BACKUP.md) includes the selected project files and retained research | [Research archive recovery](research/USAGE.md#export-and-restoration) covers retained evidence |
 
@@ -42,7 +42,7 @@ shows where to check the source, installed apps and public delivery channels.
 | Information | Maintained reference |
 | --- | --- |
 | Counting rules, limits and tested language coverage | [Methods](METHODS.md) · [Validation and limits](STABILITY.md) · [Language support](LOCALIZATION.md) |
-| CLI, project settings and machine-readable responses | [Commands and configuration](USAGE.md) · [Automation contracts](AGENTS.md) |
+| CLI, project settings and machine-readable responses | [Commands and configuration](USAGE.md) · [Automation](AGENTS.md) · [HTTP](AGENT_HTTP.md) · [Audio contracts](AGENT_AUDIO.md) |
 | Use Lixity from an AI agent | [Lixity skill](https://github.com/mfahsold/lixity/blob/main/skills/lixity/SKILL.md) · [MCP setup and tools](AGENTS.md#model-context-protocol-mcp-server) |
 | Application layers, desktop host and project boundaries | [Architecture](ARCHITECTURE.md) |
 | Reader, annotations and UI component contracts | [Workspace presentation architecture](WORKSPACE_ARCHITECTURE.md) |
@@ -59,7 +59,7 @@ shows where to check the source, installed apps and public delivery channels.
 | Surface | Where to make the change |
 | --- | --- |
 | First session and UI workflows | [Onboarding](ONBOARDING.md) owns the first session; [Workspace](WORKSPACE.md) owns reading, writing, research and sharing controls. |
-| CLI, configuration and machine contracts | [Usage](USAGE.md) owns commands and settings; [Automation](AGENTS.md) owns JSON, MCP and HTTP contracts. |
+| CLI, configuration and machine contracts | [Usage](USAGE.md) owns commands and settings; [Automation](AGENTS.md) owns JSON, MCP and Python contracts and links to the HTTP and audio references. |
 | Formulas, limits and audio | [Methods](METHODS.md) owns formulas; [Stability](STABILITY.md) owns caveats; [Audio](AUDIO.md) owns recording, direction and synthesis; [Research usage](research/USAGE.md) owns archive workflows. |
 | Product website and localized homepages | Edit `templates/` and `locales/`. These sources generate the public homepages. |
 | Illustrated guides and articles | Edit the HTML source under `guides/` or `blog/`. `make docs-sync` regenerates the paired `.html.md` alternates and the blog feed. |
