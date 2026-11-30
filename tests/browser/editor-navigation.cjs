@@ -137,6 +137,50 @@ async function holdEditResponse(page, method) {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.ok(Math.abs(await readerOffset() - beforeWriting) <= 1);
 
+    // Open through counted evidence, then replace exactly the reviewed passage.
+    const reviewed = '#chapters .ptext[data-start="3"]';
+    await page.evaluate(selector => {
+      document.getElementById('style-layer').value = 'asl';
+      const panel = document.querySelector(selector);
+      scrollAndFlash(panel, {analysisVisible: true, behavior: 'instant'});
+      LixityReader.inspectPassage(panel, null, panel);
+    }, reviewed);
+    await page.locator('[data-reader-evidence-paragraph]').click();
+    await page.locator('#analysis-evidence-edit').click();
+    await editor.waitFor();
+    await page.waitForFunction(() => document.activeElement.matches('.cm-content'));
+    assert.equal((await selection()).anchor, 'A quiet morning beside the river.');
+    await page.keyboard.type('Near dawn, ');
+    await Promise.all([page.waitForNavigation(), close.click()]);
+    await page.waitForFunction(() => document.querySelector('.reader-inspector-target')?.dataset.start === '3');
+    assert.match(await page.locator(reviewed).innerText(), /Near dawn, A quiet morning/);
+    assert.equal(await page.locator('#style-layer').inputValue(), 'asl');
+    assert.equal(await page.locator('#reader-inspector-close').evaluate(node => document.activeElement === node), true);
+
+    // Inserting lines above a unique passage restores it at its new position.
+    await page.evaluate(selector => LixityManuscriptEditor.openPassage(document.querySelector(selector), 'asl'), reviewed);
+    await editor.waitFor();
+    await editor.focus();
+    await page.keyboard.press(modShortcut('Home'));
+    await page.keyboard.insertText('## Prefatory heading\n\n');
+    await Promise.all([page.waitForNavigation(), close.click()]);
+    await page.waitForFunction(() => document.querySelector('.reader-inspector-target')?.dataset.start === '5');
+    assert.match(await page.locator('.reader-inspector-target').innerText(), /Near dawn, A quiet morning/);
+
+    // A duplicate paragraph must never be reopened as though it were unique.
+    await page.setViewportSize({width: 390, height: 844});
+    await page.evaluate(() => LixityManuscriptEditor.openPassage(
+      document.querySelector('#chapters .ptext[data-start="7"]'), 'asl'));
+    await editor.waitFor();
+    await editor.focus();
+    await page.keyboard.press(modShortcut('End'));
+    await page.keyboard.type(' Another change.');
+    await Promise.all([page.waitForNavigation(), close.click()]);
+    const returnStatus = page.locator('#manuscript-return-status');
+    await returnStatus.waitFor();
+    assert.match(await returnStatus.innerText(), /could not be identified/);
+    assert.equal(await page.locator('.reader-inspector-target').count(), 0);
+
     // The platform save shortcut uses manuscript persistence rather than Save Page.
     await write.click();
     await editor.waitFor();

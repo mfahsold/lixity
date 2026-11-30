@@ -207,6 +207,8 @@
   "editor_link": "Lien",
   "editor_load_draft": "Charger un brouillon",
   "editor_loading": "Chargement…",
+  "editor_review_return_chapter": "Impossible d’identifier le passage relu dans le brouillon enregistré. Son chapitre a été ouvert.",
+  "editor_review_return_unavailable": "Impossible d’identifier le passage relu et son chapitre dans le brouillon enregistré.",
   "editor_open_error": "Impossible d’ouvrir le mode d’écriture. Sélectionnez Écrire pour réessayer.",
   "editor_manuscript": "Manuscrit",
   "editor_math": "Formule",

@@ -71,6 +71,12 @@
   openingError.className = 'ctl-note warn';
   openingError.setAttribute('role', 'alert');
   openingError.hidden = true;
+  const returnStatus = document.createElement('p');
+  returnStatus.id = 'manuscript-return-status';
+  returnStatus.className = 'ctl-note';
+  returnStatus.setAttribute('role', 'status');
+  chapters.before(returnStatus);
+  returnStatus.hidden = true;
   openButton.after(openingError);
   const section = document.createElement('section'); section.id = 'manuscript-editor'; section.hidden = true;
   section.setAttribute('aria-label', text(13)); chapters.before(section);
@@ -919,6 +925,72 @@
       top: window.scrollY,
     };
   }
+  function captureReviewPassage(panel, metric, position) {
+    if (!panel) return;
+    position.review = {
+      start: Number(panel.dataset.start),
+      end: Number(panel.dataset.end),
+      chapter: Number(panel.closest('.chapter')?.dataset.start),
+      metric,
+      source: snapshot.text,
+    };
+  }
+  function uniqueLine(lines, text) {
+    // Include line boundaries so a substring in a different block is never a match.
+    const documentText = '\n' + lines.join('\n') + '\n';
+    const needle = '\n' + text + '\n';
+    const first = documentText.indexOf(needle);
+    if (first < 0 || documentText.indexOf(needle, first + 1) >= 0) return null;
+    return documentText.slice(0, first).split('\n').length;
+  }
+  function resolveReview(review, text) {
+    const {start, end, chapter, source, metric} = review;
+    const before = source.split('\n'), after = text.split('\n');
+    const original = before.slice(start - 1, end).join('\n');
+    const chapterLine = chapter > 0 && before[chapter - 1]?.trim()
+      ? uniqueLine(after, before[chapter - 1]) : null;
+    if (source === text) return {line: start, last: end, chapterLine, metric};
+    const originalIsUnique = original.trim() && uniqueLine(before, original) === start;
+    let line = originalIsUnique ? uniqueLine(after, original) : null;
+    let last = line === null ? null : line + end - start;
+    if (line === null && originalIsUnique) {
+      // A replacement is identifiable when all text around the original range
+      // survived verbatim. The next reader must still render it as one paragraph.
+      const prefix = before.slice(0, start - 1), suffix = before.slice(end);
+      const replacementEnd = after.length - suffix.length;
+      if (replacementEnd >= start && prefix.every((value, index) => after[index] === value) &&
+          suffix.every((value, index) => after[replacementEnd + index] === value)) {
+        const replacement = after.slice(start - 1, replacementEnd).join('\n');
+        if (replacement.trim() && uniqueLine(after, replacement) === start) {
+          line = start;
+          last = replacementEnd;
+        }
+      }
+    }
+    return {line, last, chapterLine, metric};
+  }
+  function restoreReview(review) {
+    const panel = review.line === null ? null : chapters.querySelector(
+      `.ptext[data-start="${review.line}"][data-end="${review.last}"]`);
+    if (panel) {
+      const select = document.getElementById('style-layer');
+      if (select && [...select.options].some(option => option.value === review.metric)) {
+        window.LixityComponents.changeSelectOption(select, review.metric);
+      }
+      scrollAndFlash(panel, {analysisVisible: true, behavior: 'instant'});
+      panel.tabIndex = -1;
+      window.LixityReader?.inspectPassage(panel, null, panel);
+      return;
+    }
+    const chapter = review.chapterLine === null ? null :
+      chapters.querySelector(`.chapter[data-start="${review.chapterLine}"]`);
+    returnStatus.textContent = L(chapter ? 'editor_review_return_chapter' : 'editor_review_return_unavailable');
+    returnStatus.hidden = false;
+    if (chapter) chapter.prepend(returnStatus);
+    scrollAndFlash(returnStatus, {behavior: 'instant'});
+    returnStatus.tabIndex = -1;
+    returnStatus.focus({preventScroll: true});
+  }
   const readerReturnKey = 'lixity:editor-return:' + location.pathname + location.search;
   function restoreReaderPosition(position) {
     openButton.focus({preventScroll: true});
@@ -938,7 +1010,10 @@
       // Browser and workspace navigation settle their scroll positions after pageshow.
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (before === workspaceGeneration && identity === projectIdentity() &&
-            focused === document.activeElement && writingContextAvailable()) restoreReaderPosition(position);
+            focused === document.activeElement && writingContextAvailable()) {
+          if (position.review) restoreReview(position.review);
+          else restoreReaderPosition(position);
+        }
       }));
     } catch (_) { /* The reader remains usable with browser storage disabled. */ }
   });
@@ -954,6 +1029,7 @@
       Math.abs(readerPosition.top - position.top) <= 1);
     const moveToLine = requestedLine ?? (samePosition ? null : position.line);
     readerPosition = position;
+    returnStatus.hidden = true;
     dockCompanionTools(true);
     section.hidden = false;
     document.body.classList.add('manuscript-writing');
@@ -1008,12 +1084,22 @@
     });
     return editorBundle;
   }
-  async function open(targetLine) {
+  function checkReviewRevision(panel, revision) {
+    if (!panel || revision === document.body.dataset.manuscriptSourceSha256) return true;
+    openingError.textContent = L('editor_analysis_outdated');
+    openingError.hidden = false;
+    openButton.setAttribute('aria-describedby', openingError.id);
+    openButton.focus({preventScroll: true});
+    return false;
+  }
+  async function open(targetLine, reviewPanel, metric) {
     if (!writingContextAvailable() || closing) return;
     const requestedLine = Number.isInteger(targetLine) && targetLine > 0 ? targetLine : null;
     if (opening && requestedLine === null) return;
     const position = captureReaderPosition();
     if (editor) {
+      if (!checkReviewRevision(reviewPanel, snapshot.revision)) return;
+      captureReviewPassage(reviewPanel, metric, position);
       showWritingMode(position, requestedLine, true);
       return;
     }
@@ -1025,10 +1111,11 @@
     setOpening(true);
     try {
       const result = await request('/manuscript-edit', null, {signal: controller.signal});
-      if (!current()) return;
+      if (!current() || !checkReviewRevision(reviewPanel, result.revision)) return;
       await loadEditor();
       if (!current()) return;
       snapshot = result;
+      captureReviewPassage(reviewPanel, metric, position);
       const shouldFocus = document.activeElement === focused;
       editor = window.LixityCodeMirror.mount(host, snapshot.text, changes, language, text(13));
       sessionBaselineLines = snapshot.text.split('\n');
@@ -1056,7 +1143,9 @@
       if (!current() || composing || paused) return;
       if (snapshot.revision !== document.body.dataset.manuscriptSourceSha256) {
         try {
-          sessionStorage.setItem(readerReturnKey, JSON.stringify({...readerPosition, revision: snapshot.revision}));
+          const {review, ...position} = readerPosition;
+          sessionStorage.setItem(readerReturnKey, JSON.stringify({...position, revision: snapshot.revision,
+            review: review && resolveReview(review, snapshot.text)}));
         } catch (_) { /* Browser storage is optional. */ }
         location.reload();
         return;
@@ -1069,7 +1158,8 @@
       window.LixityChrome?.reveal?.();
       window.LixityMotion?.surface?.(chapters);
       window.LixityLog?.debug?.('manuscript-editor:close', {dirty, paused});
-      restoreReaderPosition(readerPosition);
+      if (readerPosition.review) restoreReview(resolveReview(readerPosition.review, snapshot.text));
+      else restoreReaderPosition(readerPosition);
       // Compare the next entry with the rendered reader, whose chrome can reflow on return.
       readerPosition = captureReaderPosition();
     } finally {
@@ -1112,5 +1202,8 @@
   document.addEventListener('visibilitychange', () => {if (document.hidden) flush();});
   // Keep shortcuts from the read-only manuscript layer away from the editor.
   host.addEventListener('keydown', event => event.stopPropagation());
-  window.LixityManuscriptEditor = { openAtLine: line => open(line) };
+  window.LixityManuscriptEditor = {
+    openAtLine: line => open(line),
+    openPassage: (panel, metric) => open(Number(panel.dataset.start), panel, metric),
+  };
 })();

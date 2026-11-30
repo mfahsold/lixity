@@ -65,6 +65,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Return from **Edit passage** to refreshed paragraph details and the selected
+  analysis layer when the saved passage can be identified. Explain ambiguous
+  or unavailable returns and open the original chapter when it can be located.
+
 - Present writing, manuscript analysis, research evidence and reading exports
   as one workflow on the public homepage and in the English and German
   manuscript tool comparisons.

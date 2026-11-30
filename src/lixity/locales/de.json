@@ -207,6 +207,8 @@
   "editor_link": "Link",
   "editor_load_draft": "Als Entwurf laden",
   "editor_loading": "Lädt…",
+  "editor_review_return_chapter": "Die geprüfte Textstelle ließ sich im gespeicherten Entwurf nicht eindeutig finden. Das zugehörige Kapitel ist geöffnet.",
+  "editor_review_return_unavailable": "Textstelle und Kapitel ließen sich im gespeicherten Entwurf nicht eindeutig finden.",
   "editor_open_error": "Der Schreibmodus konnte nicht geöffnet werden. Wähle Schreiben, um es erneut zu versuchen.",
   "editor_manuscript": "Manuskript",
   "editor_math": "Formel",

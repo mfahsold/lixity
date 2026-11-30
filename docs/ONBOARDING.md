@@ -184,14 +184,14 @@ explains retention and exports. Analysis does not rewrite prose.
 ### Recheck a passage after editing
 
 1. Open a marked passage and use **Paragraph details** to inspect the counted
-   text and the rule behind it. Keep the chapter and passage in mind for the
-   return.
-2. Choose **Write**, edit the passage and wait for **Saved locally**. Use
+   text and the rule behind it.
+2. Choose **Edit passage** in the evidence card, edit the passage and wait for
+   **Saved locally**. Use
    **Versions → Compare versions** to check the wording against an earlier
    saved copy when needed. [Compare and recover drafts](WORKSPACE.md#compare-versions-and-resolve-a-conflict)
-3. Choose **Close writing** to return to the reader. Review the refreshed
-   analysis in that passage. If the edit moved or removed it, locate the
-   chapter or the revised wording first. For a tense finding, save a decision
+3. Choose **Close writing** to reopen the analysis at the saved passage when
+   it can be identified. If the passage is unavailable or ambiguous, follow
+   the return message and locate the wording in the chapter. For a tense finding, save a decision
    on the current observation if it still warrants review.
 4. If the edit affects a linked quotation or claim, open the research review
    and check its anchor and pinned revision. Accept a changed link explicitly

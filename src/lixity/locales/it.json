@@ -207,6 +207,8 @@
   "editor_link": "Collegamento",
   "editor_load_draft": "Carica bozza",
   "editor_loading": "Caricamento…",
+  "editor_review_return_chapter": "Impossibile identificare il passaggio esaminato nella bozza salvata. È stato aperto il suo capitolo.",
+  "editor_review_return_unavailable": "Impossibile identificare il passaggio e il capitolo nella bozza salvata.",
   "editor_open_error": "Impossibile aprire la modalità di scrittura. Seleziona Scrivi per riprovare.",
   "editor_manuscript": "Manoscritto",
   "editor_math": "Formula",

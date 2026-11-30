@@ -295,7 +295,7 @@
       ? spans.filter(function(item) { return item.echoGroup === span.echoGroup; }) : [];
     var summary = valueAllowed && info ? layerValueText(info, option) : "";
     var allParagraphValues = !stale && content[2] && content[2] !== summary ? content[2] : "";
-    var canEditPassage = Boolean(!stale && window.LixityManuscriptEditor && typeof window.LixityManuscriptEditor.openAtLine === "function" &&
+    var canEditPassage = Boolean(!stale && window.LixityManuscriptEditor && typeof window.LixityManuscriptEditor.openPassage === "function" &&
       record.panel.dataset.start && Number(record.panel.dataset.start) > 0);
     host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "false");
     host.setAttribute("aria-labelledby", "analysis-evidence-title");
@@ -382,9 +382,8 @@
       </div>` : null}
       ${canEditPassage ? html`<div class="analysis-evidence-edit-row">
         <button type="button" class="ctl" id="analysis-evidence-edit" onClick=${function() {
-          var targetLine = Number(record.panel.dataset.start);
-          close(false);
-          window.LixityManuscriptEditor.openAtLine(targetLine);
+          close(true);
+          window.LixityManuscriptEditor.openPassage(record.panel, key);
         }}>${message("evidence_edit_passage")}</button>
       </div>` : null}
       ${metricGuide ? html`<p class="ctl-note"><a class="ctl metric-guide-action" href=${metricGuide + "#measure-" + key} target="_blank" rel="noopener noreferrer">${message("metric_reference_link")}</a></p>` : null}

@@ -207,6 +207,8 @@
   "editor_link": "Link",
   "editor_load_draft": "Load as draft",
   "editor_loading": "Loading…",
+  "editor_review_return_chapter": "The reviewed passage could not be identified in the saved draft. Returned to its chapter.",
+  "editor_review_return_unavailable": "The reviewed passage and chapter could not be identified in the saved draft.",
   "editor_open_error": "Could not open writing. Select Write to try again.",
   "editor_manuscript": "Manuscript",
   "editor_math": "Math",

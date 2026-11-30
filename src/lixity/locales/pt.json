@@ -207,6 +207,8 @@
   "editor_link": "Ligação",
   "editor_load_draft": "Carregar rascunho",
   "editor_loading": "A carregar…",
+  "editor_review_return_chapter": "Não foi possível identificar a passagem revista no rascunho guardado. Foi aberto o respetivo capítulo.",
+  "editor_review_return_unavailable": "Não foi possível identificar a passagem revista nem o capítulo no rascunho guardado.",
   "editor_open_error": "Não foi possível abrir o modo de escrita. Selecione Escrever para tentar novamente.",
   "editor_manuscript": "Manuscrito",
   "editor_math": "Fórmula",
