@@ -301,7 +301,11 @@ workspace. Valid directories without a unique manuscript can still open as empty
 workspaces; `--no-project` explicitly starts without project selection.
 
 `DocumentAnalysis` reuses corpus/chapter measurements for the fingerprint and
-renderers. It also prepares paragraph-layer cells, including
+renderers. Core analysis and supplementary reports share parsed chapters and
+counted quotation projections for identical body text within that analysis.
+Reports reuse the prepared projections only for the same source and analysis
+configuration. Motif locations verify the original displayed paragraph and
+source lines before exposing a text anchor. It also prepares paragraph-layer cells, including
 rounded z and the canonical notability decision. The typed `DashboardRenderInput`
 passes these through to `render_prepared_dashboard`; `render_analysis` accepts
 `DashboardContent` for reports and `DashboardOptions` for presentation and host

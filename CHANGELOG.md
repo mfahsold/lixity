@@ -9,6 +9,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Reuse chapter Markdown, sentence ranges and quotation word counts across
+  core analysis and supplementary reports.
 - Build the default workspace once at startup, render live dashboards directly
   to UTF-8 and send per-response markup without copying the complete page.
 - Reuse chapter splits across reports and sentence spans within a dashboard

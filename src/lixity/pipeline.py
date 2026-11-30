@@ -5,7 +5,6 @@ import time
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from functools import cache, partial
 from hashlib import sha256
 from typing import Any
 from unicodedata import normalize
@@ -21,7 +20,7 @@ from .motifs import motif_report, resolve_motif_settings
 from .pacing import MEDIUM_SENTENCE_MAX as PACING_MEDIUM_SENTENCE_MAX
 from .pacing import pacing_report, sentence_group_intervals
 from .paragraph_evidence import ParagraphEvidence, available_paragraph_layers
-from .quotation_projection import QuotedProse, project_quotations, quoted_prose
+from .quotation_projection import QuotedProse, project_quotations
 from .scenes import scene_report_for_display
 from .showing import showing_report
 from .style_fingerprint import (
@@ -40,6 +39,30 @@ from .style_profile import (
 )
 
 
+class _ChapterProjections:
+    """Lazily share exact chapter bodies inside one analysis and its reports."""
+
+    def __init__(self, source: str, config: CorpusConfig, language: ResolvedLanguage) -> None:
+        self.source = source
+        self.config = config.model_copy(deep=True)
+        self.language = language
+        self._blocks: dict[str, list[dict[str, Any]]] = {}
+        self._prose: dict[str, QuotedProse] = {}
+
+    def blocks(self, body: str) -> list[dict[str, Any]]:
+        if body not in self._blocks:
+            self._blocks[body] = parse_markdown_blocks(body, _front_matter=False, _quote_lines=True)
+        return self._blocks[body]
+
+    def prose(self, body: str) -> QuotedProse:
+        if body not in self._prose:
+            self._prose[body] = project_quotations(self.blocks(body), self.config, self.language)
+        return self._prose[body]
+
+    def text(self, body: str) -> str:
+        return self.prose(body).text
+
+
 @dataclass(frozen=True)
 class DocumentAnalysis:
     metrics: CorpusMetrics
@@ -50,6 +73,7 @@ class DocumentAnalysis:
     paragraph_layers: ParagraphLayerData = field(default_factory=dict)
     paragraph_available_layers: frozenset[str] = frozenset()
     projection: QuotedProse | None = field(default=None, repr=False, compare=False)
+    _chapter_projections: _ChapterProjections | None = field(default=None, repr=False, compare=False)
 
 
 def paragraph_identity(paragraph: ParagraphProfile | ParagraphText) -> dict[str, Any]:
@@ -105,11 +129,14 @@ def fingerprint_document(
     config: CorpusConfig,
     thresholds: FingerprintThresholds,
     metrics: CorpusMetrics | None = None,
+    *, _chapter_projections: _ChapterProjections | None = None,
 ) -> StyleFingerprint:
     if metrics is None:
         metrics = CorpusAnalyzer(config, sample_text=text).analyze_text(text)
     fingerprint = StyleFingerprint.from_metrics(metrics, thresholds=thresholds, config=config)
-    fingerprint.structural_diagnostics.update(lexical_structural_diagnostics(text, config))
+    fingerprint.structural_diagnostics.update(lexical_structural_diagnostics(
+        text, config, _read_chapter_text=_chapter_projections.text if _chapter_projections else None,
+    ))
     return fingerprint
 
 
@@ -126,13 +153,16 @@ def analyze_document(
         blocks = parse_markdown_blocks(text, config, _quote_lines=True)
         analyzer = CorpusAnalyzer(config, sample_text=text)
         projection = project_quotations(blocks, config, analyzer.lang)
-        metrics = analyzer.analyze_text(text, projection=projection)
+        chapter_projections = _ChapterProjections(text, config, analyzer.lang)
+        metrics = analyzer.analyze_text(text, projection=projection, _read_chapter=chapter_projections.prose)
         evidence: dict[int, ParagraphEvidence] | None = {} if include_evidence else None
         paragraphs, chapters = profile_document(
             text, config, thresholds, evidence=evidence, include_reader_details=include_evidence,
             _blocks=blocks, _projection=projection,
         )
-        fingerprint = fingerprint_document(text, config, thresholds, metrics)
+        fingerprint = fingerprint_document(
+            text, config, thresholds, metrics, _chapter_projections=chapter_projections,
+        )
         available_layers = available_paragraph_layers(analyzer.lang, config=config)
         paragraph_layers = prepare_paragraph_layers(paragraphs, available_layers=available_layers)
         duration_ms = int((time.monotonic() - started) * 1000)
@@ -142,7 +172,7 @@ def analyze_document(
             words=metrics.raw_words, duration_ms=duration_ms,
         )
         return DocumentAnalysis(metrics, paragraphs, chapters, fingerprint, evidence,
-                                paragraph_layers, available_layers, projection)
+                                paragraph_layers, available_layers, projection, chapter_projections)
     except Exception as exc:
         duration_ms = int((time.monotonic() - started) * 1000)
         log_event(logger, "pipeline_analyze", stage="failed", error=type(exc).__name__, duration_ms=duration_ms)
@@ -274,17 +304,21 @@ def report_parts(
         raise ValueError(f"Unknown report parts: {', '.join(sorted(unknown))}")
 
     resolved = resolve_language(config, sample_text=text)
-    read_prose = cache(partial(quoted_prose, config=config, language=resolved, chapter_body=True))
-    reports: dict[str, Any] = {}
+    effective_genre = genre_corridor or config.genre_corridor
+    need_corridor = "genre_corridor" in selected and bool(effective_genre)
     chapters = (split_chapters(text, config)
-                if selected.intersection(("dialogue", "pacing", "motifs", "scenes", "genre_corridor")) else None)
+                if need_corridor or selected.intersection(("dialogue", "pacing", "motifs", "scenes")) else None)
+    chapter_projections = analysis._chapter_projections
+    if chapter_projections is None or chapter_projections.source != text or chapter_projections.config != config:
+        chapter_projections = _ChapterProjections(text, config, resolved)
+    read_prose = chapter_projections.prose
+
+    reports: dict[str, Any] = {}
 
     if "dialogue" in selected:
         reports["dialogue"] = dialogue_report(text, config, _read_prose=read_prose, _chapters=chapters).to_display_dict(config)
 
     pacing_obj = None
-    effective_genre = genre_corridor or config.genre_corridor
-    need_corridor = "genre_corridor" in selected and bool(effective_genre)
     if "pacing" in selected or need_corridor:
         pacing_obj = pacing_report(
             text, config, _include_sticky_identity=analysis.evidence is not None,
@@ -311,6 +345,7 @@ def report_parts(
             _paragraphs=analysis.paragraphs if with_locations else None,
             _projection=analysis.projection,
             _chapters=chapters,
+            _read_chapter_blocks=chapter_projections.blocks,
         ).to_display_dict()
 
     if "showing" in selected:

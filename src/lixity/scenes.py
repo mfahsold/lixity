@@ -13,7 +13,7 @@ from .markdown_parser import split_chapters, split_scenes
 from .math_core import mad, median
 from .models import ChapterMetrics, CorpusConfig
 from .pacing import HOOK_TYPES, _classify_span_hook, _hook_score
-from .quotation import count_words_and_quoted_words, quoted_word_counts
+from .quotation import count_words_and_quoted_words
 from .quotation_projection import QuotedProse, quoted_prose
 from .registers import MAX_REGISTER_NAME_CHARS, validate_target_ranges
 from .style_fingerprint import FEATURES
@@ -259,7 +259,7 @@ def _intra_scene_dynamics(
 
 def _quote_blocks(scene: QuotedProse, word_re: re.Pattern[str], config: CorpusConfig) -> dict[str, int]:
     """Describe nonempty contiguous quote ranges using the scene's word membership."""
-    lengths = quoted_word_counts(scene.text, word_re, scene.analysis.quote_ranges)
+    lengths = scene.quoted_counts(word_re)
     short = sum(0 < length <= config.short_turn_max_words for length in lengths)
     medium = sum(config.short_turn_max_words < length < config.long_turn_min_words for length in lengths)
     long = sum(length >= config.long_turn_min_words for length in lengths)

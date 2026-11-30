@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from bisect import bisect_left, bisect_right
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -13,7 +14,7 @@ from typing import Any
 from .language import ResolvedLanguage, compile_pattern, resolve_language
 from .markdown_parser import counting_inline_text, parse_markdown_blocks
 from .models import CorpusConfig
-from .quotation import QuotationAnalysis, QuotationSpan, scan_quotations
+from .quotation import QuotationAnalysis, QuotationSpan, quoted_word_counts, scan_quotations
 from .sentences import split_prose_sentence_spans
 
 # Each of these is one NFC-stable space. It passes through the same inline
@@ -49,6 +50,18 @@ class QuotedProse:
     language_key: str
     _span_ends: tuple[int, ...] = field(init=False, repr=False)
     _unclear_ends: tuple[int, ...] = field(init=False, repr=False)
+
+    _word_counts: dict[re.Pattern[str], tuple[int, ...]] = field(
+        default_factory=dict, init=False, repr=False, compare=False,
+    )
+
+    def quoted_counts(self, pattern: re.Pattern[str]) -> tuple[int, ...]:
+        """Reuse immutable per-range counts for this exact prose and token rule."""
+        counts = self._word_counts.get(pattern)
+        if counts is None:
+            counts = quoted_word_counts(self.text, pattern, self.analysis.quote_ranges)
+            self._word_counts[pattern] = counts
+        return counts
 
     @cached_property
     def sentence_spans(self) -> tuple[tuple[int, int], ...]:

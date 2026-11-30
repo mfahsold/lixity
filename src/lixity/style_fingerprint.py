@@ -12,7 +12,7 @@ or calibrated inference for ordered literary chapters.
 
 import math
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import pairwise
@@ -2255,7 +2255,8 @@ class StyleFingerprint:
 
 
 def lexical_structural_diagnostics(
-    text: str, config: CorpusConfig | None = None, *, window: int = 2, top_n: int = 10
+    text: str, config: CorpusConfig | None = None, *, window: int = 2, top_n: int = 10,
+    _read_chapter_text: Callable[[str], str] | None = None,
 ) -> dict[str, Any]:
     """Token-level structural diagnostics: co-occurrence fitness and early/late keyness.
 
@@ -2280,7 +2281,8 @@ def lexical_structural_diagnostics(
 
     chapter_tokens: list[list[str]] = []
     for _num, _title, body in chapters:
-        clean = prose_text(body, _front_matter=False)
+        clean = (_read_chapter_text(body) if _read_chapter_text is not None else
+                 prose_text(body, _front_matter=False))
         chapter_tokens.append([w.lower() for w in word_re.findall(clean)])
 
     n = len(chapter_tokens)

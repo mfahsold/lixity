@@ -10,7 +10,7 @@ import math
 import os
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from .diversity import (
@@ -52,9 +52,7 @@ from .models import (
     CorpusMetrics,
     SentenceDistribution,
 )
-from .quotation import count_quoted_words
 from .quotation_projection import QuotedProse, quoted_prose
-from .sentences import split_prose_sentences
 from .style_profile import dominance_from_hits
 from .syllables import count_syllables as count_syllables_for
 from .tense import TenseMatcher
@@ -454,10 +452,10 @@ class CorpusAnalyzer:
 
         n_cw = len(c_words)
         c_lower = [w.lower() for w in c_words]
-        c_sentences = split_prose_sentences(cl_b, self.lang.key)
+        c_sentences = [cl_b[start:end] for start, end in prose.sentence_spans]
         stats = self._sentence_stats(c_sentences)
 
-        c_dial_words = count_quoted_words(cl_b, self._word_re, prose.analysis.quote_ranges)
+        c_dial_words = sum(prose.quoted_counts(self._word_re))
         c_dial_pct = (c_dial_words / n_cw) * 100.0 if n_cw else 0.0
         c_ttr = len(set(c_lower)) / n_cw if n_cw else 0.0
         c_signals = {
@@ -542,7 +540,10 @@ class CorpusAnalyzer:
         )
         return chapter, c_lower
 
-    def analyze_text(self, full_text: str, *, projection: QuotedProse | None = None) -> CorpusMetrics:
+    def analyze_text(
+        self, full_text: str, *, projection: QuotedProse | None = None,
+        _read_chapter: Callable[[str], QuotedProse] | None = None,
+    ) -> CorpusMetrics:
         """
         Performs the complete stylometric and quantitative analysis on
         a passed text string.
@@ -593,7 +594,7 @@ class CorpusAnalyzer:
         guiraud_r = v_types / math.sqrt(n_tokens) if n_tokens else 0.0
 
         # 4. Sentence-length architecture on the same prose as other metrics.
-        sentences = split_prose_sentences(prose_main, self.lang.key)
+        sentences = [prose_main[start:end] for start, end in prose.sentence_spans]
         stats = self._sentence_stats(sentences)
         start_entropy, first_person_start_rate, _entropy_se = self._starter_stats(sentences)
 
@@ -615,7 +616,7 @@ class CorpusAnalyzer:
             lix = stats.asl + (long_words / n_tokens) * 100.0
 
         # 6. Dialogue ratio
-        dialog_words = count_quoted_words(prose_main, self._word_re, prose.analysis.quote_ranges)
+        dialog_words = sum(prose.quoted_counts(self._word_re))
         dialog_ratio = (dialog_words / n_tokens) * 100.0 if n_tokens else 0.0
 
         # 7. Paragraph economy, punctuation, signals
@@ -642,7 +643,9 @@ class CorpusAnalyzer:
         chapters: list[ChapterMetrics] = []
         chapter_tokens: list[list[str]] = []
         for number, title, body in split_chapters(main_text, self._chapter_config):
-            chapter, c_lower = self._chapter_metrics(number, title, body, lw_min)
+            chapter, c_lower = self._chapter_metrics(
+                number, title, body, lw_min, projection=_read_chapter(body) if _read_chapter else None,
+            )
             if chapter is None:
                 # Preserve structural chapter identity when its old visible
                 # text consists entirely of newly excluded inline markup.

@@ -63,14 +63,16 @@ def test_word_share_never_retokenizes_a_quote_substring():
 
 
 def test_pacing_reuses_word_counts_for_an_identical_chapter_scene(monkeypatch):
-    original = pacing.count_quoted_words
+    from lixity import quotation_projection
+
+    original = quotation_projection.quoted_word_counts
     scopes = []
 
     def track(text, pattern, ranges):
         scopes.append(text)
         return original(text, pattern, ranges)
 
-    monkeypatch.setattr(pacing, "count_quoted_words", track)
+    monkeypatch.setattr(quotation_projection, "quoted_word_counts", track)
     source = '## First\n\n"Wait here."\n\n## Second\n\nNora waits.\n\n---\n\n"Come home."\n'
     config = CorpusConfig(language="en", word_regex=r'^(?:")?(\w+)')
     first, second = pacing.pacing_report(source, config).chapter_list

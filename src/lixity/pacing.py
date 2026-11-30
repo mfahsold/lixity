@@ -30,7 +30,7 @@ from .models import (
     DEFAULT_MONOTONY_MIN_RUN,
     CorpusConfig,
 )
-from .quotation import QuotationAnalysis, count_quoted_words, scan_quotations
+from .quotation import QuotationAnalysis, scan_quotations
 from .quotation_projection import QuotedProse, quoted_prose
 from .sentences import SHORT_SENTENCE_MAX, split_prose_sentences
 from .sticky import measure_function_words
@@ -394,7 +394,7 @@ def _scene_stats(
     if not words:
         return None
     dialogue_words = (
-        count_quoted_words(scene_text, word_re, quotation.quote_ranges)
+        sum(scene.quoted_counts(word_re))
         if premeasured_words is None else premeasured_words[1]
     )
     sentence_spans: list[tuple[int, int]] = []
@@ -590,7 +590,7 @@ def pacing_report(
         words = len(word_re.findall(clean))
         if not words:
             continue
-        dialogue_words = count_quoted_words(clean, word_re, chapter.analysis.quote_ranges)
+        dialogue_words = sum(chapter.quoted_counts(word_re))
         raw_scenes, scene_breaks = split_scenes(body)
         explicit_breaks += scene_breaks
         scenes: list[SceneStats] = []

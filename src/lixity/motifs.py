@@ -19,13 +19,14 @@ import re
 import unicodedata
 from bisect import bisect_right
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from .language import compile_pattern, compile_word_pattern, resolve_language
 from .markdown_parser import (
+    _prose_values,
     chapter_body_line_offsets,
     counting_inline_text,
     parse_markdown_blocks,
@@ -202,45 +203,43 @@ class _OccurrenceLocations:
                 self.items.append(occurrence)
 
 
-def _reader_block_ranges(
+def _counted_chapters_with_locations(
     text: str,
     config: CorpusConfig,
-    chapter_prose: Mapping[int, str],
     paragraphs: Sequence[ParagraphProfile | ParagraphText],
     projection: QuotedProse,
     chapters: Sequence[tuple[int, str, str]],
-) -> dict[int, list[_ReaderBlock]]:
-    """Align the counted chapter projection to exact profiled line anchors."""
+    read_blocks: Callable[[str], list[dict[str, Any]]],
+) -> tuple[dict[int, str], dict[int, list[_ReaderBlock]]]:
+    """Build counted chapter text and map verified paragraph anchors in one pass."""
     by_line = {(p.chapter_num, p.start_line, p.end_line): (index, p)
                for index, p in enumerate(paragraphs)}
     offsets = chapter_body_line_offsets(text, config)
-    output: dict[int, list[_ReaderBlock]] = {}
+    prose: dict[int, str] = {}
+    locations: dict[int, list[_ReaderBlock]] = {}
     for number, _title, body in chapters:
         line_offset = offsets.get(number)
-        if line_offset is None:
-            continue
         chunks: list[str] = []
         projected: list[_ReaderBlock] = []
         cursor = 0
-        for raw in parse_markdown_blocks(body, _front_matter=False):
-            kind = raw["type"]
-            values = raw["paras"] if kind == "quote_block" else [raw["text"]] if kind in ("p", "list_item") else []
-            for value in values:
+        for raw in read_blocks(body):
+            for value in _prose_values(raw):
                 clean = counting_inline_text(value)
                 if not clean:
                     continue
-                anchor = (number, line_offset + raw["start_line"], line_offset + raw["end_line"])
-                if kind != "quote_block" and anchor in by_line:
-                    index, paragraph = by_line[anchor]
-                    view = counting_view(paragraph.text)
-                    if paragraph.text == strip_inline_markup(value) and view.text == clean:
-                        quotation = projection.paragraph_analysis(paragraph.start_line)
-                        projected.append(_ReaderBlock(cursor, index, paragraph, view, quotation))
+                if line_offset is not None and raw["type"] != "quote_block":
+                    anchor = (number, line_offset + raw["start_line"], line_offset + raw["end_line"])
+                    if anchor in by_line:
+                        index, paragraph = by_line[anchor]
+                        view = counting_view(paragraph.text)
+                        if paragraph.text == strip_inline_markup(value) and view.text == clean:
+                            quotation = projection.paragraph_analysis(paragraph.start_line)
+                            projected.append(_ReaderBlock(cursor, index, paragraph, view, quotation))
                 chunks.append(clean)
                 cursor += len(clean) + 2
-        if "\n\n".join(chunks) == chapter_prose[number]:
-            output[number] = projected
-    return output
+        prose[number] = "\n\n".join(chunks)
+        locations[number] = projected
+    return prose, locations
 
 
 def _gaps(present: list[int]) -> int:
@@ -264,6 +263,7 @@ def motif_report(
     _paragraphs: Sequence[ParagraphProfile | ParagraphText] | None = None,
     _projection: QuotedProse | None = None,
     _chapters: Sequence[tuple[int, str, str]] | None = None,
+    _read_chapter_blocks: Callable[[str], list[dict[str, Any]]] | None = None,
 ) -> MotifReport:
     """Motif presence and repetition signals (deterministic, offline).
 
@@ -277,20 +277,20 @@ def motif_report(
     content_blacklist = resolved.function_words | resolved.stopwords
 
     chapters = _chapters if _chapters is not None else split_chapters(text, config)
-    chapter_bodies = {
-        number: prose_text(body, _front_matter=False)
-        for number, _title, body in chapters
-    }
     reader_blocks: dict[int, list[_ReaderBlock]] = {}
     token_spans: dict[int, list[tuple[int, int]]] = {}
     chapter_tokens: dict[int, list[str]] = {}
     if _paragraphs is None:
+        chapter_bodies = {number: prose_text(body, _front_matter=False) for number, _title, body in chapters}
         chapter_tokens = {number: [token.lower() for token in word_re.findall(body)]
                           for number, body in chapter_bodies.items()}
     else:
-        reader_blocks = _reader_block_ranges(
-            text, config, chapter_bodies, _paragraphs,
-            _projection or quoted_prose(text, config, language=resolved), chapters,
+        def parse_body(body: str) -> list[dict[str, Any]]:
+            return parse_markdown_blocks(body, _front_matter=False)
+
+        chapter_bodies, reader_blocks = _counted_chapters_with_locations(
+            text, config, _paragraphs, _projection or quoted_prose(text, config, language=resolved),
+            chapters, _read_chapter_blocks or parse_body,
         )
         token_group = 1 if word_re.groups == 1 else 0
         for number, body in chapter_bodies.items():
