@@ -72,6 +72,14 @@ $og_locales
 <a class="ctl" href="guides/installation.html#desktop" hreflang="en" id="download-cta">$install_link</a>
 </div></div>
 </div>
+<figure class="hero-film">
+<video controls playsinline preload="none" width="1600" height="900" poster="screenshots/dashboard-editorial.png" aria-label="$hero_film_label">
+<source src="$tour_social_vertical" type="video/mp4" media="(orientation: portrait)"/>
+<source src="$tour_social_horizontal" type="video/mp4"/>
+<a href="#product-tour-preview">$discover</a>
+</video>
+<figcaption>$hero_film_label</figcaption>
+</figure>
 </section>
 <section class="home-section home-editorial" id="scene" aria-labelledby="scene-title">
 <div>
@@ -80,6 +88,7 @@ $og_locales
 <div class="home-editorial-links"><a href="$rhythm_guide_path" hreflang="$passage_guide_language" id="scene-cta">$scene_cta</a><a href="#product-tour-preview" id="examples">$discover</a></div>
 <p class="section-note">$scene_note</p>
 </div>
+<img class="scene-image" src="$tour_share_image_url" alt="$tour_share_image_alt" width="736" height="962" loading="lazy" decoding="async"/>
 </section>
 <section class="home-section home-film" aria-labelledby="film-title">
 <div class="film-intro"><h2 id="film-title">$film_title</h2><p>$film_context</p></div>
@@ -113,8 +122,8 @@ $tour_cues
 <div class="home-editorial-links"><a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="try-passage">$sandbox_cta <span aria-hidden="true">→</span></a></div>
 </section>
 <section class="home-section" id="features" aria-labelledby="features-title"><h2 id="features-title">$tasks_title</h2><div class="home-tasks">
+<article id="research-workspace" class="home-feature home-feature-illustrated"><div><h3>$research_title</h3><p>$research_text</p><div class="home-task-links"><a href="demo/report.html#research-manager" hreflang="en">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div></div><img src="screenshots/dashboard-research-dossiers.png" alt="$research_image_alt" width="2368" height="2148" loading="lazy" decoding="async"/></article>
 <article id="writing" class="home-feature"><h3>$read_title</h3><p>$read_text</p><div class="home-task-links"><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">$editor_link</a></div></article>
-<article id="research-workspace" class="home-feature"><h3>$research_title</h3><p>$research_text</p><div class="home-task-links"><a href="demo/report.html#research-manager" hreflang="en">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div></article>
 <article id="reading-copies" class="home-feature"><h3>$listen_title</h3><p>$listen_text</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">$audio_example_link</a><a href="demo/reader/index.html" hreflang="en">$reading_copy</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">$dossier_example</a></div></article>
 </div></section>
 <section class="home-section home-start" id="installation"><div><h2>$start_title</h2><p>$start_text</p><a class="ctl primary" href="guides/installation.html#install" hreflang="en">$install_browser_link</a> <a class="ctl" href="guides/installation.html#desktop" hreflang="en">$desktop_preview_link</a><p class="section-note">$install_note</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v$version.md" id="current-release" lang="en">v$version release notes</a></p></div></section>
