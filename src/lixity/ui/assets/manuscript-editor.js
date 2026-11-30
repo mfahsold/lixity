@@ -1137,6 +1137,35 @@
     if (first < 0 || documentText.indexOf(needle, first + 1) >= 0) return null;
     return documentText.slice(0, first).split('\n').length;
   }
+  function nearestUniqueAnchor(before, after, boundary, direction) {
+    // Keep the search local and include intervening blank lines in the anchor.
+    const maximumAnchorLines = 8;
+    for (let count = 1; count <= maximumAnchorLines; count++) {
+      const first = direction < 0 ? boundary - count : boundary;
+      const last = first + count;
+      if (first < 0 || last > before.length) return null;
+      if (!before[direction < 0 ? first : last - 1].trim()) continue;
+      const anchor = before.slice(first, last).join('\n');
+      if (uniqueLine(before, anchor) !== first + 1) continue;
+      const current = uniqueLine(after, anchor);
+      if (current !== null) return direction < 0 ? current + count : current;
+    }
+    return null;
+  }
+  function replacementBounds(before, after, start, end, chapterLine) {
+    const prefix = before.slice(0, start - 1), suffix = before.slice(end);
+    const replacementEnd = after.length - suffix.length;
+    if (replacementEnd >= start - 1 && prefix.every((value, index) => after[index] === value) &&
+        suffix.every((value, index) => after[replacementEnd + index] === value)) {
+      return {start, end: replacementEnd};
+    }
+    // An unrelated edit can shift the passage without changing its immediate
+    // surroundings. Require unique anchors on both sides in both versions.
+    if (chapterLine === null) return null;
+    const first = nearestUniqueAnchor(before, after, start - 1, -1);
+    const right = nearestUniqueAnchor(before, after, end, 1);
+    return first !== null && right !== null && right >= first ? {start: first, end: right - 1} : null;
+  }
   function resolveReview(review, text) {
     const {start, end, chapter, source, metric, selection} = review;
     const before = source.split('\n'), after = text.split('\n');
@@ -1150,17 +1179,13 @@
     const exact = line !== null;
     let replacement = null;
     if (line === null && originalIsUnique) {
-      // A replacement is identifiable when all text around the original range
-      // survived verbatim. The reloaded reader owns the new paragraph boundaries.
-      const prefix = before.slice(0, start - 1), suffix = before.slice(end);
-      const replacementEnd = after.length - suffix.length;
-      if (replacementEnd >= start - 1 && prefix.every((value, index) => after[index] === value) &&
-          suffix.every((value, index) => after[replacementEnd + index] === value)) {
-        const replacementText = after.slice(start - 1, replacementEnd).join('\n');
-        if (selection) replacement = {start, end: replacementEnd};
-        if (replacementText.trim() && uniqueLine(after, replacementText) === start) {
-          line = start;
-          last = replacementEnd;
+      const bounds = replacementBounds(before, after, start, end, chapterLine);
+      if (bounds) {
+        const replacementText = after.slice(bounds.start - 1, bounds.end).join('\n');
+        if (selection) replacement = bounds;
+        if (replacementText.trim() && uniqueLine(after, replacementText) === bounds.start) {
+          line = bounds.start;
+          last = bounds.end;
         }
       }
     }
@@ -1190,6 +1215,8 @@
   function restoreReview(review) {
     let panel = review.line === null ? null : chapters.querySelector(
       `.ptext[data-start="${review.line}"][data-end="${review.last}"]`);
+    if (panel && !review.exact && review.chapterLine !== null &&
+        Number(panel.closest('.chapter')?.dataset.start) !== review.chapterLine) panel = null;
     const {quote, offset} = review.selection ?? {};
     let match = null;
     if (panel && quote) {
@@ -1197,7 +1224,17 @@
       match = review.exact && text.slice(offset, offset + quote.length) === quote
         ? {panel, offset}
         : findReturnedQuote([panel], quote);
-      panel = match?.panel ?? null;
+      // The full replacement can be bounded and uniquely identified even
+      // after the selected words were rewritten. Reopen that paragraph
+      // without highlighting a different quote.
+      if (review.replacement && match.reason === 'missing') {
+        returnStatus.textContent = L('editor_review_selection_missing');
+        panel.before(returnStatus);
+        returnStatus.hidden = false;
+        match = null;
+      } else {
+        panel = match.panel ?? null;
+      }
     }
     if (!panel && quote && review.replacement) {
       const {start, end} = review.replacement;
@@ -1223,7 +1260,7 @@
         hash: panel.dataset.paragraphSha256,
         offset: match.offset,
       } : null;
-      window.LixityReader?.inspectPassage(panel, point, panel);
+      window.LixityReader?.inspectPassage(panel, point, panel, {keepVisible: true});
       if (match) window.LixityAnalysisEvidence?.highlightReturnedText(panel, match.offset, quote);
       return;
     }

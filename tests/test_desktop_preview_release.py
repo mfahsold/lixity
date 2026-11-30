@@ -266,27 +266,11 @@ def test_preview_record_write_is_atomic_and_validated(preview_candidate, tmp_pat
             })
 
 
-def test_public_home_generator_uses_the_exact_recorded_preview_tag(preview_candidate):
+def test_homepages_link_to_the_platform_download_guide():
     from scripts import build_public_site
 
-    root, candidate = preview_candidate
-    record = desktop_downloads.record_preview_build(
-        _release(candidate), _run_artifacts(), candidate, SOURCE, SOURCE, RUN_ID, root=root,
-    )
-    path = root / desktop_downloads.TEST_BUILD
-    path.parent.mkdir(parents=True)
-    path.write_text(json.dumps(record), encoding="utf-8")
-
-    assert build_public_site.preview_release_tag(root, VERSION) == TAG
-
-
-def test_rendered_homepages_replace_the_unsuffixed_preview_placeholder(monkeypatch):
-    from scripts import build_public_site
-
-    monkeypatch.setattr(build_public_site, "preview_release_tag", lambda _root, _version: TAG)
     pages = build_public_site.render_pages()
-
     assert len(pages) == 7
     for page in pages.values():
-        assert f"/releases/tag/{TAG}" in page
-        assert f"/releases/tag/desktop-preview-v{VERSION}\"" not in page
+        assert 'href="guides/installation.html#desktop"' in page
+        assert '/releases/tag/desktop-preview-' not in page

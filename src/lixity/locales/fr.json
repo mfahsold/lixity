@@ -2667,7 +2667,7 @@
   "desktop_env_open_logs": "Ouvrir le dossier des journaux",
   "desktop_env_optional_missing": "Optionnel / non configuré",
   "desktop_env_title": "État du système et extensions optionnelles",
-  "desktop_env_up_to_date": "La version installée est à jour.",
+  "desktop_env_up_to_date": "La version installée et la version publiée portent le même numéro. Consultez les informations de compilation pour identifier le contenu exact.",
   "desktop_env_update_available": "Un programme d’installation plus récent est disponible.",
   "desktop_env_updates_desktop_only": "La vérification de version est disponible dans l’application Lixity Desktop.",
   "desktop_env_open_downloads": "Ouvrir les téléchargements",

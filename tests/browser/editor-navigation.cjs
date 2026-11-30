@@ -29,6 +29,7 @@ async function checkSplitReturns(browser) {
     ['Ambiguous', `A boat turned. ${quote}\n\n${quote}`, null],
     ['Removed quote', 'A boat turned.\n\nThe harbour was silent.', null],
     ['Deleted paragraph', '', null],
+    ['Rewritten', 'The eastern pier was empty.', 'The eastern pier was empty.'],
   ];
   const original = '## Seed\n\nA quiet morning beside the river.\n\n' + cases.map(([heading]) =>
     `## ${heading}\n\nA boat turned in ${heading.toLowerCase()}. ${quote}\n\nA spare line remains. ${quote}`).join('\n\n') +
@@ -38,6 +39,7 @@ async function checkSplitReturns(browser) {
   try {
     await page.goto(project.base);
     for (const [index, [heading, replacement, expected]] of cases.entries()) {
+      if (heading === 'Rewritten') await page.setViewportSize({width: 1440, height: 900});
       const chapter = page.locator(`#ch-${index + 2}`);
       const passage = chapter.locator('.ptext').first();
       await page.locator('#manuscript-analysis-toggle').evaluate(button => {
@@ -57,15 +59,31 @@ async function checkSplitReturns(browser) {
       assert.equal(await page.evaluate(() => getSelection().toString()), originalLine);
       if (replacement) await page.keyboard.insertText(replacement);
       else await page.keyboard.press('Backspace');
+      if (heading === 'Removed quote') {
+        await page.keyboard.press(modShortcut('Home'));
+        for (const _ of '## Seed') await page.keyboard.press('ArrowRight');
+        await page.keyboard.insertText(' revised');
+      }
       await Promise.all([page.waitForNavigation(), page.locator('#manuscript-close').click()]);
       if (expected) {
         const returned = chapter.locator('.reader-inspector-target');
         await returned.waitFor();
         assert.equal(await returned.locator('.ptext-inner > p').textContent(), expected);
         assert.equal(await page.locator('#style-layer').inputValue(), 'asl');
-        assert.equal(await returned.evaluate(panel => Number(chipLayers(paragraphChips[panel.id]).asl[3])), 3);
+        if (heading === 'Rewritten') {
+          assert.match(await page.locator('#manuscript-return-status').innerText(), /selected text is missing/);
+          await page.waitForFunction(() => document.querySelector('.reader-inspector-target.flash'));
+          assert.ok(await returned.locator('.ptext-inner > p').evaluate(node => {
+            const rect = node.getBoundingClientRect();
+            return rect.top >= readingViewportTop() && node.contains(
+              document.elementFromPoint(rect.left + 10, rect.top + rect.height / 2));
+          }), 'The revised sentence remains visible below the sticky controls after the inspector opens');
+        } else {
+          assert.equal(await returned.evaluate(panel => Number(chipLayers(paragraphChips[panel.id]).asl[3])), 3);
+        }
         assert.equal(await returned.evaluate(() =>
-          Array.from(CSS.highlights.get('lixity-review-return') || [], range => range.toString()).join('')), expected);
+          Array.from(CSS.highlights.get('lixity-review-return') || [], range => range.toString()).join('')),
+        heading === 'Rewritten' ? '' : expected);
         await page.locator('#reader-inspector-close').click();
       } else {
         const status = page.locator('#manuscript-return-status');

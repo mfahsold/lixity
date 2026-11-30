@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .build_identity import package_sha256
 from .env import INVALID_SERVICE_PORT, InvalidServicePort, valid_service_port
 from .service import service_status
 from .status import DEFAULT_PORT
@@ -38,7 +39,8 @@ def doctor(*, port: int = DEFAULT_PORT) -> dict[str, Any]:
     if distribution_version is not None and distribution_version != __version__:
         issues.append({"code": "distribution-version-mismatch", "severity": "warning"})
 
-    observed = service_status(port)
+    observed = service_status(port, include_package=True)
+    installed_digest = package_sha256()
     if not observed["ok"]:
         issues.append({"code": "service-inspection-unavailable", "severity": "error"})
     elif observed.get("running") is True:
@@ -46,6 +48,11 @@ def doctor(*, port: int = DEFAULT_PORT) -> dict[str, Any]:
             issues.append({"code": "service-version-unavailable", "severity": "warning"})
         elif observed["running_version"] != __version__:
             issues.append({"code": "service-version-mismatch", "severity": "warning"})
+        elif installed_digest and observed.get("running_package_sha256"):
+            if observed["running_package_sha256"] != installed_digest:
+                issues.append({"code": "service-build-mismatch", "severity": "warning"})
+        else:
+            issues.append({"code": "service-build-unavailable", "severity": "warning"})
 
     installed = about()
     commands = {command["name"]: command for command in installed["commands"]}
@@ -53,6 +60,7 @@ def doctor(*, port: int = DEFAULT_PORT) -> dict[str, Any]:
         "schema_version": DOCTOR_SCHEMA, "ok": not issues,
         "installation": {
             "cli_version": __version__, "distribution_version": distribution_version,
+            "package_sha256": installed_digest,
             "module_path": str(Path(__file__).with_name("__init__.py").resolve()),
             "interpreter": str(Path(sys.executable).absolute()),
         },

@@ -9,6 +9,13 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Compare CLI package contents with the running service's startup fingerprint
+  in `doctor`, including when the installations declare the same version.
+- Show the product engine fingerprint in System Status & Extensions.
+- Give the homepage separate entry points for the editable exercise, reading
+  example and installation. Update the tour with the evidence-to-editor
+  workflow and render a shorter cut for sharing.
+
 - Compare the exact retained passage behind a prior tense decision, and inspect
   unmatched decisions individually.
 - Preview and apply a source-bound character dossier refresh in the manuscript
@@ -358,6 +365,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   download catalog redirect during the domain change.
 
 ### Fixed
+
+- Reopen the uniquely identified paragraph after rewriting a counted span.
+  Report that the original words are missing and preserve the chapter fallback
+  for ambiguous replacements and splits.
 
 - Report the managed listener's package version from the owned process at
   readiness. Include its port in the restart hint for version mismatches.

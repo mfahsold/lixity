@@ -26,6 +26,7 @@ from http.cookies import SimpleCookie
 from typing import IO, Any
 
 from .. import __version__
+from ..build_identity import package_sha256
 from ..research import api as research_api
 from ..speech_status import native_worker_inventory
 
@@ -256,6 +257,7 @@ def desktop_environment_summary(
         "schema_version": DESKTOP_ENV_SCHEMA,
         "app": {
             "version": __version__,
+            "package_sha256": package_sha256(),
             "python": platform.python_version(),
             "platform": sys.platform,
             "machine": platform.machine(),

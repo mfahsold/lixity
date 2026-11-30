@@ -240,15 +240,18 @@ def test_partial_tour_refreshes_one_portrait_and_both_destinations(tmp_path: Pat
         assert rendered == [(1080, 1920)]
         assert (output / horizontal).read_bytes() == b"old " + horizontal.encode()
     assert untouched.read_bytes() == b"untouched website landscape"
-    assert (output / alias).read_bytes() == (output / master).read_bytes() == b"new " + master.encode()
+    assert (output / alias).read_bytes() == b"new " + alias.encode()
+    assert (output / master).read_bytes() == b"new " + master.encode()
     assert (output / poster).read_bytes() == b"new " + poster.encode()
 
     receipt_path, = (tmp_path / ".artifacts/filmcraft/warehouse-4-tour").glob("receipt-*.json")
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     portrait_hash = hashlib.sha256((output / master).read_bytes()).hexdigest()
-    assert receipt["outputs_sha256"][master] == receipt["outputs_sha256"][alias] == portrait_hash
+    assert receipt["outputs_sha256"][master] == portrait_hash
+    assert receipt["outputs_sha256"][alias] != portrait_hash
     expected_frames = [0, make_videos._tour_plan()["duration"] * 25 - 1]
-    assert receipt["review_frames"][master] == receipt["review_frames"][alias] == expected_frames
+    assert receipt["review_frames"][master] == expected_frames
+    assert receipt["review_frames"][alias] == [0, 199, 200, 549, 550, 649]
     assert (horizontal in receipt["review_frames"]) == (selection == "social")
     marker_reports = receipt["filmcraft_marker_reports_sha256"]
     assert len(marker_reports) == len(rendered)
@@ -448,12 +451,6 @@ def test_failed_tour_rebuild_preserves_previous_project_even_without_keep_projec
     assert not (review / ".warehouse-4-1600x900.fcproj.previous").exists()
 
 
-def test_published_portrait_destinations_are_byte_identical() -> None:
-    assert (PUBLISHED_VIDEOS / make_videos.PORTRAIT_MASTER).read_bytes() == (
-        PUBLISHED_VIDEOS / make_videos.PORTRAIT_SOCIAL
-    ).read_bytes()
-
-
 @pytest.mark.skipif(not MEDIA_TOOLS, reason="ffmpeg and ffprobe are required for video validation")
 @pytest.mark.parametrize(
     ("filename", "width", "height"),
@@ -481,8 +478,9 @@ def test_published_video_has_complete_constant_frame_timing_and_geometry(
     assert video["color_space"] == video["color_primaries"] == "bt709"
     assert video["color_transfer"] == "iec61966-2-1"
     assert video["avg_frame_rate"] == f'{plan["fps"]}/1'
-    assert int(video["nb_read_frames"]) == plan["duration"] * plan["fps"]
-    assert float(media["format"]["duration"]) == pytest.approx(plan["duration"], abs=.002)
+    duration = make_videos.social_duration(plan) if filename.startswith("social-hook-") else plan["duration"]
+    assert int(video["nb_read_frames"]) == duration * plan["fps"]
+    assert float(media["format"]["duration"]) == pytest.approx(duration, abs=.002)
     assert int(media["format"]["size"]) <= make_videos.TOUR_VIDEO_LIMITS.get(filename, make_videos.DEFAULT_TOUR_VIDEO_LIMIT)
 
 

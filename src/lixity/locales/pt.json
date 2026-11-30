@@ -2667,7 +2667,7 @@
   "desktop_env_open_logs": "Abrir pasta de registos",
   "desktop_env_optional_missing": "Opcional / não configurado",
   "desktop_env_title": "Estado do sistema e extensões opcionais",
-  "desktop_env_up_to_date": "A versão instalada para computador está atualizada.",
+  "desktop_env_up_to_date": "A instalação de desktop e a versão publicada têm o mesmo número. Consulte os dados da compilação para identificar o conteúdo exato.",
   "desktop_env_update_available": "Está disponível um instalador mais recente para computador.",
   "desktop_env_updates_desktop_only": "A verificação de atualizações está disponível na aplicação Lixity Desktop.",
   "desktop_env_open_downloads": "Abrir as transferências para computador",

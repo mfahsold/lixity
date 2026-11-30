@@ -594,6 +594,7 @@
       if (Number.isFinite(anchor.comparisonBoundary)) {
         intendedTop += readingViewportTop() - anchor.comparisonBoundary;
       }
+      if (anchor.keepVisible) intendedTop = Math.max(intendedTop, readingViewportTop() + PASSAGE_SCROLL_GAP);
       var offset = top - intendedTop, before = window.scrollY;
       window.scrollBy(0, offset);
       // A changed layout can temporarily make the requested position
@@ -684,7 +685,7 @@
       }
     }
   }
-  function requestTool(value, panel, trigger) {
+  function requestTool(value, panel, trigger, keepVisible) {
     clampedAnchor = null;
     contextPassage = panel;
     if (inspectorTarget && inspectorTarget !== panel) {
@@ -695,6 +696,7 @@
     // Its original position remains authoritative when opening research.
     requestedAnchor = value === "research" && validOrigin() && origin.anchor.panel === panel ?
       origin.anchor : {panel: panel, top: panel.getBoundingClientRect().top};
+    if (keepVisible) requestedAnchor.keepVisible = true;
     if (trigger && panel.contains(trigger)) requestedAnchor.trigger = trigger;
     if (workbench.state().contextTool === value) {
       dockOrigin = requestedAnchor; requestedAnchor = null;
@@ -1122,10 +1124,10 @@
     returnTarget.setAttribute("aria-expanded", "true");
     var first = menu.querySelector("button"); if (first) { first.tabIndex = 0; first.focus({preventScroll: true}); }
   }
-  function inspectValues(panel, point, trigger) {
+  function inspectValues(panel, point, trigger, keepVisible) {
     showValues(panel, point);
     inspectorTrigger = trigger;
-    requestTool("analysis", panel, trigger);
+    requestTool("analysis", panel, trigger, keepVisible);
     if (trigger) document.getElementById("reader-inspector-close").focus({preventScroll: true});
   }
   function run(action) {
@@ -1565,11 +1567,11 @@
     enableEvidence: function() { retain(function() {defaultMetric(true); workbench.dispatch({type:"analysis", value:true});}); },
     openOverview: openOverview,
     showOverview: showOverview,
-    inspectPassage: function(panel, point, trigger) {
+    inspectPassage: function(panel, point, trigger, options) {
       if (!panel) return;
       retain(function() {
         workbench.dispatch({type: "analysis", value: true});
-        inspectValues(panel, point, trigger || null);
+        inspectValues(panel, point, trigger || null, options?.keepVisible);
       });
     }};
   document.body.classList.add("manuscript-reading");

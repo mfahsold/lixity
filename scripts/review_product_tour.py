@@ -25,6 +25,8 @@ if __package__:
         TOUR_TIMING_PATH,
         _tour_plan,
         _verify_export,
+        social_duration,
+        social_review_frames,
     )
 else:
     from make_videos import (
@@ -39,6 +41,8 @@ else:
         TOUR_TIMING_PATH,
         _tour_plan,
         _verify_export,
+        social_duration,
+        social_review_frames,
     )
 
 TOUR = BASE_DIR / ".artifacts" / "filmcraft" / "warehouse-4-tour"
@@ -72,6 +76,7 @@ LAYOUTS = {
     "landscape": Layout("product-tour.mp4", 1440, 900, 540),
     "landscape-webm": Layout("product-tour.webm", 1440, 900, 540, dir_name="1440x900-webm"),
     "social": Layout(LANDSCAPE_SOCIAL, 1600, 900, 540),
+    "social-portrait": Layout(PORTRAIT_SOCIAL, 1080, 1920, 360, dir_name="1080x1920-social"),
 }
 
 
@@ -227,14 +232,14 @@ def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan:
     if receipt["outputs_sha256"][layout.asset] != digest:
         raise ValueError(f"{video.name} differs from {receipt_path.name}. Rebuild this tour variant first.")
     _verify_receipt_inputs(receipt, receipt_path)
-    portrait_alias = layout.asset == PORTRAIT_MASTER
-    if portrait_alias and _sha256(OUT_DIR / PORTRAIT_SOCIAL) != digest:
-        raise ValueError("The website and social portrait files differ. Rebuild this tour variant first.")
-
     fps = plan["fps"]
-    total = plan["duration"] * fps
-    boundaries = {index for scene in plan["scenes"] for index in (scene["start"] * fps - 1, scene["start"] * fps)
-                  if index >= 0}
+    if layout.asset in (LANDSCAPE_SOCIAL, PORTRAIT_SOCIAL):
+        total = social_duration(plan) * fps
+        boundaries, _ = social_review_frames(plan, [])
+    else:
+        total = plan["duration"] * fps
+        boundaries = {index for scene in plan["scenes"] for index in (scene["start"] * fps - 1, scene["start"] * fps)
+                      if index >= 0}
     frames, source = _review_frames(layout, receipt, boundaries, total)
     audio_mode = plan.get("audio_mode", DEFAULT_AUDIO_MODE)
     _verify_export(
@@ -255,8 +260,6 @@ def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan:
             f"{layout.width} x {layout.height} at {fps} fps, sampled at {layout.preview_width} px wide", "",
             f"{len(images)} samples in zero-based display order. Read each sheet left to right and top to bottom.", "",
         ]
-        if portrait_alias:
-            index.extend([f"The same bytes ship as `{PORTRAIT_SOCIAL}`.", ""])
         sheets = []
         page_size = SHEET_COLUMNS * SHEET_ROWS
         for offset in range(0, len(images), page_size):

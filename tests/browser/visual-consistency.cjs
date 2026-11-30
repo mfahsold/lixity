@@ -481,7 +481,7 @@ async function checkScale(page, label) {
         await app.locator('#btn-modal-new-project').click();
         await createDialog.waitFor({state:'visible'});
         await app.locator('#tab-btn-scratch').click();
-        for (const [page, selector, label] of [[app, '#btn-submit-create-project', 'app'], [site, '#example-cta', 'site']]) {
+        for (const [page, selector, label] of [[app, '#btn-submit-create-project', 'app'], [site, '#exercise-cta', 'site']]) {
           const control = page.locator(selector).filter({visible: true}).first();
           await control.focus();
           await page.keyboard.press('Shift+Tab');

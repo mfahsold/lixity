@@ -342,6 +342,10 @@ imported/distribution/service versions and installation
 paths without reading manuscripts/project configuration or repairing/restarting
 anything. A healthy stopped service is valid; discrepancies or unavailable
 observations exit 1. The diagnostic uses `--port`, then `LIXITY_PORT`, then 8765.
+For equal reported versions, it compares `installation.package_sha256` with
+`service.running_package_sha256`. A mismatch or missing identity is an explicit
+issue. The running digest is available only when the owned service records it
+at readiness.
 Out-of-range numeric ports or invalid `LIXITY_PORT` return
 the same schema with `ok: false` and `error.code: "invalid-service-port"`;
 non-integer explicit `--port` values remain usage errors (exit 2).

@@ -16,7 +16,7 @@ def installed(monkeypatch):
 
     monkeypatch.setattr(diagnostics.metadata, 'distribution',
                         lambda _name: SimpleNamespace(version=__version__))
-    monkeypatch.setattr(diagnostics, 'service_status', lambda port: {
+    monkeypatch.setattr(diagnostics, 'service_status', lambda port, **_options: {
         'schema_version': 'lixity-service-status/1', 'ok': True,
         'state': 'stopped', 'running': False, 'port': port,
         'pid': None, 'backend': None, 'running_version': None,
@@ -61,7 +61,7 @@ def test_running_older_service_reports_restart_need(installed, monkeypatch, caps
     from lixity.cli import main
 
     previous = installed.service_status
-    monkeypatch.setattr(installed, 'service_status', lambda port: {
+    monkeypatch.setattr(installed, 'service_status', lambda port, **_options: {
         **previous(port), 'state': 'running', 'running': True, 'running_version': '0.7.3',
     })
     report = installed.doctor()
@@ -74,7 +74,7 @@ def test_running_older_service_reports_restart_need(installed, monkeypatch, caps
 
 
 def test_unknown_service_does_not_look_stopped(installed, monkeypatch):
-    monkeypatch.setattr(installed, 'service_status', lambda port: {
+    monkeypatch.setattr(installed, 'service_status', lambda port, **_options: {
         'schema_version': 'lixity-service-status/1', 'ok': False,
         'state': 'unknown', 'running': None, 'port': port,
     })
@@ -138,12 +138,30 @@ def test_real_service_inspection_creates_no_directories(installed, tmp_path, mon
 
 def test_running_service_with_unavailable_version_does_not_claim_a_mismatch(installed, monkeypatch):
     previous = installed.service_status
-    monkeypatch.setattr(installed, 'service_status', lambda port: {
+    monkeypatch.setattr(installed, 'service_status', lambda port, **_options: {
         **previous(port), 'state': 'running', 'running': True, 'running_version': None,
     })
     report = installed.doctor()
     assert report['ok'] is False
     assert [issue['code'] for issue in report['issues']] == ['service-version-unavailable']
+
+
+@pytest.mark.parametrize(('running_digest', 'expected'), [
+    ('a' * 64, []),
+    ('b' * 64, ['service-build-mismatch']),
+    (None, ['service-build-unavailable']),
+])
+def test_doctor_compares_content_when_version_matches(installed, monkeypatch, running_digest, expected):
+    previous = installed.service_status
+    monkeypatch.setattr(installed, 'package_sha256', lambda: 'a' * 64)
+    monkeypatch.setattr(installed, 'service_status', lambda port, **_options: {
+        **previous(port), 'state': 'running', 'running': True, 'running_version': __version__,
+        'running_package_sha256': running_digest,
+    })
+    report = installed.doctor()
+    assert report['ok'] is (not expected)
+    assert report['installation']['package_sha256'] == 'a' * 64
+    assert [issue['code'] for issue in report['issues']] == expected
 
 
 @pytest.mark.parametrize('arguments,environment', [

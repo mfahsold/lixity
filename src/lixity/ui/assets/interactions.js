@@ -202,6 +202,8 @@ function scrollAndFlash(target, options) {
   flashOnArrival(target);
 }
 
+var PASSAGE_SCROLL_GAP = 12;
+
 function readingViewportTop() {
   var bottom = 0;
   document.querySelectorAll("#workbench-thread, #manuscript-reader-controls, #view-pane-analysis .toolbar").forEach(function(bar) {
@@ -225,7 +227,7 @@ function setPassageScrollMargin(target) {
       height = Math.max(height, barTop + bounds.height, bounds.top <= barTop + 1 ? bounds.bottom : 0);
     }
   });
-  target.style.scrollMarginTop = (height + 12) + "px";
+  target.style.scrollMarginTop = (height + PASSAGE_SCROLL_GAP) + "px";
 }
 
 var paragraphContentNode = document.getElementById("paragraph-content");

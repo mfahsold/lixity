@@ -2,7 +2,8 @@
 
 Recordings come from ``scripts/make_screenshots.py --video`` (Playwright WebM in
 ``.artifacts/screenshots/videos/``). The guide outputs use MP4, GIF and PNG.
-The homepage and social tours use the same raw shots and timing. See
+The homepage and social tours share reviewed shots. The social cut uses
+selected ranges from the homepage timeline. See
 ``docs/videos/README.md`` for encoding prerequisites and review steps.
 """
 
@@ -196,6 +197,13 @@ def _tour_plan() -> dict:
         previous_end = end
     if previous_end != plan["duration"]:
         raise SystemExit("Tour scenes do not cover the declared duration")
+    previous_end = 0
+    for start, end in plan["social_ranges"]:
+        if not previous_end <= start < end <= plan["duration"] or start * fps % 1 or end * fps % 1:
+            raise SystemExit("Social cuts require ordered, non-overlapping whole-frame ranges")
+        previous_end = end
+    if not 0 < social_duration(plan) < plan["duration"]:
+        raise SystemExit("The social cut must be shorter than the homepage tour")
     if (len({shot["id"] for shot in captures}) != len(captures) or
             any(not 0 < shot["duration"] <= shot["record_duration"] or
                 shot["record_duration"] * fps % 1 or shot["duration"] * fps % 1 for shot in captures) or
@@ -205,6 +213,24 @@ def _tour_plan() -> dict:
     if audio_mode not in AUDIO_MODES:
         raise SystemExit(f"Unsupported product-tour audio_mode '{audio_mode}'; expected one of {', '.join(AUDIO_MODES)}")
     return plan
+
+
+def social_duration(plan: dict) -> int:
+    return sum(end - start for start, end in plan["social_ranges"])
+
+
+def social_review_frames(plan: dict, samples: list[int]) -> tuple[set[int], list[int]]:
+    """Translate reviewed master samples to the short cut and include its edits."""
+    fps = plan["fps"]
+    offset = 0
+    cuts = set()
+    frames = set()
+    for start, end in plan["social_ranges"]:
+        first, stop = start * fps, end * fps
+        cuts.update((offset, offset + stop - first - 1))
+        frames.update(offset + frame - first for frame in samples if first <= frame < stop)
+        offset += stop - first
+    return cuts, sorted(cuts | frames)
 
 
 def _video_info(path: Path, *, count_frames: bool = True) -> tuple[dict, dict]:
@@ -431,7 +457,7 @@ def convert_product_tour(
             ("product-tour.webm", _webm_codec(encoders)),
         )))
     if want_portrait:
-        layouts.append((1080, 1920, ((PORTRAIT_MASTER, h264),)))
+        layouts.append((1080, 1920, ((PORTRAIT_MASTER, h264), (PORTRAIT_SOCIAL, h264))))
     if want_social_16x9:
         layouts.append((1600, 900, ((LANDSCAPE_SOCIAL, h264),)))
 
@@ -476,21 +502,42 @@ def convert_product_tour(
                 for name, codec in exports:
                     target = staging / name
                     ffmpeg_cmd = [ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(sequence)]
+                    social = name in (PORTRAIT_SOCIAL, LANDSCAPE_SOCIAL)
+                    output_frames = social_duration(plan) * fps if social else frames
+                    filters = TOUR_VIDEO_FILTER
+                    if social:
+                        selected = "+".join(
+                            f"between(n,{start * fps},{end * fps - 1})" for start, end in plan["social_ranges"]
+                        )
+                        filters = f"select='{selected}',setpts=N/({fps}*TB),{filters}"
                     if audio_wav is not None:
                         audio_codec = ["-c:a", "libopus", "-b:a", "96k"] if name.endswith(".webm") else ["-c:a", "aac", "-b:a", "128k"]
-                        ffmpeg_cmd.extend(["-i", str(audio_wav), "-map", "0:v:0", "-map", "1:a:0", *audio_codec, "-shortest"])
+                        ffmpeg_cmd.extend(["-i", str(audio_wav), "-map", "0:v:0"])
+                        if social:
+                            ranges = plan["social_ranges"]
+                            split = "".join(f"[part{i}]" for i in range(len(ranges)))
+                            trimmed = ";".join(
+                                f"[part{i}]atrim=start={start}:end={end},asetpts=PTS-STARTPTS[a{i}]"
+                                for i, (start, end) in enumerate(ranges)
+                            )
+                            inputs = "".join(f"[a{i}]" for i in range(len(ranges)))
+                            ffmpeg_cmd.extend(["-filter_complex", f"[1:a]asplit={len(ranges)}{split};{trimmed};"
+                                               f"{inputs}concat=n={len(ranges)}:v=0:a=1[short]", "-map", "[short]"])
+                        else:
+                            ffmpeg_cmd.extend(["-map", "1:a:0"])
+                        ffmpeg_cmd.extend([*audio_codec, "-shortest"])
                     else:
                         ffmpeg_cmd.append("-an")
                     ffmpeg_cmd.extend([
-                        "-vf", TOUR_VIDEO_FILTER, "-map_metadata", "-1",
-                        "-frames:v", str(frames), "-r", str(fps), "-fps_mode", "cfr",
-                        *keyframe_args, *codec, "-pix_fmt", "yuv420p", str(target),
+                        "-vf", filters, "-map_metadata", "-1",
+                        "-frames:v", str(output_frames), "-r", str(fps), "-fps_mode", "cfr",
+                        *(["-g", str(fps * 2)] if social else keyframe_args), *codec, "-pix_fmt", "yuv420p", str(target),
                     ])
                     run(ffmpeg_cmd)
                     if audio_mode == DEFAULT_AUDIO_MODE:
-                        _verify_export(target, fps=fps, frames=frames, width=width, height=height)
+                        _verify_export(target, fps=fps, frames=output_frames, width=width, height=height)
                     else:
-                        _verify_export(target, fps=fps, frames=frames, width=width, height=height, audio_mode=audio_mode)
+                        _verify_export(target, fps=fps, frames=output_frames, width=width, height=height, audio_mode=audio_mode)
                 poster = sequence.with_name(sequence.name % (2 * fps))
                 if width == 1440:
                     target = staging / "product-tour.webp"
@@ -502,7 +549,11 @@ def convert_product_tour(
                 if width == 1080:
                     run([ffmpeg, "-y", "-loglevel", "error", "-i", str(poster),
                          "-frames:v", "1", str(staging / PORTRAIT_POSTER)])
-        return {name: edit.review_frames for name, _ in exports}, markers, project
+        return {
+            name: social_review_frames(plan, edit.review_frames)[1]
+            if name in (PORTRAIT_SOCIAL, LANDSCAPE_SOCIAL) else edit.review_frames
+            for name, _ in exports
+        }, markers, project
 
     worker_count = min(len(layouts), max_workers if max_workers is not None else min(3, max(1, (os.cpu_count() or 2) // 2)))
     try:
@@ -529,9 +580,6 @@ def convert_product_tour(
                         for pending_future in futures:
                             pending_future.cancel()
                         raise
-            if want_portrait:
-                shutil.copyfile(staging / PORTRAIT_MASTER, staging / PORTRAIT_SOCIAL)
-                review_frames[PORTRAIT_SOCIAL] = review_frames[PORTRAIT_MASTER]
             targets = sorted(staging.iterdir())
             outputs = {target.name: hashlib.sha256(target.read_bytes()).hexdigest() for target in targets}
             for target in targets:

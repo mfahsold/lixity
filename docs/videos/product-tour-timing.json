@@ -2,6 +2,7 @@
   "schema_version": "lixity-product-tour-timing/3",
   "fps": 25,
   "duration": 74,
+  "social_ranges": [[0, 8], [29, 43], [70, 74]],
   "scenes": [
     {"id": "opening", "start": 0, "end": 3},
     {"id": "passage", "start": 3, "end": 10},

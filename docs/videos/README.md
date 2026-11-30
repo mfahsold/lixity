@@ -89,7 +89,7 @@ leads through the teleprompter recording flow to the exported reading copy.
 | 3–10 s | Open its explanation and inspect the 22 counted function words out of 31. |
 | 10–22 s | Follow the research link from the next paragraph to the saved record. |
 | 22–35 s | Type the shorter version and compare the 31-word sentence with the 12-word draft. |
-| 35–43 s | Apply the draft, save it explicitly and return to the revised text. |
+| 35–43 s | Apply the draft, save it explicitly and verify that the reader reopens the revised paragraph. |
 | 43–52 s | Open the revised passage in the teleprompter and record a local voice take. |
 | 52–63 s | Choose the scope of the reading website and check the export. |
 | 63–70 s | Open the exported reading copy and check the sentence the reader receives. |
@@ -200,8 +200,9 @@ the build.
 
 Both website landscape codecs share the 1440×900 sequence. The website and
 social portrait MP4s share the 1080×1920 sequence. The horizontal social frame
-is 1600×900. Every video has 1,850 frames at 25 fps, square pixels and one
-picture stream. The tour encodes retain the capture's sRGB transfer
+is 1600×900. Website encodes cover the complete timeline and share cuts use
+the ranges in the timing plan. All encodes use 25 fps, square pixels and one
+picture stream. They retain the capture's sRGB transfer
 with explicit limited-range BT.709 video metadata. The file budget is 4 MB,
 with 3.5 MB for horizontal social.
 The landscape WebP and 1080×1920 portrait posters use the opening scene at
@@ -229,6 +230,8 @@ Play pointer movement, selection, typing and scrolling at normal speed. Step
 through consecutive affected frames when something flashes or disappears.
 Check the reading time of intermediate states such as the export preflight as
 well as each scene's final hold. Judge the visible text at the delivered size.
+For the saved passage, confirm that the sentence stays below the sticky
+reader controls after the context dock finishes opening.
 
 ```sh
 tour_review_dir="$(mktemp -d "${TMPDIR:-/tmp}/lixity-tour-frames.XXXXXX")"
@@ -357,12 +360,12 @@ budgets for the canonical assets. [FilmCraft social presets](https://github.com/
 
 ## Social video downloads
 
-`social-hook-16x9.mp4` and `social-hook-9x16.mp4` both contain the full tour.
-Their filenames keep existing links valid. The full build copies the website
-portrait MP4 byte for byte to the portrait social filename. To rebuild the
-portrait variants and their shared poster, run
-`.venv/bin/python scripts/make_videos.py --only portrait`. The `--only social`
-mode updates that same portrait group and the horizontal social file.
+`social-hook-16x9.mp4` and `social-hook-9x16.mp4` show a short cut of
+the marked sentence, the revised text, the return to the manuscript and
+the invitation to try the demo. The shared timing plan records the selected
+ranges. The portrait website and social outputs share one FilmCraft composition
+but have independent encodes. `--only portrait` rebuilds the portrait pair.
+`--only social` also rebuilds the horizontal social cut.
 Run `make docs-sync` after either partial build.
 The [reviewed asset handoff](../screenshots/README.md#maintain-the-one-package)
 packages both formats with stills, text alternatives and byte hashes.

@@ -34,12 +34,34 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       });
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
+      if (width === 1440) {
+        for (const [viewportWidth, height] of [[320, 480], [390, 844], [768, 1024], [844, 390], [1024, 768], [1440, 900], [2560, 1440]]) {
+          await page.setViewportSize({width: viewportWidth, height});
+          for (const locale of ['en', 'de', 'es', 'fr', 'it', 'nl', 'pt']) {
+            await page.goto('https://tour.test/' + (locale === 'en' ? '' : 'index-' + locale + '.html'));
+            for (const size of ['', '200%']) {
+              const clipped = await page.evaluate(fontSize => {
+                const root = document.documentElement;
+                root.style.fontSize = fontSize;
+                return [...document.querySelectorAll('.home-nav a, .hero-cta a, .home-preferences summary')]
+                  .filter(control => control.scrollWidth > control.clientWidth + 1 ||
+                    control.getBoundingClientRect().right > root.clientWidth + 1)
+                  .map(control => control.textContent)
+                  .concat(root.scrollWidth > root.clientWidth + 1 ? ['page overflow'] : []);
+              }, size);
+              assert.deepEqual(clipped, [], `${locale} at ${viewportWidth}×${height}, ${size || '100%'} text`);
+            }
+          }
+        }
+        await page.setViewportSize({width, height: 950});
+      }
       await page.goto('https://tour.test/index-de.html');
       const heroActions = page.locator('.hero-cta a');
-      await expect(heroActions).toHaveCount(2);
-      await expect(heroActions.first()).toHaveAttribute('id', 'example-cta');
-      await expect(page.locator('.hero-cta .primary#example-cta')).toHaveAttribute('href', 'demo/report.html');
+      await expect(heroActions).toHaveCount(3);
+      await expect(heroActions.first()).toHaveAttribute('id', 'exercise-cta');
+      await expect(page.locator('.hero-cta #example-cta')).toHaveAttribute('href', 'demo/report.html');
       await expect(page.locator('.hero-cta #download-cta')).toHaveAttribute('href', 'guides/installation.html#desktop');
+      await expect(page.locator('.hero-cta .primary')).toHaveAttribute('href', 'sandbox/index.html?lang=de');
       await expect(page.locator('#sandbox #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=de');
       await expect(page.locator('#scene #examples')).toHaveAttribute('href', '#product-tour-preview');
       await expect(page.locator('.tour-explore')).toHaveAttribute('href', 'guides/first-look-de.html#beleg');

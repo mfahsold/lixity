@@ -2036,10 +2036,14 @@ the reader and choose **Write**. The editor starts at the visible source block.
 For a return to a specific measurement, use **Open paragraph in editor** in that
 paragraph's evidence card. **Close writing** reopens **Paragraph details** and
 the selected analysis layer when the saved reader can identify the paragraph.
-If a counted span was selected, the reader highlights it in the saved text.
+If a counted span was selected, the reader highlights it when the same words
+can be found. When unchanged surrounding text identifies one replacement
+paragraph, the reader can reopen that paragraph and report that the selected
+words are missing.
 A split paragraph can reopen at the selected span when the surrounding source
-is unchanged and exactly one new paragraph in the edited area contains the
-span. Paragraph details show the newly calculated values. Without a selected
+identifies the edited area and exactly one new paragraph there contains the
+span. When other lines also changed, the reader requires unique surrounding
+anchors and an identifiable chapter. Paragraph details show the newly calculated values. Without a selected
 span, the reader can reopen a unique moved passage or a single replacement with
 unchanged surrounding text. An ambiguous or missing target falls back to the
 identified chapter with an explanation. If the chapter cannot be identified
@@ -11624,6 +11628,10 @@ imported/distribution/service versions and installation
 paths without reading manuscripts/project configuration or repairing/restarting
 anything. A healthy stopped service is valid; discrepancies or unavailable
 observations exit 1. The diagnostic uses `--port`, then `LIXITY_PORT`, then 8765.
+For equal reported versions, it compares `installation.package_sha256` with
+`service.running_package_sha256`. A mismatch or missing identity is an explicit
+issue. The running digest is available only when the owned service records it
+at readiness.
 Out-of-range numeric ports or invalid `LIXITY_PORT` return
 the same schema with `ok: false` and `error.code: "invalid-service-port"`;
 non-integer explicit `--port` values remain usage errors (exit 2).

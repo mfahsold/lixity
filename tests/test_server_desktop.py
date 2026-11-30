@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from lixity import __version__, log
+from lixity.build_identity import package_sha256
 from lixity.server.desktop import (
     DESKTOP_ENV_SCHEMA,
     DESKTOP_READY_SCHEMA,
@@ -109,6 +110,7 @@ def test_normal_mode_hides_desktop_routes_and_keeps_strict_csp(tmp_path):
         assert env["schema_version"] == DESKTOP_ENV_SCHEMA
         assert env["app"]["desktop_mode"] is False
         assert env["app"]["version"] == __version__
+        assert env["app"]["package_sha256"] == package_sha256()
         assert env["zotero"] == {"checked": False, "available": None}
         assert all(isinstance(v, bool) for v in env["tools"].values())
 

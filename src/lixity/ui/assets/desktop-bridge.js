@@ -164,6 +164,10 @@
       ? " · " + escapeHtml(label("desktop_env_build", "Build")) + ' <code title="' +
         escapeHtml(revision) + '">' + escapeHtml(revision.slice(0, 8)) + "</code>"
       : "";
+    var packageDigest = app.package_sha256;
+    var packageStatus = typeof packageDigest === "string" && /^[a-f0-9]{64}$/.test(packageDigest)
+      ? ' · SHA-256 <code title="' + packageDigest + '">' + packageDigest.slice(0, 12) + '</code>'
+      : ' · SHA-256 ' + escapeHtml(label("project_structure_state_unknown", "Unknown"));
     var tools = res.tools || {};
     var zoteroAvailable = Boolean(res.zotero && (
       res.zotero.available || res.zotero.reachable || res.zotero.local_api_enabled === true ||
@@ -190,7 +194,7 @@
       : "";
 
     bodyEl.innerHTML =
-      '<p class="ctl-note">Lixity <strong>v' + escapeHtml(app.version || "") + "</strong>" + buildStatus + " · Python " +
+      '<p class="ctl-note">Lixity <strong>v' + escapeHtml(app.version || "") + "</strong>" + buildStatus + packageStatus + " · Python " +
       escapeHtml(app.python || "") + " · " + escapeHtml((app.platform || "") + " / " + (app.machine || "")) +
       (app.desktop_mode ? " · Desktop" : " · Local Browser") + "</p>" +
       '<p class="ctl-note">' + escapeHtml(label("desktop_env_note", "Core manuscript analysis runs offline without optional extensions. External tools stay separate from the core app.")) + "</p>" +
@@ -221,7 +225,7 @@
       var messages = {
         no_public_installer: label("desktop_env_no_public_installer", "Desktop installers are not publicly available yet."),
         no_matching_installer: label("desktop_env_no_matching_installer", "There is no published desktop installer for this system."),
-        current: label("desktop_env_up_to_date", "The installed desktop version is current."),
+        current: label("desktop_env_up_to_date", "Installed and published desktop version numbers match."),
         available: label("desktop_env_update_available", "A newer desktop installer is available."),
         installed_ahead: label("desktop_env_installed_ahead", "This installation is newer than the public desktop package.")
       };

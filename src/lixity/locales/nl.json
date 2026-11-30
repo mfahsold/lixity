@@ -2667,7 +2667,7 @@
   "desktop_env_open_logs": "Logmap openen",
   "desktop_env_optional_missing": "Optioneel / niet ingesteld",
   "desktop_env_title": "Systeemstatus en optionele uitbreidingen",
-  "desktop_env_up_to_date": "De geïnstalleerde desktopversie is actueel.",
+  "desktop_env_up_to_date": "De geïnstalleerde en gepubliceerde desktopversie hebben hetzelfde nummer. Bekijk de buildgegevens voor de exacte inhoud.",
   "desktop_env_update_available": "Er is een nieuwer installatiepakket voor de desktopapp beschikbaar.",
   "desktop_env_updates_desktop_only": "Versiecontroles zijn beschikbaar in de Lixity Desktop-app.",
   "desktop_env_open_downloads": "Desktopdownloads openen",

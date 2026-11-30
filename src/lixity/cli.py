@@ -2089,13 +2089,15 @@ def _main(argv: list[str] | None = None) -> int:
             print(f"{_m('err_prefix')} {result['error']['message']}", file=sys.stderr)
         else:
             installation = result["installation"]
-            for key in ("cli_version", "distribution_version", "module_path", "interpreter"):
+            for key in ("cli_version", "distribution_version", "package_sha256", "module_path", "interpreter"):
                 print(f"{_m('doctor_' + key)}: {installation[key] if installation[key] is not None else _m('doctor_unknown')}")
             service = result["service"]
             print(f"{_m('doctor_service')}: {service['state']} ({service['port']})")
             if service["state"] in ("running", "starting"):
                 version = service.get("running_version") or _m("doctor_unknown")
                 print(f"{_m('doctor_running_version')}: {version}")
+                digest = service.get("running_package_sha256") or _m("doctor_unknown")
+                print(f"{_m('doctor_running_package_sha256')}: {digest}")
             for issue in result["issues"]:
                 print("- " + _m("doctor_" + issue["code"].replace("-", "_")))
             if result["ok"]:

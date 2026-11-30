@@ -7,7 +7,7 @@
   padding: 0;
 }
 .public-home .site-header { padding: var(--space-2) var(--home-inset); background: var(--surface); }
-.public-home .header-inner { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 var(--space-5); }
+.public-home .header-inner { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 var(--space-5); }
 .public-home .header-inner > .brand { justify-self: start; }
 .public-home .brand { gap: var(--space-2); font-size: var(--text-heading); font-weight: var(--weight-bold); letter-spacing: -.04em; }
 .public-home .brand-name { font-size: inherit; font-weight: inherit; }
@@ -28,7 +28,7 @@
 .home-intro-copy { display: grid; gap: var(--space-4); min-inline-size: 0; }
 .home-lead { font-size: var(--text-subhead); line-height: var(--line-body); max-inline-size: 52ch; margin: 0; color: var(--fg-secondary); }
 .home-hero .hero-cta { margin: 0; gap: var(--space-2) var(--space-3); }
-.home-hero .hero-cta .ctl { min-inline-size: 0; max-inline-size: 100%; }
+.home-hero .hero-cta .ctl { min-inline-size: 0; max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
 .home-hero a { color: var(--accent); }
 .home-hero .ctl.primary { color: var(--on-action); background: var(--action-bg); border-color: var(--action-bg); font-weight: var(--weight-semibold); }
 .home-hero .ctl.primary:hover { filter: brightness(1.1); }
@@ -62,7 +62,7 @@
 }
 .public-home .site-back-top { position: static; margin: 1rem 1.5rem 1rem auto; display: flex; width: max-content; }
 @media (max-width: 56rem) {
-  .public-home .header-inner { grid-template-columns: 1fr auto; }
+  .public-home .header-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .home-nav { grid-row: 2; grid-column: 1 / -1; gap: 0 var(--space-4); }
   .home-preferences { grid-area: 1 / 2; }
   .public-home .theme-btn { font-size: 0; min-inline-size: var(--control-touch-size); padding: .4rem; }
@@ -75,6 +75,8 @@
 }
 @media (max-width: 30rem) {
   .resource-links { grid-template-columns: 1fr; }
+  .home-hero .hero-cta { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .home-hero .hero-cta .ctl { justify-content: center; text-align: center; }
 }
 
 /* The recording stays whole; localized text is rendered at page resolution. */

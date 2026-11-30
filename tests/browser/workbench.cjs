@@ -212,7 +212,7 @@ async function nativeReaderPreferences(browser) {
       const updateDialog = page.locator('#modal-desktop-environment');
       const updateStatus = updateDialog.getByRole('status');
       const downloadGuide = updateDialog.getByRole('button', {name: 'Open desktop downloads'});
-      await expect(updateStatus).toContainText('The installed desktop version is current.');
+      await expect(updateStatus).toContainText('Installed and published desktop version numbers match.');
       await expect(updateStatus).toContainText('Installed 0.10.0 · Published v0.10.0');
       await expect(downloadGuide).toHaveCount(0);
       await page.evaluate(() => {

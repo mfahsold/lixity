@@ -2667,7 +2667,7 @@
   "desktop_env_open_logs": "Protokollordner öffnen",
   "desktop_env_optional_missing": "Optional / nicht eingerichtet",
   "desktop_env_title": "Systemstatus & optionale Erweiterungen",
-  "desktop_env_up_to_date": "Die installierte Desktop-Version ist aktuell.",
+  "desktop_env_up_to_date": "Installierte und veröffentlichte Desktop-Version tragen dieselbe Versionsnummer. Der genaue Stand steht in den Build-Daten.",
   "desktop_env_update_available": "Ein neueres Desktop-Paket ist verfügbar.",
   "desktop_env_updates_desktop_only": "Versionsprüfungen stehen in der Lixity-Desktop-App zur Verfügung.",
   "desktop_env_open_downloads": "Desktop-Downloads öffnen",

@@ -338,6 +338,17 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
   let passageId;
   let preflight;
   let readerArchive;
+  async function openCountedPassage(paragraph) {
+    await page.waitForFunction(id => [...(CSS.highlights.get('lixity-analysis-evidence') || [])].some(range =>
+      range.startContainer.parentElement.closest('.ptext')?.id === id), passageId);
+    const point = await page.evaluate(id => {
+      const hit = [...CSS.highlights.get('lixity-analysis-evidence')].find(range =>
+        range.startContainer.parentElement.closest('.ptext')?.id === id);
+      const rect = hit.getClientRects()[0];
+      return {x: rect.x + Math.min(20, rect.width / 2), y: rect.y + rect.height / 2};
+    }, passageId);
+    return click(prose(paragraph), point);
+  }
   const prep = {
     async passage() {
       await page.goto(origin);
@@ -364,7 +375,13 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       await page.keyboard.press('Escape');
       const close = page.locator('[data-passage-research-close]');
       if (await close.isVisible()) await close.click();
-      await proseAtTop(readParagraph(ORIGINAL_SENTENCE));
+      const passage = readParagraph(ORIGINAL_SENTENCE);
+      await page.locator('#manuscript-analysis-toggle').evaluate(button => {
+        if (button.getAttribute('aria-pressed') !== 'true') button.click();
+      });
+      await proseAtTop(passage);
+      await openCountedPassage(passage);
+      await page.locator('#analysis-evidence-edit').waitFor();
     },
     async save() {},
     async teleprompter() {
@@ -396,13 +413,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       const paragraph = readParagraph(ORIGINAL_SENTENCE);
       await focus([prose(paragraph)], [], [page.locator('#style-layer')], {pad: [14, 12], insetPad: [12, 10]});
       await page.waitForTimeout(2280);
-      const point = await page.evaluate(id => {
-        const hit = [...CSS.highlights.get('lixity-analysis-evidence')].find(range =>
-          range.startContainer.parentElement.closest('.ptext')?.id === id);
-        const rect = hit.getClientRects()[0];
-        return {x:rect.x + Math.min(20, rect.width / 2), y:rect.y + rect.height / 2};
-      }, passageId);
-      const openedAt = await click(prose(paragraph), point);
+      const openedAt = await openCountedPassage(paragraph);
       const card = page.locator('#analysis-evidence-card');
       await card.waitFor({state:'visible'});
       assert.equal(await card.locator('blockquote mark').count(), 22);
@@ -447,9 +458,8 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       return [claim];
     },
     async compare(focus) {
-      const write = page.locator('#manuscript-write');
-      const analysisToggle = page.locator('#manuscript-analysis-toggle');
-      await focus([prose(readParagraph(ORIGINAL_SENTENCE))], [], [analysisToggle, write], {reveal: true, pad: [14, 12], insetPad: [10, 8]});
+      const write = page.locator('#analysis-evidence-edit');
+      await focus([page.locator('#analysis-evidence-card')], [write], [], {reveal: true, pad: [12, 10]});
       await page.waitForTimeout(650);
       const writtenAt = await click(write);
       await page.locator('.cm-content').waitFor({state:'visible'});
@@ -543,10 +553,24 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       await page.waitForTimeout(1050);
       const [,closedAt] = await Promise.all([page.waitForNavigation(), click(page.locator('#manuscript-close'))]);
       await page.evaluate(() => document.fonts.ready);
-      const reopened = readParagraph(DRAFT_SENTENCE);
+      const reopened = page.locator('.reader-inspector-target').filter({hasText: DRAFT_SENTENCE});
       await reopened.waitFor({state:'visible'});
-      await proseAtTop(reopened);
       await page.mouse.move(0, 0);
+      const visibleSentence = async () => prose(reopened).evaluate(node => {
+        const rect = node.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + 10, rect.top + rect.height / 2);
+        return node.contains(hit) && rect.top >= readingViewportTop();
+      });
+      await page.waitForFunction(() => {
+        const node = document.querySelector('.reader-inspector-target .ptext-inner > p');
+        if (!node) return false;
+        const rect = node.getBoundingClientRect();
+        return rect.top >= readingViewportTop() && node.contains(
+          document.elementFromPoint(rect.left + 10, rect.top + rect.height / 2));
+      }, undefined, {timeout: 1200});
+      // The source crop has to remain unobstructed after the dock settles.
+      await page.waitForTimeout(250);
+      assert.ok(await visibleSentence(), 'The reopened sentence must remain visible below the reader controls');
       const sentence = textBounds(prose(reopened), 20, 14);
       await focus([sentence], [], [], {at: closedAt, reveal: true});
       assert.equal(await prose(reopened).innerText(), DRAFT_SENTENCE);

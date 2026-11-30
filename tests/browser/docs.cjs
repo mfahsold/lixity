@@ -1565,7 +1565,12 @@ async function checkSandboxQuotationPairs(page) {
             const locale = route ? route.slice(6, 8) : 'en';
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
             const sandboxLanguage = locale === 'de' ? 'de' : 'en';
-            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', 'demo/report.html');
+            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
+            await expect(page.locator('#example-cta')).toHaveAttribute('href', 'demo/report.html');
+            assert.deepEqual(await page.locator('.hero-cta a, .home-nav a').evaluateAll(links =>
+              links.filter(link => link.scrollWidth > link.clientWidth + 1 ||
+                link.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+                .map(link => link.textContent)), [], `${route || 'home'} keeps navigation and action labels visible at ${width}px`);
             await expect(page.locator('#sandbox #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
             await expect(page.locator('#examples')).toHaveAttribute('href', '#product-tour-preview');
             await expect(page.locator('#installation a.primary')).toHaveAttribute('href', 'guides/installation.html#install');
@@ -1623,7 +1628,7 @@ async function checkSandboxQuotationPairs(page) {
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(isDemoReportURL);
         await page.goto(origin + '/lixity/');
-        await page.locator('#try-passage').click();
+        await page.locator('#exercise-cta').click();
         await expect(page).toHaveURL(origin + '/lixity/sandbox/index.html?lang=en');
         await expect(page.locator('#input')).toBeVisible();
         await page.goto(origin + '/lixity/');

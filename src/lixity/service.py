@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .build_identity import package_sha256
 from .env import (
     INVALID_SERVICE_PORT,
     MAX_SERVICE_PORT,
@@ -998,6 +999,9 @@ class ServiceManager:
             "running_version": _reported_version(record.get("version"))
             if record and state in ("running", "starting")
             else None,
+            "running_package_sha256": _reported_digest(record.get("package_sha256"))
+            if record and state == "running"
+            else None,
             "log": str(self.log_file),
             "message": message,
         }
@@ -1047,7 +1051,7 @@ class ServiceManager:
             # The launch record belongs to the controller. Only the owned
             # child's readiness record identifies the package actually loaded.
             if listening and ready is not None:
-                record = {**record, "version": ready.get("version")}
+                record = {**record, "version": ready.get("version"), "package_sha256": ready.get("package_sha256")}
             return self._result(
                 state,
                 settings,
@@ -1407,6 +1411,7 @@ class ManagedServe:
                     "pid": self.pid,
                     "birth": self.birth,
                     "version": __version__,
+                    "package_sha256": package_sha256(),
                 },
             )
 
@@ -1427,7 +1432,13 @@ def _reported_version(version: object) -> str | None:
     return version
 
 
-def _status_data(result: Mapping[str, Any], port: int | None) -> dict[str, Any]:
+def _reported_digest(value: object) -> str | None:
+    return value if isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) else None
+
+
+def _status_data(
+    result: Mapping[str, Any], port: int | None, *, include_package: bool = False
+) -> dict[str, Any]:
     """Project one observation without exposing storage, launch settings or errors."""
     state = result.get("state")
     if state not in _STATUS_MESSAGES:
@@ -1447,7 +1458,7 @@ def _status_data(result: Mapping[str, Any], port: int | None) -> dict[str, Any]:
     if backend not in ("process", "systemd"):
         backend = None
     version = _reported_version(version)
-    return {
+    status = {
         "schema_version": STATUS_SCHEMA,
         "ok": known,
         "running": state == "running" if known else None,
@@ -1460,9 +1471,14 @@ def _status_data(result: Mapping[str, Any], port: int | None) -> dict[str, Any]:
         "running_version": version,
         "message": _STATUS_MESSAGES[state],
     }
+    if include_package:
+        status["running_package_sha256"] = (
+            _reported_digest(result.get("running_package_sha256")) if state == "running" else None
+        )
+    return status
 
 
-def service_status(port: int) -> dict[str, Any]:
+def service_status(port: int, *, include_package: bool = False) -> dict[str, Any]:
     """Inspect the owned instance once, without creating storage or reading projects.
 
     ``ok`` describes a known observation; ``running`` means the owned instance is
@@ -1471,7 +1487,7 @@ def service_status(port: int) -> dict[str, Any]:
     result: dict[str, Any] = {}
     with contextlib.suppress(ServiceError, OSError, ValueError, RuntimeError):
         result = ServiceManager(port).control("status", {})
-    return _status_data(result, port)
+    return _status_data(result, port, include_package=include_package)
 
 
 def run(args: argparse.Namespace) -> int:
@@ -1500,6 +1516,7 @@ def run(args: argparse.Namespace) -> int:
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result["ok"] else 1
     if args.json:
+        result.pop("running_package_sha256", None)
         print(json.dumps(result, ensure_ascii=False))
     else:
         prefix = "[OK]" if result["ok"] else "[--]"

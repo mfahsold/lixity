@@ -2667,7 +2667,7 @@
   "desktop_env_open_logs": "Apri cartella dei log",
   "desktop_env_optional_missing": "Opzionale / non configurato",
   "desktop_env_title": "Stato del sistema ed estensioni opzionali",
-  "desktop_env_up_to_date": "La versione desktop installata è aggiornata.",
+  "desktop_env_up_to_date": "La versione installata e quella pubblicata hanno lo stesso numero. Consulta i dati della build per identificare il contenuto esatto.",
   "desktop_env_update_available": "È disponibile un programma di installazione desktop più recente.",
   "desktop_env_updates_desktop_only": "Il controllo aggiornamenti è disponibile nell’app Lixity Desktop.",
   "desktop_env_open_downloads": "Apri i download per desktop",

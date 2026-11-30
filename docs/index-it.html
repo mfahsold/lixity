@@ -26,8 +26,8 @@
 <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)"/>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"/>
 <meta name="fediverse:creator" content="@lixity@mastodon.social"/>
-<link rel="preload" as="image" href="videos/product-tour.webp?v=3447b9706b28" media="(orientation: landscape)" fetchpriority="high"/>
-<link rel="preload" as="image" href="videos/product-tour-portrait.png?v=e35a84b90b57" media="(orientation: portrait)" fetchpriority="high"/>
+<link rel="preload" as="image" href="videos/product-tour.webp?v=6d444486123d" media="(orientation: landscape)" fetchpriority="high"/>
+<link rel="preload" as="image" href="videos/product-tour-portrait.png?v=0ca779af91d8" media="(orientation: portrait)" fetchpriority="high"/>
 <link rel="stylesheet" href="assets/site.css"/>
 <link rel="stylesheet" href="assets/home.css"/>
 <script src="assets/site-language.js" defer></script>
@@ -85,7 +85,11 @@
 <div class="home-intro">
 <h1 id="intro-title">Scrivi, analizza e fai ricerca per il tuo libro</h1>
 <div class="home-intro-copy"><p class="home-lead">Scrivi una scena in Markdown, esamina le parole dietro una misura e apri la fonte collegata a un passaggio. Esporta poi un PDF o un sito di lettura. Il manoscritto e l’analisi integrata restano sul tuo computer.</p>
-<div class="hero-cta"><a class="ctl primary" href="demo/report.html" hreflang="en" id="example-cta">Guarda l’esempio</a> <a class="ctl" href="guides/installation.html#desktop" hreflang="en" id="download-cta">Installa Lixity</a></div></div>
+<div class="hero-cta">
+<a class="ctl primary" href="sandbox/index.html?lang=en" hreflang="en" id="exercise-cta">Modifica il paragrafo</a>
+<a class="ctl" href="demo/report.html" hreflang="en" id="example-cta">Apri l’esempio di lettura</a>
+<a class="ctl" href="guides/installation.html#desktop" hreflang="en" id="download-cta">Installa Lixity</a>
+</div></div>
 </div>
 </section>
 <section class="home-section home-editorial" id="scene" aria-labelledby="scene-title">
@@ -100,24 +104,24 @@
 <div class="film-intro"><h2 id="film-title">Dalla lettura di un passaggio alla sua condivisione</h2><p>Il film mostra come controllare una segnalazione, confrontare una bozza e preparare una copia di lettura.</p></div>
 <figure id="product-tour-preview" tabindex="-1" class="product-preview product-tour">
 <div class="tour-screen">
-<video id="product-tour" width="1440" height="900" poster="videos/product-tour.webp?v=3447b9706b28" data-portrait-poster="videos/product-tour-portrait.png?v=e35a84b90b57" preload="none" muted playsinline controls aria-label="Perché questa frase è segnalata? | Lixity in 74 secondi" aria-describedby="tour-note tour-transcript">
-<source src="videos/product-tour-portrait.mp4?v=982862e782d7" type="video/mp4" media="(orientation: portrait)"/>
-<source src="videos/product-tour.mp4?v=482c35b94062" type="video/mp4"/>
-<source src="videos/product-tour.webm?v=dfe1a8bbf96b" type='video/webm; codecs="av01.0.08M.08"'/>
+<video id="product-tour" width="1440" height="900" poster="videos/product-tour.webp?v=6d444486123d" data-portrait-poster="videos/product-tour-portrait.png?v=0ca779af91d8" preload="none" muted playsinline controls aria-label="Perché questa frase è segnalata? | Lixity in 74 secondi" aria-describedby="tour-note tour-transcript">
+<source src="videos/product-tour-portrait.mp4?v=f7bb8c9c72f8" type="video/mp4" media="(orientation: portrait)"/>
+<source src="videos/product-tour.mp4?v=73ef3c36a522" type="video/mp4"/>
+<source src="videos/product-tour.webm?v=975ff0ea32de" type='video/webm; codecs="av01.0.08M.08"'/>
 <track kind="captions" src="videos/product-tour-it.vtt" srclang="it" label="Italiano"/>
 <a href="demo/report.html" hreflang="en">Apri la demo (in inglese)</a>
 </video>
 <p class="tour-caption" aria-hidden="true" hidden><span>Individua la frase segnalata nel manoscritto.</span></p>
 </div>
 <figcaption>
-<div class="tour-actions"><button type="button" class="ctl tour-toggle" data-play="Riproduci il filmato" data-pause="Metti in pausa il filmato" hidden>Riproduci il filmato</button><a class="ctl tour-explore" href="guides/first-look.html#passage" hreflang="en">Esamina il brano nella guida (in inglese) <span aria-hidden="true">→</span></a><p id="tour-note">Filmato muto, con testi in inglese e sottotitoli in italiano sotto il video.</p></div>
+<div class="tour-actions"><button type="button" class="ctl tour-toggle" data-play="Riproduci il filmato" data-pause="Metti in pausa il filmato" hidden>Riproduci il filmato</button><a class="ctl tour-explore" href="guides/first-look.html#passage" hreflang="en">Esamina il brano nella guida (in inglese) <span aria-hidden="true">→</span></a><p id="tour-note">Filmato muto, con testi in inglese e sottotitoli in italiano sotto il video. Registrato con la versione di sviluppo.</p></div>
 <p class="tour-error" role="status" hidden>Impossibile caricare il video. Apri la demo in sola lettura. <a href="demo/report.html" hreflang="en">Apri la demo (in inglese)</a></p>
 <details id="tour-transcript"><summary>Leggi la trascrizione del filmato</summary><ol>
 <li data-start="0"><time class="tour-cue-time">0:00</time> Individua la frase segnalata nel manoscritto.</li><li data-start="3"><time class="tour-cue-time">0:03</time> Guarda quali delle 31 parole Lixity ha contato come parole funzionali. Sono 22.</li><li data-start="10"><time class="tour-cue-time">0:10</time> Apri la ricerca collegata al paragrafo successivo e leggi la scheda salvata.</li><li data-start="22"><time class="tour-cue-time">0:22</time> Scrivi una versione più breve e confrontala con il testo salvato. La frase passa da 31 a 12 parole.</li><li data-start="35"><time class="tour-cue-time">0:35</time> Applica la bozza, salvala e riapri il manoscritto per verificare la modifica.</li><li data-start="43"><time class="tour-cue-time">0:43</time> Leggi il passaggio rivisto nel teleprompter e registra localmente una traccia vocale.</li><li data-start="52"><time class="tour-cue-time">0:52</time> Scegli cosa includere nel sito di lettura e controlla l’esportazione prima di scaricarla.</li><li data-start="63"><time class="tour-cue-time">1:03</time> Apri la copia esportata per vedere che cosa riceverà chi legge.</li><li data-start="70"><time class="tour-cue-time">1:10</time> Esamina lo stesso passaggio nella demo di sola lettura.</li>
 </ol></details>
 <details id="tour-share"><summary>Condividi il filmato</summary><div class="home-task-links">
-<a href="videos/social-hook-9x16.mp4?v=982862e782d7" hreflang="en" download>Scarica il filmato di 74 secondi in formato verticale (in inglese)</a>
-<a href="videos/social-hook-16x9.mp4?v=7f1da370c67c" hreflang="en" download>Scarica il filmato di 74 secondi in formato orizzontale (in inglese)</a>
+<a href="videos/social-hook-9x16.mp4?v=dd2e09f7527f" hreflang="en" download>Scarica il filmato di 26 secondi in formato verticale (in inglese)</a>
+<a href="videos/social-hook-16x9.mp4?v=1a87a6d8877d" hreflang="en" download>Scarica il filmato di 26 secondi in formato orizzontale (in inglese)</a>
 <a href="screenshots/dashboard-measurement-focus.png?v=7f7cae8f4563" hreflang="en" download>Scarica la schermata con la spiegazione di una frase (in inglese)</a>
 </div></details>
 </figcaption>
@@ -132,7 +136,7 @@
 <article id="research-workspace" class="home-feature"><h3>Ritrovare un elemento probatorio</h3><p>Perché la cassa resta chiusa durante la notte? Nell’esempio, i collegamenti alla ricerca portano alla nota originale conservata e alla sua correzione successiva. Nel tuo progetto, puoi collegare questi elementi probatori al passaggio corrispondente del manoscritto.</p><div class="home-task-links"><a href="demo/report.html#research-manager" hreflang="en">Apri la ricerca dell’esempio (in inglese)</a><a href="guides/research-pdf.html" hreflang="en">Guida alla ricerca (in inglese)</a></div></article>
 <article id="reading-copies" class="home-feature"><h3>Ascoltare un passaggio o condividerlo</h3><p>Leggi il passaggio ad alta voce con il teleprompter e ascolta la tua registrazione. Le anteprime vocali e i capitoli narrati richiedono un motore vocale configurato. Per condividere una copia di lettura, seleziona capitoli e note di contesto, oppure esporta un dossier in PDF.</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">Ascolta un capitolo di esempio (in inglese)</a><a href="demo/reader/index.html" hreflang="en">Apri la copia di lettura (in inglese)</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">Vedi il dossier in PDF (in inglese)</a></div></article>
 </div></section>
-<section class="home-section home-start" id="installation"><div><h2>Installare Lixity</h2><p>L’app installata consente di modificare, analizzare ed esportare il tuo manoscritto. L’app web locale pubblicata e la CLI funzionano sul tuo computer e si installano dal terminale. Sono disponibili anche versioni di test per macOS, Windows e Linux.</p><a class="ctl primary" href="guides/installation.html#install" hreflang="en">Installa l’app web locale e la CLI</a> <a class="ctl" href="https://github.com/mfahsold/lixity/releases/tag/desktop-preview-v0.9.3-46411135645" hreflang="en">Vedi l’anteprima per computer</a><p class="section-note">Le guide di installazione sono in inglese. Le anteprime per computer sono versioni di test: firmate ad hoc su macOS e non firmate su Windows.</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.3.md" id="current-release" lang="en">v0.9.3 release notes</a></p></div></section>
+<section class="home-section home-start" id="installation"><div><h2>Installare Lixity</h2><p>L’app installata consente di modificare, analizzare ed esportare il tuo manoscritto. L’app web locale pubblicata e la CLI funzionano sul tuo computer e si installano dal terminale. Sono disponibili anche versioni di test per macOS, Windows e Linux.</p><a class="ctl primary" href="guides/installation.html#install" hreflang="en">Installa l’app web locale e la CLI</a> <a class="ctl" href="guides/installation.html#desktop" hreflang="en">Vedi l’anteprima per computer</a><p class="section-note">Le guide di installazione sono in inglese. Le anteprime per computer sono versioni di test: firmate ad hoc su macOS e non firmate su Windows.</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.3.md" id="current-release" lang="en">v0.9.3 release notes</a></p></div></section>
 <section class="home-section" id="compare" aria-labelledby="product-questions-title">
 <h2 id="product-questions-title">Domande prima di iniziare</h2><div class="home-answers">
 <details><summary>Che cosa mi indica una segnalazione?</summary><p>Una segnalazione indica quali parole o frasi sono entrate in un conteggio, non è un verdetto. Mentre leggi, decidi tu se una ripetizione dà fastidio o se una frase lunga si adatta alla scena.</p></details>
