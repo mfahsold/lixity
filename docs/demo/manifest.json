@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-11-30T15:34:56.533655+00:00",
+  "created_at": "2026-11-30T16:36:00.016830+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -40,6 +40,10 @@
     "assets/sources/3dc1cb5d584640ee1b3c1c3d1b3afff15e3062fbd7548fb1b033cf602af4eb02.txt": {
       "byte_length": 1534,
       "sha256": "3dc1cb5d584640ee1b3c1c3d1b3afff15e3062fbd7548fb1b033cf602af4eb02"
+    },
+    "assets/sources/7f28f8e8f879c90d97b4a8b6f400d8b10f42a97e1fcea0fa9a421f707a01ea71.txt": {
+      "byte_length": 230,
+      "sha256": "7f28f8e8f879c90d97b4a8b6f400d8b10f42a97e1fcea0fa9a421f707a01ea71"
     },
     "assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg": {
       "byte_length": 2809171,
@@ -64,6 +68,10 @@
     "assets/sources/cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8.png": {
       "byte_length": 53336,
       "sha256": "cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8"
+    },
+    "assets/sources/dc27b39a4cbb44d7cfff7ba01cf8cbff1cfabae9f1573723edb66bde9db97e2e.txt": {
+      "byte_length": 219,
+      "sha256": "dc27b39a4cbb44d7cfff7ba01cf8cbff1cfabae9f1573723edb66bde9db97e2e"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -106,53 +114,53 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 6608861,
-      "sha256": "3a4377bd8768406810d5d1fb8516e8d7ac46bdf810385e5f9c46f963711fc642"
+      "byte_length": 6695822,
+      "sha256": "1aea2e590d908c67fce9ab5bbe7d441b3a54c00bd5ef2fd99beacf6278e3adbe"
     },
     "research.html": {
       "byte_length": 474,
       "sha256": "27a8848885c9b6a841df3517329b3bf22b8b0557f57b260778df129a709e6b92"
     },
     "warehouse-4-book.pdf": {
-      "byte_length": 85432,
-      "sha256": "5edc8c7ea1568391618995cd59282c2e0c1f530f352caef855e26348c0437da9"
+      "byte_length": 89764,
+      "sha256": "d4766d4d77abe3639e88d491770c7d447b28da0aef69e70cb89d35007afa119a"
     },
     "warehouse-4-document.pdf": {
-      "byte_length": 70882,
-      "sha256": "2aa0e87015810d3e67273177644f9e837c579f3c92050054c0209f48b8563c02"
+      "byte_length": 74656,
+      "sha256": "3add10c3ebe73c8d14af42ad2e25d7759929d63b3061db9c09709f60d80fac4b"
     },
     "warehouse-4-dossier.pdf": {
-      "byte_length": 75850,
-      "sha256": "8cdd7c101bec67de8600147b9fbad2bcc14c4e6e98141ec926d77843bbee123a"
+      "byte_length": 79622,
+      "sha256": "fbe819e88f8f2db2c4ed5b3fc6a8ec3f049647dab6ffd4523a2f08de42d2fbf0"
     },
     "warehouse-4-editor.pdf": {
-      "byte_length": 82698,
-      "sha256": "965ea55d8f768eccf4b58cdea104b6001dccf68acab9ab7d7621a67cf6a5b994"
+      "byte_length": 87572,
+      "sha256": "94a9da4bc3323435d4a030f876edd4632254e9e14f72984cd5c5da0e2bc07c89"
     },
     "warehouse-4-report.pdf": {
-      "byte_length": 66695,
-      "sha256": "065ad077279a2f67ec958e73276c2f49959fcc613784869c1557f70621ea7170"
+      "byte_length": 66703,
+      "sha256": "2a964b4a3dc1136221aeb74e900d7675ade4b27c3fa1064061b4229afaade252"
     },
     "warehouse-4-sheet.pdf": {
-      "byte_length": 67952,
-      "sha256": "2683e6c477d565bfe14ca04fcf2717499b8a15f447d98a8ef7130ec4c1ca2725"
+      "byte_length": 72253,
+      "sha256": "c0cd2025022ac6a1ef2c6b260bc11a91c0500134cad4f1a0ff2ed8372cf4acdd"
     }
   },
   "manuscript": {
     "name": "harbour-manuscript.md",
-    "source_sha256": "ddff8e959fdb012cc71f07e2070172e55b0c1843e174c57b12411c41ffb9efd0"
+    "source_sha256": "000069b09ba591a8c0ade86b2c2d10d585f141e8bf0ec712ff48664f4ceb3521"
   },
   "mode": "review",
   "product_version": "0.9.3",
   "project": {
-    "id": "urn:uuid:9d0b55f9-0483-4041-9712-db5d0a899159",
+    "id": "urn:uuid:48988978-5e74-48f5-80dd-06c34246ed4e",
     "language": "en",
     "title": "The Crate at Warehouse 4"
   },
   "research": {
     "included": true,
-    "revision_count": 100,
-    "snapshot": "8688002f809a14f059c0ce4af6d80e92139ef017c2226f4accabb6069e04f95c"
+    "revision_count": 117,
+    "snapshot": "14134bac4841e509bfaf8dd673cb18ea125bfd072f2f413f735a44694196c3f4"
   },
   "schema_version": "lixity-read-only-site/1"
 }

@@ -23,7 +23,7 @@ or the published browser app and CLI.
 | A folder where you already work | Choose **Open a project folder**, select the folder containing your manuscript, and confirm in the form. From an open workspace, use **Project actions → Open Project**. |
 | A file to copy into a new project | Choose **Import a manuscript** on the welcome screen, or **Project actions → New Project → Import manuscript**. Lixity previews a Word, Markdown, or plain-text file before copying it. |
 | A new manuscript | Choose **Start writing**, enter a title and manuscript language, and create the project. From an open workspace, use **Project actions → New Project → Start new manuscript**. |
-| An example to explore first | In the desktop app, choose **Try the example offline** to preview the bundled English manuscript. Check the destination and choose **Import and analyze manuscript** to create an editable copy. The browser workspace links to the [read-only Warehouse 4 demo](demo/report.html). |
+| An example to explore first | Choose **Try the example offline** in the desktop or local browser app to open the editable English Warehouse 4 manuscript and its research archive. |
 
 In the desktop app, new and imported manuscripts use a new folder under
 `~/Lixity` by default. Check the proposed folder in the form. You can enter

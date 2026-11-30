@@ -17,7 +17,6 @@ from typing import Any
 CONTROL_HEADING = "Stock WebKitGTK rendered this document"
 CONTROL_BUTTON = "Visible WebKitGTK control"
 EXAMPLE_BUTTON = "Try the example offline"
-IMPORT_BUTTON = "Import and analyze manuscript"
 
 
 def _control() -> None:
@@ -169,14 +168,12 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
     if heading is None:
         raise ValueError("The offline sample must have a chapter heading")
     _click(wait_until_painted("welcome", EXAMPLE_BUTTON, button=True), pyatspi.DESKTOP_COORDS)
-    import_button = wait_until_painted("preview", IMPORT_BUTTON, button=True)
-    projects = Path.home() / "Lixity"
-    if any(projects.rglob("*")):
-        raise AssertionError("The offline preview created project files before confirmation")
-    _click(import_button, pyatspi.DESKTOP_COORDS)
     # A chapter label can only appear after the reader loads. The project title also appears in recents.
     wait_until_painted("reader", heading.group(1))
-    manuscripts = list(projects.rglob("manuscript.md"))
+    project = Path.home() / "Lixity" / "warehouse-4"
+    if not (project / "research" / "HEAD.json").is_file():
+        raise AssertionError("Expected an installed example with its research archive")
+    manuscripts = list(project.glob("harbour-manuscript.md"))
     if len(manuscripts) != 1 or manuscripts[0].read_bytes() != expected:
         raise AssertionError("Expected one saved manuscript matching the bundled example byte for byte")
     print(json.dumps({"saved_bytes_match": True, "sha256": hashlib.sha256(expected).hexdigest()}))

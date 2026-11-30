@@ -693,10 +693,11 @@ def render_prepared_dashboard(data: DashboardRenderInput, options: DashboardOpti
                     f'<p class="ctl-note" id="{guide_id}">{L(description)}</p></li>'
                 )
             parts.append(
-                '    <li class="welcome-option" id="welcome-sample" hidden>'
+                '    <li class="welcome-option" id="welcome-sample">'
                 '<button type="button" class="ctl" id="hero-btn-example" '
                 f'aria-describedby="welcome-sample-help">{L("welcome_sample_action")}</button>'
-                f'<p class="ctl-note" id="welcome-sample-help">{L("welcome_sample_help")}</p></li>'
+                f'<p class="ctl-note" id="welcome-sample-help">{L("welcome_sample_help")}</p>'
+                '<p class="ctl-status project-form-status" role="status" hidden></p></li>'
             )
             parts.append('    </ul>')
             parts.append(

@@ -45,13 +45,6 @@ pub struct PickedPath {
     pub path: String,
 }
 
-#[derive(Serialize)]
-pub struct SampleManuscript {
-    filename: &'static str,
-    language: &'static str,
-    content: &'static str,
-}
-
 pub struct WindowLaunchSpec<'a> {
     pub port: u16,
     pub nonce: &'a str,
@@ -114,15 +107,6 @@ pub async fn pick_import_file(
             }))
         }
         None => Ok(None),
-    }
-}
-
-#[tauri::command]
-pub fn read_sample_manuscript() -> SampleManuscript {
-    SampleManuscript {
-        filename: "first-look.md",
-        language: "en",
-        content: include_str!("../../../samples/first-look.md"),
     }
 }
 

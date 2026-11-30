@@ -27,11 +27,6 @@ with tempfile.TemporaryDirectory() as directory:
                      'decisions': api.list_decisions(p), 'dossiers': api.list_dossiers(p)}))
 `);
 const recentKey = 'lixity:recent-projects';
-const sample = {
-  filename: 'first-look.md',
-  language: 'en',
-  content: fs.readFileSync(path.join(__dirname, '../../samples/first-look.md'), 'utf8'),
-};
 const hostile = '/synthetic/<img src=x onerror=alert(1)>/manuscript.md';
 const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wrong'}, hostile,
   ...Array.from({length: 12}, (_, index) => '/synthetic/project-' + index)];
@@ -45,6 +40,7 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
   const environmentRequests = [];
   let result = {ok: true, reload: false, message: 'Synthetic project opened'};
   let resultStatus = null;
+  let exampleFails = false;
   async function open({
     language = 'en', saved = history, blocked = false, initialized = false, desktop = false, desktopRecents = [],
   } = {}) {
@@ -70,7 +66,7 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
         return nativeHistory.entries;
       });
     }
-    await context.addInitScript(({saved, blocked, recentKey, desktop, sample}) => {
+    await context.addInitScript(({saved, blocked, recentKey, desktop}) => {
       if (!sessionStorage.getItem('synthetic-history-seeded')) {
         if (typeof saved === 'string') localStorage.setItem(recentKey, saved);
         else if (saved !== null) localStorage.setItem(recentKey, JSON.stringify(saved));
@@ -116,13 +112,9 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
           },
           removeRecentProject: selected => window.testNativeRecentProjects('remove', selected),
           clearRecentProjects: () => window.testNativeRecentProjects('clear'),
-          readSampleManuscript: () => new Promise((resolve, reject) => {
-            window.resolveSample = () => resolve(sample);
-            window.rejectSample = () => reject(new Error('Synthetic sample failure'));
-          }),
         };
       }
-    }, {saved, blocked, recentKey, desktop, sample});
+    }, {saved, blocked, recentKey, desktop});
     const page = await context.newPage();
     page.setDefaultTimeout(5000);
     page.on('pageerror', error => errors.push(error.message));
@@ -138,7 +130,13 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
         return route.fulfill({json: {ok: true, app: {version: '0.9.1', desktop_mode: false}}});
       }
       if (url.pathname === '/api/project-create') {
-        creates.push(request.postDataJSON());
+        const payload = request.postDataJSON();
+        creates.push(payload);
+        if (payload.template === 'warehouse-4') {
+          if (exampleFails) return route.fulfill({status: 500, json: {ok: false, code: 'example-unavailable'}});
+          return route.fulfill({json: {ok: true, title: 'The Crate at Warehouse 4', language: 'en',
+            workspace_root: '/synthetic/profile/Lixity/warehouse-4'}});
+        }
         return route.fulfill({json: {ok: true, path: '/synthetic/profile/Lixity/first-draft',
           manuscript: '/synthetic/profile/Lixity/first-draft/manuscript.md'}});
       }
@@ -171,7 +169,7 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
       await browserStatus.getByText('Local Browser', {exact: false}).waitFor();
       assert.deepEqual(environmentRequests, ['?probe_zotero=1']);
       await page.keyboard.press('Escape');
-      assert.ok(await page.locator('#hero-btn-example').isHidden(), 'The browser welcome uses the online example');
+      assert.ok(await page.locator('#hero-btn-example').isVisible(), 'A local browser installation can also open the bundled example');
       assert.equal(await page.locator('#welcome-project-recent-list [data-recent-project-path]').count(), 8, 'Welcome shows a bounded, deduplicated recent list');
       assert.equal(await page.locator('#welcome-project-recent-list img').count(), 0);
       const before = opens.length;
@@ -370,39 +368,19 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
         assert.equal(await samplePage.evaluate(() => desktopEnvironmentReads), 2);
         assert.deepEqual(environmentRequests, ['?probe_zotero=1'], 'Desktop failures stay in the native contract');
         await samplePage.keyboard.press('Escape');
-        const preview = samplePage.locator('#import-preview-box');
-        const submit = samplePage.locator('#btn-submit-import-project');
-        const dialog = samplePage.locator('#modal-project-create');
         const sampleButton = samplePage.getByRole('button', {name: data.fixtures.de.labels.welcome_sample_action});
-        const before = creates.length;
+        exampleFails = true;
         await sampleButton.press('Enter');
-        assert.ok(await submit.isDisabled());
-        await samplePage.keyboard.press('Escape');
-        await samplePage.evaluate(() => resolveSample());
-        await samplePage.locator('#hero-btn-new-project').click();
-        assert.ok(await preview.isHidden(), 'A sample response after cancelling cannot populate normal import');
-        await samplePage.keyboard.press('Escape');
-        assert.equal(creates.length, before, 'Opening and cancelling the sample makes no project');
+        await samplePage.getByText(data.fixtures.de.labels.welcome_sample_error).waitFor();
+        assert.ok(await sampleButton.isEnabled());
 
+        exampleFails = false;
         await sampleButton.press('Enter');
-        await samplePage.evaluate(() => rejectSample());
-        await dialog.getByText(data.fixtures.de.labels.welcome_sample_error).waitFor();
-        assert.ok(await submit.isDisabled());
-        await samplePage.keyboard.press('Escape');
-
-        await sampleButton.press('Enter');
-        await samplePage.evaluate(() => resolveSample());
-        await preview.waitFor();
-        assert.equal(await samplePage.locator('#import-proj-title').inputValue(), 'The Crate at Warehouse 4');
-        assert.equal(await samplePage.locator('#import-proj-lang').inputValue(), sample.language);
-        assert.equal(await samplePage.locator('#import-fpc-filename').textContent(), sample.filename);
-        assert.equal(creates.length, before, 'The sample preview requires confirmation to create a copy');
-        await submit.click();
-        await samplePage.locator('#modal-project-create[open]').waitFor({state: 'hidden'});
-        assert.equal(creates.length, before + 1);
-        assert.equal(creates.at(-1).path, '', 'The sample uses the normal project location');
-        assert.equal(creates.at(-1).content, sample.content);
-        assert.equal(creates.at(-1).language, sample.language);
+        await samplePage.waitForFunction(() => window.desktopRecentWrites.length === 1);
+        assert.deepEqual(creates.at(-1), {template: 'warehouse-4'});
+        assert.deepEqual(await samplePage.evaluate(() => desktopRecentWrites), [
+          ['/synthetic/profile/Lixity/warehouse-4', 'The Crate at Warehouse 4', 'en']
+        ]);
       } finally { await sampleContext.close(); }
     }
     for (const language of ['en','de','fr','es','it','pt','nl']) {

@@ -143,8 +143,22 @@ The earlier entry was squeezed into the margin. Its ink had spread along a creas
 
 Outside, Ivo called that the waiting driver was leaving. The foreman made to close the book.
 
+A wheel struck the iron drain cover. Mara had heard that sound every evening from the office. It meant the driver had reached the fork: left for the weighbridge, right for the road. Once he took the road there would be no way of calling him back from the gate.
+
+“Ask him which cart he brought in,” she told Ivo.
+
+“If he brought one in,” said Hansen.
+
+Ivo's boots slipped on the wet stones. The foreman reached past Mara for the receipt, and she slid it under her notebook. The wheel did not strike the cover again.
+
 Mara put her hand on the page.
 
 "Who brought it back?"
 
 He lifted his thumb. There was no signature on that line either. Mara tore the leaf from her notebook and signed beneath the account of what she had entered at eight. She pushed it towards Hansen, together with the receipt. The receiving line stayed blank.
+
+At the window, Mara saw Ivo come back alone. He set a short length of split harness on the sill.
+
+“He left the cart,” he said. “Took the horse.”
+
+Beyond him, the empty shafts pointed straight at the weighbridge.

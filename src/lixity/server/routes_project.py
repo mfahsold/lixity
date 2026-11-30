@@ -25,6 +25,7 @@ from ..config import (
     validate_project_title,
 )
 from ..manuscript_import import convert_docx, preview_docx
+from ..project_backup import restore
 from ..project_structure import MAX_CONFIG_BYTES, inspect_project
 from ..research import api as research_api
 from ..research.repository import Repository, ResearchError
@@ -41,6 +42,7 @@ from .constants import LANGUAGE_CHOICES
 from .pdf_context import manuscript_pdf_token, project_settings_token
 from .views import build_server_dashboard, sanitize_filename
 
+EXAMPLE_BUNDLE = Path(__file__).resolve().parents[1] / "example" / "warehouse-4"
 _MANUSCRIPT_SUFFIXES = frozenset({".md", ".markdown", ".txt"})
 
 
@@ -311,7 +313,22 @@ class ProjectRoutesMixin(ResponseMixin):
             "reload": True,
         })
 
+    def _open_example_copy(self) -> None:
+        target = Path(self.project_create_base or (Path.home() / "Lixity")).resolve() / EXAMPLE_BUNDLE.name
+        try:
+            restore(EXAMPLE_BUNDLE, target)
+        except (OSError, ResearchError, ValueError) as exc:
+            if target.exists() or target.is_symlink():
+                self._error(str(exc), 409, error_code="example-folder-exists")
+            else:
+                self._error(str(exc), 500, error_code="example-unavailable")
+            return
+        self._handle_project_open({"path": str(target)})
+
     def _handle_project_create(self, payload: dict[str, Any]) -> None:
+        if payload.get("template") == EXAMPLE_BUNDLE.name:
+            self._open_example_copy()
+            return
         title = str(payload.get("title") or "Untitled Project").strip()
         language_value = payload.get("language", self.language or "en")
         if not isinstance(language_value, str):
@@ -561,6 +578,8 @@ class ProjectRoutesMixin(ResponseMixin):
                 "ok": True,
                 "message": f"Workspace loaded: {Path(manuscript).name if manuscript else Path(ws_root).name}",
                 "workspace_root": ws_root,
+                "title": info.get("title", title),
+                "language": language,
                 "manuscript": manuscript,
                 "reload": True,
             }

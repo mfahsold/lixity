@@ -7,3 +7,6 @@ include skills/lixity/SKILL.md
 include src/lixity/py.typed
 include src/lixity/locales/*.json
 recursive-include src/lixity/ui/assets *
+include src/lixity/example/warehouse-4/BACKUP.json
+include src/lixity/example/warehouse-4/research.tar.gz
+recursive-include src/lixity/example/warehouse-4/files *.md *.toml

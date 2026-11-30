@@ -87,7 +87,7 @@
     if (!url) {
       var status = image && image.project_id === context.project_id ? image.availability : "missing";
       if (!["withdrawn", "purged", "missing"].includes(status)) status = "unavailable";
-      return '<figure class="dossier-image dossier-image-unavailable"><figcaption><strong>' + safe(alt || label("attachment")) +
+      return '<figure class="ui-surface-frame dossier-image dossier-image-unavailable"><figcaption><strong>' + safe(alt || label("attachment")) +
         '</strong><p>' + safe(media ? uiLabel("media_" + (status === "unavailable" ? "missing" : status)) : label(status)) + '</p>' +
         (image && image.project_id === context.project_id && image.reason ? '<p class="ctl-note">' + safe(image.reason) + '</p>' : '') +
         (image && image.project_id === context.project_id ? sourceContextHtml(image) : '') +
@@ -101,7 +101,7 @@
         : (audio
             ? '<audio controls preload="none" class="media-player" aria-label="' + safe(alt || image.title) + '" src="' + safe(url) + '"></audio>'
             : '<div class="dossier-document-type">PDF</div>');
-      return '<figure class="dossier-image dossier-retained-media">' + player +
+      return '<figure class="ui-surface-frame dossier-image dossier-retained-media">' + player +
         '<figcaption><strong>' + safe(image.title || alt || uiLabel("media_add")) +
         '</strong><p class="ctl-note">' + safe(alt) + '</p><a class="ctl" download href="' + safe(url) +
         '">' + safe(uiLabel("media_download")) + '</a>' +
@@ -111,7 +111,7 @@
     var dimensions = Number.isSafeInteger(image.width) && image.width > 0 &&
       Number.isSafeInteger(image.height) && image.height > 0
       ? ' width="' + image.width + '" height="' + image.height + '"' : '';
-    return '<figure class="dossier-image"><button type="button" class="dossier-image-enlarge" data-dossier-enlarge aria-label="' +
+    return '<figure class="ui-surface-frame dossier-image"><button type="button" class="dossier-image-enlarge" data-dossier-enlarge aria-label="' +
       safe(label("enlarge") + (alt ? ": " + alt : "")) + '"><img src="' + safe(url) + '" alt="' + safe(alt) +
       '"' + dimensions + ' loading="lazy" decoding="async"></button><figcaption>' + safe(image.title || alt || label("attachment")) +
       ' <span class="ctl-note">' + safe(label("retained")) + '</span>' + sourceContextHtml(image, true) + '</figcaption></figure>';
@@ -166,7 +166,7 @@
   function unretainedFigure(reference, context) {
     var editable = context && context.image_editable === true && !window.LixitySite.readOnly && capable() &&
       context.id && context.snapshot && context.revision && canReplace(context, reference.marker);
-    return '<figure class="dossier-image dossier-image-unavailable dossier-image-unretained"><figcaption><strong>' +
+    return '<figure class="ui-surface-frame dossier-image dossier-image-unavailable dossier-image-unretained"><figcaption><strong>' +
       safe(reference.alt || label("attachment")) + '</strong><p>' + safe(label("not_retained")) +
       '</p>' + (editable ? '<button type="button" class="ctl" data-dossier-replace-image="' +
       safe(context.id) + '" data-image-reference="' + safe(reference.marker) + '" data-image-alt="' + safe(reference.alt) + '">' +

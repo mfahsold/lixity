@@ -113,9 +113,6 @@ pub fn bridge_init_script(platform_name: &str, app_version: &str) -> String {
     pickImportFile: function (kind) {{
       return invoke("pick_import_file", {{ kind: kind || "manuscript" }});
     }},
-    readSampleManuscript: function () {{
-      return invoke("read_sample_manuscript");
-    }},
     saveBlob: async function (blob, filename) {{
       const payloadBase64 = await blobToBase64(blob);
       return invoke("save_blob", {{

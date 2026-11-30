@@ -842,6 +842,13 @@ maps, with source files omitted unless explicitly selected.
 
 ## Presentation and trust boundaries
 
+Use packaged `design-tokens.css` for shared color, type, spacing and surface
+roles. Put reusable markup styles in `components.css` and let each surface own
+its responsive layout. For example, `.ui-surface-frame` supplies the shared
+border and shape for homepage panels and dossier media. Local frame variants
+use the component's background and radius properties. Test shared styles in
+both the staged site and a packaged workspace.
+
 The dashboard is a self-contained HTML file. Python bundles CSS and scripts; no
 CDN or frontend build step is required. Chapter-title tooltips use text nodes,
 not executable markup. Rendering and point picking share projected coordinates. Animation

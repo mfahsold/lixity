@@ -47,9 +47,9 @@ def test_windows_test_install_guide_hashes_the_selected_installer():
 def test_installer_guides_use_the_current_offline_sample_actions(template):
     labels = json.loads((ROOT / "src" / "lixity" / "locales" / "en.json").read_text(encoding="utf-8"))
     guide = (DESKTOP / "packaging" / template).read_text(encoding="utf-8")
-    open_sample = guide.index(f'<strong>{labels["welcome_sample_action"]}</strong>')
-    confirm_copy = guide.index(f'<strong>{labels["wizard_import_action"]}</strong>')
-    assert open_sample < confirm_copy
+    assert f'<strong>{labels["welcome_sample_action"]}</strong>' in guide
+    assert "research archive" in guide
+
 
 
 def test_platform_artifact_upload_retries_only_the_same_verified_files():

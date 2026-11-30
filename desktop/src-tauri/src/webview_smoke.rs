@@ -138,7 +138,6 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             get_preferences,
             open_external_url,
             crate::commands::get_runtime_environment,
-            crate::commands::read_sample_manuscript,
             crate::commands::set_workspace_title,
             crate::commands::audio_capture_status,
             audio_capture_start_recording,
@@ -191,7 +190,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                     .as_deref() == Some("A synthetic project — Lixity");
                 if observed == required && title_matches {
                     println!(
-                        "Native WebView smoke passed: authenticated runtime IPC, recording status, bundled sample and external links."
+                        "Native WebView smoke passed: authenticated runtime IPC, recording status and external links."
                     );
                     handle.exit(0);
                 } else {

@@ -757,6 +757,13 @@ verification in Webmaster Tools.
      python3 -m http.server 8000 --bind 127.0.0.1 --directory "$pages_preview_dir"
    ```
 
+The Warehouse 4 project is generated through `scripts/example_project.py`.
+After changing the manuscript or research fixtures, run
+`python scripts/example_project.py --backup --output NEW_DIRECTORY` in the dev
+environment. Verify the new bundle and replace
+`src/lixity/example/warehouse-4` with it. The shipped welcome screen restores
+that bundle through the standard project-backup path.
+
 Screenshot selection is maintained once in `docs/screenshots/manifest.json`.
 Normal capture, the generated catalog and Pages staging use that inventory;
 adding an image alone does not publish it. Prepare the reusable lead/support

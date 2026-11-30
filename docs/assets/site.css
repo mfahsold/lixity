@@ -217,17 +217,16 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
 .site-split--media-first { grid-template-areas: "media copy"; }
 .site-panel {
   padding: clamp(var(--space-4), 3vw, 2.5rem);
-  background: var(--surface-alt);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  --ui-frame-background: var(--surface-alt);
+  --ui-frame-radius: var(--radius-lg);
 }
 :is(.site-media, figure.walkthrough :is(img, video)) {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border: var(--surface-frame-border);
+  border-radius: var(--surface-frame-radius);
+  background: var(--surface-frame-background);
 }
 @media (max-width: 48rem) {
   .site-split { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "media"; }

@@ -16,3 +16,5 @@ docs/demo/reader/licenses/leaflet.LICENSE whitespace=cr-at-eol
 docs/demo/reader/licenses/photoswipe.LICENSE whitespace=cr-at-eol
 docs/demo/companion/licenses/leaflet.LICENSE whitespace=cr-at-eol
 docs/demo/companion/licenses/photoswipe.LICENSE whitespace=cr-at-eol
+# Keep the example backup's inventory checksums valid after an autocrlf checkout.
+src/lixity/example/warehouse-4/files/* -text

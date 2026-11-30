@@ -81,7 +81,7 @@ $og_locales
 <figcaption>$hero_film_label</figcaption>
 </figure>
 </section>
-<section class="home-section home-editorial site-split site-panel" id="scene" aria-labelledby="scene-title">
+<section class="home-section home-editorial site-split site-panel ui-surface-frame" id="scene" aria-labelledby="scene-title">
 <div>
 <h2 id="scene-title">$scene_title</h2>
 <p>$scene_text</p>
@@ -117,7 +117,7 @@ $tour_cues
 </figcaption>
 </figure>
 </section>
-<section class="home-section home-editorial site-split site-panel" id="sandbox" aria-labelledby="sandbox-title">
+<section class="home-section home-editorial site-split site-panel ui-surface-frame" id="sandbox" aria-labelledby="sandbox-title">
 <div><h2 id="sandbox-title">$sandbox_title</h2><p>$sandbox_text</p></div>
 <div class="home-editorial-links"><a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="try-passage">$sandbox_cta <span aria-hidden="true">→</span></a></div>
 </section>

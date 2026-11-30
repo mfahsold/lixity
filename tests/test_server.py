@@ -1268,6 +1268,30 @@ class TestLixityServer(unittest.TestCase):
                 LixityServerHandler.research_dir = orig_rdir
                 LixityServerHandler.source_input = orig_ms
 
+    def test_project_create_opens_installed_example_and_preserves_existing_copy(self):
+        original_state = snapshot_handler_state()
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                base = Path(directory).resolve()
+                LixityServerHandler.project_create_base = str(base)
+                payload = json.dumps({"template": "warehouse-4"})
+                headers = {"Content-Type": "application/json"}
+                status, body, _ = self.make_request("/api/project-create", "POST", payload, headers)
+                self.assertEqual(status, 200, body)
+                result = json.loads(body)
+                manuscript = Path(result["manuscript"])
+                self.assertEqual(manuscript, base / "warehouse-4" / "harbour-manuscript.md")
+                self.assertTrue((manuscript.parent / "research" / "HEAD.json").is_file())
+                self.assertEqual(result["language"], "en")
+                manuscript.write_text("# Local edit", encoding="utf-8")
+
+                status, body, _ = self.make_request("/api/project-create", "POST", payload, headers)
+                self.assertEqual(status, 409, body)
+                self.assertEqual(json.loads(body)["code"], "example-folder-exists")
+                self.assertEqual(manuscript.read_text(encoding="utf-8"), "# Local edit")
+        finally:
+            restore_handler_state(original_state)
+
     def test_project_create_and_open_workflow(self):
         original_state = snapshot_handler_state()
         try:

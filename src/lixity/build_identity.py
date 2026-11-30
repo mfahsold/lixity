@@ -15,6 +15,7 @@ def package_sha256(root: Path | None = None) -> str | None:
             *package.rglob("*.py"),
             package / "py.typed",
             *(package / "locales").glob("*.json"),
+            *(package / "example").rglob("*"),
             *(package / "ui" / "assets").rglob("*"),
         ]
         for path in sorted(path for path in paths if path.is_file()):

@@ -1,5 +1,5 @@
 /* Image presentation shares the dashboard controls and native modal shell. */
-.dossier-image { margin: 1rem 0; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius); max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.dossier-image { margin: 1rem 0; padding: var(--space-3); --ui-frame-background: transparent; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
 .dossier-image-enlarge { display: block; width: 100%; border: 0; background: transparent; padding: 0; cursor: zoom-in; border-radius: var(--radius-sm); }
 .dossier-image-enlarge:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .dossier-image img { display: block; max-width: 100%; max-height: 32rem; width: auto; height: auto; margin: auto; }

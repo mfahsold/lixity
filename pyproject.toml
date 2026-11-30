@@ -90,7 +90,7 @@ include = ["lixity", "lixity.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-lixity = ["py.typed", "locales/*.json", "ui/assets/*", "ui/assets/vendor/*"]
+lixity = ["py.typed", "locales/*.json", "ui/assets/*", "ui/assets/vendor/*", "example/warehouse-4/*", "example/warehouse-4/files/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

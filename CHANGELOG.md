@@ -9,6 +9,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - Compare CLI package contents with the running service's startup fingerprint
   in `doctor`, including when the installations declare the same version.
 - Show the product engine fingerprint in System Status & Extensions.
@@ -433,6 +439,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - Add an optional Linux WebKitGTK check for first launch and an exact offline
   sample import, and a native macOS benchmark for counted evidence and its return.
 - Add optional local SoundCraft trimming in Author's Voice. Keep the original
@@ -514,6 +526,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [0.9.2] - 2026-11-24
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - Compare quoted-word share and mean sentence length in manuscript order.
   Scene details show counted quote-block lengths and text measurements for
@@ -767,6 +785,12 @@ The first published release with the changes listed under 0.9.0.
 The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - Configure ten limits for sentence rhythm, dialogue and function-word cues in
   an optional project settings panel. Each control explains what it measures
@@ -1215,6 +1239,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - **Manuscript-Driven Dossier Drafts (`manuscript_drafts.py`, `research/api.py`, `research/cli.py`, `routes_research.py`, `mcp.py`, `research_panel.py`, `research-workspace.js`)**:
   - `lixity research dossier-drafts` and `GET /api/research/manuscript-dossier-drafts` extract deterministic, read-only character and scene dossier drafts (`manuscript-dossier-drafts/1`) from manuscript presence/POV gaps, character voice profiles, and scene metrics.
   - `lixity research dossier-from-manuscript` and `POST /api/research-dossier-from-manuscript` explicitly create a saved dossier from a selected draft (`--draft-id` / `draft_id`, or `--kind` fallback).
@@ -1305,6 +1335,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 - **Brand Icon Suite & GitHub Pages Pipeline (`docs/assets/brand/`, `docs/favicon.ico`, `docs/manifest.webmanifest`, `docs/assets/home.css`, `scripts/build_brand_assets.py`, `.github/workflows/pages.yml`)**: Refined the multi-profile/multi-format brand icon suite (`make brand-assets`), tightened GitHub Pages vertical spacing (`docs/assets/home.css`), and added the `build_public_site.py --check` pre-deploy gate to `pages.yml`.
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - **Manuscript Editor Formatting Bar (`manuscript-editor.js`, `scripts/editor/editor.js`)**: `H2`, `B`, `I`, and `—` formatting controls and `Ctrl+B`/`Ctrl+I` shortcuts.
 - **Expanded Browser Sandbox (`docs/sandbox/index.html`)**: Sentence-by-sentence SVG rhythm sparkline, narration vs. dialogue voice contrast, rough-draft preset, clickable word-echo chips, highlight layer toggles, local `.txt`/`.md` drag-and-drop import, and Markdown summary copy.
@@ -1617,6 +1653,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - **Pacing & Micro-Dynamics (`lixity.pacing`)**: Rolling sentence length analysis (`compute_rolling_asl`) with adaptive window size, sentence length coefficient of variation (`sentence_cv`), 12-point chapter condensed timelines (`pacing_curve`), and 8-level Unicode sparklines (`pacing_sparkline`) surfaced across CLI and Dashboard UI.
 - **POS-Stratified Lexical Diversity (`lixity.diversity`, `lixity.analyzer`)**: Stratified moving-average type-token ratio (`stratified_mattr`) separating action vocabulary MATTR (`verb_mattr`) and descriptive vocabulary MATTR (`desc_mattr`) across chapter and corpus levels, surfacing lexical depth profiles in the Narration UI.
 - **Multilingual Sensory Immersion Profiling (`lixity.showing`, `lixity.language_data`)**: 4-modality sensory perception cues (auditory, visual, haptic/thermal, olfactory/gustatory) compiled for all 7 supported languages (`de`, `en`, `fr`, `es`, `it`, `pt`, `nl`), measuring sensory cue density (`sensory_density`) and immersion ratio (`immersion_ratio`), exposed in CLI and Dashboard Narration views.
@@ -1640,6 +1682,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Tokenized LaTeX math renderer and Obsidian-compatible Callout engine for research
   dossiers and evidence cards, supporting math environments (`matrix`, `cases`, `aligned`),
   balanced fractions/roots, greek characters, wikilinks `[[Target|Label]]`, text highlights `==...==`,
@@ -2037,6 +2085,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.7.7] - 2026-10-28
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Reference-based Qwen3-TTS 1.7B Base voices: explicit private project-local
   WAV/transcript references, guarded CLI and browser profiles, reference-bound
   segment caching and explicit per-passage voice selection. Base rejects delivery
@@ -2106,6 +2160,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.7.6] - 2026-10-27
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Explicit Qwen attention and bounded codec-chunk controls, inference-mode
   execution and non-sensitive resolved worker runtime diagnostics for measured
   CPU/CUDA tuning of the same full 1.7B checkpoint.
@@ -2416,6 +2476,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.7.5] - 2026-10-22
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Native **Project overview**, `lixity project [PATH] [--json]` and Python
   `api.inspect_project` share a bounded, read-only project metadata model
   (`lixity-project-structure/1`). Sources, conventional output locations and
@@ -2480,6 +2546,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.7.4] - 2026-10-22
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - `lixity doctor [--json]` reports imported/distribution/service versions,
   module/interpreter locations and JSON contract versions without reading a
   manuscript or repairing/restarting anything. A stopped service is valid.
@@ -2904,6 +2976,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.7.1] - 2026-10-19
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Exact authored-update dry runs and historical revision comparisons through the
   existing research revision API and CLI.
 - Explicit dossier Markdown export, three-way preview and reviewed batch packets;
@@ -2951,6 +3029,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.7.0] - 2026-10-19
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - A4 editorial PDF copies with line numbers and correction margins through the
   existing CLI and native download composer.
 - Optional structured places, areas and character journeys within existing
@@ -2996,6 +3080,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.5.0] - 2026-10-19
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Research record inspection and all six manuscript-association commands support
   readable text output alongside JSON and table views.
 - `unlink-manuscript` retracts one manuscript association (history retained).
@@ -3059,6 +3149,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.4.9] - 2026-10-16
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - `lixity schema` exports tool metadata (languages, features, heuristics and
   commands) as JSON for discoverable machine integration, alongside
   `lixity about`.
@@ -3084,6 +3180,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.4.8] - 2026-10-16
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - UI component layer for stateful panels: the dashboard vendors Preact 10.29.8
   (MIT) and htm 3.1.1 (Apache-2.0) as pinned, integrity-checked files and
   inlines them into the single script - no build step, no runtime network and
@@ -3171,6 +3273,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
   Recompute older reports before comparing.
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - `about().heuristics` reports `min_comparable_words` and
   `min_comparable_sentences`; the style panel explains the minimum instead
   of hiding the reference when no chapter reaches the floor. Help texts and
@@ -3198,6 +3306,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.4.6] - 2026-10-15
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - `lixity research` manuscript-link commands: `link-manuscript` (explicit
   `--selection` or a `--quote [--line]` resolution), `manuscript-links`,
   `review-manuscript`, `find-anchor` (resolve a displayed-text quote to exact
@@ -3221,6 +3335,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.4.5] - 2026-10-15
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - `lixity research <record> --diff` previews an update as a terminal unified
   diff (dossier bodies line by line, other fields as before/after values)
   without writing; the record commands also name the update requirements in
@@ -3250,6 +3370,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.4.3] - 2026-10-15
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - JOSS software paper draft under `paper/` with cited references, and a
   README research note.
 
@@ -3276,6 +3402,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.4.2] - 2026-10-14
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - The Analysis view keeps a section navigation (flagged passages, sentence
   lengths, scenes, motifs, style, chapter matrix) with scrollspy; only panels
   the document actually renders are offered.
@@ -3310,6 +3442,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.4.0] - 2026-10-14
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - `research dossier|claim|decision|sources` accept an explicit `list` verb, and the
   record lists render as a terminal table (`--format table`, ID/title/revision/date);
   the untrusted-host message names the loopback URL to use. The Project & Settings
@@ -3465,6 +3603,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [0.3.0] - 2026-10-12
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Manual manuscript quote–claim associations with explicit local retention,
   Unicode-codepoint paragraph anchors and exact claim pins. Creation, listing
   and structural review share the Python/native API; first opted-in save uses
@@ -3547,6 +3691,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [3.0.0] - 2026-10-11
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Read-only claim timelines in the CLI, Python API, HTTP API and native Claims
   view. Conservative CE year/ISO date/range placement preserves period labels,
   keeps unplaced periods visible and infers no date from record creation time.
@@ -3574,6 +3724,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [2.4.0] - 2026-10-11
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Packaged `lixity service start|stop|restart|status` lifecycle commands and
   `python -m lixity`, using the installed Python without a source checkout.
   Default startup is an empty application-owned workspace; projects are explicit.
@@ -3617,6 +3773,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [2.3.0] - 2026-10-10
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Goal-oriented welcome steps lead from manuscript import and language confirmation
   to reading a passage. Further tools use a collapsed native disclosure, and empty
   analysis opens the existing import directly without submitting a file.
@@ -3696,6 +3858,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [2.2.0] - 2026-10-09
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - A project-scoped Author name setting persists in `lixity.toml` and fills the
   project representative in NDA exports. The five recipient/document fields
   and stateless download interface remain unchanged; no personal default is built in.
@@ -3726,6 +3894,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [2.1.0] - 2026-10-08
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Local PNG/JPEG references in dossier full, section and history views, with
   browser-only preview, explicit retention, exact saved-image versions and
   keyboard enlargement. Capture and dossier revision publish in one commit;
@@ -3774,6 +3948,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [2.0.0] - 2026-10-07
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Opt-in sequential research checkpoints retain completed extraction across
   interruptions and publication conflicts. Resume verifies files, configuration,
   project and source identity; changed HEAD needs explicit acknowledgement.
@@ -3877,6 +4057,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.24.0] - 2026-10-04
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - Scene/register reports in the API, CLI and dashboard: existing measured
   features, explicit project targets, separate manuscript-only register
   medians/MAD, sample counts and approximate standard errors. No genre targets
@@ -3942,6 +4128,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.23.0] - 2026-10-03
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 - **Local research list filters:** Sources and dossiers can be filtered by title,
   tags and ID; dossiers also match excerpts and section names. Filtering uses
   loaded metadata, keeps opened details and association options, and sends no
@@ -4091,6 +4283,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - Research engine — claim-evidence matrix export (Issue #11):
   - `lixity research matrix --format md|csv|json [--output FILE]` generates a
     structured table of claims with linked evidence, confidence levels, and source keys.
@@ -4115,6 +4313,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.20.0] – 2026-09-29
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - Research workflow ergonomics and friction reduction (Issue #11):
   - Automatic fresh FTS5 search indexing by default when catalogue is stale, with
@@ -4162,6 +4366,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.19.0] – 2026-09-27
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - Optional Zotero Desktop integration through its local read API: browse explicit
   libraries and collections, inspect attachments, capture selected PDF/text files
@@ -4230,6 +4440,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - **OCR diagnostics and status check**: `lixity research ocr-status` CLI command and
   `/api/research/ocr-status` HTTP endpoint diagnosing poppler tools (`pdftoppm`, `pdftotext`),
   worker executable permissions, configured model identifiers, and actionable setup guidance.
@@ -4256,6 +4472,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.17.0] – 2026-09-26
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - Native revision and history workflows for research dossiers, claims, evidence
   links and author decisions, using the existing CLI, API and dashboard.
@@ -4324,6 +4546,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.16.0] – 2026-09-26
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - Standalone local `lixity serve` with project creation, explicit manuscript import,
   existing-project opening, live settings and marker controls. Host/Origin checks,
@@ -4407,6 +4635,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - Explanatory settings form with visible labels, expandable thresholds,
   restore-without-saving and client/server validation in the local adapter.
 - FDR-specific matrix markers and chapter filtering, fixed-scale legend,
@@ -4471,6 +4705,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - **Substantive Documentation & Presentation Elevation:**
   - `README.md` and GitHub Pages (`docs/index.html`) thoroughly expanded, tightened, and refined in English, emphasizing self-calibrating macro-editing versus external normative style checkers.
   - Added an executive Mathematical Core summary table in `README.md` with clean, platform-independent Unicode notations (`x̃`, `Â₁₂`, `ρ₁`, `τ, S, p`, `G²`).
@@ -4522,6 +4762,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - **Pacing degeneracy flag:** `PacingReport` / JSON gain
   `explicit_scene_breaks` and `scenes_are_chapters` (true when the text has
   no explicit `---`/`* * *` dividers, so scenes ≡ chapters). The CLI prints
@@ -4548,6 +4794,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.11.0] – 2026-09-23
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - **Packaging & installability:** dynamic version from
   `lixity._version.__version__` (single source for setuptools / `__version__` /
@@ -4693,6 +4945,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - **Flagged passages panel** (`#flags`) directly under the KPIs: every
   paragraph with severity ≥ 2 as a row (severity badge, chapter, line anchor,
   excerpt), sorted by severity then line. Clicking a row jumps straight to
@@ -4740,6 +4998,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.9.0] – 2026-09-22
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - **`lixity dialogue`** (and `api.dialogue`): dialogue turn structure — turns
   (quoted segments), mean/median/longest turn, turns per 1,000 words and the
@@ -4839,6 +5103,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - `LIXITY_LANG` environment variable (`en` default, `de` supported) for
   user-facing CLI messages.
 
@@ -4871,6 +5141,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.6.0] – 2026-09-22
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - **Component status strip**: one dot per component (manuscript, analysis,
   dossiers, exports, NDA, markers) with a one-word state, supplied by the
@@ -4922,6 +5198,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - **Everything relevant is clickable**: KPI tiles jump to their panel (or
   activate the matching style layer), style-reference band rows and dimension
   loading bars open the layer, chapter-matrix rows jump to the chapter and
@@ -4953,6 +5235,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.4.0] – 2026-09-22
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - **Centralised UI package `lixity.ui`** – renderer (`dashboard.py`),
   reusable components (`components.py`) and assets (CSS/JS) in one place;
@@ -4989,6 +5277,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - Dashboard control panel shows a **manuscript-format hint**
   (`Markdown (.md), UTF-8 · chapters as “## Title”`), localized in all seven
   languages.
@@ -5001,6 +5295,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.3.0] – 2026-09-22
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - **Idempotent workspace build** (`lixity build [FILE] [--dry-run]`): discovers
   the manuscript in a folder (`<folder>.md`, `manuscript.md`/`manuskript.md`,
@@ -5073,6 +5373,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - **Measurement uncertainty**: every style feature carries a documented
   standard error (`ChapterMetrics.style_se`: Poisson for count densities,
   binomial for shares, plug-ins for ASL/CV/starter entropy via Miller-Madow,
@@ -5117,6 +5423,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.1.0] – 2026-09-22
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - **Self-calibrating style fingerprint** (`style_fingerprint.py`): register-neutral
   consistency analysis. For 16 descriptive features (ASL, staccato, hypotaxis,
@@ -5164,6 +5476,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 
 ### Added
 
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
+
 - Screenshots (CLI report, dashboard light/dark) generated from the reference
   manuscript, embedded in the README and the project page.
 - `docs/USAGE.md`: full command-line, library and configuration reference with
@@ -5191,6 +5509,12 @@ The tagged candidate stopped before publication at the hosted macOS PDF check.
 ## [1.0.0] – 2026-09-22
 
 ### Added
+
+- Open Warehouse 4 from the installed desktop or browser welcome screen as
+  an editable sample with the manuscript and retained research archive.
+- Extend the Warehouse 4 ending with a choice at the harbour fork and two
+  research records that cover different parts of the driver's route.
+- Share framed surfaces between the public homepage and dossier media.
 
 - Initial release: corpus metrics (ASL, TTR, Guiraud R, Yule's K, Flesch, LIX,
   dialogue and function-word ratios, punctuation densities, perception

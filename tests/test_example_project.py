@@ -33,3 +33,19 @@ def test_example_project_never_replaces_an_existing_destination(tmp_path):
     with pytest.raises(FileExistsError):
         create_example_project(target)
     assert manuscript.read_text() == "Keep this project."
+
+
+def test_shipped_example_restores_current_manuscript_and_evidence(tmp_path):
+    from lixity.project_backup import restore
+    from lixity.research import api
+    from lixity.server.routes_project import EXAMPLE_BUNDLE
+
+    target = tmp_path / "installed-example"
+    restore(EXAMPLE_BUNDLE, target)
+    assert (target / "harbour-manuscript.md").read_bytes() == Path("samples/first-look.md").read_bytes()
+    assert api.audit(target)["ok"]
+    claims = api.list_claims(target)["claims"]
+    lead = next(claim for claim in claims if claim["title"] == "The driver may have left by the road")
+    links = api.list_evidence_links(target, claim_id=lead["id"])["evidence_links"]
+    assert len(links) == 2
+    assert {link["relation"] for link in links} == {"qualifies"}

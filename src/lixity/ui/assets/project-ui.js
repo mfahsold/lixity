@@ -264,32 +264,11 @@ function processImportedFiles(files) {
   reader.readAsText(file);
 }
 
-var welcomeSample = document.getElementById("welcome-sample");
-if (welcomeSample && window.lixityDesktop && typeof window.lixityDesktop.readSampleManuscript === "function") {
-  welcomeSample.hidden = false;
-  document.getElementById("hero-btn-example").addEventListener("click", async function () {
-    var submitBtn = document.getElementById("btn-submit-import-project");
-    if (submitBtn.hasAttribute("aria-busy")) return;
-    var modal = showProjectCreate(false);
-    if (!modal) return;
-    document.getElementById("form-project-import").reset();
-    resetImportPreview(submitBtn);
-    var read = importedFileRead;
-    var feedback = document.getElementById("import-project-status");
-    feedback.className = "ctl-status project-form-status loading";
-    feedback.textContent = uiLabel("research_ingesting_reading");
-    feedback.hidden = false;
-    try {
-      var sample = await window.lixityDesktop.readSampleManuscript();
-      if (!modal.open || read !== importedFileRead) return;
-      if (!sample || !sample.content) throw new TypeError("Missing sample manuscript");
-      document.getElementById("import-proj-lang").value = sample.language;
-      processImportedFiles([new File([sample.content], sample.filename)]);
-    } catch (_) {
-      if (!modal.open || read !== importedFileRead) return;
-      feedback.className = "ctl-status project-form-status err";
-      feedback.textContent = uiLabel("welcome_sample_error");
-    }
+var exampleButton = document.getElementById("hero-btn-example");
+if (exampleButton) {
+  exampleButton.addEventListener("click", function () {
+    void submitProjectForm(exampleButton.closest(".welcome-option"), "project-create",
+                           {template: "warehouse-4"}, exampleButton);
   });
 }
 
@@ -645,6 +624,8 @@ function projectPathMessage(data) {
     case "ambiguous-manuscript": return uiLabel("wizard_path_ambiguous_manuscript");
     case "configured-manuscript-missing": return uiLabel("wizard_path_configured_manuscript_missing");
     case "manuscript-missing": return uiLabel("wizard_path_manuscript_missing");
+    case "example-folder-exists": return uiLabel("welcome_sample_exists");
+    case "example-unavailable": return uiLabel("welcome_sample_error");
     case "project-folder-exists": return uiLabel("wizard_project_folder_exists");
     case "project-folder-unavailable": return uiLabel("wizard_project_folder_unavailable");
     default: return "";
@@ -660,7 +641,7 @@ async function submitProjectForm(form, action, payload, button) {
   }
   var result = await runAction(action, payload, button);
   if (result && result.ok) {
-    var projectFolder = action === "project-create" ? result.path : result.workspace_root;
+    var projectFolder = result.workspace_root || result.path;
     var openedPath = result.manuscript || projectFolder || payload.path;
     await recordRecentWorkspace(
       openedPath, projectFolder || openedPath,

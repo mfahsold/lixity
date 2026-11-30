@@ -1,0 +1,38 @@
+title = "The Crate at Warehouse 4"
+manuscript = "harbour-manuscript.md"
+language = "en"
+author_name = "Example Author"
+
+[characters.Mara]
+
+[characters.Ivo]
+
+[characters.Hansen]
+
+[motif_regexes]
+"For the time being" = '\bfor the time being\b'
+
+[audio]
+schema_version = "lixity-audio-settings/5"
+selected = "narrator"
+
+[audio.profiles.narrator]
+name = "Narrator"
+engine = "qwen3"
+voice = "Ryan"
+language = "en"
+speed = 1.0
+paragraph_pause = 0.65
+scene_pause = 1.2
+[site_publications]
+"readers" = { "title" = "Warehouse 4 — a reader's companion", "introduction" = "Keep this context beside the story. Choose the last chapter you have finished to reveal the notes prepared for that point.", "entries" = [{ "dossier_id" = "urn:uuid:8824dd10-7039-4e5d-a291-529b5c0aacef", "revision" = 1, "section" = "Reader introduction", "reveal_after_chapter" = 0, "title" = "The harbour around the story", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:8fda3378-3395-4513-b02c-6eebe8c881e2", "revision" = 3, "section" = "Historical map", "reveal_after_chapter" = 0, "title" = "A map from another time", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:8fda3378-3395-4513-b02c-6eebe8c881e2", "revision" = 3, "section" = "Historical harbour view", "reveal_after_chapter" = 0, "title" = "The harbour in colour", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:8824dd10-7039-4e5d-a291-529b5c0aacef", "revision" = 1, "section" = "Reader weather", "reveal_after_chapter" = 1, "title" = "Light and sound", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:8824dd10-7039-4e5d-a291-529b5c0aacef", "revision" = 1, "section" = "Reader witness limits", "reveal_after_chapter" = 3, "title" = "What a witness can tell", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:6fe9a3c9-b9aa-47b5-9dfe-6546d64c3be6", "revision" = 4, "section" = "Watchman’s statement", "reveal_after_chapter" = 3, "title" = "The watchman’s statement", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:6fe9a3c9-b9aa-47b5-9dfe-6546d64c3be6", "revision" = 4, "section" = "Transfer counterfoil", "reveal_after_chapter" = 4, "title" = "The transfer counterfoil", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:6fe9a3c9-b9aa-47b5-9dfe-6546d64c3be6", "revision" = 4, "section" = "Dispatch receipt", "reveal_after_chapter" = 5, "title" = "Mara’s dispatch receipt", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:8824dd10-7039-4e5d-a291-529b5c0aacef", "revision" = 1, "section" = "Reader final clue", "reveal_after_chapter" = 6, "title" = "The receiving signature", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:6fe9a3c9-b9aa-47b5-9dfe-6546d64c3be6", "revision" = 4, "section" = "Office ledger", "reveal_after_chapter" = 6, "title" = "The two ledger entries", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:d36307cf-c985-4d04-8d3f-dfbfe73c9ba7", "revision" = 1, "section" = "The fork at dawn", "reveal_after_chapter" = 6, "title" = "The road or the weighbridge?", "include_citations" = false, "include_geography" = false }] }
+[dossier_collections]
+"case_records" = { "name" = "Warehouse Case Files", "dossier_ids" = ["urn:uuid:8fda3378-3395-4513-b02c-6eebe8c881e2", "urn:uuid:6fe9a3c9-b9aa-47b5-9dfe-6546d64c3be6", "urn:uuid:d36307cf-c985-4d04-8d3f-dfbfe73c9ba7"] }
+"setting" = { "name" = "Atmosphere & Geography", "dossier_ids" = ["urn:uuid:8824dd10-7039-4e5d-a291-529b5c0aacef"] }
+[register_profiles]
+"harbour_investigation" = { "asl" = { "lower" = 12.0, "upper" = 22.0 }, "dialog_pct" = { "lower" = 35.0, "upper" = 65.0 } }
+"quay_action" = { "asl" = { "lower" = 8.0, "upper" = 16.0 }, "staccato_pct" = { "lower" = 20.0, "upper" = 50.0 } }
+[chapter_registers]
+"1" = "harbour_investigation"
+"2" = "quay_action"
+"3" = "harbour_investigation"

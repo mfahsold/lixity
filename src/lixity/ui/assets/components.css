@@ -1,3 +1,10 @@
+/* A framed surface may supply a local background and size variant. */
+.ui-surface-frame {
+  border: var(--surface-frame-border);
+  border-radius: var(--ui-frame-radius, var(--surface-frame-radius));
+  background: var(--ui-frame-background, var(--surface-frame-background));
+}
+
 /* Shared component vocabulary: panels, status, focus, tables, badges,
 controls, layout primitives and renderer utilities. One recipe per
 family; view-specific rules stay in dashboard.css. Loaded after the

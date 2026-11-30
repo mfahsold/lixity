@@ -519,7 +519,6 @@ pub fn run() {
             take_open_path,
             commands::pick_project_directory,
             commands::pick_import_file,
-            commands::read_sample_manuscript,
             commands::save_blob,
             commands::save_export_stream,
             commands::open_project_window,

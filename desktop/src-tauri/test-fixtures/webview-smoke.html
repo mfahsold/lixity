@@ -24,10 +24,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       throw new Error("Configured recording limit was not passed through the bridge");
     }
     await bridge.setWorkspaceTitle(" A synthetic project ");
-    const sample = await bridge.readSampleManuscript();
-    if (sample.language !== "en" || !sample.content.includes("# The Crate at Warehouse 4")) {
-      throw new Error("Bundled sample missing");
-    }
     await bridge.openExternalUrl("https://example.org/");
     const rejected = await bridge.openExternalUrl("file:///synthetic").then(
       () => false,

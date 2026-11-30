@@ -145,9 +145,10 @@ and Ubuntu 24.04 provides `libasound2t64`.
 
 ### Check the first desktop session
 
-Choose **Try the example offline** in a test account or VM. Review the preview,
-then confirm to save an editable copy in a new folder. Open a passage, inspect
-one finding and return to the passage. Save a small edit before checking an
+Choose **Try the example offline** in a test account or VM to open an editable
+copy in `~/Lixity/warehouse-4`. The local browser app uses the same destination.
+If a folder already exists, open it through
+**Open a project folder**. Inspect a marked passage and a retained research source. Save a small edit before checking an
 upgrade or rollback. Confirm the text, settings and any retained research
 after reopening the test project. Keep the installer, filename, SHA-256, OS
 version and any failure details with your test record.

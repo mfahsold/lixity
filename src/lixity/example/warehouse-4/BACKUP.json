@@ -1,0 +1,39 @@
+{
+  "schema_version": "lixity-project-backup/1",
+  "selected": {
+    "manuscript": [
+      "harbour-manuscript.md"
+    ],
+    "settings": [
+      "lixity.toml"
+    ],
+    "attachments": []
+  },
+  "research": {
+    "schema_version": "research-export-local/1",
+    "project_id": "urn:uuid:5ef1f52c-ca21-4562-b539-964a3a90d9a9",
+    "snapshot": "9a8e16998c268e064a547a1ee3d744a6b30a8c9d409d090eb7878c758d972b1b",
+    "file_count": 183,
+    "record_count": 115,
+    "blob_count": 11
+  },
+  "exclusions": [
+    "Unselected files and external linked attachments",
+    "Hidden directories, credentials, browser drafts, recovery and undo history",
+    "Application profiles, caches, generated exports and Zotero databases"
+  ],
+  "files": {
+    "research.tar.gz": {
+      "sha256": "14cbaf6231576ee5649f5c4a41d19adfb698731607d337956d4d3465bd1e2e8c",
+      "bytes": 5600063
+    },
+    "files/harbour-manuscript.md": {
+      "sha256": "000069b09ba591a8c0ade86b2c2d10d585f141e8bf0ec712ff48664f4ceb3521",
+      "bytes": 10646
+    },
+    "files/lixity.toml": {
+      "sha256": "7535a14af4c59f262173171cf0f9de1b77616ddd6ac64cbfd24598796259de95",
+      "bytes": 4073
+    }
+  }
+}

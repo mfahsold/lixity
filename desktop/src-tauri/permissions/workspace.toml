@@ -19,7 +19,6 @@ commands.allow = [
     "open_project_window",
     "pick_import_file",
     "pick_project_directory",
-    "read_sample_manuscript",
     "record_recent_project",
     "remove_recent_project",
     "reveal_in_file_manager",

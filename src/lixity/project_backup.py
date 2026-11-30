@@ -197,6 +197,7 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
         if research.exists():
             research_info = api.export_archive(root, stage / 'research.tar.gz', include_project_config=False)
             api.restore_archive(stage / 'research.tar.gz', Path(directory) / 'verified')
+            research_info.pop('output_path', None)
         recovery = _capture_recovery(root, manuscript, stage) if include_recovery else []
         if {n: _digest(root / n) for n in names} != before:
             raise ResearchError('Selected files changed during backup')

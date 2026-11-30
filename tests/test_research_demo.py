@@ -208,7 +208,7 @@ def test_research_fixture_keeps_the_watchman_and_document_facsimiles_linked_to_t
 
     project = tmp_path / "research-demo"
     sources = api.list_sources(project)["sources"]
-    assert len(sources) == 9
+    assert len(sources) == 11
     exhibits = next(item for item in api.list_dossiers(project)["dossiers"] if item["title"] == "Warehouse 4 exhibit book")
     dossier = api.get_dossier(project, exhibits["id"])
     resources = [*dossier["images"], *dossier["media"]]
@@ -305,7 +305,7 @@ def test_demo_draft_has_mapped_examples_and_observable_drafting_patterns(tmp_pat
 def test_demo_records_source_disagreement_and_preserves_the_earlier_interpretation(tmp_path, research_fixture):
     project = tmp_path / "research-demo"
     claims = api.list_claims(project)["claims"]
-    assert len(claims) == 9
+    assert len(claims) == 10
     inspection = next(item for item in claims if item["title"] == "Where the crate was opened")
     before = api.get_record(project, "claim", inspection["id"], revision=1)
     current = api.get_record(project, "claim", inspection["id"])
@@ -476,7 +476,7 @@ const document = {baseURI: 'https://demo.invalid/demo/report.html', body: {datas
 vm.runInNewContext(runtime, {window, document, URL, Request, Response, Map, Set});
 (async () => {
   const sources = await (await window.fetch('/api/research/sources')).json();
-  assert.equal(sources.sources.length, 9);
+  assert.equal(sources.sources.length, 11);
   const links = await (await window.fetch('/api/research/manuscript-links')).json();
   assert.equal(links.links.length, 7);
   const reviewKey = Object.keys(data.response_aliases || data.responses).find(key =>

@@ -110,7 +110,7 @@ Compare your installer with the checksum for its filename. Use the linked SHA-25
 
 ### First launch
 
-1. Choose **Try the example offline** to preview the bundled Warehouse 4 manuscript in English. Confirm the destination and choose **Import and analyze manuscript** to create an editable copy. The default project directory is `~/Lixity`.
+1. Choose **Try the example offline** to open an editable copy of the English Warehouse 4 manuscript and its research archive in `~/Lixity/warehouse-4`. Use **Open a project folder** to return to an existing copy.
 
 2. In **Manuscript**, open a marked sentence to see what Lixity counted. Return to the passage to keep reading, or choose **Write** to try an edit. [Follow a marked passage in the public demo](first-look.html#passage)
 

@@ -53,7 +53,7 @@ def test_all_homepage_transcripts_follow_the_full_tour() -> None:
     for name, page in render_pages().items():
         starts = [int(value) for value in re.findall(r'<li data-start="(\d+)">', page)]
         assert starts == [scene["start"] for scene in plan["scenes"]], name
-        title = re.search(r'<video[^>]+aria-label="([^"]+)"', page)
+        title = re.search(r'<video id="product-tour"[^>]+aria-label="([^"]+)"', page)
         assert title and str(plan["duration"]) in title.group(1), name
 
 

@@ -368,7 +368,8 @@ async function checkPublicationExample(page, route, javaScriptEnabled, width, co
       await page.locator('#publication-preview-progress').selectOption('6');
       await page.locator('#publication-preview-form button[type=submit]').click();
       await expect(entries).toContainText('A blank signature is an absence, not a name.');
-      await expect(entries.locator('article')).toHaveCount(10);
+      await expect(entries.locator('article')).toHaveCount(11);
+      await expect(entries).toContainText('The road or the weighbridge?');
       await expect(page.locator('#publication-progress')).toHaveValue('3');
       await page.locator('#publication-preview-close').click();
       await expect(entries).not.toContainText('The receiving signature');

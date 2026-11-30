@@ -58,8 +58,10 @@ def _populate(work_dir: Path) -> dict:
     manuscript_text = manuscript_bytes.decode("utf-8")
     if any(sentence not in manuscript_text for sentence in WATCHMAN_STATEMENT.split(". ")):
         raise ValueError("The reviewed synthetic recording must match the watchman’s dialogue")
-    research_api.init(research_proj, title=manuscript_title(manuscript_text), language="en")
+    title = manuscript_title(manuscript_text)
+    research_api.init(research_proj, title=title, language="en")
     (research_proj / "lixity.toml").write_text(
+        f"title = {json.dumps(title, ensure_ascii=False)}\n"
         'manuscript = "harbour-manuscript.md"\nlanguage = "en"\n'
         'author_name = "Example Author"\n\n[characters.Mara]\n\n[characters.Ivo]\n\n[characters.Hansen]\n\n'
         '[motif_regexes]\n"For the time being" = \'\\bfor the time being\\b\'\n\n'
@@ -550,6 +552,7 @@ The watchman saw the two figures leave towards the basin. Mara saw a launch ligh
     )
     from lixity.config import prepare_project_settings
 
+    weighbridge_dossier = add_weighbridge_records(research_proj, work_dir)
     current_case = research_api.get_dossier(research_proj, dossier_res["dossier_id"])
     prepare_project_settings(research_proj, {
         "site_publications": {"readers": {
@@ -566,12 +569,13 @@ The watchman saw the two figures leave towards the basin. Mara saw a launch ligh
                 {"dossier_id": exhibits["dossier_id"], "revision": exhibit_revision, "section": "Dispatch receipt", "title": "Mara’s dispatch receipt", "reveal_after_chapter": 5},
                 {"dossier_id": weather_dossier["dossier_id"], "revision": 1, "section": "Reader final clue", "title": "The receiving signature", "reveal_after_chapter": 6},
                 {"dossier_id": exhibits["dossier_id"], "revision": exhibit_revision, "section": "Office ledger", "title": "The two ledger entries", "reveal_after_chapter": 6},
+                {"dossier_id": weighbridge_dossier, "revision": 1, "section": "The fork at dawn", "title": "The road or the weighbridge?", "reveal_after_chapter": 6},
             ],
         }},
         "dossier_collections": {
             "case_records": {
                 "name": "Warehouse Case Files",
-                "dossier_ids": [dossier_res["dossier_id"], exhibits["dossier_id"]],
+                "dossier_ids": [dossier_res["dossier_id"], exhibits["dossier_id"], weighbridge_dossier],
             },
             "setting": {
                 "name": "Atmosphere & Geography",
@@ -599,6 +603,59 @@ The watchman saw the two figures leave towards the basin. Mara saw a launch ligh
         raise RuntimeError("Synthetic research source must produce a real passage citation")
     return {"project": research_proj, "image_resources": image_resources,
             "primary_claim_id": claim_res["claim_id"], "character_evidence_id": witness_limits}
+
+
+def add_weighbridge_records(project: Path, work_dir: Path) -> str:
+    """Retain two independent fictional accounts with different coverage."""
+    from lixity.research import api
+
+    dossier = api.create_dossier(
+        project, title="The road or the weighbridge?",
+        body=(
+            "## The fork at dawn\n\n"
+            "The drain cover is before the fork. Both roads share that sound. "
+            "At the end of chapter six, the cart is stationary and its shafts face the weighbridge. "
+            "Mara does not see which road the driver takes with the horse.\n\n"
+            "## What to check next\n\n"
+            "Compare the tollkeeper's account and the shift tally. "
+            "The tally records weighed vehicles. An empty slot cannot account for a horse alone."
+        ),
+    )
+    claim = api.create_claim(
+        project, title="The driver may have left by the road",
+        statement="After leaving the cart near the fork, the unidentified driver may have taken the horse onto the road.",
+        place="Warehouse 4, road and weighbridge fork", dossier_id=dossier["dossier_id"],
+    )
+    for filename, title, genre, body, rationale in (
+        (
+            "tollkeeper-letter.txt", "Tollkeeper's letter to her sister (fictional)", "Private correspondence",
+            "## October 15, after the morning bell\n\n"
+            "I heard a horse on the road just before the bell. A man walked beside it. "
+            "I could see the horse and the man under my lamp, but saw no cart. "
+            "I couldn't see his face or where he had come from.\n",
+            "Describes a man and horse on the road at a plausible time. It leaves their identity and origin open.",
+        ),
+        (
+            "weighbridge-shift.txt", "Weighbridge morning shift tally (fictional)", "Operational shift tally",
+            "## October 15, opening shift\n\n"
+            "05:50 — weighbridge opened.\n"
+            "06:00 — morning bell.\n"
+            "06:07 — first cart weighed, south yard delivery.\n\n"
+            "Tally rule: record each vehicle weighed. Horses led on foot are outside the tally.\n",
+            "The first weighing gives a time boundary for recorded vehicles. The tally cannot trace an unweighed cart or a horse.",
+        ),
+    ):
+        source_file = work_dir / filename
+        source_file.write_text(body, encoding="utf-8")
+        ingested = api.ingest(
+            project, source_file, title=title, allow_retention=True,
+            context={"genre": genre, "depicted_period": "15 October 1923",
+                     "provenance_note": "Authored for this fictional incident. No historical source is claimed."},
+        )
+        passage = api.get_source(project, ingested["source_id"])["passages"][-1]
+        api.link_evidence(project, claim_id=claim["claim_id"], passage_id=passage["id"],
+                          relation="qualifies", rationale=rationale)
+    return dossier["dossier_id"]
 
 
 def create_example_project(destination: Path) -> dict:
@@ -643,7 +700,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True,
                         help="New project directory; existing destinations are refused")
+    parser.add_argument("--backup", action="store_true", help="Build the packaged project backup")
     options = parser.parse_args()
+    if options.backup:
+        from lixity.project_backup import backup
+
+        with TemporaryDirectory(prefix="lixity-example-backup-") as directory:
+            project = create_example_project(Path(directory).resolve() / "project")["project"]
+            backup(project, options.output, manuscript="harbour-manuscript.md", settings=["lixity.toml"])
+        return 0
     result = create_example_project(options.output)
     print(f"Created editable example project: {result['project']}")
     return 0
