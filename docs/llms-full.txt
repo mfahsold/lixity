@@ -1930,7 +1930,7 @@ Commercial licensing on request: mfahsold@googlemail.com.
 Use `lixity project-backup --project ./book --manuscript manuscript.md --output ./book-backup`
 and `lixity project-restore --from ./book-backup --to ./restored-book` for an
 explicit saved-file backup with verified restoration. Stop project writers first.
-Select project settings and attachments explicitly. The unreleased
+Select project settings and attachments explicitly. The
 `--include-recovery` option retains previous text versions and unresolved
 server-side drafts for the selected manuscript. See [Project backup](PROJECT_BACKUP.md)
 for supported bundle versions, inventory boundaries and failure behavior.
@@ -2099,7 +2099,7 @@ silently evicted; remove a reviewed copy explicitly to free a slot. This directo
 contains manuscript text and must remain private and excluded from version control.
 It is not included in public reading exports. Use [project backup and restore](PROJECT_BACKUP.md) for an explicit
 verified inventory of saved manuscript, selected settings, research and attachments.
-In the unreleased build, add [the recovery option](PROJECT_BACKUP.md#include-editor-recovery-copies-unreleased)
+Add [the recovery option](PROJECT_BACKUP.md#include-editor-recovery-copies)
 to include retained previous text and unresolved server-side drafts for the
 selected manuscript. After restoring to a new folder, verify the copies from
 **Versions → Choose a recovery copy** before saving any recovered text.
@@ -2181,8 +2181,8 @@ the manuscript to see evidence from the current view.
 
 Lixity computes these choices and their text ranges from the current source and
 project settings. The browser stores the selected metric as a display preference.
-SQLite retains selected aggregate measurements for saved versions. In the
-development build, the chapter matrix uses the same chapter measurements as
+SQLite retains selected aggregate measurements for saved versions. The
+chapter matrix uses the same chapter measurements as
 the version comparison. Look for the baseline date and changes below the word,
 sentence-length or quoted-speech value. Deltas require a matched chapter and the
 source revision shown in the reader. Tense review uses its own saved decisions
@@ -3437,15 +3437,13 @@ synthesis in the desktop app, local browser app or CLI. See
 > engines (`f5-tts`) each declare their supported controls explicitly and always
 > require human listening review.
 
-The published v0.9.3 includes recording, passage direction, the teleprompter,
-and the ZONOS3, IMS-Toucan and OpenAI-compatible adapters. This manual follows
-the current checkout, where the updated audio layout, project-specific voice
-probes and immutable multi-part reference sets, shared IPA and alternate-spelling
-lexicon, profile-draft upgrade, assembly level correction, shared preview planner,
-and expanded audio diagnostics are unreleased. In v0.9.3, use profile spelling
-replacements or the IMS-Toucan profile's IPA dictionary. Audio settings,
-direction, timeline and transcript schemas have independent versions; check your
-installation with `lixity --version` and the relevant command's `--help`.
+The current published package includes recording, passage direction, the
+teleprompter, project voice probes and reference sets, and a shared pronunciation
+lexicon. Recording and rehearsal use the local workspace. Speech synthesis
+requires a configured engine or service with the relevant capabilities.
+Audio settings, direction, timeline and transcript schemas have independent
+versions. Check your installation with `lixity --version` and the relevant
+command's `--help`.
 
 | I want to… | Open in the workspace | Commands and details |
 | --- | --- | --- |
@@ -3639,7 +3637,7 @@ The selected profile's instructions, pronunciation rules, speed and standard
 pauses still apply; for a Base profile, clear incompatible profile instructions
 separately.
 
-In the current checkout, the CLI and browser share one preview and direction
+The CLI and browser share one preview and direction
 planner. A paragraph preview selects the target anchored passage first (up to
 6,000 characters) and validates only the directions overlapping that passage.
 A draft direction must match that passage's exact anchor and current manuscript
@@ -3693,7 +3691,7 @@ preserved.
   inference or arbitrary grandchildren.
 - **PCM validation and assembly:** Workers, providers, cache reads and assembly
   all enforce the same 24 kHz mono 16-bit integer-PCM WAV validation, including
-  rejecting partial trailing frames. In the current checkout, assembly applies
+  rejecting partial trailing frames. Assembly applies
   bounded level correction after tempo and before up to 5 ms internal edge
   fades: active 100 ms RMS windows outside −32 to −28 dBFS receive a constant
   gain of up to ±6 dB toward that band, capped at a −2 dBFS PCM sample-peak
@@ -3803,13 +3801,13 @@ holds phonetics specific to that voice.
 
 #### Project pronunciations
 
-In the checkout, open **Project → Settings → Audio and services → Voice profiles
+Open **Project → Settings → Audio and services → Voice profiles
 → Pronunciation** and choose **Whole project**. Enter the term, an **IPA
 transcription**, an **Alternate spelling**, or both. Choose **Add or update
 entry**, then **Save profiles**. If the project uses an earlier audio schema,
-complete **Review audio settings update** first. The new lexicon uses audio
-settings schema `/5`. Keep this field out of projects that still need to open in
-v0.9.3, which reads profile IPA and literal spelling replacements.
+complete **Review audio settings update** first. The lexicon uses audio settings
+schema `/5`. Lixity 0.9.3 reads only profile IPA and literal spelling
+replacements. Keep a separate compatible copy if you still use that version.
 
 These are the equivalent entries under audio schema `/5` in the project file.
 
@@ -4138,7 +4136,7 @@ naturalness and pronunciation still require listening.
 
 ## Project-specific voice calibration probe
 
-The current checkout can derive a private reading script from the selected
+Lixity can derive a private reading script from the selected
 manuscript instead of asking you to find a representative passage by hand. The
 `lixity-voice-probe-script/1` script targets 120–180 seconds (150 by default),
 using 130 words per minute only as a planning estimate. A ready script contains
@@ -4196,7 +4194,7 @@ This reads the project's configured manuscript and prints the script JSON to
 stdout. It does not record audio, save a set or change settings. The existing
 `create`, `inspect`, `record`, `generate` and `calibration-text` actions remain.
 The full set workflow is available in Author's voice and through the local HTTP
-API; see the [automation contract](AGENTS.md#project-voice-probes-and-reference-sets-unreleased).
+API; see the [automation contract](AGENTS.md#project-voice-probes-and-reference-sets).
 
 ### Engine support and limits
 
@@ -5512,7 +5510,7 @@ configuration. Use [private audio backup](PROJECT_BACKUP.md#back-up-private-audi
 for recordings and directions and [configuration recovery](#audio-configuration-recovery)
 to check the restored settings in a project copy.
 
-In the development checkout, **Review update** and **Apply reviewed audio
+**Review update** and **Apply reviewed audio
 upgrade** can keep an unfinished profile open while updating the saved format.
 Choose **Save profiles** afterwards to retain the pending edits. In v0.9.3,
 copy any unsaved profile text before discarding that draft, apply the format
@@ -10513,7 +10511,7 @@ set creation cannot establish word fidelity, accent, naturalness or permission t
 use the voice. A set with a missing, altered or corrupt member is unavailable;
 do not interpret that state as an empty library or reuse it for synthesis.
 
-The [record and validation contract](AGENTS.md#project-voice-probes-and-reference-sets-unreleased)
+The [record and validation contract](AGENTS.md#project-voice-probes-and-reference-sets)
 defines the set's membership, duration and deletion rules.
 
 ### Multi-part speaker embedding limits
@@ -10884,8 +10882,8 @@ Historical fixes and release-specific evidence remain in [CHANGELOG](https://git
 [release notes](https://github.com/mfahsold/lixity/tree/main/docs/releases) and the
 [archived register and verification snapshot](https://github.com/mfahsold/lixity/blob/123b198db2b3d276b4bba71664e4e6b989377247/docs/STABILITY.md#2-stability-register).
 
-> Last reviewed against source v0.9.3. Re-check pinned-commit links and the table below
-> when methods change or with each minor release; a pinned snapshot is evidence, not a live status.
+> Recheck these limits when methods change or before a minor release. Use the
+> changelog and pinned snapshots for release-specific verification evidence.
 
 | Surface | Remaining boundary | Maintained reference |
 | :--- | :--- | :--- |
@@ -11392,7 +11390,7 @@ the Word source, before conversion to Markdown.
 Available in 0.8.1.
 
 The default `project-backup` bundle and its restore receipt use
-`lixity-project-backup/1`. The unreleased `--include-recovery` flag produces
+`lixity-project-backup/1`. The `--include-recovery` flag produces
 `lixity-project-backup/2` and adds `recovery_count` to both command receipts.
 The restore command accepts either schema. Version 2 carries the selected
 manuscript's retained prior versions and unresolved drafts. Always stop
@@ -13735,9 +13733,8 @@ transcript and an unsaved Base preview. Format and immutable-record checks do
 not verify that the transcript matches the sound or that a voice is suitable.
 
 <a id="project-voice-probes-and-reference-sets-unreleased"></a>
-<a id="project-voice-probes-and-reference-sets"></a>
 
-#### Project voice probes and reference sets (unreleased)
+#### Project voice probes and reference sets
 
 `lixity audio-reference probe-script --project PATH [--target-seconds N]`
 reads the project's configured manuscript and prints `lixity-voice-probe-script/1`

@@ -775,7 +775,10 @@ remain history rather than additional active campaigns. See the
 [screenshot catalog](docs/screenshots/README.md).
 
 Check labels, screenshots, capability limits and release versus current-main
-claims together in README, the relevant Pages guide and the demo. The
+claims together in README, the relevant Pages guide and the demo. Check
+the public tag before carrying release-status terms such as “unreleased” into
+the user manuals. Keep compatibility notes tied to the affected version and
+retain old section anchors when changing published headings. The
 visual-consistency browser check covers palette, contrast, focus and enlarged
 text spacing. Describe the measured results within the
 [documented scope](docs/ARCHITECTURE.md#visual-consistency-and-evidence).

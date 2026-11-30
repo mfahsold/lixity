@@ -11,7 +11,7 @@ and Dutch. The technical manuals are maintained in English.
 | --- | --- |
 | Start with a reading question | [Compare two Warehouse 4 chapters](guides/first-look.html#contrast) · [Read the passage behind a mark](guides/first-look.html#passage) |
 | Try a different entry point | [Editable browser exercise](sandbox/index.html) · [Read-only example project](demo/report.html) · [74-second walkthrough](index.html#product-tour-preview) |
-| Download Lixity or check your installed version | [Desktop previews](guides/installation.html#desktop) · [Browser app and CLI](guides/installation.html#install) · [Installation and updates](INSTALLATION.md) |
+| Download Lixity or check your installed version | [Desktop previews](guides/installation.html#desktop) · [Installation auf Deutsch](guides/installation-de.html#desktop) · [Browser app and CLI](guides/installation.html#install) · [Installation and updates](INSTALLATION.md) |
 | Open your first manuscript and inspect a finding | [First session in your project](ONBOARDING.md) |
 
 Use **Tools → System Status & Extensions** to identify a desktop build, or

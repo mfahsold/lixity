@@ -157,7 +157,7 @@ silently evicted; remove a reviewed copy explicitly to free a slot. This directo
 contains manuscript text and must remain private and excluded from version control.
 It is not included in public reading exports. Use [project backup and restore](PROJECT_BACKUP.md) for an explicit
 verified inventory of saved manuscript, selected settings, research and attachments.
-In the unreleased build, add [the recovery option](PROJECT_BACKUP.md#include-editor-recovery-copies-unreleased)
+Add [the recovery option](PROJECT_BACKUP.md#include-editor-recovery-copies)
 to include retained previous text and unresolved server-side drafts for the
 selected manuscript. After restoring to a new folder, verify the copies from
 **Versions → Choose a recovery copy** before saving any recovered text.
@@ -239,8 +239,8 @@ the manuscript to see evidence from the current view.
 
 Lixity computes these choices and their text ranges from the current source and
 project settings. The browser stores the selected metric as a display preference.
-SQLite retains selected aggregate measurements for saved versions. In the
-development build, the chapter matrix uses the same chapter measurements as
+SQLite retains selected aggregate measurements for saved versions. The
+chapter matrix uses the same chapter measurements as
 the version comparison. Look for the baseline date and changes below the word,
 sentence-length or quoted-speech value. Deltas require a matched chapter and the
 source revision shown in the reader. Tense review uses its own saved decisions

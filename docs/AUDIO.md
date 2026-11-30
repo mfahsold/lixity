@@ -15,15 +15,13 @@ synthesis in the desktop app, local browser app or CLI. See
 > engines (`f5-tts`) each declare their supported controls explicitly and always
 > require human listening review.
 
-The published v0.9.3 includes recording, passage direction, the teleprompter,
-and the ZONOS3, IMS-Toucan and OpenAI-compatible adapters. This manual follows
-the current checkout, where the updated audio layout, project-specific voice
-probes and immutable multi-part reference sets, shared IPA and alternate-spelling
-lexicon, profile-draft upgrade, assembly level correction, shared preview planner,
-and expanded audio diagnostics are unreleased. In v0.9.3, use profile spelling
-replacements or the IMS-Toucan profile's IPA dictionary. Audio settings,
-direction, timeline and transcript schemas have independent versions; check your
-installation with `lixity --version` and the relevant command's `--help`.
+The current published package includes recording, passage direction, the
+teleprompter, project voice probes and reference sets, and a shared pronunciation
+lexicon. Recording and rehearsal use the local workspace. Speech synthesis
+requires a configured engine or service with the relevant capabilities.
+Audio settings, direction, timeline and transcript schemas have independent
+versions. Check your installation with `lixity --version` and the relevant
+command's `--help`.
 
 | I want to… | Open in the workspace | Commands and details |
 | --- | --- | --- |
@@ -217,7 +215,7 @@ The selected profile's instructions, pronunciation rules, speed and standard
 pauses still apply; for a Base profile, clear incompatible profile instructions
 separately.
 
-In the current checkout, the CLI and browser share one preview and direction
+The CLI and browser share one preview and direction
 planner. A paragraph preview selects the target anchored passage first (up to
 6,000 characters) and validates only the directions overlapping that passage.
 A draft direction must match that passage's exact anchor and current manuscript
@@ -271,7 +269,7 @@ preserved.
   inference or arbitrary grandchildren.
 - **PCM validation and assembly:** Workers, providers, cache reads and assembly
   all enforce the same 24 kHz mono 16-bit integer-PCM WAV validation, including
-  rejecting partial trailing frames. In the current checkout, assembly applies
+  rejecting partial trailing frames. Assembly applies
   bounded level correction after tempo and before up to 5 ms internal edge
   fades: active 100 ms RMS windows outside −32 to −28 dBFS receive a constant
   gain of up to ±6 dB toward that band, capped at a −2 dBFS PCM sample-peak
@@ -381,13 +379,13 @@ holds phonetics specific to that voice.
 
 #### Project pronunciations
 
-In the checkout, open **Project → Settings → Audio and services → Voice profiles
+Open **Project → Settings → Audio and services → Voice profiles
 → Pronunciation** and choose **Whole project**. Enter the term, an **IPA
 transcription**, an **Alternate spelling**, or both. Choose **Add or update
 entry**, then **Save profiles**. If the project uses an earlier audio schema,
-complete **Review audio settings update** first. The new lexicon uses audio
-settings schema `/5`. Keep this field out of projects that still need to open in
-v0.9.3, which reads profile IPA and literal spelling replacements.
+complete **Review audio settings update** first. The lexicon uses audio settings
+schema `/5`. Lixity 0.9.3 reads only profile IPA and literal spelling
+replacements. Keep a separate compatible copy if you still use that version.
 
 These are the equivalent entries under audio schema `/5` in the project file.
 
@@ -716,7 +714,7 @@ naturalness and pronunciation still require listening.
 
 ## Project-specific voice calibration probe
 
-The current checkout can derive a private reading script from the selected
+Lixity can derive a private reading script from the selected
 manuscript instead of asking you to find a representative passage by hand. The
 `lixity-voice-probe-script/1` script targets 120–180 seconds (150 by default),
 using 130 words per minute only as a planning estimate. A ready script contains
@@ -774,7 +772,7 @@ This reads the project's configured manuscript and prints the script JSON to
 stdout. It does not record audio, save a set or change settings. The existing
 `create`, `inspect`, `record`, `generate` and `calibration-text` actions remain.
 The full set workflow is available in Author's voice and through the local HTTP
-API; see the [automation contract](AGENTS.md#project-voice-probes-and-reference-sets-unreleased).
+API; see the [automation contract](AGENTS.md#project-voice-probes-and-reference-sets).
 
 ### Engine support and limits
 
@@ -2090,7 +2088,7 @@ configuration. Use [private audio backup](PROJECT_BACKUP.md#back-up-private-audi
 for recordings and directions and [configuration recovery](#audio-configuration-recovery)
 to check the restored settings in a project copy.
 
-In the development checkout, **Review update** and **Apply reviewed audio
+**Review update** and **Apply reviewed audio
 upgrade** can keep an unfinished profile open while updating the saved format.
 Choose **Save profiles** afterwards to retain the pending edits. In v0.9.3,
 copy any unsaved profile text before discarding that draft, apply the format

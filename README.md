@@ -118,8 +118,10 @@ make check
 > **Version line:** The documentation source version is **v0.9.4**, in the pre-1.0 **0.x** line.
 > Historical 1.x and 3.x tags predate the numbering reset.
 
-The published package comes from the verified tag. The demo and test builds
-identify the source that produced them.
+GitHub and PyPI distribute the package from the verified release tag. The desktop
+preview and the website identify their own source commits. Use **Tools → System
+Status & Extensions** on desktop or `lixity doctor` for the local browser service
+to check which build is running.
 [Latest GitHub release](https://github.com/mfahsold/lixity/releases/latest) ·
 [v0.9.4 release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.4.md) ·
 [Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md)

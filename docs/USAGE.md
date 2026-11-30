@@ -1813,7 +1813,7 @@ Commercial licensing on request: mfahsold@googlemail.com.
 Use `lixity project-backup --project ./book --manuscript manuscript.md --output ./book-backup`
 and `lixity project-restore --from ./book-backup --to ./restored-book` for an
 explicit saved-file backup with verified restoration. Stop project writers first.
-Select project settings and attachments explicitly. The unreleased
+Select project settings and attachments explicitly. The
 `--include-recovery` option retains previous text versions and unresolved
 server-side drafts for the selected manuscript. See [Project backup](PROJECT_BACKUP.md)
 for supported bundle versions, inventory boundaries and failure behavior.

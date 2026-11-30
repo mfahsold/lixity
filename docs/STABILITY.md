@@ -467,7 +467,7 @@ set creation cannot establish word fidelity, accent, naturalness or permission t
 use the voice. A set with a missing, altered or corrupt member is unavailable;
 do not interpret that state as an empty library or reuse it for synthesis.
 
-The [record and validation contract](AGENTS.md#project-voice-probes-and-reference-sets-unreleased)
+The [record and validation contract](AGENTS.md#project-voice-probes-and-reference-sets)
 defines the set's membership, duration and deletion rules.
 
 ### Multi-part speaker embedding limits
@@ -838,8 +838,8 @@ Historical fixes and release-specific evidence remain in [CHANGELOG](https://git
 [release notes](https://github.com/mfahsold/lixity/tree/main/docs/releases) and the
 [archived register and verification snapshot](https://github.com/mfahsold/lixity/blob/123b198db2b3d276b4bba71664e4e6b989377247/docs/STABILITY.md#2-stability-register).
 
-> Last reviewed against source v0.9.3. Re-check pinned-commit links and the table below
-> when methods change or with each minor release; a pinned snapshot is evidence, not a live status.
+> Recheck these limits when methods change or before a minor release. Use the
+> changelog and pinned snapshots for release-specific verification evidence.
 
 | Surface | Remaining boundary | Maintained reference |
 | :--- | :--- | :--- |

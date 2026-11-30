@@ -98,7 +98,7 @@ the Word source, before conversion to Markdown.
 Available in 0.8.1.
 
 The default `project-backup` bundle and its restore receipt use
-`lixity-project-backup/1`. The unreleased `--include-recovery` flag produces
+`lixity-project-backup/1`. The `--include-recovery` flag produces
 `lixity-project-backup/2` and adds `recovery_count` to both command receipts.
 The restore command accepts either schema. Version 2 carries the selected
 manuscript's retained prior versions and unresolved drafts. Always stop
@@ -2441,9 +2441,8 @@ transcript and an unsaved Base preview. Format and immutable-record checks do
 not verify that the transcript matches the sound or that a voice is suitable.
 
 <a id="project-voice-probes-and-reference-sets-unreleased"></a>
-<a id="project-voice-probes-and-reference-sets"></a>
 
-#### Project voice probes and reference sets (unreleased)
+#### Project voice probes and reference sets
 
 `lixity audio-reference probe-script --project PATH [--target-seconds N]`
 reads the project's configured manuscript and prints `lixity-voice-probe-script/1`

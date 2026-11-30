@@ -9,6 +9,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Update installation, audio, recovery and automation guidance to reflect
+  the published capabilities and clarify how to identify each build.
 - Explain word matching and the searched record types after an empty research
   search, and discard results when the query or scope changes.
 - Show the retained source version alongside the title in evidence citations

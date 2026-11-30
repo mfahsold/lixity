@@ -284,13 +284,11 @@ own evidence.
 | Native author workflow | Use the WKWebView smoke on macOS and the installed DEB WebKitGTK probe on Linux. Chromium and browser WebKit check the shared interface. | Exercise WKWebView, WebView2 and WebKitGTK on the relevant platforms. Write and undo using an IME and dead keys, use the screen reader, follow passage evidence, open help, export a dossier and verify microphone permission, recording and playback. |
 | Trust, upgrade and rollback | Validate platform trust for the exact artifacts. Upgrade and roll back the same synthetic project. | Record Developer ID, notarization and Gatekeeper on both Mac architectures, Windows publisher signatures, and the project, settings and research readback after each transition. |
 
-The `4efec747` candidate for v0.9.3 passed a local Apple Silicon development
-rollout. The mounted DMG and installed Python 3.12.16 runtime passed the
-synthetic import and analysis checks. The installed host opened a synthetic
-workspace and closed its loopback listener on exit. The rollout preserved a
-verified v0.9.2 backup. CoreAudio enumeration returned one input on that host.
-Actual recording, fresh-user platform trust and each hosted target have
-their own qualification evidence.
+The [desktop evaluation](../docs/RUST_EVALUATION_RFC.md) provides historical
+context. For the installer currently linked on the website, use the build run
+and source commit in [the public preview catalog](../docs/desktop-test-build.json).
+For a locally rebuilt app, read **Tools → System Status & Extensions** and match
+its source and runtime fingerprint to the local build receipt.
 
 Record the OS and WebView versions, graphics mode, installer SHA-256, install
 scope and author workflow results in the existing qualification receipt.

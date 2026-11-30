@@ -1995,7 +1995,7 @@ trailing frames. `speech.py` owns adapter dispatch, bounded PCM assembly and
 atomic WAV/MP3 publication. When needed, FFmpeg normalizes provider audio to
 that format and applies per-segment `atempo` into a fresh output file so an
 earlier conversion can never replace a missing segment (ZONOS3 uses its model
-rate alone). Independently synthesized segments can vary in level; unreleased
+rate alone). Independently synthesized segments can vary in level;
 `speech_leveling.py` applies
 [bounded active-window RMS gain](AUDIO.md#cache-tempo-and-saved-settings) with
 a −2 dBFS sample-peak ceiling after tempo and before 5 ms edge fades, preserving
@@ -2079,7 +2079,7 @@ reject unsupported phonemes. No speech adapter adds core dependencies or
 downloads models during synthesis.
 
 Legacy `pronunciations` are literal spelling substitutions. Profile `phonemes`
-are whole-word IPA overrides on effective spoken text. The unreleased project
+are whole-word IPA overrides on effective spoken text. The project
 `pronunciation_lexicon` is an optional table in settings schema `/5` that can
 pair both forms for one term. The same pronunciation editor offers project
 and profile scopes. The planner matches the project rule against original

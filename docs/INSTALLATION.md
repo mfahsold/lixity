@@ -947,7 +947,7 @@ py -3.12 -m venv .venv
 ### Source checkout or pinned tag
 
 Use this route only when you intentionally need a Git revision. It requires Git
-and Python 3.10+. Replace `main` with a published tag such as `v0.9.3` for a
+and Python 3.10+. Replace `main` with the tag linked under Latest on GitHub for a
 pinned source install.
 
 Linux/macOS:

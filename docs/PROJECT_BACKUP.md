@@ -7,7 +7,7 @@ of saved files during copying.
 | What you need to recover | Backup and restore |
 | --- | --- |
 | Selected manuscript, explicitly selected settings and assets, and any accepted research | `lixity project-backup` and `lixity project-restore` |
-| Prior saved text and unresolved editor drafts for the selected manuscript | Add `--include-recovery` to `project-backup` (unreleased) |
+| Prior saved text and unresolved editor drafts for the selected manuscript | Add `--include-recovery` to `project-backup` |
 | Accepted research history and retained sources, with root `lixity.toml` when present | [Research archive export and restoration](research/USAGE.md#export-and-restoration) |
 | Accepted research plus a Zotero data directory and its stored attachments | [Paired Zotero/research backup and restore](research/USAGE.md#paired-zoteroresearch-backup-and-restore) |
 | Saved voice references, reference sets, passage directions or chapter recordings | [Separate private audio backup](#back-up-private-audio-separately) |
@@ -81,7 +81,9 @@ an explicit retention decision: visible filenames are not a guarantee that their
 contents contain no secrets. Research retains only bytes already accepted into
 its store. This is a complete backup of the stated inventory, not a disk image.
 
-## Include editor recovery copies (unreleased)
+<a id="include-editor-recovery-copies-unreleased"></a>
+
+## Include editor recovery copies
 
 After saving your work and stopping project writers, request recovery explicitly.
 

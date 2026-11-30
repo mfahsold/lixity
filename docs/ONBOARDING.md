@@ -219,7 +219,7 @@ public demo lets you explore saved records without writing them.
 
 ### Review a manuscript dossier
 
-In the current development checkout, open **Research → Dossiers → From
+Open **Research → Dossiers → From
 manuscript → Show suggestions**. Choose a character, scene or place proposal and
 read the preview before saving. For a generated character dossier, **Character
 in the manuscript** shows the chapter distribution and matching passages in the
@@ -262,8 +262,8 @@ preview with your own voice in a writable project, use one paragraph first.
    [runtime or provider](AUDIO.md#choose-a-synthesis-route).
 3. Return to **Manuscript → Listen and direct**, select a paragraph and choose
    **Preview paragraph** to hear the selected voice. To correct a recurring
-   name, v0.9.3 stores pronunciation in the voice profile. The development
-   checkout adds **Voice profiles → Pronunciation → Whole project**.
+   name for all voices, open **Voice profiles → Pronunciation → Whole project**.
+   Choose **This voice profile** to scope the change to one voice.
    [Project pronunciations](AUDIO.md#project-pronunciations)
 4. Use **Save passage direction** to keep the delivery for that paragraph.
    In **Export direction**, use **Preview export** to check which instructions
