@@ -95,6 +95,7 @@
   --space-3: .75rem;
   --space-4: 1rem;
   --space-5: 1.5rem;
+  --separator-space: var(--space-3);
   --panel-padding: 1.25rem;
   --section-gap: 1.5rem;
 

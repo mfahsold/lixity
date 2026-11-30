@@ -460,7 +460,7 @@ field cannot scroll the outer shell and move its header or click target. */
 dialog.lixity-modal { position: fixed; inset: 0; margin: auto; border: 1px solid var(--line); padding: 0; background: var(--surface); color: var(--fg); max-width: 38rem; width: min(94vw, 38rem); max-height: min(90dvh, 44rem); border-radius: var(--radius-lg); box-shadow: var(--shadow-modal); overflow: clip; }
 dialog.lixity-modal::backdrop { background: var(--modal-backdrop); }
 .modal-card { background: transparent; border: 0; border-radius: 0; overflow: hidden; display: flex; flex-direction: column; min-width: 0; max-height: min(calc(90dvh - 2px), calc(44rem - 2px)); }
-.modal-header { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-4); flex: none; gap: var(--space-3); border-bottom: 1px solid var(--line); background: var(--surface); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: var(--separator-space) var(--space-4); flex: none; gap: var(--space-3); border-bottom: 1px solid var(--line); background: var(--surface); }
 .modal-header :is(h2, h3) { margin: 0; font-size: var(--text-subhead); line-height: var(--line-heading); font-weight: var(--weight-strong); color: var(--fg); letter-spacing: -.01em; overflow-wrap: anywhere; }
 button:is(.modal-close, .ctl-dismiss) {
   box-sizing: border-box;
@@ -491,7 +491,7 @@ button:is(.modal-close, .ctl-dismiss):focus-visible { border-radius: var(--radiu
 .modal-tab-pane > .modal-form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .modal-tab-pane > .modal-form > .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .modal-tab-pane > .modal-form > .modal-footer,
-.modal-card > .modal-footer { flex: none; margin: 0; padding: var(--space-3) var(--space-4); background: var(--surface); }
+.modal-card > .modal-footer { flex: none; margin: 0; padding: var(--separator-space) var(--space-4); background: var(--surface); }
 .modal-body { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; min-width: 0; overscroll-behavior: contain; scroll-padding-block: var(--space-3); overflow-y: auto; background: var(--surface); }
 .modal-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-3); margin-block-start: var(--space-2); padding-block-start: var(--space-4); border-block-start: 1px solid var(--line); }
 /* Explanatory dialogs have one vertical reading surface. Keeping the action

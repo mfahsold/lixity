@@ -155,6 +155,13 @@ server.serve_forever()
       const columns = await comparison.locator('.research-decision-review-grid > section').evaluateAll(elements => elements.map(element => {const r = element.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width};}));
       if (width === 1440) assert.ok(columns[1].x > columns[0].x + columns[0].width - 2, 'Desktop dossier is alongside the decision');
       else assert.ok(columns[1].y > columns[0].y, 'Narrow dossier is stacked after the decision');
+      const inset = await comparison.locator('.research-decision-review-grid > section').last().evaluate(section => {
+        const frame = section.getBoundingClientRect();
+        const title = section.querySelector('h4').getBoundingClientRect();
+        return getComputedStyle(section).borderInlineStartWidth === '0px'
+          ? title.top - frame.top : title.left - frame.left;
+      });
+      assert.ok(inset >= 8, 'The comparison separator leaves a gutter beside the heading');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
       await card.screenshot({path:path.join(artifacts, `comparison-${locale}-${width}.png`)});
       await comparison.locator('[data-decision-review-close]').click();

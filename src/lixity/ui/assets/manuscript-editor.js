@@ -583,26 +583,25 @@
   const css = document.createElement('style'); css.textContent = `
     #manuscript-comparison {width:min(1200px,95vw);max-width:min(1200px,95vw);max-height:min(92dvh,56rem);}
     #manuscript-comparison .modal-card {max-height:min(calc(92dvh - 2px),calc(56rem - 2px));}
-    #manuscript-comparison .comparison-note {display:flex;align-items:start;flex-wrap:wrap;gap:var(--space-2) var(--space-4);}
-    #manuscript-comparison .comparison-note p {flex:1 1 32rem;}
-    #manuscript-comparison .comparison-note a {flex:0 1 auto;max-inline-size:100%;white-space:normal;}
+    #manuscript-comparison .comparison-note {display:grid;justify-items:start;gap:var(--space-2);}
+    #manuscript-comparison .comparison-note a {max-inline-size:100%;white-space:normal;}
     #manuscript-comparison .comparison-note p {margin:0;}
     #manuscript-comparison-text {margin:0;}
     #manuscript-comparison-text[open] > div {margin-block-start:var(--space-2);}
-    .manuscript-comparison-pair {min-inline-size:0;border:1px solid var(--line);border-radius:var(--radius-sm);margin:0 0 8px;padding:6px 10px;}
+    .manuscript-comparison-pair {min-inline-size:0;border:1px solid var(--line);border-radius:var(--radius-sm);margin-block-end:var(--space-2);padding:var(--separator-space);}
     .manuscript-comparison-pair h4 {font-size:var(--text-small,.875rem);margin:0 0 var(--space-2);overflow-wrap:anywhere;}
     .manuscript-comparison-navigation {display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-block-end:var(--space-2);}
     .manuscript-comparison-navigation button[aria-disabled=true] {opacity:.65;cursor:default;}
-    .manuscript-comparison-excerpt {display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);align-items:baseline;gap:4px 10px;margin-block:4px;}
+    .manuscript-comparison-excerpt {display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);align-items:baseline;gap:var(--space-1) var(--space-3);margin-block:var(--space-1);}
     .manuscript-comparison-excerpt code {overflow-wrap:anywhere;white-space:pre-wrap;}
     .manuscript-comparison-excerpt .ctl {white-space:normal;text-align:start;justify-self:start;}
     @media(max-width:480px) {.manuscript-comparison-excerpt {grid-template-columns:minmax(0,1fr);}}
     #manuscript-comparison-buffer {inline-size:100%;box-sizing:border-box;}
-    .manuscript-comparison-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--space-4,16px);}
+    .manuscript-comparison-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--space-4);}
     .manuscript-comparison-grid label {display:grid;grid-row:span 4;grid-template-rows:subgrid;min-width:0;font-weight:var(--weight-semibold,600);font-size:var(--text-small,.875rem);}
     .manuscript-comparison-grid small {color:var(--muted);font-family:var(--font-mono,monospace);margin-top:2px;}
     .manuscript-comparison-grid .manuscript-compare-metrics {grid-row:3;}
-    .manuscript-comparison-grid textarea {grid-row:4;display:block;box-sizing:border-box;width:100%;flex:1 1 auto;min-height:clamp(14rem,42dvh,30rem);margin-top:var(--space-4);padding:12px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius-sm,8px);font-family:var(--font-title,serif);font-size:1rem;line-height:1.6;resize:vertical;}
+    .manuscript-comparison-grid textarea {grid-row:4;display:block;box-sizing:border-box;width:100%;flex:1 1 auto;min-height:clamp(14rem,42dvh,30rem);margin-block-start:var(--space-4);padding:var(--separator-space);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius-sm);font-family:var(--font-title,serif);font-size:1rem;line-height:1.6;resize:vertical;}
     @media(max-width:760px) {.manuscript-comparison-grid {grid-template-columns:1fr;row-gap:var(--space-2);}.manuscript-comparison-grid label {grid-row:auto;grid-template-rows:auto;}.manuscript-comparison-grid :is(textarea,.manuscript-compare-metrics) {grid-row:auto;}.manuscript-comparison-grid textarea {min-height:clamp(9rem,22dvh,15rem);}}
     #manuscript-analysis-freshness {position:relative;z-index:20;margin:0;padding:.2rem .5rem;background:transparent;border:0;box-shadow:none;font-size:var(--text-note,.8125rem);color:var(--muted);}
     #manuscript-analysis-freshness[hidden] {display:none;}

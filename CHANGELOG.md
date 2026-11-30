@@ -9,6 +9,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Align spacing at separators in the version comparison, passage dock and research review.
+
 - Return to an exact counted span after a paragraph split when unchanged
   surrounding text bounds the edit and the selected span has one match.
 

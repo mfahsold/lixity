@@ -243,11 +243,10 @@
 }
 .reader-evidence-toggle input, .reader-comparison-toggle input { flex-shrink: 0; margin: 0; accent-color: var(--accent); }
 .analysis-evidence-key { padding-inline: .1rem; text-decoration: underline; text-decoration-color: var(--analysis-evidence-color); text-decoration-thickness: 2px; text-underline-offset: .2em; }
-.analysis-comparison-key { border-inline-start: 3px solid var(--accent); padding-inline: .5rem .25rem; margin-inline-start: .1rem; }
+.analysis-comparison-key { border-inline-start: 3px solid var(--accent); padding-inline: var(--space-2) var(--space-1); }
 #analysis-evidence-status:empty { display: none; }
 .reader-paragraph-actions { display: none; }
 .reader-review-flag.ctl { display: none; }
-.reader-passage-context { padding-block-end: var(--space-4); border-bottom: 1px solid var(--line); margin-block-end: var(--space-4); }
 .reader-passage-tools { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
 .reader-passage-tools .ctl { min-width: 0; min-height: 44px; text-align: start; white-space: normal; }
 .reader-passage-tools [data-reader-action="evidence"] { color: var(--accent); background: var(--accent-light); border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); }
@@ -480,7 +479,7 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
   .workbench-thread-mobile p { font-size: var(--text-note); line-height: var(--line-control); }
   .manuscript-reader-controls { top: var(--workbench-return-height, 0px); }
 }
-.reader-passage-context { display: grid; gap: var(--space-2); padding-block-end: var(--space-3); border-bottom: 1px solid var(--line); }
+.reader-passage-context { display: grid; gap: var(--space-2); padding-block-end: var(--separator-space); border-block-end: 1px solid var(--line); margin-block-end: var(--separator-space); }
 .reader-passage-context p { margin: 0; }
 .reader-passage-flag { margin-block: var(--space-1) var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--flag) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--flag) 28%, transparent); border-inline-start: 3px solid var(--flag); }
 .reader-passage-flag.sev-3 { background: color-mix(in srgb, var(--flag-strong, #dc2626) 8%, var(--surface)); border-color: color-mix(in srgb, var(--flag-strong, #dc2626) 30%, transparent); border-inline-start-color: var(--flag-strong, #dc2626); }

@@ -1314,8 +1314,9 @@ before its detailed measurements; advanced explanations stay near the control
 that needs them. Shared design tokens own the paper-toned light surfaces, ink,
 muted text, dividers and action accent across the native UI and Pages; the site
 does not introduce a separate palette. Existing serif manuscript/chapter type
-and system interface type distinguish prose from controls. Spacing and selective
-dividers separate supporting content; warnings, editable fields, selection and
+and system interface type distinguish prose from controls. The shared separator inset follows the spacing scale in native dialogs,
+comparison frames and reader/research panels. Spacing and selective dividers
+separate supporting content; warnings, editable fields, selection and
 dialog boundaries retain their distinct roles. Reader composition and companion
 spacing remain in their existing stylesheet owners, without a second display
 state or altered reading preferences.

@@ -250,11 +250,15 @@ const {expect} = require(path.join(playwrightModule, 'test'));
       return {
         headerBottom: dialog.querySelector('.modal-header').getBoundingClientRect().bottom,
         referenceTop: top('.comparison-note a'),
+        noteBottom: dialog.querySelector('.comparison-note p').getBoundingClientRect().bottom,
+        pairInset: parseFloat(getComputedStyle(dialog.querySelector('.manuscript-comparison-pair')).paddingBlockStart),
         fieldTops: Array.from(dialog.querySelectorAll('.manuscript-comparison-grid textarea'),
           field => field.getBoundingClientRect().top),
       };
     });
-    assert.ok(comparisonGeometry.referenceTop >= comparisonGeometry.headerBottom);
+    assert.ok(comparisonGeometry.referenceTop - comparisonGeometry.headerBottom >= 8);
+    assert.ok(comparisonGeometry.referenceTop - comparisonGeometry.noteBottom >= 4);
+    assert.ok(comparisonGeometry.pairInset >= 8);
     assert.ok(Math.max(...comparisonGeometry.fieldTops) - Math.min(...comparisonGeometry.fieldTops) <= 1);
     await textPreview.locator('summary').press('Enter');
     await page.screenshot({path:path.join(root,'comparison-desktop.png')});

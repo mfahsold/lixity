@@ -30,7 +30,7 @@
 .context-tool-tabs {
   display: flex;
   gap: 2px;
-  padding: 4px;
+  padding: var(--space-1);
   background: var(--surface-raised);
   border: 0;
   border-bottom: 1px solid var(--line);
@@ -126,8 +126,8 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--line);
+  padding-block-end: var(--separator-space);
+  border-block-end: 1px solid var(--line);
 }
 .passage-research .workspace-reader-head h2 {
   font-size: var(--text-body);
@@ -137,14 +137,14 @@
   gap: var(--space-2);
   color: var(--fg);
 }
-.passage-research-item { padding-block: var(--space-3); border-top: 1px solid var(--line-subtle, var(--line)); }
+.passage-research-item { padding-block: var(--separator-space); border-block-start: 1px solid var(--line-subtle); }
 .passage-research-item .ctl { max-width: 100%; white-space: normal; text-align: start; overflow-wrap: anywhere; }
 .passage-research-record { margin-bottom: var(--space-3); }
 .passage-research-record > .ctl-note { margin-block: var(--space-1); }
 @media (pointer: coarse) {
   .workspace-reader-head :is(#workspace-reader-close, [data-passage-research-close]) { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
 }
-.passage-research-item .passage-record-title { display: block; width: 100%; padding: var(--space-1) var(--space-2); margin-inline: calc(-1 * var(--space-2)); border-color: transparent; background: transparent; color: var(--accent); font-weight: var(--weight-semibold); }
+.passage-research-item .passage-record-title { display: block; width: 100%; padding: var(--space-1) var(--space-2); border-color: transparent; background: transparent; color: var(--accent); font-weight: var(--weight-semibold); }
 .passage-research-item .passage-record-title:hover { background: var(--accent-light); color: var(--accent); }
 /* Record kind (Dossier / Claim) reads as a quiet eyebrow above its title. */
 .passage-research-record > .ctl-note:first-child { margin: 0; font-size: var(--text-micro); font-weight: var(--weight-semibold); letter-spacing: .04em; text-transform: uppercase; }
