@@ -1614,7 +1614,11 @@ async function checkSandboxQuotationPairs(page) {
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
             const sandboxLanguage = locale === 'de' ? 'de' : 'en';
             await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
-            await expect(page.locator('#example-cta')).toHaveAttribute('href', 'demo/report.html');
+            await expect(page.locator('#example-cta')).toHaveAttribute('href',
+              locale === 'de' ? 'examples/effi-briest.html' : 'demo/report.html');
+            if (locale === 'de') {
+              await expect(page.locator('#scene-cta')).toHaveAttribute('href', 'sandbox/index.html?lang=de&preset=effi-briest');
+            }
             assert.deepEqual(await page.locator('.hero-cta a, .home-nav a').evaluateAll(links =>
               links.filter(link => link.scrollWidth > link.clientWidth + 1 ||
                 link.getBoundingClientRect().right > document.documentElement.clientWidth + 1)

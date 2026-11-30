@@ -1,4 +1,4 @@
-# Compare manuscript analysis tools with the same passage
+# Offline manuscript analysis: compare four tools on the same passage
 
 Start with the question you need to answer about the manuscript. Grammar checking, corpus patterns and chapter comparison are different jobs, so choose the tool for that task and try the same passage before committing to a workflow.
 

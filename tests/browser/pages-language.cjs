@@ -33,7 +33,7 @@ async function checkHomeGeometry(page, description) {
     if (Math.abs(header.left - contentLeft) > 1 || Math.abs(header.right - contentRight) > 1) {
       issues.push('homepage gutters');
     }
-    const actionable = '.header-inner .brand, .home-nav a, .language-picker summary, .header-inner button, .hero-cta a, .home-footer a[href="guides/support.html"]';
+    const actionable = '.header-inner .brand, .home-nav a, .language-picker summary, .header-inner button, .hero-cta a';
     const actions = [...document.querySelectorAll(actionable)].filter(element => element.getClientRects().length);
     const controls = [
       ...actions,
@@ -110,7 +110,7 @@ async function checkSupportContact(page) {
       await state.page.locator('.language-picker a[lang="de"]').press('Enter');
       await expect(state.page.locator('html')).toHaveAttribute('lang', 'de');
       if (options.javaScriptEnabled === false) {
-        await state.page.locator('.home-footer a[href="guides/support.html"]').press('Enter');
+        await state.page.goto(`${origin}/lixity/guides/support.html`);
         await checkSupportContact(state.page);
       }
       assert.deepEqual(state.errors, []);
@@ -163,14 +163,14 @@ async function checkSupportContact(page) {
         if (reviewLocale && (width === 320 || width === 1440)) {
           await page.screenshot({path: path.join(artifacts, `${language}-${width}.png`), fullPage: true});
         }
-        const support = page.locator('.home-footer a[href="guides/support.html"]');
-        await expect(support).toBeVisible();
-        await expect(support).toHaveCount(1);
-        await expect(page.locator('main #support-cta')).toHaveCount(0);
-        const buttonBox = await support.boundingBox();
-        const videoBox = await page.locator('#product-tour-preview').boundingBox();
-        assert.ok(buttonBox.y >= videoBox.y + videoBox.height, `Funding stays in the footer after the product tour in ${description}`);
-        if (hasTouch) assert.ok(buttonBox.height >= 44, `Funding touch target in ${description}`);
+        await expect(page.locator('.home-footer a[href="guides/support.html"]')).toHaveCount(0);
+        if (language === 'de') {
+          await expect(page.locator('#example-cta')).toHaveAttribute('href', 'examples/effi-briest.html');
+          await page.locator('#scene-cta').click();
+          await expect(page).toHaveURL(`${origin}/lixity/sandbox/index.html?lang=de&preset=effi-briest`);
+          assert.match(await page.locator('#input').inputValue(), /Pfarr- und Kantorhause/);
+          await page.goBack();
+        }
         if (width === 390 || width === 768) {
           await page.locator('.language-picker summary').click();
           await checkHomeGeometry(page, `${description} with the language menu open`);
@@ -203,23 +203,16 @@ async function checkSupportContact(page) {
             await page.goBack();
           }
         }
-        await support.focus();
-        await expect(support).toBeFocused();
-        await support.press('Enter');
-        await checkSupportContact(page);
         if (homeWidths.includes(viewport)) {
-          await page.goBack();
           const sandboxLanguage = language === 'de' ? 'de' : 'en';
-          const [guide, section] = language === 'de'
-            ? ['guides/first-look-de.html', 'vergleichen']
-            : ['guides/first-look.html', 'contrast'];
-          const chapterLink = page.locator(`#scene-cta[href="${guide}#${section}"]`);
-          await expect(chapterLink).toHaveAttribute('hreflang', sandboxLanguage);
-          await chapterLink.click();
-          await expect(page).toHaveURL(`${origin}/lixity/${guide}#${section}`);
-          await expect(page.locator('html')).toHaveAttribute('lang', sandboxLanguage);
-          await expect(page.locator(`h2#${section}`)).toBeVisible();
-          await page.goBack();
+          if (language !== 'de') {
+            const chapterLink = page.locator('#scene-cta');
+            await expect(chapterLink).toHaveAttribute('hreflang', sandboxLanguage);
+            await chapterLink.click();
+            await expect(page).toHaveURL(`${origin}/lixity/guides/first-look.html#contrast`);
+            await expect(page.locator('h2#contrast')).toBeVisible();
+            await page.goBack();
+          }
           await expect(page.locator('#scene')).toBeVisible();
           await expect(page.locator('.home-example-finding')).toHaveCount(0);
           const film = await page.locator('.home-film').boundingBox();

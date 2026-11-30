@@ -69,7 +69,7 @@ $og_locales
 <div class="hero-cta">
 <a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="exercise-cta">$sandbox_cta</a>
 <a class="ctl" href="$install_path#desktop" hreflang="$install_language" id="download-cta">$hero_preview_cta</a>
-<a class="ctl" href="demo/report.html" hreflang="en" id="example-cta">$example_cta</a>
+<a class="ctl" href="$example_path" hreflang="$example_language" id="example-cta">$example_cta</a>
 </div></div>
 </div>
 <figure class="hero-film">
@@ -88,7 +88,7 @@ $og_locales
 <div class="home-editorial-links"><a href="$rhythm_guide_path" hreflang="$passage_guide_language" id="scene-cta">$scene_cta</a><a href="#product-tour-preview" id="examples">$discover</a></div>
 <p class="section-note">$scene_note</p>
 </div>
-<img class="scene-image site-media" src="$tour_share_image_url" alt="$tour_share_image_alt" width="736" height="962" loading="lazy" decoding="async"/>
+$scene_visual
 </section>
 <section class="home-section home-film" aria-labelledby="film-title">
 <div class="film-intro"><h2 id="film-title">$film_title</h2><p>$film_context</p><a href="blog/warehouse-4-dossier-pruefung-de.html#belegfilm" hreflang="de">$evidence_clip_link</a></div>
@@ -136,7 +136,7 @@ $tour_cues
 </div></section>
 <section class="home-section home-resources" id="guides"><div><h2 id="guides-title">$nav_docs</h2><p>$docs_note</p><nav class="resource-links" aria-labelledby="guides-title"><a href="guides/first-look-de.html" lang="de" hreflang="de">$first_look_link</a><a href="$comparison_path" hreflang="$sandbox_language">$comparison_link</a><a href="guides/interpretation.html" hreflang="en">$interpretation_link</a><a href="guides/metrics/$lang.html" hreflang="$lang">$linguistics_link</a><a href="guides/research-pdf.html" hreflang="en">$research_pdf_link</a></nav><details class="home-reference"><summary>$reference_title</summary><div class="resource-links"><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">$audio_docs_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">$all_docs_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">$cli_api_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">$methods_link</a></div></details></div><div id="feedback"><h2>$feedback_title</h2><p>$feedback_text</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">$feedback_link</a></div></section>
 </main>
-<footer class="home-footer"><div class="footer-top"><a class="brand" href="$home_path">Lixity</a><span>© 2026 Matthias Fahsold</span><a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md" lang="en">AGPL-3.0-or-later · Open source</a><a href="https://github.com/mfahsold/lixity">$source</a><a href="$funding_url" hreflang="en">$funding</a><a rel="me" href="https://mastodon.social/@lixity">Mastodon</a><a rel="me" href="https://bsky.app/profile/lixity.bsky.social">Bluesky</a></div>
+<footer class="home-footer"><div class="footer-top"><a class="brand" href="$home_path">Lixity</a><span>© 2026 Matthias Fahsold</span><a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md" lang="en">AGPL-3.0-or-later · Open source</a><a href="https://github.com/mfahsold/lixity">$source</a><a rel="me" href="https://mastodon.social/@lixity">Mastodon</a><a rel="me" href="https://bsky.app/profile/lixity.bsky.social">Bluesky</a></div>
 <p lang="$lang">$footer_license</p>
 $footer
 </footer>

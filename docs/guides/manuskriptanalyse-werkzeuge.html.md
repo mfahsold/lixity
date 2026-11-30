@@ -1,10 +1,12 @@
-# Manuskriptanalyse vergleichen: dieselbe Textstelle in vier Werkzeugen
+# Manuskriptanalyse für Romane: vier Werkzeuge im Textvergleich
 
 Wähle das Werkzeug nach der Frage, die du mit deinem Manuskript beantworten möchtest. Teste dafür dieselbe Textstelle und prüfe, ob du vom Ergebnis zurück zu den konkreten Wörtern gelangst.
 
 **Kurzantwort:** Prüfe in jedem Werkzeug dieselbe Wiederholung und öffne ihre Fundstellen. Lixity verbindet solche Textbelege mit dem Vergleich von Kapiteln und gespeicherten Fassungen.
 
 [Read the English guide](manuscript-analysis-tools.html)
+
+Wenn du eine Alternative zur Stilanalyse in Papyrus Autor suchst, probiere zuerst den [deutschen Ausschnitt aus *Effi Briest*](../sandbox/index.html?lang=de&preset=effi-briest). Öffne die markierte Stelle und entscheide, ob die Satzlänge zur Szene passt. Unten folgt ein Vergleich mit einem englischen Absatz, damit alle vier getesteten Werkzeuge dieselbe Vorlage bekommen.
 
 <a id="same-passage"></a>
 

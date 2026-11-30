@@ -979,8 +979,7 @@ class TestPagesStaging(unittest.TestCase):
                 rendered_home = (output / homepage).read_text(encoding="utf-8")
                 self.assertIn(f'href="{reference}"', rendered_home)
                 self.assertIn('class="home-footer"', rendered_home)
-                self.assertIn(f'href="{FUNDING_DETAILS_PATH}" hreflang="en"', rendered_home)
-                self.assertEqual(rendered_home.count(f'href="{FUNDING_DETAILS_PATH}" hreflang="en"'), 1)
+                self.assertNotIn(f'href="{FUNDING_DETAILS_PATH}"', rendered_home)
                 self.assertNotIn('id="support-cta"', rendered_home)
                 self.assertNotIn("github.com/sponsors/mfahsold", rendered_home)
             sitemap = {node.find("{*}loc").text: node.find("{*}lastmod").text
@@ -1292,8 +1291,12 @@ class TestPublicLanguages(unittest.TestCase):
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
                 rendered = pages[page_path(language)]
                 guide = (ROOT / "docs" / guide_path).read_text(encoding="utf-8")
+                scene_path = (
+                    "sandbox/index.html?lang=de&amp;preset=effi-briest"
+                    if language == "de" else f"{guide_path}#{comparison}"
+                )
                 self.assertIn(
-                    f'href="{guide_path}#{comparison}" hreflang="{guide_lang}" id="scene-cta">'
+                    f'href="{scene_path}" hreflang="{guide_lang}" id="scene-cta">'
                     f'{html.escape(content["scene_cta"], quote=True)}</a>', rendered,
                 )
                 self.assertIn(f'id="{comparison}"', guide)

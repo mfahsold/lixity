@@ -63,7 +63,6 @@ def _sync_article_tour(base: Path, *, check_only: bool) -> list[str]:
 
 def render_pages(root: Path | None = None) -> dict[str, str]:
     """Require complete translations rather than silently shipping English fallback."""
-    from lixity.site import FUNDING_DETAILS_PATH
 
     try:
         from check_release import source_version
@@ -114,10 +113,11 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         fields['image_height'] = str(image_height)
         fields['canonical'] = page_url(lang)
         fields['home_path'] = './' if lang == 'en' else page_path(lang)
-        fields['funding_url'] = FUNDING_DETAILS_PATH
         fields['install_path'] = 'guides/installation-de.html' if lang == 'de' else 'guides/installation.html'
         fields['install_language'] = 'de' if lang == 'de' else 'en'
         fields['sandbox_language'] = 'de' if lang == 'de' else 'en'
+        fields['example_path'] = 'examples/effi-briest.html' if lang == 'de' else 'demo/report.html'
+        fields['example_language'] = fields['sandbox_language']
         fields['comparison_path'] = (
             'guides/manuskriptanalyse-werkzeuge.html' if lang == 'de'
             else 'guides/manuscript-analysis-tools.html'
@@ -127,7 +127,16 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
             else ('en', 'guides/first-look.html#passage')
         )
         fields['rhythm_guide_path'] = (
-            'guides/first-look-de.html#vergleichen' if lang == 'de' else 'guides/first-look.html#contrast'
+            'sandbox/index.html?lang=de&amp;preset=effi-briest' if lang == 'de' else 'guides/first-look.html#contrast'
+        )
+        fields['scene_visual'] = (
+            '<figure class="scene-quote"><blockquote>„Nach diesem im Pfarr- und Kantorhause '
+            'gemachten Besuche, der keine halbe Stunde gedauert hatte, war Effi wieder nach '
+            'drüben zurückgekehrt […]“</blockquote>'
+            '<figcaption>Theodor Fontane, <cite>Effi Briest</cite></figcaption></figure>'
+            if lang == 'de' else
+            f'<img class="scene-image site-media" src="{fields["tour_share_image_url"]}" '
+            f'alt="{fields["tour_share_image_alt"]}" width="736" height="962" loading="lazy" decoding="async"/>'
         )
         fields['alternates'] = '\n'.join(
             f'<link rel="alternate" hreflang="{code}" href="{page_url(code)}"/>'

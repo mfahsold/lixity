@@ -136,6 +136,8 @@
 }
 #scene { --site-split-media: 22rem; }
 .scene-image { justify-self: center; max-inline-size: 20rem; }
+.scene-quote { margin: 0; }
+.scene-quote blockquote { margin: 0 0 0.75em; font-size: 1.25em; }
 #features .home-tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .home-tasks > .site-split { grid-column: 1 / -1; display: grid; }
 
