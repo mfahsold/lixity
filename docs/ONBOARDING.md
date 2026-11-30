@@ -180,6 +180,23 @@ Markdown comment; cancelling writes nothing. Dashboards include marker notes,
 so review them before sharing. [Marker usage](USAGE.md#work-markers-editor-visible)
 explains retention and exports. Analysis does not rewrite prose.
 
+
+### Recheck a passage after editing
+
+1. Open a marked passage and use **Paragraph details** to inspect the counted
+   text and the rule behind it. Keep the chapter and passage in mind for the
+   return.
+2. Choose **Write**, edit the passage and wait for **Saved locally**. Use
+   **Versions → Compare versions** to check the wording against an earlier
+   saved copy when needed. [Compare and recover drafts](WORKSPACE.md#compare-versions-and-resolve-a-conflict)
+3. Choose **Close writing** to return to the reader. Review the refreshed
+   analysis in that passage. If the edit moved or removed it, locate the
+   chapter or the revised wording first. For a tense finding, save a decision
+   on the current observation if it still warrants review.
+4. If the edit affects a linked quotation or claim, open the research review
+   and check its anchor and pinned revision. Accept a changed link explicitly
+   after reviewing it. [Review manuscript associations](WORKSPACE.md#link-a-manuscript-quote-to-a-claim)
+
 ## Research workflow
 
 The [research guide](research/USAGE.md) owns capture, exact citations, authored
