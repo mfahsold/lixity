@@ -312,9 +312,12 @@ reduced motion retains static state and cancels active reveals.
 The shared jump helper reveals a real destination, accounts for sticky controls
 in its own scroll area and accepts start, center or nearest alignment. Arrival
 feedback observes the destination and its scrolling ancestors until stable;
-new jumps cancel pending and visible obsolete cues. Exact context restoration
-uses the observer without realigning the restored position. Reduced motion is
-read at navigation time. [W3C C43](https://www.w3.org/WAI/WCAG22/Techniques/css/C43)
+new jumps cancel pending and visible obsolete cues. Manual wheel, touch and scroll-key input interrupts a pending jump. Leaving its
+workspace view or enabling reduced motion during a smooth jump also stops it at
+the current position. Exact context restoration observes the restored position
+without realigning it. Reduced-motion navigation uses instant scrolling even
+when a scroll container requests smooth behavior in CSS. Command palette
+keyboard selection keeps the active option in view with an instant reveal. [W3C C43](https://www.w3.org/WAI/WCAG22/Techniques/css/C43)
 and [focus-obscuration guidance](https://www.w3.org/WAI/WCAG22/Techniques/failures/F110.html)
 inform clearance checks, including short viewports and wrapped controls.
 

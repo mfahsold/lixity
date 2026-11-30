@@ -56,11 +56,6 @@ document.addEventListener("mouseout", function (event) {
 }, { passive: true });
 
 var passageMotionPreference = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
-var reduceMotion = Boolean(passageMotionPreference && passageMotionPreference.matches);
-if (passageMotionPreference) passageMotionPreference.addEventListener("change", function(event) {
-  reduceMotion = event.matches;
-});
-
 function revealChapter(node) {
   var chapter = node && node.closest ? node.closest(".chapter.collapsed") : null;
   if (!chapter) return;
@@ -87,22 +82,59 @@ function passageScrollContainers(target) {
 }
 
 var passageArrival = null;
-function flashOnArrival(target) {
+
+function cancelPassageArrival(stopScroll) {
+  var arrival = passageArrival;
+  if (!arrival) return;
+  passageArrival = null;
+  cancelAnimationFrame(arrival.frame);
+  clearTimeout(arrival.timer);
+  arrival.target.classList.remove("flash");
+  if (arrival.prose && window.LixityMotion) window.LixityMotion.passage(null);
+  if (!stopScroll || !arrival.smooth || !arrival.frame) return;
+  // Stop browser-owned smooth scrolling at the current position. Incoming
+  // wheel/touch/key defaults can then move the same viewport naturally.
+  arrival.containers.forEach(function(container) {
+    if (container.isConnected && container !== document.scrollingElement) {
+      container.scrollTo({top: container.scrollTop, left: container.scrollLeft, behavior: "instant"});
+    }
+  });
+  window.scrollTo({top: window.scrollY, left: window.scrollX, behavior: "instant"});
+}
+
+function interruptPassageArrival() {
+  if (passageArrival && passageArrival.frame) cancelPassageArrival(true);
+}
+
+window.addEventListener("wheel", interruptPassageArrival, {capture: true, passive: true});
+window.addEventListener("touchmove", interruptPassageArrival, {capture: true, passive: true});
+document.addEventListener("keydown", function(event) {
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) return;
+  if (event.target.closest?.("input, textarea, select, [contenteditable], [role=listbox], [role=tablist]")) return;
+  if (event.key === " " && event.target.closest?.("button, summary, [role=button]")) return;
+  interruptPassageArrival();
+});
+document.addEventListener("lixity:viewchange", function() {
+  var pane = passageArrival && passageArrival.target.closest(".view-pane");
+  if (pane && !pane.classList.contains("active")) cancelPassageArrival(true);
+});
+if (passageMotionPreference) passageMotionPreference.addEventListener("change", function(event) {
+  if (event.matches && passageArrival && passageArrival.smooth) interruptPassageArrival();
+});
+
+function flashOnArrival(target, smooth) {
   // A window scrollend can precede its nested scrollports. Observe the actual
   // destination and all scrolling ancestors, including layout changes.
-  if (passageArrival) {
-    cancelAnimationFrame(passageArrival.frame);
-    clearTimeout(passageArrival.timer);
-    passageArrival.target.classList.remove("flash");
-  }
-  passageArrival = null;
+  cancelPassageArrival(true);
   // Cancel the incidental view-return cue before a destination starts settling.
   if (window.LixityMotion) window.LixityMotion.passage(null);
   if (!target || !target.isConnected) return;
   target.classList.remove("flash");
-  var arrival = {target: target, frame: 0, timer: 0, prose: false};
+  var containers = passageScrollContainers(target);
+  var arrival = {target: target, frame: 0, timer: 0, prose: false, smooth: smooth, containers: containers};
   passageArrival = arrival;
-  var containers = passageScrollContainers(target), previous = null;
+  var previous = null;
   var started = performance.now(), stableSince = started;
   function watch(now) {
     if (passageArrival !== arrival) return;
@@ -122,6 +154,7 @@ function flashOnArrival(target) {
     previous = position;
     var visible = rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right;
     if (visible && now - stableSince >= 100) {
+      arrival.frame = 0;
       target.classList.add("flash");
       var motionTarget = target.matches("#chapters .ptext") ? target : target.closest("#chapters .ptext");
       arrival.prose = Boolean(motionTarget && document.body.classList.contains("manuscript-reading"));
@@ -149,6 +182,7 @@ function rememberPassageLocation(target) {
 function scrollAndFlash(target, options) {
   if (!target) return;
   options = options || {};
+  cancelPassageArrival(true);
   if (window.LixityReader) window.LixityReader.leavePassage(target);
   var focused = document.activeElement;
   var leavingOverview = target.closest("#chapters") && window.LixityWorkbench &&
@@ -187,6 +221,7 @@ function scrollAndFlash(target, options) {
   }
   setPassageScrollMargin(target);
   var behavior = options.behavior || "smooth";
+  if (passageMotionPreference?.matches && behavior !== "instant") behavior = "instant";
   var block = options.block || "start";
   // A tall passage cannot fit below sticky controls. "nearest" may align its
   // bottom and hide its beginning underneath them; preserve the reading start.
@@ -195,11 +230,10 @@ function scrollAndFlash(target, options) {
   if (window.LixityComponents && typeof window.LixityComponents.scrollIntoViewSafe === "function") {
     window.LixityComponents.scrollIntoViewSafe(target, { behavior: behavior, block: block });
   } else {
-    reduceMotion = Boolean(passageMotionPreference && passageMotionPreference.matches);
-    target.scrollIntoView({ behavior: reduceMotion && behavior === "smooth" ? "auto" : behavior, block: block });
+    target.scrollIntoView({ behavior: behavior, block: block, inline: "nearest" });
   }
   if (typeof scheduleOutlierNavigation === "function") scheduleOutlierNavigation();
-  flashOnArrival(target);
+  flashOnArrival(target, behavior === "smooth");
 }
 
 var PASSAGE_SCROLL_GAP = 12;

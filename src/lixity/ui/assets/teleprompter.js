@@ -165,7 +165,7 @@
       var targetId = chapterSelect.value;
       if (!targetId) return;
       var targetEl = scrollPane.querySelector('[data-chapter-id="' + targetId + '"]');
-      if (targetEl) targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (targetEl) window.LixityComponents.scrollIntoViewSafe(targetEl, { behavior: "smooth", block: "start" });
     });
     leftGroup.appendChild(chapterSelect);
 
@@ -1066,7 +1066,7 @@
     if (activeParagraphSha) {
       var readerP = document.querySelector('#chapters .ptext[data-paragraph-sha256="' + activeParagraphSha + '"]');
       if (readerP) {
-        readerP.scrollIntoView({ behavior: "smooth", block: "center" });
+        scrollAndFlash(readerP, { block: "center" });
         readerP.focus({preventScroll:true});
         if (document.activeElement === readerP) return;
       }

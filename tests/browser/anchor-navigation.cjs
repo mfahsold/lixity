@@ -229,6 +229,41 @@ async function nestedFixture(page) {
       } finally { await page.close(); }
     });
 
+    for (const interruption of ['wheel', 'keyboard', 'reduced-motion']) await check('smooth jump yields to ' + interruption, async () => {
+      const state = await createPage(browser, 1440, 900, 'no-preference'), {page} = state;
+      try {
+        await nestedFixture(page);
+        const id = 'anchor-nested-a';
+        await observeArrivals(page, [id]);
+        await page.evaluate(id => {
+          const target = document.getElementById(id);
+          window.anchorScrollHost = passageScrollContainers(target)[0];
+          scrollAndFlash(target);
+        }, id);
+        await page.waitForFunction(() => anchorScrollHost.scrollTop > 5 && anchorScrollHost.scrollTop < 1000);
+        if (interruption === 'reduced-motion') {
+          await page.emulateMedia({reducedMotion: 'reduce'});
+        } else if (interruption === 'wheel') {
+          const point = await page.evaluate(() => {
+            const rect = anchorScrollHost.getBoundingClientRect();
+            return {x: (rect.left + rect.right) / 2, y: (Math.max(0, rect.top) + Math.min(innerHeight, rect.bottom)) / 2};
+          });
+          await page.mouse.move(point.x, point.y);
+          await page.mouse.wheel(0, -120);
+        } else {
+          await page.keyboard.press('PageUp');
+        }
+        await page.waitForTimeout(500);
+        const stoppedAt = await page.evaluate(() => anchorScrollHost.scrollTop);
+        assert.ok(stoppedAt < 1600, 'An interrupted native scroll cannot finish the old trip');
+        await page.evaluate(id => document.getElementById(id).scrollIntoView({behavior: 'instant'}), id);
+        await page.waitForTimeout(300);
+        assert.deepEqual(await page.evaluate(() => anchorArrivals), [],
+          'Manually reaching an interrupted target cannot announce its old arrival');
+        await finish(state);
+      } finally { await page.close(); }
+    });
+
     for (const supersede of [false, true]) await check('cross-view passage feedback ' + (supersede ? 'superseded' : 'direct'), async () => {
       const state = await createPage(browser, 320, 900, 'no-preference'), {page} = state;
       try {

@@ -372,7 +372,7 @@
       if (!target || typeof target.scrollIntoView !== "function") return;
       var opts = Object.assign({ block: "start", inline: "nearest" }, options || {});
       var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced && (!opts.behavior || opts.behavior === "smooth")) opts.behavior = "auto";
+      if (reduced) opts.behavior = "instant";
       target.scrollIntoView(opts);
     },
     ensureJumpBar: function (id, className, anchorEl) {

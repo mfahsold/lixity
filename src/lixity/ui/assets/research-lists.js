@@ -705,7 +705,7 @@ function researchTimelineRenderInteractive(timelineHost, datedRows, unplacedRows
           var target = document.getElementById(targetId);
           if (target) {
             event.preventDefault();
-            target.scrollIntoView({behavior: "smooth", block: "start"});
+            scrollAndFlash(target);
           }
         }
       });

@@ -507,7 +507,7 @@
     var active = items[selectedIndex];
     if (active) {
       searchInput.setAttribute("aria-activedescendant", active.id);
-      if (scroll) active.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (scroll) active.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
     } else {
       searchInput.removeAttribute("aria-activedescendant");
     }
