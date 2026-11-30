@@ -55,14 +55,13 @@ $og_locales
 <a class="skip-link" href="#content">$skip</a>
 <header class="site-header"><div class="header-inner">
 <a class="brand" href="$home_path" aria-current="page"><img src="assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
+<nav aria-label="$product" class="home-nav"><a href="#scene">$product</a><a href="#installation">$install</a><a href="blog/index.html">$articles_link</a><a href="#guides">$nav_docs</a></nav>
 <div class="home-preferences">
 <details class="language-picker"><summary>$language_name</summary><nav aria-label="$language">$language_links</nav></details>
 <button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button>
 </div>
-<nav aria-label="$product" class="home-nav"><a href="#scene">$product</a><a href="#installation">$install</a><a href="blog/index.html">$articles_link</a><a href="#guides">$nav_docs</a></nav>
 </div></header>
 <main id="content">
-<aside id="language-suggestion" class="language-suggestion" aria-label="$language" hidden><p>$language_suggestion</p><a class="ctl primary" href="index.html"></a><button class="ctl" type="button">$language_stay</button></aside>
 <section class="home-hero" aria-labelledby="intro-title">
 <div class="home-intro">
 <h1 id="intro-title">$headline</h1>
@@ -74,10 +73,9 @@ $og_locales
 <div>
 <h2 id="scene-title">$scene_title</h2>
 <p>$scene_text</p>
-<blockquote><p>A board moved. Mara turned.</p></blockquote>
+<div class="home-editorial-links"><a href="$rhythm_guide_path" hreflang="$passage_guide_language" id="scene-cta">$scene_cta</a><a href="#product-tour-preview" id="examples">$discover</a></div>
 <p class="section-note">$scene_note</p>
 </div>
-<div class="home-editorial-links"><a class="ctl primary" href="$rhythm_guide_path" hreflang="$passage_guide_language" id="scene-cta">$scene_cta</a><a class="ctl" href="#product-tour-preview" id="examples">$discover</a></div>
 </section>
 <section class="home-section home-film" aria-labelledby="film-title">
 <div class="film-intro"><h2 id="film-title">$film_title</h2><p>$film_context</p></div>
@@ -117,17 +115,16 @@ $tour_cues
 </div></section>
 <section class="home-section home-start" id="installation"><div><h2>$start_title</h2><p>$start_text</p><a class="ctl primary" href="guides/installation.html#install" hreflang="en">$install_browser_link</a> <a class="ctl" href="https://github.com/mfahsold/lixity/releases/tag/desktop-preview-v$version" hreflang="en">$desktop_preview_link</a><p class="section-note">$install_note</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v$version.md" id="current-release" lang="en">v$version release notes</a></p></div></section>
 <section class="home-section" id="compare" aria-labelledby="product-questions-title">
-<h2 id="product-questions-title">$questions_title</h2><div class="home-tasks home-answers">
-<article><h3>$question_marks</h3><p>$answer_marks</p></article>
-<article><h3>$question_local</h3><p>$answer_local</p></article>
-<article><h3>$question_demo</h3><p>$answer_demo</p></article>
-<article><h3>$question_language</h3><p>$answer_language</p></article>
+<h2 id="product-questions-title">$questions_title</h2><div class="home-answers">
+<details><summary>$question_marks</summary><p>$answer_marks</p></details>
+<details><summary>$question_local</summary><p>$answer_local</p></details>
+<details><summary>$question_demo</summary><p>$answer_demo</p></details>
+<details><summary>$question_language</summary><p>$answer_language</p></details>
 </div></section>
-<section class="home-section" id="languages"><h2>$languages_title</h2><p>$languages_text</p><nav class="language-list" aria-label="$language">$language_links</nav><p class="section-note">$limits</p></section>
-<section class="home-section home-resources" id="guides"><div><h2>$docs_title</h2><p>$docs_note</p><nav class="resource-links" aria-label="$docs_title"><a href="guides/first-look-de.html" lang="de" hreflang="de">$first_look_link</a><a href="guides/interpretation.html" hreflang="en">$interpretation_link</a><a href="guides/metrics/$lang.html" hreflang="$lang">$linguistics_link</a><a href="guides/research-pdf.html" hreflang="en">$research_pdf_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">$audio_docs_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">$all_docs_link</a><a href="blog/index.html">$articles_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">$cli_api_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">$methods_link</a></nav></div><div id="feedback"><h2>$feedback_title</h2><p>$feedback_text</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">$feedback_link</a></div></section>
+<section class="home-section home-resources" id="guides"><div><h2 id="guides-title">$nav_docs</h2><p>$docs_note</p><nav class="resource-links" aria-labelledby="guides-title"><a href="guides/first-look-de.html" lang="de" hreflang="de">$first_look_link</a><a href="guides/interpretation.html" hreflang="en">$interpretation_link</a><a href="guides/metrics/$lang.html" hreflang="$lang">$linguistics_link</a><a href="guides/research-pdf.html" hreflang="en">$research_pdf_link</a></nav><details class="home-reference"><summary>$reference_title</summary><div class="resource-links"><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">$audio_docs_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">$all_docs_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">$cli_api_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">$methods_link</a></div></details></div><div id="feedback"><h2>$feedback_title</h2><p>$feedback_text</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">$feedback_link</a></div></section>
 </main>
 <footer class="home-footer"><div class="footer-top"><a class="brand" href="$home_path">Lixity</a><span>© 2026 Matthias Fahsold</span><a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md" lang="en">AGPL-3.0-or-later · Open source</a><a href="https://github.com/mfahsold/lixity">$source</a><a href="$funding_url" hreflang="en">$funding</a><a rel="me" href="https://mastodon.social/@lixity">Mastodon</a><a rel="me" href="https://bsky.app/profile/lixity.bsky.social">Bluesky</a></div>
-<p lang="$lang">$footer_license <a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">$source</a></p>
+<p lang="$lang">$footer_license</p>
 $footer
 </footer>
 <a class="site-back-top" href="#top">$top ↑</a>

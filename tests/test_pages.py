@@ -1332,9 +1332,9 @@ class TestPublicLanguages(unittest.TestCase):
                 text = pages[page_path(language)]
                 self.assertEqual((ROOT / 'docs' / page_path(language)).read_text(encoding='utf-8'), text)
                 self.assertIn(f'<html lang="{language}"', text)
-                answers = re.search(r'<div class="home-tasks home-answers">(.*?)</div>', text, re.DOTALL)
+                answers = re.search(r'<div class="home-answers">(.*?)</div>', text, re.DOTALL)
                 self.assertIsNotNone(answers, language)
-                self.assertEqual(answers.group(1).count('<article>'), 4, language)
+                self.assertEqual(answers.group(1).count('<details>'), 4, language)
                 head = PageHead()
                 head.feed(text)
                 alternates = {item['hreflang']: item['href'] for item in head.links

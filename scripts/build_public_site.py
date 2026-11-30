@@ -150,7 +150,6 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         )
         fields['language_links'] = '\n'.join(
             f'<a href="{page_path(code)}" lang="{code}" hreflang="{code}"'
-            + f' data-language-action="{html.escape(dictionaries[code]["language_action"], quote=True)}"'
             + (' aria-current="page"' if code == lang else '') + f'>{name}</a>'
             for code, name in LANGUAGES.items())
         fields['structured'] = json.dumps({

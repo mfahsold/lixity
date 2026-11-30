@@ -35,30 +35,10 @@ if (themeButton) themeButton.addEventListener('click', () => {
 });
 
 // Website language is a browsing preference, never an analysis setting.
-const languageLinks = [...document.querySelectorAll('.language-picker a[hreflang]')];
-if (languageLinks.length && window.LixitySiteLanguage) {
-  const available = new Map(languageLinks.map(link => [link.hreflang, link]));
-  const {preferred, remember} = window.LixitySiteLanguage;
-  document.querySelectorAll('.language-picker a[hreflang], .language-list a[hreflang]').forEach(link => {
-    link.addEventListener('click', () => remember(link.hreflang));
+if (window.LixitySiteLanguage) {
+  document.querySelectorAll('.language-picker a[hreflang]').forEach(link => {
+    link.addEventListener('click', () => window.LixitySiteLanguage.remember(link.hreflang));
   });
-  const language = preferred([...available.keys()]);
-  const suggestion = document.getElementById('language-suggestion');
-  if (suggestion && language && language !== root.lang) {
-    const target = available.get(language);
-    const link = suggestion.querySelector('a');
-    link.href = target.getAttribute('href');
-    link.hreflang = language;
-    link.lang = language;
-    link.textContent = target.dataset.languageAction;
-    link.addEventListener('click', () => remember(language));
-    suggestion.hidden = false;
-    suggestion.querySelector('button').addEventListener('click', () => {
-      remember(root.lang);
-      suggestion.hidden = true;
-      document.querySelector('.language-picker summary').focus();
-    });
-  }
 }
 
 const desktopTestExpiry = document.getElementById('desktop-test-expiry');

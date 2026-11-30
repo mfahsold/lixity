@@ -65,6 +65,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Simplify the homepage navigation and content hierarchy. Keep language
+  selection in the header and make FAQs and technical references expandable.
+
 - Reorder the public homepage and installation guide around first-use tasks.
   Give guide screenshots and videos more room, and enlarge the product tour's
   focal areas in landscape and portrait. Stage Pages from the canonical

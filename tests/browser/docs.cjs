@@ -1569,9 +1569,9 @@ async function checkSandboxQuotationPairs(page) {
             await expect(page.locator('#sandbox #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
             await expect(page.locator('#examples')).toHaveAttribute('href', '#product-tour-preview');
             await expect(page.locator('#installation a.primary')).toHaveAttribute('href', 'guides/installation.html#install');
-            await expect(page.locator('.language-list a')).toHaveCount(7);
+            await expect(page.locator('.language-picker nav a')).toHaveCount(7);
             await expect(page.locator('head link[hreflang]')).toHaveCount(8);
-            await expect(page.locator('.language-list a[aria-current=page]')).toHaveAttribute('lang', locale);
+            await expect(page.locator('.language-picker nav a[aria-current=page]')).toHaveAttribute('lang', locale);
             const picker = page.locator('.language-picker');
             await picker.locator('summary').focus();
             await page.keyboard.press('Enter');

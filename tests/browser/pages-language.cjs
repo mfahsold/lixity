@@ -84,50 +84,34 @@ async function checkSupportContact(page) {
   }
   try {
     let state = await open();
-    await expect(state.page.locator('#language-suggestion')).toBeVisible();
-    await expect(state.page.locator('#language-suggestion a')).toHaveAttribute('href', 'index-de.html');
+    await expect(state.page.locator('html')).toHaveAttribute('lang', 'en');
     assert.equal(new URL(state.page.url()).pathname, '/lixity/index.html');
-    await state.page.locator('#language-suggestion a').click();
+    const picker = state.page.locator('.language-picker');
+    await expect(picker.locator('nav')).toBeHidden();
+    await picker.locator('summary').press('Enter');
+    await picker.locator('a[lang="de"]').press('Enter');
     await expect(state.page.locator('html')).toHaveAttribute('lang', 'de');
     assert.equal(await state.page.evaluate(() => localStorage.getItem('lixity-site-language')), 'de');
     await state.page.goto(`${origin}/lixity/index-fr.html#features`);
     await expect(state.page.locator('html')).toHaveAttribute('lang', 'fr');
-    await expect(state.page.locator('#language-suggestion a')).toHaveAttribute('href', 'index-de.html');
-    await state.page.locator('#language-suggestion button').click();
-    await expect(state.page.locator('#language-suggestion')).toBeHidden();
-    await state.page.reload();
-    await expect(state.page.locator('#language-suggestion')).toBeHidden();
-    assert.equal(await state.page.evaluate(() => localStorage.getItem('lixity-site-language')), 'fr');
+    await expect(picker.locator('summary')).toHaveText('Français');
+    await expect(picker.locator('nav')).toBeHidden();
+    assert.equal(await state.page.evaluate(() => localStorage.getItem('lixity-site-language')), 'de');
     assert.deepEqual(state.errors, []);
     await state.context.close();
-    for (const [languages, target] of [[['ja', 'pt-BR'], 'pt'], [['nl-NL'], 'nl'], [['fr-CA'], 'fr']]) {
-      state = await open({languages, blocked: true});
-      await expect(state.page.locator('#language-suggestion a')).toHaveAttribute('href', `index-${target}.html`);
-      await state.page.locator('#language-suggestion button').click();
-      await expect(state.page.locator('#language-suggestion')).toBeHidden();
-      assert.deepEqual(state.errors, []);
-      await state.context.close();
-    }
-    for (const options of [{languages: ['ja']}, {saved: 'en'}, {languages: ['en-GB']}, {javaScriptEnabled: false}, {route: 'guides/first-look.html'}]) {
+    for (const options of [{blocked: true}, {javaScriptEnabled: false}]) {
       state = await open(options);
-      await expect(state.page.locator('#language-suggestion')).toBeHidden();
+      await state.page.locator('.language-picker summary').press('Enter');
+      await expect(state.page.locator('.language-picker nav a')).toHaveCount(7);
+      await state.page.locator('.language-picker a[lang="de"]').press('Enter');
+      await expect(state.page.locator('html')).toHaveAttribute('lang', 'de');
       if (options.javaScriptEnabled === false) {
-        await state.page.locator('.language-picker summary').click();
-        await state.page.locator('.language-picker a[lang="de"]').click();
-        await expect(state.page.locator('html')).toHaveAttribute('lang', 'de');
         await state.page.locator('.home-footer a[href="guides/support.html"]').press('Enter');
         await checkSupportContact(state.page);
       }
       assert.deepEqual(state.errors, []);
       await state.context.close();
     }
-    state = await open({saved: 'invalid', languages: ['de']});
-    await expect(state.page.locator('#language-suggestion')).toBeVisible();
-    await state.page.locator('.language-picker summary').click();
-    await state.page.locator('.language-picker a[lang="it"]').click();
-    await expect(state.page.locator('html')).toHaveAttribute('lang', 'it');
-    assert.equal(await state.page.evaluate(() => localStorage.getItem('lixity-site-language')), 'it');
-    await state.context.close();
     const sandbox = 'sandbox/index.html';
     for (const [route, saved, languages, expected] of [
       [sandbox, 'de', ['en'], 'de'],
@@ -166,11 +150,11 @@ async function checkSupportContact(page) {
         if (width === 320) {
           const preference = page.locator('.language-picker summary');
           await page.locator('.header-inner .brand').press('Tab');
+          await expect(page.locator('.home-nav a').first()).toBeFocused();
+          await page.locator('.home-nav a').last().press('Tab');
           await expect(preference).toBeFocused();
           await preference.press('Tab');
           await expect(page.locator('#themeToggle')).toBeFocused();
-          await page.locator('#themeToggle').press('Tab');
-          await expect(page.locator('.home-nav a').first()).toBeFocused();
         }
         if (reviewLocale && (width === 320 || width === 1440)) {
           await page.screenshot({path: path.join(artifacts, `${language}-${width}.png`), fullPage: true});
@@ -234,9 +218,15 @@ async function checkSupportContact(page) {
           await page.goBack();
           await expect(page.locator('#scene')).toBeVisible();
           await expect(page.locator('.home-example-finding')).toHaveCount(0);
+          const film = await page.locator('.home-film').boundingBox();
           const features = await page.locator('#features').boundingBox();
           const sandboxBox = await page.locator('#sandbox').boundingBox();
-          assert.ok(sandboxBox.y >= features.y + features.height, `Exercise follows the workflow in ${description}`);
+          assert.ok(sandboxBox.y >= film.y + film.height && features.y >= sandboxBox.y + sandboxBox.height,
+            `The exercise sits between the film and the detailed workflows in ${description}`);
+          const question = page.locator('.home-answers details').first();
+          await expect(question.locator('p')).toBeHidden();
+          await question.locator('summary').press('Enter');
+          await expect(question.locator('p')).toBeVisible();
           const link = page.locator('#sandbox #try-passage');
           await expect(link).toHaveAttribute('hreflang', sandboxLanguage);
           await expect(page.locator('.tour-explore')).toHaveAttribute('hreflang', language === 'de' ? 'de' : 'en');
@@ -283,6 +273,6 @@ async function checkSupportContact(page) {
       }
     }
     console.log(`Screenshots: ${artifacts}`);
-    console.log('Public language suggestions, Sandbox presets, funding contact, storage failure and 320–2560px layouts passed, including enlarged blog text and article videos.');
+    console.log('Public language selection, Sandbox presets, funding contact, storage failure and 320–2560px layouts passed, including enlarged blog text and article videos.');
   } finally { await browser.close(); }
 })().catch(error => {console.error(error); process.exitCode = 1;});

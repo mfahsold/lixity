@@ -68,20 +68,19 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="site-header"><div class="header-inner">
 <a class="brand" href="./" aria-current="page"><img src="assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
+<nav aria-label="Example" class="home-nav"><a href="#scene">Example</a><a href="#installation">Installation</a><a href="blog/index.html">Articles</a><a href="#guides">Guides</a></nav>
 <div class="home-preferences">
-<details class="language-picker"><summary>English</summary><nav aria-label="Language"><a href="index.html" lang="en" hreflang="en" data-language-action="Continue in English" aria-current="page">English</a>
-<a href="index-de.html" lang="de" hreflang="de" data-language-action="Auf Deutsch weiterlesen">Deutsch</a>
-<a href="index-fr.html" lang="fr" hreflang="fr" data-language-action="Continuer en français">Français</a>
-<a href="index-es.html" lang="es" hreflang="es" data-language-action="Continuar en español">Español</a>
-<a href="index-it.html" lang="it" hreflang="it" data-language-action="Continua in italiano">Italiano</a>
-<a href="index-pt.html" lang="pt" hreflang="pt" data-language-action="Continuar em português">Português</a>
-<a href="index-nl.html" lang="nl" hreflang="nl" data-language-action="Verder in het Nederlands">Nederlands</a></nav></details>
+<details class="language-picker"><summary>English</summary><nav aria-label="Language"><a href="index.html" lang="en" hreflang="en" aria-current="page">English</a>
+<a href="index-de.html" lang="de" hreflang="de">Deutsch</a>
+<a href="index-fr.html" lang="fr" hreflang="fr">Français</a>
+<a href="index-es.html" lang="es" hreflang="es">Español</a>
+<a href="index-it.html" lang="it" hreflang="it">Italiano</a>
+<a href="index-pt.html" lang="pt" hreflang="pt">Português</a>
+<a href="index-nl.html" lang="nl" hreflang="nl">Nederlands</a></nav></details>
 <button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button>
 </div>
-<nav aria-label="Example" class="home-nav"><a href="#scene">Example</a><a href="#installation">Installation</a><a href="blog/index.html">Articles</a><a href="#guides">Guides</a></nav>
 </div></header>
 <main id="content">
-<aside id="language-suggestion" class="language-suggestion" aria-label="Language" hidden><p>Read in another language?</p><a class="ctl primary" href="index.html"></a><button class="ctl" type="button">Stay in English</button></aside>
 <section class="home-hero" aria-labelledby="intro-title">
 <div class="home-intro">
 <h1 id="intro-title">Read, compare and revise your manuscript — locally</h1>
@@ -93,10 +92,9 @@
 <div>
 <h2 id="scene-title">Why does this scene sound different?</h2>
 <p>The first chapter of Warehouse 4 takes its time with the harbour. In the second, a crate tips. “A board moved. Mara turned.” Two short sentences, two movements. The chapter comparison shows where sentence lengths change. One click takes you back to the passage. Maybe the abrupt shift is exactly right for this scene.</p>
-<blockquote><p>A board moved. Mara turned.</p></blockquote>
+<div class="home-editorial-links"><a href="guides/first-look.html#contrast" hreflang="en" id="scene-cta">See the chapter comparison</a><a href="#product-tour-preview" id="examples">Watch the 74-second walkthrough</a></div>
 <p class="section-note">Warehouse 4 is a fictional manuscript. The demo is in English and can be read directly in the browser.</p>
 </div>
-<div class="home-editorial-links"><a class="ctl primary" href="guides/first-look.html#contrast" hreflang="en" id="scene-cta">See the chapter comparison</a><a class="ctl" href="#product-tour-preview" id="examples">Watch the 74-second walkthrough</a></div>
 </section>
 <section class="home-section home-film" aria-labelledby="film-title">
 <div class="film-intro"><h2 id="film-title">From reading a passage to sharing it</h2><p>The film shows how to check a mark, compare a draft and prepare a reading copy.</p></div>
@@ -136,23 +134,16 @@
 </div></section>
 <section class="home-section home-start" id="installation"><div><h2>Install Lixity</h2><p>The installed app lets you edit, analyse and export your own manuscript. The published local browser app and CLI run on your computer and are installed through the terminal. Desktop test builds are also available for macOS, Windows and Linux.</p><a class="ctl primary" href="guides/installation.html#install" hreflang="en">Install the local browser app and CLI</a> <a class="ctl" href="https://github.com/mfahsold/lixity/releases/tag/desktop-preview-v0.9.3-46411135645" hreflang="en">View the desktop preview</a><p class="section-note">Installation guides are in English. Desktop previews are test builds: ad hoc signed on macOS and unsigned on Windows.</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.3.md" id="current-release" lang="en">v0.9.3 release notes</a></p></div></section>
 <section class="home-section" id="compare" aria-labelledby="product-questions-title">
-<h2 id="product-questions-title">Questions before you start</h2><div class="home-tasks home-answers">
-<article><h3>What does a mark tell me?</h3><p>It shows which words or sentences entered a count. Whether a repetition gets in the way or a long sentence fits the scene is something you decide while reading.</p></article>
-<article><h3>What stays on my computer?</h3><p>Your project files and the built-in analysis. If you choose an external speech service for a recording, that service receives the text it needs to speak.</p></article>
-<article><h3>What can I try in the browser?</h3><p>The browser exercise lets you change a paragraph with simpler rules. The read-only English demo lets you explore a prepared manuscript with its research. The film also shows how a draft is saved and exported.</p></article>
-<article><h3>Can I analyse a German manuscript?</h3><p>Yes. German and English have the deepest analysis coverage. Choose the website language above; the workspace follows the manuscript&#x27;s analysis profile. English is the default.</p></article>
+<h2 id="product-questions-title">Questions before you start</h2><div class="home-answers">
+<details><summary>What does a mark tell me?</summary><p>It shows which words or sentences entered a count. Whether a repetition gets in the way or a long sentence fits the scene is something you decide while reading.</p></details>
+<details><summary>What stays on my computer?</summary><p>Your project files and the built-in analysis. If you choose an external speech service for a recording, that service receives the text it needs to speak.</p></details>
+<details><summary>What can I try in the browser?</summary><p>The browser exercise lets you change a paragraph with simpler rules. The read-only English demo lets you explore a prepared manuscript with its research. The film also shows how a draft is saved and exported.</p></details>
+<details><summary>Can I analyse a German manuscript?</summary><p>Yes. German and English have the deepest analysis coverage. Choose the website language above; the workspace follows the manuscript&#x27;s analysis profile. English is the default.</p></details>
 </div></section>
-<section class="home-section" id="languages"><h2>Website language and analysis</h2><p>Choose the website language above. The workspace language follows the manuscript&#x27;s analysis profile. Technical documentation remains in English.</p><nav class="language-list" aria-label="Language"><a href="index.html" lang="en" hreflang="en" data-language-action="Continue in English" aria-current="page">English</a>
-<a href="index-de.html" lang="de" hreflang="de" data-language-action="Auf Deutsch weiterlesen">Deutsch</a>
-<a href="index-fr.html" lang="fr" hreflang="fr" data-language-action="Continuer en français">Français</a>
-<a href="index-es.html" lang="es" hreflang="es" data-language-action="Continuar en español">Español</a>
-<a href="index-it.html" lang="it" hreflang="it" data-language-action="Continua in italiano">Italiano</a>
-<a href="index-pt.html" lang="pt" hreflang="pt" data-language-action="Continuar em português">Português</a>
-<a href="index-nl.html" lang="nl" hreflang="nl" data-language-action="Verder in het Nederlands">Nederlands</a></nav><p class="section-note">German and English have the deepest analysis coverage. English is the default analysis language. The website language changes neither your manuscript nor its analysis profile.</p></section>
-<section class="home-section home-resources" id="guides"><div><h2>Guides and contact</h2><p>Technical guides are in English.</p><nav class="resource-links" aria-label="Guides and contact"><a href="guides/first-look-de.html" lang="de" hreflang="de">First look in German</a><a href="guides/interpretation.html" hreflang="en">Understand the measurements</a><a href="guides/metrics/en.html" hreflang="en">How Lixity measures text</a><a href="guides/research-pdf.html" hreflang="en">Research and PDF</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">Audio and teleprompter</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">All guides</a><a href="blog/index.html">Articles</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">CLI and API</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">Methods and limits</a></nav></div><div id="feedback"><h2>Where did you get stuck?</h2><p>Tell us what you tried and where you could not continue. A short fictional example is enough.</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">Share feedback</a></div></section>
+<section class="home-section home-resources" id="guides"><div><h2 id="guides-title">Guides</h2><p>Technical guides are in English.</p><nav class="resource-links" aria-labelledby="guides-title"><a href="guides/first-look-de.html" lang="de" hreflang="de">First look in German</a><a href="guides/interpretation.html" hreflang="en">Understand the measurements</a><a href="guides/metrics/en.html" hreflang="en">How Lixity measures text</a><a href="guides/research-pdf.html" hreflang="en">Research and PDF</a></nav><details class="home-reference"><summary>Technical reference</summary><div class="resource-links"><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">Audio and teleprompter</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">All guides</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">CLI and API</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">Methods and limits</a></div></details></div><div id="feedback"><h2>Where did you get stuck?</h2><p>Tell us what you tried and where you could not continue. A short fictional example is enough.</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">Share feedback</a></div></section>
 </main>
 <footer class="home-footer"><div class="footer-top"><a class="brand" href="./">Lixity</a><span>© 2026 Matthias Fahsold</span><a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md" lang="en">AGPL-3.0-or-later · Open source</a><a href="https://github.com/mfahsold/lixity">Source code</a><a href="guides/support.html" hreflang="en">Project funding</a><a rel="me" href="https://mastodon.social/@lixity">Mastodon</a><a rel="me" href="https://bsky.app/profile/lixity.bsky.social">Bluesky</a></div>
-<p lang="en">Lixity is free software under the AGPL. You can use it for paid writing work and for books you publish yourself, including self-publishing. A separate commercial license is available for software integrations that cannot meet the AGPL. <a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">Source code</a></p>
+<p lang="en">Lixity is free software under the AGPL. You can use it for paid writing work and for books you publish yourself, including self-publishing. A separate commercial license is available for software integrations that cannot meet the AGPL.</p>
     <details id="website-measurement">
       <summary>Website measurement (English)</summary><div lang="en">
       <p>This public website uses GoatCounter to count page visits and selected link actions. For a visit, the adapter sends the public page path and title and, when available, the referring site's origin. Link actions use fixed event names and labels. The adapter omits query strings, fragments, form contents and manuscript selections. The local app and exported manuscript reports contain no such measurement.</p>

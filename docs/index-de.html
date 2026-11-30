@@ -68,20 +68,19 @@
 <a class="skip-link" href="#content">Zum Inhalt</a>
 <header class="site-header"><div class="header-inner">
 <a class="brand" href="index-de.html" aria-current="page"><img src="assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
+<nav aria-label="Beispiel" class="home-nav"><a href="#scene">Beispiel</a><a href="#installation">Installation</a><a href="blog/index.html">Artikel</a><a href="#guides">Anleitungen</a></nav>
 <div class="home-preferences">
-<details class="language-picker"><summary>Deutsch</summary><nav aria-label="Sprache"><a href="index.html" lang="en" hreflang="en" data-language-action="Continue in English">English</a>
-<a href="index-de.html" lang="de" hreflang="de" data-language-action="Auf Deutsch weiterlesen" aria-current="page">Deutsch</a>
-<a href="index-fr.html" lang="fr" hreflang="fr" data-language-action="Continuer en français">Français</a>
-<a href="index-es.html" lang="es" hreflang="es" data-language-action="Continuar en español">Español</a>
-<a href="index-it.html" lang="it" hreflang="it" data-language-action="Continua in italiano">Italiano</a>
-<a href="index-pt.html" lang="pt" hreflang="pt" data-language-action="Continuar em português">Português</a>
-<a href="index-nl.html" lang="nl" hreflang="nl" data-language-action="Verder in het Nederlands">Nederlands</a></nav></details>
+<details class="language-picker"><summary>Deutsch</summary><nav aria-label="Sprache"><a href="index.html" lang="en" hreflang="en">English</a>
+<a href="index-de.html" lang="de" hreflang="de" aria-current="page">Deutsch</a>
+<a href="index-fr.html" lang="fr" hreflang="fr">Français</a>
+<a href="index-es.html" lang="es" hreflang="es">Español</a>
+<a href="index-it.html" lang="it" hreflang="it">Italiano</a>
+<a href="index-pt.html" lang="pt" hreflang="pt">Português</a>
+<a href="index-nl.html" lang="nl" hreflang="nl">Nederlands</a></nav></details>
 <button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button>
 </div>
-<nav aria-label="Beispiel" class="home-nav"><a href="#scene">Beispiel</a><a href="#installation">Installation</a><a href="blog/index.html">Artikel</a><a href="#guides">Anleitungen</a></nav>
 </div></header>
 <main id="content">
-<aside id="language-suggestion" class="language-suggestion" aria-label="Sprache" hidden><p>Sprache wechseln?</p><a class="ctl primary" href="index.html"></a><button class="ctl" type="button">Auf Deutsch bleiben</button></aside>
 <section class="home-hero" aria-labelledby="intro-title">
 <div class="home-intro">
 <h1 id="intro-title">Dein Manuskript lesen, vergleichen und überarbeiten — lokal</h1>
@@ -93,10 +92,9 @@
 <div>
 <h2 id="scene-title">Warum klingt diese Szene anders?</h2>
 <p>Im ersten Kapitel von Warehouse 4 nimmt sich der Text Zeit für den Hafen. Im zweiten kippt eine Kiste. „A board moved. Mara turned.“ Zwei kurze Sätze, zwei Bewegungen. Im Kapitelvergleich siehst du, wo sich die Satzlängen ändern. Mit einem Klick liest du die Stelle im Zusammenhang. Vielleicht ist der abrupte Wechsel genau richtig für diese Szene.</p>
-<blockquote><p>A board moved. Mara turned.</p></blockquote>
+<div class="home-editorial-links"><a href="guides/first-look-de.html#vergleichen" hreflang="de" id="scene-cta">Kapitelvergleich ansehen</a><a href="#product-tour-preview" id="examples">Rundgang ansehen · 74 Sekunden</a></div>
 <p class="section-note">Warehouse 4 ist ein fiktives Manuskript. Die Demo ist auf Englisch und lässt sich direkt im Browser lesen.</p>
 </div>
-<div class="home-editorial-links"><a class="ctl primary" href="guides/first-look-de.html#vergleichen" hreflang="de" id="scene-cta">Kapitelvergleich ansehen</a><a class="ctl" href="#product-tour-preview" id="examples">Rundgang ansehen · 74 Sekunden</a></div>
 </section>
 <section class="home-section home-film" aria-labelledby="film-title">
 <div class="film-intro"><h2 id="film-title">Vom Lesen einer Passage bis zur Weitergabe</h2><p>Der Film zeigt, wie du eine Markierung prüfst, eine Fassung vergleichst und eine Lesefassung vorbereitest.</p></div>
@@ -136,23 +134,16 @@
 </div></section>
 <section class="home-section home-start" id="installation"><div><h2>Lixity installieren</h2><p>Mit der installierten App kannst du dein eigenes Manuskript bearbeiten, analysieren und exportieren. Die veröffentlichte lokale Browser-App und die CLI laufen auf deinem Rechner und werden über das Terminal installiert. Für macOS, Windows und Linux gibt es außerdem Desktop-Testversionen.</p><a class="ctl primary" href="guides/installation.html#install" hreflang="en">Lokale Browser-App und CLI installieren</a> <a class="ctl" href="https://github.com/mfahsold/lixity/releases/tag/desktop-preview-v0.9.3-46411135645" hreflang="en">Desktop-Vorschau ansehen</a><p class="section-note">Installationsanleitungen sind auf Englisch. Desktop-Vorschauen sind Testversionen: unter macOS ad hoc signiert und unter Windows nicht signiert.</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.3.md" id="current-release" lang="en">v0.9.3 release notes</a></p></div></section>
 <section class="home-section" id="compare" aria-labelledby="product-questions-title">
-<h2 id="product-questions-title">Fragen vor dem Einstieg</h2><div class="home-tasks home-answers">
-<article><h3>Was sagt mir eine Markierung?</h3><p>Sie zeigt dir, welche Wörter oder Sätze in eine Zählung eingegangen sind. Ob eine Wiederholung stört oder ein langer Satz zur Szene passt, entscheidest du beim Lesen.</p></article>
-<article><h3>Was bleibt auf meinem Rechner?</h3><p>Deine Projektdateien und die eingebaute Analyse. Wenn du einen externen Sprachdienst für eine Aufnahme auswählst, erhält der Dienst den Text, den er vertonen soll.</p></article>
-<article><h3>Was kann ich im Browser ausprobieren?</h3><p>In der Browser-Übung änderst du einen Absatz mit einfacheren Regeln. In der schreibgeschützten englischen Demo erkundest du ein vorbereitetes Manuskript samt Recherche. Im Film siehst du außerdem, wie ein Entwurf gespeichert und exportiert wird.</p></article>
-<article><h3>Kann ich ein deutsches Manuskript analysieren?</h3><p>Ja. Deutsch und Englisch haben den größten Analyseumfang. Die Sprache der Website wählst du oben; die Arbeitsoberfläche folgt dem Analyseprofil des Manuskripts. Die Voreinstellung ist Englisch.</p></article>
+<h2 id="product-questions-title">Fragen vor dem Einstieg</h2><div class="home-answers">
+<details><summary>Was sagt mir eine Markierung?</summary><p>Sie zeigt dir, welche Wörter oder Sätze in eine Zählung eingegangen sind. Ob eine Wiederholung stört oder ein langer Satz zur Szene passt, entscheidest du beim Lesen.</p></details>
+<details><summary>Was bleibt auf meinem Rechner?</summary><p>Deine Projektdateien und die eingebaute Analyse. Wenn du einen externen Sprachdienst für eine Aufnahme auswählst, erhält der Dienst den Text, den er vertonen soll.</p></details>
+<details><summary>Was kann ich im Browser ausprobieren?</summary><p>In der Browser-Übung änderst du einen Absatz mit einfacheren Regeln. In der schreibgeschützten englischen Demo erkundest du ein vorbereitetes Manuskript samt Recherche. Im Film siehst du außerdem, wie ein Entwurf gespeichert und exportiert wird.</p></details>
+<details><summary>Kann ich ein deutsches Manuskript analysieren?</summary><p>Ja. Deutsch und Englisch haben den größten Analyseumfang. Die Sprache der Website wählst du oben; die Arbeitsoberfläche folgt dem Analyseprofil des Manuskripts. Die Voreinstellung ist Englisch.</p></details>
 </div></section>
-<section class="home-section" id="languages"><h2>Sprache der Website und Analyse</h2><p>Die Sprache der Website wählst du oben. Die Arbeitsoberfläche folgt dem Analyseprofil des Manuskripts. Die technische Dokumentation bleibt Englisch.</p><nav class="language-list" aria-label="Sprache"><a href="index.html" lang="en" hreflang="en" data-language-action="Continue in English">English</a>
-<a href="index-de.html" lang="de" hreflang="de" data-language-action="Auf Deutsch weiterlesen" aria-current="page">Deutsch</a>
-<a href="index-fr.html" lang="fr" hreflang="fr" data-language-action="Continuer en français">Français</a>
-<a href="index-es.html" lang="es" hreflang="es" data-language-action="Continuar en español">Español</a>
-<a href="index-it.html" lang="it" hreflang="it" data-language-action="Continua in italiano">Italiano</a>
-<a href="index-pt.html" lang="pt" hreflang="pt" data-language-action="Continuar em português">Português</a>
-<a href="index-nl.html" lang="nl" hreflang="nl" data-language-action="Verder in het Nederlands">Nederlands</a></nav><p class="section-note">Deutsch und Englisch haben den größten Analyseumfang. Die Voreinstellung für die Analyse ist Englisch. Die Sprache der Website verändert weder dein Manuskript noch dessen Analyseprofil.</p></section>
-<section class="home-section home-resources" id="guides"><div><h2>Anleitungen und Kontakt</h2><p>Technische Anleitungen sind auf Englisch.</p><nav class="resource-links" aria-label="Anleitungen und Kontakt"><a href="guides/first-look-de.html" lang="de" hreflang="de">Einstieg auf Deutsch</a><a href="guides/interpretation.html" hreflang="en">Messwerte verstehen</a><a href="guides/metrics/de.html" hreflang="de">So berechnet Lixity die Werte</a><a href="guides/research-pdf.html" hreflang="en">Recherche und PDF</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">Audio und Teleprompter</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">Alle Anleitungen</a><a href="blog/index.html">Artikel</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">CLI und API</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">Methoden und Grenzen</a></nav></div><div id="feedback"><h2>Wo bist du hängen geblieben?</h2><p>Schreib uns, was du versucht hast und an welcher Stelle du nicht weiterkamst. Ein kurzes fiktives Beispiel reicht.</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">Feedback geben</a></div></section>
+<section class="home-section home-resources" id="guides"><div><h2 id="guides-title">Anleitungen</h2><p>Technische Anleitungen sind auf Englisch.</p><nav class="resource-links" aria-labelledby="guides-title"><a href="guides/first-look-de.html" lang="de" hreflang="de">Einstieg auf Deutsch</a><a href="guides/interpretation.html" hreflang="en">Messwerte verstehen</a><a href="guides/metrics/de.html" hreflang="de">So berechnet Lixity die Werte</a><a href="guides/research-pdf.html" hreflang="en">Recherche und PDF</a></nav><details class="home-reference"><summary>Technische Referenz</summary><div class="resource-links"><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">Audio und Teleprompter</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">Alle Anleitungen</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">CLI und API</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">Methoden und Grenzen</a></div></details></div><div id="feedback"><h2>Wo bist du hängen geblieben?</h2><p>Schreib uns, was du versucht hast und an welcher Stelle du nicht weiterkamst. Ein kurzes fiktives Beispiel reicht.</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">Feedback geben</a></div></section>
 </main>
 <footer class="home-footer"><div class="footer-top"><a class="brand" href="index-de.html">Lixity</a><span>© 2026 Matthias Fahsold</span><a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md" lang="en">AGPL-3.0-or-later · Open source</a><a href="https://github.com/mfahsold/lixity">Quellcode</a><a href="guides/support.html" hreflang="en">Projektförderung</a><a rel="me" href="https://mastodon.social/@lixity">Mastodon</a><a rel="me" href="https://bsky.app/profile/lixity.bsky.social">Bluesky</a></div>
-<p lang="de">Lixity ist freie Software unter der AGPL. Du kannst sie auch für bezahlte Schreibarbeit und für Bücher verwenden, die du selbst veröffentlichst, einschließlich Self-Publishing. Für Software-Integrationen, die die AGPL nicht erfüllen können, ist eine separate kommerzielle Lizenz verfügbar. <a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">Quellcode</a></p>
+<p lang="de">Lixity ist freie Software unter der AGPL. Du kannst sie auch für bezahlte Schreibarbeit und für Bücher verwenden, die du selbst veröffentlichst, einschließlich Self-Publishing. Für Software-Integrationen, die die AGPL nicht erfüllen können, ist eine separate kommerzielle Lizenz verfügbar.</p>
     <details id="website-measurement">
       <summary>Website-Messung (Englisch)</summary><div lang="en">
       <p>This public website uses GoatCounter to count page visits and selected link actions. For a visit, the adapter sends the public page path and title and, when available, the referring site's origin. Link actions use fixed event names and labels. The adapter omits query strings, fragments, form contents and manuscript selections. The local app and exported manuscript reports contain no such measurement.</p>
