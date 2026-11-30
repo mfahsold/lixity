@@ -312,6 +312,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Recover quoted notes from malformed legacy work-marker comments when the
+  original writer layout identifies the note unambiguously.
+
 - Preserve quoted work-marker notes across save and reload, keep existing
   literal entity text readable, and preserve manuscript line endings when
   adding, updating or resolving markers.

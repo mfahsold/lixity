@@ -101,6 +101,20 @@ class TestMarkerLifecycle(unittest.TestCase):
         self.assertEqual(list_markers(updated), [changed])
         self.assertEqual(resolve_marker(updated, marker.id), SAMPLE)
 
+    def test_recover_legacy_quoted_note_and_normalize_on_explicit_edit(self):
+        raw = '<!-- LIXITY-MARKER id="ab123456" kind="todo" note="Check "this" &quot;" -->'
+        source = "Heading\r\n" + raw + "\r\nParagraph"
+        marker, = list_markers(source)
+        self.assertEqual(marker.note, 'Check "this" &quot;')
+        updated, changed = update_marker(source, marker.id, kind="achtung")
+        self.assertEqual(list_markers(updated), [changed])
+        self.assertIn('note_encoding="html"', updated)
+        self.assertEqual(resolve_marker(updated, marker.id), "Heading\r\nParagraph")
+
+    def test_complete_legacy_attributes_are_not_reinterpreted_as_note_text(self):
+        raw = '<!-- LIXITY-MARKER id="ab123456" kind="todo" note="Check" created="earlier" -->'
+        self.assertEqual(list_markers(raw)[0].note, "Check")
+
     def test_legacy_entities_keep_their_literal_meaning(self):
         text = '<!-- LIXITY-MARKER id="old" kind="todo" note="Keep &quot; &amp;" -->'
         self.assertEqual(list_markers(text)[0].note, "Keep &quot; &amp;")

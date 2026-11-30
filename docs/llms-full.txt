@@ -3029,7 +3029,9 @@ a dashboard. Markers move with the paragraph when editing and are idempotent (de
 content-hash IDs). Kinds: `pruefen`, `sachcheck`, `todo`, `achtung`. In the
 dashboard, clicking a kind opens an inline note field. Type the reason and
 choose **Save marker** or press Enter to commit. The marker stores the note in
-`note="…"`, with an explicit encoding attribute when quotes need escaping;
+`note="…"`, with an explicit encoding attribute when quotes need escaping. Lixity reads
+recoverable old quoted notes in place and keeps the original comment until an
+explicit edit.
 **Cancel** or Escape discards the note. Failed saves show an error and retain
 your text; pending requests disable repeated submission.
 Open the paragraph's **…** menu and choose a marker kind; this targets the exact

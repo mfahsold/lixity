@@ -15,6 +15,7 @@ MARKER_KINDS = ("pruefen", "sachcheck", "todo", "achtung")
 _MARKER_RE = re.compile(r"<!--\s*LIXITY-MARKER\s+(.*?)\s*-->")
 _LINE_END = re.compile(r"\r\n|[\r\n]")
 _ATTR_RE = re.compile(r'([a-zA-Z_][\w-]*)="([^"]*)"')
+_LEGACY_NOTE_RE = re.compile(r'id="([0-9a-f]{8})" kind="([a-z]+)" note="(.*)"')
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,11 @@ def marker_id(kind: str, note: str, line: int) -> str:
 
 
 def _parse_attrs(raw: str) -> dict[str, str]:
+    legacy = _LEGACY_NOTE_RE.fullmatch(raw)
+    # Preserve valid extended markers. Recover the raw tail only when it
+    # cannot be interpreted as a complete list of quoted attributes.
+    if legacy and legacy[2] in MARKER_KINDS and '"' in legacy[3] and _ATTR_RE.sub("", raw).strip():
+        return {"id": legacy[1], "kind": legacy[2], "note": legacy[3]}
     attrs = dict(_ATTR_RE.findall(raw))
     if attrs.get("note_encoding") == "html" and "note" in attrs:
         attrs["note"] = unescape(attrs["note"])
