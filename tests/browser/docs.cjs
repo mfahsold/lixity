@@ -209,7 +209,7 @@ async function checkReturnNavigation(page, route, exercise) {
   }
   const top = page.locator('body#top.site-page');
   await expect(top).toHaveAttribute('tabindex', '-1');
-  const navigation = homeRoutes.has(route) ? page.locator('nav.home-nav') : page.locator('.site-header nav.site-return');
+  const navigation = homeRoutes.has(route) ? page.locator('nav.home-nav') : page.locator('nav.site-return:is([aria-label="Lixity navigation"],[aria-label="Lixity-Navigation"])');
   await expect(navigation).toBeVisible();
   const breadcrumbs = page.locator('.site-breadcrumbs');
   if (homeRoutes.has(route)) {
