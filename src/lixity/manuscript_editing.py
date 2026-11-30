@@ -630,6 +630,19 @@ class ManuscriptStore:
         content = rec["content"]
         return _decode(content)[0] if isinstance(content, bytes) and _digest(content) == revision else None
 
+    def read_review_texts(self, reviewed_revision: str) -> tuple[str, str, str | None]:
+        """Read current and exact reviewed text without migrating the journal."""
+        with self._lock():
+            raw = self._read()
+            revision = _digest(raw)
+            text = _decode(raw)[0]
+            if reviewed_revision == revision:
+                return revision, text, text
+            if not self._database_exists():
+                return revision, text, None
+            with closing(self._database(readonly=True, migrate=False)) as db:
+                return revision, text, self._retained_revision_text(db, reviewed_revision)
+
     def _timeline_rows(self, db: sqlite3.Connection, bounded: int, *, positions_only: bool = False) -> list[sqlite3.Row]:
         projection = "SELECT revision, created_at" if positions_only else "SELECT *"
         rows = db.execute(

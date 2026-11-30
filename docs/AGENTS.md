@@ -1337,6 +1337,21 @@ becomes an empty success. Writes change only project-local author review state,
 never manuscript text or Research records. `enabled_actions=["analysis-review"]`
 is an explicit native save capability; static reading sites omit private state.
 
+The review envelope also returns `unmatched`, newest saves first, with saved
+observation ID, status, timestamp and source/analysis identities. Native
+`GET /api/analysis-review-history` takes `project_token`, `observation_id`,
+`source_sha256` and `review_sha256`. Its `lixity-analysis-review-history/1`
+response state is `ready`, `revision-unavailable` or `anchor-unavailable`.
+Ready returns exact reviewed/current revision identities and decoded text,
+with the verified earlier paragraph anchor. This read never retains text or
+creates a decision.
+
+`POST /api/research-character-refresh` requires `project_token`,
+`research_token`, `dossier_id` and `source_sha256` for one selected manuscript
+and archive root. Omit `expected_preview_sha256` to read the character refresh
+preview. Send the exact preview digest to apply the reviewed update through
+the guarded archive revision transaction.
+
 **Live paragraph evidence:** `GET <prefix>/paragraph-evidence?view=…&batch=…`
 reads one batch from the selected rendered view. Use the issued view and batch
 identifiers. The view identifier covers the selected source and the exact

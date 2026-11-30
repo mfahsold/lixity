@@ -8,11 +8,13 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from threading import Event
 from urllib.parse import urlencode
+from uuid import uuid4
 
 import pytest
 
-from lixity.analysis_review import record_analysis_review, review_analysis
+from lixity.analysis_review import historical_review, record_analysis_review, review_analysis
 from lixity.cli import main
+from lixity.manuscript_editing import ManuscriptStore
 from lixity.research.repository import ResearchConflictError
 from lixity.style_fingerprint import FingerprintThresholds
 from tests.support import LoopbackServer, make_handler
@@ -58,6 +60,40 @@ def test_read_is_nonmutating_and_decision_does_not_edit_manuscript(project):
     assert state["schema_version"] == "lixity-analysis-review-state/1"
     assert "She walks" not in json.dumps(state)
     assert review_analysis(project) == saved
+
+
+def test_historical_review_verifies_retained_revision_and_lists_unmatched_decisions(project):
+    original = review_analysis(project)
+    saved = save(project, original)
+    item = saved["observations"][0]
+    source = project / "manuscript.md"
+    store = ManuscriptStore(project, source)
+    updated = "## New opening\n\nA bell rang.\n\n" + TEXT
+    store.save(store.document, original["source_sha256"], uuid4().hex, updated)
+    current = review_analysis(project)
+    assert current["unmatched_decisions"] == 1
+    assert current["unmatched"][0]["id"] == item["id"]
+    assert current["unmatched"][0]["status"] == "kept"
+    hist = historical_review(store, item["id"], expected_source_sha256=current["source_sha256"],
+                             expected_review_sha256=current["review_sha256"])
+    assert hist["state"] == "ready"
+    assert hist["reviewed_text"] == TEXT
+    assert hist["current_text"] == updated
+    assert hist["anchor"]["paragraph_sha256"] == item["paragraph_sha256"]
+    with pytest.raises(ResearchConflictError):
+        historical_review(store, item["id"], expected_source_sha256=original["source_sha256"],
+                          expected_review_sha256=current["review_sha256"])
+
+
+def test_historical_review_reports_unretained_source(project):
+    original = review_analysis(project)
+    saved = save(project, original)
+    source = project / "manuscript.md"
+    source.write_text(TEXT + "\nAn external edit.\n")
+    current = review_analysis(project)
+    assert historical_review(ManuscriptStore(project, source), saved["observations"][0]["id"],
+                             expected_source_sha256=current["source_sha256"],
+                             expected_review_sha256=current["review_sha256"]) == {"state": "revision-unavailable"}
 
 
 def test_later_remains_open_and_changed_is_only_an_author_status(project):

@@ -1018,7 +1018,9 @@
       closeMenu(false); selectionTools.hidden = true; settingsPanels.forEach(function(panel) {panel.open = false;});
     }
     if (analysisOptions && (!state.analysisVisible || state.focus)) analysisOptions.open = false;
-    if (toolChanged && narrowContext.matches) {
+    var returnDossierFocus = !open && previous.contextTool === "dossier" &&
+      dockOrigin?.trigger?.closest("#chapters") && dock.contains(document.activeElement);
+    if (toolChanged && (narrowContext.matches || returnDossierFocus)) {
       var destination = open ? null : dockOrigin;
       var returnDockFocus = dock.contains(document.activeElement);
       pendingDockFocusRevision = !open && destination && returnDockFocus ? revision : null;
@@ -1150,7 +1152,7 @@
       var selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
       var link = panel.querySelector("[data-manuscript-link-selection]"); if (link) link.click();
     } else if (action === "companion") {
-      requestTool("dossier", panel);
+      requestTool("dossier", panel, returnTarget);
       var close = document.getElementById("workspace-reader-close");
       if (close) close.focus({preventScroll: true});
     } else {

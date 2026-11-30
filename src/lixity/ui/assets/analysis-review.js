@@ -35,6 +35,70 @@
       control.disabled = disabled || !control.closest(".flag-row").dataset.observationId;
     });
   }
+  var unmatched = document.createElement("details");
+  unmatched.className = "panel-disclosure";
+  unmatched.hidden = true;
+  var unmatchedSummary = document.createElement("summary");
+  var unmatchedList = document.createElement("ul");
+  unmatched.append(unmatchedSummary, unmatchedList);
+  progress.after(unmatched);
+  function historyButton(detail, id) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "ctl";
+    button.textContent = label("history_open");
+    var feedback = document.createElement("p");
+    feedback.className = "ctl-note";
+    feedback.setAttribute("role", "status");
+    detail.append(button, feedback);
+    button.addEventListener("click", async function(event) {
+      event.stopPropagation();
+      var before = accepted, selected = token();
+      if (!before || button.getAttribute("aria-busy") === "true") return;
+      button.setAttribute("aria-busy", "true");
+      feedback.textContent = label("loading");
+      var query = new URLSearchParams({project_token:selected, observation_id:id,
+        source_sha256:before.source_sha256, review_sha256:before.review_sha256});
+      var result = await jsonApi(API + "/analysis-review-history?" + query);
+      button.removeAttribute("aria-busy");
+      if (!button.isConnected || selected !== token() || before !== accepted) return;
+      if (result.ok && result.schema_version === "lixity-analysis-review-history/1") {
+        if (result.state === "revision-unavailable" || result.state === "anchor-unavailable") {
+          feedback.textContent = label("history_" + result.state.replace("-", "_"));
+          return;
+        }
+        if (result.state === "ready" && result.current_revision === before.source_sha256 &&
+            /^[0-9a-f]{64}$/.test(result.reviewed_revision) &&
+            typeof result.reviewed_text === "string" && typeof result.current_text === "string" &&
+            Number.isSafeInteger(result.anchor?.start_line) && result.anchor.start_line > 0 &&
+            Number.isSafeInteger(result.anchor.end_line) && result.anchor.end_line >= result.anchor.start_line &&
+            window.LixityManuscriptEditor?.openReviewComparison(result, button)) {
+          feedback.textContent = "";
+          return;
+        }
+      }
+      feedback.textContent = label("unavailable");
+    });
+  }
+  function showUnmatched(data) {
+    var records = data?.unmatched || [];
+    unmatchedList.replaceChildren();
+    unmatched.hidden = !records.length;
+    unmatchedSummary.textContent = data ? uiCountFormat("triage_unmatched", records.length) : "";
+    records.forEach(function(record) {
+      var row = document.createElement("li");
+      var heading = document.createElement("p");
+      heading.textContent = uiFormat("triage_previous_decision", {
+        decision: label(record.status), revision: record.source_sha256.slice(0, 12)
+      });
+      var when = new Date(record.updated_at);
+      if (Number.isFinite(when.getTime())) heading.append(" · ",
+        new Intl.DateTimeFormat(document.documentElement.lang, {dateStyle:"medium", timeStyle:"short"}).format(when));
+      row.append(heading);
+      historyButton(row, record.id);
+      unmatchedList.append(row);
+    });
+  }
   function showPrevious(row, item) {
     var detail = row.querySelector(".triage-previous");
     detail.hidden = true;
@@ -61,10 +125,12 @@
     var changed = document.createElement("p");
     changed.textContent = label("previous_" + reason);
     detail.append(description, changed);
+    historyButton(detail, item.id);
     detail.hidden = false;
   }
   function failed() {
     accepted = null;
+    showUnmatched(null);
     controls(true);
     rows.forEach(function(row) {
       row.dataset.reviewState = "unknown";
@@ -92,7 +158,13 @@
       return [item.start_line + ":" + item.paragraph_sha256, item];
     }));
     if (!rows.every(function(row) {return observations.has(row.dataset.reviewLine + ":" + row.dataset.reviewSha);})) return false;
+    if (data.unmatched !== undefined && (!Array.isArray(data.unmatched) ||
+        data.unmatched.length !== data.unmatched_decisions || !data.unmatched.every(function(item) {
+          return item && /^[0-9a-f]{64}$/.test(item.id) && /^[0-9a-f]{64}$/.test(item.source_sha256) &&
+            ["kept", "changed", "later"].includes(item.status);
+        }))) return false;
     accepted = data;
+    showUnmatched(data);
     rows.forEach(function(row) {
       var item = observations.get(row.dataset.reviewLine + ":" + row.dataset.reviewSha);
       row.dataset.observationId = item.id;

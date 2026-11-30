@@ -580,6 +580,13 @@ for the old path remain in the project state. To resolve an out-of-date review,
 refresh the analysis, reopen the finding and save a decision for the current
 passage.
 
+Use **Compare reviewed version** to select the earlier paragraph in the
+read-only version dialog. Lixity reads the exact saved revision from the
+existing recovery journal and verifies the original paragraph identity.
+If the revision or anchor cannot be verified, the reason appears beside
+the decision. Expand the unmatched decision count to inspect individual
+decisions whose observation is absent from the current analysis.
+
 The [CLI review workflow](USAGE.md#lixity-analysis-review) explains the exact
 identity checks, storage limits and backup scope. Reading exports omit saved
 decisions. Author work markers are a separate action in the paragraph menu.
@@ -1031,6 +1038,12 @@ returns to that paragraph and its control. Close with the same toggle or the
 dossier's close button; refresh explicitly for the latest revision. The
 [research workflow](research/USAGE.md#reading-and-cli-workflows) owns
 selection, evidence and retention semantics.
+
+For a saved generated character dossier, choose **Preview manuscript analysis**
+in the companion panel. Review the proposed dossier text, then select
+**Apply reviewed update** to publish an exact guarded archive revision. A
+changed manuscript, settings or newer archive revision requires a fresh
+preview. The manuscript stays open alongside the dossier.
 
 The workspace switcher comes before project
 details, so a long title does not push Manuscript, Research and Project out of

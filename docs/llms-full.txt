@@ -2522,6 +2522,13 @@ for the old path remain in the project state. To resolve an out-of-date review,
 refresh the analysis, reopen the finding and save a decision for the current
 passage.
 
+Use **Compare reviewed version** to select the earlier paragraph in the
+read-only version dialog. Lixity reads the exact saved revision from the
+existing recovery journal and verifies the original paragraph identity.
+If the revision or anchor cannot be verified, the reason appears beside
+the decision. Expand the unmatched decision count to inspect individual
+decisions whose observation is absent from the current analysis.
+
 The [CLI review workflow](USAGE.md#lixity-analysis-review) explains the exact
 identity checks, storage limits and backup scope. Reading exports omit saved
 decisions. Author work markers are a separate action in the paragraph menu.
@@ -2973,6 +2980,12 @@ returns to that paragraph and its control. Close with the same toggle or the
 dossier's close button; refresh explicitly for the latest revision. The
 [research workflow](research/USAGE.md#reading-and-cli-workflows) owns
 selection, evidence and retention semantics.
+
+For a saved generated character dossier, choose **Preview manuscript analysis**
+in the companion panel. Review the proposed dossier text, then select
+**Apply reviewed update** to publish an exact guarded archive revision. A
+changed manuscript, settings or newer archive revision requires a fresh
+preview. The manuscript stays open alongside the dossier.
 
 The workspace switcher comes before project
 details, so a long title does not push Manuscript, Research and Project out of
@@ -12605,6 +12618,21 @@ settings or review state returns 409, invalid input 400. Unreadable state never
 becomes an empty success. Writes change only project-local author review state,
 never manuscript text or Research records. `enabled_actions=["analysis-review"]`
 is an explicit native save capability; static reading sites omit private state.
+
+The review envelope also returns `unmatched`, newest saves first, with saved
+observation ID, status, timestamp and source/analysis identities. Native
+`GET /api/analysis-review-history` takes `project_token`, `observation_id`,
+`source_sha256` and `review_sha256`. Its `lixity-analysis-review-history/1`
+response state is `ready`, `revision-unavailable` or `anchor-unavailable`.
+Ready returns exact reviewed/current revision identities and decoded text,
+with the verified earlier paragraph anchor. This read never retains text or
+creates a decision.
+
+`POST /api/research-character-refresh` requires `project_token`,
+`research_token`, `dossier_id` and `source_sha256` for one selected manuscript
+and archive root. Omit `expected_preview_sha256` to read the character refresh
+preview. Send the exact preview digest to apply the reviewed update through
+the guarded archive revision transaction.
 
 **Live paragraph evidence:** `GET <prefix>/paragraph-evidence?view=…&batch=…`
 reads one batch from the selected rendered view. Use the issued view and batch

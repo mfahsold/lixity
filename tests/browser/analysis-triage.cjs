@@ -173,13 +173,27 @@ server.serve_forever()
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     assert.deepEqual(fs.readFileSync(server.fixture.source), original);
-    execFileSync(python, ['-c', "from pathlib import Path; import sys; p=Path(sys.argv[1]); p.write_text(p.read_text()+'\\nNew unrelated text.\\n')", server.fixture.source]);
+    execFileSync(python, ['-c', [
+      'from pathlib import Path', 'from uuid import uuid4', 'import sys',
+      'from lixity.manuscript_editing import ManuscriptStore',
+      'p=Path(sys.argv[1])', 'store=ManuscriptStore(p.parent,p)', 'opened=store.open()',
+      "store.save(store.document,opened['revision'],uuid4().hex,opened['text']+'\\nNew unrelated text.\\n')",
+    ].join(';'), server.fixture.source]);
     await page.reload(); await overview();
     await expect(rows.first().locator('.triage-saved-state')).toHaveText('Earlier decision is stale');
     const earlier = rows.first().locator('.triage-previous');
     await expect(earlier).toContainText('Previous decision: Deliberately kept');
     await expect(earlier).toContainText('The manuscript changed after this decision.');
     await expect(earlier.locator('time')).toHaveAttribute('datetime', /T/);
+    const previousVersion = earlier.getByRole('button', {name:'Compare reviewed version'});
+    await previousVersion.click();
+    const history = page.locator('#manuscript-comparison[open]');
+    await expect(history).toBeVisible();
+    await expect(history.locator('#manuscript-comparison-use')).toBeHidden();
+    assert.match(await history.locator('#manuscript-comparison-base').evaluate(field =>
+      field.value.slice(field.selectionStart, field.selectionEnd)), /walk/i);
+    await history.locator('#manuscript-comparison-cancel').click();
+    await expect(previousVersion).toBeFocused();
     await expect(rows.first().locator('.triage-choice')).toHaveValue('');
     await expect(page.locator('#triage-progress')).toContainText('0 /');
     await page.locator('#triage-status-filter').selectOption('stale');
@@ -204,6 +218,13 @@ server.serve_forever()
     await expect(page.locator('#triage-progress')).toContainText('2 previously saved decisions');
     await expect(page.locator('#triage-progress')).toContainText('for this manuscript');
     await expect(page.locator('#triage-progress')).toContainText('retained');
+    const unmatched = page.locator('#triage-progress + details');
+    await unmatched.locator('summary').click();
+    await expect(unmatched.locator('li')).toHaveCount(2);
+    await unmatched.getByRole('button', {name:'Compare reviewed version'}).first().click();
+    await expect(history).toBeVisible();
+    await history.locator('#manuscript-comparison-cancel').click();
+    await unmatched.locator('summary').click();
     assert.equal(await rows.count(), 0);
     assert.equal(JSON.parse(fs.readFileSync(path.join(server.fixture.project, '.lixity/analysis-review.json'))).decisions.length, 2);
     for (const width of [1440, 320]) {

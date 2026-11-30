@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..analysis_review import ReviewStatus, record_analysis_review, review_analysis
+from pydantic import TypeAdapter
+
+from ..analysis_review import (
+    ReviewStatus,
+    historical_review,
+    record_analysis_review,
+    review_analysis,
+)
 from ..research.models import Digest, StrictModel
 from ..research.repository import ResearchConflictError
 from ._base import ResponseMixin
@@ -55,6 +62,30 @@ class AnalysisReviewRoutesMixin(ResponseMixin):
             except (OSError, ValueError, RuntimeError) as error:
                 self._log.warning("Analysis review stage=read_failed error=%s", type(error).__name__)
                 self._research_error(error)
+
+    def _handle_analysis_review_history(self) -> None:
+        if not self._require_same_origin("Cross-origin review forbidden"):
+            return
+        query = self._parse_query(required=("project_token", "observation_id", "source_sha256", "review_sha256"),
+                                  error_message="Exact selected source and decision identities are required")
+        if query is None:
+            return
+        try:
+            for value in query.values():
+                TypeAdapter(Digest).validate_python(value)
+            with self._workspace_lock:
+                stale = "Selected analysis changed; refresh before reviewing"
+                ctx = self._capture_manuscript_context(query["project_token"], require_readable=False,
+                                                       stale_message=stale)
+                if ctx is None:
+                    return
+                result = historical_review(self._editor_store(), query["observation_id"],
+                                           expected_source_sha256=query["source_sha256"],
+                                           expected_review_sha256=query["review_sha256"])
+                if self._manuscript_context_still_current(ctx, stale_message=stale):
+                    self._ok({"schema_version": "lixity-analysis-review-history/1", **result})
+        except (OSError, ValueError, RuntimeError) as error:
+            self._research_error(error)
 
     def _handle_analysis_review_save(self, payload: dict[str, Any]) -> None:
         request = self._validate_model(

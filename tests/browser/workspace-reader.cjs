@@ -48,6 +48,12 @@ claim = api.create_claim(project, title='Preserved synthetic claim', statement='
 manuscript = project / 'manuscript.md'
 quote = 'The synthetic lantern illuminated a quiet quay.'
 manuscript.write_text('# Editing specimen\\n\\n## First chapter\\n\\n😀 ' + quote + '\\n', encoding='utf-8')
+original = manuscript.read_text(encoding='utf-8')
+(project / 'lixity.toml').write_text('[characters.Mira]\\naliases = []\\n', encoding='utf-8')
+manuscript.write_text(original + '\\nMira checked the gate.\\n', encoding='utf-8')
+draft, = api.manuscript_dossier_drafts(project, manuscript, kind='character')['drafts']
+character = api.create_dossier_from_manuscript(project, manuscript, draft_id=draft['id'])['dossier_id']
+manuscript.write_text(original + '\\nMira opened the gate.\\n', encoding='utf-8')
 anchor = api.resolve_manuscript_anchor(project, manuscript, query=quote)
 api.link_manuscript_claim(project, manuscript, claim, claim_revision=1,
     selection={key: anchor[key] for key in ('start_line', 'end_line', 'paragraph_sha256', 'start', 'end', 'quote')},
@@ -62,7 +68,7 @@ LixityServerHandler.exports_dir = str(Path(sys.argv[1]) / 'linked-writing-export
 LixityServerHandler.language = 'en'
 LixityServerHandler.refresh()
 server = ThreadingHTTPServer(('127.0.0.1', 0), LixityServerHandler)
-print(json.dumps({'url': f'http://127.0.0.1:{server.server_port}', 'linked': linked, 'unlinked': unlinked}), flush=True)
+print(json.dumps({'url': f'http://127.0.0.1:{server.server_port}', 'linked': linked, 'unlinked': unlinked, 'character': character}), flush=True)
 server.serve_forever()
 `, artifacts);
   try {
@@ -122,6 +128,27 @@ server.serve_forever()
         assert.deepEqual(writes, [], 'The display preference leaves the manuscript and archived links untouched');
       } finally {await page.close();}
     }
+    const page = await browser.newPage({viewport:{width:1440,height:900}});
+    try {
+      await page.goto(server.fixture.url);
+      const passage = page.locator('#chapters .ptext').first();
+      await passage.evaluate(panel => scrollAndFlash(panel, {behavior:'instant'}));
+      const passageActions = passage.locator('.reader-paragraph-actions');
+      await passageActions.click();
+      await page.locator('#manuscript-context-menu [data-reader-action="companion"]').click();
+      const select = page.locator('#workspace-reader-dossier');
+      await select.selectOption(server.fixture.character);
+      const body = page.locator('#workspace-reader-body');
+      await body.getByRole('button', {name:'Preview manuscript analysis', exact:true}).click();
+      await expect(body.locator('textarea[readonly]')).toHaveValue(/opened the gate/);
+      const applied = page.waitForResponse(response => response.url().endsWith('/research-character-refresh') &&
+        Boolean(response.request().postDataJSON().expected_preview_sha256));
+      await body.getByRole('button', {name:'Apply reviewed update'}).click();
+      assert.equal((await applied).ok(), true);
+      await expect(select).toBeFocused();
+      await page.locator('#workspace-reader-close').click();
+      await expect(passageActions).toBeFocused();
+    } finally { await page.close(); }
   } finally {await server.close();}
 }
 (async () => {

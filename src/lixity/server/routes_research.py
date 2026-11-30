@@ -39,7 +39,7 @@ from ..research.limits import (
 )
 from ..research.manuscript_drafts import DRAFT_KIND_CHOICES, DRAFT_KINDS, DraftKind
 from ..research.media import MEDIA_TYPES
-from ..research.models import Reference, Source, SourceVersion
+from ..research.models import Digest, Reference, Source, SourceVersion, StrictModel
 from ..research.repository import Repository, ResearchConflictError, ResearchError
 from ..terms import parse_terms
 from ._base import ResponseMixin
@@ -47,6 +47,14 @@ from .middleware import load_selected_project_config
 from .pdf_context import manuscript_pdf_token
 
 RESEARCH_RECORD_KINDS = frozenset(("dossier", "claim", "evidence_link", "decision", "claim_relation", "manuscript_claim_link"))
+
+
+class CharacterRefreshRequest(StrictModel):
+    project_token: Digest
+    research_token: Digest
+    dossier_id: str
+    source_sha256: Digest
+    expected_preview_sha256: Digest | None = None
 
 
 class ResearchRoutesMixin(ResponseMixin):
@@ -98,6 +106,33 @@ class ResearchRoutesMixin(ResponseMixin):
             self._json({"ok": True, **data})
         except (ResearchError, OSError, ValueError, TypeError) as exc:
             self._json({"ok": False, "message": str(exc)}, 400)
+
+    def _handle_research_character_refresh(self, payload: dict[str, Any]) -> None:
+        request = self._validate_model(CharacterRefreshRequest, payload)
+        if request is None:
+            return
+        with self._workspace_lock:
+            ctx = self._capture_manuscript_context(request.project_token)
+            if ctx is None or not self._research_context_matches(request.research_token):
+                return
+            try:
+                root = self._require_research_root()
+                if root is None:
+                    return
+                if Path(root).resolve() != Path(ctx.root).resolve():
+                    raise ValueError("Choose a dossier in the selected manuscript project")
+                if (request.source_sha256 != ctx.info.get("manuscript_source_sha256")
+                        or FileUtils.read_source_snapshot(str(ctx.source))[1] != request.source_sha256):
+                    raise ResearchConflictError("The selected manuscript changed; refresh before reviewing")
+                result = research_api.refresh_character_dossier(
+                    root, ctx.source, request.dossier_id, language=ctx.language,
+                    expected_preview_sha256=request.expected_preview_sha256,
+                )
+                if request.expected_preview_sha256 is None and result["source_sha256"] != request.source_sha256:
+                    raise ResearchConflictError("The selected manuscript changed; refresh before reviewing")
+                self._ok(result)
+            except (ResearchError, ValueError, OSError) as error:
+                self._research_error(error)
 
     def _handle_research_dossier_character(self) -> None:
         query = self._parse_query(

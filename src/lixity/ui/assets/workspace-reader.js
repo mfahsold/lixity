@@ -107,7 +107,63 @@
     if (id) params.set("id", id);
     return "research/dossiers?" + params.toString();
   }
-  async function loadDossier(id) {
+  function characterRefresh(detail, isCurrent) {
+    if (window.LixitySite.readOnly || detail.character_analysis_available !== true || detail.availability) return;
+    var area = document.createElement("div");
+    area.className = "ctl-group";
+    var open = document.createElement("button");
+    open.type = "button"; open.className = "ctl";
+    open.textContent = bridge.label("research_dossier_draft_stage_existing");
+    var status = document.createElement("p");
+    status.className = "ctl-note"; status.setAttribute("role", "status");
+    var preview = document.createElement("div");
+    area.append(open, status, preview);
+    body.appendChild(area);
+    open.addEventListener("click", async function() {
+      preview.replaceChildren();
+      var context = {project_token: container.dataset.projectToken, research_token: bridge.contextToken(),
+        source_sha256: document.body.dataset.manuscriptSourceSha256, dossier_id: detail.id};
+      var endpoint = API + "/research-character-refresh";
+      open.disabled = true;
+      status.textContent = bridge.label("research_loading");
+      var data = await LixityComponents.postJson(endpoint, context);
+      if (!isCurrent()) return;
+      open.disabled = false;
+      if (!data.ok || data.schema_version !== "research-character-dossier-refresh-preview-local/1" ||
+          data.existing_dossier?.id !== detail.id || data.existing_dossier.revision !== detail.revision ||
+          data.existing_dossier.project_id !== detail.project_id || data.source_sha256 !== context.source_sha256 ||
+          !/^[0-9a-f]{64}$/.test(data.preview_sha256) || typeof data.staged_body !== "string") {
+        status.textContent = bridge.errorText(data); return;
+      }
+      if (!data.changed) {
+        status.textContent = bridge.label("research_dossier_draft_staged_same"); return;
+      }
+      status.textContent = "";
+      var text = document.createElement("textarea");
+      text.className = "ctl"; text.style.inlineSize = "100%"; text.rows = 12;
+      text.readOnly = true; text.value = data.staged_body;
+      text.setAttribute("aria-label", bridge.label("research_dossier_draft_stage_existing"));
+      var apply = document.createElement("button");
+      apply.type = "button"; apply.className = "ctl primary";
+      apply.textContent = bridge.label("research_character_refresh_apply");
+      preview.append(text, apply);
+      text.focus();
+      apply.addEventListener("click", async function() {
+        if (!isCurrent()) return;
+        apply.disabled = true; open.disabled = true;
+        status.textContent = bridge.label("form_saving");
+        var saved = await LixityComponents.postJson(endpoint,
+          Object.assign({}, context, {expected_preview_sha256:data.preview_sha256}));
+        if (!isCurrent()) return;
+        if (!saved.ok) {
+          preview.replaceChildren(); open.disabled = false;
+          status.textContent = bridge.errorText(saved); open.focus(); return;
+        }
+        await loadDossier(detail.id, true);
+      });
+    });
+  }
+  async function loadDossier(id, restoreFocus) {
     var serial = ++requestSerial;
     var projectToken = container.dataset.projectToken, researchToken = bridge.contextToken();
     body.replaceChildren();
@@ -125,11 +181,13 @@
     var heading = document.createElement("h3");
     heading.textContent = result.title || bridge.label("reader_title");
     body.appendChild(heading);
+    characterRefresh(result, function() { return current(serial, projectToken, researchToken); });
     var content = document.createElement("div");
     content.innerHTML = bridge.renderDossier(result);
     body.appendChild(content);
     bridge.enhanceDossier(content, result, function() { return current(serial, projectToken, researchToken); }, syncTextAssociations);
     message(bridge.label("reader_saved") + " " + bridge.label("research_revision_number").replace("{revision}", result.revision || 1));
+    if (restoreFocus) select.focus({preventScroll:true});
   }
   async function openDossiers(selectedId) {
     var serial = ++requestSerial;

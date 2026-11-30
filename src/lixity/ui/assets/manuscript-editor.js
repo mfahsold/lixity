@@ -252,7 +252,7 @@
     const identity = document.createElement('small'); identity.style.display = 'block';
     const summary = document.createElement('small'); summary.className = 'manuscript-compare-metrics'; summary.style.display = 'block';
     const field = document.createElement('textarea'); field.id = 'manuscript-comparison-' + name; field.readOnly = index !== 2;
-    label.append(nameLabel,identity,summary,field); comparisonGrid.append(label); return {field,identity,summary};
+    label.append(nameLabel,identity,summary,field); comparisonGrid.append(label); return {field,identity,summary,nameLabel};
   });
   const comparisonText = document.createElement('details');
   comparisonText.className = 'panel-disclosure';
@@ -304,7 +304,7 @@
     const [base, current, draft] = comparisonFields.map(({field}) => field.value);
     comparisonText.hidden = base === current && current === draft;
     if (comparisonText.hidden || !comparisonText.open) return;
-    for (const [left, right] of [[0, 1], [1, 2]]) {
+    for (const [left, right] of (historyOrigin ? [[0, 1]] : [[0, 1], [1, 2]])) {
       const fields = [comparisonFields[left].field, comparisonFields[right].field];
       const [before, after] = fields.map(field => field.value);
       if (before === after) continue;
@@ -315,7 +315,7 @@
       const title = document.createElement('h4');
       title.id = 'manuscript-comparison-pair-' + left;
       pair.setAttribute('aria-labelledby', title.id);
-      title.textContent = `${comparisonWords[left + 2]} → ${comparisonWords[right + 2]}`;
+      title.textContent = `${comparisonFields[left].nameLabel.textContent} → ${comparisonFields[right].nameLabel.textContent}`;
       pair.append(title);
       if (!changes || !changes.length) {
         const note = document.createElement('p');
@@ -353,7 +353,7 @@
             const jump = document.createElement('button');
             jump.type = 'button';
             jump.className = 'ctl';
-            jump.textContent = comparisonWords[(side ? right : left) + 2];
+            jump.textContent = comparisonFields[side ? right : left].nameLabel.textContent;
             jump.addEventListener('click', () => {
               field.focus({preventScroll: true});
               field.setSelectionRange(start, end);
@@ -381,6 +381,7 @@
   comparisonChapters.className = 'manuscript-comparison-chapters';
   comparisonChapters.hidden = true;
   let comparisonSnapshot = null, comparisonOriginal = '';
+  let historyOrigin = null;
   let comparisonTimer = 0, comparisonRequest = null, comparisonSettings = null;
   const comparisonDirty = () => comparison.open && comparisonFields[2].field.value !== comparisonOriginal;
   function closeComparison() {
@@ -393,6 +394,17 @@
   comparison.addEventListener('cancel', event => {event.preventDefault(); closeComparison();});
   comparison.addEventListener('close', () => {
     cancelComparisonMeasurements();
+    if (historyOrigin) {
+      const origin = historyOrigin;
+      historyOrigin = null;
+      comparisonTitle.textContent = comparisonWords[1];
+      comparison.classList.remove('comparison-history');
+      comparison.setAttribute('aria-label', comparisonWords[1]);
+      comparisonFields[0].nameLabel.textContent = comparisonWords[2];
+      comparisonUse.hidden = false;
+      comparisonFields[2].field.parentElement.hidden = false;
+      if (origin.isConnected) origin.focus({preventScroll:true});
+    }
     notifyDesktopDirty();
   });
   const comparisonUse = button(comparisonWords[5], 'manuscript-comparison-use', () => {
@@ -409,6 +421,39 @@
   comparisonBody.append(comparisonNote, comparisonText, comparisonBuffer, comparisonGrid, comparisonChapters);
   comparisonCard.append(comparisonHeader, comparisonBody, comparisonActions);
   comparison.append(comparisonCard); document.body.append(comparison);
+  function openReviewComparison(data, origin) {
+    if (comparison.open || !section.hidden ||
+        LixityWorkbench.state().view !== 'analysis' || LixityWorkbench.state().surface !== 'overview') return false;
+    historyOrigin = origin;
+    comparisonSnapshot = null;
+    comparison.classList.add('comparison-history');
+    comparisonTitle.textContent = L('triage_history_open');
+    comparison.setAttribute('aria-label', comparisonTitle.textContent);
+    comparisonFields[0].nameLabel.textContent = L('triage_history_reviewed');
+    comparisonUse.hidden = true;
+    comparisonBuffer.hidden = true;
+    comparisonChapters.hidden = true;
+    comparisonFields[2].field.parentElement.hidden = true;
+    comparisonFields[2].field.value = data.current_text;
+    comparisonOriginal = data.current_text;
+    [data.reviewed_text, data.current_text].forEach((value, index) => {
+      comparisonFields[index].field.value = value;
+      comparisonFields[index].identity.textContent = (index === 0 ? data.reviewed_revision : data.current_revision).slice(0, 12);
+      comparisonFields[index].summary.textContent = '';
+    });
+    comparisonText.open = false;
+    renderTextComparison();
+    comparison.showModal();
+    const field = comparisonFields[0].field;
+    const lines = field.value.split('\n');
+    const first = lines.slice(0, data.anchor.start_line - 1).join('\n');
+    const start = first.length + (data.anchor.start_line > 1 ? 1 : 0);
+    const length = lines.slice(data.anchor.start_line - 1, data.anchor.end_line).join('\n').length;
+    field.focus({preventScroll: true});
+    field.setSelectionRange(start, start + length);
+    field.scrollIntoView({block:'nearest', behavior:'instant'});
+    return true;
+  }
   const compareBtn = button(comparisonWords[1], 'manuscript-compare', () => readVersion(async ({signal, revision, selected, isCurrent}) => {
     const current = await request('/manuscript-edit', null, {signal});
     if (!isCurrent()) return;
@@ -596,6 +641,10 @@
     .manuscript-comparison-excerpt code {overflow-wrap:anywhere;white-space:pre-wrap;}
     .manuscript-comparison-excerpt .ctl {white-space:normal;text-align:start;justify-self:start;}
     @media(max-width:480px) {.manuscript-comparison-excerpt {grid-template-columns:minmax(0,1fr);}}
+    #manuscript-comparison.comparison-history .comparison-note {display:none;}
+    #manuscript-comparison.comparison-history .manuscript-comparison-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+    #manuscript-comparison.comparison-history .manuscript-comparison-grid label[hidden] {display:none;}
+    @media(max-width:760px) {#manuscript-comparison.comparison-history .manuscript-comparison-grid {grid-template-columns:1fr;}}
     #manuscript-comparison-buffer {inline-size:100%;box-sizing:border-box;}
     .manuscript-comparison-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--space-4);}
     .manuscript-comparison-grid label {display:grid;grid-row:span 4;grid-template-rows:subgrid;min-width:0;font-weight:var(--weight-semibold,600);font-size:var(--text-small,.875rem);}
@@ -1402,6 +1451,7 @@
   host.addEventListener('keydown', event => event.stopPropagation());
   window.LixityManuscriptEditor = {
     openAtLine: line => open(line),
+    openReviewComparison,
     openPassage: (panel, metric, selection) => open(Number(panel.dataset.start), panel, metric, selection),
   };
 })();

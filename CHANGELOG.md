@@ -9,6 +9,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Compare the exact retained passage behind a prior tense decision, and inspect
+  unmatched decisions individually.
+- Preview and apply a source-bound character dossier refresh in the manuscript
+  companion panel.
+
 - Align spacing at separators in the version comparison, passage dock and research review.
 
 - Return to an exact counted span after a paragraph split when unchanged

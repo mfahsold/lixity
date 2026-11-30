@@ -17,7 +17,7 @@ from lixity.research.dossier_pdf import compose_dossier_pdf
 from lixity.research.models import Reference
 from lixity.research.repository import ResearchConflictError
 from lixity.research.sections import update_section
-from lixity.server.pdf_context import research_context_token
+from lixity.server.pdf_context import manuscript_pdf_token, research_context_token
 from tests.research_support import capture_research, revise_record
 
 
@@ -217,3 +217,31 @@ def test_character_refresh_checks_settings_after_revision_validation(tmp_path: P
             tmp_path, "draft.md", identifier, expected_preview_sha256=preview["preview_sha256"],
         )
     assert api.get_record(tmp_path, "dossier", identifier) == accepted
+
+def test_companion_refresh_endpoint_requires_exact_preview_and_source(tmp_path: Path) -> None:
+    api.init(tmp_path, title="Synthetic companion")
+    source = tmp_path / "draft.md"
+    source.write_text("## Gate\n\nMira turned the key.\n", encoding="utf-8")
+    (tmp_path / "lixity.toml").write_text('[characters.Mira]\naliases = []\n', encoding="utf-8")
+    draft, = api.manuscript_dossier_drafts(tmp_path, source, kind="character")["drafts"]
+    identifier = api.create_dossier_from_manuscript(tmp_path, source, draft_id=draft["id"])["dossier_id"]
+    source.write_text("## Gate\n\nMira checked the lock.\n", encoding="utf-8")
+    handler = make_handler(tmp_path, source_input=source)
+    handler.refresh()
+    payload = {"project_token": manuscript_pdf_token(str(source), project_root=tmp_path, language=handler.language,
+                                                      title=handler.title, thresholds=handler.thresholds),
+               "research_token": research_context_token(tmp_path), "dossier_id": identifier,
+               "source_sha256": handler.dashboard_info["manuscript_source_sha256"]}
+    current = api.get_record(tmp_path, "dossier", identifier)["record"]
+    with LoopbackServer(handler) as server:
+        endpoint = "/api/research-character-refresh"
+        result = server.request(endpoint, payload=payload)
+        assert result.status == 200, result.body
+        preview = result.json
+        assert preview["changed"] and "checked the lock" in preview["staged_body"]
+        assert api.get_record(tmp_path, "dossier", identifier)["record"] == current
+        assert server.request(endpoint, payload={**payload, "expected_preview_sha256": "f" * 64}).status == 409
+        applied = server.request(endpoint, payload={**payload, "expected_preview_sha256": preview["preview_sha256"]})
+        assert applied.status == 200, applied.body
+        assert applied.json["record"]["body"] == preview["staged_body"]
+        assert server.request(endpoint, payload={**payload, "source_sha256": "f" * 64}).status == 409

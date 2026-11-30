@@ -13,7 +13,13 @@ from pydantic import Field
 
 from .config import read_explicit_project_config, resolve_thresholds
 from .io import FileUtils
-from .pipeline import paragraph_identity, profile_document, resolve_document_config
+from .manuscript_editing import ManuscriptStore
+from .pipeline import (
+    document_paragraph_texts,
+    paragraph_identity,
+    profile_document,
+    resolve_document_config,
+)
 from .research.models import Digest, StrictModel
 from .research.repository import Repository, ResearchConflictError
 from .style_fingerprint import FingerprintThresholds
@@ -125,13 +131,42 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
             "previous_status": previous.status if previous else None,
             "previous_decision": previous.context(source_hash, analysis_hash) if previous else None})
     current_ids = {row["id"] for row in observations}
+    unmatched = [{"id": key, "status": decision.status, **decision.context(source_hash, analysis_hash)}
+                 for key, decision in reversed(saved.items()) if key not in current_ids]
     return {"schema_version": "lixity-analysis-review/1", "source_path": relative,
             "source_sha256": source_hash, "analysis_sha256": analysis_hash, "review_sha256": state_hash,
             "project_settings_sha256": _hash(settings),
             "language": resolved.key, "observations": observations,
-            "unmatched_decisions": sum(key not in current_ids for key in saved),
+            "unmatched_decisions": len(unmatched), "unmatched": unmatched,
             "completed": sum(row["status"] in ("kept", "changed") for row in observations),
             "total": len(observations)}
+
+
+def historical_review(store: ManuscriptStore, observation_id: str, *,
+                      expected_source_sha256: str, expected_review_sha256: str) -> dict[str, Any]:
+    """Read an exact retained review source and verify its original observation identity."""
+    state, digest = _read(Repository(store.root))
+    if digest != expected_review_sha256:
+        raise ResearchConflictError("Review decisions changed")
+    relative = store.source.relative_to(store.root).as_posix()
+    decision = next((item for item in state.decisions
+                     if item.source_path == relative and item.observation_id == observation_id), None)
+    if decision is None:
+        raise ValueError("No saved decision for the selected manuscript observation")
+    revision, current_text, text = store.read_review_texts(decision.source_sha256)
+    if revision != expected_source_sha256:
+        raise ResearchConflictError("Manuscript changed")
+    if text is None:
+        return {"state": "revision-unavailable"}
+    config, _language = resolve_document_config(text, store.language, project_config=store.project_config)
+    for paragraph in document_paragraph_texts(text, config):
+        identity = paragraph_identity(paragraph)
+        if _hash({"source_path": relative, **identity}) != observation_id:
+            continue
+        return {"state": "ready", "reviewed_revision": decision.source_sha256,
+                "current_revision": revision, "reviewed_text": text,
+                "current_text": current_text, "anchor": identity}
+    return {"state": "anchor-unavailable"}
 
 
 def record_analysis_review(project: str | Path, observation_id: str, status: ReviewStatus, *,
