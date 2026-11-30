@@ -9,6 +9,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Choose an evidence-backed measurement in Paragraph details and review exact
+  examples without switching the manuscript-wide reading layer.
 - Start the Warehouse 4 example from a version-comparison or source-check task.
 - Show a decision tied to the exact claim version alongside the passage.
 - Bring the original dossier control into view after a return when the layout shifts.

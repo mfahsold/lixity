@@ -40,8 +40,8 @@
     if (status.textContent !== value) status.textContent = value;
     status.removeAttribute("aria-busy");
   }
-  function evidenceIssue(record, layer) {
-    if (select.selectedOptions[0]?.dataset.available === "0") return "layer_language_unavailable";
+  function evidenceIssue(record, layer, option = select.selectedOptions[0]) {
+    if (option?.dataset.available === "0") return "layer_language_unavailable";
     if (record.error) return record.error;
     if (!layer) return "evidence_unavailable";
     var value = layer.value;
@@ -286,16 +286,16 @@
   }
   function paint() {
     if (!card) return;
-    var record = card.record, layer = record.layers[select.value];
-    var warning = evidenceIssue(record, layer);
+    var record = card.record, key = card.key || select.value, layer = record.layers[key];
+    var option = Array.from(select.options).find(function(item) { return item.value === key; });
+    if (!option) return;
+    var warning = evidenceIssue(record, layer, option);
     var stale = warning === "evidence_mismatch";
     var valueAllowed = !stale && warning !== "layer_language_unavailable";
     var spans = valueAllowed && layer ? layer.spans : [], span = spans[card.index];
     var navigation = card.guided || {count:spans.length, index:card.index, step:step};
-    var chip = paragraphChips[record.panel.id], info = chip && chipLayers(chip)[select.value];
-    var option = (select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null) || (select.value ? select.querySelector('option[value="' + select.value + '"]') : null) || {textContent: "", dataset: {}};
+    var chip = paragraphChips[record.panel.id], info = chip && chipLayers(chip)[key];
     var content = paragraphContent[record.panel.id];
-    var key = select.value;
     var metricGuide = document.body.dataset.metricGuide;
     var sticky = span && span.sticky;
     var quoteCtx = span && (span.quotation_context || "unknown");
@@ -361,8 +361,8 @@
           <mark class="analysis-evidence-contribution">${message("evidence_sticky_key")}</mark>
         </p>` : null}
         ${span && key === "sticky" && (!sticky || sticky.ranges.length < sticky.count) ? html`<p class="analysis-evidence-warning">${message("evidence_sticky_unmapped")}</p>` : null}
-        <p class="ctl-guidance analysis-evidence-review"><strong>${message("evidence_review_heading")}</strong>
-          ${message("evidence_review_" + key)}</p>
+        ${span ? html`<p class="ctl-guidance analysis-evidence-review"><strong>${message("evidence_review_heading")}</strong>
+          ${message("evidence_review_" + key)}</p>` : null}
       </section>` : null}
       ${summary || share || comparison || comparisonGap || allParagraphValues ? html`<section class="analysis-evidence-paragraph">
         ${summary && !comparisonValues ? html`<strong class="analysis-evidence-scope">${message("evidence_paragraph_scope")}</strong>
@@ -424,7 +424,7 @@
   }
   function step(direction) {
     if (!card) return;
-    var spans = card.record.layers[select.value].spans;
+    var spans = card.record.layers[card.key || select.value].spans;
     card.index = (card.index + direction + spans.length) % spans.length; card.pinned = true;
     delete card.pointerX;
     var range = spans[card.index].range, panel = card.record.panel;
@@ -482,7 +482,7 @@
     }
     return true;
   }
-  async function inspect(panel, trigger, point, focusOrigin) {
+  async function inspect(panel, trigger, point, focusOrigin, passageKey) {
     opening = null;
     if (!available()) return;
     var settleLayout = trigger && trigger.closest("#reader-inspector") && trigger.dataset.readerEvidenceParagraph === panel.id;
@@ -502,11 +502,11 @@
     var verification = {key:select.value, pinned:true, trigger:trigger || panel.querySelector(".reader-paragraph-actions"),
       arrival:scrollPosition(passageScrollContainers(panel), trigger)};
     opening = verification;
-    var serial = ++request, key = select.value, record = await prepare(panel, key);
+    var serial = ++request, key = passageKey || select.value, record = await prepare(panel, key);
     var inspectorTrigger = trigger && trigger.isConnected && trigger.closest("#reader-inspector") && trigger.dataset.readerEvidenceParagraph === panel.id &&
       panel.classList.contains("reader-inspector-target") && shown(trigger) &&
       panel.isConnected && panel.getClientRects().length && !panel.closest("[hidden]");
-    if (serial !== request || opening !== verification || !active() || key !== select.value ||
+    if (serial !== request || opening !== verification || !active() || verification.key !== select.value ||
         (!shown(panel) && !inspectorTrigger) || records.get(panel) !== record) {
       if (opening === verification) opening = null;
       return;
@@ -520,7 +520,7 @@
     var span = index >= 0 && layer.spans[index];
     var sourceRect = span && span.range.getClientRects()[0];
     var rangeVisible = sourceRect && sourceRect.bottom > 0 && sourceRect.top < innerHeight && sourceRect.right > 0 && sourceRect.left < innerWidth;
-    card = {record:record, index:index >= 0 ? index : 0, pinned:true, trigger:focusOrigin || trigger || panel.querySelector(".reader-paragraph-actions"),
+    card = {record:record, key:key, index:index >= 0 ? index : 0, pinned:true, trigger:focusOrigin || trigger || panel.querySelector(".reader-paragraph-actions"),
       rect:rangeVisible ? sourceRect : (trigger || panel).getBoundingClientRect(),
       arrival:scrollPosition(passageScrollContainers(panel), trigger)};
     paint(); host.querySelector("button").focus({preventScroll:true});

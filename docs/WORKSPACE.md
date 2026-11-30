@@ -478,12 +478,17 @@ a dossier beside the manuscript does not link it to that passage.
 **Paragraph details → Explain this passage** also works by keyboard or right-click,
 including with Analysis Off or Focus reading. That explicit action enables
 Analysis and chooses Sentence length if no metric is selected, while preserving
-both display-switch preferences.
+both display-switch preferences. The paragraph's measurement picker lists layers
+with mapped examples in that passage. Choose one and open **Explain this
+passage** to review its examples independently of the selected manuscript
+layer. **Current measurement** uses the manuscript layer, including when it
+has no mapped example there.
 
 The measurement card shows the selected quotation and count, the reason for
-the mark and a reading question. Paragraph measurements and chapter comparison
-have their own section. In **Sticky sentences**, a filled highlight identifies
-each counted function word in the selected sentence. In the repeated-word
+the mark and a reading question when a text example is visible. Paragraph
+measurements and chapter comparison have their own section. In **Sticky
+sentences**, a filled highlight identifies each counted function word in the
+selected sentence. In the repeated-word
 view, dashed underlines connect additional occurrences of the selected word.
 Mapping limits appear under **What is counted**. A word count is not an editorial fault; a
 perception-word match does not establish narrative distance. When exact

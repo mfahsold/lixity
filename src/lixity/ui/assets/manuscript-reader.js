@@ -951,6 +951,19 @@
     var tools = document.createElement("div"); tools.className = "reader-passage-tools";
     tools.setAttribute("role", "group"); tools.setAttribute("aria-label", uiLabel("reading_actions"));
     if (window.LixityAnalysisEvidence && window.LixityAnalysisEvidence.available()) {
+      var picker = document.createElement("select");
+      picker.className = "ctl";
+      picker.setAttribute("aria-label", uiLabel("evidence_passage_measure"));
+      Array.from(metric.options).forEach(function(option) {
+        if (option.value && option.dataset.available !== "0" && paragraphEvidenceCount(panel.id, option.value) > 0) {
+          picker.add(new Option(option.textContent, option.value));
+        }
+      });
+      if (picker.length) {
+        picker.add(new Option(uiLabel("evidence_current_measure"), ""), 0);
+        picker.selectedIndex = 0;
+        tools.appendChild(picker);
+      }
       var explain = actionButton("evidence", "evidence_inspect", false);
       explain.dataset.readerEvidenceParagraph = panel.id;
       var source = paragraphContent[panel.id], project = document.body.dataset.manuscriptProjectToken;
@@ -958,7 +971,7 @@
       explain.addEventListener("click", function() {
         if (panel.isConnected && paragraphContent[panel.id] === source &&
             document.body.dataset.manuscriptProjectToken === project && panel.dataset.paragraphSha256 === hash) {
-          window.LixityAnalysisEvidence.inspect(panel, explain, point);
+          window.LixityAnalysisEvidence.inspect(panel, explain, point, null, picker.value);
         }
       });
       tools.appendChild(explain);

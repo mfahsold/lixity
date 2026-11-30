@@ -328,3 +328,26 @@ continues to exercise the authenticated host boundary.
   2.803 → 2.810 s and 2.276 → 2.249 s on the same three workloads.
   The shared engine keeps its current splitter under the 5% acceptance
   target. The prototype did not test cross-platform packaging.
+- **2026-11-30 · Specialize the quotation-counting prototype.** Dispatch the
+  three built-in token rules once per Rust call and move the last quotation
+  boundary out of the scan loop. On Apple Silicon with CPython 3.12.16 and
+  Rust 1.100.1, four rotating runs per input used the workspace pipeline
+  with evidence and supplementary reports at `528de4be`. The table shows
+  median wall time in milliseconds, including UTF-8 conversion, span packing
+  and decoding counts. Each variant produced the same report and evidence
+  digests. The specialized scanner matched 21,011 multilingual count cases.
+
+  | Input | Current Python | Original Rust | Specialized Rust |
+  | --- | ---: | ---: | ---: |
+  | First Look | 59.95 | 57.77 | 57.20 |
+  | Pride and Prejudice | 2,988.53 | 2,827.51 | 2,876.67 |
+  | Effi Briest | 2,604.02 | 2,405.36 | 2,451.93 |
+  | Synthetic, 120 chapters | 2,159.85 | 1,995.68 | 1,981.92 |
+
+  Specialization improved the synthetic result and regressed both book runs
+  relative to the original Rust prototype. The specialized path missed the
+  5% target on *Pride and Prejudice*. The original prototype reached 5.39%
+  there in this run after reaching 4.46% in the earlier evaluation. The
+  shared engine continues to use Python. A production candidate needs a
+  repeatable gain on the public novels and verified native packaging across
+  supported Python and OS targets.

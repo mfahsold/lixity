@@ -629,6 +629,16 @@ server.serve_forever()
       assert.equal(await page.locator('#manuscript-analysis-toggle').getAttribute('aria-pressed'), 'true');
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#reader-inspector-body [data-reader-action="evidence"]').evaluate(node => node === document.activeElement), true, 'explicit inspection returns focus to its originating context control');
+      const passageMeasure = page.getByRole('combobox', {name:'Measurement for this paragraph'});
+      await passageMeasure.selectOption('filter');
+      await page.locator('#reader-inspector-body [data-reader-action="evidence"]').press('Enter');
+      await page.locator('#analysis-evidence-card').waitFor({state:'visible'});
+      assert.match(await page.locator('#analysis-evidence-card blockquote').textContent(), /^(feel|felt)$/);
+      assert.match(await page.locator('.analysis-evidence-review').textContent(), /who is noticing/);
+      assert.equal(await page.locator('#style-layer').inputValue(), 'asl', 'a passage measurement leaves the reading layer selected');
+      await page.locator('#analysis-evidence-card button[aria-label="Next match"]').click();
+      assert.match(await page.locator('#analysis-evidence-card blockquote').textContent(), /^(feel|felt)$/);
+      await page.keyboard.press('Escape');
       await page.reload();
       await page.locator('#manuscript-analysis-toggle').click();
       assert.equal(await page.locator('#style-layer').inputValue(), 'asl');
