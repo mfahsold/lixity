@@ -94,10 +94,9 @@ def audio_schema_number(schema: object) -> int:
     return 0
 MLX_AUDIO_DEFAULT_VOICE = "liesel"
 MLX_AUDIO_LANGUAGES = ("de", "en", "fr", "es", "it", "pt", "nl")
-# ZONOS3 is autoregressive but supports paragraph-sized utterances. Keep
-# complete sentences together below the 600-character transport bound; the
-# model's default 2,000 audio frames at 15 Hz leave room for this text length.
-MLX_AUDIO_ZONOS_SEGMENT_CHARS = 600
+# Keep more of each paragraph in one local generation while staying below
+# the worker's independent output-frame guard.
+MLX_AUDIO_ZONOS_SEGMENT_CHARS = 1200
 # IMS-Toucan predicts duration, pitch and energy per utterance, so longer
 # fragments keep prosody coherent across sentences. Autoregressive engines
 # keep short fragments to bound drift and hallucinations.
@@ -136,8 +135,10 @@ def speech_segment_limit(profile: AudioProfile) -> int:
 
     if profile.engine == "zonos3-official":
         return ZONOS3_OFFICIAL_SEGMENT_CHARS
-    if profile.engine == "mlx-audio" and profile.model == MLX_AUDIO_TTS_MODEL:
-        return MLX_AUDIO_ZONOS_SEGMENT_CHARS
+    if mlx_audio_uses_model_speed(profile):
+        if profile.speed >= 1.0:
+            return MLX_AUDIO_ZONOS_SEGMENT_CHARS
+        return max(MAX_SEGMENT_CHARS, int(MLX_AUDIO_ZONOS_SEGMENT_CHARS * profile.speed))
     if profile.engine == "ims-toucan":
         return TOUCAN_SEGMENT_CHARS
     return MAX_SEGMENT_CHARS

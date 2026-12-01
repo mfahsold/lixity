@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Keep up to 1,200 characters of each paragraph in one local MLX ZONOS3 generation.
+  This applies to normal previews and chapter renders with the existing voice profile.
+
 - Clear finished speech progress, show preview text on demand and hide the spectrum while playback is idle.
 
 - Align measurement-card typography across analysis and research. Reuse shared

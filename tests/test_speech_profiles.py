@@ -21,6 +21,14 @@ from lixity.speech_profiles import (
 )
 
 
+def test_local_zonos_segment_budget_reserves_more_frames_at_slow_rates():
+    local = AudioProfile(engine="mlx-audio", language="de", **mlx_audio_profile_defaults("de"))
+    assert speech_segment_limit(local) == 1200
+    assert speech_segment_limit(local.model_copy(update={"speed": 0.5})) == 600
+    remote = local.model_copy(update={"base_url": "https://example.invalid/v1"})
+    assert speech_segment_limit(remote) == 600
+
+
 def test_defaults_selection_and_serialization():
     settings = parse_audio_settings(None, language="de")
     assert settings.selected == "narrator"

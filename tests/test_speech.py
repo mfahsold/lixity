@@ -491,3 +491,28 @@ def test_audio_byte_limit_rejects_invalid_bounds_before_loading(tmp_path):
     for limit in (0, 43, -1, True, 100.5):
         with pytest.raises(ValueError, match="byte limit"):
             render_speech_audio(tmp_path / "missing.md", tmp_path / "out.wav", max_audio_bytes=limit)
+
+
+def test_local_zonos_keeps_a_long_paragraph_together_in_preview_and_render(tmp_path, monkeypatch):
+    from lixity.speech import generate_silence_wav, render_speech_audio
+    from lixity.speech_direction import build_speech_plan
+    from lixity.speech_profiles import AudioProfile, mlx_audio_profile_defaults
+
+    paragraph = ("Mara wartet am Fenster. Draußen klirrt eine Tasse. " * 18).strip()
+    following = "Sie schließt das Fenster."
+    manuscript = tmp_path / "source.md"
+    manuscript.write_text(f"{paragraph}\n\n{following}\n", encoding="utf-8")
+    profile = AudioProfile(engine="mlx-audio", language="de", **mlx_audio_profile_defaults("de"))
+    calls = []
+
+    def synthesize(text, _profile, _reference):
+        calls.append(text)
+        return generate_silence_wav(.01, 24000)
+
+    monkeypatch.setattr("lixity.speech_providers._synthesize_zonos_direct", synthesize)
+    preview = build_speech_plan(manuscript.read_text(), profile, preview_at="first")
+    assert [row.text for row in preview] == [paragraph]
+    output = render_speech_audio(manuscript, tmp_path / "result.wav", profile=profile)
+    assert calls == [paragraph, following]
+    with wave.open(str(output)) as audio:
+        assert audio.getnframes() == 2 * (240 + round(profile.paragraph_pause * 24000))

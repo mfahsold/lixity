@@ -296,10 +296,13 @@ preserved.
    entries keep their established identity.
   IMS-Toucan bundles complete sentences into fragments of up to 1,800
   characters so its per-utterance duration, pitch and energy predictions keep
-  paragraph context. ZONOS3 bundles complete sentences up to the 600-character
-  transport bound, below the model's default 2,000-frame generation budget.
-  Qwen retains the same 600-character transport bound. Adapter boundaries are
-  enforced by the transport worker; the Toucan adapter identity invalidates
+  paragraph context. The fixed local MLX ZONOS3 worker groups complete
+  sentences within each paragraph into fragments of up to 1,200 characters.
+  Slower rates reduce that text budget. Independent output guards still apply
+  to its 2,000-frame generation budget.
+  Paragraph, scene and explicit pauses keep their existing boundaries.
+  Official ZONOS3, generic HTTP providers and Qwen retain their 600-character
+  bounds. The Toucan adapter identity invalidates
   cache entries written for the former sentence-sized chunks.
   On a cache miss during rendering, Lixity re-checks shared native worker
   endpoints—if an eviction makes a mixed-model render infeasible on a shared

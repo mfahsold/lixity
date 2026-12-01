@@ -510,11 +510,10 @@ def _synthesize_zonos_direct(text: str, profile: AudioProfile,
 def synthesize_external(text: str, profile: AudioProfile, *, opener: Any = None,
                         reference: VoiceReference | None = None) -> bytes:
     """Send one explicit bounded request and return normalized PCM, without fallback."""
-    from .speech import MAX_SEGMENT_CHARS
-    from .speech_profiles import EXTERNAL_ENGINES, AudioProfile
+    from .speech_profiles import EXTERNAL_ENGINES, AudioProfile, speech_segment_limit
 
     profile = AudioProfile.model_validate(profile.model_dump())
-    if profile.engine not in EXTERNAL_ENGINES or not text.strip() or len(text) > MAX_SEGMENT_CHARS:
+    if profile.engine not in EXTERNAL_ENGINES or not text.strip() or len(text) > speech_segment_limit(profile):
         raise ValueError("Invalid external speech synthesis request")
     if profile.engine == "zonos3-official":
         from .speech_zonos3_official import synthesize_zonos3_official
