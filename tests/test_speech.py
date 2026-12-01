@@ -513,6 +513,14 @@ def test_local_zonos_keeps_a_long_paragraph_together_in_preview_and_render(tmp_p
     preview = build_speech_plan(manuscript.read_text(), profile, preview_at="first")
     assert [row.text for row in preview] == [paragraph]
     output = render_speech_audio(manuscript, tmp_path / "result.wav", profile=profile)
-    assert calls == [paragraph, following]
+    assert calls == [f"{paragraph} {following}"]
     with wave.open(str(output)) as audio:
-        assert audio.getnframes() == 2 * (240 + round(profile.paragraph_pause * 24000))
+        assert audio.getnframes() == 240 + round(profile.paragraph_pause * 24000)
+
+    custom_pause = profile.model_copy(update={"paragraph_pause": 0.8})
+    assert [row.text for row in build_speech_plan(manuscript.read_text(), custom_pause)] == [paragraph, following]
+    text = f"{paragraph}\n\n{following}\n\n* * *\n\n{following}\n\n{paragraph}"
+    plan = build_speech_plan(text, profile)
+    assert [row.text for row in plan] == [f"{paragraph} {following}", "", f"{following} {paragraph}"]
+    assert plan[1].pause_after == profile.scene_pause
+    assert [row.text for row in build_speech_plan(f"{paragraph}\n\n{paragraph}", profile)] == [paragraph, paragraph]

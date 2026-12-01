@@ -11,7 +11,7 @@ import re
 import unicodedata
 from collections import defaultdict
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -46,10 +46,13 @@ from .speech_controls import (
 )
 from .speech_observability import audio_event
 from .speech_profiles import (
+    DEFAULT_PARAGRAPH_PAUSE,
     EXTERNAL_ENGINES,
     AudioProfile,
     SteeringControlMap,
+    mlx_audio_uses_model_speed,
     parse_audio_settings,
+    speech_segment_limit,
 )
 
 POLICY = 'lixity-speech-plan/1'
@@ -456,9 +459,14 @@ def build_speech_plan(text: str, profile: AudioProfile, *, directions: list[Dire
         authored = _passage_texts(speech_passages(text, profile.language, project_config))
         if any(projections[key] != authored.get(key) for key in ranges):
             raise ValueError('Saved direction uses marker-stripped offsets; use --no-direction with --keep-markers')
-    plan = []
+    plan: list[SpeechSegment] = []
     matched: set[str] = set()
+    continuous = (not for_export and preview_at is None and mlx_audio_uses_model_speed(profile)
+                  and not profile.instructions and profile.paragraph_pause == DEFAULT_PARAGRAPH_PAUSE)
+    previous_chapter: int | None = None
+    maximum = speech_segment_limit(profile)
     for cue in cues:
+        start_index = len(plan)
         anchor = cue.anchor
         key = _digest(anchor) if anchor else ''
         if key in projections:
@@ -617,6 +625,21 @@ def build_speech_plan(text: str, profile: AudioProfile, *, directions: list[Dire
                                               before if atomic_index == 0 and n == 0 else internal_before,
                                               pause if n == len(pieces) - 1 else internal_after,
                                               anchor, info))
+        # Default paragraph spacing can be spoken by the model within a block.
+        # Keep whole paragraphs together and preserve authored boundaries.
+        if (continuous and not records and cue.kind in ('narrative', 'dialogue')
+                and len(plan) == start_index + 1 and plan[-1].text
+                and plan[-1].pause_before == 0 and plan[-1].pause_after == DEFAULT_PARAGRAPH_PAUSE):
+            current = plan[-1]
+            if previous_chapter == cue.chapter_num:
+                previous = plan[-2]
+                combined = previous.text + ' ' + current.text
+                if previous.profile == current.profile and len(combined) <= maximum:
+                    plan[-2] = replace(previous, text=combined, pause_after=current.pause_after, anchor=None)
+                    plan.pop()
+            previous_chapter = cue.chapter_num
+        else:
+            previous_chapter = None
     # A valid anchor must never silently disappear due to a projection mismatch.
     unmatched = ranges.keys() - matched
     if unmatched:

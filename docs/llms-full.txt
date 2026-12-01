@@ -3726,7 +3726,11 @@ preserved.
   sentences within each paragraph into fragments of up to 1,200 characters.
   Slower rates reduce that text budget. Independent output guards still apply
   to its 2,000-frame generation budget.
-  Paragraph, scene and explicit pauses keep their existing boundaries.
+  Normal local ZONOS3 renders combine adjacent undirected paragraphs within
+  that budget. The model supplies the phrasing at paragraph boundaries inside
+  a block. Chapter and scene boundaries, saved direction and custom paragraph
+  pause values keep separate synthesis boundaries. Single-paragraph previews
+  and direction exports retain paragraph boundaries.
   Official ZONOS3, generic HTTP providers and Qwen retain their 600-character
   bounds. The Toucan adapter identity invalidates
   cache entries written for the former sentence-sized chunks.

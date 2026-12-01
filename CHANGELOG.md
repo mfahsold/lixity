@@ -10,7 +10,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Keep up to 1,200 characters of each paragraph in one local MLX ZONOS3 generation.
-  This applies to normal previews and chapter renders with the existing voice profile.
+  Normal chapter renders also group adjacent undirected paragraphs when using
+  the default paragraph pause, giving the model context across the join.
 
 - Clear finished speech progress, show preview text on demand and hide the spectrum while playback is idle.
 
