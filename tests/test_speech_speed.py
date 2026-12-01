@@ -79,7 +79,7 @@ def test_empty_tempo_output_for_normal_speech_is_an_error(tmp_path, monkeypatch)
     source.write_text("A synthetic passage.")
     output = tmp_path / "result.wav"
     output.write_bytes(b"prior")
-    monkeypatch.setattr("lixity.speech.shutil.which", lambda _name: "/synthetic/ffmpeg")
+    monkeypatch.setattr("lixity.speech._find_ffmpeg", lambda: "/synthetic/ffmpeg")
     monkeypatch.setattr("lixity.speech_qwen.synthesize_qwen", lambda *_args, **_kwargs: generate_silence_wav(1))
     def empty_output(command):
         data = io.BytesIO()
@@ -116,7 +116,7 @@ def test_speed_requires_ffmpeg_before_synthesis_and_keeps_old_output(tmp_path, m
     source.write_text("A synthetic passage.")
     output = tmp_path / "out.wav"
     output.write_bytes(b"prior")
-    monkeypatch.setattr("lixity.speech.shutil.which", lambda _name: None)
+    monkeypatch.setattr("lixity.speech._find_ffmpeg", lambda: None)
     calls = []
     monkeypatch.setattr("lixity.speech_qwen.synthesize_qwen", lambda *_args, **_kwargs: calls.append(1))
     with pytest.raises(FileNotFoundError, match="FFmpeg"):
@@ -131,7 +131,7 @@ def test_zonos_speed_is_applied_inside_model_without_ffmpeg(tmp_path, monkeypatc
     source = tmp_path / "source.md"
     source.write_text("A synthetic passage.")
     profile = AudioProfile(engine="mlx-audio", language="de", speed=1.1)
-    monkeypatch.setattr("lixity.speech.shutil.which", lambda _name: None)
+    monkeypatch.setattr("lixity.speech._find_ffmpeg", lambda: None)
     calls = []
 
     def synthesize(text, selected, **_kwargs):
@@ -160,7 +160,7 @@ def test_custom_mlx_speed_is_postprocessed_once_on_cache_miss_and_hit(tmp_path, 
         adjustments.append(speed)
         return generate_silence_wav(0.5)
 
-    monkeypatch.setattr("lixity.speech.shutil.which", lambda _name: "/synthetic/ffmpeg")
+    monkeypatch.setattr("lixity.speech._find_ffmpeg", lambda: "/synthetic/ffmpeg")
     monkeypatch.setattr("lixity.speech_providers.synthesize_external", synthesize)
     monkeypatch.setattr("lixity.speech._adjust_pcm_tempo", adjust)
     for name in ("first.wav", "second.wav"):
@@ -177,7 +177,7 @@ def test_tempo_filter_failure_keeps_existing_output(tmp_path, monkeypatch):
     source.write_text("A synthetic passage.")
     output = tmp_path / "out.wav"
     output.write_bytes(b"prior")
-    monkeypatch.setattr("lixity.speech.shutil.which", lambda _name: "/synthetic/ffmpeg")
+    monkeypatch.setattr("lixity.speech._find_ffmpeg", lambda: "/synthetic/ffmpeg")
     monkeypatch.setattr("lixity.speech_qwen.synthesize_qwen", lambda *_args, **_kwargs: generate_silence_wav(1))
     monkeypatch.setattr("lixity.speech._run_ffmpeg", lambda _command: CompletedProcess([], 1, b"", b"failure"))
     with pytest.raises(RuntimeError, match="FFmpeg failed to adjust"):
@@ -197,7 +197,7 @@ def test_missing_tempo_output_cannot_reuse_previous_segment(tmp_path, monkeypatc
     output.write_bytes(b"prior")
     profile = AudioProfile(speed=1.2)
     plan = [SpeechSegment("First.", profile), SpeechSegment("Second.", profile)]
-    monkeypatch.setattr("lixity.speech.shutil.which", lambda _name: "/synthetic/ffmpeg")
+    monkeypatch.setattr("lixity.speech._find_ffmpeg", lambda: "/synthetic/ffmpeg")
     monkeypatch.setattr("lixity.speech_qwen.synthesize_qwen", lambda *_args, **_kwargs: generate_silence_wav(0.5))
     conversions = []
 

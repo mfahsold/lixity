@@ -67,7 +67,7 @@ def test_ffmpeg_timeout_reports_timeout_without_command_details(tmp_path, monkey
     source = tmp_path / "source.md"
     source.write_text("synthetic", encoding="utf-8")
     profile = AudioProfile(speed=1.2)
-    monkeypatch.setattr(speech.shutil, "which", lambda _name: "/synthetic/ffmpeg")
+    monkeypatch.setattr(speech, "_find_ffmpeg", lambda: "/synthetic/ffmpeg")
     monkeypatch.setattr("lixity.speech_qwen.synthesize_qwen", lambda *_a, **_kw: speech.generate_silence_wav(0.5))
 
     def timeout(_command, **_kwargs):
@@ -170,7 +170,7 @@ def test_pcm_offsets_use_tempo_adjusted_audio_and_following_pause(tmp_path, monk
     source.write_text("synthetic", encoding="utf-8")
     profile = AudioProfile(speed=1.2)
     monkeypatch.setattr("lixity.speech_qwen.synthesize_qwen", lambda *_a, **_kw: speech.generate_silence_wav(0.04))
-    monkeypatch.setattr(speech.shutil, "which", lambda _name: "ffmpeg")
+    monkeypatch.setattr(speech, "_find_ffmpeg", lambda: "ffmpeg")
     def adjust(command):
         Path(command[-1]).write_bytes(speech.generate_silence_wav(0.02))
         return SimpleNamespace(returncode=0)

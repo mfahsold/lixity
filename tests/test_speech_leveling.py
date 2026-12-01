@@ -75,7 +75,7 @@ def test_render_reduces_gain_jump_within_a_passage_and_preserves_pauses_and_cach
         return raw[text]
 
     monkeypatch.setattr(speech, "_synthesize_segment", synthesize)
-    monkeypatch.setattr(speech.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(speech, "_find_ffmpeg", lambda: None)
     plan = [
         SpeechSegment("A first sentence.", profile, pause_before=0.125, anchor=PASSAGE),
         SpeechSegment("A second sentence.", profile, pause_after=0.25, anchor=PASSAGE),

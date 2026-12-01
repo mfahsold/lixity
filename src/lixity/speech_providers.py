@@ -12,7 +12,6 @@ import ipaddress
 import json
 import logging
 import os
-import shutil
 import socket
 import subprocess
 import tempfile
@@ -207,7 +206,7 @@ def _validate_wav_container(data: bytes) -> None:
 
 
 def _normalize_wav(data: bytes) -> bytes:
-    from .speech import _run_ffmpeg
+    from .speech import _find_ffmpeg, _run_ffmpeg
 
     _validate_wav_container(data)
     try:
@@ -223,7 +222,7 @@ def _normalize_wav(data: bytes) -> bytes:
         params = None  # Non-integer or unsupported WAV formats need the decoder.
     if params == SPEECH_PCM_FORMAT:
         return data
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = _find_ffmpeg()
     if ffmpeg is None:
         raise FileNotFoundError("FFmpeg is required to normalize this provider WAV to mono 16-bit PCM at 24 kHz")
     with tempfile.TemporaryDirectory(prefix="lixity-provider-wav-") as directory:

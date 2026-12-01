@@ -209,7 +209,7 @@ def _fake_renderer(tmp_path, monkeypatch):
         return generate_silence_wav(.005, 24000)
 
     monkeypatch.setattr("lixity.speech_qwen.synthesize_qwen", synthesize)
-    monkeypatch.setattr(speech.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(speech, "_find_ffmpeg", lambda: None)
     source = tmp_path / "source.md"
     source.write_text("# Synthetic\n\n## First\n\nA short passage.\n\nAnother passage.")
     return speech, source, calls
@@ -297,7 +297,7 @@ def test_mp3_requires_ffmpeg_and_failed_conversion_is_atomic(tmp_path, monkeypat
     with pytest.raises((ValueError, RuntimeError, FileNotFoundError), match=r"FFmpeg|ffmpeg"):
         speech.render_speech_audio(source, output)
     assert not calls and output.read_bytes() == b"previous output"
-    monkeypatch.setattr(speech.shutil, "which", lambda _name: "/synthetic/ffmpeg")
+    monkeypatch.setattr(speech, "_find_ffmpeg", lambda: "/synthetic/ffmpeg")
     monkeypatch.setattr(speech.subprocess, "run", lambda *_args, **_kw: subprocess.CompletedProcess([], 1, b"", b"conversion failed"))
     with pytest.raises(RuntimeError, match=r"FFmpeg|ffmpeg"):
         speech.render_speech_audio(source, output)
@@ -338,7 +338,7 @@ def test_ffmpeg_timeout_terminates_child_and_preserves_output(tmp_path, monkeypa
     monkeypatch.setattr(speech, "SUBPROCESS_TIMEOUT_SECONDS", .5)
     output = tmp_path / "result.mp3"
     output.write_bytes(b"previous complete audio")
-    monkeypatch.setattr(speech.shutil, "which", lambda _name: str(executable))
+    monkeypatch.setattr(speech, "_find_ffmpeg", lambda: str(executable))
     with pytest.raises(RuntimeError, match="FFmpeg timed out"):
         speech.render_speech_audio(source, output)
     assert output.read_bytes() == b"previous complete audio"
@@ -524,3 +524,19 @@ def test_local_zonos_keeps_a_long_paragraph_together_in_preview_and_render(tmp_p
     assert [row.text for row in plan] == [f"{paragraph} {following}", "", f"{following} {paragraph}"]
     assert plan[1].pause_after == profile.scene_pause
     assert [row.text for row in build_speech_plan(f"{paragraph}\n\n{paragraph}", profile)] == [paragraph, paragraph]
+
+
+def test_find_ffmpeg_uses_standard_macos_package_paths_after_path(monkeypatch):
+    from lixity import speech
+
+    monkeypatch.setattr(speech.sys, "platform", "darwin")
+    lookups = []
+
+    def which(name, *, path=None):
+        lookups.append(path)
+        assert name == "ffmpeg"
+        return "/opt/homebrew/bin/ffmpeg" if path else None
+
+    monkeypatch.setattr(speech.shutil, "which", which)
+    assert speech._find_ffmpeg() == "/opt/homebrew/bin/ffmpeg"
+    assert lookups == [None, "/opt/homebrew/bin:/usr/local/bin:/opt/local/bin"]

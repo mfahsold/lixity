@@ -2155,7 +2155,8 @@ the markers. Bounded sentence/word segments add no intra-paragraph pauses.
 Rendering leaves the manuscript intact. Unknown chapters and unsupported voices
 or languages fail explicitly.
 
-Mono 24 kHz PCM16 WAV needs no conversion. FFmpeg on the Lixity host handles MP3,
+Mono 24 kHz PCM16 WAV needs no conversion. On macOS, if FFmpeg is absent
+from PATH, Lixity also checks the standard Homebrew and MacPorts bin directories. FFmpeg on the Lixity host handles MP3,
 WAV normalization including ZONOS3's 44.1 kHz output, and post-synthesis tempo.
 Missing, malformed, empty, truncated or mismatched PCM and conversion failures
 preserve existing outputs. See [cache and tempo](#cache-tempo-and-saved-settings)

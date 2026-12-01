@@ -17,6 +17,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import textwrap
 import time
@@ -375,6 +376,14 @@ def concatenate_wavs(wav_bytes_list: list[bytes]) -> bytes:
     return output.getvalue()
 
 
+def _find_ffmpeg() -> str | None:
+    executable = shutil.which("ffmpeg")
+    if executable is None and sys.platform == "darwin":
+        # Finder does not inherit the login shell's package-manager paths.
+        return shutil.which("ffmpeg", path="/opt/homebrew/bin:/usr/local/bin:/opt/local/bin")
+    return executable
+
+
 def _ffmpeg_env() -> dict[str, str]:
     """Pass only minimal execution variables to FFmpeg, never ambient secrets."""
     from .io import sanitized_subprocess_env
@@ -532,7 +541,7 @@ def render_speech_audio(
 
     needs_tempo = any(cue.text and cue.profile.speed != 1.0
                       and not mlx_audio_uses_model_speed(cue.profile) for cue in cues)
-    ffmpeg = shutil.which("ffmpeg") if output.suffix.lower() == ".mp3" or needs_tempo else None
+    ffmpeg = _find_ffmpeg() if output.suffix.lower() == ".mp3" or needs_tempo else None
     if not ffmpeg and needs_tempo:
         raise FileNotFoundError("FFmpeg is required for audio speed adjustment; install FFmpeg or set speed to 1.0")
     if not ffmpeg and output.suffix.lower() == ".mp3":

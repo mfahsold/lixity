@@ -408,7 +408,7 @@ def test_provider_pcm_is_normalized_with_ffmpeg_or_fails_explicitly(monkeypatch)
     with provider(body=body) as (url, _records):
         if shutil.which('ffmpeg'):
             assert read_pcm_wav(synthesize_external('Synthetic.', external(base_url=url)))[0] == (1, 2, 24000)
-        monkeypatch.setattr('lixity.speech_providers.shutil.which', lambda _: None)
+        monkeypatch.setattr('lixity.speech._find_ffmpeg', lambda: None)
         with pytest.raises(FileNotFoundError, match='FFmpeg'):
             synthesize_external('Synthetic.', external(base_url=url))
 
