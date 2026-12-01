@@ -1414,6 +1414,30 @@ For the exact body without display headings or an added newline, use
 change, use the existing guarded update or the exported-draft workflow below.
 There is no directory mirror, background watcher or deletion synchronization.
 
+### Check a collection of reading copies
+
+In **Research → Dossiers**, choose a collection and open **Check dossier versions**.
+Select Markdown files, assign each file to its dossier and choose **Check now**.
+The report names the compared revisions and shows literal text differences.
+Missing assignments and unused files remain visible. **Remember file assignments**
+stores only the explicitly assigned filenames for this project and collection in
+this browser. Select the files again on the next visit. Duplicate filenames need
+manual selection. The check never updates a dossier, review decision or file.
+
+For repeatable scripts, pass the same explicit pairs again. Edit exports carry
+their original project, record ID and base revision and can be supplied directly:
+
+```sh
+lixity research check-dossiers --project ./novel --collection notes \
+  --pair DOSSIER_ID ./reading-copy.md --draft ./exported-edit.md --format json
+```
+
+The report identifies one archive snapshot, the current compared revisions and
+each draft's exported base revision. Ordinary files are literal UTF-8 including
+line endings. Differences are a completed check (exit 0). A file read or draft
+error returns a partial report (exit 1). Use the existing single-file comparison
+for a terminal diff.
+
 ### Download a dossier as PDF
 
 Open a saved dossier in **Research → Dossiers** and choose **Download PDF**.

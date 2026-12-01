@@ -3370,6 +3370,21 @@ scope. A curated profile can omit internal review history. If the bundle is too
 large, review the copied source files and recordings. These choices affect the
 export. The original project remains available for another export.
 
+
+For a companion with ordinary Markdown images, select the directory that the
+image paths were written relative to. For example, if a reading copy references `images/map.png`
+and the file lives at `notes/images/map.png`:
+
+```sh
+lixity export-site --project ./novel --mode companion --publication-profile readers --local-image-base notes --preflight --json
+lixity export-site --project ./novel --mode companion --publication-profile readers --local-image-base notes --output ./reader-copy
+```
+
+Look for `packaged` and `unresolved` in the preflight's ordinary image locations.
+The supported files are local PNG and JPEG images below the selected directory.
+The exported folder contains its own copies. A reference with an unknown base
+can be checked later without choosing an image location now.
+
 [Terminal preflight and export](USAGE.md#lixity-export-site) ·
 [Preflight response contract](AGENTS.md#website-export-preflight)
 
@@ -7143,6 +7158,30 @@ For the exact body without display headings or an added newline, use
 `dossier ID --project ./novel --format text --body-only`. To accept a reviewed
 change, use the existing guarded update or the exported-draft workflow below.
 There is no directory mirror, background watcher or deletion synchronization.
+
+### Check a collection of reading copies
+
+In **Research → Dossiers**, choose a collection and open **Check dossier versions**.
+Select Markdown files, assign each file to its dossier and choose **Check now**.
+The report names the compared revisions and shows literal text differences.
+Missing assignments and unused files remain visible. **Remember file assignments**
+stores only the explicitly assigned filenames for this project and collection in
+this browser. Select the files again on the next visit. Duplicate filenames need
+manual selection. The check never updates a dossier, review decision or file.
+
+For repeatable scripts, pass the same explicit pairs again. Edit exports carry
+their original project, record ID and base revision and can be supplied directly:
+
+```sh
+lixity research check-dossiers --project ./novel --collection notes \
+  --pair DOSSIER_ID ./reading-copy.md --draft ./exported-edit.md --format json
+```
+
+The report identifies one archive snapshot, the current compared revisions and
+each draft's exported base revision. Ordinary files are literal UTF-8 including
+line endings. Differences are a completed check (exit 0). A file read or draft
+error returns a partial report (exit 1). Use the existing single-file comparison
+for a terminal diff.
 
 ### Download a dossier as PDF
 
@@ -11559,6 +11598,11 @@ For tools that accept a language, omit it for English or provide a supported
 code from the input schema. Use `auto` to request detection and `generic`
 to select the generic profile. An unrecognized code or a non-string language
 returns `isError`.
+For a project with a research directory, `doctor --project PATH --json` includes
+`research.archive_audit` (`not_run`) and `research.search_index` (`current`,
+`stale`, `not_built` or `unavailable`). Index freshness compares catalogue
+metadata with the accepted archive HEAD. Run the full audit separately.
+
 The archive audit reads the project explicitly named in its request.
 `python -m lixity.mcp` launches the same server from the chosen Python environment.
 
@@ -13218,12 +13262,20 @@ candidate. For reader analysis, `analysis_html_bytes` and `total_html_bytes` mea
 the additional page and both HTML pages together. Counts describe exported dossier revisions
 in review mode or selected publication entries after the chapter cap.
 Available retained media without copied files is `not_packaged`, separate
-from unavailable pins. Ordinary Markdown image destinations are counted
+from unavailable pins. The default counts ordinary Markdown image destinations
 without opening loose files or external URLs. Attribution checks presence of
 `origin_url` and `provenance_note` in retained metadata.
 `mobile_layout_check` is `not_run` and `rights_check` is `not_performed`.
 HTML over 10 MiB and ZIP over 20 MiB trigger advisory warnings. A later export
 prepares its own candidate under the current selection.
+
+Ordinary Markdown images are grouped by dossier ID, revision and destination in
+`media.ordinary_image_locations`, with occurrence counts. In CLI reader and
+companion exports, `--local-image-base DIR` explicitly resolves simple relative
+PNG/JPEG destinations beneath a project-relative directory. Use the same option
+for preflight and export. Packaged images use content-addressed paths. Missing,
+unsupported and external targets remain visible as unresolved. Without this
+option ordinary references remain unchecked. Rights clearance is separate.
 
 Export data, revision-count and bundle-limit failures use
 `lixity-site-preflight-error/1`: `ok:false`,

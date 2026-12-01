@@ -1053,6 +1053,17 @@ def run(args: argparse.Namespace) -> int:
                     result = batch_res
             else:
                 result = api.editorial_review(args.project)
+        elif command == "check-dossiers":
+            from .dossier_edit import check_dossier_files
+
+            result = check_dossier_files(args.project, args.collection, args.pair, args.draft)
+            if args.format == "text":
+                from .presentation import safe_text
+
+                for item in result["items"]:
+                    print(safe_text(f"{item['status']}  {item.get('title', '')}  {item.get('path', '')}  "
+                                    f"{item.get('revision', '')}  {item.get('reason', '')}"))
+                return int(not result["ok"])
         elif command == "revise-batch":
             operations = _read_json_file(args.file)
             if not isinstance(operations, (list, dict)):

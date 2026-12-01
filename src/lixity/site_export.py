@@ -46,11 +46,13 @@ from .research import api, editorial
 from .research.dossier_analysis import dossier_display_body, dossier_origin
 from .research.images import (
     IMAGE_TYPES,
+    extract_markdown_image_references,
     read_image,
     resolve_dossier_images,
     resolve_dossier_media,
     validate_image,
 )
+from .research.limits import MAX_IMAGE_BYTES
 from .research.manuscript import (
     manuscript_links_data,
     manuscript_review_data,
@@ -188,7 +190,7 @@ class SiteBundle:
 
     files: dict[str, bytes]
     manifest: dict[str, Any]
-    media_summary: dict[str, int] = field(default_factory=dict)
+    media_summary: dict[str, Any] = field(default_factory=dict)
 
     def preflight(self) -> dict[str, Any]:
         """Report actual package sizes without writing or downloading files."""
@@ -381,9 +383,40 @@ def _retain_source(repository: Repository, snapshot: Snapshot, version: SourceVe
     return path
 
 
+def _local_publication_images(repository: Repository, base: Path, body: str,
+                              files: dict[str, bytes]) -> dict[str, str]:
+    """Package verified local raster files explicitly selected through Markdown."""
+    assets = {}
+    for reference in extract_markdown_image_references(body):
+        target = reference.destination
+        name = target.removeprefix("<").removesuffix(">") if target.startswith("<") and target.endswith(">") else target
+        relative = Path(name)
+        if (target in assets or relative.suffix.lower() not in {".png", ".jpeg", ".jpg"}
+                or relative.is_absolute() or ":" in name or "\\" in name
+                or any(part.startswith(".") for part in relative.parts)):
+            continue
+        try:
+            path = repository.safe(base / relative)
+            if not path.is_file():
+                continue
+            content = repository.read(path, maximum=MAX_IMAGE_BYTES)
+            info = validate_image(content, filename=path.name)
+        except (ValueError, OSError):
+            continue
+        suffix = ".png" if info["media_type"] == "image/png" else ".jpg"
+        asset = "assets/images/" + _checksum(content) + suffix
+        if asset not in files:
+            size = sum(map(len, files.values())) + len(content)
+            if size > MAX_SITE_BYTES:
+                raise SiteExportLimitError("bundle_bytes", size, MAX_SITE_BYTES)
+            files[asset] = content
+        assets[target] = asset
+    return assets
+
+
 def _publication(repository: Repository, snapshot: Snapshot, text: str, config: Any,
                  source_hash: str, settings: dict[str, Any], options: SiteExportOptions,
-                 files: dict[str, bytes]) -> tuple[dict[str, Any], dict[str, str], list[ReaderBlock] | None]:
+                 files: dict[str, bytes], image_base: Path | None) -> tuple[dict[str, Any], dict[str, str], list[ReaderBlock] | None]:
     """Project only explicit reader selections before any output is assembled."""
     chapters = split_chapters(text, config)
     profile, cap = resolve_site_publication(settings.get("site_publications", {}),
@@ -444,6 +477,8 @@ def _publication(repository: Repository, snapshot: Snapshot, text: str, config: 
             "media": [item for item in public_images if item["media_type"] in MEDIA_TYPES],
             "geography": (dossier.geography.model_dump(mode="json")
                           if selected.include_geography and dossier.geography else None)}
+        if image_base is not None:
+            entry["local_images"] = _local_publication_images(repository, image_base, body, files)
         size += len(_json(entry))
         if size > MAX_SITE_DATA_BYTES:
             raise SiteExportLimitError("publication_bytes", size, MAX_SITE_DATA_BYTES,
@@ -682,7 +717,7 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
                  language: str | None = None, title: str | None = None,
                  thresholds: FingerprintThresholds | None = None,
                  include_research: bool = False, include_source_files: bool = False,
-                 include_audio: bool = False,
+                 include_audio: bool = False, local_image_base: str | None = None,
                  mode: SiteMode = "review", publication_profile: str | None = None,
                  max_chapter: int | None = None, analysis_sections: list[AnalysisSection] | None = None,
                  tense_model: str | None = None,
@@ -704,6 +739,13 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
     repository = Repository(project)
     if not repository.root.is_dir():
         raise ResearchError("Select an existing project directory")
+    image_base = None
+    if local_image_base is not None:
+        if mode == "review" or Path(local_image_base).is_absolute() or not local_image_base:
+            raise ResearchError("Local image base requires a project-relative directory in reader or companion mode")
+        image_base = repository.safe(repository.root / local_image_base)
+        if not image_base.is_dir():
+            raise ResearchError("Selected local image base is unavailable")
     settings_state = _config_state(repository)
     settings = _config_settings(repository, settings_state)
     workspace = resolve_manuscript_target(str(manuscript) if manuscript is not None else None,
@@ -779,7 +821,7 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
         if snapshot is None:
             raise ResearchError("A curated publication requires an initialized research project")
         publication, resources, reading = _publication(repository, snapshot, text, config, source_hash,
-                                                      settings, options, files)
+                                                      settings, options, files, image_base)
         if options.include_audio:
             publication_audio = _reader_audio(repository.root, text, config, source_hash,
                                              publication["max_chapter"], files)
@@ -837,8 +879,8 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
             "Saved prose and source URLs can contain personal information; review before sharing."],
         "files": {name: {"sha256": _checksum(content), "byte_length": len(content)} for name, content in sorted(files.items())}}
     files["manifest.json"] = _json(manifest)
-    bodies = ([entry["body"] for entry in publication["entries"]] if publication else
-              [record.body for record in snapshot.revisions.values() if isinstance(record, Dossier)] if snapshot else [])
+    bodies = ([(entry["dossier_id"], entry["revision"], entry["body"], entry.get("local_images")) for entry in publication["entries"]] if publication else
+              [(record.id, record.revision, record.body, None) for record in snapshot.revisions.values() if isinstance(record, Dossier)] if snapshot else [])
     bundle = SiteBundle(files, manifest, media_summary(snapshot, bodies, resources))
     bundle._validate()
     return bundle
@@ -881,7 +923,7 @@ def export_site(project: str | Path, output: str | Path, *, manuscript: str | Pa
                 language: str | None = None, title: str | None = None,
                 thresholds: FingerprintThresholds | None = None,
                 include_research: bool = False, include_source_files: bool = False,
-                include_audio: bool = False,
+                include_audio: bool = False, local_image_base: str | None = None,
                 mode: SiteMode = "review", publication_profile: str | None = None,
                 max_chapter: int | None = None, analysis_sections: list[AnalysisSection] | None = None) -> dict[str, Any]:
     """Publish a complete new local folder; never replace an existing target."""
@@ -899,7 +941,7 @@ def export_site(project: str | Path, output: str | Path, *, manuscript: str | Pa
                           thresholds=thresholds, include_research=include_research,
                           include_source_files=include_source_files, mode=mode,
                           publication_profile=publication_profile, max_chapter=max_chapter,
-                          analysis_sections=analysis_sections, include_audio=include_audio)
+                          analysis_sections=analysis_sections, include_audio=include_audio, local_image_base=local_image_base)
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".lixity-site-", dir=target.parent) as directory:
         stage = Path(directory) / "site"

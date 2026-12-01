@@ -291,3 +291,59 @@ class DossierCollectionsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_author_check_is_repeatable_without_project_writes(tmp_path, capsys):
+    from lixity.research.dossier_edit import export_dossier_edit
+    from tests.site_export_support import file_bytes
+
+    api.init(tmp_path, title="Synthetic")
+    ids = [api.create_dossier(tmp_path, title, "Text\n")["dossier_id"] for title in ("One", "Two", "Three")]
+    api.save_dossier_collection(tmp_path, "notes", name="Notes", dossier_ids=ids)
+    local = tmp_path / "reading.md"
+    local.write_bytes(b"Text\r\n")
+    draft = tmp_path / "two.md"
+    draft.write_bytes(export_dossier_edit(tmp_path, ids[1]).encode())
+    before = file_bytes(tmp_path)
+    args = ["research", "check-dossiers", "--project", str(tmp_path), "--collection", "notes",
+            "--pair", ids[0], str(local), "--draft", str(draft)]
+    for _ in range(2):
+        assert main(args) == 0
+        result = json.loads(capsys.readouterr().out)
+        assert [row["status"] for row in result["items"]] == ["different", "identical", "unassigned"]
+        assert result["items"][1]["base_revision"] == result["items"][1]["revision"] == 1
+    assert main([*args, "--pair", ids[2], str(tmp_path / "missing")]) == 1
+    assert json.loads(capsys.readouterr().out)["items"][2]["status"] == "error"
+    assert file_bytes(tmp_path) == before
+
+
+def test_edit_preserves_other_collection_and_multiline_order(tmp_path):
+    api.init(tmp_path, title="Synthetic")
+    ids = [api.create_dossier(tmp_path, title, title)["dossier_id"] for title in ("One", "Two")]
+    other = f'# Later notes\n[dossier_collections.two]\nname = "Two"\ndossier_ids = [\n  "{ids[1]}",\n]\n'
+    path = tmp_path / "lixity.toml"
+    path.write_text(f'[dossier_collections.one]\nname = "One"\ndossier_ids = [\n  "{ids[0]}",\n]\n\n' + other)
+    api.save_dossier_collection(tmp_path, "one", name="One", dossier_ids=ids)
+    assert path.read_text().endswith(other)
+    assert f'  "{ids[1]}",\n]' in path.read_text().split(other)[0]
+    before = project_config_snapshot(path)
+    api.save_dossier_collection(tmp_path, "one", name="One", dossier_ids=ids)
+    assert project_config_snapshot(path) == before
+
+
+def test_doctor_index_matches_strict_search_without_rebuilding(tmp_path):
+    from lixity.diagnostics import doctor
+    from lixity.research.catalogue import reindex, search
+    from lixity.research.repository import Repository
+
+    api.init(tmp_path, title="Synthetic")
+    repository = Repository(tmp_path)
+    assert doctor(project=str(tmp_path))["research"] == {"archive_audit": "not_run", "search_index": "not_built"}
+    reindex(repository)
+    assert doctor(project=str(tmp_path))["research"]["search_index"] == "current"
+    api.create_dossier(tmp_path, "Notes", "Still editable")
+    assert doctor(project=str(tmp_path))["research"]["search_index"] == "stale"
+    with unittest.TestCase().assertRaisesRegex(ResearchError, "stale"):
+        search(repository, "Notes")
+    reindex(repository)
+    assert doctor(project=str(tmp_path))["research"]["search_index"] == "current"

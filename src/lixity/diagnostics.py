@@ -59,6 +59,12 @@ def doctor(*, port: int = DEFAULT_PORT, project: str | None = None) -> dict[str,
         try:
             inspection = inspect_project(project)
             project_fields["project"] = inspection
+            from .research.catalogue import index_status
+            from .research.repository import Repository
+
+            repository = Repository(inspection["root"])
+            if repository.data.exists():
+                project_fields["research"] = {"archive_audit": "not_run", "search_index": index_status(repository)}
             if inspection["has_errors"]:
                 issues.append({"code": "project-findings", "severity": "error"})
         except (ValueError, RuntimeError, OSError):

@@ -206,3 +206,118 @@ document.addEventListener("click", async function(event) {
     if (acceptResearchContext(context, {})) researchFormStatus(button, error.message || uiLabel("research_status_unavailable"), "err");
   } finally { state.pending = false; updateResearchCollectionEditor(); }
 });
+
+function renderCollectionFileCheck(bar, collection) {
+  var previous = bar.querySelector("[data-collection-check]");
+  var context = researchReadContext();
+  var identity = collection && JSON.stringify([context.projectId, context.token, collection.id, collection.entries]);
+  if (previous && previous.checkIdentity === identity) return;
+  if (previous) previous.remove();
+  if (!collection) return;
+  var panel = document.createElement("details");
+  panel.dataset.collectionCheck = collection.id;
+  panel.checkIdentity = identity;
+  var summary = document.createElement("summary");
+  summary.textContent = uiLabel("research_check_files");
+  panel.appendChild(summary);
+  var picker = document.createElement("input");
+  picker.type = "file";
+  picker.multiple = true;
+  picker.accept = ".md,.markdown,text/markdown,text/plain";
+  picker.setAttribute("aria-label", uiLabel("research_check_files"));
+  panel.appendChild(picker);
+  var entries = collection.entries || [];
+  var storageKey = JSON.stringify(["lixity-dossier-files", context.projectId, collection.id]);
+  var rows = entries.map(function(entry) {
+    var label = document.createElement("label");
+    label.textContent = (entry.title || entry.dossier_id) + " · " +
+      (entry.status === "available" ? uiFormat("research_revision_number", {revision: entry.revision}) :
+        uiLabel("research_dossier_collection_missing"));
+    var choice = document.createElement("select");
+    choice.add(new Option(uiLabel("research_check_unassigned"), ""));
+    choice.disabled = entry.status !== "available";
+    var result = document.createElement("pre");
+    label.appendChild(choice);
+    panel.append(label, result);
+    return {entry: entry, choice: choice, result: result};
+  });
+  var run = document.createElement("button"), save = document.createElement("button");
+  var status = document.createElement("p");
+  status.setAttribute("role", "status");
+  [run, save].forEach(function(button) { button.type = "button"; button.className = "ctl"; });
+  run.textContent = uiLabel("research_check_now");
+  save.textContent = uiLabel("research_check_save");
+  panel.append(run, save, status);
+  bar.appendChild(panel);
+  function invalidate() {
+    status.textContent = "";
+    rows.forEach(function(row) { row.result.textContent = ""; });
+  }
+  rows.forEach(function(row) { row.choice.addEventListener("change", invalidate); });
+  picker.addEventListener("change", function() {
+    invalidate();
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch (_) { /* Optional local assignments. */ }
+    var files = Array.from(picker.files);
+    rows.forEach(function(row) {
+      row.choice.length = 1;
+      if (row.entry.status !== "available") return;
+      var matches = [];
+      files.forEach(function(file, index) {
+        row.choice.add(new Option(file.name + " (" + (index + 1) + ")", String(index)));
+        if (saved[row.entry.dossier_id] === file.name) matches.push(index);
+      });
+      if (matches.length === 1) row.choice.value = String(matches[0]);
+    });
+  });
+  save.addEventListener("click", function() {
+    var assignments = {};
+    rows.forEach(function(row) {
+      if (row.choice.value === "") return;
+      var name = picker.files[row.choice.value].name;
+      if (Array.from(picker.files).filter(function(file) { return file.name === name; }).length === 1) {
+        assignments[row.entry.dossier_id] = name;
+      }
+    });
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(assignments));
+      status.textContent = uiLabel("research_check_saved");
+    } catch (_) { status.textContent = uiLabel("research_check_failed"); }
+  });
+  run.addEventListener("click", async function() {
+    invalidate();
+    run.disabled = picker.disabled = save.disabled = true;
+    rows.forEach(function(row) { row.choice.disabled = true; });
+    var compared = 0, identical = 0, assigned = new Set();
+    try {
+      for (var row of rows) {
+        if (!panel.isConnected || !acceptResearchContext(context, {})) return;
+        var entry = row.entry;
+        if (row.choice.value === "") {
+          row.result.textContent = uiLabel(entry.status === "available" ?
+            "research_check_unassigned" : "research_dossier_collection_missing");
+          continue;
+        }
+        var file = picker.files[row.choice.value];
+        assigned.add(row.choice.value);
+        try {
+          var detail = await researchApiGet("research/dossiers?id=" + encodeURIComponent(entry.dossier_id) +
+            "&revision=" + encodeURIComponent(entry.revision));
+          if (!acceptResearchContext(context, detail) || detail.id !== entry.dossier_id ||
+              detail.revision !== entry.revision || detail.availability || typeof detail.body !== "string") throw new Error();
+          var report = await compareDossierFile(file, detail.body);
+          row.result.textContent = report;
+          compared++;
+          if (report === uiLabel("research_compare_identical")) identical++;
+        } catch (error) { row.result.textContent = uiLabel("research_check_failed"); }
+      }
+      var extra = Array.from(picker.files).filter(function(_, index) { return !assigned.has(String(index)); });
+      status.textContent = uiFormat("research_check_summary", {compared:compared, total:rows.length, identical:identical,
+        different:compared - identical}) + (extra.length ? " · " + uiLabel("research_check_unused") + " " +
+        extra.map(function(file) { return file.name; }).join(", ") : "");
+    } finally {
+      run.disabled = picker.disabled = save.disabled = false;
+      rows.forEach(function(row) { row.choice.disabled = row.entry.status !== "available"; });
+    }
+  });
+}

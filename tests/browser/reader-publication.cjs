@@ -57,6 +57,37 @@ print(json.dumps(documents))
   const browser=await launchChromium();
   const errors=[];
   try {
+    const moved = pythonFixture(String.raw`
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from lixity.config import prepare_project_settings
+from lixity.research import api
+from lixity.site_export import export_site
+from media_fixtures import png
+output = Path(${JSON.stringify(artifacts)}) / "portable"
+with TemporaryDirectory() as source:
+    root = Path(source)
+    (root / "manuscript.md").write_text("## One\n\nPortable image fixture.\n")
+    (root / "lixity.toml").write_text('manuscript = "manuscript.md"\n')
+    api.init(root, title="Portable")
+    for folder, width in (("one", 1), ("two", 2)):
+        (root / folder).mkdir()
+        (root / folder / "map.png").write_bytes(png(width))
+    body = "\n\n".join("![Map](" + target + ")" for target in ("one/map.png", "one/map.png", "two/map.png", "missing.png"))
+    did = api.create_dossier(root, "Maps", body)["dossier_id"]
+    prepare_project_settings(root, {"site_publications": {"maps": {"title": "Maps", "entries": [{"dossier_id": did}]}}}).commit()
+    export_site(root, output, mode="companion", publication_profile="maps", local_image_base=".")
+moved = output.rename(output.with_name("relocated"))
+print(json.dumps((moved / "index.html").as_uri()))
+`);
+    const portable = await browser.newPage();
+    await portable.goto(moved);
+    const images = portable.locator('.dossier-image img');
+    await expect(images).toHaveCount(3);
+    await expect.poll(() => images.evaluateAll(nodes => nodes.map(node => node.naturalWidth))).toEqual([1, 1, 2]);
+    await expect(portable.locator('.dossier-image-unavailable')).toContainText('missing.png');
+    await portable.close();
     for (const [locale,modes] of Object.entries(fixtures)) for (const width of [1440,320]) {
       const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
       const requests=[];

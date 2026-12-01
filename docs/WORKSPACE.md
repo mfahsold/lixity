@@ -1423,6 +1423,21 @@ scope. A curated profile can omit internal review history. If the bundle is too
 large, review the copied source files and recordings. These choices affect the
 export. The original project remains available for another export.
 
+
+For a companion with ordinary Markdown images, select the directory that the
+image paths were written relative to. For example, if a reading copy references `images/map.png`
+and the file lives at `notes/images/map.png`:
+
+```sh
+lixity export-site --project ./novel --mode companion --publication-profile readers --local-image-base notes --preflight --json
+lixity export-site --project ./novel --mode companion --publication-profile readers --local-image-base notes --output ./reader-copy
+```
+
+Look for `packaged` and `unresolved` in the preflight's ordinary image locations.
+The supported files are local PNG and JPEG images below the selected directory.
+The exported folder contains its own copies. A reference with an unknown base
+can be checked later without choosing an image location now.
+
 [Terminal preflight and export](USAGE.md#lixity-export-site) ·
 [Preflight response contract](AGENTS.md#website-export-preflight)
 

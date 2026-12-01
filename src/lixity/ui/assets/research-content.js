@@ -743,6 +743,14 @@ function researchDossierOriginLabel(origin) {
   return uiLabel("research_dossier_origin_unrecorded");
 }
 
+async function compareDossierFile(file, saved) {
+  if (file.size > 4 * 1024 * 1024) throw new RangeError();
+  var local = new TextDecoder("utf-8", {fatal: true, ignoreBOM: true}).decode(await file.arrayBuffer());
+  return local === saved ? uiLabel("research_compare_identical") :
+    window.Diff.createTwoFilesPatch(uiLabel("research_show_source"), file.name, saved, local,
+      undefined, undefined, {context: 2, timeout: 150}) || uiLabel("research_compare_diff_limit");
+}
+
 document.addEventListener("change", async function(event) {
   var input = event.target.closest("[data-compare-dossier]");
   if (!input || !input.files.length) return;
@@ -750,13 +758,8 @@ document.addEventListener("change", async function(event) {
   var result = input.closest("details").querySelector("pre");
   result.textContent = "";
   try {
-    if (file.size > 4 * 1024 * 1024) throw new RangeError();
-    var local = new TextDecoder("utf-8", {fatal: true, ignoreBOM: true}).decode(await file.arrayBuffer());
-    if (input.files[0] !== file) return;
-    var saved = JSON.parse(input.dataset.compareDossier);
-    result.textContent = local === saved ? uiLabel("research_compare_identical") :
-      window.Diff.createTwoFilesPatch(uiLabel("research_show_source"), file.name, saved, local,
-        undefined, undefined, {context: 2, timeout: 150}) || uiLabel("research_compare_diff_limit");
+    var report = await compareDossierFile(file, JSON.parse(input.dataset.compareDossier));
+    if (input.files[0] === file) result.textContent = report;
   } catch (error) {
     if (input.files[0] === file) result.textContent = uiLabel("research_compare_unavailable");
   }

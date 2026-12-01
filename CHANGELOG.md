@@ -7,6 +7,15 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Check a dossier collection against selected Markdown files in the browser or
+  with `research check-dossiers`. Reports retain exact revisions and leave
+  authored files and decisions untouched. Editing a named collection preserves
+  unrelated named tables.
+- Project diagnostics expose search-index freshness and archive audit scope.
+  Website preflight identifies ordinary image references by dossier and revision.
+  Reader and companion CLI exports can package local PNG/JPEG files from an
+  explicitly selected project-relative image base.
+
 ### Changed
 
 - Show managed startup context and optional project diagnostics, compare local UTF-8 files with saved dossier revisions in the workspace, and summarize passage direction, pronunciation substitutions and planned silence in audio previews.

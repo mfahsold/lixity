@@ -366,3 +366,27 @@ def test_reduced_publication_assets_keep_measured_bundle_limits(publication_proj
     assert caught.value.diagnostic['limit'] == 'bundle_bytes'
     assert caught.value.diagnostic['overflow_bytes'] == 1
     assert file_bytes(root) == before
+
+
+def test_local_image_export_resolves_only_selected_files(publication_project):
+    root, *_ = publication_project
+    directory = root / "notes"
+    directory.mkdir()
+    for folder, width in (("one", 1), ("two", 2)):
+        (directory / folder).mkdir()
+        (directory / folder / "map.png").write_bytes(png(width))
+    body = "\n".join(f"![Map]({name})" for name in
+                     ("one/map.png", "one/map.png", "two/map.png", "absent.png", "../outside.png"))
+    did = api.create_dossier(root, "Maps", body)["dossier_id"]
+    prepare_project_settings(root, {"site_publications": {"maps": {
+        "title": "Maps", "entries": [{"dossier_id": did}]}}}).commit()
+    options = {"mode": "companion", "publication_profile": "maps"}
+    ordinary = prepare_site(root, **options)
+    assert ordinary.preflight()["warnings"] == ["ordinary_images_unchecked"]
+    bundle = prepare_site(root, local_image_base="notes", **options)
+    assert {data for name, data in bundle.files.items() if name.startswith("assets/images/")} == {png(1), png(2)}
+    report = bundle.preflight()
+    assert report["warnings"] == ["ordinary_images_unresolved"]
+    rows = report["media"]["ordinary_image_locations"]
+    assert [(row["status"], row["occurrences"]) for row in rows] == [
+        ("packaged", 2), ("packaged", 1), ("unresolved", 1), ("unresolved", 1)]

@@ -220,7 +220,10 @@ def read_dossier_edit(path: str | Path) -> str:
     # The three envelope line endings may each contain an additional CR byte.
     maximum = MAX_RESEARCH_OBJECT_BYTES + _BODY_MAX_BYTES + len(_PREFIX) + len(_END) + 3
     try:
-        with Path(path).expanduser().open("rb") as stream:
+        selected = Path(path).expanduser()
+        if not selected.is_file():
+            raise ResearchError(f"Expected a readable regular file: {path}")
+        with selected.open("rb") as stream:
             content = stream.read(maximum + 1)
         if len(content) > maximum:
             raise ResearchError("Dossier edit file exceeds supported header and body sizes")
@@ -334,3 +337,60 @@ def write_research_draft_file(project: str | Path, path: str | Path, document: s
         finally:
             if directory is not None:
                 os.close(directory)
+
+
+def check_dossier_files(project: str | Path, collection: str, pairs: Sequence[Sequence[str]],
+                        drafts: Sequence[str]) -> dict[str, Any]:
+    """Compare explicit file assignments against one immutable archive snapshot."""
+    from ..config import read_explicit_project_config
+    from ..dossier_collections import parse_dossier_collections
+
+    repository = Repository(project)
+    snapshot = repository.snapshot(kinds=frozenset({"dossier"}))
+    settings = read_explicit_project_config(repository.root, maximum_bytes=65536)
+    selected = parse_dossier_collections(settings.get("dossier_collections")).get(collection)
+    if selected is None:
+        raise ResearchError(f"Unknown dossier collection: {collection}")
+    rows: dict[str, dict[str, Any]] = {}
+    for did in selected.dossier_ids:
+        record = snapshot.records.get(did)
+        active = isinstance(record, Dossier) and not any(
+            (operation, "dossier", did) in snapshot.lifecycle for operation in ("withdraw", "purge"))
+        rows[did] = {"dossier_id": did, "title": getattr(record, "title", None),
+                     "revision": getattr(record, "revision", None),
+                     "status": "unassigned" if active else "unavailable"}
+    extra = []
+    ok = True
+    assignments: list[tuple[str | None, str]] = [(did, path) for did, path in pairs]
+    assignments.extend((None, path) for path in drafts)
+    for supplied_id, path in assignments:
+        identity = supplied_id
+        row: dict[str, Any] = {"path": path}
+        try:
+            body = read_dossier_edit(path)
+            if identity is None:
+                draft = decode_dossier_edit(body)
+                if draft["project_id"] != snapshot.project.id:
+                    raise ResearchError("Exported draft belongs to another project")
+                identity, body = draft["record_id"], draft["body"]
+                row["base_revision"] = draft["base_revision"]
+            if identity is None or identity not in rows:
+                row["status"] = "outside_collection"
+                extra.append(row)
+                continue
+            target = rows[identity]
+            if "path" in target:
+                raise ResearchError("Multiple files assigned to one dossier")
+            record = snapshot.records.get(identity)
+            if isinstance(record, Dossier) and target["status"] != "unavailable":
+                row["status"] = "identical" if body == record.body else "different"
+            target.update(row)
+        except ResearchError as exc:
+            ok = False
+            row.update(status="error", reason=str(exc))
+            if identity is not None and identity in rows and "path" not in rows[identity]:
+                rows[identity].update(row)
+            else:
+                extra.append(row)
+    return {"schema_version": "research-dossier-check/1", "ok": ok, "snapshot": snapshot.digest,
+            "collection": collection, "items": [*rows.values(), *extra]}

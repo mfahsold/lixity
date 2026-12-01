@@ -176,6 +176,11 @@ For tools that accept a language, omit it for English or provide a supported
 code from the input schema. Use `auto` to request detection and `generic`
 to select the generic profile. An unrecognized code or a non-string language
 returns `isError`.
+For a project with a research directory, `doctor --project PATH --json` includes
+`research.archive_audit` (`not_run`) and `research.search_index` (`current`,
+`stale`, `not_built` or `unavailable`). Index freshness compares catalogue
+metadata with the accepted archive HEAD. Run the full audit separately.
+
 The archive audit reads the project explicitly named in its request.
 `python -m lixity.mcp` launches the same server from the chosen Python environment.
 

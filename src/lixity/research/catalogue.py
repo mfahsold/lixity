@@ -122,6 +122,27 @@ def reindex(repository: Repository) -> dict[str, Any]:
     return summary
 
 
+def _index_metadata(connection: sqlite3.Connection) -> list[str]:
+    return [row[0] for row in connection.execute("SELECT snapshot FROM metadata LIMIT 2")]
+
+
+def index_status(repository: Repository) -> str:
+    """Compare catalogue metadata with canonical HEAD without loading revisions."""
+    from .models import Head
+
+    try:
+        path = _index_path(repository)
+        if not path.is_file():
+            return "not_built"
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as connection:
+            connection.execute("PRAGMA trusted_schema=OFF")
+            indexed = _index_metadata(connection)
+        head = Head.model_validate_json(repository.read(repository.data / "HEAD.json", maximum=4096))
+        return "current" if indexed == [head.sha256] else "stale"
+    except (OSError, ValueError, sqlite3.Error, ResearchError):
+        return "unavailable"
+
+
 def _matching_rows(
     repository: Repository, path: Path, snapshot: Snapshot, expression: str, scope: str, limit: int,
 ) -> tuple[Snapshot, list[sqlite3.Row]] | None:
@@ -129,7 +150,7 @@ def _matching_rows(
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA trusted_schema=OFF")
         connection.execute("BEGIN")
-        metadata = [row["snapshot"] for row in connection.execute("SELECT snapshot FROM metadata LIMIT 2")]
+        metadata = _index_metadata(connection)
         if metadata != [snapshot.digest]:
             if len(metadata) != 1:
                 return None

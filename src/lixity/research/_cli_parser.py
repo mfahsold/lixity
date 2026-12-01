@@ -9,6 +9,7 @@ from ..status import LANGUAGE_CHOICES
 from ._cli_input import REVISION_FIELDS
 
 OUTPUT_FORMATS: dict[str, tuple[tuple[str, ...], str]] = {
+    "check-dossiers": (("json", "text"), "json"),
     "sources": (("text", "md", "json"), "json"),
     "audit": (("text", "md", "json"), "json"),
     "decision-impact": (("text", "md", "json"), "text"),
@@ -114,6 +115,8 @@ COMMAND_DEFINITIONS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
         "Sources and captures",
         ("web-extract",),
     ),
+    ("check-dossiers", "Compare selected reading copies with one dossier collection",
+     "Dossiers, claims and decisions", ()),
     (
         "dossier",
         "Create, list or inspect research dossiers",
@@ -369,6 +372,8 @@ COMMAND_DEFINITIONS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
 
 
 _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
+    "check-dossiers": ("Read-only comparison. Repeat --pair for ordinary Markdown or --draft for exported edit files.",
+                       ("check-dossiers --project ./novel --collection notes --pair DOSSIER_ID notes.md",)),
     "init": (
         "Create a research archive under an explicit project root; writes local project files.\n"
         "The project language defaults to English. Existing manuscripts are not imported.",
@@ -817,6 +822,10 @@ def configure(
                 action="store_true",
                 help="Execute a live test probe against the configured OCR worker",
             )
+        if name == "check-dossiers":
+            command.add_argument("--collection", required=True, help="Configured collection identifier")
+            command.add_argument("--pair", action="append", nargs=2, default=[], metavar=("DOSSIER_ID", "FILE"), help="Assign an ordinary Markdown file to a dossier; repeat for more files")
+            command.add_argument("--draft", action="append", default=[], metavar="FILE", help="Compare a Lixity edit export using its embedded project and dossier IDs")
         if name == "canvas":
             command.add_argument(
                 "-o",

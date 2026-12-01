@@ -339,12 +339,20 @@ candidate. For reader analysis, `analysis_html_bytes` and `total_html_bytes` mea
 the additional page and both HTML pages together. Counts describe exported dossier revisions
 in review mode or selected publication entries after the chapter cap.
 Available retained media without copied files is `not_packaged`, separate
-from unavailable pins. Ordinary Markdown image destinations are counted
+from unavailable pins. The default counts ordinary Markdown image destinations
 without opening loose files or external URLs. Attribution checks presence of
 `origin_url` and `provenance_note` in retained metadata.
 `mobile_layout_check` is `not_run` and `rights_check` is `not_performed`.
 HTML over 10 MiB and ZIP over 20 MiB trigger advisory warnings. A later export
 prepares its own candidate under the current selection.
+
+Ordinary Markdown images are grouped by dossier ID, revision and destination in
+`media.ordinary_image_locations`, with occurrence counts. In CLI reader and
+companion exports, `--local-image-base DIR` explicitly resolves simple relative
+PNG/JPEG destinations beneath a project-relative directory. Use the same option
+for preflight and export. Packaged images use content-addressed paths. Missing,
+unsupported and external targets remain visible as unresolved. Without this
+option ordinary references remain unchecked. Rights clearance is separate.
 
 Export data, revision-count and bundle-limit failures use
 `lixity-site-preflight-error/1`: `ok:false`,

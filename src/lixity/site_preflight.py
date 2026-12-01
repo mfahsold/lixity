@@ -16,15 +16,21 @@ if TYPE_CHECKING:
     from .site_export import SiteBundle
 
 
-def media_summary(snapshot: Snapshot | None, bodies: Iterable[str], resources: Mapping[str, str]) -> dict[str, int]:
+def media_summary(snapshot: Snapshot | None, bodies: Iterable[tuple[str, int, str, dict[str, str] | None]], resources: Mapping[str, str]) -> dict[str, Any]:
     """Count occurrences in exactly the dossier revisions selected for export."""
     counts = dict.fromkeys(("references", "unavailable", "not_packaged", "missing_attribution", "ordinary_image_references"), 0)
     if snapshot is None:
         return counts
-    for body in bodies:
-        counts["ordinary_image_references"] += sum(
-            not marker.destination.lstrip("<").lower().startswith("lixity:")
-            for marker in extract_markdown_image_references(body))
+    locations: list[dict[str, Any]] = []
+    for dossier_id, revision, body, assets in bodies:
+        destinations: dict[str, int] = {}
+        for marker in extract_markdown_image_references(body):
+            if not marker.destination.lstrip("<").lower().startswith("lixity:"):
+                destinations[marker.destination] = destinations.get(marker.destination, 0) + 1
+        counts["ordinary_image_references"] += sum(destinations.values())
+        locations.extend({"dossier_id": dossier_id, "revision": revision, "destination": target,
+                          "occurrences": occurrences, "status": ("unchecked" if assets is None else
+                          "packaged" if target in assets else "unresolved")} for target, occurrences in destinations.items())
         for item in [*resolve_dossier_images(snapshot, body), *resolve_dossier_media(snapshot, body)]:
             counts["references"] += 1
             if item["availability"] != "available":
@@ -34,7 +40,7 @@ def media_summary(snapshot: Snapshot | None, bodies: Iterable[str], resources: M
             context = item.get("context") or {}
             if not context.get("origin_url") or not context.get("provenance_note"):
                 counts["missing_attribution"] += 1
-    return counts
+    return {**counts, "ordinary_image_locations": locations} if locations else counts
 
 
 def preflight_report(bundle: SiteBundle) -> dict[str, Any]:
@@ -51,8 +57,12 @@ def preflight_report(bundle: SiteBundle) -> dict[str, Any]:
         sizes["total_html_bytes"] = sizes["html_bytes"] + analysis_bytes
     warnings = [code for field, code in (
         ("unavailable", "media_unavailable"), ("not_packaged", "media_not_packaged"),
-        ("missing_attribution", "attribution_incomplete"), ("ordinary_image_references", "ordinary_images_unchecked"))
-        if media.get(field)]
+        ("missing_attribution", "attribution_incomplete")) if media.get(field)]
+    states = {row["status"] for row in media.get("ordinary_image_locations", [])}
+    if "unchecked" in states:
+        warnings.append("ordinary_images_unchecked")
+    if "unresolved" in states:
+        warnings.append("ordinary_images_unresolved")
     if sizes["html_bytes"] + analysis_bytes > 10 * 1024 * 1024:
         warnings.append("large_html")
     if sizes["zip_bytes"] > 20 * 1024 * 1024:

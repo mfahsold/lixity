@@ -164,6 +164,11 @@
     return known.markers.has(marker) && first !== -1 && body.indexOf(marker, first + marker.length) === -1;
   }
   function unretainedFigure(reference, context) {
+    var asset = context && context.local_images && context.local_images[reference.destination];
+    if (typeof asset === "string" && /^assets\/images\/[a-f0-9]{64}\.(?:jpg|png)$/.test(asset)) {
+      return '<figure class="dossier-image"><img loading="lazy" src="' + safe(asset) + '" alt="' +
+        safe(reference.alt) + '"></figure>';
+    }
     var editable = context && context.image_editable === true && !window.LixitySite.readOnly && capable() &&
       context.id && context.snapshot && context.revision && canReplace(context, reference.marker);
     return '<figure class="ui-surface-frame dossier-image dossier-image-unavailable dossier-image-unretained"><figcaption><strong>' +

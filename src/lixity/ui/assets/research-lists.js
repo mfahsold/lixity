@@ -358,6 +358,7 @@ function renderResearchDossiersView(data) {
     var unassignedSet = new Set(unassignedIds);
     visibleDossiers = dossiers.filter(function(d) { return unassignedSet.has(d.id); });
   }
+  if (bar && typeof renderCollectionFileCheck === "function" && !window.LixitySite.readOnly) renderCollectionFileCheck(bar, activeCollection);
   if (colNote) {
     var unavailableCount = activeCollection ? (activeCollection.unavailable_count || 0) : 0;
     colNote.hidden = !unavailableCount;

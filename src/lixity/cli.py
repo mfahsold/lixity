@@ -1694,6 +1694,7 @@ def _build_parser(
             p.add_argument("--include-source-files", action="store_true", help="Include selected source files with redistribution permission; review mode also requires --include-research")
             p.add_argument("--include-audio", action="store_true", help="Reader mode: include saved chapter WAVs matching the current manuscript, within the chapter cap; never synthesize")
             p.add_argument("--mode", choices=SITE_MODES, default="review", help="review (default): author workspace; reader: curated novel; companion: notes without novel text")
+            p.add_argument("--local-image-base", metavar="DIR", help="Package local PNG/JPEG references relative to this project directory in reader/companion mode")
             p.add_argument("--publication-profile", metavar="NAME", help="Required in reader/companion mode: root-local site_publications profile")
             p.add_argument("--max-chapter", type=int, metavar="N", help="Reader/companion only: last included chapter (0 or higher); later content/assets are omitted")
             p.add_argument("--analysis", action="append", choices=("chapters", "language", "full", "all"),
@@ -2118,6 +2119,8 @@ def _main(argv: list[str] | None = None) -> int:
                 from .format import safe_text
 
                 print(safe_text(result["project"]["root"]))
+            if "research" in result:
+                print(f"archive_audit: not_run | search_index: {result['research']['search_index']}")
             service = result["service"]
             print(f"{_m('doctor_service')}: {service['state']} ({service['port']})")
             if service["state"] in ("running", "starting"):
@@ -2609,7 +2612,7 @@ def _main(argv: list[str] | None = None) -> int:
                                         mode=args.mode, publication_profile=args.publication_profile,
                                         max_chapter=args.max_chapter, analysis_sections=sections)
             if args.preflight:
-                report = prepare_site(args.project, manuscript=args.file, language=args.language,
+                report = prepare_site(args.project, manuscript=args.file, language=args.language, local_image_base=args.local_image_base,
                                       **options.model_dump(exclude_defaults=True)).preflight()
                 if args.json:
                     print(_json(report, indent=True))
@@ -2619,13 +2622,18 @@ def _main(argv: list[str] | None = None) -> int:
                           f"all files: {sizes['total_bytes']:,} bytes ({sizes['file_count']} files)")
                     print(f"Media references: {media['references']}; unavailable: {media['unavailable']}; "
                           f"not packaged: {media['not_packaged']}; attribution incomplete: {media['missing_attribution']}; "
-                          f"ordinary images unchecked: {media['ordinary_image_references']}")
+                          f"ordinary image references: {media['ordinary_image_references']}")
+                    from .format import safe_text
+
+                    for location in media.get("ordinary_image_locations", []):
+                        print(safe_text(f"{location['dossier_id']} r{location['revision']}  {location['destination']}  "
+                                        f"{location['status']} ({location['occurrences']})"))
                     print("Mobile layout: not checked. Rights: not verified. No output written.")
                     if report["warnings"]:
                         print("Warnings: " + ", ".join(report["warnings"]))
                 return EXIT_OK
             manifest = export_site(
-                args.project, args.output, manuscript=args.file, language=args.language,
+                args.project, args.output, manuscript=args.file, language=args.language, local_image_base=args.local_image_base,
                 **options.model_dump(exclude_defaults=True),
             )
         except SiteExportLimitError as exc:

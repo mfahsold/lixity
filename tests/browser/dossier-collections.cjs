@@ -157,6 +157,19 @@ server.serve_forever()
 
     // Existing membership is ordered and includes retained withdrawn/missing entries.
     await page.locator('#r-dos-collection-select').selectOption('retained');
+    const check = page.locator('[data-collection-check="retained"]');
+    await check.locator('summary').click();
+    const local = check.locator('input:not(:disabled)');
+    await local.setInputFiles({name:'notes.md', mimeType:'text/markdown', buffer:Buffer.from('Synthetic retained notes.')});
+    await check.locator('select').first().selectOption('0');
+    await check.getByText('Remember file assignments').click();
+    await expect(check.locator('pre').first()).toBeEmpty();
+    await check.getByRole('button', {name:'Check now'}).click();
+    await expect(check.locator('pre').first()).toHaveText('Byte-identical');
+    await local.setInputFiles({name:'notes.md', mimeType:'text/markdown', buffer:Buffer.from('Short reading copy.')});
+    await check.getByRole('button', {name:'Check now'}).click();
+    await expect(check.locator('pre').first()).toContainText('+Short reading copy.');
+    await check.locator('summary').click();
     await expect(members).toHaveCount(3);
     assert.deepEqual(await memberIds(), [fixture.ids[0], fixture.ids[1], fixture.missing]);
     assert.equal(await page.evaluate(() => window.LixityResearchDrafts.hasPendingWork()), false);
@@ -301,6 +314,11 @@ server.serve_forever()
       await expect(localized.locator('#r-dos-col-new-btn')).toHaveText(captions[locale].research_dossier_collection_new);
       await expect(localized.locator('#r-dos-col-add-btn')).toHaveText(captions[locale].research_dossier_collection_add);
       await expect(localized.locator('#r-dos-col-members')).toContainText(captions[locale].research_dossier_collection_missing);
+      const panel = localized.locator('[data-collection-check="retained"]');
+      await panel.locator('summary').click();
+      assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1 &&
+        node.getBoundingClientRect().right <= innerWidth + 1), true, `${locale}/${width}: comparison fits`);
+      await panel.locator('summary').click();
       const geometry = await localized.locator('#r-dos-collection-manage').evaluate(node => {
         const box = node.getBoundingClientRect();
         const clipped = [...node.querySelectorAll('button,input,select,label,[data-col-member-id]')].filter(item => {

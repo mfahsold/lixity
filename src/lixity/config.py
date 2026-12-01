@@ -229,8 +229,15 @@ def _edit_project_setting(content: str, key: str, value: Any) -> str:
         except ValueError:
             pass
 
+    def collection_table(name: str, item: dict[str, Any]) -> str:
+        ids = "".join(f"  {_toml_literal(did)},{newline}" for did in item["dossier_ids"])
+        return (f"[dossier_collections.{json.dumps(name)}]{newline}name = {_toml_literal(item['name'])}{newline}"
+                f"dossier_ids = [{newline}{ids}]{newline}")
+
     if key not in settings:
-        if isinstance(value, dict):
+        if key == "dossier_collections" and value:
+            candidate(content + newline + newline.join(collection_table(name, item) for name, item in value.items()))
+        elif isinstance(value, dict):
             block = newline.join(f"{json.dumps(name, ensure_ascii=False)} = {_toml_literal(item)}" for name, item in value.items())
             candidate(content + (newline if content and not content.endswith("\n") else "")
                       + f"[{key}]" + newline + block + newline)
@@ -252,10 +259,51 @@ def _edit_project_setting(content: str, key: str, value: Any) -> str:
             if is_list:
                 comments = "".join(comment + newline for comment in re.findall(rf"{quoted}|(#[^\r\n]*)", match["value"])
                                    if comment)
-            candidate(content[:match.start()] + comments + match[1] + encoded + match[3] + match[4]
+            replacement = encoded
+            if key == "dossier_ids" and isinstance(value, list) and "\n" in match["value"]:
+                indent = re.match(r"[ \t]*", match[1])
+                prefix = indent[0] if indent else ""
+                replacement = "[" + newline + "".join(prefix + "  " + _toml_literal(item) + "," + newline
+                                                       for item in value) + prefix + "]"
+            candidate(content[:match.start()] + comments + match[1] + replacement + match[3] + match[4]
                       + content[match.end():])
         if isinstance(value, dict):
             headers = list(re.finditer(r"^[ \t]*\[[^\r\n]+\][ \t]*(?:#[^\r\n]*)?(?:\r?\n|$)", content, re.MULTILINE))
+            if key == "dossier_collections" and isinstance(settings[key], dict):
+                # Prefer editing individual named tables. Validate the entire
+                # result before accepting a syntactically plausible boundary.
+                updated = content
+                covered = set()
+                for index in reversed(range(len(headers))):
+                    header = headers[index]
+                    try:
+                        section = _parse_project_toml(header[0]).get(key, {})
+                    except ValueError:
+                        continue
+                    if not isinstance(section, dict) or len(section) != 1:
+                        continue
+                    name = next(iter(section))
+                    if section[name] != {} or name not in settings[key]:
+                        continue
+                    covered.add(name)
+                    if settings[key][name] == value.get(name):
+                        continue
+                    end = headers[index + 1].start() if index + 1 < len(headers) else len(content)
+                    body = content[header.end():end]
+                    # Comments between tables can introduce the following table.
+                    replacement = "".join(line for line in body.splitlines(keepends=True)
+                                          if not line.strip() or line.lstrip().startswith("#"))
+                    if name in value:
+                        for field, item in value[name].items():
+                            body = _edit_project_setting(body, field, item)
+                        replacement = header[0] + body
+                    updated = updated[:header.start()] + replacement + updated[end:]
+                if covered == set(settings[key]):
+                    for name in (name for name in value if name not in settings[key]):
+                        updated += newline + collection_table(name, value[name])
+                    candidate(updated)
+                    if candidates:
+                        return candidates[0]
             for header in headers:
                 if not re.fullmatch(rf"[ \t]*\[(?:{key}|\"{key}\"|'{key}')\][ \t]*(?:#[^\r\n]*)?(?:\r?\n|$)", header[0]):
                     continue

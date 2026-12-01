@@ -18,3 +18,8 @@
   .research-collection-members > li { grid-template-columns: 1.6rem minmax(0, 1fr); }
   .research-collection-member-actions { grid-column: 2; }
 }
+
+[data-collection-check] { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+[data-collection-check] label { display: grid; gap: var(--space-1); margin-top: var(--space-2); }
+[data-collection-check] input, [data-collection-check] select { box-sizing: border-box; max-width: 100%; min-width: 0; }
+[data-collection-check] pre { white-space: pre-wrap; overflow-wrap: anywhere; }

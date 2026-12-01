@@ -1220,6 +1220,18 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         line(uiFormat("site_preflight_sizes", {html:size(htmlBytes), zip:size(report.sizes.zip_bytes), total:size(report.sizes.total_bytes)}));
         line(uiFormat("site_preflight_media", {references:report.media.references, unavailable:report.media.unavailable,
           omitted:report.media.not_packaged, credits:report.media.missing_attribution, ordinary:report.media.ordinary_image_references}));
+        if (report.media.ordinary_image_locations?.length) {
+          var references = document.createElement("details"), caption = document.createElement("summary");
+          caption.textContent = uiLabel("image_reference_details");
+          references.appendChild(caption);
+          report.media.ordinary_image_locations.forEach(function(location) {
+            var item = document.createElement("p");
+            item.textContent = location.dossier_id + " · " + uiFormat("research_revision_number", {revision:location.revision}) +
+              " · " + location.destination + " (×" + location.occurrences + ")";
+            references.appendChild(item);
+          });
+          preflightResult.appendChild(references);
+        }
         if (report.warnings.includes("large_html") || report.warnings.includes("large_zip")) line(uiLabel("site_preflight_large"));
         line(uiLabel("site_preflight_note")); preflightResult.hidden = false; status.textContent = "";
         return;
