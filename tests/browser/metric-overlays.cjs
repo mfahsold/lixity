@@ -522,8 +522,10 @@ async function verifyComparisonRegressions(browser) {
         const fits = await allResults.evaluate(node => {
           const button = node.getBoundingClientRect();
           const toolbar = node.closest('.manuscript-reader-controls').getBoundingClientRect();
-          return node.scrollWidth <= node.clientWidth && button.top >= Math.max(0, toolbar.top) &&
-            button.bottom <= Math.min(innerHeight, toolbar.bottom);
+          // Scroll positions round to whole pixels while control bounds retain fractions.
+          const top = Math.max(0, toolbar.top), bottom = Math.min(innerHeight, toolbar.bottom);
+          return node.scrollWidth <= node.clientWidth && Math.round(button.top) >= Math.round(top) &&
+            Math.round(button.bottom) <= Math.round(bottom);
         });
         assert.equal(fits, true, 'The counted results button fits the toolbar viewport at 200% text');
         await allResults.click();
