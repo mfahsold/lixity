@@ -123,7 +123,7 @@ def test_zonos_bundles_complete_sentences_within_transport_limit():
     from lixity.speech_direction import build_speech_plan, segment_speech_text
     from lixity.speech_profiles import MLX_AUDIO_ZONOS_SEGMENT_CHARS
 
-    passage = ' '.join(f'Satz Nummer {index} bleibt verständlich.' for index in range(40))
+    passage = ' '.join(f'Satz Nummer {index} bleibt verständlich.' for index in range(60))
     text = f'## First\n\n{passage}\n'
     profile = AudioProfile(engine='mlx-audio', language='de')
     spoken = [row for row in build_speech_plan(text, profile, chapter=1) if row.anchor]
