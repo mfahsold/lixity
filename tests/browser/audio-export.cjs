@@ -225,6 +225,21 @@ server.serve_forever()
         await page.waitForFunction(() => !document.querySelector('#speech-audio-player')?.hidden);
         assert.equal(JSON.parse(fs.readFileSync(server.fixture.requests)).length, chapterRequests.length, 'An unchanged external chapter reuses its cached audio');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+        const editions = page.locator('.speech-editions');
+        await editions.locator(':scope > summary').click();
+        await editions.locator('details > summary').first().click();
+        const editionName = 'Generated reading ' + width;
+        await page.locator('#speech-edition_name').fill(editionName);
+        await page.locator('#speech-edition_language').fill('en');
+        await page.locator('#speech-edition_include').uncheck();
+        await editions.locator('[data-speech-action=edition_create]').click();
+        await page.waitForFunction(name=>document.querySelector('#speech-edition_select').selectedOptions[0]?.textContent.includes(name),editionName);
+        await editions.locator('[data-speech-action=edition_fill]').click();
+        await page.waitForFunction(()=> {
+          const chapters = [...document.querySelectorAll('.speech-editions details[data-slot] > summary')];
+          return chapters.length > 0 && chapters.every(summary=>/\d+\.\d s/.test(summary.textContent));
+        });
+        const completedRequests = JSON.parse(fs.readFileSync(server.fixture.requests)).length;
         await page.route(server.fixture.url + '/', async route => {
           const response = await route.fetch();
           const html = (await response.text()).replace('data-speech-render-capable="true"', 'data-speech-render-capable="false"');
@@ -239,7 +254,7 @@ server.serve_forever()
         await page.locator('.speech-export-section > summary').click();
         await page.locator('[data-speech-action=direction_plan]').click();
         await page.waitForSelector('[data-speech-action=export_json]');
-        assert.equal(JSON.parse(fs.readFileSync(server.fixture.requests)).length, chapterRequests.length);
+        assert.equal(JSON.parse(fs.readFileSync(server.fixture.requests)).length, completedRequests);
         assert.deepEqual(fs.readFileSync(server.fixture.source), before);
         assert.deepEqual(clientEvents, [
           {event: 'generated_audio_playing', diagnostic_id: diagnosticId},
