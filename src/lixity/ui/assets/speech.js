@@ -1217,7 +1217,7 @@
         fields.audio.src = url("speech-audio", {id: active.id});
         fields.playback_section.hidden = fields.audio.hidden = false;
         if (fields.player_controls) fields.player_controls.hidden = false;
-        fields.render_excerpt_text.textContent = result.context?.excerpt || "";
+        fields.render_excerpt_text.textContent = (result.context?.preview_segments || []).join("\n");
         fields.render_excerpt.hidden = !fields.render_excerpt_text.textContent;
         if (result.context && result.context.truncated) fields.context.textContent += " · " + label("truncated");
         fields.download.href = fields.audio.src; fields.download.hidden = false; finish();
@@ -3062,10 +3062,24 @@
     fields.context = node("p", content, "ctl-note"); fields.progress = node("progress", content); fields.progress.hidden = true; fields.progress.setAttribute("aria-label", label("progress"));
     fields.render_excerpt = node("details", content, "speech-render-excerpt");
     fields.render_excerpt.hidden = true;
-    node("summary", fields.render_excerpt, "", label("render_excerpt"));
-    fields.render_excerpt_text = node("p", fields.render_excerpt, "ctl-note");
+    node("summary", fields.render_excerpt, "", label("preview_input"));
+    fields.render_excerpt_text = node("div", fields.render_excerpt, "ctl-note");
+    fields.render_excerpt_text.style.whiteSpace = "pre-line";
     fields.playback_section = node("div", content, "speech-playback");
     fields.audio = node("audio", fields.playback_section, "media-player"); fields.audio.id = "speech-audio-player"; fields.audio.controls = true; fields.audio.hidden = true;
+    var audition = node("div", fields.render_excerpt, "row");
+    ["preview_start", "preview_ending"].forEach(function(key) {
+      var control = button(audition, key, function() {
+        var player = fields.audio;
+        if (!Number.isFinite(player.duration)) return;
+        player.currentTime = key === "preview_start" ? 0 : Math.max(0, player.duration - 5);
+        player.play().catch(function(error) { status(error.message); });
+      });
+      control.disabled = true;
+      ["emptied", "durationchange"].forEach(function(event) {
+        fields.audio.addEventListener(event, function() { control.disabled = !Number.isFinite(fields.audio.duration); });
+      });
+    });
     fields.audioWidget = window.createSpeechPlayer(fields.audio, {label: label, onError: function(message) {
       generatedAudioEvent("generated_audio_failed"); status(message);
     }});

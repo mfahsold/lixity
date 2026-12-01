@@ -4777,6 +4777,8 @@ The progress indicator is visible while a render is pending or running.
 The completed preview keeps scope metadata separate from its optional text
 excerpt. The live spectrum appears during playback or microphone monitoring.
 
+After rendering a passage preview, expand **Synthesis input text**. Each line shows one planned synthesis segment after pronunciation substitutions. Play from the start or listen to the last five seconds to check the ending against the recording. A shorter recording plays from the beginning.
+
 Use short A/B previews on the same passage when comparing these layers. A changed
 final section can come from a different direction/profile, a cache entry, a
 reference switch, segmentation or assembly leveling; the audible difference alone

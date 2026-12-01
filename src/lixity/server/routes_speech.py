@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
+import io
 import re
 import sqlite3
 import threading
@@ -12,7 +13,7 @@ import warnings
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 from urllib.parse import parse_qs, urlparse
 
 from ..audio_editions import EditionChanged
@@ -295,26 +296,31 @@ class SpeechRoutesMixin(ResponseMixin):
                 with self._workspace_lock:
                     if self._speech_bound(params)[3] != key:
                         raise _SpeechStale("The manuscript changed before playback")
-                size = stream.seek(0, 2)
-                start, end = 0, size - 1
-                headers = {"Accept-Ranges": "bytes"}
-                requested = self.headers.get("Range")
-                if requested:
-                    match = re.fullmatch(r"bytes=([0-9]{0,20})-([0-9]{0,20})", requested)
-                    if match and any(match.groups()):
-                        first, last = match.groups()
-                        start = int(first) if first else max(0, size - int(last))
-                        end = min(int(last), size - 1) if first and last else size - 1
-                    else:
-                        start = size
-                    if start > end:
-                        self._send(416, b"", "audio/wav", headers={"Content-Range": f"bytes */{size}"})
-                        return
-                    headers["Content-Range"] = f"bytes {start}-{end}/{size}"
-                stream.seek(start)
-                self._send_stream(206 if requested else 200, stream, end - start + 1, "audio/wav", headers=headers)
+                self._send_wav(stream)
         except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
             self._speech_error(exc)
+
+    def _send_wav(self, stream: BinaryIO, filename: str | None = None) -> None:
+        size = stream.seek(0, 2)
+        start, end = 0, size - 1
+        headers = {"Accept-Ranges": "bytes"}
+        if filename:
+            headers["Content-Disposition"] = f'inline; filename="{filename}"'
+        requested = self.headers.get("Range")
+        if requested:
+            match = re.fullmatch(r"bytes=([0-9]{0,20})-([0-9]{0,20})", requested)
+            if match and any(match.groups()):
+                first, last = match.groups()
+                start = int(first) if first else max(0, size - int(last))
+                end = min(int(last), size - 1) if first and last else size - 1
+            else:
+                start = size
+            if start > end:
+                self._send(416, b"", "audio/wav", headers={"Content-Range": f"bytes */{size}"})
+                return
+            headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+        stream.seek(start)
+        self._send_stream(206 if requested else 200, stream, end - start + 1, "audio/wav", headers=headers)
 
     def _handle_speech_audio_artifacts(self, _query: Any = None) -> None:
         try:
@@ -1054,6 +1060,8 @@ class SpeechRoutesMixin(ResponseMixin):
                         context.update(paragraph)
                     context["excerpt"] = (passage[:MAX_SEGMENT_CHARS].rstrip() + "…"
                                           if len(passage) > MAX_SEGMENT_CHARS else passage)
+                    if not plan_only:
+                        context["preview_segments"] = [segment.text for segment in plan if segment.text]
                     context["truncated"] = False
                 context["direction_sha256"] = view["direction_sha256"]
                 root = self.get_author_project_root()
@@ -1200,12 +1208,8 @@ class SpeechRoutesMixin(ResponseMixin):
                     filename = "lixity-reading.wav"
                 else:
                     raise ValueError("Specify either id or reference_id")
-                self._send(
-                    200,
-                    data,
-                    "audio/wav",
-                    headers={"Content-Disposition": f'inline; filename="{filename}"'},
-                )
+            with io.BytesIO(data) as stream:
+                self._send_wav(stream, filename)
         except (OSError, ValueError, RuntimeError, UserWarning) as exc:
             self._speech_error(exc)
 

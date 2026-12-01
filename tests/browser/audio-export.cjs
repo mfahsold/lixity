@@ -31,7 +31,7 @@ class Provider(BaseHTTPRequestHandler):
     def do_POST(self):
         payload = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         rows = json.loads(requests.read_text()); rows.append(payload); requests.write_text(json.dumps(rows))
-        data = generate_silence_wav(0.1)
+        data = generate_silence_wav(8 if payload.get("input") == "The red bird sings." else 0.1)
         self.send_response(200); self.send_header('Content-Type','audio/wav')
         self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
     def log_message(self, *args): pass
@@ -206,6 +206,12 @@ server.serve_forever()
         const played = clientEvent('generated_audio_playing');
         await page.locator('.speech-playback').getByRole('button', {name: 'Play', exact: true}).click();
         assert.equal((await played).status(), 204);
+        await page.locator('.speech-render-excerpt > summary').click();
+        assert.equal(await page.locator('.speech-render-excerpt .ctl-note').innerText(), 'The red bird sings.');
+        await page.locator('[data-speech-action=preview_ending]').click();
+        assert.ok(await page.locator('#speech-audio-player').evaluate(audio => audio.currentTime >= audio.duration - 5.1 && audio.currentTime < audio.duration - 4));
+        await page.locator('[data-speech-action=preview_start]').click();
+        assert.ok(await page.locator('#speech-audio-player').evaluate(audio => audio.currentTime < 1));
         const failed = clientEvent('generated_audio_failed');
         await page.locator('#speech-audio-player').evaluate(audio => {
           Object.defineProperty(audio, 'error', {value: {message: 'PRIVATE_MEDIA_ERROR'}});

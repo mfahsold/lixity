@@ -360,6 +360,9 @@ def test_first_paragraph_preview_does_not_report_truncation_for_complete_split_p
     assert len(segments) > 1
     assert " ".join(row["text"] for row in segments) == paragraph.strip()
     assert result["context"]["truncated"] is False
+    rendered = send(port, "/api/speech-render", payload=payload)
+    assert rendered.status == 202, rendered.body
+    assert json.loads(rendered.body)["job"]["context"]["preview_segments"] == [row["text"] for row in segments]
     assert len(result["context"]["excerpt"]) <= 601
     assert result["context"]["excerpt"].endswith("…")
 
