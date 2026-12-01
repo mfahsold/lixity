@@ -61,6 +61,8 @@ or the [technical installation manual](https://github.com/mfahsold/lixity/blob/m
 - **Rehearse and listen.** Record your microphone in the teleprompter and save a
   reviewed excerpt as a voice reference. With a configured speech engine, preview
   pronunciation and delivery on one paragraph before rendering a chapter.
+  In checkout builds, keep alternative chapter takes and create a stereo mix with
+  the local SoundCraft CLI. [Mix chapter takes](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#mix-chapter-takes-with-soundcraft) ·
   [Audio first steps](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#getting-started) ·
   [Author-voice development status](https://github.com/mfahsold/lixity/blob/main/docs/PRODUCT.md#development-status-for-author-voice)
 - **Share a reading copy.** Export a manuscript or dossier PDF, or prepare a

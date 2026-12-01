@@ -6,7 +6,7 @@ In Warehouse 4, a long harbour look gives way to the crate tipping. Open the cha
 
 [Kurze Einführung auf Deutsch](first-look-de.html)
 
-Updated 30 November 2026
+Updated 1 December 2026
 
 This walkthrough follows the generated demo. It uses the same reading website export available in **Project actions → Reading website**. Its manuscript, analysis and chosen Research are a fixed snapshot; importing and saving require a local project. See [how to make your own reading website](research-pdf.html#reading-website).
 
@@ -141,6 +141,16 @@ Use **Teleprompter** (`P`) to rehearse a passage in a local project. The public 
 2. Open **Voice profiles**. If the take is not active, choose a profile that supports a **Reference recording**, select the take and save the profile. Check the engine setup under **Speech service**. Then use **Listen and direct → Preview paragraph** in the manuscript to hear a sample. [Choose a synthesis route](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#choose-a-synthesis-route)
 
 3. Use **Export direction → Preview export** to review or download the planned delivery as JSON or SSML. This works offline without the synthesis service. Once you have listened to the paragraph preview, use **Chapter audio → Render chapter**.
+
+<a id="soundcraft"></a>
+
+### Mix chapter recordings with SoundCraft
+
+In local checkout builds, a chapter can retain several takes. To replace a rough synthetic reading with your own recording, audition each take and choose **Use this take**.
+
+To trim or mix a recording, open **Chapter audio → Listening editions**, expand the chapter and choose **Mix with SoundCraft**. Set the gain for each take. An optional second take starts alongside the first. Start and end select a range on that shared timeline. Choose **Save mix as a new take**, listen to it, then decide whether to select it for the chapter.
+
+This workflow uses the locally configured SoundCraft CLI 0.20.1. The [chapter mixing guide](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#mix-chapter-takes-with-soundcraft) includes a worked range example, level readings and backup guidance.
 
 For German or English with IPA input and structured prosody, use a saved reference with [IMS-Toucan](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#ims-toucan-author-voice-and-phonetic-direction). In v0.9.3, save pronunciations in the voice profile. The development checkout adds a [project pronunciation dictionary](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#project-pronunciations) with IPA and alternate spellings.
 

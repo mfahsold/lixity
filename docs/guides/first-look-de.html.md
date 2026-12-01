@@ -4,7 +4,7 @@ In Warehouse 4 geht die lange Hafenbeschreibung in die Szene über, in der eine 
 
 **Kurzantwort:** keine Installation nötig — Demo und Ein-Absatz-Übung laufen im Browser. Eine Messung zeigt nur, welche Wörter gezählt wurden; ob die Stelle funktioniert, entscheidest du beim Lesen.
 
-Aktualisiert am 30. November 2026
+Aktualisiert am 1. Dezember 2026
 
 <a id="quittung"></a>
 
@@ -141,6 +141,16 @@ Im lokalen Projekt kannst du die Textstelle im **Teleprompter** (`P`) laut lesen
 2. Öffne **Stimmprofile**. Falls die Aufnahme noch nicht aktiv ist, wähle ein Profil mit **Referenzaufnahme**, ordne ihm die Aufnahme zu und speichere. Prüfe unter **Sprachdienst** die Einrichtung. Wähle anschließend im Manuskript **Anhören und Regie → Absatz anhören**. Die [Übersicht der Sprachdienste](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#choose-a-synthesis-route) zeigt die möglichen Einstellungen.
 
 3. Unter **Regie exportieren → Exportvorschau öffnen** kannst du den geplanten Sprechtext und die Regie als JSON oder SSML prüfen und herunterladen. Das funktioniert offline ohne Sprachdienst. Wenn du die Hörprobe geprüft hast, wähle **Kapitel-Audio → Kapitel vertonen**.
+
+<a id="soundcraft"></a>
+
+### Kapitelaufnahmen mit SoundCraft abmischen
+
+Im lokalen Entwicklungsstand kannst du pro Kapitel mehrere Takes behalten. Wenn du eine vorläufige Modellstimme durch deine Lesung ersetzen möchtest, höre beide Takes einzeln an und wähle **Diesen Take verwenden**.
+
+Für einen Ausschnitt oder eine Mischung öffne **Kapitel-Audio → Hörfassungen**, klappe das Kapitel auf und wähle **Mit SoundCraft abmischen**. Stelle den Pegel ein. Ein optionaler zweiter Take beginnt gleichzeitig mit dem ersten. Anfang und Ende beziehen sich auf diese gemeinsame Zeitachse. **Mischung als neuen Take speichern** erhält die Originale. Höre die Mischung an, bevor du sie für das Kapitel auswählst.
+
+Der Mixer verwendet die lokal konfigurierte SoundCraft CLI 0.20.1. Die [Anleitung mit Schnittbeispiel](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#mix-chapter-takes-with-soundcraft) erklärt Pegel, Hörkontrolle und Sicherung (Englisch).
 
 Mit [IMS-Toucan](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#ims-toucan-author-voice-and-phonetic-direction) kannst du für Deutsch und Englisch eine Stimmreferenz mit IPA-Lautschrift und konkreten Angaben zu Dauer, Tonhöhe und Energie verbinden. In v0.9.3 speicherst du Ausspracheangaben im Stimmprofil. Der Entwicklungsstand ergänzt ein [Aussprachewörterbuch für das Projekt](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#project-pronunciations) mit IPA-Lautschrift und alternativer Schreibweise.
 

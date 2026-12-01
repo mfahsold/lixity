@@ -48,7 +48,7 @@
     "name": "Lixity",
     "url": "https://lixity.de/"
   },
-  "dateModified": "2026-11-30",
+  "dateModified": "2026-12-01",
   "license": "https://github.com/mfahsold/lixity/blob/main/LICENSE",
   "mainEntityOfPage": "https://lixity.de/guides/first-look.html",
   "image": {
@@ -132,7 +132,7 @@
 <p>In Warehouse 4, a long harbour look gives way to the crate tipping. Open the chapter comparison, compare sentence lengths and open the counted sentences. Read both chapters, inspect one passage in context, then follow its research evidence.</p>
 <p><strong>Short answer:</strong> no installation needed — the read-only demo and the one-paragraph browser exercise run on this site. A measurement only shows which words were counted; whether the passage works is your decision while reading.</p>
 <p><a href="first-look-de.html" lang="de" hreflang="de">Kurze Einführung auf Deutsch</a></p>
-<p class="updated">Updated <time datetime="2026-11-30">30 November 2026</time></p>
+<p class="updated">Updated <time datetime="2026-12-01">1 December 2026</time></p>
 
 <p class="section-note">This walkthrough follows the generated demo. It uses the same reading website export available in <strong>Project actions → Reading website</strong>. Its manuscript, analysis and chosen Research are a fixed snapshot; importing and saving require a local project. See <a href="research-pdf.html#reading-website">how to make your own reading website</a>.</p>
 
@@ -224,6 +224,11 @@
 <li>Open <strong>Voice profiles</strong>. If the take is not active, choose a profile that supports a <strong>Reference recording</strong>, select the take and save the profile. Check the engine setup under <strong>Speech service</strong>. Then use <strong>Listen and direct → Preview paragraph</strong> in the manuscript to hear a sample. <a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#choose-a-synthesis-route">Choose a synthesis route</a></li>
 <li>Use <strong>Export direction → Preview export</strong> to review or download the planned delivery as JSON or SSML. This works offline without the synthesis service. Once you have listened to the paragraph preview, use <strong>Chapter audio → Render chapter</strong>.</li>
 </ol>
+<h3 id="soundcraft">Mix chapter recordings with SoundCraft</h3>
+<p>In local checkout builds, a chapter can retain several takes. To replace a rough synthetic reading with your own recording, audition each take and choose <strong>Use this take</strong>.</p>
+<p>To trim or mix a recording, open <strong>Chapter audio → Listening editions</strong>, expand the chapter and choose <strong>Mix with SoundCraft</strong>. Set the gain for each take. An optional second take starts alongside the first. Start and end select a range on that shared timeline. Choose <strong>Save mix as a new take</strong>, listen to it, then decide whether to select it for the chapter.</p>
+<p>This workflow uses the locally configured SoundCraft CLI 0.20.1. The <a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#mix-chapter-takes-with-soundcraft">chapter mixing guide</a> includes a worked range example, level readings and backup guidance.</p>
+
 <p>For German or English with IPA input and structured prosody, use a saved reference with <a href="https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#ims-toucan-author-voice-and-phonetic-direction">IMS-Toucan</a>. In v0.9.3, save pronunciations in the voice profile. The development checkout adds a <a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#project-pronunciations">project pronunciation dictionary</a> with IPA and alternate spellings.</p>
 <p>In the local app, open <strong>Project</strong> for a read-only overview of the selected manuscript, research folder and existing outputs. It inspects metadata without rebuilding analysis; where an output came from and how it was generated remain unknown. The exported demo has no local project-folder view. <a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#inspect-project-structure">Project inspection and CLI</a>.</p>
 <p>Lixity is open source under AGPL-3.0-or-later. Writing and self-publishing need no extra permission; a separate written commercial license exists for closed-source integrations. See <a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">licensing</a>.</p>

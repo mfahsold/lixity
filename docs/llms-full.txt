@@ -5296,11 +5296,22 @@ Open **Chapter output → Listening editions**, enter a name and reading languag
 
 **Render missing chapters** uses the saved project voice and existing chapter renderer, one chapter at a time. Leave the output panel open during the batch. After interruption, trigger it again to continue from empty slots. A completed chapter fills an empty selection. Later chapter imports and renders become candidate takes for enrolled manuscripts. Expand a chapter, listen, then choose **Use this take**. Changing its text flags the existing selection for review. After a heading change, audition the unassigned take in the intended chapter and use **Assign to this chapter**. The old association remains in the catalog. **Play from here** follows the selected chapters in manuscript order, skipping visible empty slots.
 
-Open a chapter row and choose **Mix with SoundCraft** to create a stereo take. Configure the SoundCraft CLI as described under **Trim a take locally with SoundCraft**. Select one take or overlay a second take of the same chapter revision. Both start at zero. Set each gain in dB and optionally set the start and end of the output in seconds. A blank end includes the longer track. The local SoundCraft mixer bounces this range as 24 kHz stereo PCM16 with manual gain. SoundCraft reports integrated loudness (LUFS) and true peak (dBTP) when available. Listen before selecting the result: positive gain or overlapping loud tracks can clip. The edition retains both source takes, the mix recipe and the existing chapter selection. Use **Use this take** to select the mix. Include audio editions in project backups to preserve the sources and recipe together.
-
 For a microphone take, select the chapter in the output panel and open **Microphone recording**. Allow microphone access, start recording and stop to review the saved duration. Starting again appends to the draft for the same passage and manuscript revision. Approximately two seconds of mono PCM are buffered before each upload. **Save as take** retains the draft as a candidate; select it in the edition afterwards. Device or browser interruption can lose the last unacknowledged samples. The per-take WAV limit is 200 MiB. WAV import is also available for external recordings.
 
 **Download selected chapters as ZIP** freezes the selection for export. Extract the archive and open `reading.m3u8` in a playlist player. The manifest lists empty chapters as well. To transfer editable editions and alternative takes, follow the [project backup guide](PROJECT_BACKUP.md).
+
+### Mix chapter takes with SoundCraft
+
+Use the chapter mixer to shorten an existing recording, adjust its level, or overlay two recordings. To replace a generated reading with your own performance, audition the two takes separately and choose **Use this take**. Mixing two performances overlays their voices.
+
+1. Configure the [local SoundCraft CLI](#trim-a-take-locally-with-soundcraft) and open **Chapter audio → Listening editions**. Expand the chapter containing the recordings.
+2. Open **Mix with SoundCraft**. Select the primary take. To add a second layer, choose another take of the same chapter revision. Both begin at zero on the mix timeline. The second layer defaults to −6 dB; each track has its own gain.
+3. Enter the start and end in seconds. With a blank end the mix runs to the end of the longer take. For example, with 12- and 18-second takes, a start of 2 and a blank end exports 16 seconds. After second 12 of the original timeline, only the longer take contributes.
+4. Choose **Save mix as a new take**. Listen to the result in context, then select **Use this take** if it belongs in the edition. To try a different balance, reopen the mixer and select the original inputs again.
+
+SoundCraft exports stereo PCM16 at 24 kHz with the gains you set. LUFS describes integrated loudness over this particular export, and dBTP describes its true peak. When the engine supplies finite readings, they appear beside the mixed take. If the combined voices sound overloaded or the true peak approaches 0 dBTP, reduce the input gains and audition a new mix. Very short or silent excerpts may have no usable loudness reading.
+
+**If a control is unavailable.** A setup hint means the running Lixity process needs the configured CLI path. A missing take in the selector can belong to another chapter or an earlier text revision. End the range within the longer take. A failed export leaves the existing chapter selection available. The [backup procedure](PROJECT_BACKUP.md) preserves the input recordings and mix recipe for later work.
 
 <a id="retain-or-import-chapter-audio"></a>
 

@@ -280,6 +280,12 @@ Its architecture coordinates these components:
    edit in a temporary directory. The server validates the returned PCM against
    the requested source slice. The UI keeps the original in the review dialog
    and starts the excerpt with a missing transcript.
+   The chapter mixer uses the same configured CLI, version gate and exclusive edit
+   slot. Its input IDs resolve to verified recordings for the same source, chapter
+   and text fingerprint. SoundCraft imports each input at zero, applies track gain
+   and bounces the requested range. Lixity checks the stereo channel count, sample
+   rate and frame count, then rechecks the manuscript binding before retaining the
+   WAV and recipe. Selecting the result is a separate catalog transaction.
 6. **Manuscript audio workbench:** The reader pins direction editing to the exact
    line range and paragraph digest. The same modeless workbench offers chapter
    generation, import and transcript comparison under Chapter audio. Project

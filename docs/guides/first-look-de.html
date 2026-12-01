@@ -45,7 +45,7 @@
     "caption": "Lixity-Manuskriptansicht mit Kapitelnavigation und Werkzeugen für die Textstelle"
   },
   "inLanguage": "de",
-  "dateModified": "2026-11-30",
+  "dateModified": "2026-12-01",
   "isPartOf": {
     "@type": "WebSite",
     "name": "Lixity",
@@ -99,7 +99,7 @@
 <h1>Zwei Kapitel vergleichen und eine Textstelle prüfen</h1>
 <p>In Warehouse 4 geht die lange Hafenbeschreibung in die Szene über, in der eine Kiste kippt. Öffne den Kapitelvergleich, vergleiche die Satzlängen und öffne die gezählten Sätze. Lies beide Kapitel, prüfe eine Textstelle im Zusammenhang und öffne anschließend ihre Recherchebelege.</p>
 <p><strong>Kurzantwort:</strong> keine Installation nötig — Demo und Ein-Absatz-Übung laufen im Browser. Eine Messung zeigt nur, welche Wörter gezählt wurden; ob die Stelle funktioniert, entscheidest du beim Lesen.</p>
-<p class="updated">Aktualisiert am <time datetime="2026-11-30">30. November 2026</time></p>
+<p class="updated">Aktualisiert am <time datetime="2026-12-01">1. Dezember 2026</time></p>
 
 <div class="site-split site-panel">
 <div>
@@ -188,6 +188,11 @@
 <li>Öffne <strong>Stimmprofile</strong>. Falls die Aufnahme noch nicht aktiv ist, wähle ein Profil mit <strong>Referenzaufnahme</strong>, ordne ihm die Aufnahme zu und speichere. Prüfe unter <strong>Sprachdienst</strong> die Einrichtung. Wähle anschließend im Manuskript <strong>Anhören und Regie → Absatz anhören</strong>. Die <a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#choose-a-synthesis-route">Übersicht der Sprachdienste</a> zeigt die möglichen Einstellungen.</li>
 <li>Unter <strong>Regie exportieren → Exportvorschau öffnen</strong> kannst du den geplanten Sprechtext und die Regie als JSON oder SSML prüfen und herunterladen. Das funktioniert offline ohne Sprachdienst. Wenn du die Hörprobe geprüft hast, wähle <strong>Kapitel-Audio → Kapitel vertonen</strong>.</li>
 </ol>
+<h3 id="soundcraft">Kapitelaufnahmen mit SoundCraft abmischen</h3>
+<p>Im lokalen Entwicklungsstand kannst du pro Kapitel mehrere Takes behalten. Wenn du eine vorläufige Modellstimme durch deine Lesung ersetzen möchtest, höre beide Takes einzeln an und wähle <strong>Diesen Take verwenden</strong>.</p>
+<p>Für einen Ausschnitt oder eine Mischung öffne <strong>Kapitel-Audio → Hörfassungen</strong>, klappe das Kapitel auf und wähle <strong>Mit SoundCraft abmischen</strong>. Stelle den Pegel ein. Ein optionaler zweiter Take beginnt gleichzeitig mit dem ersten. Anfang und Ende beziehen sich auf diese gemeinsame Zeitachse. <strong>Mischung als neuen Take speichern</strong> erhält die Originale. Höre die Mischung an, bevor du sie für das Kapitel auswählst.</p>
+<p>Der Mixer verwendet die lokal konfigurierte SoundCraft CLI 0.20.1. Die <a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#mix-chapter-takes-with-soundcraft">Anleitung mit Schnittbeispiel</a> erklärt Pegel, Hörkontrolle und Sicherung (Englisch).</p>
+
 <p>Mit <a href="https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#ims-toucan-author-voice-and-phonetic-direction">IMS-Toucan</a> kannst du für Deutsch und Englisch eine Stimmreferenz mit IPA-Lautschrift und konkreten Angaben zu Dauer, Tonhöhe und Energie verbinden. In v0.9.3 speicherst du Ausspracheangaben im Stimmprofil. Der Entwicklungsstand ergänzt ein <a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#project-pronunciations">Aussprachewörterbuch für das Projekt</a> mit IPA-Lautschrift und alternativer Schreibweise.</p>
 <p><a href="manuskriptanalyse-werkzeuge.html">Werkzeuge für die Manuskriptanalyse vergleichen</a></p>
 <p><a href="first-look.html" lang="en" hreflang="en">English tour with more controls</a> · <a href="../blog/local-word-echoes.html">Praxisbeispiel zu Wiederholungen (Englisch)</a></p>

@@ -405,6 +405,16 @@ audio in a running installation, see [Logs](#logs).
 | <a id="jetson-audio-worker"></a> Jetson synthesis | [Authenticated forward](AUDIO.md#jetson-audio-worker) |
 | <a id="experimental-coqui-and-openvoice-audio"></a><a id="experimental-coqui-and-openvoice-audio-unreleased"></a> Coqui and OpenVoice (advanced) | [Coqui and OpenVoice worker setup](AUDIO.md#coqui-and-openvoice-worker-setup) |
 
+### Set up SoundCraft for chapter mixing
+
+The chapter mixer in checkout builds requires the separately installed SoundCraft
+CLI 0.20.1. Set `LIXITY_SOUNDCRAFT_CLI` to its absolute executable path in the
+environment of the browser service or desktop app and restart that process.
+Run the configured executable with `--version` to check which CLI it launches.
+The [audio manual](AUDIO.md#trim-a-take-locally-with-soundcraft) includes the
+macOS launch command. Verify setup by expanding a chapter with a current take
+and opening **Mix with SoundCraft**.
+
 ### Development builds instead
 
 <details>
