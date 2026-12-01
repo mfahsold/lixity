@@ -362,10 +362,37 @@ async function checkDossierWithdrawal(browser, fixture, recordUrl) {
       await expect(page.locator('#embedded-document [data-compare-dossier]')).toHaveCount(0);
       const comparison = picker.locator('..');
       await comparison.locator('summary').click();
-      await picker.setInputFiles({name:'notes.md', mimeType:'text/markdown', buffer:Buffer.from(body)});
-      await expect(comparison.locator('pre')).toHaveText(locale === 'de' ? 'Bytegenau identisch' : 'Byte-identical');
-      await picker.setInputFiles({name:'notes.md', mimeType:'text/markdown', buffer:Buffer.from(body + '<local>')});
-      await expect(comparison.locator('pre')).toContainText('+<local>');
+      const result = comparison.locator('pre');
+      const compare = (buffer, name = 'notes.md') => picker.setInputFiles({name, mimeType:'text/markdown', buffer});
+      const identical = locale === 'de' ? 'Bytegenau identisch' : 'Byte-identical';
+      const unreadable = await page.evaluate(() => uiLabel('research_compare_unavailable'));
+      await compare(Buffer.from(body));
+      await expect(result).toHaveText(identical);
+      await compare(Buffer.from(body + '<local>'));
+      await expect(result).toContainText('+<local>');
+      for (const local of [body.replaceAll('\n', '\r\n'), '\uFEFF' + body]) {
+        await compare(Buffer.from(local));
+        await expect(result).toContainText('@@');
+      }
+      for (const bytes of [Buffer.from([0xff]), Buffer.alloc(4 * 1024 * 1024 + 1)]) {
+        await compare(bytes);
+        await expect(result).toHaveText(unreadable);
+      }
+      // A late read from the previous selection must preserve the newer result.
+      await page.evaluate(() => {
+        const read = File.prototype.arrayBuffer;
+        File.prototype.arrayBuffer = function() {
+          if (this.name !== 'slow.md') return read.call(this);
+          File.prototype.arrayBuffer = read;
+          return new Promise(resolve => { window.finishDossierRead = async () => resolve(await read.call(this)); });
+        };
+      });
+      await compare(Buffer.from('Obsolete local text.'), 'slow.md');
+      await page.waitForFunction(() => typeof window.finishDossierRead === 'function');
+      await compare(Buffer.from(body));
+      await expect(result).toHaveText(identical);
+      await page.evaluate(async () => { await window.finishDossierRead(); });
+      await expect(result).toHaveText(identical);
       await comparison.locator('summary').click();
       const edits = page.locator('#current-document [data-dossier-section]');
       assert.deepEqual(await edits.evaluateAll(nodes => nodes.map(node => node.dataset.dossierSection)), ['Middle','Nested','Evidence']);

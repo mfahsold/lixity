@@ -72,6 +72,8 @@ representative or held-out literary benchmark. Final matching-sentence counts:
 | ZDL `de_zdl_lg` 4.0.0 | 33 |
 | Stanza 1.15.0, German HDT resources | 31 |
 
+The original comparison used a single subjunctive category. The current German fixture distinguishes Konjunktiv I and II and treats the *würde* construction as conditional. On that fixture, `de_core_news_md` 3.8.0 matches 39 of 40 sentences. The remaining mismatch is the imperative *Übe jeden Tag!*. The other rows above retain their original comparison scope.
+
 These numbers evaluate complete sentence label sequences on this set, not token
 accuracy or editorial-warning precision. Stanza was compared through a temporary
 UD adapter; the shipped runtime uses spaCy. The small model sometimes mistakes

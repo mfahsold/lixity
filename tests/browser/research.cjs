@@ -5,13 +5,19 @@ const {launchChromium, playwrightModule} = require('../../scripts/browser_tools.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {spawn, execFileSync} = require('node:child_process');
-const {once} = require('node:events');
-const {createInterface} = require('node:readline');
+const {execFileSync} = require('node:child_process');
+const {startNativeServer} = require('./support/native-server.cjs');
 const assert = require('node:assert/strict');
 const {expect} = require(path.join(playwrightModule, 'test'));
 const root = path.resolve(__dirname, '../..');
 const artifacts = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-research-ui-')));
+async function submitProjectForm(page, button) {
+  await Promise.all([
+    page.waitForNavigation({waitUntil: 'commit', timeout: 30000}),
+    page.locator(button).click(),
+  ]);
+}
+
 async function openVersions(page) {
   const versions = page.locator('#research-revision-versions');
   await expect(versions).toBeVisible();
@@ -19,7 +25,7 @@ async function openVersions(page) {
 }
 
 (async () => {
-  const server = spawn(process.env.PYTHON_BIN || path.join(root, '.venv/bin/python'), ['-u', '-c', `
+  const server = await startNativeServer(`
 import json
 import sys
 from pathlib import Path
@@ -48,18 +54,10 @@ LixityServerHandler.refresh()
 server = ThreadingHTTPServer(('127.0.0.1', 0), LixityServerHandler)
 print(json.dumps({'url': f'http://127.0.0.1:{server.server_port}', 'project': str(project), 'researchOnly': str(research_only), 'passage': passage}), flush=True)
 server.serve_forever()
-`, artifacts], {cwd: root, env: {...process.env, PYTHONPATH: path.join(root, 'src')}, stdio: ['ignore', 'pipe', 'pipe']});
-  let stderr = '';
-  server.stderr.on('data', data => { stderr += data; });
-  const lines = createInterface({input: server.stdout});
+`, artifacts);
   let browser;
   try {
-    const fixture = await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error('Fixture startup timed out: ' + stderr)), 15000);
-      lines.once('line', line => { clearTimeout(timeout); resolve(JSON.parse(line)); });
-      server.once('error', error => { clearTimeout(timeout); reject(error); });
-      server.once('exit', code => { clearTimeout(timeout); reject(new Error(`Fixture exited ${code}: ${stderr}`)); });
-    });
+    const {fixture} = server;
     browser = await launchChromium();
     await require('./support/research-search.cjs').checkResearchSearch(browser, artifacts);
     const page = await browser.newPage({viewport: {width: 1440, height: 1000}, hasTouch: true});
@@ -209,7 +207,7 @@ server.serve_forever()
     await page.locator('#open-project-chooser-list button').filter({hasText: /^.*manuscript\.md$/}).click();
     await expect(page.locator('#open-project-chooser')).not.toBeVisible();
     await expect(page.locator('#open-proj-path')).toHaveValue(path.join(fixture.project, 'manuscript.md'));
-    await Promise.all([page.waitForNavigation({waitUntil: 'commit', timeout: 30000}), page.locator('#btn-submit-open-project').click()]);
+    await submitProjectForm(page, '#btn-submit-open-project');
     await expect(page.locator('#r-active-root')).toHaveAttribute('title', fixture.project);
     await page.locator('#tab-view-analysis').click();
     const consistencyTile = page.locator('.kpi').filter({has: page.locator('[data-help]')}).filter({hasText: 'Comparisons within the limit'}).first();
@@ -329,7 +327,7 @@ server.serve_forever()
     await expect(page.locator('#open-project-chooser-path')).toHaveText(fixture.project);
     await page.locator('#open-project-chooser-select-folder').click();
     await expect(page.locator('#open-proj-path')).toHaveValue(fixture.project);
-    await Promise.all([page.waitForNavigation({waitUntil: 'commit', timeout: 30000}), page.locator('#btn-submit-open-project').click()]);
+    await submitProjectForm(page, '#btn-submit-open-project');
     await expect(page.locator('#modal-project-open')).not.toBeVisible();
     await expect(page.locator('#r-active-root')).toHaveAttribute('title', fixture.project);
     await page.locator('#tab-view-research').click();
@@ -1131,7 +1129,7 @@ server.serve_forever()
     await page.locator('#open-proj-choose').click();
     await expect(page.locator('#open-project-chooser-path')).toHaveText(fixture.researchOnly);
     await page.locator('#open-project-chooser-select-folder').click();
-    await Promise.all([page.waitForNavigation({waitUntil: 'commit', timeout: 30000}), page.locator('#btn-submit-open-project').click()]);
+    await submitProjectForm(page, '#btn-submit-open-project');
     await expect(page.locator('#r-active-root')).toHaveAttribute('title', fixture.researchOnly);
     await page.locator('#tab-view-research').click();
     await expect(page.locator('#research-init-box')).not.toBeVisible();
@@ -1147,7 +1145,7 @@ server.serve_forever()
     await page.locator('#new-proj-title').fill('Synthetic new project');
     await page.locator('#new-proj-path').fill(scratchProject);
     await page.locator('#new-proj-lang').selectOption('en');
-    await Promise.all([page.waitForNavigation({waitUntil: 'commit', timeout: 30000}), page.locator('#btn-submit-create-project').click()]);
+    await submitProjectForm(page, '#btn-submit-create-project');
     await expect(page.locator('#welcome-hero')).not.toBeVisible();
     await openProjectActions(page);
     await expect(page.locator('#welcome-show')).toBeVisible();
@@ -1252,7 +1250,7 @@ api.ingest(project, text, source_id=source['id'], allow_retention=True, context=
     await page.locator('#import-proj-title').fill('Explicit byte import');
     await page.locator('#import-project-options').evaluate(element => {element.open = true;});
     await page.locator('#import-proj-path').fill(importedProject);
-    await Promise.all([page.waitForNavigation({waitUntil: 'commit', timeout: 30000}), page.locator('#btn-submit-import-project').click()]);
+    await submitProjectForm(page, '#btn-submit-import-project');
     assert.equal(fs.readFileSync(path.join(importedProject, 'manuscript.md'), 'utf8'), importedText);
     assert.equal((await (await page.request.get(fixture.url + '/api/research/status')).json()).initialized, false);
     assert.equal(fs.existsSync(path.join(scratchProject, 'research', 'HEAD.json')), true);
@@ -1261,11 +1259,6 @@ api.ingest(project, text, source_id=source['id'], allow_retention=True, context=
     console.log(`Research: file/folder open, import and error recovery, source/dossier details, claims/evidence/decisions, purge history, seven locales and desktop/mobile layout passed. Screenshots: ${artifacts}`);
   } finally {
     if (browser) await browser.close();
-    lines.close();
-    if (server.exitCode === null) {
-      const exited = once(server, 'exit');
-      server.kill();
-      await exited;
-    }
+    await server.close();
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });

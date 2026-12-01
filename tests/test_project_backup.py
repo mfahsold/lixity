@@ -15,6 +15,13 @@ from lixity.research.repository import ResearchError
 def test_roundtrip(tmp_path: Path) -> None:
     project = tmp_path / 'project'
     api.init(project, title='Synthetic project')
+    source = tmp_path / 'source.txt'
+    source.write_text('The synthetic register dates the crossing to June.')
+    captured = api.ingest(project, source, allow_retention=True)
+    passage = api.get_source(project, captured['source_id'])['passages'][0]['id']
+    dossier = api.create_dossier(project, 'Crossing', 'First reading.', evidence_ids=[passage])['dossier_id']
+    api.revise_record(project, 'dossier', dossier, changes={'body': 'Revised reading.'},
+                      expected_revision=1, change_kind='correction', reason='Clarify the reading.')
     (project / 'novel.md').write_bytes('Synthetic prose. ä\r\n'.encode())
     (project / 'lixity.toml').write_text('language = "de"\n')
     (project / 'image.png').write_bytes(b'Synthetic image')
@@ -26,6 +33,11 @@ def test_roundtrip(tmp_path: Path) -> None:
     restored = tmp_path / 'restored'
     assert project_backup.restore(bundle, restored)['ok']
     assert api.audit(restored)['ok']
+    for revision in (1, 2):
+        original = api.get_dossier(project, dossier, revision=revision)
+        recovered = api.get_dossier(restored, dossier, revision=revision)
+        assert recovered == original
+    assert api.get_source(restored, captured['source_id']) == api.get_source(project, captured['source_id'])
     if os.name != 'nt':
         assert stat.S_IMODE(bundle.stat().st_mode) == 0o700
         assert stat.S_IMODE(restored.stat().st_mode) == 0o700
