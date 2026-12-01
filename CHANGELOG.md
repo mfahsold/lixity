@@ -9,7 +9,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Select a manuscript-specific single recording script with `audio-reference reference-take`.
+- Suggest a manuscript passage for a single author-voice recording in the recording studio or with `audio-reference reference-take`.
 
 - Place the active audio passage marker in the reader margin, clear of the text.
 

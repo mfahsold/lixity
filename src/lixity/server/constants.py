@@ -20,6 +20,7 @@ NATIVE_UI_ACTIONS = (
     "speech-render",
     "speech-plan",
     "voice-probe",
+    "voice-reference-take",
     "audio-reference-set",
     "audio-audit",
     "site-export",

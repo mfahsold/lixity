@@ -53,7 +53,7 @@ from .routes_site import SiteExportRoutesMixin
 from .routes_speech import SpeechRoutesMixin
 
 _AUDIO_POST_ACTIONS = frozenset({
-    "audio-audit", "audio-schema", "audio-microphone", "audio-take-trim", "audio-reference-set", "voice-probe",
+    "audio-audit", "audio-schema", "audio-microphone", "audio-take-trim", "audio-reference-set", "voice-probe", "voice-reference-take",
     "speech-audio-delete", "speech-audio-import", "speech-cancel", "speech-direction", "speech-plan", "speech-render",
 })
 _MICROPHONE_OPERATIONS = frozenset({
@@ -141,6 +141,7 @@ class LixityServerHandler(
         "speech-audio-delete": "_handle_speech_audio_delete",
         "speech-audio-import": "_handle_speech_audio_import",
         "speech-plan": "_handle_speech_plan",
+        "voice-reference-take": "_handle_voice_reference_take",
         "voice-probe": "_handle_voice_probe",
         "audio-reference-set": "_handle_audio_reference_set",
         "audio-audit": "_handle_audio_audit",

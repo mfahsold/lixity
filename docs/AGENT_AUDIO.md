@@ -245,6 +245,13 @@ human-controlled recording and review, the 1–60 second PCM format, exact
 transcript and an unsaved Base preview. Format and immutable-record checks do
 not verify that the transcript matches the sound or that a voice is suitable.
 
+`POST <prefix>/voice-reference-take` accepts the selected `project_token` and
+`source_sha256`, plus optional numeric `target_seconds` (1–60, default 60)
+and `words_per_minute` (60–250, default 130). It returns the read-only CLI
+selection contract `lixity-reference-take/1` under `take`, with the source
+digest and either a passage or `status: insufficient_source`. A stale
+project or manuscript returns the same context conflict as other speech routes.
+
 <a id="project-voice-probes-and-reference-sets-unreleased"></a>
 
 #### Project voice probes and reference sets

@@ -741,6 +741,13 @@ measurement of your speech or a voice-quality score.
 
 ### Select text for a single recording
 
+In **Project → Settings → Audio and services → Record author's voice**, choose
+**Manuscript**, enter your reading speed and select **Suggest passage**. The
+suggestion uses the saved recording limit, up to 60 seconds. Review the chapter
+and estimated reading time, then choose the shorter version if you want more
+room. Record with the passage on screen. The selected wording becomes the
+draft transcript for the recording, which you can review before saving.
+
 Run `lixity audio-reference reference-take --project ./novel --duration 60`.
 This read-only command returns source-bound JSON with a contiguous excerpt and
 a shorter alternative ending at the preceding sentence. Pass

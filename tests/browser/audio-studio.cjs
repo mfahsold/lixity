@@ -17,7 +17,7 @@ import lixity.speech_status as speech_status
 speech_status.worker_health = lambda target, **kwargs: {'target':target, 'state':'unavailable', 'model':None}
 root = Path(sys.argv[1]); source = root / 'manuscript.md'
 os.environ['XDG_DATA_HOME'] = str(root / 'app-data')
-source.write_text('## One\\n\\nA synthetic passage.\\n')
+source.write_text('## One\\n\\nEine Amsel singt im Garten. Dann fliegt sie über das Dach.\\n')
 from lixity.speech import generate_silence_wav
 from lixity.speech_profiles import audio_capabilities
 from lixity.speech_references import save_reference
@@ -371,7 +371,25 @@ server.serve_forever()
             return stream;
           };
         });
-        await page.getByRole('button', {name:labels.speech_sample_full, exact:true}).click();
+        await page.locator('#speech-sample-manuscript').click();
+        await page.locator('#speech-reference_take_rate').fill('151');
+        const proposal = page.waitForRequest(request => new URL(request.url()).pathname === '/api/voice-reference-take');
+        await page.locator('#speech-reference-take-generate').click();
+        const proposalRequest = await proposal;
+        const proposalPayload = proposalRequest.postDataJSON();
+        assert.equal(proposalPayload.target_seconds, 28);
+        assert.equal(proposalPayload.words_per_minute, 151);
+        const prompt = page.locator('#speech-reference-prompt');
+        await page.waitForFunction(() => document.querySelector('#speech-reference-prompt').textContent.includes('das Dach.'));
+        assert.match(await page.locator('#speech-reference-take-estimate').textContent(), /Kapitel 1 · ca\./);
+        assert.ok(await page.locator('.voice-reading-card').first().evaluate(card => card.scrollWidth <= card.clientWidth + 1));
+        await page.locator('#modal-speech').screenshot({path: path.join(artifacts, `manuscript-${width}.png`)});
+        const shorter = page.locator('#speech-reference-take-shorter');
+        await shorter.click();
+        assert.equal(await prompt.textContent(), 'Eine Amsel singt im Garten.');
+        await shorter.click();
+        assert.match(await prompt.textContent(), /das Dach\.$/);
+        await shorter.click();
         const record = page.locator('.voice-rec-btn');
         assert.match(await page.locator('#speech-record-limit').innerText(), /28 Sekunden/);
         await record.focus();
@@ -393,6 +411,7 @@ server.serve_forever()
         assert.equal(await page.locator('.voice-take-card').isVisible(), true);
         assert.equal(await page.evaluate(() => window.recordingTracks.every(track => track.readyState === 'ended')), true,
           'Stopping recording releases every microphone track');
+        assert.equal(await page.locator('.voice-take-card textarea').inputValue(), 'Eine Amsel singt im Garten.');
         const take = page.locator('.voice-take-card .speech-player');
         assert.equal(await take.isVisible(), true, 'A completed take exposes the same audio player as previews');
         await page.waitForFunction(() => document.querySelector('.voice-take-card audio')?.duration > 0);

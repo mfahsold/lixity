@@ -400,6 +400,35 @@ class SpeechRoutesMixin(ResponseMixin):
             source_sha256=source_sha256,
         )
 
+    def _handle_voice_reference_take(self, payload: dict[str, Any]) -> None:
+        """Suggest one contiguous passage from the selected manuscript."""
+        from ..speech_take import select_reference_take
+
+        try:
+            if set(payload) - {"project_token", "source_sha256", "target_seconds", "words_per_minute"}:
+                raise ValueError("Supply the selected manuscript context, duration and reading rate")
+            seconds = payload.get("target_seconds", 60)
+            rate = payload.get("words_per_minute", 130)
+            if type(seconds) not in (int, float) or not 1 <= seconds <= 60:
+                raise ValueError("A reference take must target between 1 and 60 seconds")
+            if type(rate) not in (int, float) or not 60 <= rate <= 250:
+                raise ValueError("Calibration rate must be between 60 and 250 words per minute")
+            with self._workspace_lock:
+                text, digest, _settings, key = self._speech_bound(payload)
+                root = self.get_author_project_root()
+                if root is None:
+                    raise _SpeechStale("The manuscript project closed while deriving the reference take")
+                settings = read_explicit_project_config(root)
+                take = select_reference_take(
+                    text, language=settings.get("language", self.language), settings=settings,
+                    seconds=seconds, words_per_minute=rate,
+                )
+                if self._speech_bound(payload)[3] != key:
+                    raise _SpeechStale("The selected audio context changed while deriving the reference take")
+                self._json({"ok": True, "take": {**take, "source_sha256": digest}})
+        except (OSError, ValueError, RuntimeError, UserWarning) as exc:
+            self._speech_error(exc)
+
     def _handle_voice_probe(self, payload: dict[str, Any]) -> None:
         """Derive a private script from the selected manuscript without writing it."""
         try:

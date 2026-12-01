@@ -126,6 +126,8 @@
         typeof value.configuration_error !== "string") return null;
     return value;
   }
+  var manuscriptTake = null, manuscriptTakeRequest = 0, manuscriptTakeShort = false;
+  function referenceTakeTarget() { return Math.min(60, referenceRecording?.duration_seconds || 0); }
   function canRecordVoice() {
     if (!speechReady || openedContext !== context()) return false;
     if (probeActive) return Boolean(probeState && probeState.script.status === "ready" && probeContextMatches());
@@ -161,6 +163,10 @@
     fields.recLimit.textContent = referenceRecording?.duration_seconds
       ? uiFormat("speech_record_limit", {max:referenceRecording.duration_seconds}) : label("recording_duration_unavailable");
     fields.recLimit.hidden = false;
+    if (manuscriptTake && manuscriptTake.target_seconds !== referenceTakeTarget()) {
+      manuscriptTake = null;
+      fields.updatePromptText();
+    }
   }
   function profileDraftMessage() {
     if (probeActive && probeHasTakes()) return "probe_unsaved";
@@ -2385,6 +2391,50 @@
     var btnShort = node("button", sampleSwitcher, "seg-btn", label("sample_short"));
     var btnCustom = node("button", sampleSwitcher, "seg-btn", label("sample_custom"));
     btnFull.type = btnShort.type = btnCustom.type = "button";
+    var btnManuscript = node("button", sampleSwitcher, "seg-btn", label("sample_manuscript"));
+    btnManuscript.type = "button";
+    btnManuscript.id = "speech-sample-manuscript";
+    var manuscriptControls = node("div", textCard, "row voice-probe-controls");
+    var rate = field(manuscriptControls, "reference_take_rate", "number");
+    rate.min = "60"; rate.max = "250"; rate.step = "any"; rate.required = true; rate.value = "130";
+    rate.addEventListener("input", function() {
+      manuscriptTake = null; ++manuscriptTakeRequest; updatePromptText();
+    });
+    var suggest = button(manuscriptControls, "reference_take_generate", generateManuscriptTake, "sparkles");
+    suggest.id = "speech-reference-take-generate";
+    var shorter = button(textCard, "reference_take_shorter", function() {
+      manuscriptTakeShort = !manuscriptTakeShort;
+      updatePromptText();
+    });
+    shorter.id = "speech-reference-take-shorter";
+    var estimate = node("p", textCard, "ctl-note");
+    estimate.id = "speech-reference-take-estimate";
+    estimate.setAttribute("aria-live", "polite");
+    estimate.after(shorter);
+    async function generateManuscriptTake() {
+      var target = referenceTakeTarget();
+      if (!speechReady || !target || !valid(generation) || probeActive ||
+          isRecordingVoice || recordingPending || voiceSaving || !rate.reportValidity()) return;
+      var serial = generation, sequence = ++manuscriptTakeRequest, wordsPerMinute = rate.valueAsNumber;
+      manuscriptTake = null;
+      updatePromptText();
+      estimate.hidden = false;
+      estimate.textContent = label("loading");
+      try {
+        var response = await request("voice-reference-take", Object.assign({}, tokens(), {
+          target_seconds:target, words_per_minute:wordsPerMinute
+        }));
+        if (!valid(serial) || sequence !== manuscriptTakeRequest || target !== referenceTakeTarget()) return;
+        manuscriptTake = response.take;
+        manuscriptTakeShort = false;
+        updatePromptText();
+      } catch (error) {
+        if (valid(serial) && sequence === manuscriptTakeRequest && sampleVariant === "manuscript") {
+          estimate.hidden = false;
+          estimate.textContent = error.message;
+        }
+      }
+    }
     var promptBox = node("div", textCard, "voice-prompt-box");
     fields.promptText = node("p", promptBox, "voice-prompt-text");
     fields.promptText.id = "speech-reference-prompt";
@@ -2393,21 +2443,36 @@
     fields.customTextarea.hidden = true;
     function updatePromptText() {
       fields.promptLabel.textContent = label("sample_" + (sampleVariant === "phonetic" ? "full" : sampleVariant));
-      [btnFull, btnShort, btnCustom].forEach(function(el, index) {
-        var selected = ["phonetic", "short", "custom"][index] === sampleVariant;
+      [btnFull, btnShort, btnCustom, btnManuscript].forEach(function(el, index) {
+        var selected = ["phonetic", "short", "custom", "manuscript"][index] === sampleVariant;
         el.setAttribute("aria-pressed", String(selected)); el.classList.toggle("active", selected);
       });
       var custom = sampleVariant === "custom";
       fields.promptText.hidden = custom;
       fields.customTextarea.hidden = !custom;
-      fields.promptText.textContent = calibrationTexts?.[sampleVariant] || "";
+      var manuscript = sampleVariant === "manuscript";
+      var selection = manuscript && manuscriptTake?.selection;
+      manuscriptControls.hidden = !manuscript;
+      promptBox.hidden = manuscript && !selection;
+      estimate.textContent = selection ? (manuscriptTakeShort ? "" : uiFormat("speech_reference_take_estimate", {
+        seconds:new Intl.NumberFormat(document.documentElement.lang).format(selection.estimated_seconds), chapter:selection.chapter
+      })) : manuscript && manuscriptTake ? label("reference_take_insufficient") : "";
+      estimate.hidden = !estimate.textContent;
+      shorter.hidden = !selection?.shorter_text;
+      shorter.textContent = label(manuscriptTakeShort ? "reference_take_full" : "reference_take_shorter");
+      fields.promptText.textContent = manuscript
+        ? (manuscriptTakeShort ? selection?.shorter_text : selection?.text) || ""
+        : calibrationTexts?.[sampleVariant] || "";
       if (custom && !fields.customTextarea.value) fields.customTextarea.value = calibrationTexts?.short || "";
     }
-    [[btnFull, "phonetic"], [btnShort, "short"], [btnCustom, "custom"]].forEach(function([button, variant]) {
+    [[btnFull, "phonetic"], [btnShort, "short"], [btnCustom, "custom"], [btnManuscript, "manuscript"]].forEach(function([button, variant]) {
       button.addEventListener("click", function() { sampleVariant = variant; updatePromptText(); });
     });
     fields.updatePromptText = updatePromptText;
-    fields.promptControls = [btnFull, btnShort, btnCustom, fields.customTextarea];
+    fields.resetManuscriptTake = function() {
+      manuscriptTake = null; manuscriptTakeShort = false; ++manuscriptTakeRequest; rate.value = "130";
+    };
+    fields.promptControls = [btnFull, btnShort, btnCustom, btnManuscript, fields.customTextarea, rate, suggest, shorter];
     fields.customTextarea.setAttribute("aria-label", label("sample_custom"));
     fields.promptControls.forEach(function(el) { el.dataset.help = label("transcript_help"); });
     updatePromptText();
@@ -3129,6 +3194,7 @@
     fields.reuse.checked = true;
     fields.reuse.disabled = false;
     calibrationTexts = null; sampleVariant = "short"; fields.customTextarea.value = "";
+    fields.resetManuscriptTake();
     fields.updatePromptText();
     fields.editor.querySelectorAll("input, textarea").forEach(function(input) { input.value = ""; });
     ["profile", "engine", "language", "voice", "reference_id", "chapter"].forEach(function(key) { fields[key].replaceChildren(); });
