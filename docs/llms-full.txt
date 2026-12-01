@@ -3474,7 +3474,9 @@ synthesizes audio.
    Choose a passage. Use **Export direction → Preview export** to check what the
    plan carries. For generated sound, configure the selected runtime or provider
    and choose **Preview paragraph**. Listen to the result before saving direction
-   or rendering a chapter. [Speech setup](#choose-a-synthesis-route)
+   or rendering a chapter. [Speech setup](#choose-a-synthesis-route) ·
+   [Baseline comparison](#check-narration-continuity-before-a-chapter-render) ·
+   [Add timing, delivery and pronunciation](#choose-the-right-direction-control)
 3. Switch to **Chapter audio**, choose the chapter and select **Render chapter**.
    Listen and download the WAV from the player. Open **Chapter recording** to
    check whether the project has a recording ready for reader export. [Chapter recordings](#retain-or-import-chapter-audio)
@@ -4686,6 +4688,21 @@ listen to the transition. Choose the delivery profile separately for each range.
 
 ## Check narration continuity before a chapter render
 
+1. In **Listen and direct → Audio options**, enable **Skip passage direction
+   for this run** (*Textstellenregie für diesen Lauf überspringen*). Use a
+   narrator profile with its free-text instructions and optional delivery
+   controls cleared when you want to hear the baseline with only the saved
+   reference and normal pace and pauses.
+2. Keep the manuscript revision, engine, voice/reference, language, pace and
+   pronunciation entries fixed. Download the paragraph preview if you want to keep
+   a comparison copy. In **Chapter audio**, render a chapter containing
+   narration, dialogue and a scene transition. Mark timestamps for missing or
+   repeated words, changes in the voice and audible joins.
+3. To compare a shorter and longer recording of the same speaker, render the
+   same passage once with each reference and compare the WAVs. Then restore
+   the chosen reference, turn off **Skip passage direction for this run**, and
+   change one direction cue at a time. [Choose a control](#choose-the-right-direction-control)
+
 Select a short passage with several sentences and audition the same passage both
 with and without saved direction. For example, replace `12` with a source line
 inside the intended paragraph and use the local worker explicitly:
@@ -4789,6 +4806,26 @@ or emotion.
    panel, or exporting or rendering a chapter. Switch to **Chapter audio**
    for chapter playback, retention or comparison. Profile defaults are saved
    separately in **Voice profiles**.
+
+### Choose the right direction control
+
+Use one dramatic beat per directed range. For example, on **„Der Brief war
+offen. Sie legte ihn zurück.“** you might want the second sentence to land
+after a hesitation, the voice to become more restrained, or a name to be
+pronounced differently. Each calls for a different control.
+
+| Intent | Where to enter it | Example and engine behavior |
+| --- | --- | --- |
+| Give the listener time to register a reveal | **Passage direction → Silence before / Silence after**. For a beat inside one range, place the cursor in **Spoken text**, choose **Silent pause**, then use **Use selection for cue** and **Add cue**. | Try `0.4` seconds before the second sentence. Lixity inserts silence as audio on every engine. At a range boundary an explicit value replaces the inherited pause. Within a range the cue adds silence, and model-generated silence can still be audible. |
+| Change the delivery of a whole beat | **Passage direction → Local direction** (*Lokale Regie*) or edit a delivery template in that field. | Try “Read the second sentence with restrained urgency. Keep the ending level.” Instruction-capable Qwen profiles and explicitly enabled compatible providers can interpret that wording. For local MLX ZONOS3, export the wording for later use. Clear the free-text instruction for synthesis and keep any timed pauses. Use **Structured delivery** for IMS-Toucan or the documented [official ZONOS3 controls](#official-zonos3-steering-advanced) when those engines are configured. |
+| Stress a single word | **Internal pauses & emphasis**. Select the word in **Spoken text**, choose **Emphasis**, then choose **Use selection for cue**, set the strength and select **Add cue**. | Try *offen*. Official ZONOS3 supports a steering span. Instruction-capable adapters can synthesize a directed subrange. Check their joins by ear. [Supported emphasis and breath cues](#internal-pauses-breath-and-emphasis) |
+| Fix a name or recurring word | **Voice profiles → Pronunciation** (*Aussprache*). Choose **Whole project** for shared terms or **This voice profile** for a voice-specific correction. | For `Vogel`, enter IPA `ˈfoːɡəl` for compatible IMS-Toucan or alternate spelling `Fohgel` for local MLX ZONOS3. Add or update the entry and save profiles. Keep the complete term in one direction range. [Project pronunciations](#project-pronunciations) |
+
+Use **Export direction → Preview export** to verify the range, effective spoken
+text, requested instructions and pause settings. Then audition the draft with
+**Preview paragraph**, compare it with the baseline, and save that passage
+direction when the change works. Keep acting notes in the separate direction
+record so the manuscript remains readable as prose.
 
 **Audio options** holds advanced choices for the current render, including the
 execution target where available and whether to ignore saved passage direction.

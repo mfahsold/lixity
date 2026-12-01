@@ -129,8 +129,8 @@ reviewed public-domain passages and collect opt-in author feedback on
 intelligibility, voice resemblance and audible joins. Review short and
 near-limit references with the same passage and settings. Track render
 failures, output duration and use of retries. Use the resulting listening
-notes before making broader claims about voice quality or adding direction
-controls to this workflow.
+notes when evaluating voice quality. Compare one supported control at a time
+against the baseline. [Baseline and direction workflow](AUDIO.md#check-narration-continuity-before-a-chapter-render)
 
 <a id="what-should-come-next"></a>
 

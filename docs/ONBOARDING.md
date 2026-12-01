@@ -261,16 +261,10 @@ preview with your own voice in a writable project, use one paragraph first.
    works with microphone access. Generation requires a separate
    [runtime or provider](AUDIO.md#choose-a-synthesis-route).
 3. Return to **Manuscript → Listen and direct**, select a paragraph and choose
-   **Preview paragraph** to hear the selected voice. For a baseline with
-   an undirected profile, expand **Audio options** and skip passage direction
-   for that run. To correct a recurring name for all voices, open **Voice
-   profiles → Pronunciation → Whole project**.
-   Choose **This voice profile** to scope the change to one voice.
-   [Project pronunciations](AUDIO.md#project-pronunciations)
-4. Use **Save passage direction** to keep the delivery for that paragraph.
-   In **Export direction**, use **Preview export** to check which instructions
-   the chosen target can carry. When the preview sounds right, open **Chapter
-   audio** and choose **Render chapter**. [Full audio workflow](AUDIO.md)
+   **Preview paragraph**. Follow the [baseline workflow](AUDIO.md#check-narration-continuity-before-a-chapter-render)
+   to compare references or render a chapter. Then use the
+   [direction control guide](AUDIO.md#choose-the-right-direction-control) to
+   choose a timed pause, delivery instruction, emphasis or pronunciation change.
 
 Choose **Project actions → Reading website** to share a review workspace, curated
 novel or companion. The [workspace export instructions](WORKSPACE.md#export-a-reading-website)
