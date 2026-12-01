@@ -34,12 +34,13 @@ window.LixityAudioEditions = function(parent, host) {
     var revisions = new Map(choices.map(c=>[c.slot,c.revision]));
     var selected = new Map(choices.map(c=>[c.slot,c.take]));
     var ordered = editionState.chapters.map(function(chapter) { return selected.get(chapter.slot); });
-    var fill = button(editionTracks, "edition_fill", function() {
+    var actions = node("div", editionTracks, "row");
+    var fill = button(actions, "edition_fill", function() {
       nextEditionChapter({edition:editionSelect.value, opening:host.opening(), profile:editionState.editions.find(function(e) { return e.id === editionSelect.value; }).profile, bound:context(), attempted:new Set()}).catch(function(error) { editionStatus.textContent = error.message; });
     });
     fill.disabled = !host.available() || ordered.every(Boolean);
     if (ordered.some(Boolean)) {
-      var download = node("a", editionTracks, "ctl", label("edition_download"));
+      var download = node("a", actions, "ctl", label("edition_download"));
       download.href = url("audio-edition-export", {id:editionSelect.value}); download.download = "edition.zip";
     }
     var currentSlots = new Set(editionState.chapters.map(function(c) { return c.slot; }));
@@ -52,7 +53,7 @@ window.LixityAudioEditions = function(parent, host) {
       }
     });
     editionState.chapters.forEach(function(chapter, index) {
-      var row = node("details", editionTracks, "settings-section");
+      var row = node("details", editionTracks, "edition-section panel-disclosure");
       row.dataset.slot = chapter.slot;
       var takes = bySlot.get(chapter.slot) || [];
       var active = takes.find(function(t) { return t.id === ordered[index]; });
@@ -113,7 +114,7 @@ window.LixityAudioEditions = function(parent, host) {
     }
   }
   function chapterRecorder(panel) {
-    var box = node("details", panel, "settings-section");
+    var box = node("details", panel, "edition-section panel-disclosure");
     node("summary", box, "", label("edition_recorded"));
     var note = node("p", box, "ctl-note"), session = null, pending = false;
     note.setAttribute("role","status");
@@ -210,7 +211,7 @@ window.LixityAudioEditions = function(parent, host) {
     var panel = disclosure(parent, "editions", "headphones", "speech-editions");
     editionSelect = field(panel, "edition_select", "select");
     editionSelect.addEventListener("change", drawEdition);
-    var create = node("details", panel, "settings-section"); node("summary", create, "", label("edition_create"));
+    var create = node("details", panel, "edition-section panel-disclosure"); node("summary", create, "", label("edition_create"));
     var name = field(create, "edition_name", "text"), language = field(create, "edition_language", "text");
     name.maxLength = 120; language.maxLength = 48; language.value = document.documentElement.lang || "en";
     var preview = node("p",create,"ctl-note");

@@ -177,3 +177,15 @@ body.manuscript-writing #modal-speech.speech-docked { display: none; }
   }
 }
 @media print { #modal-speech.speech-docked { display: none !important; } }
+
+/* A single outline groups the edition. Chapter rows share a quiet divider. */
+.speech-editions .edition-section {
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+}
+.speech-editions .edition-section + .edition-section {
+  border-block-start: 1px solid var(--line);
+}
+.speech-editions .edition-section[open] > :not(summary) {
+  margin-block-end: var(--space-3);
+}

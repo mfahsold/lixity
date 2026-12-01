@@ -89,6 +89,10 @@ server.serve_forever()
         await chapterTwo.locator('summary').first().click();
         await chapterTwo.locator('[data-speech-action=audit_listen]').first().click();
         await page.waitForFunction(()=>document.querySelector('.speech-editions audio').currentSrc.includes('audio-edition-take'));
+        assert.equal(await chapterTwo.evaluate(row=>getComputedStyle(row).borderInlineStartWidth),'0px');
+        assert.equal(await chapterTwo.evaluate(row=>getComputedStyle(row).borderBlockStartWidth),'1px');
+        assert.ok(await editions.evaluate(panel=>panel.scrollWidth <= panel.clientWidth + 1));
+        await editions.screenshot({path:path.join(artifacts,'edition-rows-'+width+'.png')});
         const archive = await page.request.get(await editions.locator('a[download]').evaluate(a=>a.href));
         assert.equal(archive.status(),200);
         assert.equal((await archive.body()).subarray(0,2).toString(),'PK');
