@@ -9,6 +9,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Place the active audio passage marker in the reader margin, clear of the text.
+
 - Find installed FFmpeg in standard macOS package directories when the desktop app starts from Finder.
 
 - Keep up to 1,200 characters of each paragraph in one local MLX ZONOS3 generation.

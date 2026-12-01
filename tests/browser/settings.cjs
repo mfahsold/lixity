@@ -905,6 +905,10 @@ server.serve_forever()
         'The paragraph action edits the exact chosen passage in its chapter');
       assert.deepEqual(await page.locator('#chapters .speech-direction-target').evaluateAll(elements=>elements.map(el=>el.id)),
         [passageId],'Only the target passage is indicated');
+      assert.equal(await passage.evaluate(el=>{
+        const marker=getComputedStyle(el,'::before');
+        return marker.content !== 'none' && parseFloat(marker.left)+parseFloat(marker.width)<=0;
+      }),true,'The speech marker stays outside the text column');
       await page.waitForFunction(id=>{
         const source=document.getElementById(id);
         const prose=source?.querySelector('.ptext-inner > p');
