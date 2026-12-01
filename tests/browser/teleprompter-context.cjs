@@ -123,7 +123,7 @@ async function dossierContext(browser, width, artifacts) {
     const cachePin=Array.from({length:cacheCount},(_,n)=>id(100+n)).includes(url.searchParams.get('id'));
     if(cachePin) {
       assert.equal(url.searchParams.get('revision'),'1');
-      return route.fulfill({json:{ok:true,project_id:id(1),id:url.searchParams.get('id'),revision:1,title:'Cache example',images:[]}});
+      return route.fulfill({json:{ok:true,project_id:id(1),id:url.searchParams.get('id'),revision:1,title:'Cache example',body:'A retained passage note.',images:[]}});
     }
     const direct=url.searchParams.get('id')===id(2);
     assert.equal(url.searchParams.get('revision'),direct?'1':'3','Use pinned direct dossier revision or explicit summary revision');
@@ -215,7 +215,7 @@ async function dossierContext(browser, width, artifacts) {
           pane.scrollTop+=paragraph.getBoundingClientRect().top-pane.getBoundingClientRect().top-100;pane.dispatchEvent(new Event('scroll'));
         },n);
         await page.waitForFunction(n=>document.querySelector('[data-sha="cache-'+n+'"]')?.classList.contains('is-active')&&
-          document.querySelector('.teleprompter-sidebar-content')?.dataset.state==='empty',n);
+          document.querySelector('.teleprompter-sidebar-content details')?.textContent.includes('A retained passage note.'),n);
       }
       for(let n=0;n<cacheCount;n++) await selectCacheParagraph(n);
       await selectCacheParagraph(0);

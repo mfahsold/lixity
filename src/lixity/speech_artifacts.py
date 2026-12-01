@@ -15,7 +15,7 @@ import wave
 from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from .audio_audit import _wav_format
 from .audio_pcm import wave_reader_is_integer_pcm
@@ -163,16 +163,16 @@ def read_project_audio(project_root: str | Path, artifact: ChapterAudioArtifact)
     return audio
 
 
-def iter_verified_project_audio(project_root: str | Path, *, source_sha256: str,
-                                max_chapter: int) -> Iterator[tuple[ChapterAudioArtifact, bytes]]:
-    """Yield each selected chapter and its verified bytes in manuscript order."""
+def chapter_metadata(project_root: str | Path, *, source_sha256: str, max_chapter: int,
+                     byte_limit: int | None = None) -> list[ChapterAudioArtifact]:
+    """Inspect selected pointers without opening WAVs or applying an export budget to a catalog."""
     _binding(source_sha256, 1)
     if type(max_chapter) is not int or not 0 <= max_chapter <= 999999:
         raise ValueError("Invalid chapter audio export limit")
     repo = _repository(project_root)
     folder = _folder(repo)
     if not folder.exists() or max_chapter == 0:
-        return
+        return []
     entries = []
     pointers = 0
     total_bytes = 0
@@ -186,10 +186,41 @@ def iter_verified_project_audio(project_root: str | Path, *, source_sha256: str,
         entry = _read_pointer(repo, int(match[1]))
         if entry.source_sha256 == source_sha256:
             total_bytes += entry.byte_length
-            if total_bytes > MAX_CHAPTER_AUDIO_BYTES:
+            if byte_limit is not None and total_bytes > byte_limit:
                 raise ValueError("Selected chapter audio exceeds the combined 200 MiB budget")
             entries.append(entry)
-    for entry in sorted(entries, key=lambda entry: entry.chapter):
+    return sorted(entries, key=lambda entry: entry.chapter)
+
+
+def preview_chapter_audio(project: Path, digest: str) -> list[dict[str, Any]]:
+    """Read-only preflight of legacy pointers; include stale and unreadable entries."""
+    repo = _repository(project)
+    folder = _folder(repo)
+    rows: list[dict[str, Any]] = []
+    if folder.exists():
+        for path in folder.iterdir():
+            match = _POINTER.fullmatch(path.name)
+            if not match:
+                continue
+            chapter = int(match[1])
+            try:
+                entry = _read_pointer(repo, chapter)
+                if entry.source_sha256 == digest:
+                    read_project_audio(project, entry)
+                    status = 'ready'
+                else:
+                    status = 'stale'
+            except (OSError, ValueError, RuntimeError) as exc:
+                rows.append({'chapter': chapter, 'status': 'unavailable', 'reason': str(exc)})
+            else:
+                rows.append({'chapter': chapter, 'status': status})
+    return sorted(rows, key=lambda row: row['chapter'])
+
+
+def iter_verified_project_audio(project_root: str | Path, *, source_sha256: str,
+                                max_chapter: int) -> Iterator[tuple[ChapterAudioArtifact, bytes]]:
+    for entry in chapter_metadata(project_root, source_sha256=source_sha256, max_chapter=max_chapter,
+                                  byte_limit=MAX_CHAPTER_AUDIO_BYTES):
         yield entry, read_project_audio(project_root, entry)
 
 
@@ -202,6 +233,7 @@ def list_project_audio(project_root: str | Path, *, source_sha256: str,
 
 def retain_chapter_audio(project_root: str | Path, audio: bytes, *, source_sha256: str,
                          chapter: int, origin: Literal["generated", "imported"],
+                         manuscript: str | Path | None = None, fill_edition: str | None = None,
                          valid: Callable[[], bool] | None = None) -> ChapterAudioArtifact:
     """Atomically select a completed recording, preserving an existing one on failure.
 
@@ -231,6 +263,10 @@ def retain_chapter_audio(project_root: str | Path, audio: bytes, *, source_sha25
         FileUtils.atomic_write_bytes_if_changed(str(path), audio, before_replace=check)
         try:
             check()
+            if manuscript is not None:
+                from .audio_editions import remember_take
+
+                remember_take(repo, Path(manuscript), entry, audio, fill_edition)
             raw = json.dumps({"schema_version": _SCHEMA, **asdict(entry)}, sort_keys=True,
                              separators=(",", ":")).encode("utf-8")
             FileUtils.atomic_write_bytes_if_changed(str(pointer), raw, before_replace=check)

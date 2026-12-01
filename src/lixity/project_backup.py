@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import tempfile
@@ -24,6 +25,7 @@ from .research.repository import ResearchError
 from .site_export import _publish_new_directory
 
 SCHEMA = 'lixity-project-backup/1'
+EDITION_SCHEMA = 'lixity-project-backup/3'
 RECOVERY_SCHEMA = 'lixity-project-backup/2'
 MAX_BYTES = 10 * 1024 * 1024 * 1024
 MAX_FILES = 10000
@@ -39,6 +41,13 @@ RECOVERY_EXCLUSIONS = [
     'Other hidden data, credentials, browser drafts, live undo history, measurements and save receipts',
     EXCLUSIONS[2],
 ]
+
+
+def _exclusions(recovery: bool, editions: bool) -> list[str]:
+    if editions:
+        return [EXCLUSIONS[0], 'Other hidden files, credentials, microphone drafts and live editor history',
+                'Application profiles, caches, exports outside the selected chapter recordings and Zotero databases']
+    return RECOVERY_EXCLUSIONS if recovery else EXCLUSIONS
 
 
 def _plain_path(path: Path) -> Path:
@@ -162,7 +171,8 @@ def _restore_recovery(source: Path, stage: Path, target: Path, manuscript: str,
 
 def backup(project: str | Path, output: str | Path, *, manuscript: str,
            settings: list[str] | None = None,
-           attachments: list[str] | None = None, include_recovery: bool = False) -> dict[str, Any]:
+           attachments: list[str] | None = None, include_recovery: bool = False,
+           include_audio_editions: bool = False) -> dict[str, Any]:
     """Capture selected files and research; require writers to be stopped by caller."""
     root = _plain_path(Path(project))
     target = _destination(output)
@@ -176,8 +186,8 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
     names = [n for group in selected.values() for n in group]
     if len(set(names)) != len(names) or len(names) >= MAX_FILES:
         raise ResearchError('Duplicate selections or file limit exceeded')
-    schema = RECOVERY_SCHEMA if include_recovery else SCHEMA
-    exclusions = RECOVERY_EXCLUSIONS if include_recovery else EXCLUSIONS
+    schema = EDITION_SCHEMA if include_audio_editions else RECOVERY_SCHEMA if include_recovery else SCHEMA
+    exclusions = _exclusions(include_recovery, include_audio_editions)
     before = {n: _digest(root / n) for n in names}
     if sum(item['bytes'] for item in before.values()) > MAX_BYTES:
         raise ResearchError('Project backup exceeds size limit')
@@ -198,6 +208,13 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
             research_info = api.export_archive(root, stage / 'research.tar.gz', include_project_config=False)
             api.restore_archive(stage / 'research.tar.gz', Path(directory) / 'verified')
             research_info.pop('output_path', None)
+        if include_audio_editions:
+            from .audio_editions import backup_editions
+
+            try:
+                backup_editions(root, manuscript, stage / "audio-editions")
+            except (ValueError, sqlite3.Error) as exc:
+                raise ResearchError("Could not back up the listening edition catalog") from exc
         recovery = _capture_recovery(root, manuscript, stage) if include_recovery else []
         if {n: _digest(root / n) for n in names} != before:
             raise ResearchError('Selected files changed during backup')
@@ -218,6 +235,8 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
     result: dict[str, Any] = {'schema_version': schema, 'ok': True, 'output': str(target),
               'selected': selected, 'research_included': research_info is not None,
               'exclusions': exclusions}
+    if include_audio_editions:
+        result['audio_editions_included'] = True
     if include_recovery:
         result['recovery_count'] = len(recovery)
     return result
@@ -239,11 +258,11 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
         raise ResearchError('Invalid project backup manifest') from exc
     actual = _inventory(source)
     marker_digest = actual.pop('BACKUP.json', None)
-    if (not isinstance(manifest, dict) or manifest.get('schema_version') not in (SCHEMA, RECOVERY_SCHEMA)
+    if (not isinstance(manifest, dict) or manifest.get('schema_version') not in (SCHEMA, RECOVERY_SCHEMA, EDITION_SCHEMA)
             or manifest.get('files') != actual):
         raise ResearchError('Project backup checksum or inventory mismatch')
     schema = manifest['schema_version']
-    recovery = _recovery_inventory(manifest.get('recovery')) if schema == RECOVERY_SCHEMA else {}
+    recovery = _recovery_inventory(manifest.get('recovery')) if schema == RECOVERY_SCHEMA or (schema == EDITION_SCHEMA and 'recovery' in manifest) else {}
     selected = manifest.get('selected')
     if not isinstance(selected, dict) or set(selected) != {'manuscript', 'settings', 'attachments'}:
         raise ResearchError('Invalid project backup selection')
@@ -259,6 +278,9 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
     expected = {'files/' + n for n in names} | recovery.keys()
     if has_research:
         expected.add('research.tar.gz')
+    if schema == EDITION_SCHEMA:
+        expected.add('audio-editions/catalog.json')
+        expected.update(n for n in actual if re.fullmatch(r'audio-editions/[a-f0-9]{64}\.wav', n))
     if set(actual) != expected:
         raise ResearchError('Unexpected project backup file inventory')
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -278,6 +300,13 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
             shutil.copyfile(source / 'files' / name, dest)
             if _digest(dest) != actual['files/' + name]:
                 raise ResearchError('Project restore checksum mismatch')
+        if schema == EDITION_SCHEMA:
+            from .audio_editions import restore_editions
+
+            try:
+                restore_editions(stage, selected["manuscript"][0], source / "audio-editions")
+            except (ValueError, TypeError, KeyError, sqlite3.Error) as exc:
+                raise ResearchError("Invalid listening edition backup") from exc
         if recovery:
             _restore_recovery(source, stage, target, selected['manuscript'][0], recovery, actual)
         if _inventory(source) != {**actual, 'BACKUP.json': marker_digest}:
@@ -288,7 +317,10 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
         _publish_new_directory(stage, target)
     result: dict[str, Any] = {'schema_version': schema, 'ok': True, 'output': str(target),
               'research_included': has_research, 'exclusions': EXCLUSIONS}
-    if schema == RECOVERY_SCHEMA:
+    if schema == RECOVERY_SCHEMA or (schema == EDITION_SCHEMA and "recovery" in manifest):
         result['recovery_count'] = len(recovery)
         result['exclusions'] = RECOVERY_EXCLUSIONS
+    if schema == EDITION_SCHEMA:
+        result['audio_editions_included'] = True
+        result['exclusions'] = _exclusions('recovery' in manifest, True)
     return result

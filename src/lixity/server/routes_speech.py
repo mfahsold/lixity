@@ -6,6 +6,7 @@ import base64
 import binascii
 import hashlib
 import re
+import sqlite3
 import threading
 import warnings
 from collections.abc import Callable
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from ..audio_editions import EditionChanged
 from ..config import load_project_config, read_explicit_project_config
 from ..io import FileUtils
 from ..log import get_logger, log_event
@@ -161,7 +163,7 @@ class SpeechRoutesMixin(ResponseMixin):
                     return True
 
                 artifact = retain_chapter_audio(root, audio, source_sha256=digest, chapter=payload["chapter"],
-                                                origin="imported", valid=valid)
+                                                origin="imported", manuscript=self.source_input, valid=valid)
             self._json({"ok": True, "schema_version": "lixity-chapter-audio/1", "artifact": asdict(artifact)})
         except (OSError, ValueError, RuntimeError, UserWarning, binascii.Error) as exc:
             self._speech_error(exc)
@@ -183,6 +185,135 @@ class SpeechRoutesMixin(ResponseMixin):
             self._json({"ok": False, "code": "chapter-audio-changed",
                         "message": workspace_labels_for(self.language)["speech_chapter_audio_changed"]}, 409)
         except (OSError, ValueError, RuntimeError, UserWarning) as exc:
+            self._speech_error(exc)
+
+    def _handle_audio_editions(self, payload: Any = None) -> None:
+        from .. import audio_editions as editions
+
+        try:
+            writing = self.command == "POST"
+            params: dict[str, Any] = payload if writing else self._speech_query()
+            with self._workspace_lock:
+                text, digest, settings, _ = self._speech_bound(params)
+                root = self.get_author_project_root()
+                if root is None or not self.source_input:
+                    raise ValueError("Open a manuscript project")
+                source = Path(self.source_input).resolve().relative_to(root).as_posix()
+                slots = editions.manuscript_slots(text, settings.get("language", self.language), settings)
+                created = None
+                if writing:
+                    revision = params.get("expected_revision")
+                    if revision is not None and (type(revision) is not int or revision < 0):
+                        raise ValueError("Supply the observed nonnegative selection revision")
+                    if params.get("action") == "create":
+                        def validate_context() -> None:
+                            self._speech_bound(params)
+
+                        created = editions.create_edition(root, source, params["name"], params["language"],
+                                                          digest=digest, slots=slots, duplicate=params.get("duplicate"),
+                                                          profile=settings.get("audio", {}).get("selected"),
+                                                          import_current=params.get("import_current") is True,
+                                                          validate_context=validate_context)
+                    elif params.get("action") == "preview":
+                        from ..speech_artifacts import preview_chapter_audio
+
+                        self._json({"ok": True, "entries": preview_chapter_audio(root, digest)})
+                        return
+                    elif params.get("action") == "reassign":
+                        editions.choose(root, source, params["edition"], params["slot"], params["take"],
+                                        params["expected"], current_slots_for_reassignment={s["slot"] for s in slots},
+                                        expected_revision=params.get("expected_revision"))
+                    elif params.get("action") == "select" and params.get("slot") in [s["slot"] for s in slots]:
+                        editions.choose(root, source, params["edition"], params["slot"], params["take"], params["expected"],
+                                        expected_revision=params.get("expected_revision"))
+                    else:
+                        raise ValueError("Unknown edition action or chapter")
+                self._json({"ok": True, "schema_version": "lixity-audio-editions/1", "created": created,
+                            "chapters": slots, **editions.inventory(root, source)})
+        except (KeyError, OSError, TypeError, ValueError, RuntimeError, sqlite3.Error) as exc:
+            self._speech_error(exc)
+
+    def _handle_chapter_recording(self, payload: dict[str, Any]) -> None:
+        from ..audio_editions import manuscript_slots
+        from ..chapter_recording import draft
+
+        try:
+            with self._workspace_lock:
+                text, digest, settings, _ = self._speech_bound(payload)
+                root = self.get_author_project_root()
+                if root is None or not self.source_input:
+                    raise ValueError("Open a manuscript project")
+                source = Path(self.source_input).resolve().relative_to(root).as_posix()
+                slots = manuscript_slots(text, settings.get("language", self.language), settings)
+                slot = next((s for s in slots if s["slot"] == payload.get("slot")), None)
+                if slot is None:
+                    raise ValueError("Choose an existing chapter")
+                result = draft(root, source, digest, slot, payload["action"], offset=payload.get("offset"),
+                               chunk=base64.b64decode(payload.get("chunk", ""), validate=True))
+                self._json({"ok": True, **result})
+        except (KeyError, OSError, TypeError, ValueError, RuntimeError, sqlite3.Error) as exc:
+            self._speech_error(exc)
+
+    def _handle_edition_export(self) -> None:
+        from tempfile import TemporaryFile
+
+        from ..audio_editions import export_playlist, manuscript_slots
+
+        try:
+            params = self._speech_query(job=True)
+            with self._workspace_lock:
+                text, _, settings, key = self._speech_bound(params)
+                root = self.get_author_project_root()
+                if root is None or not self.source_input:
+                    raise ValueError("Open a manuscript project")
+                source = Path(self.source_input).resolve().relative_to(root).as_posix()
+                slots = manuscript_slots(text, settings.get("language", self.language), settings)
+            with TemporaryFile() as output:
+                export_playlist(root, source, params["id"], slots, output)
+                size = output.tell()
+                output.seek(0)
+                with self._workspace_lock:
+                    if self._speech_bound(params)[3] != key:
+                        raise _SpeechStale("The manuscript changed during export")
+                self._send_stream(200, output, size, "application/zip", headers={
+                    "Content-Disposition": 'attachment; filename="edition.zip"'})
+        except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+            self._speech_error(exc)
+
+    def _handle_edition_take(self, _query: Any = None) -> None:
+        from ..audio_editions import open_take
+
+        try:
+            params = self._speech_query(job=True)
+            with self._workspace_lock:
+                _, _, _, key = self._speech_bound(params)
+                root = self.get_author_project_root()
+                if root is None or not self.source_input:
+                    raise ValueError("Open a manuscript project")
+                source = Path(self.source_input).resolve().relative_to(root).as_posix()
+            with open_take(root, source, params["id"]) as stream:
+                with self._workspace_lock:
+                    if self._speech_bound(params)[3] != key:
+                        raise _SpeechStale("The manuscript changed before playback")
+                size = stream.seek(0, 2)
+                start, end = 0, size - 1
+                headers = {"Accept-Ranges": "bytes"}
+                requested = self.headers.get("Range")
+                if requested:
+                    match = re.fullmatch(r"bytes=([0-9]{0,20})-([0-9]{0,20})", requested)
+                    if match and any(match.groups()):
+                        first, last = match.groups()
+                        start = int(first) if first else max(0, size - int(last))
+                        end = min(int(last), size - 1) if first and last else size - 1
+                    else:
+                        start = size
+                    if start > end:
+                        self._send(416, b"", "audio/wav", headers={"Content-Range": f"bytes */{size}"})
+                        return
+                    headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+                stream.seek(start)
+                self._send_stream(206 if requested else 200, stream, end - start + 1, "audio/wav", headers=headers)
+        except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
             self._speech_error(exc)
 
     def _handle_speech_audio_artifacts(self, _query: Any = None) -> None:
@@ -375,7 +506,7 @@ class SpeechRoutesMixin(ResponseMixin):
             403
             if isinstance(exc, PermissionError)
             else 409
-            if isinstance(exc, _SpeechStale)
+            if isinstance(exc, (_SpeechStale, EditionChanged))
             else 400
         )
         key = ("speech_base_direction_conflict" if isinstance(exc, BaseDirectionConflict) else
@@ -387,7 +518,7 @@ class SpeechRoutesMixin(ResponseMixin):
         probe_code = getattr(exc, "code", None)
         if isinstance(probe_code, str) and re.fullmatch(r"[a-z0-9-]{1,64}", probe_code):
             response["code"] = probe_code
-        elif isinstance(exc, _SpeechStale):
+        elif isinstance(exc, (_SpeechStale, EditionChanged)):
             response["code"] = "stale-context"
         self._json(response, code)
 
@@ -826,6 +957,7 @@ class SpeechRoutesMixin(ResponseMixin):
                 "chapter",
                 "profile",
                 "profile_id",
+                "fill_edition",
                 "fresh_audio",
                 "target",
                 "paragraph",
@@ -857,6 +989,18 @@ class SpeechRoutesMixin(ResponseMixin):
                     )
                 )
                 mode = payload["mode"]
+                edition = payload.get("fill_edition")
+                if edition is not None:
+                    from ..audio_editions import inventory
+
+                    project = self.get_author_project_root()
+                    if plan_only or mode != "chapter" or project is None or not self.source_input:
+                        raise ValueError("Choose a chapter for the listening edition")
+                    source = Path(self.source_input).resolve().relative_to(project).as_posix()
+                    chosen = next((e for e in inventory(project, source)["editions"] if e["id"] == edition), None)
+                    if (not chosen or chosen["language"].casefold() != profile.language.casefold()
+                            or (chosen["profile"] and chosen["profile"] != payload.get("profile_id"))):
+                        raise ValueError("Choose an edition matching the saved voice language and manuscript")
                 preview = mode == "preview"
                 paragraph = payload.get("paragraph")
                 if paragraph is not None:
@@ -979,7 +1123,8 @@ class SpeechRoutesMixin(ResponseMixin):
                             raise ValueError("Chapter audio context changed before retention; retry")
                         retain_chapter_audio(root, read_reference_input(output, MAX_CHAPTER_AUDIO_BYTES),
                                              source_sha256=binding["source_sha256"], chapter=payload["chapter"],
-                                             origin="generated", valid=current)
+                                             origin="generated", manuscript=handler.source_input,
+                                             fill_edition=edition, valid=current)
 
             reference_options = {"references": references} if references else {}
             job = self._speech_manager().start(key, prepared, profile, context, valid, cache_dir=cache_dir,

@@ -54,7 +54,7 @@ from .routes_speech import SpeechRoutesMixin
 
 _AUDIO_POST_ACTIONS = frozenset({
     "audio-audit", "audio-schema", "audio-microphone", "audio-take-trim", "audio-reference-set", "voice-probe", "voice-reference-take",
-    "speech-audio-delete", "speech-audio-import", "speech-cancel", "speech-direction", "speech-plan", "speech-render",
+    "audio-editions", "chapter-recording", "speech-audio-delete", "speech-audio-import", "speech-cancel", "speech-direction", "speech-plan", "speech-render",
 })
 _MICROPHONE_OPERATIONS = frozenset({
     "status", "set_gain", "calibrate", "save_reference", "record_reference", "list_references",
@@ -98,6 +98,9 @@ class LixityServerHandler(
         "/api/speech": "_handle_speech",
         "/api/speech-job": "_handle_speech_job",
         "/api/speech-audio": "_handle_speech_audio",
+        "/api/audio-editions": "_handle_audio_editions",
+        "/api/audio-edition-export": "_handle_edition_export",
+        "/api/audio-edition-take": "_handle_edition_take",
         "/api/speech-audio-artifacts": "_handle_speech_audio_artifacts",
         "/api/audio-microphone": "_handle_audio_microphone",
         "/api/project-structure": "_handle_project_structure",
@@ -138,6 +141,8 @@ class LixityServerHandler(
         "manuscript-compare": "_handle_editor_compare",
         "workspace-close": "_handle_workspace_close",
         "speech-render": "_handle_speech_render",
+        "audio-editions": "_handle_audio_editions",
+        "chapter-recording": "_handle_chapter_recording",
         "speech-audio-delete": "_handle_speech_audio_delete",
         "speech-audio-import": "_handle_speech_audio_import",
         "speech-plan": "_handle_speech_plan",
@@ -586,6 +591,7 @@ class LixityServerHandler(
                    else 138 * 1024**2 if action == "audio-audit"
                    else MAX_REFERENCE_SET_PAYLOAD_BYTES if action == "audio-reference-set"
                    else MAX_TRIM_REQUEST_BYTES if action == "audio-take-trim"
+                   else 2 * 1024**2 if action == "chapter-recording"
                    else MAX_MEDIA_PAYLOAD_BYTES if action in {"research-media-ingest", "research-dossier-media", "speech-audio-import"}
                    else MAX_IMAGE_PAYLOAD_BYTES if action in {"research-image-ingest", "research-dossier-image"}
                    else MAX_EDITOR_COMPARISON_PAYLOAD_BYTES if action == "manuscript-compare"

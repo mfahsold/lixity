@@ -1019,7 +1019,7 @@ def _cmd_read_aloud(args: argparse.Namespace) -> int:
                 retained_context()
                 retain_chapter_audio(workspace.root, read_reference_input(out_path, MAX_CHAPTER_AUDIO_BYTES),
                                      source_sha256=source_hash, chapter=args.chapter, origin="generated",
-                                     valid=retained_context)
+                                     manuscript=workspace.manuscript, valid=retained_context)
             except (OSError, ValueError, RuntimeError) as exc:
                 raise RuntimeError(f"Audio was written to {out_path}, but chapter retention failed: {exc}") from exc
     except (OSError, ValueError, RuntimeError, FileNotFoundError) as exc:
@@ -1544,6 +1544,7 @@ def _build_parser(
             p.add_argument("--manuscript", required=True, help="Project-relative manuscript file")
             p.add_argument("--settings", action="append", default=[], help="Root settings file; repeatable")
             p.add_argument("--attachment", action="append", default=[], help="Selected project-relative file; repeatable")
+            p.add_argument("--include-audio-editions", action="store_true", help="Include listening editions and their recordings for this manuscript")
             p.add_argument("--include-recovery", action="store_true", help="Include private recovery copies for this manuscript")
             p.add_argument("--output", required=True, help="New bundle directory outside project")
             continue
@@ -2038,7 +2039,7 @@ def _main(argv: list[str] | None = None) -> int:
             if args.command == "project-backup":
                 backup_result = project_backup.backup(args.project, args.output,
                     manuscript=args.manuscript, settings=args.settings, attachments=args.attachment,
-                    include_recovery=args.include_recovery)
+                    include_recovery=args.include_recovery, include_audio_editions=args.include_audio_editions)
             else:
                 backup_result = project_backup.restore(args.bundle, args.target)
         except (OSError, ResearchError) as exc:

@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Manage named chapter-based listening editions, retain alternative takes, record recoverable chapter drafts, render missing chapters, play a selection continuously and export or back up an edition.
+
 - Verify each selected chapter recording once when packaging a reader site. Chapter inventory checks release the workspace lock during audio verification, and the output panel reloads an unknown inventory after a successful import.
 
 - Add reader-only passage notes to the teleprompter and editorial timeline. Audited takes offer contextual playback and separate digital silence, low-level audio and transcript timing.

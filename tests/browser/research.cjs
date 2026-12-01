@@ -1112,7 +1112,10 @@ server.serve_forever()
       execFileSync(process.env.PYTHON_BIN || path.join(root, '.venv/bin/python'), ['-c',
         'import sys; from lixity.research import api; getattr(api, sys.argv[3])(sys.argv[1], source_id=sys.argv[2], reason="Synthetic browser lifecycle test")',
         fixture.project, sourceId, operation], {cwd: root, env: {...process.env, PYTHONPATH: path.join(root, 'src')}});
+      const catalog = await (await page.request.get(fixture.url + '/api/research/claims')).json();
       await page.locator('[data-rtab=claims]').click();
+      // The external writer just changed the archive. Act on cards for the new snapshot.
+      await page.waitForFunction(snapshot => researchClaimsSnapshot === snapshot, catalog.snapshot);
       await page.locator(`[data-load-evidence="${claimId}"]`).click();
       await expect(page.locator('.claim-evidence-subpanel .badge-warning')).toBeVisible();
       if (operation === 'withdraw') {

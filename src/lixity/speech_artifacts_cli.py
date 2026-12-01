@@ -37,5 +37,5 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 
     audio = read_reference_input(args.audio, MAX_CHAPTER_AUDIO_BYTES)
     entry = retain_chapter_audio(workspace.root, audio, source_sha256=digest,
-                                chapter=args.chapter, origin="imported", valid=valid)
+                                chapter=args.chapter, origin="imported", manuscript=workspace.manuscript, valid=valid)
     return {"schema_version": "lixity-chapter-audio/1", **asdict(entry)}

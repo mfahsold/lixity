@@ -327,3 +327,19 @@ that duration at capture start. Rust enforces it with both an elapsed-time and
 a sample budget under the host's 60-second safety limit. The recording
 preference lives in its own project table, independent of saved voice profiles
 and reference validation.
+
+
+## Chapter-based listening editions
+
+The project-local edition catalog lives in `.lixity/audio/editions/catalog.sqlite3`. Its three tables store editions scoped to the relative manuscript path, immutable takes with text fingerprints and content-addressed WAVs, and per-edition chapter selections. The catalog belongs to the project writer lock. Read-only inventory queries use one database snapshot. Blob publication precedes a database commit; an interruption may leave an unreferenced blob. Selecting a take compares the previously observed choice. Rough generation only inserts a choice when that slot is empty.
+
+The existing chapter pointer and its public export contract continue to serve existing callers. Creating an edition can copy verified legacy WAVs; each later browser or CLI chapter completion also archives a candidate for enrolled sources. Editing text under a unique heading preserves the slot and changes its fingerprint. Duplicate headings use the text fingerprint; indistinguishable duplicates also use the observed chapter position. A renamed or ambiguous slot can be reassigned explicitly. Alternate-language synthesis requires an explicitly opened translated source and a matching voice language.
+
+Microphone drafts use offset-checked PCM chunks bound to source revision and slot. The player verifies a single WAV through an open file descriptor and serves byte ranges. Playlist export snapshots take IDs and streams a temporary ZIP. The ordinary project backup excludes audio; the edition option includes logical rows and verified audio for one manuscript.
+
+### Regression checks for edition changes
+
+- Run `tests/test_audio_editions.py` for take retention, independent selections, a stale write, text fingerprints, large metadata-only inventories, recovery after an interrupted microphone session and logical backup/restore.
+- Run the edition case in `tests/test_server_speech.py` to exercise background chapter completion and seekable playback through the public HTTP routes.
+- Run `tests/browser/audio-chapter-import.cjs` for a desktop and compact authoring journey through creation, listening, microphone capture with a synthetic media stream, accepting a take and downloading a playlist.
+- For device acceptance, record in a synthetic project with a real microphone. Disconnect the device, reopen the draft, resume, save and listen across the interruption. Exercise the chosen local synthesis engine separately. The automated fixtures use synthetic samples.

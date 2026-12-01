@@ -4400,6 +4400,8 @@ it does not automatically tune the microphone or certify recording quality:
 
 ## Manuscript teleprompter: direction cues, phonetics and dossier context
 
+During rehearsal, store passage-specific reading notes in the direction editor. The teleprompter displays them at their passage. Its dossier sidebar also lets you expand the pinned dossier text, including dossiers without images. A generated take does not consume this reference text.
+
 In checkout builds, use **Note for your own reading** for a cue shown in the teleprompter and retained in the JSON timeline. A note can share a passage with a timed pause. Editing the note alone leaves synthesis text, delivery instructions and timing intact.
 
 For a recording with a timed transcript, inspect a pause or suspected omission with **Listen in context**. Playback includes up to 1.5 seconds on each side. The passage editor offers the two most recently inspected compatible takes at aligned boundaries. The audit distinguishes the planned pause, transcript gap, longest all-channel digital zero run and time below the reported level threshold.
@@ -5284,6 +5286,16 @@ full audit JSON for download; it does not create a saved chapter recording. See 
 [Stability](STABILITY.md) for thresholds and interpretation.
 
 <a id="retain-or-import-chapter-audio-unreleased"></a>
+## Listening editions (checkout builds)
+
+Open **Chapter output → Listening editions**, enter a name and reading language and choose **Create edition**. Before the first conversion, create a project backup with `--include-audio-editions`. Choose **Check existing recordings** to inspect which legacy chapters match, are stale or cannot be read. Enable **Include current chapter WAVs** to copy existing exact-manuscript recordings into the catalog. Clearing this option starts an empty selection. **Copy selection** creates an independent edition from the selected one and shares its audio files. Open the translated manuscript as the project source before creating a synthetic reading in another language.
+
+**Render missing chapters** uses the saved project voice and existing chapter renderer, one chapter at a time. Leave the output panel open during the batch. After interruption, trigger it again to continue from empty slots. A completed chapter fills an empty selection. Later chapter imports and renders become candidate takes for enrolled manuscripts. Expand a chapter, listen, then choose **Use this take**. Changing its text flags the existing selection for review. After a heading change, audition the unassigned take in the intended chapter and use **Assign to this chapter**. The old association remains in the catalog. **Play from here** follows the selected chapters in manuscript order, skipping visible empty slots.
+
+For a microphone take, select the chapter in the output panel and open **Microphone recording**. Allow microphone access, start recording and stop to review the saved duration. Starting again appends to the draft for the same passage and manuscript revision. Approximately two seconds of mono PCM are buffered before each upload. **Save as take** retains the draft as a candidate; select it in the edition afterwards. Device or browser interruption can lose the last unacknowledged samples. The per-take WAV limit is 200 MiB. WAV import is also available for external recordings.
+
+**Download selected chapters as ZIP** freezes the selection for export. Extract the archive and open `reading.m3u8` in a playlist player. The manifest lists empty chapters as well. To transfer editable editions and alternative takes, follow the [project backup guide](PROJECT_BACKUP.md).
+
 <a id="retain-or-import-chapter-audio"></a>
 
 ## Retain or import chapter audio
@@ -11534,6 +11546,8 @@ the Word source, before conversion to Markdown.
 
 Available in 0.8.1.
 
+Checkout builds support `--include-audio-editions` for a selected manuscript, using bundle schema `lixity-project-backup/3`.
+
 The default `project-backup` bundle and its restore receipt use
 `lixity-project-backup/1`. The `--include-recovery` flag produces
 `lixity-project-backup/2` and adds `recovery_count` to both command receipts.
@@ -14428,3 +14442,10 @@ otherwise. This untrusted correlation hint is not authentication. CLI stdout and
 versioned JSON are unchanged. Service stderr is captured by the managed service;
 standalone CLI and worker stderr must be retained separately. These diagnostics
 do not prove speaker identity or the loaded model weights behind a cached segment.
+
+
+### Listening editions (checkout builds)
+
+Use the same explicit project and source tokens as chapter rendering. GET `/api/audio-editions` returns the chapter slots, text fingerprints, editions, takes and selections for the active manuscript. POST to the same route with `action=create`, `name`, `language`, optional `duplicate` or `import_current=true`. Use `action=preview` to verify legacy recordings before copying. Use `action=reassign` to explicitly attach an orphaned take to a current slot. Select with `action=select`, `edition`, `slot`, `take` and the observed `expected` take (null for an empty slot). Include `expected_revision` from the choice, or zero for an empty slot, to detect intervening changes even if the same take was reselected. A stale selection returns HTTP 409. GET `/api/audio-edition-take?id=…` serves verified audio. GET `/api/audio-edition-export?id=…` packages the selected edition. Both require the same context tokens.
+
+A chapter render may include `fill_edition`. Completion fills a still-empty slot. POST `/api/chapter-recording` with the slot and action `status`, `append`, `save` or `discard`. Append accepts base64 mono signed little-endian 16-bit PCM at 24 kHz with the observed byte offset. Save and discard also require the observed offset. Saved microphone takes have origin `recorded`.

@@ -1442,3 +1442,29 @@ def test_audio_microphone_api_endpoints(speech_server, monkeypatch):
     assert res_aud.status == 200
     assert res_aud.headers["content-type"] == "audio/wav"
     assert len(res_aud.body) > 0
+
+
+def test_edition_fill_uses_chapter_job_and_supports_seek(speech_server):
+    port, source, handler, _ = speech_server
+    bound = context(source, handler)
+    response = send(port, '/api/audio-editions', payload={**bound, 'action': 'create', 'name': 'First reading',
+                                                          'language': 'en', 'import_current': False})
+    assert response.status == 200, response.body
+    edition = json.loads(response.body)['created']
+    for chapter in (1, 2):
+        response = send(port, '/api/speech-render', payload={**bound, 'mode': 'chapter', 'chapter': chapter,
+                                                            'profile_id': 'narrator', 'fill_edition': edition})
+        assert response.status == 202, response.body
+        query = urlencode({**bound, 'id': json.loads(response.body)['job']['id']})
+        for _ in range(100):
+            job = json.loads(send(port, '/api/speech-job?' + query).body)['job']
+            if job['state'] not in ('running', 'pending'):
+                break
+            time.sleep(.01)
+        assert job['state'] == 'ready', job
+    state = json.loads(send(port, '/api/audio-editions?' + urlencode(bound)).body)
+    assert len(state['choices']) == 2
+    url = '/api/audio-edition-take?' + urlencode({**bound, 'id': state['choices'][0]['take']})
+    fragment = send(port, url, headers={'Range': 'bytes=0-3'})
+    assert fragment.status == 206 and fragment.body == b'RIFF'
+    assert send(port, url, headers={'Range': 'bytes=999999999-'}).status == 416

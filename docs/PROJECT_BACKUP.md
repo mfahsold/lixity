@@ -7,6 +7,7 @@ of saved files during copying.
 | What you need to recover | Backup and restore |
 | --- | --- |
 | Selected manuscript, explicitly selected settings and assets, and any accepted research | `lixity project-backup` and `lixity project-restore` |
+| Listening editions, selections and alternative takes for the selected manuscript | Add `--include-audio-editions` to `project-backup` |
 | Prior saved text and unresolved editor drafts for the selected manuscript | Add `--include-recovery` to `project-backup` |
 | Accepted research history and retained sources, with root `lixity.toml` when present | [Research archive export and restoration](research/USAGE.md#export-and-restoration) |
 | Accepted research plus a Zotero data directory and its stored attachments | [Paired Zotero/research backup and restore](research/USAGE.md#paired-zoteroresearch-backup-and-restore) |
@@ -165,3 +166,12 @@ still matches every manuscript quotation. Rebuild disposable research search
 indexes when needed with `lixity research reindex --project ./restored-novel`.
 Test restoration on the intended filesystem before adopting a backup as the
 working copy.
+
+To move editable listening editions to another project directory:
+
+```sh
+lixity project-backup --project ./novel --manuscript manuscript.md --settings lixity.toml --include-audio-editions --output ../reading-backup
+lixity project-restore --from ../reading-backup --to ../restored-reading
+```
+
+In checkout builds, `--include-audio-editions` selects bundle schema `lixity-project-backup/3`. It can be combined with `--include-recovery`. The bundle also includes verified legacy chapter recordings matching the selected manuscript revision, so it can be created before the first edition. Restore rebuilds the project-local SQLite catalog from logical rows and verifies the referenced WAVs. Finish and save microphone drafts before backup. Unaccepted microphone drafts and voice reference material are outside the edition inventory.

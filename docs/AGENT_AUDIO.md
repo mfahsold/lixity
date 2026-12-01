@@ -649,3 +649,10 @@ otherwise. This untrusted correlation hint is not authentication. CLI stdout and
 versioned JSON are unchanged. Service stderr is captured by the managed service;
 standalone CLI and worker stderr must be retained separately. These diagnostics
 do not prove speaker identity or the loaded model weights behind a cached segment.
+
+
+### Listening editions (checkout builds)
+
+Use the same explicit project and source tokens as chapter rendering. GET `/api/audio-editions` returns the chapter slots, text fingerprints, editions, takes and selections for the active manuscript. POST to the same route with `action=create`, `name`, `language`, optional `duplicate` or `import_current=true`. Use `action=preview` to verify legacy recordings before copying. Use `action=reassign` to explicitly attach an orphaned take to a current slot. Select with `action=select`, `edition`, `slot`, `take` and the observed `expected` take (null for an empty slot). Include `expected_revision` from the choice, or zero for an empty slot, to detect intervening changes even if the same take was reselected. A stale selection returns HTTP 409. GET `/api/audio-edition-take?id=…` serves verified audio. GET `/api/audio-edition-export?id=…` packages the selected edition. Both require the same context tokens.
+
+A chapter render may include `fill_edition`. Completion fills a still-empty slot. POST `/api/chapter-recording` with the slot and action `status`, `append`, `save` or `discard`. Append accepts base64 mono signed little-endian 16-bit PCM at 24 kHz with the observed byte offset. Save and discard also require the observed offset. Saved microphone takes have origin `recorded`.

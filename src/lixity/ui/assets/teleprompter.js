@@ -585,11 +585,26 @@
         note.textContent = label("teleprompter_images_suggested"); sidebarContent.appendChild(note);
       }
       var shown = new Set();
-      details.forEach(function(detail) { detail.images.forEach(function(image) {
+      details.forEach(function(detail) {
+        if (!suggested) {
+          var context = document.createElement("details");
+          context.className = "teleprompter-dossier-card";
+          var summary = document.createElement("summary");
+          summary.textContent = label("reading_dossier_origin").replace("{title}", function() { return detail.title; }).replace("{revision}", detail.revision);
+          context.appendChild(summary);
+          if (typeof detail.body === "string" && detail.body) {
+            var body = document.createElement("div");
+            body.style.whiteSpace = "pre-wrap";
+            body.textContent = detail.body;
+            context.appendChild(body);
+          }
+          sidebarContent.appendChild(context);
+        }
+        detail.images.forEach(function(image) {
         var identity = image.source_id + ":" + image.source_version_id;
         if (!shown.has(identity) && (!suggested || shown.size < 2) && renderDossierCard(detail, image)) shown.add(identity);
       }); });
-      if (!shown.size) dossierNote("empty", "teleprompter_no_images");
+      if (suggested && !shown.size) dossierNote("empty", "teleprompter_no_images");
     }).catch(function() { if (request === dossierSequence && view.current()) dossierFailure(); });
   }
 

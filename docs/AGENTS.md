@@ -97,6 +97,8 @@ the Word source, before conversion to Markdown.
 
 Available in 0.8.1.
 
+Checkout builds support `--include-audio-editions` for a selected manuscript, using bundle schema `lixity-project-backup/3`.
+
 The default `project-backup` bundle and its restore receipt use
 `lixity-project-backup/1`. The `--include-recovery` flag produces
 `lixity-project-backup/2` and adds `recovery_count` to both command receipts.

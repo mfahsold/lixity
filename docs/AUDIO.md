@@ -957,6 +957,8 @@ it does not automatically tune the microphone or certify recording quality:
 
 ## Manuscript teleprompter: direction cues, phonetics and dossier context
 
+During rehearsal, store passage-specific reading notes in the direction editor. The teleprompter displays them at their passage. Its dossier sidebar also lets you expand the pinned dossier text, including dossiers without images. A generated take does not consume this reference text.
+
 In checkout builds, use **Note for your own reading** for a cue shown in the teleprompter and retained in the JSON timeline. A note can share a passage with a timed pause. Editing the note alone leaves synthesis text, delivery instructions and timing intact.
 
 For a recording with a timed transcript, inspect a pause or suspected omission with **Listen in context**. Playback includes up to 1.5 seconds on each side. The passage editor offers the two most recently inspected compatible takes at aligned boundaries. The audit distinguishes the planned pause, transcript gap, longest all-channel digital zero run and time below the reported level threshold.
@@ -1841,6 +1843,16 @@ full audit JSON for download; it does not create a saved chapter recording. See 
 [Stability](STABILITY.md) for thresholds and interpretation.
 
 <a id="retain-or-import-chapter-audio-unreleased"></a>
+## Listening editions (checkout builds)
+
+Open **Chapter output → Listening editions**, enter a name and reading language and choose **Create edition**. Before the first conversion, create a project backup with `--include-audio-editions`. Choose **Check existing recordings** to inspect which legacy chapters match, are stale or cannot be read. Enable **Include current chapter WAVs** to copy existing exact-manuscript recordings into the catalog. Clearing this option starts an empty selection. **Copy selection** creates an independent edition from the selected one and shares its audio files. Open the translated manuscript as the project source before creating a synthetic reading in another language.
+
+**Render missing chapters** uses the saved project voice and existing chapter renderer, one chapter at a time. Leave the output panel open during the batch. After interruption, trigger it again to continue from empty slots. A completed chapter fills an empty selection. Later chapter imports and renders become candidate takes for enrolled manuscripts. Expand a chapter, listen, then choose **Use this take**. Changing its text flags the existing selection for review. After a heading change, audition the unassigned take in the intended chapter and use **Assign to this chapter**. The old association remains in the catalog. **Play from here** follows the selected chapters in manuscript order, skipping visible empty slots.
+
+For a microphone take, select the chapter in the output panel and open **Microphone recording**. Allow microphone access, start recording and stop to review the saved duration. Starting again appends to the draft for the same passage and manuscript revision. Approximately two seconds of mono PCM are buffered before each upload. **Save as take** retains the draft as a candidate; select it in the edition afterwards. Device or browser interruption can lose the last unacknowledged samples. The per-take WAV limit is 200 MiB. WAV import is also available for external recordings.
+
+**Download selected chapters as ZIP** freezes the selection for export. Extract the archive and open `reading.m3u8` in a playlist player. The manifest lists empty chapters as well. To transfer editable editions and alternative takes, follow the [project backup guide](PROJECT_BACKUP.md).
+
 <a id="retain-or-import-chapter-audio"></a>
 
 ## Retain or import chapter audio

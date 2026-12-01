@@ -89,7 +89,7 @@ WORKSPACE_SCRIPTS = (
     "speech-presentation.js",
     "teleprompter.js",
 )
-NATIVE_AUDIO_SCRIPTS = ("speech-direction.js", "speech-player.js", "speech.js",)
+NATIVE_AUDIO_SCRIPTS = ("speech-direction.js", "speech-player.js", "audio-editions.js", "speech.js",)
 # Standalone analysis reports have no workspace research or map controls.
 REPORT_SCRIPTS = tuple(name for name in WORKSPACE_SCRIPTS if name not in (
     "manuscript-reader.js", "teleprompter.js", "speech-presentation.js",

@@ -6,7 +6,7 @@
   var canRender = body.dataset.speechRenderCapable === "true", referenceFormat = null, referenceRecording = null;
   var dialog, fields = {}, settings, capabilities, workers, generation = 0, openSequence = 0, job = null, timer, openedContext, paragraph;
   var migrationRequired = false, profileSettingsAvailable = false, schemaReviewAvailable = false;
-  var direction, savedDirectionView, lastPreset = "", mode = "reference", editingPronunciation = null;
+  var editions, direction, savedDirectionView, lastPreset = "", mode = "reference", editingPronunciation = null;
   var surfaces = {
     reference: {tab: "reference", icon: "mic", label: "tab_voice", title: "record_author_title", playbackAfter: "active_voice_badge"},
     profiles: {tab: "profiles", icon: "sliders", label: "tab_profiles", title: "profiles_title", playbackAfter: "profile_voice_card"},
@@ -495,7 +495,7 @@
     fields.ignore_note.hidden = !fields.ignore_direction.checked;
     fields.target.closest("label").hidden = !reading || !canRender || fields.target.disabled;
     fields.worker_target.closest("label").hidden = fields.worker_target.disabled;
-    fields.chapter_audio_section.hidden = !output;
+    fields.chapter_audio_section.hidden = fields.editions.hidden = !output;
     fields.audit_section.hidden = !output;
     fields.export_section.hidden = !reading;
     fields.render_section.hidden = !reading || !canRender;
@@ -1222,6 +1222,7 @@
         if (result.context && result.context.truncated) fields.context.textContent += " · " + label("truncated");
         fields.download.href = fields.audio.src; fields.download.hidden = false; finish();
         if (result.context && result.context.mode === "chapter") refreshChapterAudio();
+        if (active.batch && !active.cancelling) await editions.advance(active.batch);
       } else if (["error", "stale", "cancelled"].includes(result.state)) {
         if (result.state === "error" && !active.cancelling) window.LixityLog?.audioClient?.("render_error_shown", active.diagnosticId);
         finish();
@@ -1261,6 +1262,8 @@
   }
   async function refreshChapterAudio() {
     if (!speechReady || chapterAudioBusy || mode !== "output") return;
+    if (fields.editions?.open) editions.refresh();
+    if (!fields.chapter_audio_section.open) return;
     var sequence = ++chapterAudioSequence, opening = openSequence, bound = context();
     chapterAudio = null;
     updateChapterAudioActions();
@@ -1296,6 +1299,7 @@
         chapterAudio.push(result.artifact);
       }
       fields.chapter_audio_file.value = "";
+      if (fields.editions.open) editions.refresh();
       fields.chapter_audio_status.textContent = label("chapter_audio_ready") + " · " + result.artifact.duration_seconds.toFixed(1) + " s";
     } catch (error) {
       if (opening === openSequence && dialog.open) fields.chapter_audio_status.textContent = error.message;
@@ -1337,7 +1341,7 @@
     if (!planOnly) window.LixityLog?.audioClient?.(event);
     status(label(message)); finish();
   }
-  async function render(mode, planOnly) {
+  async function render(mode, planOnly, batch) {
     if (migrationRequired || (!planOnly && !canRender)) return;
     if (openedContext !== context()) {
       if (!planOnly) window.LixityLog?.audioClient?.("render_blocked_context");
@@ -1345,7 +1349,7 @@
     }
     var attempt = {};
     try {
-      var profileId = savedSettings?.selected, profile = savedSettings?.profiles[profileId];
+      var profileId = batch?.profile || savedSettings?.selected, profile = savedSettings?.profiles[profileId];
       if (!profile) return renderBlocked(planOnly, "render_blocked_profile", "profile_required");
       invalidate(); var serial = generation;
       if (!planOnly && profile.instructions && profileSupport(profile).direction !== "model_interpreted") {
@@ -1355,6 +1359,7 @@
       status(label("state_pending"));
       var payload = Object.assign(tokens(), {mode: mode, chapter: mode === "manuscript" ? null : Number(fields.chapter.value), profile_id: profileId,
         target: fields.target.value || "local", ignore_direction: fields.ignore_direction.checked});
+      if (batch) payload.fill_edition = batch.edition;
       if (mode === "preview" && paragraph) payload.paragraph = paragraph.identity;
       if (mode !== "preview") {
         if (direction.dirty() && !fields.ignore_direction.checked) {
@@ -1414,7 +1419,7 @@
         fields.plan.hidden = false; status(label("export_ready")); finish(); return;
       }
       if (!valid(serial)) { request("speech-cancel", Object.assign({}, {project_token: payload.project_token, source_sha256: payload.source_sha256}, {id: data.job.id})).catch(function() {}); return; }
-      job = {id: data.job.id, tokens: tokens(), diagnosticId: attempt.id};
+      job = {id: data.job.id, tokens: tokens(), diagnosticId: attempt.id, batch:batch};
       fields.cancel.hidden = fields.cancel.disabled = fields.progress.hidden = false;
       poll(serial, job);
     } catch (error) {
@@ -2346,6 +2351,7 @@
       if (isRecordingVoice) stopVoiceRecording(); else releaseRecording();
     }
     fields.audio.pause(); fields.takePlayer.pause();
+    if (newMode !== "output" && fields.editions) fields.editions.open = false;
     if (!initializing && inReader() !== Boolean(surfaces[newMode].manuscript)) clearAudio();
     mode = newMode;
     Object.entries(fields.tabs).forEach(function([key, tab]) {
@@ -3106,6 +3112,11 @@
     fields.render_section = node("fieldset", content, "settings-section speech-render-section");
     fields.render_heading = node("legend", fields.render_section);
     fields.chapter_audio_section = disclosure(content, "chapter_audio_title", "file-up", "speech-chapter-recording");
+    fields.chapter_audio_section.addEventListener("toggle", function() { if (fields.chapter_audio_section.open) refreshChapterAudio(); });
+    editions = window.LixityAudioEditions(content, {dialog, fields, label, node, button, field, options, disclosure,
+      tokens, url, request, context, render, opening:()=>openSequence,
+      idle:()=>!job && mode === "output", available:()=>canRender && !job});
+    fields.editions = editions.panel;
     field(fields.chapter_audio_section, "chapter_audio_file", "file").accept = ".wav,audio/wav";
     fields.chapter_audio_file.required = true;
     fields.chapter_audio_file.dataset.help = label("chapter_audio_hint");
@@ -3136,7 +3147,7 @@
     fields.profile_row.after(fields.editor, fields.lexicon_section, fields.phonemes_section, fields.service_section);
     fields.reuseLabel = reuse;
     content.append(fields.reader_context, fields.render_section, fields.playback_section, direction.section, fields.run_options,
-      fields.chapter_audio_section, fields.export_section, fields.audit_section, fields.reader_shortcut);
+      fields.chapter_audio_section, fields.editions, fields.export_section, fields.audit_section, fields.reader_shortcut);
     arrangeSections();
     function markProfileDirty(event) {
       if (mode === "profiles" && ![fields.pronunciation_search, fields.pronunciation_term, fields.pronunciation_spoken,
