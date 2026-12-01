@@ -150,6 +150,7 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
             'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'EUR'},
             'sameAs': [
                 'https://github.com/mfahsold/lixity',
+                'https://doi.org/10.5281/zenodo.23390297',
                 'https://mastodon.social/@lixity',
                 'https://bsky.app/profile/lixity.bsky.social',
             ],
