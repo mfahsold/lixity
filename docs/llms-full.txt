@@ -4165,6 +4165,18 @@ configuration problem. Both are explicitly unsavable. Lixity does not pad the
 script, repeat sentences or invent manuscript wording. The estimate is not a
 measurement of your speech or a voice-quality score.
 
+### Select text for a single recording
+
+Run `lixity audio-reference reference-take --project ./novel --duration 60`.
+This read-only command returns source-bound JSON with a contiguous excerpt and
+a shorter alternative ending at the preceding sentence. Pass
+`--words-per-minute 151` to supply a reading rate from a timed sample.
+The selector estimates time from word count, long written words and sentence
+pauses, leaving one second of reserve. It favors dispersed repeated forms,
+configured names and pronunciation terms, quotation and question markers,
+and written letter transitions as a proxy for sound variety. These heuristics
+do not establish phonetic coverage or measured recording duration.
+
 ### Record and save a set in Author's voice
 
 1. Open a writable project and choose **Project → Settings → Audio and services

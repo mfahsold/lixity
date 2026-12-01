@@ -1599,7 +1599,7 @@ def _build_parser(
             )
             from .speech_worker import MAX_REFERENCE_BYTES
 
-            p.add_argument("action", choices=("create", "inspect", "record", "generate", "calibration-text", "probe-script"))
+            p.add_argument("action", choices=("create", "inspect", "record", "generate", "calibration-text", "probe-script", "reference-take"))
             p.add_argument("--project", default=None, help=AUDIO_OPTION_HELP[name]['--project'])
             p.add_argument("--audio", help=AUDIO_OPTION_HELP[name]['--audio'].format(
                 minimum=MIN_REFERENCE_SECONDS, maximum=MAX_REFERENCE_SECONDS, mib=MAX_REFERENCE_BYTES // 1024**2,
@@ -1616,6 +1616,7 @@ def _build_parser(
             p.add_argument("--variant", choices=("phonetic", "short"), default="phonetic", help=AUDIO_OPTION_HELP[name]['--variant'])
             p.add_argument("--language", dest="audio_reference_language", default=None, choices=("de", "en"), help=AUDIO_OPTION_HELP[name]['--language'])
             p.add_argument("--voice-description", default=None, help="generate: description of the voice to synthesize")
+            p.add_argument("--words-per-minute", type=float, default=130, help="reference-take: measured or estimated reading rate")
             p.add_argument("--target-seconds", type=int, default=150, help=AUDIO_OPTION_HELP[name]['--target-seconds'])
             p.add_argument("-o", "--output", help=AUDIO_OPTION_HELP[name]['--output'])
             continue
@@ -2363,7 +2364,7 @@ def _main(argv: list[str] | None = None) -> int:
                 return EXIT_OK
             if not args.project:
                 raise ValueError(f"audio-reference {args.action} requires --project")
-            if args.action == "probe-script":
+            if args.action in {"probe-script", "reference-take"}:
                 from .speech_probe import build_voice_probe_script
                 from .workspace import resolve_manuscript_target
 
@@ -2374,6 +2375,17 @@ def _main(argv: list[str] | None = None) -> int:
                     args.audio_reference_language if args.audio_reference_language is not None
                     else project_settings.get("language", "en")
                 )
+                if args.action == "reference-take":
+                    from .speech_take import select_reference_take
+
+                    take = select_reference_take(
+                        text, language=language, settings=project_settings,
+                        seconds=args.duration if args.duration is not None else 60,
+                        words_per_minute=args.words_per_minute,
+                    )
+                    take["source_sha256"] = source_hash
+                    print(_json(take, indent=True))
+                    return EXIT_OK
                 probe = build_voice_probe_script(
                     text, language=language, project_config=project_settings,
                     target_seconds=args.target_seconds, source_sha256=source_hash,

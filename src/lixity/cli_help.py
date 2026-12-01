@@ -348,7 +348,7 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
             'a reference. Use -o to retain '
             'the raw WAV when recording without a transcript. generate calls the local Qwen '
             'VoiceDesign worker and saves a synthetic reference using phonetic calibration text by default. '
-            'calibration-text prints plain text; other actions emit JSON. probe-script reads the exact '
+            'calibration-text prints plain text; other actions emit JSON. reference-take selects one manuscript excerpt. probe-script reads the exact '
             'configured manuscript snapshot and emits a deterministic lixity-voice-probe-script/1 JSON '
             'contract with source/settings/probe hashes, term provenance and status. Only status=ready '
             'is savable. --target-seconds accepts 120–180; short or invalid source/configuration stays '

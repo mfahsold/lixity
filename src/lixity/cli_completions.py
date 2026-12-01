@@ -105,7 +105,7 @@ _lixity_complete() {
                 --language) COMPREPLY=( $(compgen -W "de en" -- "$cur") ) ;;
                 --variant) COMPREPLY=( $(compgen -W "phonetic short" -- "$cur") ) ;;
                 --gain|--duration|--device|--transcript|--reference-id|--voice-description|--target-seconds) ;;
-                *) COMPREPLY=( $(compgen -W "create inspect record generate calibration-text probe-script --help --project --audio --transcript-file --transcript --reference-id --duration --gain --device --calibration-text --variant --language --voice-description --target-seconds -o --output" -- "$cur") ) ;;
+                *) COMPREPLY=( $(compgen -W "create inspect record generate calibration-text probe-script reference-take --help --project --audio --transcript-file --transcript --reference-id --duration --gain --device --calibration-text --variant --language --voice-description --target-seconds --words-per-minute -o --output" -- "$cur") ) ;;
             esac
             return 0
             ;;
@@ -339,7 +339,7 @@ __LIXITY_ZSH_COMMANDS__
           ;;
         audio-reference)
           _arguments \
-            '1:action:(create inspect record generate calibration-text probe-script)' \
+            '1:action:(create inspect record generate calibration-text probe-script reference-take)' \
             '--project[Explicit project root]:directory:_files -/' \
             '--audio[Reference WAV]:file:_files' \
             '--transcript-file[Exact UTF-8 transcript]:file:_files' \

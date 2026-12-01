@@ -9,6 +9,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Select a manuscript-specific single recording script with `audio-reference reference-take`.
+
 - Place the active audio passage marker in the reader margin, clear of the text.
 
 - Find installed FFmpeg in standard macOS package directories when the desktop app starts from Finder.
