@@ -50,7 +50,7 @@ async function checkDesktopCapture(browser, width) {
     for (const file of ['design-tokens.css','components.css','teleprompter.css','speech-player.css']) {
       await page.addStyleTag({path:path.resolve('src/lixity/ui/assets',file)});
     }
-    for (const file of ['icons.js','logging.js','audio-take.js','speech-player.js','desktop-bridge.js','teleprompter.js']) {
+    for (const file of ['icons.js','logging.js','audio-take.js','speech-player.js','desktop-bridge.js','interactions.js','teleprompter.js']) {
       await page.addScriptTag({path:path.resolve('src/lixity/ui/assets',file)});
     }
     await page.evaluate(async () => {
@@ -259,7 +259,7 @@ async function checkDesktopCapture(browser, width) {
         document.addEventListener('lixity:open-speech-studio',event=>{window.handedTake=event.detail;});
       });
       for(const file of ['design-tokens.css','components.css','teleprompter.css','speech-player.css'])await page.addStyleTag({content:fs.readFileSync('src/lixity/ui/assets/'+file,'utf8')});
-      for(const file of ['icons.js','logging.js','audio-take.js','speech-player.js','teleprompter.js'])await page.addScriptTag({path:path.resolve('src/lixity/ui/assets',file)});
+      for(const file of ['icons.js','logging.js','audio-take.js','speech-player.js','interactions.js','teleprompter.js'])await page.addScriptTag({path:path.resolve('src/lixity/ui/assets',file)});
       const record=page.locator('.teleprompter-btn-record'),state=page.locator('#teleprompter-record-status'),card=page.locator('.teleprompter-take-card');
       try {
         await page.locator('#reader-teleprompter').click();

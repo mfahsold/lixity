@@ -182,7 +182,7 @@ server.serve_forever()
     await expect(page.locator('[data-dossier-add-image]')).toBeVisible();
     const libraryResponse = page.waitForResponse(response => new URL(response.url()).pathname.startsWith('/api/vendor/mermaid-'));
     await checkDiagramReadability(page);
-    assert.equal((await libraryResponse).headers()['cache-control'], 'private, max-age=86400');
+    assert.equal((await libraryResponse).headers()['cache-control'], 'private, no-cache');
     assert.equal(diagramRequests.length, 1, 'Multiple diagrams share one local library download');
     await page.locator('[data-dossier-add-image]').click();
     const dialog = page.locator('#modal-dossier-image');

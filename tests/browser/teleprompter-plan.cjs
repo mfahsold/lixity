@@ -46,9 +46,9 @@ const labels = require('../../src/lixity/locales/de.json');
       await page.goto('http://localhost:41739/');
       for (const file of ['design-tokens.css','dashboard.css','teleprompter.css']) await page.addStyleTag({content:fs.readFileSync(path.join(__dirname,'../../src/lixity/ui/assets',file),'utf8')});
       await page.evaluate(localized => {window.uiLabel = key => localized[key] || key;}, labels);
-      for (const file of ['vendor/preact-10.29.8.min.js','vendor/htm-3.1.1.umd.js','component-layer.js','tooltips.js','speech-presentation.js','teleprompter.js']) {
+      for (const file of ['vendor/preact-10.29.8.min.js','vendor/htm-3.1.1.umd.js','component-layer.js','tooltips.js','speech-presentation.js','interactions.js','teleprompter.js']) {
         const script=path.join(__dirname,'../../src/lixity/ui/assets',file);
-        if(fs.existsSync(script)) await page.addScriptTag({content:fs.readFileSync(script,'utf8')});
+        await page.addScriptTag({content:fs.readFileSync(script,'utf8')});
       }
       try {
         await page.locator('#reader-teleprompter').click();

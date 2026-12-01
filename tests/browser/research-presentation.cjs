@@ -37,8 +37,8 @@ LixityServerHandler.workspace_root = str(project); LixityServerHandler.research_
 LixityServerHandler.source_input = str(manuscript); LixityServerHandler.exports_dir = str(base / 'exports')
 for locale in ('en','de','fr','es','it','pt','nl'):
     LixityServerHandler.language = locale; LixityServerHandler.refresh()
-    (base / (locale + '.html')).write_text(LixityServerHandler.dashboard_html, encoding='utf-8')
-token = re.search(r'data-manuscript-project-token="([^"]+)"', LixityServerHandler.dashboard_html).group(1)
+    (base / (locale + '.html')).write_bytes(LixityServerHandler.dashboard_html.body)
+token = re.search(r'data-manuscript-project-token="([^"]+)"', LixityServerHandler.dashboard_html.body.decode('utf-8')).group(1)
 for locale in ('en','de','fr','es','it','pt','nl'):
     shell = base / (locale + '.html'); markup = shell.read_text(encoding='utf-8')
     old = re.search(r'data-manuscript-project-token="([^"]+)"', markup).group(1)

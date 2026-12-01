@@ -45,9 +45,9 @@ labels = {}
 for locale in ('en','de','fr','es','it','pt','nl'):
     LixityServerHandler.language = locale
     LixityServerHandler.refresh()
-    (base / (locale + '.html')).write_text(LixityServerHandler.dashboard_html, encoding='utf-8')
+    (base / (locale + '.html')).write_bytes(LixityServerHandler.dashboard_html.body)
     labels[locale] = WORKSPACE_LABELS[locale]
-token = re.search(r'data-manuscript-project-token="([^"]+)"', LixityServerHandler.dashboard_html).group(1)
+token = re.search(r'data-manuscript-project-token="([^"]+)"', LixityServerHandler.dashboard_html.body.decode('utf-8')).group(1)
 for locale in labels:
     shell = base / (locale + '.html'); text = shell.read_text(encoding='utf-8')
     old = re.search(r'data-manuscript-project-token="([^"]+)"', text).group(1)

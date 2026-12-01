@@ -54,14 +54,14 @@ labels = {}
 for locale in ('en', 'de', 'fr', 'es', 'it', 'pt', 'nl'):
     LixityServerHandler.language = locale
     LixityServerHandler.refresh()
-    (base / (locale + '.html')).write_text(LixityServerHandler.dashboard_html, encoding='utf-8')
+    (base / (locale + '.html')).write_bytes(LixityServerHandler.dashboard_html.body)
     labels[locale] = {key: WORKSPACE_LABELS[locale][key] for key in (
         'research_link_heading', 'research_no_linked_evidence',
         'research_loading_evidence', 'research_evidence_withdrawn_context', 'research_evidence_unavailable',
         'research_dossier_claims_empty', 'research_citations')}
 # Locale shells share this server's final manuscript context, as do embedding
 # hosts; presentation language does not request another project or analysis.
-token = re.search(r'data-manuscript-project-token="([^"]+)"', LixityServerHandler.dashboard_html).group(1)
+token = re.search(r'data-manuscript-project-token="([^"]+)"', LixityServerHandler.dashboard_html.body.decode('utf-8')).group(1)
 for locale in labels:
     shell = base / (locale + '.html')
     text = shell.read_text(encoding='utf-8')

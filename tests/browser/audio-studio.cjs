@@ -418,7 +418,7 @@ server.serve_forever()
         const playLabel = await page.evaluate(() => uiLabel('speech_player_play'));
         await take.getByRole('button', {name: playLabel, exact: true}).click();
         await page.waitForFunction(() => document.querySelector('.voice-take-card audio')?.currentTime > 0);
-        assert.equal(await take.getAttribute('data-spectrum'), 'playback');
+        await page.waitForFunction(() => document.querySelector('.voice-take-card .speech-player')?.dataset.spectrum === 'playback');
         assert.match(await take.locator('.speech-player-time').textContent(), /0:0[012]\s*\/\s*0:0[123]/);
         await page.locator('#modal-speech').screenshot({path: path.join(artifacts, `take-${width}.png`)});
         await page.evaluate(() => {

@@ -3,15 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {spawn} = require('node:child_process');
-const {createInterface} = require('node:readline');
-const {once} = require('node:events');
+const {startNativeServer} = require('./support/native-server.cjs');
 const {launchChromium} = require('../../scripts/browser_tools.cjs');
-const root = path.resolve(__dirname, '../..');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-chronology-'));
 
 (async () => {
-  const server = spawn(process.env.PYTHON_BIN || path.join(root, '.venv/bin/python'), ['-u', '-c', `
+  const server = await startNativeServer(`
 import html, json, re, sys
 from pathlib import Path
 from http.server import ThreadingHTTPServer
@@ -32,7 +29,7 @@ LixityServerHandler.workspace_root = str(project)
 LixityServerHandler.research_dir = str(project)
 LixityServerHandler.exports_dir = str(base / 'exports')
 LixityServerHandler.refresh()
-match = re.search(r'id="research-manager"[^>]*data-research-token="([^"]*)"', LixityServerHandler.dashboard_html)
+match = re.search(r'id="research-manager"[^>]*data-research-token="([^"]*)"', LixityServerHandler.dashboard_html.body.decode("utf-8"))
 token = html.unescape(match.group(1)) if match else ''
 fixtures = {}
 for locale in ('en', 'de', 'fr', 'es', 'it', 'pt', 'nl'):
@@ -42,16 +39,10 @@ for locale in ('en', 'de', 'fr', 'es', 'it', 'pt', 'nl'):
 server = ThreadingHTTPServer(('127.0.0.1', 0), LixityServerHandler)
 print(json.dumps({'url': f'http://127.0.0.1:{server.server_port}', 'claims': claims, 'passage': passage, 'version': capture['source_version_id']}), flush=True)
 server.serve_forever()
-`, artifacts], {cwd: root, env: {...process.env, PYTHONPATH: path.join(root, 'src')}, stdio: ['ignore', 'pipe', 'pipe']});
-  const lines = createInterface({input: server.stdout});
-  let browser, stderr = '';
-  server.stderr.on('data', data => {stderr = (stderr + data).slice(-5000);});
+`, artifacts);
+  let browser;
   try {
-    const fixture = await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Synthetic server startup timed out: ' + stderr)), 15000);
-      lines.once('line', line => {clearTimeout(timer); resolve(JSON.parse(line));});
-      server.once('error', reject);
-    });
+    const fixture = server.fixture;
     const fixtures = JSON.parse(fs.readFileSync(path.join(artifacts, 'fixtures.json'), 'utf8'));
     browser = await launchChromium();
     for (const [locale, html] of Object.entries(fixtures)) for (const width of [1440, 320]) {
@@ -217,6 +208,6 @@ server.serve_forever()
     console.log(JSON.stringify({passed: true, locales: 7, viewports: [1440, 320], artifacts}));
   } finally {
     if (browser) await browser.close();
-    lines.close(); server.kill('SIGTERM'); await once(server, 'exit').catch(() => {});
+    await server.close();
   }
 })().catch(error => {console.error(error); process.exitCode = 1;});

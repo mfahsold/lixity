@@ -22,7 +22,7 @@ for locale in ('en', 'de', 'fr', 'es', 'it', 'pt', 'nl'):
     LixityServerHandler.language = locale
     LixityServerHandler.refresh()
     name = locale + '.html'
-    (project / name).write_text(LixityServerHandler.dashboard_html, encoding='utf-8')
+    (project / name).write_bytes(LixityServerHandler.dashboard_html.body)
     pages[locale] = name
 LixityServerHandler.language = 'en'
 LixityServerHandler.refresh()

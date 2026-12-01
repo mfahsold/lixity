@@ -141,7 +141,7 @@ async function dossierContext(browser, width, artifacts) {
     });
     for(const file of ['design-tokens.css','components.css','dashboard.css','dossier-images.css','teleprompter.css']) await page.addStyleTag({content:fs.readFileSync(path.join(__dirname,'../../src/lixity/ui/assets',file),'utf8')});
     const scripts = ['vendor/preact-10.29.8.min.js', 'vendor/htm-3.1.1.umd.js', 'component-layer.js',
-      'research-core.js', 'dossier-images.js', 'teleprompter.js'];
+      'research-core.js', 'dossier-images.js', 'interactions.js','teleprompter.js'];
     for(const file of scripts) await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../../src/lixity/ui/assets',file),'utf8')});
     assert.deepEqual(errors, [], 'The standalone fixture loads the same shared component dependencies');
     assert.equal(requests.length,0,'Research context is lazy');
@@ -255,6 +255,7 @@ async function dossierContext(browser, width, artifacts) {
     await page.goto('http://localhost:41739/');
     await page.addScriptTag({content: fs.readFileSync(path.join(__dirname, '../../src/lixity/ui/assets/audio-take.js'), 'utf8')});
     await page.addScriptTag({content: fs.readFileSync(path.join(__dirname, '../../src/lixity/ui/assets/speech-presentation.js'), 'utf8')});
+    await page.addScriptTag({content: fs.readFileSync(path.join(__dirname, '../../src/lixity/ui/assets/interactions.js'), 'utf8')});
     await page.addScriptTag({content: fs.readFileSync(path.join(__dirname, '../../src/lixity/ui/assets/teleprompter.js'), 'utf8')});
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
     assert.equal(requests.length, 0, 'Loading the reader must not request audio or research context');

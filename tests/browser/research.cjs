@@ -209,7 +209,7 @@ server.serve_forever()
     await page.locator('#open-project-chooser-list button').filter({hasText: /^.*manuscript\.md$/}).click();
     await expect(page.locator('#open-project-chooser')).not.toBeVisible();
     await expect(page.locator('#open-proj-path')).toHaveValue(path.join(fixture.project, 'manuscript.md'));
-    await Promise.all([page.waitForNavigation(), page.locator('#btn-submit-open-project').click()]);
+    await Promise.all([page.waitForNavigation({waitUntil: 'commit', timeout: 30000}), page.locator('#btn-submit-open-project').click()]);
     await expect(page.locator('#r-active-root')).toHaveAttribute('title', fixture.project);
     await page.locator('#tab-view-analysis').click();
     const consistencyTile = page.locator('.kpi').filter({has: page.locator('[data-help]')}).filter({hasText: 'Comparisons within the limit'}).first();
@@ -329,7 +329,7 @@ server.serve_forever()
     await expect(page.locator('#open-project-chooser-path')).toHaveText(fixture.project);
     await page.locator('#open-project-chooser-select-folder').click();
     await expect(page.locator('#open-proj-path')).toHaveValue(fixture.project);
-    await Promise.all([page.waitForNavigation(), page.locator('#btn-submit-open-project').click()]);
+    await Promise.all([page.waitForNavigation({waitUntil: 'commit', timeout: 30000}), page.locator('#btn-submit-open-project').click()]);
     await expect(page.locator('#modal-project-open')).not.toBeVisible();
     await expect(page.locator('#r-active-root')).toHaveAttribute('title', fixture.project);
     await page.locator('#tab-view-research').click();
@@ -1131,7 +1131,7 @@ server.serve_forever()
     await page.locator('#open-proj-choose').click();
     await expect(page.locator('#open-project-chooser-path')).toHaveText(fixture.researchOnly);
     await page.locator('#open-project-chooser-select-folder').click();
-    await Promise.all([page.waitForNavigation(), page.locator('#btn-submit-open-project').click()]);
+    await Promise.all([page.waitForNavigation({waitUntil: 'commit', timeout: 30000}), page.locator('#btn-submit-open-project').click()]);
     await expect(page.locator('#r-active-root')).toHaveAttribute('title', fixture.researchOnly);
     await page.locator('#tab-view-research').click();
     await expect(page.locator('#research-init-box')).not.toBeVisible();
@@ -1147,7 +1147,7 @@ server.serve_forever()
     await page.locator('#new-proj-title').fill('Synthetic new project');
     await page.locator('#new-proj-path').fill(scratchProject);
     await page.locator('#new-proj-lang').selectOption('en');
-    await Promise.all([page.waitForNavigation(), page.locator('#btn-submit-create-project').click()]);
+    await Promise.all([page.waitForNavigation({waitUntil: 'commit', timeout: 30000}), page.locator('#btn-submit-create-project').click()]);
     await expect(page.locator('#welcome-hero')).not.toBeVisible();
     await openProjectActions(page);
     await expect(page.locator('#welcome-show')).toBeVisible();
@@ -1252,7 +1252,7 @@ api.ingest(project, text, source_id=source['id'], allow_retention=True, context=
     await page.locator('#import-proj-title').fill('Explicit byte import');
     await page.locator('#import-project-options').evaluate(element => {element.open = true;});
     await page.locator('#import-proj-path').fill(importedProject);
-    await Promise.all([page.waitForNavigation(), page.locator('#btn-submit-import-project').click()]);
+    await Promise.all([page.waitForNavigation({waitUntil: 'commit', timeout: 30000}), page.locator('#btn-submit-import-project').click()]);
     assert.equal(fs.readFileSync(path.join(importedProject, 'manuscript.md'), 'utf8'), importedText);
     assert.equal((await (await page.request.get(fixture.url + '/api/research/status')).json()).initialized, false);
     assert.equal(fs.existsSync(path.join(scratchProject, 'research', 'HEAD.json')), true);

@@ -333,6 +333,9 @@ async function checkPublicationExample(page, route, javaScriptEnabled, width, co
       await recordings.selectOption(String(chapter));
       await expect(audio).toHaveAttribute('src', /^assets\/audio\/[0-9a-f]{64}\.wav$/);
       await expect(chapterAudio.locator('a[download]')).toHaveAttribute('download', `chapter-${chapter}.wav`);
+      await expect.poll(() => audio.evaluate(track =>
+        track.currentSrc === track.src && track.readyState >= HTMLMediaElement.HAVE_METADATA),
+      {message: 'Metadata for the selected chapter is loaded', timeout: 15000}).toBe(true);
       expect(await audio.evaluate(track => track.paused)).toBe(true);
       await chapterAudio.locator('.speech-player-controls > button').first().click();
       await expect.poll(() => audio.evaluate(track => track.currentTime)).toBeGreaterThan(0);
