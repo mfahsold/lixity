@@ -1304,6 +1304,14 @@
       if (planOnly) {
         if (!valid(serial)) return;
         fields.plan.replaceChildren();
+        var summary = data.plan && data.plan.run_summary;
+        if (summary) {
+          node("p", fields.plan, "ctl-note", [
+            label("direction_" + summary.saved_direction) + (summary.matching_saved_instructions == null ? "" : " (" + summary.matching_saved_instructions + ")"),
+            label("plan_substitutions") + ": " + summary.pronunciation_substitutions,
+            label("plan_silence") + ": " + Number(summary.pause_seconds.toFixed(3))
+          ].join(" · "));
+        }
         var ssmlHeader = node("div", fields.plan, "row");
         if (data.timeline) button(ssmlHeader, "export_json", function() { downloadText(JSON.stringify(data.timeline, null, 2), "speech-timeline.json", "application/json"); });
         if (data.ssml) {

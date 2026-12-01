@@ -16,12 +16,10 @@ from .status import DEFAULT_PORT
 DOCTOR_SCHEMA = "lixity-doctor/1"
 
 
-def doctor(*, port: int = DEFAULT_PORT) -> dict[str, Any]:
+def doctor(*, port: int = DEFAULT_PORT, project: str | None = None) -> dict[str, Any]:
     """Compare the imported package, distribution metadata and owned service.
 
-    Diagnostics never install, repair, restart or read project settings. Module
-    and interpreter paths identify the installation; project paths and process
-    arguments do not belong to this report. A stopped service is a valid state.
+    Project inspection requires an explicit root. A stopped service is a valid state.
     """
     from .api import about
 
@@ -54,6 +52,18 @@ def doctor(*, port: int = DEFAULT_PORT) -> dict[str, Any]:
         else:
             issues.append({"code": "service-build-unavailable", "severity": "warning"})
 
+    project_fields = {}
+    if project is not None:
+        from .project_structure import inspect_project
+
+        try:
+            inspection = inspect_project(project)
+            project_fields["project"] = inspection
+            if inspection["has_errors"]:
+                issues.append({"code": "project-findings", "severity": "error"})
+        except (ValueError, RuntimeError, OSError):
+            issues.append({"code": "project-unavailable", "severity": "error"})
+
     installed = about()
     commands = {command["name"]: command for command in installed["commands"]}
     return {
@@ -65,6 +75,7 @@ def doctor(*, port: int = DEFAULT_PORT) -> dict[str, Any]:
             "interpreter": str(Path(sys.executable).absolute()),
         },
         "service": observed,
+        **project_fields,
         "schemas": {
             "analysis": installed["meta"]["schema_version"],
             "style": commands["style"]["schema_version"],

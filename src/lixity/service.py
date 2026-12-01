@@ -1002,6 +1002,7 @@ class ServiceManager:
             "running_package_sha256": _reported_digest(record.get("package_sha256"))
             if record and state == "running"
             else None,
+            "startup_project": record.get("startup_project") if record and state == "running" else None,
             "log": str(self.log_file),
             "message": message,
         }
@@ -1051,7 +1052,8 @@ class ServiceManager:
             # The launch record belongs to the controller. Only the owned
             # child's readiness record identifies the package actually loaded.
             if listening and ready is not None:
-                record = {**record, "version": ready.get("version"), "package_sha256": ready.get("package_sha256")}
+                record = {**record, "version": ready.get("version"), "package_sha256": ready.get("package_sha256"),
+                          "startup_project": ready.get("startup_project")}
             return self._result(
                 state,
                 settings,
@@ -1392,7 +1394,7 @@ class ManagedServe:
             signal.signal(signal.SIGINT, signal.default_int_handler)
             signal.signal(signal.SIGTERM, signal.default_int_handler)
 
-    def ready(self) -> None:
+    def ready(self, *, startup_project: bool | None = None) -> None:
         record = _runtime_record(self.path, self.port)
         if record and record["token"] == self.token:
             path = self.path.with_name(f"service-{self.port}.ready.json")
@@ -1412,6 +1414,7 @@ class ManagedServe:
                     "birth": self.birth,
                     "version": __version__,
                     "package_sha256": package_sha256(),
+                    "startup_project": startup_project,
                 },
             )
 
@@ -1472,6 +1475,8 @@ def _status_data(
         "message": _STATUS_MESSAGES[state],
     }
     if include_package:
+        startup = result.get("startup_project")
+        status["startup_project"] = startup if state == "running" and isinstance(startup, bool) else None
         status["running_package_sha256"] = (
             _reported_digest(result.get("running_package_sha256")) if state == "running" else None
         )

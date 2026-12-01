@@ -58,6 +58,7 @@ WORKSPACE_SCRIPTS = (
     "research-cards.js",
     "research-core.js",
     _DOSSIER_CHARACTER_SCRIPT,
+    "vendor/jsdiff-9.0.0.min.js",
     "research-content.js",
     "research-evidence.js",
     "research-lists.js",
@@ -95,7 +96,7 @@ REPORT_SCRIPTS = tuple(name for name in WORKSPACE_SCRIPTS if name not in (
     "audio-take.js", "register-settings.js", "site-publication-settings.js", "research-collections.js", "research-tools.js", "analysis-navigation.js",
     "research-dossier-drafts.js", "research-revisions.js", "project-overview.js",
     "vendor/leaflet-1.9.4.min.js", "dossier-geography.js",
-    PASSAGE_NAVIGATION_SCRIPT, _DOSSIER_CHARACTER_SCRIPT,
+    PASSAGE_NAVIGATION_SCRIPT, _DOSSIER_CHARACTER_SCRIPT, "vendor/jsdiff-9.0.0.min.js",
 ))
 REPORT_STYLES = tuple(
     name for name in WORKSPACE_STYLES if name not in {
@@ -114,7 +115,7 @@ PUBLICATION_SCRIPTS = tuple(
         "vendor/floating-ui-core-1.8.0.min.js", "vendor/floating-ui-dom-1.8.0.min.js",
         "teleprompter.js", "speech-presentation.js", "audio-take.js",
         "research-collections.js", "research-dossier-drafts.js", "research-tools.js",
-        PASSAGE_NAVIGATION_SCRIPT, _DOSSIER_CHARACTER_SCRIPT,
+        PASSAGE_NAVIGATION_SCRIPT, _DOSSIER_CHARACTER_SCRIPT, "vendor/jsdiff-9.0.0.min.js",
     }
 )
 

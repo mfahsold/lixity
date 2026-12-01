@@ -229,6 +229,12 @@ def test_cli_plan_only_reads_saved_direction_without_worker_or_output(tmp_path, 
     import json
     output=json.loads(capsys.readouterr().out)
     assert any(row['profile']['instructions']=='Tense.' for row in output['segments'])
+    assert output['run_summary']['matching_saved_instructions'] == 1
+    assert main(['read-aloud', '--project', str(tmp_path), '--plan-only', '--no-direction']) == 0
+    ignored = json.loads(capsys.readouterr().out)
+    assert ignored['run_summary']['saved_direction'] == 'ignored'
+    assert ignored['run_summary']['matching_saved_instructions'] == 1
+    assert all(row['profile']['instructions'] != 'Tense.' for row in ignored['segments'])
     assert not list(tmp_path.glob('*.wav'))
 
 

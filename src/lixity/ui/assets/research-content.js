@@ -743,6 +743,25 @@ function researchDossierOriginLabel(origin) {
   return uiLabel("research_dossier_origin_unrecorded");
 }
 
+document.addEventListener("change", async function(event) {
+  var input = event.target.closest("[data-compare-dossier]");
+  if (!input || !input.files.length) return;
+  var file = input.files[0];
+  var result = input.closest("details").querySelector("pre");
+  result.textContent = "";
+  try {
+    if (file.size > 4 * 1024 * 1024) throw new RangeError();
+    var local = new TextDecoder("utf-8", {fatal: true, ignoreBOM: true}).decode(await file.arrayBuffer());
+    if (input.files[0] !== file) return;
+    var saved = JSON.parse(input.dataset.compareDossier);
+    result.textContent = local === saved ? uiLabel("research_compare_identical") :
+      window.Diff.createTwoFilesPatch(uiLabel("research_show_source"), file.name, saved, local,
+        undefined, undefined, {context: 2, timeout: 150}) || uiLabel("research_compare_diff_limit");
+  } catch (error) {
+    if (input.files[0] === file) result.textContent = uiLabel("research_compare_unavailable");
+  }
+});
+
 function researchDossierDetailHtml(detail, readOnly, options) {
   options = options || {};
   readOnly = readOnly || window.LixitySite.readOnly;
@@ -766,6 +785,13 @@ function researchDossierDetailHtml(detail, readOnly, options) {
   var attachmentActions = imageContext.image_editable && window.LixityDossierImages ?
     window.LixityDossierImages.actionsHtml(imageContext) : "";
   var bodyHtml = researchDossierBodyHtml(detail.body, imageContext, attachmentActions);
+  if (!readOnly && !detail.availability && typeof detail.body === "string" && Number.isInteger(detail.revision)) {
+    var compareLabel = uiLabel("research_compare_markdown");
+    bodyHtml += '<details><summary>' + escapeHtml(compareLabel) + ' · ' +
+      escapeHtml(uiFormat("research_revision_number", {revision: detail.revision})) + '</summary>' +
+      '<input type="file" accept=".md,.markdown,text/markdown,text/plain" aria-label="' + escapeHtml(compareLabel) +
+      '" data-compare-dossier="' + escapeHtml(JSON.stringify(detail.body)) + '"><pre role="status"></pre></details>';
+  }
   var pdf = researchDossierPdfContent(detail);
   var canWithdraw = imageContext.image_editable && researchContextToken() &&
     detail.id && Number.isInteger(detail.revision) && /^[a-f0-9]{64}$/.test(detail.snapshot);

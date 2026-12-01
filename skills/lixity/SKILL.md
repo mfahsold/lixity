@@ -29,7 +29,7 @@ and review content and metadata before sharing an export.
 
 Use the explicit project for saved settings. Supplied-text MCP operations use
 their arguments and defaults. Use English for unconfigured analysis or request
-`auto` explicitly. For service diagnosis, `lixity doctor --port PORT --json`
+`auto` explicitly. If the shell cannot find the command, check the selected checkout’s virtual environment (`.venv/bin/lixity` or `.venv\Scripts\lixity.exe`). Use `doctor --project PATH` for explicit project metadata and the separate startup observation. For service diagnosis, `lixity doctor --port PORT --json`
 distinguishes the invoked installation from the running listener. Preserve an
 unknown running state. After an authorized rollout, repeat the affected action
 in the selected view. [Configuration](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#configuration-corpusconfig) ·

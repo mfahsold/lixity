@@ -358,6 +358,15 @@ async function checkDossierWithdrawal(browser, fixture, recordUrl) {
         await host.scrollIntoViewIfNeeded();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
+      const picker = page.locator('#current-document [data-compare-dossier]');
+      await expect(page.locator('#embedded-document [data-compare-dossier]')).toHaveCount(0);
+      const comparison = picker.locator('..');
+      await comparison.locator('summary').click();
+      await picker.setInputFiles({name:'notes.md', mimeType:'text/markdown', buffer:Buffer.from(body)});
+      await expect(comparison.locator('pre')).toHaveText(locale === 'de' ? 'Bytegenau identisch' : 'Byte-identical');
+      await picker.setInputFiles({name:'notes.md', mimeType:'text/markdown', buffer:Buffer.from(body + '<local>')});
+      await expect(comparison.locator('pre')).toContainText('+<local>');
+      await comparison.locator('summary').click();
       const edits = page.locator('#current-document [data-dossier-section]');
       assert.deepEqual(await edits.evaluateAll(nodes => nodes.map(node => node.dataset.dossierSection)), ['Middle','Nested','Evidence']);
       await expect(page.locator('#embedded-document [data-dossier-section]')).toHaveCount(0);

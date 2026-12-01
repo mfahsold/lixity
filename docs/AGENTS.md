@@ -345,7 +345,7 @@ observations exit 1. The diagnostic uses `--port`, then `LIXITY_PORT`, then 8765
 For equal reported versions, it compares `installation.package_sha256` with
 `service.running_package_sha256`. A mismatch or missing identity is an explicit
 issue. The running digest is available only when the owned service records it
-at readiness.
+at readiness. The optional service field `startup_project` is true for a project startup, false for a project-free startup, and null without a compatible readiness observation. With explicit `--project PATH`, doctor includes the metadata report from `project --json` and propagates structural errors. This root and separately opened browser views are independent of the startup observation.
 Out-of-range numeric ports or invalid `LIXITY_PORT` return
 the same schema with `ok: false` and `error.code: "invalid-service-port"`;
 non-integer explicit `--port` values remain usage errors (exit 2).

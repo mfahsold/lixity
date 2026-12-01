@@ -696,7 +696,8 @@ def has_span_controls(row: SpeechSegment) -> bool:
                     and (row.export_info.direction.spans or row.export_info.direction.controls)))
 
 
-def plan_json(plan: list[SpeechSegment]) -> dict[str, Any]:
+def plan_json(plan: list[SpeechSegment], *, ignore_direction: bool | None = None,
+              direction_view: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Keep legacy plans unchanged; version explicit phonetic/structured controls."""
     support = [row.profile.control_support for row in plan]
     extended = any(has_extended_controls(row) for row in plan)
@@ -715,8 +716,19 @@ def plan_json(plan: list[SpeechSegment]) -> dict[str, Any]:
                                 if row.export_info and row.export_info.instructions != row.profile.instructions else {}),
                              **({'direction': direction.model_dump()}
                                 if direction and (direction.spans or direction.controls) else {})})
+    anchors = {_digest(row.anchor) for row in plan if row.anchor}
+    saved_instructions = None if direction_view is None else sum(
+        1 for entry in direction_view['directions']
+        if entry.get('instructions') and not entry['stale'] and _digest(entry['anchor']) in anchors
+    )
     instructions = 'model-interpreted' if all(item.direction == 'model_interpreted' for item in support) else 'unsupported'
     return {'schema_version': 'lixity-speech-plan/3' if span_extended else 'lixity-speech-plan/2' if extended else POLICY,
+            **({'run_summary': {
+                'saved_direction': 'ignored' if ignore_direction else 'enabled',
+                'matching_saved_instructions': saved_instructions,
+                'pronunciation_substitutions': sum(len(row.export_info.substitutions) for row in plan if row.export_info),
+                'pause_seconds': sum(row.pause_before + row.pause_after for row in plan),
+            }} if ignore_direction is not None else {}),
             'controls': {'instructions': instructions, 'pauses': 'explicit-silence',
                          'phonemes': any(item.phonemes for item in support), 'ssml': False,
                           'emphasis': any(item.emphasis != 'unsupported' for item in support),

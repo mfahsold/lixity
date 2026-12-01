@@ -63,6 +63,8 @@ selects dossiers by title and orders them with move controls. Technical
 identifiers remain read-only; unavailable memberships are preserved unless
 explicitly removed. Collection edits do not revise authored dossier content.
 
+In the local workspace, open a dossier and choose **Compare with Markdown file**. Select a UTF-8 file up to 4 MiB to compare its original contents with the displayed saved revision. The comparison runs in the browser, preserves line endings and shows a unified diff from archive to local file.
+
 ## Find a task
 
 For a first session, follow [Try it](#try-it) or the illustrated

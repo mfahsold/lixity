@@ -39,6 +39,8 @@ Use `lixity read-aloud --help` or `lixity audio-reference --help` for installed
 examples and action-specific options. Merely reading help never captures or
 synthesizes audio.
 
+Native JSON plan previews include a run summary with the saved-direction setting, the number of matching current free-text instructions (null when unavailable), pronunciation substitutions and planned pause seconds. Counts apply to the selected scope. Playback timing and pronunciation quality require listening.
+
 ## Getting started
 
 1. Open a writable project. To narrate in your own voice, first [record or import

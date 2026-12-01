@@ -1168,6 +1168,8 @@ exit codes, fields and unknown states.
 
 ### `lixity doctor`
 
+Use `doctor --project PATH --json` to include the bounded project inspection and its findings. The selected root and the service startup view are independent. In the service observation, `startup_project` is true for a project startup, false for a project-free startup, and null when unavailable (including older services). Additional open browser views have their own context.
+
 Inspect the installation and owned service without opening a manuscript project:
 
 ```sh
@@ -3464,6 +3466,8 @@ command's `--help`.
 Use `lixity read-aloud --help` or `lixity audio-reference --help` for installed
 examples and action-specific options. Merely reading help never captures or
 synthesizes audio.
+
+Native JSON plan previews include a run summary with the saved-direction setting, the number of matching current free-text instructions (null when unavailable), pronunciation substitutions and planned pause seconds. Counts apply to the selected scope. Playback timing and pronunciation quality require listening.
 
 ## Getting started
 
@@ -5788,6 +5792,8 @@ The workspace's [collection editor](../WORKSPACE.md#organizing-dossier-collectio
 selects dossiers by title and orders them with move controls. Technical
 identifiers remain read-only; unavailable memberships are preserved unless
 explicitly removed. Collection edits do not revise authored dossier content.
+
+In the local workspace, open a dossier and choose **Compare with Markdown file**. Select a UTF-8 file up to 4 MiB to compare its original contents with the displayed saved revision. The comparison runs in the browser, preserves line endings and shows a unified diff from archive to local file.
 
 ## Find a task
 
@@ -11720,7 +11726,7 @@ observations exit 1. The diagnostic uses `--port`, then `LIXITY_PORT`, then 8765
 For equal reported versions, it compares `installation.package_sha256` with
 `service.running_package_sha256`. A mismatch or missing identity is an explicit
 issue. The running digest is available only when the owned service records it
-at readiness.
+at readiness. The optional service field `startup_project` is true for a project startup, false for a project-free startup, and null without a compatible readiness observation. With explicit `--project PATH`, doctor includes the metadata report from `project --json` and propagates structural errors. This root and separately opened browser views are independent of the startup observation.
 Out-of-range numeric ports or invalid `LIXITY_PORT` return
 the same schema with `ok: false` and `error.code: "invalid-service-port"`;
 non-integer explicit `--port` values remain usage errors (exit 2).

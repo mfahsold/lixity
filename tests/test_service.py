@@ -529,6 +529,18 @@ def _status_owned_fixture(tmp_path, monkeypatch):
     return manager, record
 
 
+@pytest.mark.parametrize("value, expected", [(None, None), (False, False), (True, True), ("false", None)])
+def test_startup_project_uses_owned_readiness(tmp_path, monkeypatch, value, expected):
+    import lixity.service as service
+
+    manager, _ = _status_owned_fixture(tmp_path, monkeypatch)
+    if value is not None:
+        ready = json.loads(manager.ready_file.read_text())
+        service._write_json(manager.ready_file, {**ready, "startup_project": value})
+    report = service._status_data(manager.control("status", {}), manager.port, include_package=True)
+    assert report["startup_project"] is expected
+
+
 @pytest.mark.parametrize("version, expected", [("0.8.2", "0.8.2"), (None, None), ("invalid\nvalue", None)])
 def test_running_version_comes_from_owned_child(tmp_path, monkeypatch, version, expected):
     import lixity.service as service

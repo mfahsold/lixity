@@ -37,6 +37,15 @@ def test_consistent_installation_and_stopped_service_are_healthy(installed):
     assert report['schemas']['reading_website'] == 'lixity-read-only-site/1'
 
 
+def test_explicit_project_inspection(installed, tmp_path):
+    report = installed.doctor(project=str(tmp_path))
+    assert report["project"]["root"] == str(tmp_path.resolve())
+    assert report["service"]["state"] == "stopped"
+    missing = installed.doctor(project=str(tmp_path / "missing"))
+    assert not missing["ok"]
+    assert missing["issues"] == [{"code": "project-unavailable", "severity": "error"}]
+
+
 def test_distribution_mismatch_is_explicit_and_never_repaired(installed, monkeypatch):
     monkeypatch.setattr(installed.metadata, 'distribution',
                         lambda _name: SimpleNamespace(version='1.15.0.dev0'))

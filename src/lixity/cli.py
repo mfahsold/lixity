@@ -975,7 +975,16 @@ def _cmd_read_aloud(args: argparse.Namespace) -> int:
                 else:
                     print(text_content)
             else:
-                text_content = _json(plan_json(plan), indent=True)
+                summary_view = view
+                if args.no_direction:
+                    try:
+                        observed = direction_state(workspace.root, workspace.manuscript, language=profile.language)
+                        if observed["source_sha256"] == source_hash:
+                            summary_view = observed
+                    except (OSError, ValueError):
+                        # Ignored directions may be unreadable. Keep their count unknown.
+                        pass
+                text_content = _json(plan_json(plan, ignore_direction=args.no_direction, direction_view=summary_view), indent=True)
                 if args.output:
                     _run_text_report(args, lambda: print(text_content) or EXIT_OK)
                 else:
@@ -1669,6 +1678,7 @@ def _build_parser(
                         "Example: lixity project --project ./novel --json")
             continue
         if name == "doctor":
+            p.add_argument("--project", dest="diagnose_project", metavar="PATH", help="Inspect this project alongside the service startup context")
             p.add_argument("--json", action="store_true", help="Machine-readable installation diagnostics")
             p.add_argument("--port", type=int, default=None, help=f"Service port (default: LIXITY_PORT or {DEFAULT_PORT})")
             continue
@@ -2092,7 +2102,7 @@ def _main(argv: list[str] | None = None) -> int:
 
         try:
             port = args.port if args.port is not None else parse_port_env()
-            result = doctor(port=port)
+            result = doctor(port=port, project=args.diagnose_project)
         except InvalidServicePort:
             result = {"schema_version": DOCTOR_SCHEMA, "ok": False,
                       "error": {"code": "invalid-service-port", "message": _m("doctor_invalid_service_port")}}
@@ -2104,9 +2114,16 @@ def _main(argv: list[str] | None = None) -> int:
             installation = result["installation"]
             for key in ("cli_version", "distribution_version", "package_sha256", "module_path", "interpreter"):
                 print(f"{_m('doctor_' + key)}: {installation[key] if installation[key] is not None else _m('doctor_unknown')}")
+            if "project" in result:
+                from .format import safe_text
+
+                print(safe_text(result["project"]["root"]))
             service = result["service"]
             print(f"{_m('doctor_service')}: {service['state']} ({service['port']})")
             if service["state"] in ("running", "starting"):
+                startup = service.get("startup_project")
+                label = "doctor_unknown" if startup is None else "doctor_with_project" if startup else "doctor_without_project"
+                print(f"{_m('doctor_startup')}: {_m(label)}")
                 version = service.get("running_version") or _m("doctor_unknown")
                 print(f"{_m('doctor_running_version')}: {version}")
                 digest = service.get("running_package_sha256") or _m("doctor_unknown")
@@ -2721,7 +2738,7 @@ def _main(argv: list[str] | None = None) -> int:
                 project_open_overrides=project_open_overrides,
                 debug=args.debug,
                 announce=not args._desktop_mode,
-                on_ready=managed.ready if managed is not None else None,
+                on_ready=(lambda: managed.ready(startup_project=not args.no_project)) if managed is not None else None,
                 desktop_session=desktop_session,
             )
             return EXIT_OK

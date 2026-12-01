@@ -679,6 +679,8 @@ configuration and performs no repair, installation or restart. A healthy stopped
 service is valid; mismatches or unavailable metadata/status exit 1. See
 [diagnostic output](USAGE.md#lixity-doctor) before acting on its findings.
 
+If your shell cannot find `lixity`, run `.venv/bin/lixity doctor --project /path/to/novel` from your development checkout (Windows: `.venv\Scripts\lixity.exe`). This selects that installation explicitly.
+
 Saved launch settings and `service-PORT.log` live separately from the package:
 
 | Platform | Default state folder |

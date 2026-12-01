@@ -1049,6 +1049,8 @@ exit codes, fields and unknown states.
 
 ### `lixity doctor`
 
+Use `doctor --project PATH --json` to include the bounded project inspection and its findings. The selected root and the service startup view are independent. In the service observation, `startup_project` is true for a project startup, false for a project-free startup, and null when unavailable (including older services). Additional open browser views have their own context.
+
 Inspect the installation and owned service without opening a manuscript project:
 
 ```sh

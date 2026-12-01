@@ -9,6 +9,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Show managed startup context and optional project diagnostics, compare local UTF-8 files with saved dossier revisions in the workspace, and summarize passage direction, pronunciation substitutions and planned silence in audio previews.
+
 - Fade internal joins when local ZONOS3 recovers an incomplete long segment,
   and record recovery and final output duration in local audio diagnostics.
 - Release the workspace lock during manuscript-based voice reference selection

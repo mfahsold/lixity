@@ -920,7 +920,7 @@ class SpeechRoutesMixin(ResponseMixin):
                         exported = {"ssml": None, "warnings": [{"code": "ssml_unavailable", "message": str(exc)}]}
                     legacy_error = None
                     try:
-                        legacy_plan = plan_json(plan)
+                        legacy_plan = plan_json(plan, ignore_direction=bool(payload.get("ignore_direction")), direction_view=view)
                     except ValueError as exc:
                         legacy_plan = None
                         legacy_error = str(exc)
