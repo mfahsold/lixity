@@ -61,7 +61,8 @@ or the [technical installation manual](https://github.com/mfahsold/lixity/blob/m
 - **Rehearse and listen.** Record your microphone in the teleprompter and save a
   reviewed excerpt as a voice reference. With a configured speech engine, preview
   pronunciation and delivery on one paragraph before rendering a chapter.
-  [Audio first steps](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#getting-started)
+  [Audio first steps](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#getting-started) ·
+  [Author-voice development status](https://github.com/mfahsold/lixity/blob/main/docs/PRODUCT.md#development-status-for-author-voice)
 - **Share a reading copy.** Export a manuscript or dossier PDF, or prepare a
   reading website with the chapters and background you choose.
   [Reading website export](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#export-a-reading-website)

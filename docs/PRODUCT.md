@@ -112,6 +112,26 @@ declared version appears on more than one build.
 [Project funding and payment status](guides/support.html) ·
 [Desktop distribution](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads)
 
+## Development status for author voice
+
+The [v0.9.4 release](https://github.com/mfahsold/lixity/releases/tag/v0.9.4)
+is the public download baseline. The changes below are in development source
+after that tag.
+
+| Workflow | Status |
+| --- | --- |
+| Prepare a single author-voice take | The recording studio and CLI suggest a contiguous passage from the current manuscript. The studio uses the project's saved recording limit up to 60 seconds and carries the chosen wording into a draft transcript. [Recording workflow](AUDIO.md#select-text-for-a-single-recording) |
+| Preview a saved voice and render a chapter | The local MLX ZONOS3 route was exercised on Apple Silicon with one synthetic voice reference and zero directed segments. The installed app and CLI produced identical WAV bytes for that fixture. [Development build with that check](https://github.com/mfahsold/lixity/commit/740499fecfaaaccd29ae00830290dbc1d3949b17) |
+| Recover from incomplete long takes | A regression test forces the split retry and verifies the join and the exact frame count. A successful ordinary render does not exercise that branch. [Local ZONOS3 workflow](AUDIO.md#choose-a-synthesis-route) |
+
+Next, repeat the same preview and chapter task across several synthetic or
+reviewed public-domain passages and collect opt-in author feedback on
+intelligibility, voice resemblance and audible joins. Review short and
+near-limit references with the same passage and settings. Track render
+failures, output duration and use of retries. Use the resulting listening
+notes before making broader claims about voice quality or adding direction
+controls to this workflow.
+
 <a id="what-should-come-next"></a>
 
 ## How to judge progress

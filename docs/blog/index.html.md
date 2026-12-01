@@ -82,9 +82,9 @@ Open the sentence behind a mark and see which words were counted.
 
 ## [What's new in Lixity: speech direction, clearer marks and project structure](whats-new-lixity.html)
 
-Updated 2 November 2026 · 8 minutes
+Updated 1 December 2026 · 8 minutes
 
-A look at speech direction, passage marks and project organisation in this release.
+Prepare an author-voice take from a manuscript, preview it locally and follow the work on speech direction and passage review.
 
 ## [When a chapter is meant to sound different](intentional-registers.html)
 

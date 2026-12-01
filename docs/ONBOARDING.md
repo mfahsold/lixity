@@ -248,6 +248,10 @@ Open **Teleprompter** in **Manuscript** to rehearse a passage. To generate a
 preview with your own voice in a writable project, use one paragraph first.
 
 1. In **Project → Settings → Audio and services**, choose **Record author's voice**.
+   In development builds after v0.9.4, choose **Manuscript** and **Suggest
+   passage** to read an excerpt sized to your estimated reading speed and the
+   saved recording limit. The shorter version ends one sentence earlier when
+   available. [Select a passage](AUDIO.md#select-text-for-a-single-recording)
    Select the microphone, review your take and transcript, then choose **Save as
    author voice for this book**. A recording can be played as soon as it is ready.
    Using it as a voice reference also requires a suitable take and transcript.
@@ -257,8 +261,10 @@ preview with your own voice in a writable project, use one paragraph first.
    works with microphone access. Generation requires a separate
    [runtime or provider](AUDIO.md#choose-a-synthesis-route).
 3. Return to **Manuscript → Listen and direct**, select a paragraph and choose
-   **Preview paragraph** to hear the selected voice. To correct a recurring
-   name for all voices, open **Voice profiles → Pronunciation → Whole project**.
+   **Preview paragraph** to hear the selected voice. For a baseline with
+   an undirected profile, expand **Audio options** and skip passage direction
+   for that run. To correct a recurring name for all voices, open **Voice
+   profiles → Pronunciation → Whole project**.
    Choose **This voice profile** to scope the change to one voice.
    [Project pronunciations](AUDIO.md#project-pronunciations)
 4. Use **Save passage direction** to keep the delivery for that paragraph.

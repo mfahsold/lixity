@@ -1,8 +1,18 @@
 # What's new in Lixity: speech direction, clearer marks and project structure
 
-Updated 5 November 2026 · First posted 16 October 2026 · 8 minutes
+Updated 1 December 2026 · First posted 16 October 2026 · 8 minutes
 
 Lixity combines separated analysis layers and read-only project inspection with project-local passage direction, provider-independent JSON and SSML speech-plan export, per-axis standard-deviation labels in the 3D style-space projection, cross-paragraph quotation attribution, and contextual navigation tooltips. See the [detailed walkthrough](speech-direction-and-style-space.html) and [release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.7.7.md).
+
+<a id="author-voice-baseline"></a>
+
+## From a manuscript passage to an author-voice preview
+
+In development builds after the published [v0.9.4 release](https://github.com/mfahsold/lixity/releases/tag/v0.9.4), open **Project → Audio and services → Record author’s voice → Manuscript**. Enter your reading speed and ask for a passage. Lixity picks a contiguous excerpt from the current draft using the saved recording limit, up to 60 seconds. The estimated time helps you choose between the suggested passage and a shorter version when available.
+
+The chosen words become a draft transcript. Read the passage, listen to your take and check the transcript before saving. On Apple Silicon with the optional local MLX ZONOS3 runtime, use the saved reference to hear an undirected paragraph before rendering a chapter. The local worker keeps manuscript text and the voice recording on the machine. The listening pass lets you judge speech clarity, resemblance and transitions on your own passage.
+
+A synthetic chapter test exercised the installed macOS app and CLI with the same reference and produced identical WAV bytes. A separate test forced ZONOS3’s shorter-fragment retry and checked that a brief fade at the join preserves the sample count. See the [recording steps](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#select-text-for-a-single-recording) and [development status](https://github.com/mfahsold/lixity/blob/main/docs/PRODUCT.md#development-status-for-author-voice).
 
 <a id="speech-direction"></a>
 
