@@ -473,9 +473,15 @@
         textNode.className = "teleprompter-text";
         var segments = segmentsForParagraph(startLine, endLine, sha);
         spokenParagraphs.set(pNode, segments.length ? segments.map(function(row) { return row.spoken_text || row.text || ""; }).join("") : rawText);
+        var shownNotes = new Set();
         if (segments.length) segments.forEach(function(row) {
           var group = document.createElement("span"); group.className = "teleprompter-segment";
           var cues = window.LixitySpeechPresentation.controls(row, label);
+          var direction = row.direction;
+          if (direction && direction.reader_note && !shownNotes.has(direction.start)) {
+            cues.unshift(direction.reader_note);
+            shownNotes.add(direction.start);
+          }
           if (cues.length) {
             var cue = document.createElement("span"); cue.className = "teleprompter-cue";
             cue.textContent = cues.join(" · "); group.appendChild(cue);

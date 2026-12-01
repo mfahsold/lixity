@@ -441,6 +441,7 @@
       status(label("take_unsaved"));
       return false;
     }
+    reviewedTakes = [];
     var opener = speechOpener;
     var position = speechDocked && speechPassage?.getClientRects().length ?
       {panel:speechPassage, top:speechPassage.getBoundingClientRect().top} : null;
@@ -633,6 +634,40 @@
       if (current()) { microphoneRefreshing = false; microphoneControls(); }
     }
   }
+  var reviewedTakes = [], clipEnd = null;
+  function playAuditClip(take, start, end) {
+    clearAudio();
+    auditAudioUrl = URL.createObjectURL(take.file);
+    var player = fields.audio, source = auditAudioUrl;
+    player.onloadedmetadata = function() {
+      if (source !== auditAudioUrl) return;
+      player.onloadedmetadata = null;
+      player.currentTime = Math.max(0, (start ?? end) - 1.5);
+      clipEnd = Math.min(player.duration, (end ?? start) + 1.5);
+      player.play().catch(function(error) { if (source === auditAudioUrl) status(error.message); });
+    };
+    player.ontimeupdate = function() {
+      if (clipEnd !== null && player.currentTime >= clipEnd) {
+        player.pause(); clipEnd = null;
+      }
+    };
+    player.src = source;
+    fields.playback_section.hidden = player.hidden = false;
+    if (fields.player_controls) fields.player_controls.hidden = false;
+  }
+  function markClips(parent, anchor, from, to, revision) {
+    parent.replaceChildren();
+    if (!anchor) return;
+    reviewedTakes.filter(function(take) { return take.project === context() && take.revision === revision; }).forEach(function(take) {
+      take.gaps.forEach(function(gap) {
+        if (!gap.anchor || gap.anchor.paragraph_sha256 !== anchor.paragraph_sha256 ||
+            gap.anchor.start_line !== anchor.start_line || gap.anchor.end_line !== anchor.end_line ||
+            gap.offset == null || gap.offset < from || (to != null && gap.offset > to)) return;
+        var control = button(parent, "audit_listen", function() { playAuditClip(take, gap.start, gap.end); });
+        control.append(" · " + take.file.name + " · " + (gap.word || gap.offset) + " · " + gap.start.toFixed(2) + " s");
+      });
+    });
+  }
   async function inspectAudio() {
     var file = fields.audit_audio.files[0];
     if (!file) { status(label("audit_choose_audio")); return; }
@@ -658,7 +693,17 @@
         ignore_direction: fields.ignore_direction.checked
       }));
       if (!valid(serial)) return;
-      var audit = result.audit;
+      var audit = result.audit, take = {file:file, project:context(), gaps:audit.pauses.comparisons.concat((audit.alignment.missing_words || []).filter(function(word) {
+          return word.anchor && (word.after_seconds != null || word.before_seconds != null);
+        }).map(function(word) {
+          return {anchor:word.anchor, offset:word.segment_offset, start:word.after_seconds ?? word.before_seconds,
+            end:word.before_seconds ?? word.after_seconds, word:word.text};
+        })),
+        revision:audit.context?.direction_sha256, scope:JSON.stringify(audit.context), hash:audit.audio.sha256};
+      reviewedTakes = reviewedTakes.filter(function(previous) {
+        return previous.project === take.project && previous.scope === take.scope && previous.hash !== take.hash;
+      }).slice(-1).concat(take);
+      direction.refreshClips();
       node("p", fields.audit_result, "ctl-note", label(audit.alignment.status === "compared" ? "audit_compared" : "audit_unknown"));
       var table = node("table", fields.audit_result);
       [[label("audit_duration"), audit.audio.duration_seconds, "s"],
@@ -667,13 +712,27 @@
         var tr = node("tr", table); var th = node("th", tr, "", row[0]); th.scope = "row";
         node("td", tr, "", row[1] == null ? "–" : String(typeof row[1] === "number" ? Math.round(row[1] * 100) / 100 : row[1]) + " " + row[2]);
       });
+      if (audit.signal.silences.length) {
+        var quiet = node("details", fields.audit_result);
+        node("summary", quiet, "", label("audit_quiet") + " (" + audit.signal.silence_method.threshold_dbfs +
+          " dBFS) · " + audit.signal.silence_count);
+        var intervals = node("ul", quiet);
+        audit.signal.silences.slice(0, 100).forEach(function(interval) {
+          var item = node("li", intervals, "", interval.start.toFixed(2) + "–" + interval.end.toFixed(2) + " s");
+          button(item, "audit_listen", function() { playAuditClip(take, interval.start, interval.end); });
+        });
+        if (audit.signal.silence_count > 100) node("p", quiet, "ctl-note", label("audit_more_results"));
+      }
       if (audit.alignment.status === "compared") {
         var details = node("details", fields.audit_result); node("summary", details, "", label("audit_details"));
         node("p", details, "", label("audit_word_match") + ": " + audit.alignment.matched_words + " / " + audit.alignment.expected_word_count);
         [["audit_missing", audit.alignment.missing_words], ["audit_extra", audit.alignment.extra_words]].forEach(function(group) {
           node("p", details, "", label(group[0]) + ": " + group[1].length);
           var list = node("ul", details);
-          group[1].slice(0, 100).forEach(function(word) { node("li", list, "", word.text); });
+          group[1].slice(0, 100).forEach(function(word) { var item = node("li", list, "", word.text);
+            var from = word.start ?? word.after_seconds, to = word.end ?? word.before_seconds;
+            if (from != null || to != null) button(item, "audit_listen", function() { playAuditClip(take, from, to); });
+          });
         });
         node("p", details, "", label("audit_replacements") + ": " + audit.alignment.replacements.length);
         var changes = node("ul", details);
@@ -683,7 +742,11 @@
         node("p", details, "", label("audit_pauses") + ": " + audit.pauses.comparisons.length);
         var pauses = node("ul", details);
         audit.pauses.comparisons.slice(0, 100).forEach(function(pause) {
-          node("li", pauses, "", label("audit_expected") + ": " + pause.planned_seconds.toFixed(2) + " s · " + label("audit_observed") + ": " + pause.observed_seconds.toFixed(2) + " s");
+          var item = node("li", pauses, "", label("audit_expected") + ": " + pause.planned_seconds.toFixed(2) + " s · " + label("audit_observed") + ": " + pause.observed_seconds.toFixed(2) + " s" +
+            " · " + label("audit_zero") + ": " + pause.digital_silence_seconds.toFixed(3) + " s" +
+            " · " + label("audit_quiet") + " (" + audit.signal.silence_method.threshold_dbfs + " dBFS): " +
+            (pause.detected_silence_seconds == null ? "–" : pause.detected_silence_seconds.toFixed(3) + " s"));
+          button(item, "audit_listen", function() { playAuditClip(take, pause.start, pause.end); });
         });
         if ([audit.alignment.missing_words, audit.alignment.extra_words, audit.alignment.replacements, audit.pauses.comparisons].some(function(rows) { return rows.length > 100; })) node("p", details, "ctl-note", label("audit_more_results"));
       }
@@ -699,7 +762,8 @@
     fields.render_excerpt.hidden = true;
     fields.render_excerpt.open = false;
     fields.render_excerpt_text.textContent = "";
-    generatedAudio = null;
+    generatedAudio = null; clipEnd = null;
+    fields.audio.onloadedmetadata = fields.audio.ontimeupdate = null;
     fields.audio.pause(); fields.audio.removeAttribute("src"); fields.audio.load(); fields.audio.hidden = true;
     fields.playback_section.hidden = true;
     if (fields.player_controls) fields.player_controls.hidden = true;
@@ -2801,7 +2865,7 @@
     direction = window.LixitySpeechDirection(content, {
       node:node, field:field, button:button, options:options, label:label, request:request,
       status:status, invalidate:invalidate, tokens:tokens, createProsody:createProsody, applyPauseBounds:applyPauseBounds,
-      profileSupport:profileSupport,
+      profileSupport:profileSupport, markClips:markClips,
       current:function() { return dialog.open && openedContext === context(); },
       selected:function(p) {
         paragraph={identity:p.anchor,chapter:p.chapter}; fields.chapter.value=String(p.chapter);

@@ -190,6 +190,14 @@ def test_direction_roundtrip_is_guarded_atomic_and_does_not_write_manuscript(tmp
                            expected_settings_sha256=state['settings_sha256'],
                            expected_direction_sha256=state['direction_sha256'],language='en')
     assert len(updated['directions'])==1
+    annotated = save_direction(tmp_path, source, {**entry, 'reader_note': 'Remember the question.'},
+                               expected_source_sha256=updated['source_sha256'],
+                               expected_settings_sha256=updated['settings_sha256'],
+                               expected_direction_sha256=updated['direction_sha256'])
+    assert annotated['schema_version'] == 'lixity-audio-direction-view/4'
+    assert direction_state(tmp_path, source)['directions'][0]['reader_note'] == 'Remember the question.'
+    assert annotated['render_direction_sha256'] == updated['render_direction_sha256']
+    assert annotated['direction_sha256'] != updated['direction_sha256']
     assert source.read_bytes()==before
     with pytest.raises(ValueError,match='changed'):
         save_direction(tmp_path,source,entry,expected_source_sha256=hashlib.sha256(before).hexdigest(),
@@ -374,3 +382,20 @@ def test_plan_to_ssml_formats_w3c_standard_tags_and_escapes_xml(tmp_path, capsys
     out = capsys.readouterr().out
     assert out.startswith('<speak')
     assert 'Hello &lt;World&gt;.' in out
+
+
+def test_reader_note_is_editorial_and_preserves_render_controls():
+    from lixity.speech_direction import Direction, build_speech_plan, speech_passages
+
+    profile = AudioProfile(engine='mlx-audio', language='de')
+    anchor = speech_passages(TEXT, 'de')[0]['anchor']
+    note = Direction(anchor=anchor, end=20, reader_note='Recall the promise.')
+    baseline = build_speech_plan(TEXT, profile)
+    assert build_speech_plan(TEXT, profile, directions=[note]) == baseline
+    pause = note.model_copy(update={'pause_after': 0.22})
+    control = pause.model_copy(update={'reader_note': ''})
+    assert build_speech_plan(TEXT, profile, directions=[pause]) == build_speech_plan(TEXT, profile, directions=[control])
+    timeline = build_speech_plan(TEXT, profile, directions=[pause], for_export=True)
+    assert any(row.export_info and row.export_info.direction == pause for row in timeline)
+    assert all(note.reader_note not in row.text + row.profile.instructions for row in timeline)
+    assert 'reader_note' not in control.model_dump()

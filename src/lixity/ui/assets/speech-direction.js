@@ -32,10 +32,13 @@ window.LixitySpeechDirection = function(parent, h) {
   range.id = "speech-direction-range";
   range.setAttribute("role", "status");
   select.setAttribute("aria-describedby", range.id);
+  var clips = h.node("div", selection, "");
+  function refreshClips() { h.markClips(clips, current()?.anchor, start, end, view?.direction_sha256); }
   var delivery = h.node("div", section, "settings-grid");
   var voice = h.field(delivery, "direction_profile", "select");
   var style = h.field(delivery, "direction_style", "select");
   h.options(style, [["", h.label("direction_custom")], ["energetic", h.label("direction_energetic")], ["emphasis", h.label("direction_emphasis")], ["calm", h.label("direction_calm")], ["tense", h.label("direction_tense")], ["whisper", h.label("direction_whisper")]], "");
+  var readerNote = h.field(section, "reader_note", "textarea"); readerNote.maxLength = 2000;
   var instructions = h.field(section, "direction_instructions", "textarea"); instructions.maxLength = 2000;
   var hint = h.node("p", section, "ctl-note", h.label("direction_hint"));
   hint.id = "speech-direction-hint";
@@ -152,6 +155,7 @@ window.LixitySpeechDirection = function(parent, h) {
   }
   function changed() { dirty = true; h.invalidate(); h.status(h.label("direction_unsaved")); }
   function showRange() {
+    refreshClips();
     if (!start && end == null) { range.textContent = h.label("direction_whole"); return; }
     var points = Array.from(text.value), limit = end == null ? points.length : end;
     var snippet = points.slice(start, Math.min(limit, start + 64)).join("").trim();
@@ -164,6 +168,7 @@ window.LixitySpeechDirection = function(parent, h) {
     var result = {anchor:p.anchor, start:start, end:end, profile_id:voice.value || null,
       instructions:instructions.value.trim(), pause_before:before.value === "" ? 0 : Number(before.value),
       pause_after:after.value === "" ? null : Number(after.value)};
+    if (readerNote.value.trim()) result.reader_note = readerNote.value.trim();
     var controls = prosody.read(); if (Object.keys(controls).length) result.prosody = controls;
     if (spans.length) result.spans = spans.map(function(span) { return Object.assign({}, span); });
     var steeringControls = readControls(); if (Object.keys(steeringControls).length) result.controls = steeringControls;
@@ -173,6 +178,7 @@ window.LixitySpeechDirection = function(parent, h) {
     var entry = view.directions.find(function(d) { return d.id === entries.value; });
     selected = entry || null; start = entry ? entry.start : 0; end = entry ? entry.end : null;
     h.options(voice, [["",h.label("direction_default")]].concat(Object.entries(profiles).map(function(p) { return [p[0],p[1].name]; })), entry && entry.profile_id || "", h.label("profile_unavailable"));
+    readerNote.value = entry && entry.reader_note || "";
     instructions.value = entry && entry.instructions || "";
     prosody.load(entry && entry.prosody || {});
     before.value = entry ? entry.pause_before : 0; after.value = entry && entry.pause_after != null ? entry.pause_after : "";
@@ -187,7 +193,7 @@ window.LixitySpeechDirection = function(parent, h) {
     selectedPassage = passage.value;
     var p = current(); text.value = p ? p.text : "";
     var values = view.directions.filter(function(d) { return p && JSON.stringify(d.anchor) === JSON.stringify(p.anchor); });
-    h.options(entries, [["", h.label("direction_new")]].concat(values.map(function(d) { var summary = d.instructions.slice(0,50) || (d.spans && d.spans.length ? h.label("direction_spans_title") + " (" + d.spans.length + ")" : ""); return [d.id, d.start + "–" + (d.end == null ? Array.from(text.value).length : d.end) + " · " + summary]; })), "");
+    h.options(entries, [["", h.label("direction_new")]].concat(values.map(function(d) { var summary = (d.reader_note || d.instructions).slice(0,50) || (d.spans && d.spans.length ? h.label("direction_spans_title") + " (" + d.spans.length + ")" : ""); return [d.id, d.start + "–" + (d.end == null ? Array.from(text.value).length : d.end) + " · " + summary]; })), "");
     loadEntry(); select.disabled = !p; save.disabled = !p || !h.current();
     if (p) h.selected(p);
   }
@@ -207,7 +213,7 @@ window.LixitySpeechDirection = function(parent, h) {
     event.stopImmediatePropagation();
     h.status(h.label("direction_switch_first"));
   }, true);
-  [voice,instructions,before,after,spanStart,spanEnd,spanSeconds,spanLevel,loud,arousal,expressive].forEach(function(el) { el.addEventListener("input", function() { if (el === spanStart && spanKind.value !== "emphasis") spanEnd.value = spanStart.value; showSpanRange(); changed(); }); });
+  [voice,instructions,readerNote,before,after,spanStart,spanEnd,spanSeconds,spanLevel,loud,arousal,expressive].forEach(function(el) { el.addEventListener("input", function() { if (el === spanStart && spanKind.value !== "emphasis") spanEnd.value = spanStart.value; showSpanRange(); changed(); }); });
   [spanKind,loud,arousal,expressive].forEach(function(el) { el.addEventListener("change", changed); });
   spanKind.addEventListener("change", updateSpanFields);
   voice.addEventListener("change", updateControls);
@@ -267,7 +273,7 @@ window.LixitySpeechDirection = function(parent, h) {
     loadPassage(); h.invalidate();
     return true;
   }
-  return {section:section, open:open, selectAnchor:selectAnchor, updateCapabilities:updateControls, draft:function() { return dirty ? read() : null; },
+  return {section:section, refreshClips:refreshClips, open:open, selectAnchor:selectAnchor, updateCapabilities:updateControls, draft:function() { return dirty ? read() : null; },
     dirty:function() { return dirty; }, busy:function() { return pending; }, replacement:function() { return dirty && selected ? selected.id : null; },
     stale:function() { ++revision; pending = false; section.disabled = false; save.disabled = remove.disabled = true; if (chapter) chapter.disabled = true; },
     disable:function() { pending = false; section.disabled = true; if (chapter) chapter.disabled = false; }};

@@ -127,6 +127,27 @@ server.serve_forever()
         const compared = JSON.parse(fs.readFileSync(await (await comparedDownload).path(), 'utf8'));
         assert.equal(compared.alignment.status, 'compared');
         assert.deepEqual(compared.alignment.missing_words.map(row => row.text), ['blue']);
+        const missing = page.locator('li').filter({hasText:/^blue/}).getByRole('button', {name:'Listen in context'});
+        await page.locator('details').filter({has:page.locator('li').filter({hasText:/^blue/})}).last().locator(':scope > summary').click();
+        await missing.click();
+        await page.waitForFunction(()=>document.querySelector('#speech-audio-player')?.currentSrc.startsWith('blob:'));
+        const otherAudio = Buffer.from(fs.readFileSync(server.fixture.audio));
+        otherAudio[otherAudio.length - 2] ^= 1;
+        const secondTranscript = {...transcript, audio_sha256:crypto.createHash('sha256').update(otherAudio).digest('hex'),
+          words:transcript.words.map(word=>({...word,start:word.start+0.2,end:word.end+0.2}))};
+        await page.locator('#speech-audit_audio').setInputFiles({name:'second.wav',mimeType:'audio/wav',buffer:otherAudio});
+        await page.locator('#speech-audit_transcript').setInputFiles({name:'second.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(secondTranscript))});
+        await page.locator('[data-speech-action=audit_run]').click();
+        await page.waitForSelector('[data-speech-action=audit_download]');
+        await page.locator('#speech-tab-direction').click();
+        const passage = page.locator('#speech-direction_passage');
+        const target = await passage.locator('option').filter({hasText:'The blue bird answers.'}).getAttribute('value');
+        await passage.selectOption(target);
+        const clips = page.locator('.speech-direction-selection [data-speech-action=audit_listen]');
+        assert.match(await clips.allTextContents().then(values=>values.join(' ')), /chapter.wav.*blue/);
+        assert.match(await clips.allTextContents().then(values=>values.join(' ')), /second.wav.*blue/);
+        await clips.filter({hasText:'second.wav'}).first().click();
+        await page.locator('#speech-tab-output').click();
         await page.locator('.speech-run-options > summary').click();
         await page.locator('#speech-ignore-direction').check();
         await page.locator('#speech-reuse').uncheck();

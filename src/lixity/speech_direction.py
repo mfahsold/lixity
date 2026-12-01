@@ -226,15 +226,22 @@ class Direction(_Strict):
     end: Annotated[int, Field(ge=1)] | None = None
     profile_id: Annotated[str, Field(min_length=1, max_length=64)] | None = None
     instructions: Annotated[str, Field(max_length=2000)] = ''
+    reader_note: Annotated[str, Field(max_length=2000)] = ''
     pause_before: ExplicitPauseSeconds = 0.0
     pause_after: ExplicitPauseSeconds | None = None
     prosody: SpeechProsody = Field(default_factory=SpeechProsody)
     spans: list[SpeechSpan] = Field(default_factory=list, max_length=100)
     controls: SteeringControlMap = Field(default_factory=dict, max_length=16)
 
+    def applies_to_render(self) -> bool:
+        return bool(not self.reader_note or self.instructions or self.profile_id or self.pause_before
+                    or self.pause_after is not None or self.prosody.model_dump() or self.spans or self.controls)
+
     @model_serializer(mode='wrap')
     def serialize_direction(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         data: dict[str, Any] = handler(self)
+        if not self.reader_note:
+            data.pop('reader_note', None)
         if not self.prosody.model_dump():
             data.pop('prosody', None)
         if not self.spans:
@@ -254,12 +261,18 @@ class _Stored(_Strict):
     direction: Direction
 
 
+DirectionSchema = Literal['lixity-audio-directions/1', 'lixity-audio-directions/2',
+                          'lixity-audio-directions/3', 'lixity-audio-directions/4']
+
+
 class _State(_Strict):
-    schema_version: Literal['lixity-audio-directions/1', 'lixity-audio-directions/2', 'lixity-audio-directions/3'] = 'lixity-audio-directions/1'
+    schema_version: DirectionSchema = 'lixity-audio-directions/1'
     entries: Annotated[list[_Stored], Field(max_length=10000)] = Field(default_factory=list)
 
     @model_validator(mode='after')
     def require_prosody_schema(self) -> _State:
+        if not self.schema_version.endswith('/4') and any(row.direction.reader_note for row in self.entries):
+            raise ValueError('Reader notes require direction schema lixity-audio-directions/4')
         if self.schema_version == 'lixity-audio-directions/1' and any(row.direction.prosody.model_dump() for row in self.entries):
             raise ValueError('Structured prosody requires direction schema lixity-audio-directions/2')
         if self.schema_version in ('lixity-audio-directions/1', 'lixity-audio-directions/2') and any(
@@ -454,6 +467,8 @@ def build_speech_plan(text: str, profile: AudioProfile, *, directions: list[Dire
             and entry.anchor.end_line >= preview_anchor['start_line'])]
         if draft_direction is not None:
             directions.append(draft_direction)
+    if not for_export:
+        directions = [d for d in directions or [] if d.applies_to_render()]
     ranges = _ranges(projections, directions or [])
     if directions and not skip_markers:
         authored = _passage_texts(speech_passages(text, profile.language, project_config))
@@ -762,6 +777,15 @@ def direction_snapshot(project: str | Path) -> str:
     return _read(Path(project).resolve())[1]
 
 
+def _render_digest(directions: list[Direction]) -> str:
+    return _digest([d.model_dump(exclude={'reader_note'}) for d in directions if d.applies_to_render()])
+
+
+def render_direction_snapshot(project: Path, source_path: str) -> str:
+    state, _ = _read(project)
+    return _render_digest([entry.direction for entry in state.entries if entry.source_path == source_path])
+
+
 def check_profile_removals(project: str | Path, audio: object) -> None:
     """Reject removal of profiles still referenced by any retained direction.
 
@@ -797,9 +821,10 @@ def direction_state(project: str | Path, source: str | Path, *, language: str = 
         except ValueError:
             stale = True
         directions.append({**entry.direction.model_dump(), 'id': direction_id(entry.direction), 'stale': stale})
-    view_version = 'lixity-audio-direction-view/3' if state.schema_version.endswith('/3') else 'lixity-audio-direction-view/2' if state.schema_version.endswith('/2') else 'lixity-audio-direction-view/1'
+    view_version = state.schema_version.replace('audio-directions/', 'audio-direction-view/')
     return {'schema_version': view_version, 'source_sha256': source_hash,
             'settings_sha256': _digest(settings), 'direction_sha256': digest,
+            'render_direction_sha256': _render_digest([e.direction for e in state.entries if e.source_path == relative]),
             'source_path': relative, 'passages': passages, 'directions': directions}
 
 
@@ -853,7 +878,9 @@ def save_direction(project: str | Path, source: str | Path, value: Mapping[str, 
             _ranges(projections, [*fresh, d])
             retained.append(_Stored(source_path=current['source_path'], direction=d))
         retained.sort(key=lambda e: (e.source_path, e.direction.anchor.start_line, e.direction.start, e.direction.end or 0))
-        version: Literal['lixity-audio-directions/1', 'lixity-audio-directions/2', 'lixity-audio-directions/3'] = (
+        version: DirectionSchema = (
+            'lixity-audio-directions/4' if any(entry.direction.reader_note for entry in retained)
+            or state.schema_version.endswith('/4') else
             'lixity-audio-directions/3' if any(entry.direction.spans or entry.direction.controls for entry in retained)
             or state.schema_version.endswith('/3') else
             'lixity-audio-directions/2' if any(entry.direction.prosody.model_dump() for entry in retained)

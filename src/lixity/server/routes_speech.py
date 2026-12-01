@@ -41,6 +41,7 @@ from ..speech_direction import (
     direction_snapshot,
     direction_state,
     plan_json,
+    render_direction_snapshot,
     save_direction,
     saved_directions,
 )
@@ -950,7 +951,8 @@ class SpeechRoutesMixin(ResponseMixin):
                                 return "workspace_closed"
                             if project_settings_token(root, handler.source_input) != binding["project_token"]:
                                 return "settings_changed"
-                            if direction_snapshot(root) != view["direction_sha256"]:
+                            if (not payload.get("ignore_direction") and
+                                    render_direction_snapshot(root, view["source_path"]) != view["render_direction_sha256"]):
                                 return "direction_changed"
                             if not references_unchanged(root, references):
                                 return "reference_changed"

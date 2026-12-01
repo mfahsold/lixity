@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Add reader-only passage notes to the teleprompter and editorial timeline. Audited takes offer contextual playback and separate digital silence, low-level audio and transcript timing.
+
 - Filter a collection check to differing or unassigned dossiers and expand individual
   differences. CLI file assignments accept bare UUIDv4 selectors. PDF OCR identifies
   rendering failures and checks physical page numbering before recognition.

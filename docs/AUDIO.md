@@ -957,6 +957,10 @@ it does not automatically tune the microphone or certify recording quality:
 
 ## Manuscript teleprompter: direction cues, phonetics and dossier context
 
+In checkout builds, use **Note for your own reading** for a cue shown in the teleprompter and retained in the JSON timeline. A note can share a passage with a timed pause. Editing the note alone leaves synthesis text, delivery instructions and timing intact.
+
+For a recording with a timed transcript, inspect a pause or suspected omission with **Listen in context**. Playback includes up to 1.5 seconds on each side. The passage editor offers the two most recently inspected compatible takes at aligned boundaries. The audit distinguishes the planned pause, transcript gap, longest all-channel digital zero run and time below the reported level threshold.
+
 The teleprompter shows the manuscript, saved direction, pronunciation cues
 and linked research context as you read aloud. Recording here captures your
 microphone. You can rehearse and save a portable take without a speech model.
@@ -1481,6 +1485,7 @@ free-text instructions are limited to 2,000 characters. Span objects use
 `{"kind":"emphasis","start":12,"end":18,"level":"moderate"}`. Hidden controls
 are available only to adapters that advertise hidden-steering support (currently
 official ZONOS3). Records with
+reader notes use `lixity-audio-directions/4`;
 spans or hidden controls use `lixity-audio-directions/3`; older `/1` and `/2`
 records remain readable and are never silently rewritten.
 `audio-direction save --project ./novel --input direction.json` additionally

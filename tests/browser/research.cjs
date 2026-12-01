@@ -43,7 +43,7 @@ research_only = base / 'research-only'
 api.init(research_only, title='Synthetic research-only project')
 source = base / 'source.txt'
 source.write_text('The synthetic archive opened in 1924.', encoding='utf-8')
-api.ingest(project, source, allow_retention=True, title='Synthetic source', context={'provenance_note': 'Synthetic fixture, not an archival record.'})
+source_id = api.ingest(project, source, allow_retention=True, title='Synthetic source', context={'provenance_note': 'Synthetic fixture, not an archival record.'})['source_id']
 api.reindex(project)
 passage = api.search(project, 'archive')['hits'][0]['passage_id']
 api.create_dossier(project, title='Synthetic dossier', body='Opening date. ' * 30 + 'End of synthetic dossier.', evidence_ids=[passage])
@@ -52,7 +52,7 @@ LixityServerHandler.exports_dir = str(base / 'exports')
 LixityServerHandler.language = 'en'
 LixityServerHandler.refresh()
 server = ThreadingHTTPServer(('127.0.0.1', 0), LixityServerHandler)
-print(json.dumps({'url': f'http://127.0.0.1:{server.server_port}', 'project': str(project), 'researchOnly': str(research_only), 'passage': passage}), flush=True)
+print(json.dumps({'url': f'http://127.0.0.1:{server.server_port}', 'project': str(project), 'researchOnly': str(research_only), 'passage': passage, 'sourceId': source_id}), flush=True)
 server.serve_forever()
 `, artifacts);
   let browser;
@@ -938,8 +938,8 @@ server.serve_forever()
 
     // New source bytes do not rewrite the dossier or replace its old quotation.
     execFileSync(process.env.PYTHON_BIN || path.join(root, '.venv/bin/python'), ['-c',
-      'import sys; from pathlib import Path; from lixity.research import api; p=Path(sys.argv[1]); source=api.list_sources(p)["sources"][0]; f=p.parent/"source-refresh.txt"; f.write_text("The synthetic archive date is disputed.",encoding="utf-8"); api.ingest(p,f,source_id=source["id"],allow_retention=True)',
-      fixture.project], {cwd: root, env: {...process.env, PYTHONPATH: path.join(root, 'src')}});
+      'import sys; from pathlib import Path; from lixity.research import api; p=Path(sys.argv[1]); f=p.parent/"source-refresh.txt"; f.write_text("The synthetic archive date is disputed.",encoding="utf-8"); api.ingest(p,f,source_id=sys.argv[2],allow_retention=True)',
+      fixture.project, fixture.sourceId], {cwd: root, env: {...process.env, PYTHONPATH: path.join(root, 'src')}});
     await page.locator('[data-rtab=dossiers]').click();
     await page.locator(`[data-research-revise=dossier][data-record-id="${dossierId}"]`).click();
     await expect(page.locator('#research-revision-source-updates')).toBeVisible();
@@ -1107,8 +1107,7 @@ server.serve_forever()
       await page.keyboard.press('Escape');
     }
     // Lifecycle states come from the real archive API, not invented response shapes.
-    const sourceData = await (await page.request.get(fixture.url + '/api/research/sources')).json();
-    const sourceId = sourceData.sources[0].id;
+    const sourceId = fixture.sourceId;
     for (const operation of ['withdraw', 'purge']) {
       execFileSync(process.env.PYTHON_BIN || path.join(root, '.venv/bin/python'), ['-c',
         'import sys; from lixity.research import api; getattr(api, sys.argv[3])(sys.argv[1], source_id=sys.argv[2], reason="Synthetic browser lifecycle test")',

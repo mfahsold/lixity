@@ -132,7 +132,7 @@ def test_extra_and_replaced_words_keep_external_audio_times(tmp_path: Path) -> N
 
 
 def test_fully_matching_segments_anchor_planned_pause_and_pcm_silence(tmp_path: Path) -> None:
-    path = _wav(tmp_path / "audio.wav", [0] * 3000)
+    path = _wav(tmp_path / "audio.wav", [1] * 700 + [0] * 220 + [1] * 2080)
     result = inspect_audio(path, expected_plan=_plan(
         {"text": "Hello world.", "pause_after": 0.3},
         {"text": "", "pause_before": 0.1, "pause_after": 0.2},
@@ -146,6 +146,7 @@ def test_fully_matching_segments_anchor_planned_pause_and_pcm_silence(tmp_path: 
     assert comparison["end"] == 1.5
     assert comparison["planned_seconds"] == pytest.approx(0.7)
     assert comparison["observed_seconds"] == pytest.approx(0.9)
+    assert comparison["digital_silence_seconds"] == pytest.approx(0.22)
     assert comparison["difference_seconds"] == pytest.approx(0.2)
     assert comparison["detected_silence_seconds"] == pytest.approx(0.9)
 

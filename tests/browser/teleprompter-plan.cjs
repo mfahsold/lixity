@@ -22,6 +22,7 @@ const labels = require('../../src/lixity/locales/de.json');
     segment('Vogel',start,{pitch_variance_scale:1.4},'Leise sprechen',[{start:0,end:5,text:'Vogel',ipa:'ˈfoːɡəl'}],0,0),
     segment(source.slice(start+5),start+5,{energy_variance_scale:0.8},'',[],0,0.6)
   ]};
+  for (const row of timeline.segments.slice(0, 2)) row.direction = {start:0,reader_note:'Synthetic reader cue'};
   try {
     for (const width of [1440,320]) {
       const page = await browser.newPage({viewport:{width,height:900}}), errors = [], plans = [];
@@ -92,6 +93,7 @@ const labels = require('../../src/lixity/locales/de.json');
         assert.equal((await page.locator('.teleprompter-spoken').allTextContents()).join(''),source.replace('Vogel','Vogel[ˈfoːɡəl]'));
         assert.deepEqual(plans,[{project_token:'synthetic-project',source_sha256:'synthetic-source',mode:'manuscript',chapter:null}]);
         const cues=await page.locator('.teleprompter-cue').allTextContents();
+        assert.equal(cues.filter(text=>text.includes("Synthetic reader cue")).length,1);
         assert.equal(cues.length,3,'Every exported range has its own effective cues');
         assert.ok(cues.some(text=>text.includes(labels.speech_prosody_duration_scaling_factor + ': 1.25')&&text.includes('Pause davor: 0.2 s')),'Pause and structured controls do not require free-text instructions');
         assert.ok(cues.some(text=>text.includes('Leise sprechen')&&text.includes(labels.speech_prosody_pitch_variance_scale + ': 1.4')));

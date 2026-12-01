@@ -231,6 +231,32 @@ def _db(amplitude: float) -> float | None:
     return round(20 * math.log10(amplitude), 6) if amplitude > 0 else None
 
 
+def _longest_zero_run(reader: wave.Wave_read, start: float, end: float) -> float:
+    """Longest contiguous run of all-channel zero PCM frames inside a timestamp gap."""
+    rate = reader.getframerate()
+    first = min(reader.getnframes(), math.ceil(start * rate))
+    remaining = min(reader.getnframes(), math.floor(end * rate)) - first
+    reader.setpos(first)
+    width = reader.getsampwidth()
+    size = width * reader.getnchannels()
+    zero = bytes([128 if width == 1 else 0]) * size
+    longest = run = 0
+    while remaining > 0:
+        count = min(remaining, 8192)
+        data = reader.readframes(count)
+        if len(data) != count * size:
+            raise ValueError("Incomplete PCM data in transcript gap")
+        if data == zero * count:
+            run += count
+            longest = max(longest, run)
+        else:
+            for offset in range(0, len(data), size):
+                run = run + 1 if data[offset:offset + size] == zero else 0
+                longest = max(run, longest)
+        remaining -= count
+    return longest / rate
+
+
 def _measure(reader: wave.Wave_read) -> tuple[dict[str, Any], dict[str, Any]]:
     channels, width, rate, frames = (reader.getnchannels(), reader.getsampwidth(),
                                      reader.getframerate(), reader.getnframes())
@@ -323,6 +349,8 @@ class _Segment:
     text: str
     before: float
     after: float
+    anchor: dict[str, Any] | None
+    offset: int | None
 
 
 @dataclass(frozen=True)
@@ -358,11 +386,16 @@ def _segments(plan: Mapping[str, Any] | Sequence[SpeechSegment]) -> list[_Segmen
     characters = 0
     for row in rows:
         if isinstance(row, Mapping):
+            anchor = row.get("anchor")
+            source_range = row.get("source_range")
+            offset = source_range.get("start") if isinstance(source_range, Mapping) else None
             text, before, after = row.get("text"), row.get("pause_before", 0), row.get("pause_after", 0)
         else:
             from .speech_direction import SpeechSegment
             if not isinstance(row, SpeechSegment):
                 raise ValueError("Invalid speech plan segment")
+            anchor = row.anchor
+            offset = row.export_info.start if row.export_info else None
             text, before, after = row.text, row.pause_before, row.pause_after
         if not isinstance(text, str):
             raise ValueError("Speech plan segment text must be a string")
@@ -372,7 +405,7 @@ def _segments(plan: Mapping[str, Any] | Sequence[SpeechSegment]) -> list[_Segmen
         leading, trailing = _number(before, "Planned pause"), _number(after, "Planned pause")
         if not 0 <= leading <= MAX_AUDIO_SECONDS or not 0 <= trailing <= MAX_AUDIO_SECONDS:
             raise ValueError("Planned pauses must be nonnegative and bounded")
-        result.append(_Segment(text, leading, trailing))
+        result.append(_Segment(text, leading, trailing, anchor, offset))
     return result
 
 
@@ -461,6 +494,7 @@ def _pauses(segments: list[_Segment], ranges: list[tuple[int, int]], matched: di
             max(0.0, min(end, interval["end"]) - max(start, interval["start"]))
             for interval in signal["silences"]))
         comparisons.append({"after_segment": left, "before_segment": right,
+                            "anchor": segments[right].anchor, "offset": segments[right].offset,
                             "start": start, "end": end, "planned_seconds": planned,
                             "observed_seconds": end - start, "difference_seconds": end - start - planned,
                             "detected_silence_seconds": silence})
@@ -507,6 +541,15 @@ def _alignment(segments: list[_Segment], words: list[_Word], model: dict[str, An
                                  "transcript_words": observed[start:end],
                                  "expected_start_index": left, "transcript_start_index": start,
                                  "start": words[start].start, "end": words[end - 1].end})
+    # Missing tokens have no audio timestamp. Preserve their enclosing text range
+    # so the editor can offer the neighboring transcript evidence for that take.
+    segment_index = 0
+    for item in missing:
+        while ranges[segment_index][1] <= item["index"]:
+            segment_index += 1
+        segment = segments[segment_index]
+        if segment.anchor is not None and segment.offset is not None:
+            item.update(anchor=segment.anchor, segment_offset=segment.offset)
     return ({"status": "compared", "reason": None, "language": language,
              "normalization": "NFC and lowercase; tokens use the explicit Lixity language profile. Punctuation outside tokens is ignored.",
              "method": "Bounded difflib token comparison against external timestamped words; no acoustic verification.",
@@ -540,19 +583,21 @@ def inspect_audio(audio_path: str | Path, *,
         digest = _digest(stream)
         with _decoded(stream, audio_format) as (reader, decoder):
             audio, signal = _measure(reader)
+            words, model = (_transcript(transcript, digest, audio["duration_seconds"], pattern)
+                            if transcript is not None else ([], {}))
+            if segments is not None and transcript is not None:
+                alignment, pauses = _alignment(segments, words, model, language, pattern, signal)
+            else:
+                reason = ("No external timestamped transcript was provided; recording text is unknown."
+                          if transcript is None else "No expected spoken plan was provided for text comparison.")
+                alignment = _unknown(reason)
+                pauses = {"status": "unknown", "reason": reason, "comparisons": []}
+            for gap in pauses["comparisons"]:
+                gap["digital_silence_seconds"] = _longest_zero_run(reader, gap["start"], gap["end"])
         if _digest(stream) != digest:
             raise ValueError("Audio changed during inspection; retry with a stable file")
     audio.update({"sha256": digest, "format": audio_format, "decoded_format": "integer-pcm",
                   "decoder": decoder})
-    words, model = (_transcript(transcript, digest, audio["duration_seconds"], pattern)
-                    if transcript is not None else ([], {}))
-    if segments is not None and transcript is not None:
-        alignment, pauses = _alignment(segments, words, model, language, pattern, signal)
-    else:
-        reason = ("No external timestamped transcript was provided; recording text is unknown."
-                  if transcript is None else "No expected spoken plan was provided for text comparison.")
-        alignment = _unknown(reason)
-        pauses = {"status": "unknown", "reason": reason, "comparisons": []}
     return {"schema_version": SCHEMA, "audio": audio, "signal": signal,
             "alignment": alignment, "pauses": pauses,
             "limitations": ["This audit does not run speech recognition or contact an external service.",
