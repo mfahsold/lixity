@@ -212,8 +212,8 @@ def _validate_runtime(profile: AudioProfile, documents: Mapping[str, Any], *, re
             or not isinstance(modes, list) or profile.speaker_mode not in modes
             or not isinstance(languages, list) or _language(profile) not in languages):
         raise ZonosOfficialError('unsupported_runtime', 'Official ZONOS3 lacks the requested decoder, mode or language')
-    if capabilities.get('speaker_cfg_supported') is not False:
-        raise ZonosOfficialError('unsupported_runtime', 'Official ZONOS3 speaker CFG must remain unavailable for this adapter')
+    if not isinstance(capabilities.get('speaker_cfg_supported'), bool):
+        raise ZonosOfficialError('unsupported_runtime', 'Official ZONOS3 did not report a boolean speaker CFG capability')
     if require_controls and (profile.controls or profile.span_controls):
         controls = documents['controls']
         if not isinstance(controls.get('sets'), dict) or not isinstance(controls.get('directions'), dict):

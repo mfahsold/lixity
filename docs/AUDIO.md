@@ -1684,6 +1684,8 @@ The currently observed official installation supports hidden steering and bundle
 default voices. It does **not** expose model pause tokens, reading-follow span
 alignment, speaker CFG or a steer-release schedule. Lixity therefore keeps pauses
 as external silence, uses only rate-placed spans and pins both CFG scales to `1.0`.
+An official service can report speaker CFG as available or unavailable. Both are
+compatible with the neutral request. A missing or malformed flag fails validation.
 Project raw-reference upload additionally needs `zac-encoder.gguf` and
 `ssl-teacher.gguf` in the official runtime; their absence is reported rather than
 silently switching conditioning modes.

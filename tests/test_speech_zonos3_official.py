@@ -50,8 +50,9 @@ class Response:
 
 
 class Opener:
-    def __init__(self, *, speaker_modes=("reference", "embedding"), disabled_controls=()):
+    def __init__(self, *, speaker_modes=("reference", "embedding"), disabled_controls=(), speaker_cfg=False):
         self.requests = []
+        self.speaker_cfg = speaker_cfg
         self.speaker_modes = speaker_modes
         self.disabled_controls = list(disabled_controls)
         self.controls = {
@@ -76,7 +77,7 @@ class Opener:
             return Response(b'{"status":"ok"}')
         if path == "/v2/capabilities":
             return Response(json.dumps({"decoders": [{"id": "keep2_plain"}], "speaker_modes": ["reference", "embedding"],
-                                        "text_norm_languages": ["en_us"], "speaker_cfg_supported": False,
+                                        "text_norm_languages": ["en_us"], "speaker_cfg_supported": self.speaker_cfg,
                                         "text_tokenizer_spec": {"pauses": None}, "laci_languages": []}).encode())
         if path == "/v1/models":
             return Response(b'{"data":[{"root":"backbone-ptq.gguf"}]}')
@@ -168,13 +169,14 @@ def test_project_raw_reference_never_falls_back_to_embedding(tmp_path, monkeypat
     assert upload.get_header("X-tts-session-id")
 
 
-def test_status_reports_honest_missing_pause_and_reading_support():
+@pytest.mark.parametrize("speaker_cfg", [False, True])
+def test_status_reports_honest_missing_pause_and_reading_support(speaker_cfg):
     _clear_capability_cache()
-    status = official_provider_status(_profile(), opener=Opener())
+    status = official_provider_status(_profile(), opener=Opener(speaker_cfg=speaker_cfg))
     assert status["state"] == "ready" and status["model_matches"] is True
     assert status["pause_tokens_available"] is False
     assert status["reading_follow_available"] is False
-    assert status["speaker_cfg_available"] is False
+    assert status["speaker_cfg_available"] is speaker_cfg
 
 
 def test_official_cache_identity_includes_controls_mode_and_seed(tmp_path):
