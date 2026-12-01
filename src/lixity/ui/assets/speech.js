@@ -1291,13 +1291,19 @@
       if (opening !== openSequence || !dialog.open || captureContext !== context()) throw new Error(label("direction_context_changed"));
       var result = await request("speech-audio-import", Object.assign({}, bound, {chapter:chapter, audio:encoded}));
       if (opening !== openSequence || !dialog.open || captureContext !== context()) return;
-      chapterAudio = (chapterAudio || []).filter(function(entry) { return entry.chapter !== chapter; });
-      chapterAudio.push(result.artifact); fields.chapter_audio_file.value = "";
+      if (chapterAudio !== null) {
+        chapterAudio = chapterAudio.filter(function(entry) { return entry.chapter !== chapter; });
+        chapterAudio.push(result.artifact);
+      }
+      fields.chapter_audio_file.value = "";
       fields.chapter_audio_status.textContent = label("chapter_audio_ready") + " · " + result.artifact.duration_seconds.toFixed(1) + " s";
     } catch (error) {
       if (opening === openSequence && dialog.open) fields.chapter_audio_status.textContent = error.message;
     } finally {
-      if (opening === openSequence) setChapterAudioBusy(false);
+      if (opening === openSequence) {
+        setChapterAudioBusy(false);
+        if (result && chapterAudio === null) await refreshChapterAudio();
+      }
     }
   }
   async function removeChapterAudio() {

@@ -189,13 +189,16 @@ class SpeechRoutesMixin(ResponseMixin):
         try:
             query = self._speech_query()
             with self._workspace_lock:
-                text, digest, settings, _key = self._speech_bound(query)
+                text, digest, settings, key = self._speech_bound(query)
                 root = self.get_author_project_root()
                 if root is None:
                     raise ValueError("Open a manuscript project before inspecting chapter audio")
                 document, _resolved = resolve_document_config(text, self.language, project_config=settings)
                 chapters = split_chapters(text, document) or [(1, "", text)]
-                artifacts = list_project_audio(root, source_sha256=digest, max_chapter=max(row[0] for row in chapters))
+            artifacts = list_project_audio(root, source_sha256=digest, max_chapter=max(row[0] for row in chapters))
+            with self._workspace_lock:
+                if self._speech_bound(query)[3] != key:
+                    raise _SpeechStale("The audio workspace changed during verification; reload the inventory")
                 self._json({"ok": True, "schema_version": "lixity-chapter-audio/1",
                             "artifacts": [asdict(entry) for entry in artifacts]})
         except (OSError, ValueError, RuntimeError, UserWarning) as exc:

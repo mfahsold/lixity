@@ -681,16 +681,12 @@ def _research(repository: Repository, snapshot: Snapshot, text: str, source: Pat
 def _reader_audio(project: Path, text: str, config: Any, source_hash: str,
                   cap: int, files: dict[str, bytes]) -> dict[str, Any]:
     """Copy only verified, selected chapter artifacts; never synthesize or retain references."""
-    from .speech_artifacts import list_project_audio, read_project_audio
+    from .speech_artifacts import iter_verified_project_audio
 
-    artifacts = list_project_audio(project, source_sha256=source_hash, max_chapter=cap)
-    if not artifacts:
-        raise ResearchError("No saved chapter audio matches this manuscript and chapter cap. "
-                            "Generate or import chapter audio first, or export without audio.")
     chapters = {number: title for number, title, _body in split_chapters(text, config)}
     tracks = []
     size = sum(map(len, files.values()))
-    for artifact in artifacts:
+    for artifact, audio in iter_verified_project_audio(project, source_sha256=source_hash, max_chapter=cap):
         if artifact.chapter not in chapters or artifact.chapter > cap:
             raise ResearchError("Saved chapter audio does not belong to the exported chapters")
         name = f"assets/audio/{artifact.audio_sha256}.wav"
@@ -698,11 +694,14 @@ def _reader_audio(project: Path, text: str, config: Any, source_hash: str,
             size += artifact.byte_length
             if size > MAX_SITE_BYTES:
                 raise SiteExportLimitError("bundle_bytes", size, MAX_SITE_BYTES)
-            files[name] = read_project_audio(project, artifact)
+            files[name] = audio
         tracks.append({"chapter": artifact.chapter, "title": chapters[artifact.chapter],
                        "file": name, "sha256": artifact.audio_sha256,
                        "byte_length": artifact.byte_length,
                        "duration_seconds": artifact.duration_seconds, "origin": artifact.origin})
+    if not tracks:
+        raise ResearchError("No saved chapter audio matches this manuscript and chapter cap. "
+                            "Generate or import chapter audio first, or export without audio.")
     result = SiteAudio.model_validate({"schema_version": "lixity-reader-audio/1",
                                        "source_sha256": source_hash, "tracks": tracks}).model_dump()
     audio_event(get_logger('speech.site'), 'audio_site_export', component='publication', feature='site_export',

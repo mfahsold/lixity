@@ -1851,6 +1851,8 @@ in the player when ready and download its WAV for external review if needed.
 To import, open **Chapter recording → Completed chapter WAV → Import chapter
 WAV** (48 MiB maximum in the browser). **Ready for reader export** confirms
 that the replacement was saved for the exact full manuscript revision.
+If the chapter inventory could not be read, a successful import reloads the full inventory.
+Reader export verifies each selected WAV and packages those same bytes.
 Import verifies the binding and WAV format. Spoken chapter identity and
 word or paragraph timing require separate evidence.
 

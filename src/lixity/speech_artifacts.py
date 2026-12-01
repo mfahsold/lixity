@@ -12,7 +12,7 @@ import json
 import logging
 import re
 import wave
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
@@ -163,20 +163,16 @@ def read_project_audio(project_root: str | Path, artifact: ChapterAudioArtifact)
     return audio
 
 
-def list_project_audio(project_root: str | Path, *, source_sha256: str,
-                       max_chapter: int) -> list[ChapterAudioArtifact]:
-    """List verified exact-source recordings; never open chapters beyond the cap.
-
-    A valid pointer for another source revision is ignored without reading its
-    audio. Malformed metadata and corrupt selected audio are explicit failures.
-    """
+def iter_verified_project_audio(project_root: str | Path, *, source_sha256: str,
+                                max_chapter: int) -> Iterator[tuple[ChapterAudioArtifact, bytes]]:
+    """Yield each selected chapter and its verified bytes in manuscript order."""
     _binding(source_sha256, 1)
     if type(max_chapter) is not int or not 0 <= max_chapter <= 999999:
         raise ValueError("Invalid chapter audio export limit")
     repo = _repository(project_root)
     folder = _folder(repo)
     if not folder.exists() or max_chapter == 0:
-        return []
+        return
     entries = []
     pointers = 0
     total_bytes = 0
@@ -193,9 +189,15 @@ def list_project_audio(project_root: str | Path, *, source_sha256: str,
             if total_bytes > MAX_CHAPTER_AUDIO_BYTES:
                 raise ValueError("Selected chapter audio exceeds the combined 200 MiB budget")
             entries.append(entry)
-    for entry in entries:
-        read_project_audio(project_root, entry)
-    return sorted(entries, key=lambda entry: entry.chapter)
+    for entry in sorted(entries, key=lambda entry: entry.chapter):
+        yield entry, read_project_audio(project_root, entry)
+
+
+def list_project_audio(project_root: str | Path, *, source_sha256: str,
+                       max_chapter: int) -> list[ChapterAudioArtifact]:
+    """List verified entries without retaining recording bytes in the inventory."""
+    return [entry for entry, _ in iter_verified_project_audio(
+        project_root, source_sha256=source_sha256, max_chapter=max_chapter)]
 
 
 def retain_chapter_audio(project_root: str | Path, audio: bytes, *, source_sha256: str,

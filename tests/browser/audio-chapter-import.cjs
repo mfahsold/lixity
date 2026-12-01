@@ -73,8 +73,10 @@ server.serve_forever()
         await page.locator('#speech-chapter').selectOption('2');
         assert.equal(await page.locator('#speech-chapter-audio-status').innerText(),inventoryFailure);
         await page.unroute('**/api/speech-audio-artifacts?*');
-        await page.locator('#speech-tab-direction').click();
-        await page.locator('#speech-tab-output').click();
+        await file.setInputFiles(wav);
+        const reloaded = page.waitForResponse(response => response.url().includes('/api/speech-audio-artifacts?'));
+        await page.locator('[data-speech-action=chapter_audio_import]').click();
+        assert.equal((await reloaded).status(), 200, 'Import after an inventory failure reloads all chapters');
         await page.waitForFunction(()=>document.querySelector('#speech-chapter-audio-status').textContent.includes(uiLabel('speech_chapter_audio_ready')));
         const remove = page.locator('[data-speech-action=chapter_audio_delete]');
         page.once('dialog', dialog => dialog.dismiss());
