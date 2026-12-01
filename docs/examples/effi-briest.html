@@ -4828,6 +4828,7 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
 .manuscript-reading .ptext, .manuscript-reading .reader-return-target { position: relative; }
 .workbench-analysis:not(.workbench-overview) .ptext::before,
 .manuscript-reading.reader-inspector-open .ptext.reader-inspector-target::before,
+.manuscript-reading .ptext.speech-direction-target::before,
 .manuscript-reading .reader-return-target::after {
   content: ""; position: absolute; left: -.6rem; top: 0; bottom: 0;
   width: 2px; border-radius: var(--radius-xs); background: var(--line-strong); pointer-events: none;
@@ -4988,6 +4989,7 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
 }
 
 .manuscript-reading.reader-inspector-open .ptext.reader-inspector-target::before,
+.manuscript-reading .ptext.speech-direction-target::before,
 .manuscript-reading .reader-return-target::after { background: var(--accent); width: 3px; }
 
 /* Keep reading tools compact without truncating labels or hiding actions. */
