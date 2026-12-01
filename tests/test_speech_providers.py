@@ -929,3 +929,25 @@ def test_zonos_session_times_out_on_hung_worker(tmp_path, phase):
         assert session._process is None
     finally:
         session.close()
+
+
+def test_local_zonos_retries_incomplete_long_take_at_sentence_boundaries(monkeypatch):
+    from lixity import speech_providers
+
+    sentence = "Im Hof liegt noch Schnee, obwohl die Sonne scheint."
+    text = " ".join([sentence] * 28)
+    calls = []
+
+    def synthesize(fragment, _profile, _reference):
+        calls.append(fragment)
+        if fragment == text:
+            raise speech_providers._IncompleteZonosSpeech("Synthetic incomplete take")
+        return generate_silence_wav(.01, 24000)
+
+    monkeypatch.setattr(speech_providers, "_synthesize_zonos_direct", synthesize)
+    profile = AudioProfile(engine="mlx-audio", language="de", voice="liesel")
+    audio = speech_providers.synthesize_external(text, profile)
+    assert len(calls) == 3
+    assert " ".join(calls[1:]) == text
+    assert all(fragment.endswith(".") and len(fragment) <= 1200 for fragment in calls[1:])
+    assert len(read_pcm_wav(audio)[1]) == 960

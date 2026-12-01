@@ -96,7 +96,7 @@ MLX_AUDIO_DEFAULT_VOICE = "liesel"
 MLX_AUDIO_LANGUAGES = ("de", "en", "fr", "es", "it", "pt", "nl")
 # Keep more of each paragraph in one local generation while staying below
 # the worker's independent output-frame guard.
-MLX_AUDIO_ZONOS_SEGMENT_CHARS = 1200
+MLX_AUDIO_ZONOS_SEGMENT_CHARS = 1500
 # IMS-Toucan predicts duration, pitch and energy per utterance, so longer
 # fragments keep prosody coherent across sentences. Autoregressive engines
 # keep short fragments to bound drift and hallucinations.

@@ -440,6 +440,10 @@ def close_zonos_worker() -> None:
     _ZONOS_SESSION.close()
 
 
+class _IncompleteZonosSpeech(RuntimeError):
+    """The worker produced audio but failed a completeness check."""
+
+
 def _synthesize_zonos_direct(text: str, profile: AudioProfile,
                              reference: VoiceReference | None) -> bytes:
     from .speech_references import SpeechReferenceSet
@@ -494,21 +498,21 @@ def _synthesize_zonos_direct(text: str, profile: AudioProfile,
               id=speech_diagnostic_id(), token_count=token_count,
               duration_seconds=round(duration, 3), final_chunk=metadata.get("is_final_chunk"))
     if metadata.get("is_final_chunk") is not True:
-        raise RuntimeError("Local ZONOS3 synthesis returned an incomplete audio chunk")
+        raise _IncompleteZonosSpeech("Local ZONOS3 synthesis returned an incomplete audio chunk")
     if token_count is not None and token_count >= 1990:
-        raise RuntimeError("Local ZONOS3 synthesis reached its generation budget; text may be truncated")
+        raise _IncompleteZonosSpeech("Local ZONOS3 synthesis reached its generation budget; text may be truncated")
     if not any(frames):
         raise RuntimeError("Local ZONOS3 synthesis returned silent audio")
     words = len(text.split())
     if (profile.language not in {"ja", "zh", "ko"} and words >= 3
             and duration < (words / (3.0 * profile.speed)) * 0.35):
-        raise RuntimeError("Local ZONOS3 synthesis output is implausibly short; text may be truncated")
+        raise _IncompleteZonosSpeech("Local ZONOS3 synthesis output is implausibly short; text may be truncated")
     return data
 
 
 def synthesize_external(text: str, profile: AudioProfile, *, opener: Any = None,
                         reference: VoiceReference | None = None) -> bytes:
-    """Send one explicit bounded request and return normalized PCM, without fallback."""
+    """Synthesize a bounded fragment and return normalized PCM."""
     from .speech_profiles import EXTERNAL_ENGINES, AudioProfile, speech_segment_limit
 
     profile = AudioProfile.model_validate(profile.model_dump())
@@ -518,7 +522,23 @@ def synthesize_external(text: str, profile: AudioProfile, *, opener: Any = None,
         from .speech_zonos3_official import synthesize_zonos3_official
         return synthesize_zonos3_official(text, profile, opener=opener, reference=reference)
     if _uses_zonos_direct_worker(profile):
-        return _normalize_wav(_synthesize_zonos_direct(text, profile, reference))
+        try:
+            return _normalize_wav(_synthesize_zonos_direct(text, profile, reference))
+        except _IncompleteZonosSpeech:
+            from .speech import MAX_SEGMENT_CHARS, _speech_segments, concatenate_wavs
+
+            # Retry a long take once at the previous, conservative text budget.
+            maximum = max(MAX_SEGMENT_CHARS, int(1200 * min(profile.speed, 1.0)))
+            if len(text) <= maximum or profile.instructions:
+                raise
+            pieces = _speech_segments(text, profile.language, maximum=maximum)
+        joined = concatenate_wavs([
+            _normalize_wav(_synthesize_zonos_direct(piece, profile, reference))
+            for piece in pieces
+        ])
+        if len(joined) > MAX_RESPONSE_BYTES:
+            raise ValueError("Normalized provider audio exceeds the byte limit")
+        return joined
     if profile.engine == "mlx-audio" and profile.voice == "reference":
         raise ValueError("ZONOS3 reference voices require the default local MLX worker binding")
     endpoint = speech_endpoint(profile.base_url)

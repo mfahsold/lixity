@@ -13,7 +13,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Find installed FFmpeg in standard macOS package directories when the desktop app starts from Finder.
 
-- Keep up to 1,200 characters of each paragraph in one local MLX ZONOS3 generation.
+- Keep up to 1,500 characters of each paragraph in one local MLX ZONOS3 generation.
   Normal chapter renders also group adjacent undirected paragraphs when using
   the default paragraph pause, giving the model context across the join.
 

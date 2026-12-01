@@ -3723,9 +3723,11 @@ preserved.
   IMS-Toucan bundles complete sentences into fragments of up to 1,800
   characters so its per-utterance duration, pitch and energy predictions keep
   paragraph context. The fixed local MLX ZONOS3 worker groups complete
-  sentences within each paragraph into fragments of up to 1,200 characters.
+  sentences within each paragraph into fragments of up to 1,500 characters.
   Slower rates reduce that text budget. Independent output guards still apply
-  to its 2,000-frame generation budget.
+  to its 2,000-frame generation budget. If a long undirected take fails the
+  completeness checks, retry once with shorter fragments at sentence boundaries
+  where possible. Keep the same voice, language and speed.
   Normal local ZONOS3 renders combine adjacent undirected paragraphs within
   that budget. The model supplies the phrasing at paragraph boundaries inside
   a block. Chapter and scene boundaries, saved direction and custom paragraph
