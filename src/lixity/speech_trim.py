@@ -69,7 +69,8 @@ def _wav_bytes(pcm: bytes) -> bytes:
     return output.getvalue()
 
 
-def _run(executable: Path, args: list[str], directory: Path, *, version: bool = False) -> bytes:
+def _run(executable: Path, args: list[str], directory: Path, *, version: bool = False, timeout: int = 30,
+         capture: bool = False) -> bytes:
     folder = str(directory)
     isolated_paths = ("HOME", "USERPROFILE", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME",
                       "APPDATA", "LOCALAPPDATA", "TMPDIR", "TEMP", "TMP")
@@ -77,14 +78,20 @@ def _run(executable: Path, args: list[str], directory: Path, *, version: bool = 
     env["SOUNDCRAFT_NO_PREFS"] = "1"
     try:
         result = subprocess.run(  # noqa: S603 - operator-configured CLI, fixed arguments and temporary WAVs
-            [str(executable), *args], cwd=directory, env=env, timeout=5 if version else 30,
+            [str(executable), *args], cwd=directory, env=env, timeout=5 if version else timeout,
             check=True, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            stdout=subprocess.PIPE if version else subprocess.DEVNULL,
+            stdout=subprocess.PIPE if version or capture else subprocess.DEVNULL,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        raise RuntimeError("SoundCraft could not complete the audio excerpt") from exc
+        raise RuntimeError("SoundCraft could not complete the audio edit") from exc
     return result.stdout or b""
+
+
+def require_soundcraft(executable: Path, folder: Path) -> None:
+    version = _run(executable, ["--version"], folder, version=True)
+    if not version.strip().startswith((_VERSION + " (").encode()):
+        raise RuntimeError(f"The audio edit requires {_VERSION}")
 
 
 def trim_audio_take(executable: Path, encoded: object, start: object, end: object) -> str:
@@ -113,9 +120,7 @@ def trim_audio_take(executable: Path, encoded: object, start: object, end: objec
     try:
         with tempfile.TemporaryDirectory(prefix="lixity-soundcraft-") as scratch:
             folder = Path(scratch)
-            version = _run(executable, ["--version"], folder, version=True)
-            if not version.strip().startswith((_VERSION + " (").encode()):
-                raise RuntimeError(f"The audio excerpt requires {_VERSION}")
+            require_soundcraft(executable, folder)
             source = folder / "take.wav"
             source.write_bytes(_wav_bytes(pcm))
             clips, output = folder / "clips", folder / "excerpt.wav"

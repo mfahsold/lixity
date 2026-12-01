@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Mix and trim one or two retained chapter takes with the local SoundCraft CLI, keeping the result and recipe alongside the originals.
+
 - Review complete passage preview input and audition the beginning or last five seconds of its recording.
 
 - Accept official ZONOS3 services that advertise speaker CFG while keeping synthesis at neutral guidance.

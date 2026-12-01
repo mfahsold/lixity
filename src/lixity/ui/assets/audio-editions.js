@@ -26,6 +26,56 @@ window.LixityAudioEditions = function(parent, host) {
     fields.chapter.value = String(chapter.chapter);
     await render("chapter", false, batch);
   }
+  function mixControls(row, chapter, takes, active) {
+    var eligible = takes.filter(t => t.fingerprint === chapter.fingerprint);
+    if (!eligible.length) return;
+    var box = node("details", row, "edition-section panel-disclosure");
+    node("summary", box, "", label("edition_mix"));
+    if (!editionState.can_mix) {
+      node("p", box, "ctl-note", label("edition_mix_setup"));
+      return;
+    }
+    function input(key, type, value) {
+      var wrapper = node("label", box, "setting-field");
+      node("span", wrapper, "", label(key));
+      var control = node(type === "select" ? "select" : "input", wrapper, "ctl");
+      if (type !== "select") { control.type = "number"; control.step = "any"; control.value = value; }
+      return control;
+    }
+    var choices = eligible.map(t=>[t.id, "Take " + (takes.indexOf(t)+1) + " · " + label("edition_"+t.origin)]);
+    var main = input("edition_mix_main","select"), gain = input("edition_mix_gain","number","0");
+    options(main, choices, eligible.some(t=>t.id===active?.id) ? active.id : "");
+    var overlay = input("edition_mix_layer","select"), layerGain = input("edition_mix_gain","number","-6");
+    function layers() {
+      options(overlay, [["","—"]].concat(choices.filter(c=>c[0]!==main.value)), "");
+      layerGain.disabled = true;
+    }
+    layers(); main.addEventListener("change",layers);
+    overlay.addEventListener("change",()=>{ layerGain.disabled = !overlay.value; });
+    [gain,layerGain].forEach(el=>{ el.min = "-144"; el.max = "12"; el.required = true; });
+    var start = input("edition_mix_start","number","0"), end = input("edition_mix_end","number","");
+    start.min = end.min = "0"; start.required = true;
+    var submit = button(box,"edition_mix_save",async function() {
+      if (![gain,layerGain,start,end].every(el=>el.reportValidity())) return;
+      var bound = context(), sequence = editionSerial;
+      var tracks = [{take:main.value,gain_db:gain.valueAsNumber}];
+      if (overlay.value) tracks.push({take:overlay.value,gain_db:layerGain.valueAsNumber});
+      submit.disabled = true;
+      try {
+        var result = await request("audio-editions",Object.assign(tokens(),{action:"mix",slot:chapter.slot,tracks:tracks,
+          start:start.valueAsNumber,end:end.value === "" ? null : end.valueAsNumber}));
+        if (bound===context() && sequence===editionSerial && dialog.open) {
+          await loadEdition();
+          if (bound===context() && dialog.open) {
+            editionStatus.textContent = label("state_completed") + " · " + label("edition_mixed");
+            editionTracks.querySelector('[data-mix-result="' + result.mixed + '"]')?.focus();
+          }
+        }
+      } catch (error) {
+        if (bound===context() && sequence===editionSerial && dialog.open) editionStatus.textContent = error.message;
+      } finally { submit.disabled = false; }
+    });
+  }
   function drawEdition() {
     var expanded = new Set(Array.from(editionTracks.querySelectorAll("details[open]"), row=>row.dataset.slot));
     editionTracks.replaceChildren();
@@ -83,13 +133,22 @@ window.LixityAudioEditions = function(parent, host) {
             fields.chapter_audio_file.click();
           }
         });
+        mixControls(row, chapter, takes, active);
         takes.concat(orphaned).forEach(function(take, n) {
           var line = node("div", row, "row");
           node("span", line, "", "Take " + (n+1) + " · " + label("edition_" + take.origin) + " · " + take.duration.toFixed(1) + " s");
+          var levels = take.recipes?.[0]?.levels;
+          if (levels) {
+            var values = [];
+            if (Number.isFinite(levels.lufs)) values.push(levels.lufs.toFixed(1) + " LUFS");
+            if (Number.isFinite(levels.true_peak_db)) values.push(levels.true_peak_db.toFixed(1) + " dBTP");
+            if (values.length) node("span", line, "ctl-note", values.join(" · "));
+          }
           button(line, "audit_listen", function() { playEdition([take.id]); });
           var select = button(line, currentSlots.has(take.slot) ? "edition_use" : "edition_reassign", function() {
             loadEdition({action:currentSlots.has(take.slot) ? "select" : "reassign", edition:editionSelect.value, slot:chapter.slot, take:take.id, expected:active?.id || null, expected_revision:revisions.get(chapter.slot) || 0});
           });
+          if (take.origin === "mixed") select.dataset.mixResult = take.id;
           select.disabled = take.id === active?.id;
           select.setAttribute("aria-pressed", String(select.disabled));
         });

@@ -93,6 +93,18 @@ server.serve_forever()
         assert.equal(await chapterTwo.evaluate(row=>getComputedStyle(row).borderBlockStartWidth),'1px');
         assert.ok(await editions.evaluate(panel=>panel.scrollWidth <= panel.clientWidth + 1));
         await editions.screenshot({path:path.join(artifacts,'edition-rows-'+width+'.png')});
+        const mixer = chapterTwo.locator('details').filter({has:page.locator('summary').filter({hasText:'Mix with SoundCraft'})}).first();
+        await mixer.locator('summary').click();
+        if (process.env.LIXITY_SOUNDCRAFT_CLI) {
+          await mixer.getByLabel('Gain (dB)',{exact:true}).first().fill('-6');
+          await mixer.getByLabel('End (s, blank for full length)').fill('0.075');
+          const bounced = page.waitForResponse(r=>r.url().includes('/audio-editions') && r.request().method()==='POST' && r.request().postDataJSON().action==='mix');
+          await mixer.getByRole('button',{name:'Save mix as a new take'}).click();
+          assert.equal((await bounced).status(),200);
+          await chapterTwo.locator('.row span').filter({hasText:'Mixed'}).first().waitFor();
+        } else {
+          assert.match(await mixer.innerText(), /LIXITY_SOUNDCRAFT_CLI/);
+        }
         const archive = await page.request.get(await editions.locator('a[download]').evaluate(a=>a.href));
         assert.equal(archive.status(),200);
         assert.equal((await archive.body()).subarray(0,2).toString(),'PK');

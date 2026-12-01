@@ -2,6 +2,8 @@
 import hashlib
 import io
 import json
+import struct
+import wave
 from zipfile import ZipFile
 
 import pytest
@@ -138,3 +140,51 @@ def test_reorder_and_explicit_reassignment_preserve_historical_take(tmp_path):
     assert len(state['takes']) == 2
     assert {row['slot'] for row in state['choices']} == {slots[0]['slot'], renamed[0]['slot']}
     assert ed.take_audio(tmp_path, 'draft.md', take['id']) == generate_silence_wav(.01)
+
+
+def test_soundcraft_mix_never_replaces_selected_take_and_roundtrips(tmp_path, monkeypatch):
+    from lixity import project_backup, soundcraft_mix
+    from lixity.speech_trim import _wav_bytes, configured_soundcraft
+
+    root = tmp_path / "source"
+    root.mkdir()
+    text = "## One\n\nSynthetic prose."
+    source = "draft.md"
+    (root / source).write_text(text)
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    slot, = ed.manuscript_slots(text, "en", {})
+    for origin, duration in (("generated", 0.1), ("imported", 0.2)):
+        signal = _wav_bytes(struct.pack("<h", 5000 if origin == "generated" else 10000) * round(24000 * duration))
+        retain_chapter_audio(root, signal, source_sha256=digest, chapter=1,
+                             origin=origin, manuscript=root/source)
+        if origin == "generated":
+            ed.create_edition(root, source, "Reading", "en", slots=[slot], digest=digest)
+    state = ed.inventory(root, source)
+    tracks = [{"take": row["id"], "gain_db": -6} for row in state["takes"]]
+    with monkeypatch.context() as disabled:
+        disabled.delenv("LIXITY_SOUNDCRAFT_CLI", raising=False)
+        with pytest.raises(ValueError, match="Configure LIXITY_SOUNDCRAFT_CLI"):
+            ed.store_mix(root, source, slot, tracks, 0, None, lambda: None)
+    if configured_soundcraft() is None:
+        def fixture_mix(root, source, inputs, start, end):
+            return generate_silence_wav(0.1, channels=2), {"rate": 24000, "start_frame": 1200,
+                    "end_frame": 3600, "tracks": inputs, "engine": "soundcraft-cli 0.20.1"}
+        monkeypatch.setattr(soundcraft_mix, "render_mix", fixture_mix)
+    mixed = ed.store_mix(root, source, slot, tracks, 0.05, 0.15, lambda: None)
+    after = ed.inventory(root, source)
+    assert after["choices"] == state["choices"]
+    row, = [r for r in after["takes"] if r["id"] == mixed]
+    assert row["origin"] == "mixed" and row["duration"] == 0.1
+    assert row["recipes"][0]["tracks"] == tracks
+    assert row["recipes"][0]["start_frame"] == 1200
+    if configured_soundcraft() is not None:
+        with wave.open(io.BytesIO(ed.take_audio(root, source, mixed)), "rb") as wav:
+            assert wav.getparams()[:4] == (2, 2, 24000, 2400)
+            first = struct.unpack("<hh", wav.readframes(1))[0]
+            wav.setpos(1600)
+            later = struct.unpack("<hh", wav.readframes(1))[0]
+            assert later > 1000 and first / later == pytest.approx(1.5, abs=.01)
+    bundle, restored = tmp_path / "backup", tmp_path / "restored"
+    project_backup.backup(root, bundle, manuscript=source, include_audio_editions=True)
+    project_backup.restore(bundle, restored)
+    assert ed.inventory(restored, source) == after

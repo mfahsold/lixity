@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import sqlite3
@@ -171,7 +172,44 @@ def inventory(root: Path, source: str) -> dict[str, Any]:
             ('choices', 'SELECT edition,slot,take,revision FROM choice JOIN edition ON edition.id=choice.edition WHERE source=?'),
         ):
             result[key] = [dict(row) for row in db.execute(query, (source,))]
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mix_recipe'").fetchone():
+            takes = {row["id"]: row for row in result["takes"]}
+            for row in db.execute("SELECT mix_recipe.take,recipe FROM mix_recipe JOIN take ON take.id=mix_recipe.take "
+                                  "WHERE take.source=? ORDER BY mix_recipe.rowid", (source,)):
+                takes[row["take"]].setdefault("recipes", []).append(json.loads(row["recipe"]))
     return result
+
+
+def _store_recipe(db: sqlite3.Connection, take: str, recipe: dict[str, Any]) -> None:
+    db.execute("CREATE TABLE IF NOT EXISTS mix_recipe(take TEXT REFERENCES take(id), "
+               "recipe TEXT NOT NULL, PRIMARY KEY(take,recipe))")
+    db.execute("INSERT OR IGNORE INTO mix_recipe VALUES(?,?)",
+               (take, json.dumps(recipe, sort_keys=True, allow_nan=False)))
+
+
+def store_mix(root: Path, source: str, slot: dict[str, Any], inputs: list[dict[str, Any]],
+              start: object, end: object, validate_context: Callable[[], None]) -> str:
+    from .soundcraft_mix import render_mix
+    from .speech_artifacts import _measure
+
+    ids = [row["take"] for row in inputs]
+    if len(ids) not in (1, 2) or not all(isinstance(item, str) for item in ids) or len(set(ids)) != len(ids):
+        raise ValueError("Select one or two distinct chapter takes")
+    repo = Repository(root)
+    with _catalog(repo, readonly=True) as db:
+        rows = [db.execute("SELECT slot,fingerprint FROM take WHERE id=? AND source=?", (item, source)).fetchone()
+                for item in ids]
+    if any(row is None or row["slot"] != slot["slot"] or row["fingerprint"] != slot["fingerprint"] for row in rows):
+        raise ValueError("Choose takes for the current chapter revision")
+    audio, recipe = render_mix(root, source, inputs, start, end)
+    entry = _measure(audio, slot["fingerprint"], slot["chapter"], "imported")
+    if (entry.channels, entry.sample_rate_hz, entry.frames) != (2, recipe["rate"], recipe["end_frame"] - recipe["start_frame"]):
+        raise ValueError("SoundCraft returned a different format or range")
+    with repo.locked(), _catalog(repo) as db:
+        validate_context()
+        result = _record(repo, db, source, slot, entry, audio, origin="mixed")
+        _store_recipe(db, result, recipe)
+        return result
 
 
 def choose(root: Path, source: str, edition: str, slot: str, take: str, expected: str | None,
@@ -185,7 +223,11 @@ def choose(root: Path, source: str, edition: str, slot: str, take: str, expected
         if current_slots_for_reassignment is not None:
             if row['slot'] in current_slots_for_reassignment or slot not in current_slots_for_reassignment:
                 raise ValueError('Choose an unassigned take and a current chapter')
+            previous = take
             take = _take_id(db, source, slot, row['fingerprint'], row['digest'], row['origin'], row['duration'])
+            if row['origin'] == 'mixed':
+                db.execute("INSERT OR IGNORE INTO mix_recipe SELECT ?,recipe FROM mix_recipe WHERE take=?",
+                           (take, previous))
         elif row['slot'] != slot:
             raise ValueError('Choose a take belonging to this chapter')
         current = db.execute('SELECT take,revision FROM choice WHERE edition=? AND slot=?', (edition, slot)).fetchone()
@@ -305,7 +347,7 @@ def restore_editions(root: Path, source: str, folder: Path) -> None:
                 raise ValueError('Invalid backed-up take identity')
             filename = digest + '.wav'
             data = read_reference_input(folder / filename, MAX_CHAPTER_AUDIO_BYTES)
-            if take['origin'] not in ('generated', 'recorded', 'imported'):
+            if take['origin'] not in ('generated', 'recorded', 'imported', 'mixed'):
                 raise ValueError('Unknown take origin')
             measured = _measure(data, take['fingerprint'], 1, 'imported')
             if measured.audio_sha256 != digest or measured.duration_seconds != take['duration']:
@@ -314,6 +356,9 @@ def restore_editions(root: Path, source: str, folder: Path) -> None:
             FileUtils.atomic_write_bytes_if_changed(str(repo.safe(_folder(repo) / filename)), data)
             db.execute('INSERT INTO take VALUES(?,?,?,?,?,?,?)', (take['id'], source, take['slot'],
                        take['fingerprint'], digest, measured.duration_seconds, take['origin']))
+        for take in state['takes']:
+            for recipe in take.get("recipes", []):
+                _store_recipe(db, take["id"], recipe)
         for choice in state['choices']:
             if not db.execute('SELECT 1 FROM take WHERE id=? AND slot=?', (choice['take'], choice['slot'])).fetchone():
                 raise ValueError('Invalid backed-up chapter selection')

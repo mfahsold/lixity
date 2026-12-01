@@ -194,6 +194,25 @@ class SpeechRoutesMixin(ResponseMixin):
         try:
             writing = self.command == "POST"
             params: dict[str, Any] = payload if writing else self._speech_query()
+            if writing and params.get("action") == "mix":
+                with self._workspace_lock:
+                    text, _, settings, bound = self._speech_bound(params)
+                    root = self.get_author_project_root()
+                    if root is None or not self.source_input:
+                        raise ValueError("Open a manuscript project")
+                    source = Path(self.source_input).resolve().relative_to(root).as_posix()
+                    slots = editions.manuscript_slots(text, settings.get("language", self.language), settings)
+                    slot = next((row for row in slots if row["slot"] == params.get("slot")), None)
+                    if slot is None or not isinstance(params.get("tracks"), list):
+                        raise ValueError("Choose a chapter and its takes")
+                def still_current() -> None:
+                    if self._speech_bound(params)[3] != bound:
+                        raise _SpeechStale("The manuscript changed during mixing")
+
+                mixed = editions.store_mix(root, source, slot, params["tracks"], params.get("start", 0),
+                                           params.get("end"), still_current)
+                self._json({"ok": True, "mixed": mixed})
+                return
             with self._workspace_lock:
                 text, digest, settings, _ = self._speech_bound(params)
                 root = self.get_author_project_root()
@@ -230,7 +249,7 @@ class SpeechRoutesMixin(ResponseMixin):
                     else:
                         raise ValueError("Unknown edition action or chapter")
                 self._json({"ok": True, "schema_version": "lixity-audio-editions/1", "created": created,
-                            "chapters": slots, **editions.inventory(root, source)})
+                            "chapters": slots, "can_mix": configured_soundcraft() is not None, **editions.inventory(root, source)})
         except (KeyError, OSError, TypeError, ValueError, RuntimeError, sqlite3.Error) as exc:
             self._speech_error(exc)
 
