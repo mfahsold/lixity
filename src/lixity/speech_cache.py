@@ -68,13 +68,21 @@ class SpeechSegmentCache:
                    "language": profile.language, "voice": profile.voice,
                    "instructions": profile.instructions}
         if profile.engine in EXTERNAL_ENGINES:
-            from .speech_providers import ADAPTER_ID, speech_endpoint
+            from .speech_providers import (
+                ADAPTER_ID,
+                _uses_zonos_direct_worker,
+                _zonos_recovery_limit,
+                speech_endpoint,
+            )
 
             request.update(endpoint=speech_endpoint(profile.base_url),
                            adapter=(ADAPTER_ID if profile.engine == "openai-compatible" else
                                     "lixity-zonos3-official/1" if profile.engine == "zonos3-official" else
                                     "lixity-mlx-audio/1"),
                            api_key_env=profile.api_key_env or "")
+            if (_uses_zonos_direct_worker(profile) and not profile.instructions
+                    and len(text) > _zonos_recovery_limit(profile)):
+                request["recovery_join_version"] = 1
             if mlx_audio_uses_model_speed(profile):
                 request["speed"] = profile.speed
             if profile.engine == "zonos3-official":

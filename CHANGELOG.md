@@ -9,6 +9,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Fade internal joins when local ZONOS3 recovers an incomplete long segment,
+  and record recovery and final output duration in local audio diagnostics.
+- Release the workspace lock during manuscript-based voice reference selection
+  and validate the captured context again before returning the suggestion.
+
 - Suggest a manuscript passage for a single author-voice recording in the recording studio or with `audio-reference reference-take`.
 
 - Place the active audio passage marker in the reader margin, clear of the text.

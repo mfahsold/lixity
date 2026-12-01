@@ -27,6 +27,7 @@ from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
+from itertools import chain
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar
 
@@ -358,21 +359,26 @@ def _fade_pcm_edges(frames: bytes, rate: int, *, fade_in: bool, fade_out: bool) 
     return bytes(filtered)
 
 
-def concatenate_wavs(wav_bytes_list: list[bytes]) -> bytes:
-    """Join complete PCM streams; never reinterpret a mismatched sample format."""
+def concatenate_wavs(wav_bytes_list: list[bytes], *, fade_joins: bool = False) -> bytes:
+    """Join PCM streams with optional frame-preserving fades at internal joins."""
     if not wav_bytes_list:
         raise ValueError("No audio segments to concatenate")
     output = io.BytesIO()
     chunks = iter(wav_bytes_list)
     expected, first_frames = read_pcm_wav(next(chunks))
+    if fade_joins and expected[:2] != (1, 2):
+        raise ValueError("Fading audio joins requires mono 16-bit PCM")
     with wave.open(output, "wb") as writer:
         writer.setparams((*expected, 0, "NONE", "not compressed"))
-        writer.writeframes(first_frames)
-        for data in chunks:
-            params, frames = read_pcm_wav(data)
+        for index, (params, frames) in enumerate(chain(((expected, first_frames),), map(read_pcm_wav, chunks))):
             if params != expected:
                 raise ValueError("Incompatible PCM audio format")
-            writer.writeframes(frames)
+            if fade_joins:
+                writer.writeframes(_fade_pcm_edges(
+                    frames, expected[2], fade_in=index > 0, fade_out=index + 1 < len(wav_bytes_list),
+                ))
+            else:
+                writer.writeframes(frames)
     return output.getvalue()
 
 
@@ -788,7 +794,7 @@ def render_speech_audio(
                         assembly_step="encode", output_format="mp3", output_bytes=final.stat().st_size)
         _check_cancelled(cancelled)
         os.replace(final, output)
-        audio_event(get_logger("speech"), "audio_publish", component="publication", feature="publish",
+        audio_event(get_logger("speech"), "audio_publish", logging.INFO, component="publication", feature="publish",
                     stage="finish", outcome="ok", output_format=output.suffix.lstrip('.').lower(),
                     output_bytes=output.stat().st_size,
                     output_duration_ms=assembled_frames * 1000 // rate)

@@ -275,6 +275,12 @@ def _uses_zonos_direct_worker(profile: AudioProfile) -> bool:
             and speech_endpoint(profile.base_url) == speech_endpoint(MLX_AUDIO_BASE_URL))
 
 
+def _zonos_recovery_limit(profile: AudioProfile) -> int:
+    from .speech import MAX_SEGMENT_CHARS
+
+    return max(MAX_SEGMENT_CHARS, int(1200 * min(profile.speed, 1.0)))
+
+
 def _zonos_worker_env() -> dict[str, str]:
     """Build a minimal offline environment so ambient secrets never reach MLX."""
     from .io import sanitized_subprocess_env
@@ -443,6 +449,10 @@ def close_zonos_worker() -> None:
 class _IncompleteZonosSpeech(RuntimeError):
     """The worker produced audio but failed a completeness check."""
 
+    def __init__(self, message: str, reason: str) -> None:
+        super().__init__(message)
+        self.reason = reason
+
 
 def _synthesize_zonos_direct(text: str, profile: AudioProfile,
                              reference: VoiceReference | None) -> bytes:
@@ -498,15 +508,15 @@ def _synthesize_zonos_direct(text: str, profile: AudioProfile,
               id=speech_diagnostic_id(), token_count=token_count,
               duration_seconds=round(duration, 3), final_chunk=metadata.get("is_final_chunk"))
     if metadata.get("is_final_chunk") is not True:
-        raise _IncompleteZonosSpeech("Local ZONOS3 synthesis returned an incomplete audio chunk")
+        raise _IncompleteZonosSpeech("Local ZONOS3 synthesis returned an incomplete audio chunk", "non_final_chunk")
     if token_count is not None and token_count >= 1990:
-        raise _IncompleteZonosSpeech("Local ZONOS3 synthesis reached its generation budget; text may be truncated")
+        raise _IncompleteZonosSpeech("Local ZONOS3 synthesis reached its generation budget; text may be truncated", "token_budget")
     if not any(frames):
         raise RuntimeError("Local ZONOS3 synthesis returned silent audio")
     words = len(text.split())
     if (profile.language not in {"ja", "zh", "ko"} and words >= 3
             and duration < (words / (3.0 * profile.speed)) * 0.35):
-        raise _IncompleteZonosSpeech("Local ZONOS3 synthesis output is implausibly short; text may be truncated")
+        raise _IncompleteZonosSpeech("Local ZONOS3 synthesis output is implausibly short; text may be truncated", "short_audio")
     return data
 
 
@@ -524,20 +534,26 @@ def synthesize_external(text: str, profile: AudioProfile, *, opener: Any = None,
     if _uses_zonos_direct_worker(profile):
         try:
             return _normalize_wav(_synthesize_zonos_direct(text, profile, reference))
-        except _IncompleteZonosSpeech:
-            from .speech import MAX_SEGMENT_CHARS, _speech_segments, concatenate_wavs
+        except _IncompleteZonosSpeech as exc:
+            from .speech import _speech_segments, concatenate_wavs
 
             # Retry a long take once at the previous, conservative text budget.
-            maximum = max(MAX_SEGMENT_CHARS, int(1200 * min(profile.speed, 1.0)))
+            maximum = _zonos_recovery_limit(profile)
             if len(text) <= maximum or profile.instructions:
                 raise
             pieces = _speech_segments(text, profile.language, maximum=maximum)
+            audio_event(get_logger("speech.transport"), "zonos_recovery", logging.WARNING,
+                        component="provider", feature="synthesis", stage="start",
+                        reason=exc.reason, segment_count=len(pieces))
         joined = concatenate_wavs([
             _normalize_wav(_synthesize_zonos_direct(piece, profile, reference))
             for piece in pieces
-        ])
+        ], fade_joins=True)
         if len(joined) > MAX_RESPONSE_BYTES:
             raise ValueError("Normalized provider audio exceeds the byte limit")
+        audio_event(get_logger("speech.transport"), "zonos_recovery", logging.INFO,
+                    component="provider", feature="synthesis", stage="finish",
+                    outcome="ok", segment_count=len(pieces), audio_bytes=len(joined))
         return joined
     if profile.engine == "mlx-audio" and profile.voice == "reference":
         raise ValueError("ZONOS3 reference voices require the default local MLX worker binding")

@@ -19,7 +19,7 @@ _EVENTS = frozenset({
     'render_start', 'render_end', 'render_plan', 'render_summary', 'segment_start', 'segment_end',
     'audio_access', 'audio_plan', 'audio_reference', 'audio_cache', 'audio_synthesis',
     'audio_assembly', 'audio_profile_switch', 'audio_publish', 'audio_artifact', 'audio_site_export',
-    'zonos_official_generation',
+    'zonos_official_generation', 'zonos_recovery',
     'audio_invalid_event',
 })
 _ID = re.compile(r'^[0-9a-f]{16}$')

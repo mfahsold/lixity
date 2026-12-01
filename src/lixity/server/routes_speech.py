@@ -419,10 +419,11 @@ class SpeechRoutesMixin(ResponseMixin):
                 if root is None:
                     raise _SpeechStale("The manuscript project closed while deriving the reference take")
                 settings = read_explicit_project_config(root)
-                take = select_reference_take(
-                    text, language=settings.get("language", self.language), settings=settings,
-                    seconds=seconds, words_per_minute=rate,
-                )
+                language = settings.get("language", self.language)
+            take = select_reference_take(
+                text, language=language, settings=settings, seconds=seconds, words_per_minute=rate,
+            )
+            with self._workspace_lock:
                 if self._speech_bound(payload)[3] != key:
                     raise _SpeechStale("The selected audio context changed while deriving the reference take")
                 self._json({"ok": True, "take": {**take, "source_sha256": digest}})

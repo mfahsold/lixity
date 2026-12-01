@@ -225,6 +225,7 @@ def test_info_level_reports_render_summary_without_segment_events(tmp_path, monk
                                plan=[SpeechSegment("synthetic", profile)])
     log = records.getvalue()
     assert "event=render_start" in log and "event=render_plan" in log and "event=render_end" in log
+    assert "event=audio_publish" in log and "output_duration_ms=10" in log
     assert "event=segment_start" not in log and "event=segment_end" not in log
 
 

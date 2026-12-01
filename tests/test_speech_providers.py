@@ -941,8 +941,8 @@ def test_local_zonos_retries_incomplete_long_take_at_sentence_boundaries(monkeyp
     def synthesize(fragment, _profile, _reference):
         calls.append(fragment)
         if fragment == text:
-            raise speech_providers._IncompleteZonosSpeech("Synthetic incomplete take")
-        return generate_silence_wav(.01, 24000)
+            raise speech_providers._IncompleteZonosSpeech("Synthetic incomplete take", "non_final_chunk")
+        return _short_tone_wav(.2)
 
     monkeypatch.setattr(speech_providers, "_synthesize_zonos_direct", synthesize)
     profile = AudioProfile(engine="mlx-audio", language="de", voice="liesel")
@@ -950,4 +950,11 @@ def test_local_zonos_retries_incomplete_long_take_at_sentence_boundaries(monkeyp
     assert len(calls) == 3
     assert " ".join(calls[1:]) == text
     assert all(fragment.endswith(".") and len(fragment) <= 1200 for fragment in calls[1:])
-    assert len(read_pcm_wav(audio)[1]) == 960
+    frames = read_pcm_wav(audio)[1]
+    original = read_pcm_wav(_short_tone_wav(.2))[1]
+    boundary = len(original)
+    assert len(frames) == boundary * 2
+    assert frames[boundary - 2:boundary + 2] == bytes(4)
+    assert frames[boundary + 2:boundary + 4] != original[2:4]
+    assert frames[:512] == original[:512]
+    assert frames[-512:] == original[-512:]

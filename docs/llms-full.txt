@@ -3727,7 +3727,11 @@ preserved.
   Slower rates reduce that text budget. Independent output guards still apply
   to its 2,000-frame generation budget. If a long undirected take fails the
   completeness checks, retry once with shorter fragments at sentence boundaries
-  where possible. Keep the same voice, language and speed.
+  where possible. The retry keeps the same voice, language and speed, and
+  fades the adjoining edges without removing frames or inserting a pause.
+  Local diagnostics record retry categories and published output duration
+  without including manuscript text or audio. Long local takes eligible for
+  retry use a new cache key so older recovery joins are regenerated.
   Normal local ZONOS3 renders combine adjacent undirected paragraphs within
   that budget. The model supplies the phrasing at paragraph boundaries inside
   a block. Chapter and scene boundaries, saved direction and custom paragraph

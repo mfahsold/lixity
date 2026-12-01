@@ -244,6 +244,11 @@ def test_reference_set_cache_identity_includes_order_and_explicit_policy(tmp_pat
         zonos_request, sort_keys=True, ensure_ascii=False,
     ).encode()).hexdigest()
     assert cache._paths(text, profiles["mlx-audio"], reference_set=True)[0] == keys["mlx-audio"]
+    long_text = "Ein langer Satz. " * 80
+    zonos_request.update(text=long_text, recovery_join_version=1)
+    assert cache._paths(long_text, profiles["mlx-audio"], reference_set=True)[0] == hashlib.sha256(
+        json.dumps(zonos_request, sort_keys=True, ensure_ascii=False).encode(),
+    ).hexdigest()
 
     toucan_request = {
         "schema_version": "lixity-speech-segment/1", "model": TOUCAN_MODEL,
