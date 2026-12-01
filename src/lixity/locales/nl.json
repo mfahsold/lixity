@@ -1609,6 +1609,8 @@
   "research_check_saved": "Bestandskoppelingen opgeslagen",
   "research_check_summary": "{compared} van {total} gecontroleerd · {identical} identiek · {different} verschillend",
   "research_check_unused": "Niet-gekoppelde bestanden:",
+  "word_count_units": "{tokens} woorden volgens het woordpatroon van het project. {clean} woorden in de opgeschoonde tekst, gesplitst op witruimte.",
+  "research_check_different": "Afwijkend",
   "research_check_files": "Dossierversies controleren",
   "research_check_now": "Nu controleren",
   "research_check_unassigned": "Geen bestand toegewezen",

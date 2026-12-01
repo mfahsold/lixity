@@ -20,7 +20,7 @@ Im [einminütigen Film](../index-de.html#product-tour-preview) muss Mara entsche
 
 3. Kehre über **Manuscript** zum Text zurück und lies den Schluss von **Morning Handover**. Mara unterschreibt den Bericht über ihre eigenen Aufzeichnungen. Wer die Lieferung entgegengenommen hat, bleibt offen.
 
-Die Belege sind fiktiv. In einem lokalen Projekt kannst du einen geänderten Entwurf vergleichen und ein gespeichertes Dossier exportieren. In der Demo kannst du als Nächstes prüfen, warum der Satz markiert ist.
+Die Belege sind fiktiv. Im eigenen Projekt kannst du unter **Recherche → Dossiers** eine Collection wählen und **Dossierfassungen prüfen** öffnen. Ordne die Markdown-Dateien zu und filtere den Bericht nach **Abweichend**. Öffne den Textvergleich für die Stelle, die du lesen möchtest.
 
 <a id="frage"></a>
 

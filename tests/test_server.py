@@ -1426,8 +1426,8 @@ class TestLixityServer(unittest.TestCase):
             html, info = build_server_dashboard(str(manuscript), language="de")
         self.assertEqual(info["chapters"], 1)
         # The header carries the project's scale once, with singular units.
-        self.assertIn('<p class="project-meta">1 Kapitel \u00b7 ', html)
-        self.assertIn(" W\u00f6rter \u00b7 manuscript.md</p>", html)
+        self.assertRegex(html, r'<p class="project-meta" title="[^"]*an Leerraum getrennt\.">1 Kapitel · ')
+        self.assertIn(" Analysierte Wörter · manuscript.md</p>", html)
         # The strip no longer repeats manuscript/analysis metadata; it keeps
         # the operational entries.
         strip = html.split('<div class="status-strip">', 1)[1].split("</div>", 1)[0]

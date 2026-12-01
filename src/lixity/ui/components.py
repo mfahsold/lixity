@@ -350,8 +350,9 @@ def support_lixity_link(labels: Mapping[str, str] | None, *, compact_mobile: boo
 def project_header(
     title: str, labels: Mapping[str, str] | None = None,
     language_name: str = "", engine_name: str = "Lixity",
-    *, compact: bool = False, meta: str = "",
+    *, compact: bool = False, meta: str = "", meta_hint: str = "",
 ) -> str:
+    hint = f' title="{esc(meta_hint)}"' if meta_hint else ""
     subtitle = language_name if compact else label(labels, "app_suffix")
     if language_name and not compact:
         subtitle += " · " + language_name
@@ -364,7 +365,7 @@ def project_header(
         +
         f'<h1>{esc(title)}</h1>'
         + (f'<p class="sub">{esc(subtitle)}</p>' if subtitle else "")
-        + (f'<p class="project-meta">{esc(meta)}</p>' if meta else "")
+        + (f'<p class="project-meta"{hint}>{esc(meta)}</p>' if meta else "")
         + ("" if compact else f'<p class="microhint" id="microhint">{esc(label(labels, "hint"))}</p>'
            + license_terms(labels))
         + '</header>'

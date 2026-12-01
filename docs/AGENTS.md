@@ -225,6 +225,7 @@ The archive audit reads the project explicitly named in its request.
   Read `measured_cells` before interpreting `consistency`, the share of scored
   cells below the cutoff. An empty series retains the reference's `1.0`
   convention. This selection is a threshold filter.
+- `lixity_check_dossiers`: Supply an explicit `project`, a `collection` key and a `files` object mapping canonical dossier URNs to project-relative Markdown paths. Read `ok` and each row of the read-only `research-dossier-check/1` report.
 - `lixity_research_gaps`: Read-only audit of the explicitly selected local research `project`, reporting unsupported, disputed, unanchored and unplaced claims and pending decision reviews (`research-gaps-local/1`). A claim counts as anchored only when the latest snapshot revision of at least one `ManuscriptClaimLink` referencing it has `state: "active"` and is neither withdrawn nor purged (retracted links do not anchor a claim).
 
 ### Audio status and local ZONOS3 synthesis

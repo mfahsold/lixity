@@ -348,6 +348,21 @@ _TOOLS = (
             "additionalProperties": False,
         },
     },
+    {
+        "name": "lixity_check_dossiers",
+        "description": "Compare explicitly assigned project-local Markdown files with one saved dossier collection.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project": {"type": "string", "minLength": 1},
+                "collection": {"type": "string", "minLength": 1},
+                "files": {"type": "object", "description": "Canonical dossier URNs mapped to relative Markdown paths.",
+                          "additionalProperties": {"type": "string"}},
+            },
+            "required": ["project", "collection", "files"],
+            "additionalProperties": False,
+        },
+    },
 )
 
 _PROMPTS = (
@@ -679,6 +694,26 @@ def _call_tool(name: str, arguments: Any) -> dict[str, Any]:
                 "outliers_by_chapter": by_chapter,
                 "cells": cells,
             }
+        elif name == "lixity_check_dossiers":
+            from pathlib import Path
+
+            from .research.dossier_edit import check_dossier_files
+            from .research.repository import Repository
+
+            if (not isinstance(arguments, dict) or set(arguments) != {"project", "collection", "files"}
+                    or not all(isinstance(arguments[key], str) and arguments[key].strip()
+                               for key in ("project", "collection")) or not isinstance(arguments["files"], dict)):
+                raise ValueError("Supply a project, collection and map of dossier URNs to Markdown files")
+            repository = Repository(arguments["project"])
+            pairs = []
+            for did, filename in arguments["files"].items():
+                if not isinstance(filename, str):
+                    raise ValueError("Expected a relative Markdown file path")
+                path = Path(filename)
+                if path.is_absolute() or path.suffix.lower() not in {".md", ".markdown"}:
+                    raise ValueError("Expected a project-relative Markdown file")
+                pairs.append((did, str(repository.safe(repository.root / path))))
+            payload = check_dossier_files(repository.root, arguments["collection"], pairs, [])
         elif name == "lixity_research_gaps":
             if not isinstance(arguments, dict) or not isinstance(arguments.get("project"), str):
                 return {

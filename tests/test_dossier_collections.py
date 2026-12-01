@@ -306,7 +306,7 @@ def test_author_check_is_repeatable_without_project_writes(tmp_path, capsys):
     draft.write_bytes(export_dossier_edit(tmp_path, ids[1]).encode())
     before = file_bytes(tmp_path)
     args = ["research", "check-dossiers", "--project", str(tmp_path), "--collection", "notes",
-            "--pair", ids[0], str(local), "--draft", str(draft)]
+            "--pair", ids[0].removeprefix("urn:uuid:").upper(), str(local), "--draft", str(draft)]
     for _ in range(2):
         assert main(args) == 0
         result = json.loads(capsys.readouterr().out)

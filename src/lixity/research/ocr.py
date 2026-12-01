@@ -67,14 +67,21 @@ def _ocr_tool_env() -> dict[str, str]:
     return sanitized_subprocess_env(extra_allow=("TESSDATA_PREFIX",), overrides={"LC_ALL": "C"})
 
 
-def render_pdf_pages(pdf_path: Path, *, dpi: int = 150, timeout: int | None = None) -> list[PageImage]:
+def render_pdf_pages(pdf_path: Path, *, dpi: int = 150, timeout: int | None = None, required: bool = False) -> list[PageImage]:
     """Render physical PDF pages to PNG image streams using system pdftoppm.
 
     Maps physical 1-indexed page numbers to image bytes and SHA-256 digests.
     """
     pdftoppm = shutil.which("pdftoppm")
-    if not pdftoppm:
+    def failed(reason: str) -> list[PageImage]:
+        if required:
+            count = get_pdf_page_count(pdf_path, timeout=timeout)
+            raise ResearchError(f"PDF rendering (pdftoppm): {reason}; expected pages: "
+                                f"{count if count is not None else 'unknown'}; recognition did not start")
         return []
+
+    if not pdftoppm:
+        return failed("executable unavailable")
 
     with tempfile.TemporaryDirectory(prefix="lixity-pdf-pages-") as tmpdir:
         os.chmod(tmpdir, 0o700)
@@ -85,9 +92,11 @@ def render_pdf_pages(pdf_path: Path, *, dpi: int = 150, timeout: int | None = No
                 cmd, capture_output=True, check=False, env=_ocr_tool_env(), timeout=timeout,
             )
             if res.returncode != 0:
-                return []
-        except (OSError, subprocess.SubprocessError):
-            return []
+                return failed(f"process exited with code {res.returncode}")
+        except subprocess.TimeoutExpired:
+            return failed(f"timed out after {timeout} seconds")
+        except OSError as error:
+            return failed(f"could not start ({type(error).__name__})")
 
         # Find rendered pages, sorted numerically
         page_files = sorted(
@@ -96,11 +105,14 @@ def render_pdf_pages(pdf_path: Path, *, dpi: int = 150, timeout: int | None = No
         )
 
         pages: list[PageImage] = []
-        for idx, page_file in enumerate(page_files, start=1):
+        for page_file in page_files:
+            number = page_file.stem.removeprefix("page-")
+            if not number.isdigit():
+                continue
             img_bytes = page_file.read_bytes()
             pages.append(
                 PageImage(
-                    page_number=idx,
+                    page_number=int(number),
                     image_bytes=img_bytes,
                     sha256=hashlib.sha256(img_bytes).hexdigest(),
                     media_type="image/png",
@@ -211,8 +223,6 @@ def _extract_tesseract(pages: list[PageImage], *, timeout: int | None = None) ->
     missing = [language for language in languages if language not in available]
     if missing:
         raise ResearchError(f"Tesseract language data missing: {', '.join(missing)}. Install these languages or change LIXITY_OCR_LANGUAGES.")
-    if not pages or [page.page_number for page in pages] != list(range(1, len(pages) + 1)):
-        raise ResearchError("Tesseract requires all rendered PDF pages; check Poppler pdftoppm")
     budget = timeout or worker_timeout()
     deadline = time.monotonic() + budget
     blocks: list[OCRBlock] = []
@@ -308,6 +318,18 @@ def _extract_pdf_with_backend(
     warnings: list[str] = []
     if backend == "tesseract":
         try:
+            expected = get_pdf_page_count(pdf_path)
+            for position, rendered in enumerate(pages, start=1):
+                if rendered.page_number != position:
+                    pages = []
+                    raise ResearchError(f"PDF rendering (pdftoppm): expected page {position}, received page "
+                                        f"{rendered.page_number}; recognition did not start")
+            if not pages or (expected is not None and len(pages) != expected):
+                rendered_count = len(pages)
+                pages = []
+                raise ResearchError(f"PDF rendering (pdftoppm): received {rendered_count} PNG pages; "
+                                    f"expected {expected if expected is not None else 'unknown'}; "
+                                    "recognition did not start")
             text, blocks, warnings = _extract_tesseract(pages)
             if not text.strip():
                 raise ResearchError("Tesseract produced no readable text; no capture was retained")
@@ -422,7 +444,10 @@ def extract_pdf_document(
 
     # Step 1 & 2: Render pages
     backend = _ocr_backend(worker_cmd)
-    pages = (render_pdf_pages(pdf_path, dpi=300, timeout=worker_timeout())
+    from ..env import ocr_fallback_enabled
+
+    pages = (render_pdf_pages(pdf_path, dpi=300, timeout=worker_timeout(),
+                              required=not (allow_fallback or ocr_fallback_enabled()))
              if backend == "tesseract" else render_pdf_pages(pdf_path, timeout=worker_timeout()))
 
     # Step 3 & 4: Execute OCR extraction boundary

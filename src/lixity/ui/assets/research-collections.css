@@ -23,3 +23,5 @@
 [data-collection-check] label { display: grid; gap: var(--space-1); margin-top: var(--space-2); }
 [data-collection-check] input, [data-collection-check] select { box-sizing: border-box; max-width: 100%; min-width: 0; }
 [data-collection-check] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+[data-collection-check] { flex: 1 0 100%; }

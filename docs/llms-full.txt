@@ -7164,12 +7164,14 @@ There is no directory mirror, background watcher or deletion synchronization.
 In **Research → Dossiers**, choose a collection and open **Check dossier versions**.
 Select Markdown files, assign each file to its dossier and choose **Check now**.
 The report names the compared revisions and shows literal text differences.
-Missing assignments and unused files remain visible. **Remember file assignments**
+Filter the report to differing copies or unassigned dossiers. Open a differing
+row to read its diff. Unused files appear in the summary. **Remember file assignments**
 stores only the explicitly assigned filenames for this project and collection in
 this browser. Select the files again on the next visit. Duplicate filenames need
 manual selection. The check never updates a dossier, review decision or file.
 
-For repeatable scripts, pass the same explicit pairs again. Edit exports carry
+For repeatable scripts, pass the same explicit pairs again. A pair accepts a
+complete bare UUIDv4 or its canonical `urn:uuid:` form. Edit exports carry
 their original project, record ID and base revision and can be supplied directly:
 
 ```sh
@@ -8189,6 +8191,12 @@ The result records a warning; review mixed/scanned pages for missing text.
 Without explicit fallback, these failures reject the capture.
 
 ### Use local OCR without a worker service
+
+A rendering failure identifies the Poppler stage, its exit code or timeout where
+available, and the expected PDF page count when known. A numbering gap identifies
+the first missing page before Tesseract recognition. Installed language data
+and a successful worker probe alone do not verify a specific PDF.
+
 
 Install Poppler, Tesseract and required language data on the server computer.
 Select the backend in that service's environment and restart it:
@@ -11647,6 +11655,7 @@ The archive audit reads the project explicitly named in its request.
   Read `measured_cells` before interpreting `consistency`, the share of scored
   cells below the cutoff. An empty series retains the reference's `1.0`
   convention. This selection is a threshold filter.
+- `lixity_check_dossiers`: Supply an explicit `project`, a `collection` key and a `files` object mapping canonical dossier URNs to project-relative Markdown paths. Read `ok` and each row of the read-only `research-dossier-check/1` report.
 - `lixity_research_gaps`: Read-only audit of the explicitly selected local research `project`, reporting unsupported, disputed, unanchored and unplaced claims and pending decision reviews (`research-gaps-local/1`). A claim counts as anchored only when the latest snapshot revision of at least one `ManuscriptClaimLink` referencing it has `state: "active"` and is neither withdrawn nor purged (retracted links do not anchor a claim).
 
 ### Audio status and local ZONOS3 synthesis

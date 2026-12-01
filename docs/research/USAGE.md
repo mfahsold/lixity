@@ -1419,12 +1419,14 @@ There is no directory mirror, background watcher or deletion synchronization.
 In **Research → Dossiers**, choose a collection and open **Check dossier versions**.
 Select Markdown files, assign each file to its dossier and choose **Check now**.
 The report names the compared revisions and shows literal text differences.
-Missing assignments and unused files remain visible. **Remember file assignments**
+Filter the report to differing copies or unassigned dossiers. Open a differing
+row to read its diff. Unused files appear in the summary. **Remember file assignments**
 stores only the explicitly assigned filenames for this project and collection in
 this browser. Select the files again on the next visit. Duplicate filenames need
 manual selection. The check never updates a dossier, review decision or file.
 
-For repeatable scripts, pass the same explicit pairs again. Edit exports carry
+For repeatable scripts, pass the same explicit pairs again. A pair accepts a
+complete bare UUIDv4 or its canonical `urn:uuid:` form. Edit exports carry
 their original project, record ID and base revision and can be supplied directly:
 
 ```sh
@@ -2444,6 +2446,12 @@ The result records a warning; review mixed/scanned pages for missing text.
 Without explicit fallback, these failures reject the capture.
 
 ### Use local OCR without a worker service
+
+A rendering failure identifies the Poppler stage, its exit code or timeout where
+available, and the expected PDF page count when known. A numbering gap identifies
+the first missing page before Tesseract recognition. Installed language data
+and a successful worker probe alone do not verify a specific PDF.
+
 
 Install Poppler, Tesseract and required language data on the server computer.
 Select the backend in that service's environment and restart it:

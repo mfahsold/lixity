@@ -51,6 +51,7 @@ def test_tools_list_names_readonly_tools():
         "lixity_manuscript_dossier_drafts",
         "lixity_outlier_matrix",
         "lixity_research_gaps",
+        "lixity_check_dossiers",
     ]
     assert names == expected
     for tool in response["result"]["tools"]:
@@ -376,7 +377,7 @@ def test_serve_roundtrip_over_stdio():
     lines = [json.loads(line) for line in out.getvalue().strip().splitlines()]
     by_id = {entry.get("id"): entry for entry in lines}
     assert by_id[1]["result"]["serverInfo"]["name"] == "lixity"
-    assert len(by_id[2]["result"]["tools"]) == 17
+    assert by_id[2]["result"] == _request("tools/list")["result"]
     assert "lixity" in by_id[3]["result"]["content"][0]["text"]
     assert lines[-1]["error"]["code"] == -32700
 
@@ -420,3 +421,18 @@ def test_mcp_contract_documents_registered_tools_and_skill_points_to_discovery()
     assert all(f"`{name}`" in contract for name in registered)
     assert "docs/AGENTS.md#model-context-protocol-mcp-server" in skill
     assert "`tools/list`" in skill
+
+def test_check_dossiers_matches_explicit_file_and_rejects_traversal(tmp_path):
+    from lixity.research import api
+
+    api.init(tmp_path, title="Example")
+    did = api.create_dossier(tmp_path, "Notes", "Exact\n")["dossier_id"]
+    api.save_dossier_collection(tmp_path, "examples", name="Examples", dossier_ids=[did])
+    (tmp_path / "copy.md").write_bytes(b"Exact\n")
+    args = {"project": str(tmp_path), "collection": "examples", "files": {did: "copy.md"}}
+    def check():
+        return _request("tools/call", {"name": "lixity_check_dossiers", "arguments": args})["result"]
+    result = json.loads(check()["content"][0]["text"])
+    assert result["items"][0]["status"] == "identical"
+    args["files"][did] = "../other.md"
+    assert check()["isError"] is True

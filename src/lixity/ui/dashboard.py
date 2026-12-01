@@ -548,10 +548,13 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     if chapters and total_words > 0:
         chapter_key = "chapter" if len(chapters) == 1 else "chapters"
         meta_bits.append(f"{len(chapters)} {label(labels, chapter_key)}")
-        meta_bits.append(f"{N(total_words, 0)} {label(labels, 'words')}")
+        count_label = label(labels, 'readability_tokens' if metrics is not None else 'words')
+        meta_bits.append(f"{N(total_words, 0)} {count_label}")
     if manuscript_name:
         meta_bits.append(manuscript_name)
     project_meta = " · ".join(meta_bits)
+    count_hint = (label(labels, "word_count_units").format(tokens=N(metrics.tokens, 0), clean=N(metrics.clean_words, 0))
+                  if metrics is not None else "")
 
     has_chapters = bool(chapters) and total_words > 0
     has_reading = has_chapters or bool(reader_document)
@@ -603,7 +606,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     ]
 
     if not controls:
-        parts.append(project_header(title, labels, language_name, engine_name, meta=project_meta))
+        parts.append(project_header(title, labels, language_name, engine_name, meta=project_meta, meta_hint=count_hint))
 
     if controls:
         parts.append(
@@ -623,7 +626,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
             "</nav>"
         )
         parts.append('<div id="workspace-navigation-content">')
-        parts.append(project_header(title, labels, language_name, engine_name, compact=True, meta=project_meta))
+        parts.append(project_header(title, labels, language_name, engine_name, compact=True, meta=project_meta, meta_hint=count_hint))
         parts.append(
             '<details class="workspace-actions" id="project-actions" data-requires-write'
             + ("" if has_reading or first_workspace else " open") + ">"

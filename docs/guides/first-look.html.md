@@ -24,7 +24,7 @@ In the [one-minute film](../#product-tour-preview), Mara has to decide what she 
 
 3. Return to **Manuscript** and read the end of **Morning Handover**. Mara signs the account of what she recorded herself. Her signature leaves the question of who received the delivery open.
 
-The records are fictional facsimiles. In a local project you can compare an edited draft and export its saved dossier. Below, the read-only demo lets you inspect the marked sentence and its exact count.
+The records are fictional facsimiles. In your own project, choose a collection under **Research → Dossiers** and open **Check dossier versions**. Assign your Markdown files, filter the report to **Different**, then expand the comparison you want to read.
 
 <a id="example"></a>
 

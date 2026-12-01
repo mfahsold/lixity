@@ -1609,6 +1609,8 @@
   "research_check_saved": "Asignaciones guardadas",
   "research_check_summary": "{compared} de {total} comprobados · {identical} idénticos · {different} diferentes",
   "research_check_unused": "Archivos sin asignar:",
+  "word_count_units": "{tokens} palabras según la regla del proyecto. {clean} palabras en el texto limpio, separadas por espacios.",
+  "research_check_different": "Diferente",
   "research_check_files": "Comprobar versiones de los dosieres",
   "research_check_now": "Comprobar ahora",
   "research_check_unassigned": "Sin archivo asignado",

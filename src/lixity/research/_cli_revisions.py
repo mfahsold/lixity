@@ -420,6 +420,8 @@ def _revision_action(args: argparse.Namespace) -> dict[str, Any] | None:
     if not (args.update or packet_requested) and (
         args.change_kind is not None or args.reason is not None
     ):
+        if command != "dossier":
+            raise ResearchError("--change-kind and --reason require --update; use --update --dry-run to preview")
         raise ResearchError(
             "--change-kind and --reason require --update or --prepare --edit-file PATH --output PATH"
         )

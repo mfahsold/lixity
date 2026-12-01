@@ -70,6 +70,13 @@ class TesseractOCRTest(unittest.TestCase):
         self.assertTrue(any("Synthetic recognition warning" in warning for warning in result.warnings))
         self.assertTrue(any("page 2" in warning for warning in result.warnings))
 
+    def test_render_coverage_identifies_missing_middle_and_final_pages(self):
+        with patch("lixity.research.ocr.get_pdf_page_count", return_value=3):
+            with self.assertRaisesRegex(ResearchError, "expected page 2, received page 3"):
+                extract_pdf_with_worker(self.pdf, [PageImage(1, b"", ""), PageImage(3, b"", "")])
+            with self.assertRaisesRegex(ResearchError, "received 1 PNG pages; expected 3"):
+                extract_pdf_with_worker(self.pdf, [PageImage(1, b"", "")])
+
     def test_status_installed_and_missing_language_data(self):
         diag = get_ocr_diagnostics()
         self.assertEqual(diag["backend"], "tesseract")
@@ -113,6 +120,7 @@ class TesseractOCRTest(unittest.TestCase):
 
         pages = [PageImage(number, b"synthetic", str(number)) for number in (1, 2, 3)]
         with (patch.dict(os.environ, {"LIXITY_OCR_TIMEOUT": "7"}),
+              patch("lixity.research.ocr.get_pdf_page_count", return_value=3),
               patch("lixity.research.ocr.subprocess.run", side_effect=completed),
               patch("lixity.research.ocr.time.monotonic", side_effect=[100.0, 100.5, 103.5, 107.0]),
               self.assertRaisesRegex(ResearchError, "timed out; no partial capture")):
@@ -191,7 +199,7 @@ class TesseractOCRTest(unittest.TestCase):
             return original_run([sys.executable, *args], **kwargs)
         with patch("lixity.research.ocr.subprocess.run", side_effect=mixed), \
                 patch("lixity.research.ocr.shutil.which", side_effect=lambda name:
-                      str(self.tool) if name == "tesseract" else "/synthetic/pdftotext"):
+                      str(self.tool) if name == "tesseract" else "/synthetic/pdftotext" if name == "pdftotext" else None):
             text, _, warnings = extract_pdf_with_worker(self.pdf, pages, allow_fallback=True)
             with patch("lixity.research.ocr.render_pdf_pages", return_value=pages):
                 result = extract_pdf_document(self.pdf, allow_fallback=True)

@@ -1609,6 +1609,8 @@
   "research_check_saved": "File assignments saved",
   "research_check_summary": "{compared} of {total} checked · {identical} identical · {different} different",
   "research_check_unused": "Unassigned files:",
+  "word_count_units": "{tokens} word tokens matched by the project word pattern. {clean} words in cleaned text split on whitespace.",
+  "research_check_different": "Different",
   "research_check_files": "Check dossier versions",
   "research_check_now": "Check now",
   "research_check_unassigned": "No file assigned",

@@ -238,8 +238,17 @@ function renderCollectionFileCheck(bar, collection) {
     choice.disabled = entry.status !== "available";
     var result = document.createElement("pre");
     label.appendChild(choice);
-    panel.append(label, result);
-    return {entry: entry, choice: choice, result: result};
+    var group = document.createElement("div"), detail = document.createElement("details");
+    var caption = document.createElement("summary");
+    caption.textContent = uiLabel("research_check_different");
+    detail.append(caption, result);
+    detail.hidden = true;
+    var outcome = document.createElement("small");
+    outcome.className = "ctl-note";
+    group.append(label, outcome, detail);
+    panel.appendChild(group);
+    return {entry: entry, outcome: outcome, choice: choice, group: group, detail: detail, result: result};
+
   });
   var run = document.createElement("button"), save = document.createElement("button");
   var status = document.createElement("p");
@@ -248,10 +257,28 @@ function renderCollectionFileCheck(bar, collection) {
   run.textContent = uiLabel("research_check_now");
   save.textContent = uiLabel("research_check_save");
   panel.append(run, save, status);
+  var filter = document.createElement("select");
+  filter.setAttribute("aria-label", uiLabel("research_check_files"));
+  [["all", "research_filter_all"], ["different", "research_check_different"],
+    ["unassigned", "research_check_unassigned"]].forEach(function(option) {
+    filter.add(new Option(uiLabel(option[1]), option[0]));
+  });
+  filter.hidden = true;
+  panel.insertBefore(filter, picker.nextSibling);
+  filter.addEventListener("change", function() {
+    rows.forEach(function(row) { row.group.hidden = filter.value !== "all" && filter.value !== row.state; });
+  });
   bar.appendChild(panel);
   function invalidate() {
     status.textContent = "";
-    rows.forEach(function(row) { row.result.textContent = ""; });
+    filter.hidden = true;
+    filter.value = "all";
+    rows.forEach(function(row) {
+      row.group.hidden = row.detail.open = false;
+      row.detail.hidden = true;
+      row.result.textContent = "";
+      row.outcome.textContent = "";
+    });
   }
   rows.forEach(function(row) { row.choice.addEventListener("change", invalidate); });
   picker.addEventListener("change", function() {
@@ -294,8 +321,7 @@ function renderCollectionFileCheck(bar, collection) {
         if (!panel.isConnected || !acceptResearchContext(context, {})) return;
         var entry = row.entry;
         if (row.choice.value === "") {
-          row.result.textContent = uiLabel(entry.status === "available" ?
-            "research_check_unassigned" : "research_dossier_collection_missing");
+          row.state = entry.status === "available" ? "unassigned" : "unavailable";
           continue;
         }
         var file = picker.files[row.choice.value];
@@ -308,9 +334,17 @@ function renderCollectionFileCheck(bar, collection) {
           var report = await compareDossierFile(file, detail.body);
           row.result.textContent = report;
           compared++;
-          if (report === uiLabel("research_compare_identical")) identical++;
-        } catch (error) { row.result.textContent = uiLabel("research_check_failed"); }
+          row.state = report === uiLabel("research_compare_identical") ? "identical" : "different";
+          if (row.state === "identical") {
+            identical++;
+            row.outcome.textContent = report;
+          } else row.detail.hidden = false;
+        } catch (error) {
+          row.state = "error";
+          row.outcome.textContent = uiLabel("research_check_failed");
+        }
       }
+      filter.hidden = false;
       var extra = Array.from(picker.files).filter(function(_, index) { return !assigned.has(String(index)); });
       status.textContent = uiFormat("research_check_summary", {compared:compared, total:rows.length, identical:identical,
         different:compared - identical}) + (extra.length ? " · " + uiLabel("research_check_unused") + " " +

@@ -1609,6 +1609,8 @@
   "research_check_saved": "Associações guardadas",
   "research_check_summary": "{compared} de {total} verificados · {identical} idênticos · {different} diferentes",
   "research_check_unused": "Ficheiros sem associação:",
+  "word_count_units": "{tokens} palavras segundo a regra do projeto. {clean} palavras no texto limpo, separadas por espaços.",
+  "research_check_different": "Diferente",
   "research_check_files": "Verificar versões dos dossiês",
   "research_check_now": "Verificar agora",
   "research_check_unassigned": "Nenhum ficheiro associado",

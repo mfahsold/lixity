@@ -27,12 +27,12 @@ and review content and metadata before sharing an export.
   authenticated runtime. [HTTP contract](https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md#52-http-server-endpoints-for-web-ui-and-interactive-agent-loops) ·
   [Desktop boundary](https://github.com/mfahsold/lixity/blob/main/docs/ARCHITECTURE.md#desktop-host-boundary)
 
-Use the explicit project for saved settings. Supplied-text MCP operations use
-their arguments and defaults. Use English for unconfigured analysis or request
-`auto` explicitly. If the shell cannot find the command, check the selected checkout’s virtual environment (`.venv/bin/lixity` or `.venv\Scripts\lixity.exe`). Use `doctor --project PATH` for explicit project metadata and the separate startup observation. For service diagnosis, `lixity doctor --port PORT --json`
-distinguishes the invoked installation from the running listener. Preserve an
-unknown running state. After an authorized rollout, repeat the affected action
-in the selected view. [Configuration](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#configuration-corpusconfig) ·
+Use root-local settings for saved projects. Supplied-text MCP operations use
+their own arguments; request language detection explicitly. If the CLI is
+missing from PATH, try the checkout's `.venv/bin/lixity` (Windows:
+`.venv\Scripts\lixity.exe`). `doctor --project PATH --json` distinguishes the
+selected project, service binding and search-index freshness. An archive audit
+requires its own run. [Configuration](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#configuration-corpusconfig) ·
 [Service verification](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#refresh-a-checkout-or-a-packaged-service)
 
 ## Explain the measured evidence
@@ -44,8 +44,22 @@ in the selected view. [Configuration](https://github.com/mfahsold/lixity/blob/ma
 
 ## Review dossiers and research
 
-- Preview a configured manuscript with `lixity research dossier-drafts --project PATH --kind location --json`, or pass an explicit file. Use `character` for figures and `scene` for scenes. For supplied text use `lixity_manuscript_dossier_drafts`. Inspect `drafts[].evidence_hints` for the selection rule and chapter or line, and `drafts[].body` for text that will be saved. A first hit may appear only in the preview of a compact report. The author resolves who or what a name refers to. [Dossier suggestions](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#manuscript-driven-dossier-drafts)
-- Choose the correct record view. Use saved `body` for edits and exact comparisons, and use `display_body` when provided for reading. Current manuscript occurrences, a saved dossier version and a pinned source quotation answer different questions. Verify link availability and inspect the cited version before interpreting support. [Data model](https://github.com/mfahsold/lixity/blob/main/docs/research/DATA_MODEL.md) · [Research workflows](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md)
+- Use `research dossier-drafts --project PATH --kind location --json` for a configured manuscript. Other kinds include `character` and `scene`. For supplied text use `lixity_manuscript_dossier_drafts`. Inspect the rule and location in `drafts[].evidence_hints` and the proposed `drafts[].body`. The author decides what a mention refers to. [Dossier suggestions](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#manuscript-driven-dossier-drafts)
+- Read `display_body` for presentation and `body` for editing or exact comparison. Verify the pinned source version and passage before interpreting support. [Data model](https://github.com/mfahsold/lixity/blob/main/docs/research/DATA_MODEL.md)
+
+Compare local reading copies with `research check-dossiers --project PATH
+--collection KEY --pair ID FILE --format json` before writing a comparison
+script. Repeat `--pair` for more files, or use `--draft FILE` for an edit export.
+The MCP equivalent, `lixity_check_dossiers`, takes project-relative Markdown paths.
+Inspect the compared revision and each file's status. For a portable companion,
+pass the same explicit `--local-image-base DIR` to preflight and export.
+Review unresolved references and sharing rights.
+
+For example, retain an authorized synthetic source, select the exact passage
+that supports the claim, then link the relevant manuscript quotation for human
+review. Inspect the claim's evidence and the manuscript anchor separately.
+Compare the edited dossier with its saved revision before accepting a change.
+[Claim and evidence](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#record-a-claim-evidence-and-an-author-decision) · [Manuscript anchor](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#associate-a-manuscript-quote-with-a-claim)
 
 ## Execute requested writes
 

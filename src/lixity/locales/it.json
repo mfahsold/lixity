@@ -1609,6 +1609,8 @@
   "research_check_saved": "Associazioni salvate",
   "research_check_summary": "{compared} di {total} verificati · {identical} identici · {different} diversi",
   "research_check_unused": "File non assegnati:",
+  "word_count_units": "{tokens} parole secondo la regola del progetto. {clean} parole nel testo ripulito, separate da spazi.",
+  "research_check_different": "Divergente",
   "research_check_files": "Verifica le versioni dei dossier",
   "research_check_now": "Verifica ora",
   "research_check_unassigned": "Nessun file assegnato",

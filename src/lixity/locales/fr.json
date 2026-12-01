@@ -1609,6 +1609,8 @@
   "research_check_saved": "Associations enregistrées",
   "research_check_summary": "{compared} sur {total} vérifiés · {identical} identiques · {different} différents",
   "research_check_unused": "Fichiers sans association :",
+  "word_count_units": "{tokens} mots selon la règle du projet. {clean} mots dans le texte nettoyé, séparés par des espaces.",
+  "research_check_different": "Différent",
   "research_check_files": "Vérifier les versions des dossiers",
   "research_check_now": "Vérifier maintenant",
   "research_check_unassigned": "Aucun fichier associé",

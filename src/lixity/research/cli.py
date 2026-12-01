@@ -204,6 +204,8 @@ def _normalize_cli_identifiers(args: argparse.Namespace) -> None:
         value = getattr(args, field, None)
         if isinstance(value, str):
             setattr(args, field, ",".join(identifier(part.strip()) for part in value.split(",")))
+    if getattr(args, "pair", None):
+        args.pair = [(identifier(did), path) for did, path in args.pair]
     pins = getattr(args, "dossier_revisions", None)
     if pins is not None:
         value = json.loads(pins)

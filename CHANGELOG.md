@@ -7,6 +7,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Filter a collection check to differing or unassigned dossiers and expand individual
+  differences. CLI file assignments accept bare UUIDv4 selectors. PDF OCR identifies
+  rendering failures and checks physical page numbering before recognition.
+
 - Check a dossier collection against selected Markdown files in the browser or
   with `research check-dossiers`. Reports retain exact revisions and leave
   authored files and decisions untouched. Editing a named collection preserves

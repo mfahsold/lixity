@@ -1609,6 +1609,8 @@
   "research_check_saved": "Dateizuordnungen gespeichert",
   "research_check_summary": "{compared} von {total} geprüft · {identical} identisch · {different} abweichend",
   "research_check_unused": "Nicht zugeordnet:",
+  "word_count_units": "{tokens} Worttreffer nach der Wortregel des Projekts. {clean} Wörter im bereinigten Text, an Leerraum getrennt.",
+  "research_check_different": "Abweichend",
   "research_check_files": "Dossierfassungen prüfen",
   "research_check_now": "Jetzt prüfen",
   "research_check_unassigned": "Keine Datei zugeordnet",
