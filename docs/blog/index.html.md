@@ -2,11 +2,11 @@
 
 Was wurde an einer Stelle gezählt? Was trägt der Beleg? Wie klingt die neue Fassung? Die Artikel gehen diesen Fragen am Text nach. Follow a passage from the first mark through its evidence to a revision you can read. The examples use public-domain or fictional texts.
 
-## [14 Stellen in 13 Kapiteln: Eine englische Lesefassung mit Lixity prüfen](englische-lesefassung-sprachrunde-de.html)
+## [Wie mir Lixity half, den Ton meines Romans ins Englische zu bringen](englische-lesefassung-sprachrunde-de.html)
 
-Veröffentlicht 2. Dezember 2026 · 8 Minuten
+Veröffentlicht 2. Dezember 2026 · 4 Minuten
 
-Mehrere Sätze in *I Never Really Get Angry* waren sofort verständlich – leider etwas anders, als Matthias es im Deutschen erzählt. Ein Rundgang von der markierten Textstelle über Motivsuche und Oberflächensignale bis zum Sprachstildossier.
+Beim Übersetzen von „Eigentlich werde ich nie wütend“ wollte ich hören, ob Matthias sich auf Englisch noch genauso herausredet. Dabei halfen mir Lixitys Wortsuche, die markierten Textbelege und der direkte Vergleich mit dem Original.
 
 [![Recherche in Lixity mit dem aus dem Manuskript erzeugten Dossier zu Morning Handover](../videos/warehouse-4-evidence.png) ▶ 16 s](warehouse-4-dossier-pruefung-de.html#belegfilm)
 
