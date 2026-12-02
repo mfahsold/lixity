@@ -157,8 +157,10 @@ async function checkWelcomeTasks(browser, directory) {
       const initialPath = new URL(page.url()).pathname;
       const button = page.locator(`[data-example-task="${task}"]`);
       await expect(button).toBeVisible();
-      await button.press('Enter');
-      await expect.poll(() => new URL(page.url()).pathname).not.toBe(initialPath);
+      await Promise.all([
+        page.waitForURL(url => url.pathname !== initialPath),
+        button.press('Enter'),
+      ]);
       if (task === 'compare') {
         await expect(page.locator('#manuscript-comparison')).toBeVisible();
         await expect(page.locator('#manuscript-comparison-draft')).toHaveValue(new RegExp(revision.replace('.', '\\.')));
