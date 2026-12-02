@@ -8,6 +8,12 @@ const {once} = require('node:events');
 const {createInterface} = require('node:readline');
 const {launchChromium, playwrightModule} = require('../../scripts/browser_tools.cjs');
 const {expect} = require(path.join(playwrightModule, 'test'));
+async function chooseCompanionDossier(page, id) {
+  const picker = page.locator('#workspace-reader-picker');
+  if (!await picker.evaluate(node => node.open)) await picker.locator('summary').press('Enter');
+  await page.locator('#workspace-reader-dossier').selectOption(id);
+}
+
 const root = path.resolve(__dirname, '../..');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-dossier-claims-'));
 async function openVersions(page) {
@@ -183,7 +189,7 @@ server.serve_forever()
       await page.locator('#tab-view-analysis').click();
       await page.locator('#workspace-reader-toggle').click();
       await page.waitForFunction(() => !document.querySelector('#workspace-reader-dossier').disabled);
-      await page.locator('#workspace-reader-dossier').selectOption(fixture.dossier);
+      await chooseCompanionDossier(page, fixture.dossier);
       const companion = page.locator('#workspace-reader-body .research-dossier-claims');
       await expect(companion.locator('li')).toHaveCount(1);
       await expect(companion).toContainText('Current linked');
@@ -193,7 +199,7 @@ server.serve_forever()
       await page.keyboard.press('Escape');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Companion list fits the viewport');
       if (locale === 'de') await page.locator('#workspace-reader-panel').screenshot({path: path.join(artifacts, `companion-${width}.png`)});
-      await page.locator('#workspace-reader-dossier').selectOption(fixture.empty);
+      await chooseCompanionDossier(page, fixture.empty);
       await expect(page.locator('#workspace-reader-body .research-dossier-claims')).toHaveAttribute('aria-busy', 'false');
       await expect(page.locator('#workspace-reader-body .research-dossier-claims li')).toHaveCount(0);
       assert.ok(await page.locator('#workspace-reader-body .research-dossier-claims > p').last().textContent(), 'Empty associations have a localized explanation');
@@ -289,16 +295,16 @@ server.serve_forever()
     await guarded.locator('#workspace-reader-toggle').click();
     await guarded.waitForFunction(() => !document.querySelector('#workspace-reader-dossier').disabled);
     await holdRead('claims', 'Delayed claims for a previous reader selection');
-    await guarded.locator('#workspace-reader-dossier').selectOption(fixture.dossier);
+    await chooseCompanionDossier(guarded, fixture.dossier);
     await guarded.waitForFunction(() => Boolean(window.releaseDelayedDossierRead));
-    await guarded.locator('#workspace-reader-dossier').selectOption(fixture.empty);
+    await chooseCompanionDossier(guarded, fixture.empty);
     const companion = guarded.locator('#workspace-reader-body .research-dossier-claims');
     await expect(companion).toContainText('No claims linked');
     await releaseRead();
     await expect(companion).not.toContainText('Delayed claims for a previous reader selection');
     await expect(companion.locator('li')).toHaveCount(0);
     await holdRead('claims', 'Delayed claims for a former manuscript');
-    await guarded.locator('#workspace-reader-dossier').selectOption(fixture.dossier);
+    await chooseCompanionDossier(guarded, fixture.dossier);
     await guarded.waitForFunction(() => Boolean(window.releaseDelayedDossierRead));
     await guarded.evaluate(() => {document.getElementById('workspace-reader').dataset.projectToken = 'c'.repeat(64);});
     await releaseRead();
