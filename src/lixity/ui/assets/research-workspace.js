@@ -420,10 +420,10 @@ async function searchResearch() {
           ? researchClaimAssessment(h.confidence, h.evidence_counts)
           : h.kind === "decision" ? uiLabel(h.deviation_from_fact ? "research_deliberate_deviation" : "research_no_deviation_recorded") : "";
         return '<div class="research-passage-card">' +
-          '<div class="research-card-title">' + escapeHtml(h.title || "") + '</div>' +
+          '<div class="research-card-title section-heading">' + escapeHtml(h.title || "") + '</div>' +
+          (statusLabel ? '<div class="decision-status">' + escapeHtml(statusLabel) + '</div>' : '') +
           '<div class="ctl-note">' + escapeHtml(uiLabel("research_revision_kind_" + h.kind)) + ' · ' +
             escapeHtml(uiFormat("research_revision_number", {revision: h.revision})) + '</div>' +
-          (statusLabel ? '<div class="ctl-note">' + escapeHtml(statusLabel) + '</div>' : '') +
           '<p class="research-passage-quote">' + highlightSearchTerms(h.excerpt || "", query) + '</p>' +
           '<button type="button" class="ctl" data-research-history="' + h.kind + '" data-record-id="' + escapeHtml(h.record_id) + '">' +
             escapeHtml(uiLabel("research_revision_view")) + '</button></div>';

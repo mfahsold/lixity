@@ -245,6 +245,18 @@ server.serve_forever()
           const chapters = [...document.querySelectorAll('.speech-editions details[data-slot] > summary')];
           return chapters.length > 0 && chapters.every(summary=>/\d+\.\d s/.test(summary.textContent));
         });
+        const typography = await (await page.waitForFunction(() => {
+          const element = document.querySelector('.edition-chapter-summary');
+          if (!element?.querySelector('.decision-status') || !element.getClientRects().length) return false;
+          return ['.section-heading', '.decision-status', '.ctl-note'].map(selector => {
+            const item = element.querySelector(selector);
+            return [getComputedStyle(item).fontSize, item.getBoundingClientRect().top];
+          });
+        })).jsonValue();
+        assert.deepEqual(typography.map(role => role[0]), ['16px', '14px', '13px']);
+        assert.ok(typography[0][1] < typography[1][1] && typography[1][1] < typography[2][1],
+          'The closed chapter identifies the current take before recording metadata');
+        await editions.locator('.edition-chapter-summary').first().screenshot({path: path.join(folder, 'selected-take.png')});
         const completedRequests = JSON.parse(fs.readFileSync(server.fixture.requests)).length;
         await page.route(server.fixture.url + '/', async route => {
           const response = await route.fetch();

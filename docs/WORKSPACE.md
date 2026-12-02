@@ -7,6 +7,8 @@ version's English labels. Localized routes prioritize German. Check your
 
 On compact screens, open **Project actions** to read the manuscript counts. In a narrow companion pane, choosing a dossier folds its controls into a summary bearing the selected title. Open the summary to switch dossiers. Website preflight reports the export language and any chapter limit alongside the included full dossiers.
 
+Chapter headings and manuscript prose share a serif reading face. The workspace uses the system sans serif for controls and a monospace face for shortcuts and code. In research search and audio editions, record titles use the section heading size, decision status uses the control size, and revision, recording origin and duration use the smaller note size. Audio edition summaries identify a selected take and any chapter-text change before the chapter is expanded.
+
 [Onboarding](ONBOARDING.md) covers creating, importing and opening projects.
 [Installation](INSTALLATION.md) covers app setup, updates, optional workers
 and integrations. See the [CLI reference](USAGE.md), [audio manual](AUDIO.md)

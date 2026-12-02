@@ -37,7 +37,7 @@ window.LixityAudioEditions = function(parent, host) {
     }
     function input(key, type, value) {
       var wrapper = node("label", box, "setting-field");
-      node("span", wrapper, "", label(key));
+      node("span", wrapper, "form-label", label(key));
       var control = node(type === "select" ? "select" : "input", wrapper, "ctl");
       if (type !== "select") { control.type = "number"; control.step = "any"; control.value = value; }
       return control;
@@ -117,8 +117,15 @@ window.LixityAudioEditions = function(parent, host) {
       row.dataset.slot = chapter.slot;
       var takes = bySlot.get(chapter.slot) || [];
       var active = takes.find(function(t) { return t.id === ordered[index]; });
-      node("summary", row, "", chapter.chapter + " · " + chapter.title + " · " +
-        (active ? label("edition_current") + " · Take " + (takes.indexOf(active) + 1) + " · " + label("edition_"+active.origin) + " · " + active.duration.toFixed(1) + " s" + (active.fingerprint !== chapter.fingerprint ? " · " + label("edition_changed") : "") : label("edition_empty")));
+      var summary = node("summary", row, "edition-chapter-summary");
+      node("span", summary, "section-heading", chapter.chapter + " · " + chapter.title);
+      if (active) {
+        node("strong", summary, "decision-status", label("edition_current") + " · Take " + (takes.indexOf(active) + 1));
+        if (active.fingerprint !== chapter.fingerprint) node("strong", summary, "decision-status", label("edition_changed"));
+        node("span", summary, "ctl-note", label("edition_" + active.origin) + " · " + active.duration.toFixed(1) + " s");
+      } else {
+        node("span", summary, "ctl-note", label("edition_empty"));
+      }
       row.addEventListener("toggle", function populate() {
         if (!row.open) return;
         row.removeEventListener("toggle", populate);
@@ -160,14 +167,7 @@ window.LixityAudioEditions = function(parent, host) {
         }
         takes.concat(orphaned).forEach(function(take, n) {
           var line = node("div", row, "row");
-          node(take.id === active?.id ? "strong" : "span", line, "", "Take " + (n+1) + " · " + label("edition_" + take.origin) + " · " + take.duration.toFixed(1) + " s");
-          var levels = take.recipes?.[0]?.levels;
-          if (levels) {
-            var values = [];
-            if (Number.isFinite(levels.lufs)) values.push(levels.lufs.toFixed(1) + " LUFS");
-            if (Number.isFinite(levels.true_peak_db)) values.push(levels.true_peak_db.toFixed(1) + " dBTP");
-            if (values.length) node("span", line, "ctl-note", values.join(" · "));
-          }
+          node(take.id === active?.id ? "strong" : "span", line, "", "Take " + (n+1) + " · " + label("edition_" + take.origin));
           button(line, "audit_listen", function() { playEdition([take.id]); });
           var select = button(line, currentSlots.has(take.slot) ? "edition_use" : "edition_reassign", function() {
             loadEdition({action:currentSlots.has(take.slot) ? "select" : "reassign", edition:editionSelect.value, slot:chapter.slot, take:take.id, expected:active?.id || null, expected_revision:revisions.get(chapter.slot) || 0});
@@ -175,6 +175,14 @@ window.LixityAudioEditions = function(parent, host) {
           if (take.origin === "mixed") select.dataset.mixResult = take.id;
           select.disabled = take.id === active?.id;
           select.setAttribute("aria-pressed", String(select.disabled));
+          node("span", line, "ctl-note", take.duration.toFixed(1) + " s");
+          var levels = take.recipes?.[0]?.levels;
+          if (levels) {
+            var values = [];
+            if (Number.isFinite(levels.lufs)) values.push(levels.lufs.toFixed(1) + " LUFS");
+            if (Number.isFinite(levels.true_peak_db)) values.push(levels.true_peak_db.toFixed(1) + " dBTP");
+            if (values.length) node("span", line, "ctl-note", values.join(" · "));
+          }
           if (take.id === latestTake) { latestTake = null; select.focus(); }
         });
         mixControls(row, chapter, takes, active);
@@ -209,7 +217,8 @@ window.LixityAudioEditions = function(parent, host) {
     node("summary", box, "", label("edition_recorded"));
     var note = node("p", box, "ctl-note"), session = null, pending = false;
     note.setAttribute("role","status");
-    var inputLabel = node("label",box,"setting-field",label("microphone_device"));
+    var inputLabel = node("label",box,"setting-field");
+    node("span",inputLabel,"form-label",label("microphone_device"));
     var input = node("select",inputLabel,"ctl"), explicitInput = "", pinned = "", preferred = "", mediaUrl = "", revision = 0;
     var meter = node("meter",box); meter.min = -60; meter.max = 0; meter.low = -13; meter.high = -7; meter.optimum = -10;
     meter.value = -60; meter.hidden = true; meter.setAttribute("aria-label",label("microphone_calibrate"));

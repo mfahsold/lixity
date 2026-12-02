@@ -378,10 +378,12 @@ server.serve_forever()
       const btn = card.querySelector('button.ctl[data-research-history]');
       return {
         cardWidth: card.getBoundingClientRect().width,
+        sizes: [title, btn, card.querySelector('.ctl-note')].map(element => getComputedStyle(element).fontSize),
         titleHeight: title ? title.getBoundingClientRect().height : 0,
         btnWidth: btn ? btn.getBoundingClientRect().width : 0,
       };
     });
+    assert.deepEqual(searchCardGeometry.sizes, ['16px', '14px', '13px']);
     assert.ok(searchCardGeometry.titleHeight > 0 && searchCardGeometry.titleHeight < 80, 'Search card title stays compact: ' + JSON.stringify(searchCardGeometry));
     assert.ok(searchCardGeometry.btnWidth > 0 && searchCardGeometry.btnWidth < searchCardGeometry.cardWidth * 0.7, 'Search card button does not stretch full width: ' + JSON.stringify(searchCardGeometry));
     await page.locator('#research-search-results [data-research-history]').click();

@@ -194,3 +194,7 @@ body.manuscript-writing #modal-speech.speech-docked { display: none; }
 .speech-editions .edition-section[open] > :not(summary) {
   margin-block-end: var(--space-3);
 }
+
+.edition-chapter-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); }
+.edition-chapter-summary > * { grid-column: 2; overflow-wrap: anywhere; }
+.edition-chapter-summary > .ctl-note { margin: 0; }

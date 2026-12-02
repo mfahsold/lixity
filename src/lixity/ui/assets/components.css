@@ -296,6 +296,7 @@ input[type="file"].ctl { max-width: 100%; }
 .ctl-label, .project-label, .kpi-caption, th { font-size: var(--text-micro); font-weight: var(--weight-semibold); text-transform: none; letter-spacing: normal; color: var(--muted); }
 /* One note/help recipe: inline notes and field help share size and colour. */
 .ctl-note, .setting-field p { color: var(--muted); font-size: var(--text-note); line-height: var(--line-compact); }
+.decision-status { color: var(--fg); font-size: var(--text-control); font-weight: var(--weight-semibold); line-height: var(--line-tight); }
 .ctl-note { margin-block: var(--space-2); }
 .ctl-guidance {
   padding: var(--space-2) var(--space-3);

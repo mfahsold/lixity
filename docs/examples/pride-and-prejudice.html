@@ -458,6 +458,7 @@ input[type="file"].ctl { max-width: 100%; }
 .ctl-label, .project-label, .kpi-caption, th { font-size: var(--text-micro); font-weight: var(--weight-semibold); text-transform: none; letter-spacing: normal; color: var(--muted); }
 /* One note/help recipe: inline notes and field help share size and colour. */
 .ctl-note, .setting-field p { color: var(--muted); font-size: var(--text-note); line-height: var(--line-compact); }
+.decision-status { color: var(--fg); font-size: var(--text-control); font-weight: var(--weight-semibold); line-height: var(--line-tight); }
 .ctl-note { margin-block: var(--space-2); }
 .ctl-guidance {
   padding: var(--space-2) var(--space-3);
@@ -2714,7 +2715,8 @@ details.research-review-candidate { display: block; padding: .75rem .85rem; bord
 .research-card-compact > .research-card-actions { margin-top: 0; padding-top: .35rem; }
 .research-card:focus-within { border-color: var(--line-strong); box-shadow: 0 0 0 2px var(--accent-light, rgba(0, 0, 0, 0.08)); }
 .research-card-header { gap: var(--space-2) var(--space-3); display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
-.research-card-title { min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-weight: var(--weight-semibold); font-size: var(--text-control); }
+.research-card-title { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.research-card-title:not(.section-heading) { font-weight: var(--weight-semibold); font-size: var(--text-control); }
 .research-card-header > .research-card-title { flex: 1 1 16rem; }
 .research-card-meta { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; margin-left: auto; }
 .research-card-meta-pill { display: inline-flex; align-items: center; font-size: var(--text-micro); padding: 0.12rem 0.5rem; border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--muted); border: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease; }
@@ -14952,10 +14954,10 @@ async function searchResearch() {
           ? researchClaimAssessment(h.confidence, h.evidence_counts)
           : h.kind === "decision" ? uiLabel(h.deviation_from_fact ? "research_deliberate_deviation" : "research_no_deviation_recorded") : "";
         return '<div class="research-passage-card">' +
-          '<div class="research-card-title">' + escapeHtml(h.title || "") + '</div>' +
+          '<div class="research-card-title section-heading">' + escapeHtml(h.title || "") + '</div>' +
+          (statusLabel ? '<div class="decision-status">' + escapeHtml(statusLabel) + '</div>' : '') +
           '<div class="ctl-note">' + escapeHtml(uiLabel("research_revision_kind_" + h.kind)) + ' · ' +
             escapeHtml(uiFormat("research_revision_number", {revision: h.revision})) + '</div>' +
-          (statusLabel ? '<div class="ctl-note">' + escapeHtml(statusLabel) + '</div>' : '') +
           '<p class="research-passage-quote">' + highlightSearchTerms(h.excerpt || "", query) + '</p>' +
           '<button type="button" class="ctl" data-research-history="' + h.kind + '" data-record-id="' + escapeHtml(h.record_id) + '">' +
             escapeHtml(uiLabel("research_revision_view")) + '</button></div>';

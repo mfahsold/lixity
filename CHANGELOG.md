@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Show the selected take and changed chapter text above recording metadata, emphasize claim assessments in research search, and align compact teleprompter controls with form typography.
+
 - Bring prose forward on compact screens, keep manuscript counts under project actions, and fold the companion chooser after a successful selection in narrow panels. Highlight the current audio take and the next bilingual review action.
 
 - Distinguish chapter text changes, movement and measurement changes in revision comparisons. File comparisons show word replacements.
