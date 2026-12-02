@@ -36,7 +36,7 @@
   white-space: nowrap;
   gap: var(--space-1);
 }
-.pane-ribbon[data-ribbon-compact="true"] .pane-ribbon-label,
+.pane-ribbon[data-ribbon-compact="true"] > .ctl:not(:first-of-type) .pane-ribbon-label,
 .research-pane-navigation[data-ribbon-compact="true"] .pane-ribbon-label {
   display: none;
 }

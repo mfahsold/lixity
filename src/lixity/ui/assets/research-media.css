@@ -8,7 +8,7 @@
 .research-media-dialog .pswp { --pswp-bg: #111; }
 .research-media-dialog .pswp__caption {
   position: absolute; bottom: 0; inset-inline: 0; padding: .65rem 1rem;
-  background: rgba(0,0,0,.85); color: #fff; font-size: .85rem;
+  background: rgba(0,0,0,.85); color: #fff; font-size: var(--text-control);
   max-height: 22vh; overflow-y: auto; overflow-wrap: anywhere; line-height: 1.45;
 }
 .research-media-dialog .pswp__button:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }

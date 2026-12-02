@@ -598,7 +598,10 @@ roles. Put reusable markup styles in `components.css` and let each surface own
 its responsive layout. For example, `.ui-surface-frame` supplies the shared
 border and shape for homepage panels and dossier media. Local frame variants
 use the component's background and radius properties. Test shared styles in
-both the staged site and a packaged workspace.
+both the staged site and a packaged workspace. Use the system sans-serif for controls,
+section labels and dialog text. Use reading typography for manuscript prose and
+monospace for code, paths and time readouts. Choose sizes and weights from the
+shared type scale so controls retain the same hierarchy across tools.
 
 The sandbox uses the public site shell and theme with the packaged panels,
 controls and measurement cards. Its exercise layout and visualizations live in

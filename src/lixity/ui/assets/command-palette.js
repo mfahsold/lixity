@@ -409,7 +409,7 @@
 
     var searchIconWrap = document.createElement("span");
     searchIconWrap.className = "command-palette-search-icon";
-    searchIconWrap.innerHTML = icon("search");
+    searchIconWrap.append(icon("search"));
 
     var input = document.createElement("input");
     input.id = "command-palette-search";
@@ -537,39 +537,6 @@
     resultsList.hidden = !hasResults;
     emptyResults.hidden = hasResults;
     searchInput.setAttribute("aria-expanded", String(hasResults));
-    var components = window.LixityComponents;
-    if (components && typeof components.html === "function" && typeof components.mount === "function") {
-      var html = components.html;
-      var nodes = [];
-      var cat = null;
-      activeCommands.forEach(function (cmd, idx) {
-        if (cmd.category !== cat) {
-          cat = cmd.category;
-          nodes.push(html`<li key=${"cat-" + cat} class="command-palette-category" role="presentation">${cat}</li>`);
-        }
-        nodes.push(html`
-          <li
-            key=${cmd.id}
-            id=${optionId(cmd)}
-            class="command-palette-item"
-            role="option"
-            onClick=${function () { selectedIndex = idx; executeSelected(); }}
-            onMouseMove=${function () { if (selectedIndex !== idx) setSelectedIndex(idx); }}
-          >
-            <span class="command-palette-item-icon" dangerouslySetInnerHTML=${{ __html: icon(cmd.icon || "command") }}></span>
-            <div class="command-palette-item-text">
-              <span class="command-palette-item-title">${cmd.title}</span>
-              <span class="command-palette-item-sub">${cmd.subtitle}</span>
-            </div>
-            ${cmd.shortcut ? html`<kbd class="command-palette-item-shortcut">${cmd.shortcut}</kbd>` : null}
-          </li>
-        `);
-      });
-      components.mount(resultsList, nodes);
-      setSelectedIndex(hasResults ? 0 : -1, false);
-      return;
-    }
-
     resultsList.replaceChildren();
 
     var currentCategory = null;
@@ -590,7 +557,7 @@
 
       var iconSpan = document.createElement("span");
       iconSpan.className = "command-palette-item-icon";
-      iconSpan.innerHTML = icon(cmd.icon || "command");
+      iconSpan.append(icon(cmd.icon || "command"));
 
       var textWrap = document.createElement("div");
       textWrap.className = "command-palette-item-text";

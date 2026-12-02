@@ -57,8 +57,8 @@
 .manuscript-reading.workbench-analysis:not(.reader-focus, .manuscript-writing, .workbench-overview) .reader-secondary-controls { display: flex; flex-wrap: wrap; gap: .5rem; padding-block: .5rem; }
 .reader-focus .reader-secondary-controls { display: none !important; }
 .reader-control-icon { display: inline-flex; align-items: center; font-size: 0.95rem; line-height: 1; }
-.reader-settings > summary .reader-control-icon { font-family: var(--font-title); font-weight: 600; letter-spacing: -0.03em; font-size: 1rem; }
-.reader-compact-control { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .65rem; font-size: var(--text-control); font-weight: 500; border-radius: var(--radius-sm); background: transparent; border: 1px solid transparent; color: var(--fg); cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+.reader-settings > summary .reader-control-icon { font-family: var(--font-title); font-weight: var(--weight-semibold); letter-spacing: -0.03em; font-size: var(--text-body); }
+.reader-compact-control { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .65rem; font-size: var(--text-control); font-weight: var(--weight-medium); border-radius: var(--radius-sm); background: transparent; border: 1px solid transparent; color: var(--fg); cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease; }
 .reader-compact-control:hover { background: var(--surface-hover); border-color: var(--line); }
 .reader-compact-control[aria-pressed="true"] { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
 @media (max-width: 900px) {
@@ -159,7 +159,7 @@
   gap: .35rem;
   margin: 0;
   font-size: var(--text-small);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 .reader-analysis-controls #paragraph-filter-reset {
@@ -188,7 +188,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--fg);
-  font-size: .85rem;
+  font-size: var(--text-control);
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -218,7 +218,7 @@
   color: var(--fg-secondary);
   font: var(--text-micro)/var(--line-compact) var(--font-mono, monospace);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   background: var(--surface-raised, var(--surface));
   border-inline: 1px solid var(--line);
   user-select: none;
@@ -239,7 +239,7 @@
 .reader-evidence-toggle:has(input:checked), .reader-comparison-toggle:has(input:checked) {
   background: color-mix(in srgb, var(--accent) 8%, var(--surface));
   border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
-  color: var(--fg); font-weight: 500;
+  color: var(--fg); font-weight: var(--weight-medium);
 }
 .reader-evidence-toggle input, .reader-comparison-toggle input { flex-shrink: 0; margin: 0; accent-color: var(--accent); }
 .analysis-evidence-key { padding-inline: .1rem; text-decoration: underline; text-decoration-color: var(--analysis-evidence-color); text-decoration-thickness: 2px; text-underline-offset: .2em; }
@@ -378,7 +378,7 @@ body.lixity-workspace.reader-focus { padding-left: 1.5rem; }
   .reader-size-controls { margin-left: auto; }
   .reader-compact-control { width: 44px; min-height: 44px; padding: .4rem; justify-content: center; }
   .reader-control-label { display: none; }
-  .reader-control-icon { display: inline; font-size: 1rem; line-height: 1; }
+  .reader-control-icon { display: inline; font-size: var(--text-body); line-height: 1; }
   .manuscript-reader-controls .analysis-state { display: none; }
   .reader-settings > summary.reader-compact-control { padding-inline: .25rem .7rem; }
   .reader-settings > summary.reader-compact-control::after { inset-inline-end: .25rem; width: .25rem; height: .25rem; }
@@ -484,7 +484,7 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
 .reader-passage-flag.sev-3 { background: color-mix(in srgb, var(--flag-strong, #dc2626) 8%, var(--surface)); border-color: color-mix(in srgb, var(--flag-strong, #dc2626) 30%, transparent); border-inline-start-color: var(--flag-strong, #dc2626); }
 .reader-passage-flag-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-end: var(--space-1); }
 .reader-passage-flag-header > .badge { flex-shrink: 0; white-space: nowrap; }
-.reader-passage-flag-title { font-size: var(--text-note); font-weight: 600; color: var(--fg); }
+.reader-passage-flag-title { font-size: var(--text-note); font-weight: var(--weight-semibold); color: var(--fg); }
 .reader-passage-flag-reason { margin: 0; font-size: var(--text-small); line-height: var(--line-tight, 1.4); color: var(--fg-secondary); }
 .reader-tense-evidence { display: grid; gap: var(--space-3); margin-block: var(--space-3); }
 .reader-tense-group > strong { display: block; margin-block-end: var(--space-1); font-size: var(--text-small); }
@@ -531,7 +531,7 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
   background: color-mix(in srgb, var(--paragraph-layer-color) 10%, var(--surface));
   color: var(--fg); padding: .18rem .55rem;
   min-height: 26px; margin-block-end: .35rem; font: var(--text-micro, 0.75rem)/1.2 var(--font-mono, monospace);
-  font-weight: 600; min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; text-align: start;
+  font-weight: var(--weight-semibold); min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; text-align: start;
   font-variant-numeric: tabular-nums; cursor: pointer;
   box-shadow: 0 1px 2px color-mix(in srgb, var(--paragraph-layer-color) 10%, transparent);
   transition: background .15s ease, border-color .15s ease, transform .1s ease, box-shadow .15s ease;
@@ -690,7 +690,7 @@ body.lixity-workspace.reader-focus {
   .reader-focus .manuscript-reader-controls:hover { border-color: var(--line-strong); }
 }
 @media (max-width: 600px) {
-  .reader-chapter { flex: 1 1 auto; min-inline-size: min(7rem, 100%); max-inline-size: 100%; }
+  .reader-chapter { flex: 0 1 8rem; min-inline-size: min(7rem, 100%); max-inline-size: 100%; }
 }
 @media (pointer: coarse) {
   .manuscript-reader-controls > button.ctl,

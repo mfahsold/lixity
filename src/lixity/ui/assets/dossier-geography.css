@@ -2,7 +2,7 @@
 .dossier-geography { margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
 .dossier-geography h4 { margin-top: 0; }
 .geography-overview { font-weight: var(--weight-strong); }
-.geography-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .8rem 0; font-size: .85rem; color: var(--fg-secondary); }
+.geography-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .8rem 0; font-size: var(--text-control); color: var(--fg-secondary); }
 .geography-legend > span { display: inline-flex; align-items: center; gap: .4rem; }
 .geography-symbol { display: inline-block; flex: 0 0 auto; width: 1.1rem; height: .8rem; color: var(--accent); }
 .geography-symbol-Point { width: .6rem; height: .6rem; margin-inline: .25rem; border-radius: 50%; background: currentColor; }
@@ -61,7 +61,7 @@
 .geography-feature-list pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .geography-editor { margin: .75rem 0; }
 .geography-editor-feature { min-width: 0; margin: .8rem 0; padding: .8rem; border: 1px solid var(--line); border-radius: var(--radius-sm); }
-.geography-editor-feature legend { padding: 0 .35rem; font-weight: 600; }
+.geography-editor-feature legend { padding: 0 .35rem; font-weight: var(--weight-semibold); }
 .geography-editor .ctl:not(button) { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
 .geography-editor .form-label { display: block; margin-top: .65rem; }
 .geography-editor .research-details { margin: .75rem 0; }

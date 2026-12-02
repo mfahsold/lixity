@@ -10,7 +10,7 @@
 .speech-player-spectrum-label, .speech-player-axis { display: flex; justify-content: space-between; gap: var(--space-2); color: var(--muted); font-size: var(--text-note); line-height: var(--line-compact); }
 .speech-player-spectrum-state { text-align: right; }
 .speech-player-canvas { display: block; width: 100%; height: 64px; color: var(--accent); }
-.speech-player-axis { font-family: var(--font-mono); font-size: .7rem; }
+.speech-player-axis { font-family: var(--font-mono); font-size: var(--text-caption); }
 .speech-player-controls { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .speech-player-time { flex-shrink: 0; font-family: var(--font-mono); font-size: var(--text-note); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .speech-player .speech-player-seek { flex: 1 1 8rem; min-width: 4rem; width: 8rem; }
@@ -131,7 +131,8 @@
 .speech-microphone-input > .setting-field { flex: 1 1 14rem; }
 #speech-microphone-current { overflow-wrap: anywhere; }
 @media (max-width: 540px) {
-  #modal-speech .modal-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #modal-speech .modal-tabs { grid-template-columns: minmax(0, 1fr); }
+  #modal-speech .modal-tab-btn > .speech-icon-label { justify-content: start; }
   #modal-speech .modal-tab-btn { padding-inline: var(--space-1); }
   #modal-speech .modal-tab-btn > .speech-icon-label { gap: var(--space-1); }
   #modal-speech .speech-profile-footer { align-items: stretch; }

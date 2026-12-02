@@ -6,7 +6,7 @@
   color: var(--fg);
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 #r-review-refresh, #r-terms-refresh { opacity: 0.88; }
 .research-tool-host { container: research-tool / inline-size; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--space-3); margin-block: var(--space-3); min-width: 0; }

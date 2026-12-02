@@ -72,6 +72,8 @@ const { launchChromium, modShortcut } = require('../../scripts/browser_tools.cjs
   // 4. Check initial results count
   const initialItemsCount = await page.locator('.command-palette-item').count();
   assert.ok(initialItemsCount >= 10, 'Command palette contains at least 10 commands');
+  assert.equal(await page.locator('.command-palette-search-icon > svg').count(), 1);
+  assert.equal(await page.locator('.command-palette-item-icon > svg').count(), initialItemsCount);
   const search = page.getByRole('combobox', { name: 'Befehl eingeben oder suchen...' });
   const listbox = page.getByRole('listbox', { name: 'Befehlspalette' });
   const options = listbox.getByRole('option');

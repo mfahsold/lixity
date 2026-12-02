@@ -51,7 +51,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 .context-tool-tabs .ctl:focus-visible { outline-offset: -3px; }
 .context-tool-tabs .ctl:hover {

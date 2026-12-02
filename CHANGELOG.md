@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Align workspace typography with the shared type scale, give narrow reading and audio controls predictable widths, and render command palette icons correctly.
+
 - Space manuscript edition fields, chapter comparisons and listening edition actions consistently across desktop and narrow windows. Project inspection also identifies a missing edition by its registered path.
 
 - Register named manuscript language editions in Project overview. Open a translation from a subfolder with its own analysis language and the shared project research archive. Compare and explicitly confirm chapter pairs against their last reviewed source. Include registered texts and review baselines with `project-backup --include-manuscript-editions`.
