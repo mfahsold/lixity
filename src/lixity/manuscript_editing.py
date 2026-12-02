@@ -984,6 +984,7 @@ def analyze_manuscript_snapshot(
     chapter_dial_words = 0
 
     for number, title, body in ch_list:
+        content_hash = hashlib.sha256((title + "\0" + body).encode()).hexdigest()
         measured = _measure_chapter_body(body, cfg_json, lang_key)
         if measured is None:
             chapters.append({
@@ -993,7 +994,7 @@ def analyze_manuscript_snapshot(
                 "asl": None,
                 "dialog_pct": None,
                 "sig": [],
-                "text_hash": "",
+                "text_hash": "", "content_sha256": content_hash,
             })
             continue
 
@@ -1020,7 +1021,7 @@ def analyze_manuscript_snapshot(
             "asl": c_asl_rounded,
             "dialog_pct": c_dial_pct_rounded,
             "sig": list(sig),
-            "text_hash": text_hash,
+            "text_hash": text_hash, "content_sha256": content_hash,
         })
         all_corpus_sentence_lengths.extend(c_sent_lengths)
         total_sticky_sentences += sticky_sents
@@ -1296,23 +1297,23 @@ def diff_snapshots(
             else None
         )
         word_count_delta = int(target_chapter["words"]) - int(base_chapter["words"]) if base_chapter is not None else None
-        changed = (
-            match_status == "matched"
-            and base_chapter is not None
-            and (
-                int(base_chapter["num"]) != int(target_chapter["num"])
-                or (word_count_delta is not None and word_count_delta != 0)
-                or (sentence_length_delta is not None and abs(sentence_length_delta) >= 0.05)
-                or (dialogue_share_delta is not None and abs(dialogue_share_delta) >= 0.05)
-            )
-        )
+        moved = metrics_changed = text_changed = None
+        if base_chapter is not None:
+            moved = int(base_chapter["num"]) != int(target_chapter["num"])
+            metrics_changed = any(delta for delta in (word_count_delta, sentence_length_delta, dialogue_share_delta))
+            if base_chapter.get("content_sha256") and target_chapter.get("content_sha256"):
+                text_changed = base_chapter["content_sha256"] != target_chapter["content_sha256"]
+            elif (base_chapter.get("text_hash") and target_chapter.get("text_hash")
+                  and base_chapter["text_hash"] != target_chapter["text_hash"]):
+                text_changed = True
+        changed = bool(text_changed or moved or metrics_changed)
         chapter_deltas.append({
             "num": int(target_chapter["num"]),
             "title": str(target_chapter["title"]),
             "base_num": int(base_chapter["num"]) if base_chapter is not None else None,
             "base_title": str(base_chapter["title"]) if base_chapter is not None else None,
             "match_status": match_status,
-            "changed": changed,
+            "changed": changed, "text_changed": text_changed, "metrics_changed": metrics_changed, "moved": moved,
             "words": int(target_chapter["words"]),
             "words_delta": word_count_delta,
             "asl": target_chapter.get("asl"),
@@ -1344,10 +1345,33 @@ def compare_texts(
     config, _ = resolve_document_config(target_text, language or "en", project_config=project_config)
     base_snap = analyze_manuscript_snapshot(base_text, config=config)
     target_snap = analyze_manuscript_snapshot(target_text, config=config)
+    comparison = _comparison_fields(base_snap, target_snap)
+    if any(ch["text_changed"] for ch in comparison["chapter_deltas"]):
+        from difflib import SequenceMatcher
+
+        base_bodies = {n: body for n, _, body in split_chapters(base_text, config)}
+        target_bodies = {n: body for n, _, body in split_chapters(target_text, config)}
+        for chapter in comparison["chapter_deltas"]:
+            if chapter["text_changed"]:
+                before = base_bodies[chapter["base_num"]].split()
+                after = target_bodies[chapter["num"]].split()
+                prefix = 0
+                end_before, end_after = len(before), len(after)
+                while prefix < min(end_before, end_after) and before[prefix] == after[prefix]:
+                    prefix += 1
+                while min(end_before, end_after) > prefix and before[end_before - 1] == after[end_after - 1]:
+                    end_before -= 1
+                    end_after -= 1
+                before, after = before[prefix:end_before], after[prefix:end_after]
+                if len(before) * len(after) <= 4_000_000:
+                    chapter["word_changes"] = [
+                        {"before": " ".join(before[a:b]), "after": " ".join(after[c:d])}
+                        for op, a, b, c, d in SequenceMatcher(None, before, after).get_opcodes() if op != "equal"
+                    ]
     return {
         "schema_version": "lixity-diff/1",
         "has_baseline": True,
         "base": base_snap,
         "current": target_snap,
-        **_comparison_fields(base_snap, target_snap),
+        **comparison,
     }

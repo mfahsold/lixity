@@ -8,7 +8,17 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from .models import Claim, Decision, Dossier, Extraction, Passage, Source, SourceVersion
+from .models import (
+    Claim,
+    Decision,
+    Dossier,
+    EvidenceLink,
+    Extraction,
+    Passage,
+    Source,
+    SourceVersion,
+    evidence_role_counts,
+)
 from .repository import Repository, ResearchError, Snapshot, sync_directory
 
 SEARCH_SCOPES = {"sources": "passage", "dossiers": "dossier", "claims": "claim", "decisions": "decision", "all": None}
@@ -180,6 +190,11 @@ def _verified_hits(
     hits: list[dict[str, Any]] = []
     unavailable = _unavailable_ids(snapshot)
     selected: set[str] | None = None
+    roles: dict[tuple[str, int], list[str]] = {}
+    if scope != "sources" and any(row["kind"] == "claim" for row in rows):
+        for link in snapshot.records.values():
+            if isinstance(link, EvidenceLink) and link.id not in unavailable:
+                roles.setdefault((link.claim_ref.id, link.claim_ref.revision), []).append(link.relation)
     for row in rows:
         record = snapshot.records.get(row["record_id"])
         if (not isinstance(record, (Passage, Dossier, Claim, Decision))
@@ -199,6 +214,7 @@ def _verified_hits(
                    "title": record.title, "excerpt": excerpt(authored_text(record), terms)}
             if isinstance(record, Claim):
                 hit["confidence"] = record.confidence
+                hit["evidence_counts"] = evidence_role_counts(roles.get((record.id, record.revision), []))
             elif isinstance(record, Decision):
                 hit["deviation_from_fact"] = record.deviation_from_fact
         if scope != "sources":

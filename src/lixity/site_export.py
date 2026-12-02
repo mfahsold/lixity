@@ -192,6 +192,8 @@ class SiteBundle:
     manifest: dict[str, Any]
     media_summary: dict[str, Any] = field(default_factory=dict)
 
+    full_dossiers: list[dict[str, Any]] = field(default_factory=list)
+
     def preflight(self) -> dict[str, Any]:
         """Report actual package sizes without writing or downloading files."""
         return preflight_report(self)
@@ -888,7 +890,9 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
     files["manifest.json"] = _json(manifest)
     bodies = ([(entry["dossier_id"], entry["revision"], entry["body"], entry.get("local_images")) for entry in publication["entries"]] if publication else
               [(record.id, record.revision, record.body, None) for record in snapshot.revisions.values() if isinstance(record, Dossier)] if snapshot else [])
-    bundle = SiteBundle(files, manifest, media_summary(snapshot, bodies, resources))
+    full_dossiers = [{key: entry[key] for key in ("title", "revision", "dossier_id", "reveal_after_chapter")}
+                     for entry in publication["entries"] if entry["section"] is None] if publication and max_chapter is not None else []
+    bundle = SiteBundle(files, manifest, media_summary(snapshot, bodies, resources), full_dossiers)
     bundle._validate()
     return bundle
 

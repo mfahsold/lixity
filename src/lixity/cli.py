@@ -2210,6 +2210,21 @@ def _main(argv: list[str] | None = None) -> int:
                     if val is not None:
                         sign = "+" if isinstance(val, (int, float)) and val > 0 else ""
                         lines.append(f"  {key}: {sign}{val}")
+                from .format import safe_text
+                from .workspace_labels import workspace_labels_for
+                labels = workspace_labels_for(lang)
+                for chapter in payload.get("chapter_deltas", []):
+                    if chapter["match_status"] != "matched":
+                        lines.append(f"  {safe_text(chapter['title'])} · {chapter['match_status']}")
+                        continue
+                    state = chapter["text_changed"]
+                    text_status = "unknown" if state is None else "changed" if state else "unchanged"
+                    metric_status = "changed" if chapter["metrics_changed"] else "unchanged"
+                    statuses = [labels["revision_text_" + text_status], labels["revision_metrics_" + metric_status]]
+                    if chapter["moved"]:
+                        statuses.append(f"{chapter['base_num']} → {chapter['num']}")
+                    lines.append("  " + " · ".join([safe_text(chapter["title"]), *statuses]))
+                    lines.extend(safe_text(f"    {edit['before']} → {edit['after']}") for edit in chapter.get("word_changes", []))
                 print("\n".join(lines))
         return EXIT_OK
     if args.command == "completion":
@@ -2628,6 +2643,10 @@ def _main(argv: list[str] | None = None) -> int:
                           f"ordinary image references: {media['ordinary_image_references']}")
                     from .format import safe_text
 
+                    if report["full_dossiers"]:
+                        print(f"Through chapter {report['max_chapter']}: {len(report['full_dossiers'])} full dossiers; spoilers not checked.")
+                        for entry in report["full_dossiers"]:
+                            print(safe_text(f"  {entry['title']} · chapter {entry['reveal_after_chapter']}"))
                     for location in media.get("ordinary_image_locations", []):
                         print(safe_text(f"{location['dossier_id']} r{location['revision']}  {location['destination']}  "
                                         f"{location['status']} ({location['occurrences']})"))

@@ -882,7 +882,7 @@
       comparisonChapters.hidden = true;
       return;
     }
-    const matched = diff.chapter_deltas.filter(ch => ch.match_status === 'matched' && ch.changed);
+    const matched = diff.chapter_deltas.filter(ch => ch.match_status === 'matched' && (ch.changed || ch.text_changed === null));
     const {ambiguous, unmatched} = diff.chapter_matching || {};
     if (!matched.length && !ambiguous && !unmatched) {
       comparisonChapters.hidden = true;
@@ -903,7 +903,9 @@
         const strong = document.createElement('strong');
         strong.textContent = `${L('chapter')} ${numText}${titlePart}`;
         li.append(strong);
-        const deltaText = formatChapterDelta(ch);
+        const textStatus = ch.text_changed == null ? 'unknown' : ch.text_changed ? 'changed' : 'unchanged';
+        const deltaText = [L('revision_text_' + textStatus),
+          L('revision_metrics_' + (ch.metrics_changed ? 'changed' : 'unchanged')), formatChapterDelta(ch)].filter(Boolean).join(' · ');
         if (deltaText) {
           const detail = document.createElement('small');
           detail.textContent = deltaText;

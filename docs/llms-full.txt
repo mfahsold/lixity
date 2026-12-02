@@ -1959,6 +1959,29 @@ Door = "Tür"
 Door = "door|doorway"
 ```
 
+
+### Review changes and prepare an excerpt
+
+`lixity diff BASE TARGET --language de` reports chapter movement, changes to the measured
+values and changes to the parsed chapter title or body independently. Word replacements
+are available for file comparisons when the differing spans fit the alignment budget.
+Older snapshots carry a normalized word hash. Different word hashes establish a change;
+equal word hashes alone leave the exact text status unknown.
+
+For a line-sensitive dialogue or poem, enable **Keep source line breaks** in project settings or set `preserve_line_breaks = true` at the
+top level of the project's `lixity.toml`. Reader paragraphs and book PDF paragraphs
+then retain ordinary source line breaks. The default folds soft wraps.
+
+Before sharing a capped website, check the preflight list of complete dossiers.
+A chapter gate determines which dossier entries are included. A complete entry can
+contain material from later chapters. Select a reviewed section or a separate excerpt
+profile to limit what readers receive. The preflight does not evaluate plot content.
+
+Claim search and revision details pair the author assessment with counts of active
+evidence links pinned to that claim revision. The project-wide claim matrix groups
+links by claim identity across revisions. Contextual links provide background;
+only the supports role contributes to the supporting-link count.
+
 ===============================================================================
 ## docs/WORKSPACE.md
 

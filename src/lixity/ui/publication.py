@@ -65,7 +65,8 @@ def render_publication(
     title = esc(publication["title"])
     ui_labels = {
         key: value for key, value in {**workspace_labels_for(language), **(labels or {})}.items()
-        if not key.startswith("speech_") or (audio and key.startswith("speech_player_"))
+        if not key.startswith(("editor_", "edition_", "site_preflight_", "speech_"))
+        or (audio and key.startswith("speech_player_"))
     }
     # A keyword is deliberately conservative: false positives retain the library.
     # Inspect every prepared entry, including content revealed after later chapters.

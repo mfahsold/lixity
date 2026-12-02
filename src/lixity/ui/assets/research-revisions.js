@@ -438,6 +438,9 @@ if (researchRevisionDialog) {
       var valHtml = spec.type === "geography" ? window.LixityDossierGeography.html(value, envelope.geography_summary) : spec.name === "body" && value ?
         researchDossierBodyHtml(value, envelope) :
         escapeHtml(String(value === null || value === undefined || value === "" ? "—" : value));
+      if (spec.name === "confidence" && revisionState.kind === "claim") {
+        valHtml = escapeHtml(researchClaimAssessment(record.confidence, envelope.evidence_counts, false));
+      }
       if (spec.name === "dossier_id" && record.dossier_ref) {
         valHtml = '<button type="button" class="ctl" data-research-history="dossier" data-record-id="' +
           escapeHtml(record.dossier_ref.id) + '" data-record-revision="' + Number(record.dossier_ref.revision) + '">' + valHtml + '</button>';

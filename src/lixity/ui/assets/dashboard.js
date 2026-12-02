@@ -1223,6 +1223,10 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         line(uiFormat("site_preflight_sizes", {html:size(htmlBytes), zip:size(report.sizes.zip_bytes), total:size(report.sizes.total_bytes)}));
         line(uiFormat("site_preflight_media", {references:report.media.references, unavailable:report.media.unavailable,
           omitted:report.media.not_packaged, credits:report.media.missing_attribution, ordinary:report.media.ordinary_image_references}));
+        if (report.full_dossiers?.length) {
+          line(uiCountFormat("site_preflight_spoilers", report.full_dossiers.length, {chapter:report.max_chapter}));
+          report.full_dossiers.forEach(entry => line(entry.title + " · " + uiFormat("publication_chapter", {number:entry.reveal_after_chapter})));
+        }
         if (report.media.ordinary_image_locations?.length) {
           var references = document.createElement("details"), caption = document.createElement("summary");
           caption.textContent = uiLabel("image_reference_details");
@@ -1559,6 +1563,8 @@ async function submitSettings() {
   settings.querySelectorAll("[data-threshold-key]").forEach(function(field) {
     payload[field.dataset.thresholdKey] = thresholdValue(field);
   });
+  var breaks = document.getElementById("set-preserve-breaks");
+  if (breaks && breaks.checked !== breaks.defaultChecked) payload.preserve_line_breaks = breaks.checked;
   var author = document.getElementById("set-author-name");
   var authorEnabled = author && author.dataset.authorSettingEnabled === "true";
   if (authorEnabled && author.value.trim() !== settings.dataset.authorInitial) {
@@ -1593,6 +1599,7 @@ async function submitSettings() {
       if (Object.prototype.hasOwnProperty.call(payload, "title")) settings.dataset.titleInitial = payload.title;
       if (Object.prototype.hasOwnProperty.call(payload, "author_name")) settings.dataset.authorInitial = payload.author_name;
       if (Object.prototype.hasOwnProperty.call(payload, "locations")) locationMode.dataset.initial = JSON.stringify(payload.locations);
+      if (breaks && Object.hasOwn(payload, "preserve_line_breaks")) breaks.defaultChecked = payload.preserve_line_breaks;
       submittedCorpusFields.forEach(function(value, field) { field.dataset.initial = value; });
       if (dossierDrafts && Object.hasOwn(payload, dossierDrafts.dataset.dossierDraftsKey)) {
         dossierDrafts.dataset.initial = JSON.stringify(payload[dossierDrafts.dataset.dossierDraftsKey]);

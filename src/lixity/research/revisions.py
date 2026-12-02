@@ -251,6 +251,10 @@ def _view(repository: Repository, snapshot: Snapshot, record: Authored) -> dict[
         **(dossier_withdrawal(snapshot, record.id) if isinstance(record, Dossier) else {}),
         **({key: relation_view[key] for key in ("from_claim", "to_claim", "review_needed")} if relation_view else {}),
     }
+    if isinstance(record, Claim):
+        from .models import evidence_role_counts
+        withdrawn = {target for operation, _, target in snapshot.lifecycle if operation in ("withdraw", "purge")}
+        result["evidence_counts"] = evidence_role_counts(link.relation for link in links if link.id not in withdrawn)
     if isinstance(record, Dossier):
         result["origin"] = dossier_origin(snapshot, record)
         display_body = dossier_display_body(snapshot, record)

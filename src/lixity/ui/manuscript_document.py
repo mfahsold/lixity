@@ -67,14 +67,20 @@ def reader_blocks(
     owners = sorted(enumerate(paragraphs), key=lambda item: item[1].start_line)
     previous_end = 0
     result: list[ReaderBlock] = []
+    source_lines = text.splitlines() if config.preserve_line_breaks else []
     for index, profile in owners:
         if profile.start_line < 1 or profile.end_line < profile.start_line:
             raise ValueError("Invalid paragraph profile source span")
         if profile.start_line <= previous_end:
             raise ValueError("Overlapping paragraph profile source spans")
         previous_end = profile.end_line
+        display = profile.text
+        if source_lines and profile.end_line > profile.start_line:
+            wrapped = "\n".join(line.strip() for line in source_lines[profile.start_line - 1:profile.end_line])
+            if wrapped.replace("\n", " ") == display.replace("\n", " "):
+                display = wrapped
         result.append(ReaderBlock(
-            "profile", profile.text, profile.start_line, profile.end_line, profile_index=index,
+            "profile", display, profile.start_line, profile.end_line, profile_index=index,
         ))
     starts = [profile.start_line for _, profile in owners]
     ends = [profile.end_line for _, profile in owners]

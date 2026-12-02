@@ -55,6 +55,7 @@ PROJECT_ONLY_KEYS = (
     DOSSIER_DRAFT_SETTINGS_KEY, "manuscript_editions", "manuscript", "audio", AUDIO_RECORDING_SETTINGS_KEY,
 )
 PERSISTED_SETTINGS_KEYS = (
+    "preserve_line_breaks",
     "motif_regexes_by_language",
     "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions",
     "terms", "locations", DOSSIER_DRAFT_SETTINGS_KEY, "register_profiles", "chapter_registers", "audio",
@@ -390,8 +391,12 @@ def prepare_project_settings(
                           if key in CORPUS_DETAIL_KEYS}
         corpus_values = CorpusConfig.model_validate(current_corpus | corpus_changes).model_dump(include=set(corpus_changes))
     for key, raw in changes.items():
-        if key == "author_name":
-            value: Any = validate_author_name(raw)
+        if key == "preserve_line_breaks":
+            if not isinstance(raw, bool):
+                raise ValueError("preserve_line_breaks must be a boolean")
+            value: Any = raw
+        elif key == "author_name":
+            value = validate_author_name(raw)
         elif key == "title":
             value = validate_project_title(raw)
         elif key == "publication":

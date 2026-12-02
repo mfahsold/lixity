@@ -343,7 +343,7 @@ def _joined_lines(lines: list[str]) -> str:
 
 def _source_blocks(
     text: str, *, start_line: int, front_matter: bool, validate_inline: bool,
-    tex_page_breaks: bool = True,
+    tex_page_breaks: bool = True, preserve_line_breaks: bool = False,
 ) -> list[SourceManuscriptBlock]:
     protected, sentinel, literal_lines = _protected_source(text)
     clean = _without_comments(protected)
@@ -438,6 +438,8 @@ def _source_blocks(
                 [line.replace(sentinel, "<") for line in lines[first:last + 1]],
             )))
         else:
+            if preserve_line_breaks and kind == "p":
+                value = "\n".join(line.strip() for line in raw.splitlines())
             result.append(presentation("list_item" if _LIST.match(value) else "paragraph", value))
     return result
 
@@ -448,10 +450,10 @@ def markdown_document_blocks(text: str) -> list[SourceManuscriptBlock]:
                           tex_page_breaks=False)
 
 
-def _blocks(text: str, *, start_line: int, front_matter: bool) -> list[ManuscriptBlock]:
+def _blocks(text: str, *, start_line: int, front_matter: bool, preserve_line_breaks: bool = False) -> list[ManuscriptBlock]:
     """Keep the established strict PDF policy over the shared source projection."""
     result = [ManuscriptBlock(block.kind, block.text, block.level) for block in _source_blocks(
-        text, start_line=start_line, front_matter=front_matter, validate_inline=True,
+        text, start_line=start_line, front_matter=front_matter, validate_inline=True, preserve_line_breaks=preserve_line_breaks,
     )]
     return ([block for block in result if block.kind != "note"]
             + [block for block in result if block.kind == "note"])
@@ -470,7 +472,7 @@ def manuscript_blocks(text: str, config: CorpusConfig) -> list[SourceManuscriptB
     source_lines = text.splitlines()
     first_end = headings[0][0] if headings else len(text)
     blocks = _source_blocks(
-        text[:first_end], start_line=1, front_matter=True, validate_inline=False,
+        text[:first_end], start_line=1, front_matter=True, validate_inline=False, preserve_line_breaks=config.preserve_line_breaks,
     )
     for index, (_start, end, line, raw_title) in enumerate(headings):
         heading_line = source_lines[line - 1]
@@ -481,7 +483,7 @@ def manuscript_blocks(text: str, config: CorpusConfig) -> list[SourceManuscriptB
         ))
         next_start = headings[index + 1][0] if index + 1 < len(headings) else len(text)
         blocks.extend(_source_blocks(
-            text[end:next_start], start_line=line + 1, front_matter=False, validate_inline=False,
+            text[end:next_start], start_line=line + 1, front_matter=False, validate_inline=False, preserve_line_breaks=config.preserve_line_breaks,
         ))
     return blocks
 
@@ -499,7 +501,7 @@ def manuscript_sections(
     protected, sentinel, _literal_lines = _protected_source(text)
     headings = chapter_heading_spans(protected, config)
     first_end = headings[0][0] if headings else len(text)
-    prefix = _blocks(text[:first_end], start_line=1, front_matter=True)
+    prefix = _blocks(text[:first_end], start_line=1, front_matter=True, preserve_line_breaks=config.preserve_line_breaks)
     if not include_title:
         for index, block in enumerate(prefix):
             if block.kind == "heading" and block.level == 1:
@@ -510,5 +512,5 @@ def manuscript_sections(
         title = raw_title.replace(sentinel, "<")
         _inline_runs(title, start_line=line)
         next_start = headings[index + 1][0] if index + 1 < len(headings) else len(text)
-        sections.append((title, _blocks(text[end:next_start], start_line=line + 1, front_matter=False)))
+        sections.append((title, _blocks(text[end:next_start], start_line=line + 1, front_matter=False, preserve_line_breaks=config.preserve_line_breaks)))
     return sections

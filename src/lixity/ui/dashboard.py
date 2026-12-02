@@ -7,6 +7,7 @@ and editor-visible work markers with floating tooltips.
 
 import html
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
@@ -1438,6 +1439,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     main_start = len(parts)
     profile_markup: dict[int, str] = {}
     chapter_markup: dict[int, str] = {}
+    display_text = {block.profile_index: block.text for block in reader_document or () if block.profile_index is not None}
     first_heading = next((block.start_line for block in reader_document or () if block.is_chapter), None)
     implicit = (chapters[0] if reader_document is not None and chapters
                 and (first_heading is None or chapters[0].start_line < first_heading) else None)
@@ -1567,7 +1569,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                     ),
                     f"{p.words} {label(labels, 'words')}",
                 ))
-                paragraph_content[f"p-{idx}"] = [p.text, anchor, stats]
+                paragraph_content[f"p-{idx}"] = [display_text.get(idx, p.text), anchor, stats]
                 batch = options.paragraph_evidence_batches.get(idx)
                 if batch is not None:
                     metadata = options.paragraph_evidence_metadata[idx]
@@ -1578,7 +1580,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                     # The fallback preserves the full offline report without JavaScript.
                     # JavaScript removes the inert fallback before lazy rendering.
                     parts.append(
-                        f'<noscript><div class="ptext-inner"><p>{esc(p.text)}</p><details class="paragraph-values">'
+                        f'<noscript><div class="ptext-inner"><p>{esc(display_text.get(idx, p.text))}</p><details class="paragraph-values">'
                         f"<summary>{L('paragraph_values')}</summary>"
                         f'<div class="anchor">{esc(anchor)}</div><div class="stats">{esc(stats)}</div></details>'
                     )
@@ -1859,15 +1861,19 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 if p.chapter_title
                 else f"{L('chapter')} {p.chapter_num}"
             )
+            ambiguous_werden = (language_key == "de" and p.tense_analysis is None and p.present_hits
+                                and re.search(r"\bwerden\b", p.text, re.IGNORECASE))
+            cue_note = f'<p class="ctl-note">{L("reading_tense_ambiguous_werden")}</p>' if ambiguous_werden else ""
+            severity_class = ("badge-neutral" if ambiguous_werden and p.present_hits == 1 else f"sev-{p.severity}")
             parts.append(
                 f'<tr class="flag-row" data-review-line="{p.start_line}" '
                 f'data-target="p-{idx}" data-flags="1" '
                 f'data-triage-chapter="{p.chapter_num}" data-triage-severity="{p.severity}" '
                 f'data-review-sha="{paragraph_identity(p)["paragraph_sha256"]}">'
-                f'<td>{badge(label(labels, f"severity_{p.severity}"), variant="", css_class=f"sev-{p.severity}")}</td>'
+                f'<td>{badge(label(labels, f"severity_{p.severity}"), variant="", css_class=severity_class)}</td>'
                 f"<td>{chapter_cell}</td>"
                 f'<td class="num">{esc(line_label(labels, p))}</td>'
-                f'<td class="flag-excerpt">{esc(excerpt)}'
+                f'<td class="flag-excerpt">{esc(excerpt)}{cue_note}'
                 f'<details class="triage-reason"><summary>{L("reading_tense_" + p.tense_trigger if p.tense_trigger != "none" else "reading_tense_flag")}</summary>'
                 f'<p>{esc(label(labels, "triage_reason").format(present=p.present_hits, past=p.past_hits, mixed=L("research_value_yes" if p.mixed else "research_value_no"), switch=L("research_value_yes" if p.switch else "research_value_no")))}</p>'
                 '</details></td>'

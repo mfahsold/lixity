@@ -404,3 +404,25 @@ def test_reader_inline_note_links_follow_publication_cap(publication_project):
     full = prepare_site(root, mode="reader", publication_profile="readers").files["index.html"].decode()
     assert 'href="#fn4"' in full and 'id="fn4"' in full and "Appendix note." in full
     assert "Private note." not in full
+
+
+def test_capped_preflight_lists_only_released_complete_entries(publication_project):
+    root, *_ = publication_project
+    partial = prepare_site(root, mode="reader", publication_profile="readers", max_chapter=1).preflight()
+    assert partial["full_dossiers"] == []
+    full = prepare_site(root, mode="reader", publication_profile="readers", max_chapter=3).preflight()
+    entry, = full["full_dossiers"]
+    assert entry["title"] == "LATE_OVERRIDE_TITLE" and entry["reveal_after_chapter"] == 3
+    assert "full_dossiers_not_spoiler_checked" in full["warnings"]
+
+
+def test_search_and_revision_report_context_separately_from_support(publication_project):
+    root, *_ = publication_project
+    hit, = api.search(root, "PRIVATE_CLAIM_TITLE", scope="claims", ensure_fresh=True)["hits"]
+    dossier = api.get_record(root, "dossier", publication_project[2])
+    api.link_evidence(root, claim_id=hit["record_id"], passage_id=dossier["record"]["evidence_refs"][0]["id"],
+                      relation="contextualizes")
+    hit, = api.search(root, "PRIVATE_CLAIM_TITLE", scope="claims", ensure_fresh=True)["hits"]
+    detail = api.get_record(root, "claim", hit["record_id"])
+    assert hit["evidence_counts"] == detail["evidence_counts"]
+    assert hit["evidence_counts"]["supports"] == 0 and hit["evidence_counts"]["contextualizes"] == 1

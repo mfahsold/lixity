@@ -67,7 +67,11 @@ def preflight_report(bundle: SiteBundle) -> dict[str, Any]:
         warnings.append("large_html")
     if sizes["zip_bytes"] > 20 * 1024 * 1024:
         warnings.append("large_zip")
-    return {"schema_version": "lixity-site-preflight/1", "mode": bundle.manifest["mode"],
+    if bundle.full_dossiers:
+        warnings.append("full_dossiers_not_spoiler_checked")
+    return {"full_dossiers": bundle.full_dossiers,
+            "max_chapter": bundle.manifest.get("publication", {}).get("max_chapter"),
+            "schema_version": "lixity-site-preflight/1", "mode": bundle.manifest["mode"],
             **({"analysis_sections": bundle.manifest["publication"]["analysis_sections"]}
                if bundle.manifest.get("publication", {}).get("analysis_sections") else {}),
             "sizes": sizes, "media": media, "warnings": warnings,

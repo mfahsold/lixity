@@ -1,6 +1,14 @@
 // Research workspace: project info, initialization and delegated interactions.
 // Split of the former research.js; _JS_FILES concatenates the parts in
 // the original order, so load-time behaviour is unchanged.
+function researchClaimAssessment(confidence, counts, includeLabel) {
+  var parts = [(includeLabel === false ? "" : uiLabel("research_confidence_field") + ": ") + uiLabel("research_confidence_" + confidence)];
+  if (counts) ["supports", "contextualizes", "contradicts", "qualifies"].forEach(function (role) {
+    if (role === "supports" || counts[role]) parts.push(uiLabel("research_relation_" + role) + ": " + counts[role]);
+  });
+  return parts.join(" · ");
+}
+
 function ocrReading(ocr) {
   ocr = ocr || {};
     var ocrStatus = ocr.status === "ready (probed)" ? "ready" : ocr.status;
@@ -409,7 +417,7 @@ async function searchResearch() {
     resultsHost.innerHTML = hits.map(function(h) {
       if (["dossier", "claim", "decision"].indexOf(h.kind) !== -1) {
         var statusLabel = h.kind === "claim"
-          ? uiLabel("research_confidence_" + h.confidence)
+          ? researchClaimAssessment(h.confidence, h.evidence_counts)
           : h.kind === "decision" ? uiLabel(h.deviation_from_fact ? "research_deliberate_deviation" : "research_no_deviation_recorded") : "";
         return '<div class="research-passage-card">' +
           '<div class="research-card-title">' + escapeHtml(h.title || "") + '</div>' +

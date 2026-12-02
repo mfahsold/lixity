@@ -747,3 +747,7 @@ body.lixity-workspace.reader-focus {
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
   }
 }
+
+@media (max-width: 600px) and (max-height: 740px) {
+  .manuscript-reader-controls:not(:has(details[open])) { max-height: 27dvh; }
+}

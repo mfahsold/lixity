@@ -1,5 +1,6 @@
 """Strict contracts for the local source-to-citation pilot, not the entire RFC."""
 
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Annotated, Any, ClassVar, Literal, get_args
@@ -476,6 +477,14 @@ def normalize_claim_relation(value: str) -> Literal["causes"]:
 
 EvidenceRelation = Literal["supports", "contradicts", "qualifies", "contextualizes"]
 EVIDENCE_RELATIONS: tuple[EvidenceRelation, ...] = get_args(EvidenceRelation)
+
+
+def evidence_role_counts(relations: Iterable[str]) -> dict[str, int]:
+    counts: dict[str, int] = dict.fromkeys(EVIDENCE_RELATIONS, 0)
+    for relation in relations:
+        counts[relation] += 1
+    counts["total"] = sum(counts.values())
+    return counts
 
 
 class EvidenceLink(AuthoredRecord):

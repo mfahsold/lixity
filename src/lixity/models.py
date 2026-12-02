@@ -206,6 +206,7 @@ class CorpusConfig(BaseModel):
         default=None,
         description="Regex for quoted/direct speech detection (None = language profile default).",
     )
+    preserve_line_breaks: bool = Field(default=False, description="Preserve soft paragraph breaks in reader and book layout.")
     word_regex: str | None = Field(
         default=None,
         description="Regex for word tokenization (None = language profile default).",

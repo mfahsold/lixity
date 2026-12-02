@@ -7,6 +7,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Distinguish chapter text changes, movement and measurement changes in revision comparisons. File comparisons show word replacements.
+- List complete dossiers and their release chapters in capped website preflights. Claim search and revision details show the author assessment beside evidence-link roles.
+- Group scene boundary suggestions by chapter, flag the ambiguous German lexical cue “werden”, and improve review-table wrapping and mobile reading space. Enable `preserve_line_breaks` for line-sensitive reading and book layout.
+
 - Surface unassigned bilingual paragraphs, record deliberate omissions, resume comparisons and export selected pairs as a bilingual reading sample.
 - Apply registered edition languages to CLI analysis and support language-specific motif expressions. Show the effective expression in the motif report.
 - Set PDF running notices per edition, wrap long notices, link reader footnotes and identify work notes before review downloads.

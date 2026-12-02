@@ -1275,3 +1275,18 @@ def test_delta_withholds_ambiguous_chapters_and_matches_renumbered_content(tmp_p
         for c in amb_delta["chapter_deltas"]
     )
     assert amb_delta["chapter_matching"]["clear"] is False
+
+
+def test_text_changes_are_independent_of_chapter_measurements():
+    from lixity.manuscript_editing import compare_texts, diff_snapshots
+
+    source = "## Alter\n\nSie war drei Jahre älter."
+    for replacement in ("vier", "Drei"):
+        result = compare_texts(source, source.replace("drei", replacement), language="de")
+        row, = result["chapter_deltas"]
+        assert row["text_changed"] and row["changed"]
+        assert row["metrics_changed"] is False and row["moved"] is False
+        assert row["word_changes"] == [{"before": "drei", "after": replacement}]
+    historic = result["base"]
+    historic["chapter_metrics"][0].pop("content_sha256")
+    assert diff_snapshots(historic, result["current"])[1][0]["text_changed"] is None

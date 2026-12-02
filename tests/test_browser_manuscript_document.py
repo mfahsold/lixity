@@ -99,3 +99,15 @@ def test_ambiguous_overlapping_profile_owners_fail_explicitly():
     profiles, _ = profile_document(source, CorpusConfig(), FingerprintThresholds())
     with pytest.raises(ValueError, match="Overlapping paragraph profile source spans"):
         presentation.reader_blocks(source, CorpusConfig(), [profiles[0], profiles[0]])
+
+
+@pytest.mark.parametrize("preserve, separator", [(False, " "), (True, "\n")])
+def test_reader_line_break_preference_preserves_profile_identity(preserve, separator):
+    from lixity.ui.manuscript_document import reader_blocks
+
+    source = "## Voices\n\nFirst voice.\nSecond voice."
+    config = CorpusConfig(preserve_line_breaks=preserve)
+    profiles, _ = profile_document(source, config, FingerprintThresholds())
+    paragraph = next(block for block in reader_blocks(source, config, profiles) if block.kind == "profile")
+    assert paragraph.text == separator.join(["First voice.", "Second voice."])
+    assert profiles[paragraph.profile_index].text == "First voice. Second voice."

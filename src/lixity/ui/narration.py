@@ -224,26 +224,32 @@ def render_scenes_panel(
             f'({len(implicit_breaks)})</summary>'
             f'<p class="hint">{L("scene_implicit_breaks_hint")}</p><ul>'
         )
-        for brk in implicit_breaks[:30]:
-            ch_num = int(brk.get("chapter", 0))
-            scene_num = int(brk.get("scene", 0))
-            para_idx = int(brk.get("paragraph_index", 0))
-            cue_text = _cue_label(brk.get("cue_type"))
-            sim = brk.get("cohesion_similarity")
-            sim_badge = (
-                f' <span class="badge badge-neutral">{L("scene_cohesion_similarity")} {N(float(sim))}</span>'
-                if sim is not None
-                else ""
-            )
-            snippet = esc(str(brk.get("snippet", "")))
-            ch_label = f'{L("chapter")} {ch_num} · {L("scene_unit")} {scene_num}'
-            ch_html = chapter_link(ch_num, ch_label) if ch_num > 0 else esc(ch_label)
-            parts.append(
-                f'<li>{ch_html} '
-                f'<span class="badge badge-neutral">{L("scene_paragraph")} {para_idx} · {cue_text}</span>'
-                f'{sim_badge} '
-                f'<span class="text-muted">{snippet}</span></li>'
-            )
+        by_chapter: dict[int, list[Any]] = {}
+        for candidate in implicit_breaks:
+            by_chapter.setdefault(int(candidate.get("chapter", 0)), []).append(candidate)
+        for chapter_number, candidates in by_chapter.items():
+            parts.append(f'<li><details><summary>{L("chapter")} {chapter_number} · {len(candidates)}</summary><ul>')
+            for brk in candidates[:3]:
+                ch_num = int(brk.get("chapter", 0))
+                scene_num = int(brk.get("scene", 0))
+                para_idx = int(brk.get("paragraph_index", 0))
+                cue_text = _cue_label(brk.get("cue_type"))
+                sim = brk.get("cohesion_similarity")
+                sim_badge = (
+                    f' <span class="badge badge-neutral">{L("scene_cohesion_similarity")} {N(float(sim))}</span>'
+                    if sim is not None
+                    else ""
+                )
+                snippet = esc(str(brk.get("snippet", "")))
+                ch_label = f'{L("chapter")} {ch_num} · {L("scene_unit")} {scene_num}'
+                ch_html = chapter_link(ch_num, ch_label) if ch_num > 0 else esc(ch_label)
+                parts.append(
+                    f'<li>{ch_html} '
+                    f'<span class="badge badge-neutral">{L("scene_paragraph")} {para_idx} · {cue_text}</span>'
+                    f'{sim_badge} '
+                    f'<span class="text-muted">{snippet}</span></li>'
+                )
+            parts.append("</ul></details></li>")
         parts.append("</ul></details>")
     parts.append('</section>')
     return "".join(parts)

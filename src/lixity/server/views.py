@@ -184,7 +184,7 @@ def build_server_dashboard(
             settings["characters"] = identity_settings["characters"]
     if identity_settings_override is not None:
         identity_settings = {**identity_settings, **identity_settings_override}
-        override_keys = {"register_profiles", "chapter_registers", "characters", *CORPUS_DETAIL_KEYS} | ANALYSIS_OVERRIDE_KEYS
+        override_keys = {"preserve_line_breaks", "register_profiles", "chapter_registers", "characters", *CORPUS_DETAIL_KEYS} | ANALYSIS_OVERRIDE_KEYS
         settings = {**settings, **{key: value for key, value in identity_settings_override.items()
                                   if key in override_keys}}
     config, resolved = resolve_document_config(text, language, project_config=settings)

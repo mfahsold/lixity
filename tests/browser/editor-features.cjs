@@ -226,7 +226,10 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     await expect(wording.getByRole('status')).toHaveText('Change 1 of 2');
     assert.equal(equivalentChapter.match_status, 'matched');
     assert.deepEqual([equivalentChapter.words_delta, equivalentChapter.asl_delta, equivalentChapter.dialog_pct_delta], [0, 0, 0]);
-    assert.equal(equivalentChapter.changed, false);
+    assert.equal(equivalentChapter.changed, true);
+    assert.equal(equivalentChapter.text_changed, true);
+    assert.equal(equivalentChapter.metrics_changed, false);
+    assert.equal(equivalentChapter.moved, false);
 
     await page.route('**/manuscript-compare', route => route.fulfill({
       status: 503, json: {ok: false, message: 'Temporary fixture failure'},

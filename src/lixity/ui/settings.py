@@ -261,6 +261,10 @@ def settings_form(
         ),
         '</div>',
     ]
+    if author_setting_enabled:
+        checked = " checked" if corpus_config and corpus_config.preserve_line_breaks else ""
+        parts.append(f'<label class="row"><input type="checkbox" id="set-preserve-breaks"{checked}>'
+                     f'{translated("settings_preserve_breaks")}</label>')
     if identity_check is not None:
         parts.extend([
             '<details class="settings-advanced" id="settings-identity">',

@@ -14,6 +14,7 @@ from .models import (
     EvidenceLink,
     ManuscriptClaimLink,
     Tombstone,
+    evidence_role_counts,
 )
 from .repository import Repository, ResearchError, Snapshot
 from .revisions import EvidenceCitationReader
@@ -154,13 +155,7 @@ def _claim_matrix_data(repository: Repository, snapshot: Snapshot) -> dict[str, 
         c_evidence = evidence_by_claim.get(claim.id, [])
         c_decisions = decisions_by_claim.get(claim.id, [])
 
-        counts = {
-            "supports": sum(1 for e in c_evidence if e["relation"] == "supports"),
-            "contradicts": sum(1 for e in c_evidence if e["relation"] == "contradicts"),
-            "qualifies": sum(1 for e in c_evidence if e["relation"] == "qualifies"),
-            "contextualizes": sum(1 for e in c_evidence if e["relation"] == "contextualizes"),
-            "total": len(c_evidence),
-        }
+        counts = evidence_role_counts(e["relation"] for e in c_evidence)
 
         has_deviation = any(d["deviation_from_fact"] for d in c_decisions)
         if has_deviation:
