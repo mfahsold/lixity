@@ -370,3 +370,29 @@ def test_edition_review_keeps_each_baseline_and_rejects_stale_confirmation(tmp_p
     restored_report = review(restored, str(restored / "en.md"), settings,
                              {"action": "list", "source": "de", "target": "en"})
     assert restored_report == call("list")
+
+
+def test_edition_passages_track_split_translation_and_require_reassignment(tmp_path):
+    from lixity.edition_review import review
+
+    source = tmp_path / "de.md"
+    target = tmp_path / "en.md"
+    source.write_text("## Beginn\n\nAlpha.\n\nBravo.\n\nCharlie.")
+    target.write_text("## One\n\nFirst.\n\n## Two\n\nSecond.")
+    settings = {"manuscript_editions": {lang: {"path": lang + ".md", "title": lang, "language": lang}
+                                       for lang in ("de", "en")}}
+
+    def call(action, **fields):
+        return review(tmp_path, str(target), settings, {"source": "de", "target": "en", "action": action,
+                                                       "source_chapter": 1, **fields})
+
+    a = {"source_paragraph": 1, "target_chapter": 1, "target_paragraph": 1}
+    b = {"source_paragraph": 2, "target_chapter": 2, "target_paragraph": 1}
+    for pair in (a, b):
+        call("confirm", **pair, token=call("compare", **pair)["token"])
+    source.write_text(source.read_text().replace("Bravo.", "Bravo again."))
+    assert [r["state"] for r in call("list")["links"]] == ["reviewed", "source_changed"]
+    preview = call("compare", **b)
+    assert (preview["previous"], preview["original"], preview["translation"]) == ("Bravo.", "Bravo again.", "Second.")
+    source.write_text(source.read_text().replace("Bravo again.", ""))
+    assert call("list")["links"][1]["state"] == "unresolved"

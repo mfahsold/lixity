@@ -57,3 +57,8 @@
 .project-edition-panel .ctl-group > button { justify-self: start; }
 .project-edition-panel :is(.ctl-note, .ctl-group):empty { display: none; }
 .edition-review-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--space-2); }
+
+.edition-review-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-3); align-items: start; }
+.edition-review-columns > details { min-inline-size: 0; }
+.edition-review-text ins { background: var(--status-success-bg); color: var(--status-success-fg); }
+.edition-review-text del { background: var(--flag-light); color: var(--fg); }

@@ -21,8 +21,14 @@ POST `edition-review` in the open translation workspace with its current
 `action: "list"`. Use the chapter numbers as `source_chapter` and
 `target_chapter` with `action: "compare"`. Only `action: "confirm"` with the
 returned comparison `token` saves a review. A changed comparison returns 409.
-These operations concern the selected chapter texts and make no judgment
-about translation accuracy.
+Omit paragraph fields for whole chapters. For a passage pair, pass both
+`source_paragraph` and `target_paragraph` (one-based indexes into the selected
+chapters’ blank-line-separated blocks). The list includes short excerpts for
+the pickers. Each pair has its own confirmed baseline. Exact passage text can
+follow a move. A revised passage can be located between unchanged neighbours.
+Ambiguous assignments require explicit reassignment. The comparison presents
+source and translation side by side when space permits and highlights source
+edits against the confirmed baseline. Translation accuracy is an author decision.
 
 ## Choose the interface
 

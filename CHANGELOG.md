@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Link individual paragraphs across manuscript editions, review source edits beside the translation and confirm each passage pair independently.
+
 - Align workspace typography with the shared type scale, give narrow reading and audio controls predictable widths, and render command palette icons correctly.
 
 - Space manuscript edition fields, chapter comparisons and listening edition actions consistently across desktop and narrow windows. Project inspection also identifies a missing edition by its registered path.

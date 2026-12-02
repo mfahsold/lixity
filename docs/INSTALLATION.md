@@ -259,12 +259,16 @@ file if folder discovery would otherwise be ambiguous. Use `project-backup --inc
 manuscripts, root settings and reviewed chapter pairs together.
 
 With two registered editions, open the translation and expand **Compare
-chapters**. Select the source edition and both chapters. Confirming a review
-stores the source text you read and a fingerprint of each chapter in a local
-`edition-reviews/*.json` file. The manuscript editions backup option includes these files. You can review two translated
-chapters against the same source independently. Reopen a reviewed pair to
-read its previous source, current source and translation. If the heading and
-body both change beyond recognition, the overview flags the assignment.
+chapters**. Select the source edition and both chapters. Leave **Whole chapter**
+selected on both sides for a chapter review, or choose one paragraph from each
+edition. Use separate pairs when an original chapter spans several translated
+chapters. Select **Confirm review** to save the baseline for that pair. Opening
+a pair shows the current texts side by side on wide screens and stacked on
+narrow screens. Insertions in the source and deletions in the previously
+reviewed text are highlighted when the word comparison completes. After an
+ambiguous edit, select the unresolved assignment and explicitly choose the
+replacement pair. The manuscript editions backup includes the chapter and
+paragraph reviews stored under `edition-reviews/`.
 
 Opening a project's `lixity.toml` loads the manuscript selected for its folder.
 

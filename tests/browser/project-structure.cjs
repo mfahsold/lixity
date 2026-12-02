@@ -359,15 +359,22 @@ server.serve_forever()
       await checkEditionSpacing(editionPage, review, review.locator('select, button'), 'chapter-comparison');
       await review.getByRole('button', {name: 'Confirm review'}).click();
       await review.getByRole('button', {name: /Reviewed/}).waitFor();
+      await review.getByRole('combobox', {name:'Source chapter · Paragraph'}).selectOption('1');
+      await review.getByRole('combobox', {name:'Translated chapter · Paragraph'}).selectOption('1');
+      await review.getByRole('button', {name:'Compare chapters', exact:true}).click();
+      await review.getByRole('button', {name:'Confirm review'}).click();
+      await review.getByRole('button', {name:/§ 1.*Reviewed/}).waitFor();
       const sourceFile = server.fixture.projects.Beta.manuscript;
       const sourceBytes = fs.readFileSync(sourceFile);
       try {
         fs.writeFileSync(sourceFile, sourceBytes.toString().replace('quiet river', 'rising river'));
         await review.locator('summary').first().click();
         await review.locator('summary').first().click();
-        await review.getByRole('button', {name: /Source changed/}).click();
+        await review.getByRole('button', {name: /§ 1.*Source changed/}).click();
         await review.getByText('The keeper watches the rising river.', {exact:true}).waitFor();
         await review.getByText('The keeper watches the quiet river.', {exact:true}).waitFor();
+        assert.equal(await review.locator('ins').textContent(), 'rising');
+        assert.equal(await review.locator('del').textContent(), 'quiet');
         await checkEditionSpacing(editionPage, review, review.locator('select, button'), 'reviewed-comparison');
       } finally { fs.writeFileSync(sourceFile, sourceBytes); }
       await editionPage.locator('[data-project-role="research"] button').click();
