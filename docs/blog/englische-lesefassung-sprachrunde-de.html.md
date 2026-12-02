@@ -18,7 +18,7 @@ Für so eine Beobachtung öffne ich das **Manuskript** in Lixity und setze die N
 
 [Video walkthrough](../videos/editorial-loop.mp4)
 
-*Im englischen Beispielprojekt *The Crate at Warehouse 4* sieht man, wie sich eine Notiz direkt am Absatz ablegen lässt. Der stumme Ausschnitt dauert 21 Sekunden.*
+*Im stummen Demofilm zu *The Crate at Warehouse 4* öffnet sich die Notiz unmittelbar unter dem ausgewählten Absatz. So würde ich an Silvester das Lachen des Nachbarn markieren. Wenn ich später „I say“ ausprobiere, habe ich den Satz davor noch im Blick.*
 
 ## Das Bier nach dem Training
 
@@ -36,9 +36,9 @@ Im deutschen Satz steht das „damals“ gleich hinter „Sprechstunde“. Die E
 
 Für diesen zweiten Blick gibt es unter **Projekt → Kapitel vergleichen** die beiden Sprachfassungen. Ich kann die betreffenden Absätze auswählen und nebeneinander lesen. Das lohnt sich gerade bei einem glatten englischen Satz. Ich kann im Original nachsehen, ob dort jemand handelt, sich erinnert oder bloß etwas hofft, und die geprüfte Zuordnung für den nächsten Durchgang speichern.
 
-![Die Sprechstunde damals und That consultation years ago am Anfang derselben Erinnerung in der deutschen und der englischen Romanfassung.](../assets/translation-review/compare.png)
+![Kapitelvergleich. Oben beginnt die deutsche Erinnerung mit „Die Sprechstunde damals“, darunter die englische mit „That consultation years ago“.](../assets/translation-review/compare-mobile.png)
 
-*Die Sprechstunde im Kapitel *The Spanish woman*. Im direkten Vergleich lässt sich beides lesen, der Zeitsprung im ersten Satz und der kleine Nachsatz über Matthias selbst. Für die Aufnahme sind die beiden Romanpassagen auf ihre ersten zwei Sätze gekürzt.*
+***Wo die Erinnerung anfängt** Lies in beiden Fassungen bis zum Gebäude. Im oberen Absatz weißt du bei „damals“ schon, dass Matthias zurückblickt. Unten übernimmt *years ago* genau an dieser Stelle die Arbeit. So kann der zweite Satz in beiden Sprachen beim Haus beginnen und bei Matthias landen.*
 
 <a id="motive"></a>
 
@@ -52,9 +52,9 @@ Im Deutschen macht das „nur“ dieselbe Bewegung. Nur ein bisschen besser sein
 
 Gerade hier hätte es mir das Englische leicht gemacht, abwechslungsreicher zu schreiben. Für die falsche Nummer ließe sich ein *only* finden, fürs Laufen eine Formulierung mit *a bit faster*. Jeder Satz für sich würde ungefähr dasselbe sagen. Was mir beim Lesen der Treffer auffiel, war der Augenblick dazwischen. Matthias bleibt an seinem eigenen Wort hängen. Damit ich ihm das glaube, muss ich es noch im Ohr haben, wenn er es gegen sich selbst richtet.
 
-![Die Suche markiert just im Satz über die falsch notierte Nummer und in der anschließenden Reihe Just a little better, just a little more normal, just run a little faster.](../assets/translation-review/just.png)
+![Lixitys Suche nach just über dem Schlussabsatz von Got the numbers mixed up. Fünf farbig hinterlegte Vorkommen stehen im sichtbaren Absatz.](../assets/translation-review/just.png)
 
-*Am Schluss von *Got the numbers mixed up* steht „I’d just written down one damn number wrong“. Im nächsten Satz greift Matthias nach demselben Wort. Die Hervorhebungen stammen aus der Manuskriptsuche.*
+***Ein Absatz, fünfmal „just“** Oben steht das Suchwort, darunter der Absatz, in dem Lixity seine Treffer hinterlegt. Lies vom ersten blauen *just* bis zum letzten. Erst hat Matthias „bloß“ eine Nummer falsch aufgeschrieben. Am Ende soll er „nur“ noch ein bisschen schneller laufen. Gerade weil dieselbe Silbe wiederkommt, hört man, wie aus der Ausrede ein Befehl wird.*
 
 <a id="stilprofil"></a>
 
@@ -66,9 +66,9 @@ Bei Iris blieb eine solche Markierung bewusst stehen. Matthias erklärt sich sei
 
 Im englischen Absatz steht zuerst “Some decisions you make out of sheer fear.” Für einen Satz gibt Matthias also zu, dass er Angst hatte. Im Deutschen kann er sich hinter einem unauffälligen „man“ verstecken. Auf Englisch sagt er *you*. Für einen Moment klingt es, als wüssten wir beide, wie man so etwas vor sich selbst rechtfertigt. Das Wort *Vernunft* braucht an der Stelle einen englischen Ausdruck, hinter dem man sich ebenso bequem verstecken kann.
 
-![In Matthias’ Erklärung Then you dress it up as common sense unterstreicht Lixity das Wort sense.](../assets/translation-review/sense.png)
+![Geöffnete Lixity-Fundstellenkarte für sense. Sie nennt den Filter Perception and thought und erklärt, weshalb dieses Wort erfasst wird.](../assets/translation-review/sense.png)
 
-*Die Stelle aus *Culture date II + III* mit eingeschalteten Perzeptionsfiltern. Das unterstrichene *sense* gehört zu der Erklärung, die Matthias sich im Nachhinein gibt.*
+***Warum „sense“ hier bleiben darf** Die geöffnete Karte zeigt als Fundstelle nur das Wort *sense*. Unter Why this is marked erklärt Lixity, dass es nach Ausdrücken für Wahrnehmung, Denken und Erinnern sucht. Im Roman steht aber “Then you dress it up as common sense”. Matthias nennt seine Angst nachträglich Vernunft. Mit einem anderen Ausdruck ginge ihm diese Ausrede verloren.*
 
 <a id="dossier"></a>
 
