@@ -87,9 +87,11 @@ async function assertPaneRibbon(page, context, width, verifyCompactTooltip) {
     const viewport = page.viewportSize();
     await page.setViewportSize({...viewport, width:601});
     await expect(ribbon).toHaveAttribute('data-ribbon-compact', 'true');
-    const firstBtn = ribbon.locator('[data-ribbon-target="#settings-project-details"]');
-    await expect(firstBtn.locator('.pane-ribbon-label')).toBeHidden();
-    await firstBtn.focus();
+    const firstDestination = ribbon.locator('button:not(.ctl-icon, [hidden])').first();
+    await expect(firstDestination.locator('.pane-ribbon-label')).toBeVisible();
+    const compactButton = ribbon.locator('button:not(.ctl-icon, [hidden])').nth(1);
+    await expect(compactButton.locator('.pane-ribbon-label')).toBeHidden();
+    await compactButton.focus();
     const tooltip = page.locator('#lixity-tooltip');
     await expect(tooltip).toHaveClass(/visible/);
     await expect(tooltip).toHaveAttribute('aria-hidden', 'false');
@@ -101,7 +103,7 @@ async function assertPaneRibbon(page, context, width, verifyCompactTooltip) {
     await page.keyboard.press('Escape');
     await expect(tooltip).toHaveAttribute('aria-hidden', 'true');
     await page.setViewportSize(viewport);
-    await expect(firstBtn.locator('.pane-ribbon-label')).toBeVisible();
+    await expect(compactButton.locator('.pane-ribbon-label')).toBeVisible();
   }
   const overflow = await ribbon.evaluate(el => ({
     ribbonOverflow: el.scrollWidth > el.clientWidth + 1,

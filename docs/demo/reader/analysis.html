@@ -3329,7 +3329,7 @@ div.pswp__img--placeholder,
   white-space: nowrap;
   gap: var(--space-1);
 }
-.pane-ribbon[data-ribbon-compact="true"] > .ctl:not(:first-of-type) .pane-ribbon-label,
+.pane-ribbon[data-ribbon-compact="true"] > .ctl:not(:nth-child(1 of .ctl:not(.ctl-icon, [hidden]))) .pane-ribbon-label,
 .research-pane-navigation[data-ribbon-compact="true"] .pane-ribbon-label {
   display: none;
 }
