@@ -344,7 +344,7 @@ def research_gaps(project: str | Path) -> dict[str, Any]:
         )
     }
 
-    unsupported_claims: list[dict[str, Any]] = []
+    claims_without_supporting_links: list[dict[str, Any]] = []
     disputed_claims: list[dict[str, Any]] = []
     unanchored_claims: list[dict[str, Any]] = []
     for claim in matrix.get("claims", []):
@@ -358,7 +358,7 @@ def research_gaps(project: str | Path) -> dict[str, Any]:
             "dossier_title": claim.get("dossier_title"),
         }
         if int(counts.get("supports", 0)) == 0:
-            unsupported_claims.append(entry)
+            claims_without_supporting_links.append(entry)
         if int(counts.get("contradicts", 0)) > 0 or claim.get("confidence") == "disputed":
             disputed_claims.append({**entry, "contradicts": int(counts.get("contradicts", 0))})
         if cid and cid not in anchored_claim_ids:
@@ -393,13 +393,13 @@ def research_gaps(project: str | Path) -> dict[str, Any]:
         "summary": {
             "total_claims": int(summary.get("total_claims", len(matrix.get("claims", [])))),
             "total_decisions": int(summary.get("total_decisions", 0)),
-            "unsupported_claims": len(unsupported_claims),
+            "unsupported_claims": len(claims_without_supporting_links),
             "disputed_claims": len(disputed_claims),
             "unanchored_claims": len(unanchored_claims),
             "unplaced_timeline_claims": len(unplaced_timeline),
             "pending_decisions": len(pending_decisions),
         },
-        "unsupported_claims": unsupported_claims,
+        "unsupported_claims": claims_without_supporting_links,
         "disputed_claims": disputed_claims,
         "unanchored_claims": unanchored_claims,
         "unplaced_timeline_claims": unplaced_timeline,

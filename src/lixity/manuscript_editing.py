@@ -1284,41 +1284,41 @@ def diff_snapshots(
     target_chapters = list(target.get("chapter_metrics", []))
     pairings = _match_chapters(base_chapters, target_chapters)
     chapter_deltas: list[dict[str, Any]] = []
-    for ch, (prev, match_status) in zip(target_chapters, pairings, strict=True):
-        asl_d = (
-            round(float(ch["asl"]) - float(prev["asl"]), 2)
-            if prev is not None and ch.get("asl") is not None and prev.get("asl") is not None
+    for target_chapter, (base_chapter, match_status) in zip(target_chapters, pairings, strict=True):
+        sentence_length_delta = (
+            round(float(target_chapter["asl"]) - float(base_chapter["asl"]), 2)
+            if base_chapter is not None and target_chapter.get("asl") is not None and base_chapter.get("asl") is not None
             else None
         )
-        dlg_d = (
-            round(float(ch["dialog_pct"]) - float(prev["dialog_pct"]), 2)
-            if prev is not None and ch.get("dialog_pct") is not None and prev.get("dialog_pct") is not None
+        dialogue_share_delta = (
+            round(float(target_chapter["dialog_pct"]) - float(base_chapter["dialog_pct"]), 2)
+            if base_chapter is not None and target_chapter.get("dialog_pct") is not None and base_chapter.get("dialog_pct") is not None
             else None
         )
-        words_d = int(ch["words"]) - int(prev["words"]) if prev is not None else None
+        word_count_delta = int(target_chapter["words"]) - int(base_chapter["words"]) if base_chapter is not None else None
         changed = (
             match_status == "matched"
-            and prev is not None
+            and base_chapter is not None
             and (
-                int(prev["num"]) != int(ch["num"])
-                or (words_d is not None and words_d != 0)
-                or (asl_d is not None and abs(asl_d) >= 0.05)
-                or (dlg_d is not None and abs(dlg_d) >= 0.05)
+                int(base_chapter["num"]) != int(target_chapter["num"])
+                or (word_count_delta is not None and word_count_delta != 0)
+                or (sentence_length_delta is not None and abs(sentence_length_delta) >= 0.05)
+                or (dialogue_share_delta is not None and abs(dialogue_share_delta) >= 0.05)
             )
         )
         chapter_deltas.append({
-            "num": int(ch["num"]),
-            "title": str(ch["title"]),
-            "base_num": int(prev["num"]) if prev is not None else None,
-            "base_title": str(prev["title"]) if prev is not None else None,
+            "num": int(target_chapter["num"]),
+            "title": str(target_chapter["title"]),
+            "base_num": int(base_chapter["num"]) if base_chapter is not None else None,
+            "base_title": str(base_chapter["title"]) if base_chapter is not None else None,
             "match_status": match_status,
             "changed": changed,
-            "words": int(ch["words"]),
-            "words_delta": words_d,
-            "asl": ch.get("asl"),
-            "asl_delta": asl_d,
-            "dialog_pct": ch.get("dialog_pct"),
-            "dialog_pct_delta": dlg_d,
+            "words": int(target_chapter["words"]),
+            "words_delta": word_count_delta,
+            "asl": target_chapter.get("asl"),
+            "asl_delta": sentence_length_delta,
+            "dialog_pct": target_chapter.get("dialog_pct"),
+            "dialog_pct_delta": dialogue_share_delta,
         })
     return deltas, chapter_deltas
 

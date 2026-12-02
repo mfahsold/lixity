@@ -414,7 +414,7 @@ def _local_publication_images(repository: Repository, base: Path, body: str,
     return assets
 
 
-def _publication(repository: Repository, snapshot: Snapshot, text: str, config: Any,
+def _prepare_curated_publication(repository: Repository, snapshot: Snapshot, text: str, config: Any,
                  source_hash: str, settings: dict[str, Any], options: SiteExportOptions,
                  files: dict[str, bytes], image_base: Path | None) -> tuple[dict[str, Any], dict[str, str], list[ReaderBlock] | None]:
     """Project only explicit reader selections before any output is assembled."""
@@ -827,7 +827,7 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
 
         if snapshot is None:
             raise ResearchError("A curated publication requires an initialized research project")
-        publication, resources, reading = _publication(repository, snapshot, text, config, source_hash,
+        publication, resources, reading = _prepare_curated_publication(repository, snapshot, text, config, source_hash,
                                                       settings, options, files, image_base)
         if options.include_audio:
             publication_audio = _reader_audio(repository.root, text, config, source_hash,
