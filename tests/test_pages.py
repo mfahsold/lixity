@@ -441,6 +441,15 @@ class PageHead(HTMLParser):
 
 
 class TestPagesStaging(unittest.TestCase):
+    def test_research_video_has_a_timezone_qualified_upload_timestamp(self):
+        guide = Path(__file__).resolve().parents[1] / "docs/guides/research-pdf.html"
+        head = PageHead()
+        head.feed(guide.read_text(encoding="utf-8"))
+        video, = (item for item in head.structured if item.get("@type") == "VideoObject")
+        timestamp = video["uploadDate"]
+        self.assertIn("T", timestamp)
+        self.assertIsNotNone(datetime.fromisoformat(timestamp.replace("Z", "+00:00")).utcoffset())
+
     def test_german_entry_is_published_linked_and_honest_about_demo_language(self):
         docs = Path(__file__).resolve().parents[1] / "docs"
         with tempfile.TemporaryDirectory() as directory:
