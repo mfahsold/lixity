@@ -256,7 +256,8 @@ server.serve_forever()
         assert.deepEqual(typography.map(role => role[0]), ['16px', '14px', '13px']);
         assert.ok(typography[0][1] < typography[1][1] && typography[1][1] < typography[2][1],
           'The closed chapter identifies the current take before recording metadata');
-        await editions.locator('.edition-chapter-summary').first().screenshot({path: path.join(folder, 'selected-take.png')});
+        await editions.locator('.edition-chapter-summary').first().evaluate(summary => summary.scrollIntoView({block: 'center'}));
+        await page.screenshot({path: path.join(folder, 'selected-take.png')});
         const completedRequests = JSON.parse(fs.readFileSync(server.fixture.requests)).length;
         await page.route(server.fixture.url + '/', async route => {
           const response = await route.fetch();

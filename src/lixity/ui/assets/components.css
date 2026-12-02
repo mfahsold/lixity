@@ -14,7 +14,7 @@ design tokens and before the views (see _CSS_FILES). */
 /* Inline display:flex toggled by project-ui.js must still reveal initially hidden elements. */
 #import-preview-box[hidden][style*="flex"] { display: flex !important; }
 .reader-setting-field { display: grid; gap: .3rem; }
-.reader-segmented { position: relative; display: flex; flex-wrap: wrap; gap: .25rem; }
+.reader-segmented { position: relative; display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .reader-segmented > button.ctl { flex: 1 1 auto; }
 .reader-settings-body .reader-segmented-native { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; min-height: 0; opacity: 0; pointer-events: none; padding: 0; border: 0; margin: 0; }
 /* Long localized headings and help text may wrap at enlarged text sizes. */
@@ -35,7 +35,7 @@ h2, .section-heading, .settings-heading { font-size: var(--text-section-title); 
 .analysis-review-head h2 { margin: 0; }
 #analysis-review-body { display: flex; flex-direction: column; gap: var(--space-3); }
 #analysis-review-body > p { margin: 0; }
-.review-routes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.review-routes, .action-toast-actions, .passage-jump-actions, .dim-chapter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .review-route { display: flex; flex-direction: column; align-items: flex-start; gap: .7rem; min-width: 0; }
 .lixity-workspace #analysis-review .review-route {
   flex-direction: row;
@@ -59,7 +59,7 @@ h2, .section-heading, .settings-heading { font-size: var(--text-section-title); 
   #analysis-review-body { gap: var(--space-2); }
 }
 .manuscript-pdf { min-width: 0; }
-.manuscript-pdf > summary { display: flex; align-items: center; gap: .5rem; list-style: none; cursor: pointer; font-size: var(--text-control); line-height: var(--line-control); min-height: 2.5rem; padding: .45rem .8rem; }
+.manuscript-pdf > summary { display: flex; align-items: center; gap: var(--space-2); list-style: none; cursor: pointer; font-size: var(--text-control); line-height: var(--line-control); min-height: 2.5rem; padding: .45rem .8rem; }
 .manuscript-pdf > summary::-webkit-details-marker { display: none; }
 .manuscript-pdf > summary::before { content: ""; width: .45rem; height: .45rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--dur-fast) var(--ease-out); flex: 0 0 auto; opacity: .75; }
 .manuscript-pdf[open] > summary::before { transform: rotate(45deg); }
@@ -96,7 +96,7 @@ h2, .section-heading, .settings-heading { font-size: var(--text-section-title); 
 .register-editor > legend,
 .site-publication-editor > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .register-profile { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1rem; }
-.register-range, .register-assignment { display: grid; grid-template-columns: minmax(8rem, 2fr) repeat(2, minmax(5rem, 1fr)) auto; gap: .5rem; align-items: end; margin: .75rem 0; }
+.register-range, .register-assignment { display: grid; grid-template-columns: minmax(8rem, 2fr) repeat(2, minmax(5rem, 1fr)) auto; gap: var(--space-2); align-items: end; margin: .75rem 0; }
 .register-assignment { grid-template-columns: minmax(8rem, 1fr) minmax(8rem, 1fr) auto; }
 .register-editor .setting-field { min-width: 0; }
 .register-editor .ctl { max-width: 100%; }
@@ -257,7 +257,7 @@ classes (.badge-success/-warning/-neutral/-warn) carry the state colours;
 display: inline-flex;
 align-items: center;
 justify-content: center;
-gap: .25rem;
+gap: var(--space-1);
 font-size: var(--text-micro);
 font-weight: var(--weight-semibold);
 line-height: 1.35;
@@ -314,6 +314,7 @@ input[type="file"].ctl { max-width: 100%; }
 .setting-field, .form-group { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 :is(.ctl-group, .setting-field, .form-group, .row) > .ctl-note { margin: 0; }
 :is(.setting-field, .form-group) > :is(label, .form-label, .ctl-note, p) { margin: 0; }
+.analysis-scope-controls select, .manuscript-link-dialog select,
 :is(.setting-field, .form-group) :is(input, select, textarea).ctl { width: 100%; min-width: 0; max-width: 100%; }
 .form-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; min-width: 0; width: 100%; }
 .form-row > * { min-width: 0; }
@@ -455,7 +456,6 @@ details.nda .row { margin-top: .5rem; }
 }
 .action-toast[hidden] { display: none; }
 .action-toast-message { min-inline-size: 0; overflow-wrap: anywhere; }
-.action-toast-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .loading-state { display: inline-flex; align-items: center; gap: .55rem; color: var(--muted); font-size: var(--text-control); padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line); margin-block: .4rem; }
 /* .loading-spinner shares the single spinner recipe (see Controls). */
 /* Shared layout primitives: rows wrap, keep one gap and let sized fields
@@ -501,7 +501,7 @@ positions, colour maps) stay inline; layout uses these classes. */
 .settings-section > .settings-advanced { margin: 0; }
 /* Native details content does not participate in its host's flex gap. */
 details.settings-section[open] > :not(summary) { margin-block-start: var(--space-3); }
-.site-export-analysis-choices { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.site-export-analysis-choices { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 :is(.ctl, .modal-close, .ctl-dismiss):is(:disabled, [aria-disabled="true"]) { opacity: .6; cursor: default; }
 .ctl[aria-busy="true"] { cursor: wait; }
 :where(input, textarea, select).ctl[aria-invalid="true"] { border-color: var(--flag); }
@@ -688,7 +688,6 @@ summary.ctl { font-family: var(--font); font-size: var(--text-control); line-hei
 }
 :is(.workbench-overview, .reader-focus) .passage-jump-bar { display: none; }
 .passage-jump-label { flex: 1 1 12rem; font-weight: var(--weight-semibold); min-width: 0; overflow-wrap: anywhere; }
-.passage-jump-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .passage-jump-actions > button.ctl {
   min-inline-size: var(--control-touch-size);
   min-block-size: var(--control-touch-size);
@@ -902,7 +901,7 @@ details.markdown-alert summary.markdown-alert-title::-webkit-details-marker { di
 .reader-backlink-card {
   display: flex;
   flex-direction: column;
-  gap: .25rem;
+  gap: var(--space-1);
   padding: .5rem .75rem;
   background: var(--surface-raised, rgba(0, 0, 0, 0.02));
   border: 1px solid var(--line);

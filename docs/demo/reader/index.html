@@ -175,7 +175,7 @@ design tokens and before the views (see _CSS_FILES). */
 /* Inline display:flex toggled by project-ui.js must still reveal initially hidden elements. */
 #import-preview-box[hidden][style*="flex"] { display: flex !important; }
 .reader-setting-field { display: grid; gap: .3rem; }
-.reader-segmented { position: relative; display: flex; flex-wrap: wrap; gap: .25rem; }
+.reader-segmented { position: relative; display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .reader-segmented > button.ctl { flex: 1 1 auto; }
 .reader-settings-body .reader-segmented-native { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; min-height: 0; opacity: 0; pointer-events: none; padding: 0; border: 0; margin: 0; }
 /* Long localized headings and help text may wrap at enlarged text sizes. */
@@ -196,7 +196,7 @@ h2, .section-heading, .settings-heading { font-size: var(--text-section-title); 
 .analysis-review-head h2 { margin: 0; }
 #analysis-review-body { display: flex; flex-direction: column; gap: var(--space-3); }
 #analysis-review-body > p { margin: 0; }
-.review-routes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.review-routes, .action-toast-actions, .passage-jump-actions, .dim-chapter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .review-route { display: flex; flex-direction: column; align-items: flex-start; gap: .7rem; min-width: 0; }
 .lixity-workspace #analysis-review .review-route {
   flex-direction: row;
@@ -220,7 +220,7 @@ h2, .section-heading, .settings-heading { font-size: var(--text-section-title); 
   #analysis-review-body { gap: var(--space-2); }
 }
 .manuscript-pdf { min-width: 0; }
-.manuscript-pdf > summary { display: flex; align-items: center; gap: .5rem; list-style: none; cursor: pointer; font-size: var(--text-control); line-height: var(--line-control); min-height: 2.5rem; padding: .45rem .8rem; }
+.manuscript-pdf > summary { display: flex; align-items: center; gap: var(--space-2); list-style: none; cursor: pointer; font-size: var(--text-control); line-height: var(--line-control); min-height: 2.5rem; padding: .45rem .8rem; }
 .manuscript-pdf > summary::-webkit-details-marker { display: none; }
 .manuscript-pdf > summary::before { content: ""; width: .45rem; height: .45rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--dur-fast) var(--ease-out); flex: 0 0 auto; opacity: .75; }
 .manuscript-pdf[open] > summary::before { transform: rotate(45deg); }
@@ -257,7 +257,7 @@ h2, .section-heading, .settings-heading { font-size: var(--text-section-title); 
 .register-editor > legend,
 .site-publication-editor > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .register-profile { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1rem; }
-.register-range, .register-assignment { display: grid; grid-template-columns: minmax(8rem, 2fr) repeat(2, minmax(5rem, 1fr)) auto; gap: .5rem; align-items: end; margin: .75rem 0; }
+.register-range, .register-assignment { display: grid; grid-template-columns: minmax(8rem, 2fr) repeat(2, minmax(5rem, 1fr)) auto; gap: var(--space-2); align-items: end; margin: .75rem 0; }
 .register-assignment { grid-template-columns: minmax(8rem, 1fr) minmax(8rem, 1fr) auto; }
 .register-editor .setting-field { min-width: 0; }
 .register-editor .ctl { max-width: 100%; }
@@ -418,7 +418,7 @@ classes (.badge-success/-warning/-neutral/-warn) carry the state colours;
 display: inline-flex;
 align-items: center;
 justify-content: center;
-gap: .25rem;
+gap: var(--space-1);
 font-size: var(--text-micro);
 font-weight: var(--weight-semibold);
 line-height: 1.35;
@@ -475,6 +475,7 @@ input[type="file"].ctl { max-width: 100%; }
 .setting-field, .form-group { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 :is(.ctl-group, .setting-field, .form-group, .row) > .ctl-note { margin: 0; }
 :is(.setting-field, .form-group) > :is(label, .form-label, .ctl-note, p) { margin: 0; }
+.analysis-scope-controls select, .manuscript-link-dialog select,
 :is(.setting-field, .form-group) :is(input, select, textarea).ctl { width: 100%; min-width: 0; max-width: 100%; }
 .form-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; min-width: 0; width: 100%; }
 .form-row > * { min-width: 0; }
@@ -616,7 +617,6 @@ details.nda .row { margin-top: .5rem; }
 }
 .action-toast[hidden] { display: none; }
 .action-toast-message { min-inline-size: 0; overflow-wrap: anywhere; }
-.action-toast-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .loading-state { display: inline-flex; align-items: center; gap: .55rem; color: var(--muted); font-size: var(--text-control); padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line); margin-block: .4rem; }
 /* .loading-spinner shares the single spinner recipe (see Controls). */
 /* Shared layout primitives: rows wrap, keep one gap and let sized fields
@@ -662,7 +662,7 @@ positions, colour maps) stay inline; layout uses these classes. */
 .settings-section > .settings-advanced { margin: 0; }
 /* Native details content does not participate in its host's flex gap. */
 details.settings-section[open] > :not(summary) { margin-block-start: var(--space-3); }
-.site-export-analysis-choices { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.site-export-analysis-choices { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 :is(.ctl, .modal-close, .ctl-dismiss):is(:disabled, [aria-disabled="true"]) { opacity: .6; cursor: default; }
 .ctl[aria-busy="true"] { cursor: wait; }
 :where(input, textarea, select).ctl[aria-invalid="true"] { border-color: var(--flag); }
@@ -849,7 +849,6 @@ summary.ctl { font-family: var(--font); font-size: var(--text-control); line-hei
 }
 :is(.workbench-overview, .reader-focus) .passage-jump-bar { display: none; }
 .passage-jump-label { flex: 1 1 12rem; font-weight: var(--weight-semibold); min-width: 0; overflow-wrap: anywhere; }
-.passage-jump-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .passage-jump-actions > button.ctl {
   min-inline-size: var(--control-touch-size);
   min-block-size: var(--control-touch-size);
@@ -1063,7 +1062,7 @@ details.markdown-alert summary.markdown-alert-title::-webkit-details-marker { di
 .reader-backlink-card {
   display: flex;
   flex-direction: column;
-  gap: .25rem;
+  gap: var(--space-1);
   padding: .5rem .75rem;
   background: var(--surface-raised, rgba(0, 0, 0, 0.02));
   border: 1px solid var(--line);
@@ -1244,7 +1243,7 @@ h1 { font-size: var(--text-heading); font-weight: var(--weight-strong); line-hei
 margin: 0;
 display: flex;
 flex-direction: column;
-gap: 1rem;
+gap: var(--space-4);
 & h4 { font-size: var(--text-section-title); font-weight: var(--weight-strong); margin: .75rem 0 .3rem; }
 & .research-revision-readonly {
 font-size: var(--text-control); line-height: var(--line-compact);
@@ -1266,11 +1265,11 @@ margin: 0;
 &[open] > summary { margin-bottom: .75rem; border-bottom: 1px solid var(--line); padding-bottom: .55rem; }
 }
 .settings-section .settings-advanced { background: var(--surface-raised, var(--surface)); border-color: color-mix(in srgb, var(--line) 80%, transparent); margin: 0; }
-.matrix-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: .8rem; }
+.matrix-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem var(--space-4); margin-top: .8rem; }
 .settings-form > .settings-actions { margin-top: .5rem; padding-top: 1rem; border-top: 1px solid var(--line); justify-content: flex-start; }
 .settings-form > .ctl-status { margin: 0; }
 .speech-export-section, .speech-render-section {
-display: grid; gap: .75rem;
+display: grid; gap: var(--space-3);
 & > p { margin: 0; }
 }
 .publication-field-multiline { grid-column: 1 / -1; }
@@ -1311,7 +1310,7 @@ display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none;
 .style-coupled-patterns { margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--line); }
 .style-coupled-patterns h3 { font-size: var(--text-control); margin: 0 0 .5rem; }
 .style-coupled-patterns ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
-.style-coupled-patterns li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; font-size: var(--text-small); }
+.style-coupled-patterns li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem var(--space-2); font-size: var(--text-small); }
 .analysis-method { font-variant-numeric: tabular-nums; color: var(--muted); }
 .fdr-marker { display: inline-block; margin-left: .25rem; font-size: .55rem; vertical-align: super; }
 .band-summary { display: block; font-size: var(--text-micro); font-variant-numeric: tabular-nums; color: var(--muted); }
@@ -1322,7 +1321,7 @@ display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none;
 .license-badge { margin-left: auto; }
 .license-terms { margin-top: var(--space-3); padding: 0; font-size: var(--text-note); line-height: var(--line-compact); overflow-wrap: anywhere; }
 .license-terms p { margin: .3rem 0; color: var(--muted); }
-.license-links { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
+.license-links { display: flex; flex-wrap: wrap; gap: .35rem var(--space-4); }
 .license-links a { color: var(--accent); text-underline-offset: .15em; }
 .license-terms:target { outline: 2px solid var(--accent); outline-offset: 3px; }
 .project-label { display: block; margin-bottom: .2rem; }
@@ -1430,10 +1429,10 @@ section#analysis-measurements .kpi-row {
 }
 .scene-measurements { border-block: 1px solid var(--line); padding-block: var(--space-1); & > summary { font-size: var(--text-control); } &[open] > summary { margin-bottom: var(--space-3); } & > .kpis { padding-bottom: var(--space-4); } }
 /* --- Sentence-length architecture ------------------------------------- */
-.dist { display: grid; gap: .5rem; & .row { display: grid; grid-template-columns: minmax(0, 13rem) minmax(4rem, 1fr) max-content; align-items: center; gap: .75rem; font-size: var(--text-small); } & .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } &.scrollable { max-height: 22rem; overflow-y: auto; padding-right: .35rem; scrollbar-width: thin; scrollbar-color: var(--muted) transparent; &::-webkit-scrollbar { width: .45rem; } &::-webkit-scrollbar-thumb { background: var(--muted); border-radius: var(--radius-pill); } } & .bar { height: 6px; background: var(--line); border-radius: var(--radius-pill); overflow: hidden; & i { display: block; height: 100%; background: var(--accent); } } & .val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } }
+.dist { display: grid; gap: var(--space-2); & .row { display: grid; grid-template-columns: minmax(0, 13rem) minmax(4rem, 1fr) max-content; align-items: center; gap: var(--space-3); font-size: var(--text-small); } & .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } &.scrollable { max-height: 22rem; overflow-y: auto; padding-right: .35rem; scrollbar-width: thin; scrollbar-color: var(--muted) transparent; &::-webkit-scrollbar { width: .45rem; } &::-webkit-scrollbar-thumb { background: var(--muted); border-radius: var(--radius-pill); } } & .bar { height: 6px; background: var(--line); border-radius: var(--radius-pill); overflow: hidden; & i { display: block; height: 100%; background: var(--accent); } } & .val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } }
 /* --- Toolbar ---------------------------------------------------------- */
 .signal-scale { color: var(--muted); font-size: var(--text-note); margin: 0; }
-.signal-scale-key { display: inline-flex; justify-content: space-between; gap: 1rem; margin-inline-start: .35rem; font-variant-numeric: tabular-nums; }
+.signal-scale-key { display: inline-flex; justify-content: space-between; gap: var(--space-4); margin-inline-start: .35rem; font-variant-numeric: tabular-nums; }
 .signal-scale-key span:first-child { color: var(--analysis-comparison-negative); }
 .signal-scale-key span:last-child { color: var(--analysis-comparison-positive); }
 .dist .signal-bar { position: relative; height: 8px; }
@@ -1585,7 +1584,7 @@ result list is the manuscript filtered down to what was searched for. */
 .ptext.text-miss, .chapter.text-miss { display: none; }
 mark.text-hit { background: var(--accent-light); color: inherit; padding: 0 .05em; border-radius: .15rem; }
 body.text-search-active .chapter :is(.strip, .chapter-comparison-status) { display: none; }
-.legend { display: inline-flex; flex-wrap: wrap; gap: 1rem; color: var(--muted); font-size: var(--text-small); }
+.legend { display: inline-flex; flex-wrap: wrap; gap: var(--space-4); color: var(--muted); font-size: var(--text-small); }
 .swatch { display: inline-block; width: .6rem; height: .6rem; border-radius: var(--radius-xs); margin-right: .3rem; vertical-align: -1px; }
 .totop { margin-left: auto; font-size: var(--text-small); color: var(--muted); text-decoration: none; &:hover { color: var(--fg); } }
 /* --- Analysis section navigation -------------------------------------- */
@@ -1619,7 +1618,7 @@ overflow-wrap: anywhere;
 /* --- Chapter map ------------------------------------------------------ */
 #chapters { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .chapter { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--panel-padding); margin: 0; transition: border-color .15s ease; }
-.chapter-head { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: baseline; justify-content: space-between; }
+.chapter-head { display: flex; flex-wrap: wrap; gap: .4rem var(--space-4); align-items: baseline; justify-content: space-between; }
 .chapter-head h2 { min-width: 0; overflow-wrap: anywhere; }
 .chapter-head .meta { color: var(--muted); font-size: var(--text-small); font-variant-numeric: tabular-nums; }
 .chapter-toggle { font-family: var(--font); background: none; border: 0; padding: 0 .35rem 0 0; margin: 0; color: var(--muted); cursor: pointer; font-size: inherit; font-weight: inherit; }
@@ -1662,7 +1661,7 @@ background .25s var(--ease);
 .layer-legend {
 display: flex;
 flex-wrap: wrap;
-gap: .35rem 1rem;
+gap: .35rem var(--space-4);
 align-items: center;
 margin: .4rem 0 .6rem;
 padding: .55rem .8rem;
@@ -1862,14 +1861,13 @@ color: var(--muted); font-size: var(--text-small); font-weight: var(--weight-med
 .dim-view-control { display: grid; gap: var(--space-1); min-width: 0; }
 .dim-view-control label { font-weight: var(--weight-semibold); }
 .dim-view-control select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
-.dim-chapter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .dim-chapter-actions select { flex: 1 1 8rem; }
 #dim-read-chapter { max-width: 100%; white-space: normal; }
 #dimensions:not(.dim-ready) #dim-3d-view :is(.dim-view-controls, .dim-legend, .dim-threshold-controls,
 .dim-canvas-wrap, .dim-3d-actions, .dim-3d-footer, #dim-legend-note, #dim-incomplete-axes),
 #dimensions:not(.dim-ready) .dim-selection-panel { display: none; }
 .dim-selection-panel { min-width: 0; padding: .85rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.dim-threshold-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .5rem .85rem; }
+.dim-threshold-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: .5rem .85rem; }
 .dim-threshold-summary { flex: 1 1 5rem; margin: 0; padding-inline-start: .6rem; border-inline-start: 2px dashed var(--style-space-threshold); font-weight: var(--weight-semibold); }
 #dim-next-threshold { flex: 1 1 7.5rem; min-height: 44px; max-width: 100%; white-space: normal; }
 @media (max-width: 600px) {
@@ -1898,16 +1896,16 @@ border-radius: var(--radius);
 overflow: hidden;
 display: flex;
 flex-direction: column;
-& .dim-3d-header { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; align-items: center; padding: .65rem .85rem; border-bottom: 1px solid var(--line); font-size: var(--text-control); }
+& .dim-3d-header { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: space-between; align-items: center; padding: .65rem .85rem; border-bottom: 1px solid var(--line); font-size: var(--text-control); }
 & .dim-3d-title { font-weight: var(--weight-strong); color: var(--fg); display: flex; align-items: center; gap: .4rem; }
 & .dim-3d-actions { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
-& .dim-3d-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem .75rem; padding: .45rem .85rem; border-top: 1px solid var(--line); font-size: var(--text-note); color: var(--muted); text-align: center; background: var(--surface); }
+& .dim-3d-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-3); padding: .45rem .85rem; border-top: 1px solid var(--line); font-size: var(--text-note); color: var(--muted); text-align: center; background: var(--surface); }
 }
 .dim-ctl { min-width: 24px; min-height: 24px; user-select: none; }
 .dim-3d-box .dim-display-options { padding: .6rem .85rem; border-top: 1px solid var(--line); }
 .dim-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; padding: .5rem .85rem; border-top: 1px solid var(--line); }
 .dim-navigation .dim-ctl { min-width: 0; justify-content: center; white-space: normal; text-align: center; }
-.dim-legend { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; margin: 0; padding: .6rem .85rem .2rem; list-style: none; font-size: var(--text-small); }
+.dim-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) 1.1rem; margin: 0; padding: .6rem .85rem .2rem; list-style: none; font-size: var(--text-small); }
 .dim-legend li { display: inline-flex; align-items: center; gap: .4rem; }
 .dim-legend li > span { display: inline-block; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; }
 .dim-legend-chapter { background: var(--surface); border: 2px solid var(--muted); transform: scale(.65); }
@@ -1951,10 +1949,10 @@ max-block-size: calc(100% - 2 * var(--space-2));
 overflow: hidden;
 overflow-wrap: anywhere;
 & .dim-tt-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-weight: var(--weight-strong); margin-bottom: .2rem; color: var(--fg); border-bottom: 1px solid var(--line); padding-bottom: .15rem; }
-& .dim-tt-row { display: flex; justify-content: space-between; gap: .75rem; color: var(--muted); & b { color: var(--fg); font-variant-numeric: tabular-nums; } }
+& .dim-tt-row { display: flex; justify-content: space-between; gap: var(--space-3); color: var(--muted); & b { color: var(--fg); font-variant-numeric: tabular-nums; } }
 & .dim-tt-flag { margin-top: .2rem; color: var(--style-space-threshold); font-weight: var(--weight-semibold); font-size: var(--text-micro); }
 }
-.dim-cards-col { min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .75rem; margin-top: 1rem; }
+.dim-cards-col { min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-3); margin-top: 1rem; }
 .dim-cards-col + .hint { margin: .75rem 0 0; }
 .dim-card .loadings { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
 .dim-card { padding: .75rem .9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; gap: .35rem; }
@@ -1976,14 +1974,14 @@ border-radius: var(--radius);
 padding: var(--panel-padding);
 display: flex;
 flex-direction: column;
-gap: .75rem;
+gap: var(--space-3);
 & h3 { margin: 0; font-size: var(--text-control); font-weight: var(--weight-strong); display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 }
 .structural-empty { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--bg-subtle); border: 1px solid var(--line); font-size: var(--text-small); color: var(--fg); line-height: var(--line-body); }
 .structural-gaps { margin: var(--space-2) 0 0; padding-inline-start: var(--space-5); }
 .structural-list { display: flex; flex-direction: column; gap: .55rem; }
 .structural-item {
-display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .75rem;
+display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem var(--space-3);
 padding: .55rem .75rem; border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--line); font-size: var(--text-small);
 & .structural-feat { font-weight: var(--weight-semibold); color: var(--fg); }
 & .structural-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-variant-numeric: tabular-nums; font-size: var(--text-note); color: var(--muted); }
@@ -2001,7 +1999,7 @@ transition: background-color .15s ease, border-color .15s ease;
 }
 /* --- Rows (artifacts & publications) ---------------------------------- */
 .artifacts { display: grid; }
-.artifact { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: baseline; justify-content: space-between; padding: .55rem .15rem; border-bottom: 1px solid var(--line); }
+.artifact { display: flex; flex-wrap: wrap; gap: .35rem var(--space-4); align-items: baseline; justify-content: space-between; padding: .55rem .15rem; border-bottom: 1px solid var(--line); }
 .artifact:last-child { border-bottom: 0; }
 .artifact .name { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .artifact .meta { color: var(--muted); font-size: var(--text-small); font-variant-numeric: tabular-nums; }
@@ -2106,11 +2104,11 @@ mark.search-hit { background: rgba(255, 214, 0, 0.35); color: inherit; font-weig
 .research-passage-actions { margin-top: .5rem; }
 .empty-state-note { max-width: 60ch; margin: 0 auto 1.2rem; line-height: 1.5; }
 .recent-projects-panel { width: 100%; min-width: 0; max-width: 100%; margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--line); }
-.recent-projects-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .4rem; }
+.recent-projects-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: .4rem; }
 .recent-projects-heading { font-size: var(--text-small); font-weight: var(--weight-semibold); color: var(--fg); margin: 0; }
 .recent-projects-list { list-style: none; margin: 0; padding: 0; max-height: min(28vh, 12rem); overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); }
-.recent-project-item { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem .6rem; transition: background-color .15s ease; & + .recent-project-item { border-top: 1px solid var(--line); } &:hover { background: var(--surface-hover); } }
-.recent-project-btn { display: flex; align-items: center; gap: .5rem; flex: 1; min-width: 0; background: 0; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; overflow: hidden; &:hover .recent-project-name { color: var(--accent); } }
+.recent-project-item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: .4rem .6rem; transition: background-color .15s ease; & + .recent-project-item { border-top: 1px solid var(--line); } &:hover { background: var(--surface-hover); } }
+.recent-project-btn { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; background: 0; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; overflow: hidden; &:hover .recent-project-name { color: var(--accent); } }
 .recent-project-icon { font-size: var(--text-body); flex: none; line-height: 1; }
 .recent-project-text { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: .1rem; }
 .recent-project-name { font-size: var(--text-small); font-weight: var(--weight-semibold); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2159,7 +2157,7 @@ padding: .12rem .3rem; border-radius: var(--radius-sm); text-decoration: none; c
 & .research-timeline-strip-bar { position: absolute; inset-block: 0; min-width: .45rem; background: var(--action-bg); border-radius: var(--radius-pill); }
 }
 @media (max-width: 640px) {
-.research-timeline-strip .research-timeline-strip-row { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+.research-timeline-strip .research-timeline-strip-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 }
 .research-relation-section { margin-top: 1rem; }
 .research-relation-fields {
@@ -2168,7 +2166,7 @@ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem;
 & .ctl, & #r-relation-rationale { width: 100%; min-width: 0; }
 }
 .research-relation-endpoints {
-display: flex; align-items: start; flex-wrap: wrap; gap: .5rem; overflow-wrap: anywhere;
+display: flex; align-items: start; flex-wrap: wrap; gap: var(--space-2); overflow-wrap: anywhere;
 & span { flex: 1; min-width: 0; }
 }
 @media (max-width: 600px) {
@@ -2241,19 +2239,19 @@ margin-block-end: var(--space-5);
 }
 .project-destination code { overflow-wrap: anywhere; }
 .project-structure-hint {
-display: flex; gap: .5rem; align-items: flex-start; background: rgba(74, 138, 212, 0.05);
+display: flex; gap: var(--space-2); align-items: flex-start; background: rgba(74, 138, 212, 0.05);
 border: 1px solid rgba(74, 138, 212, 0.18); border-radius: var(--radius-sm); padding: .6rem .8rem;
 font-size: var(--text-note); color: var(--muted); line-height: 1.4; margin-bottom: .85rem;
 & strong { color: var(--fg); }
 & code { color: var(--accent); font-size: var(--text-note); }
 }
 .project-path-row {
-display: flex; align-items: stretch; gap: .5rem;
+display: flex; align-items: stretch; gap: var(--space-2);
 & input { flex: 1; min-width: 0; }
 }
 .project-chooser {
 border: 1px solid var(--line); border-radius: var(--radius); padding: .75rem; background: var(--bg);
-& .project-chooser-heading, & .project-chooser-toolbar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+& .project-chooser-heading, & .project-chooser-toolbar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 & .project-chooser-heading { justify-content: space-between; }
 & .project-chooser-current { margin: .6rem 0; overflow-wrap: anywhere; & code { color: var(--fg); } }
 & .project-chooser-list {
@@ -2265,7 +2263,7 @@ border: 1px solid var(--line); border-radius: var(--radius);
 & .project-chooser-project { margin: .2rem 0 .5rem; &.detected { color: var(--fg); } }
 & .project-chooser-badge { margin-left: auto; padding: .05rem .45rem; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--line); color: var(--muted); font-size: var(--text-note); white-space: nowrap; }
 & .project-chooser-entry {
-display: flex; align-items: center; gap: .5rem; flex: 1; width: 100%; border: 0;
+display: flex; align-items: center; gap: var(--space-2); flex: 1; width: 100%; border: 0;
 border-radius: 0; text-align: left; overflow-wrap: anywhere;
 &:hover, &:focus-visible { background: var(--accent-light); }
 }
@@ -2284,7 +2282,7 @@ border-radius: 0; text-align: left; overflow-wrap: anywhere;
 #research-revision-form textarea.ctl:not(.markdown-editor-area) { min-height: 5rem; }
 #research-revision-field-body { min-height: 12rem; }
 .research-revision-choice { display: grid; gap: .45rem; margin: 0; padding: .7rem; border: 1px solid var(--line); border-radius: var(--radius); }
-.research-revision-choice label { display: flex; align-items: flex-start; gap: .5rem; cursor: pointer; }
+.research-revision-choice label { display: flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; }
 .research-revision-choice label input { margin-top: .25rem; }
 .research-revision-choice small { display: block; color: var(--muted); font-size: var(--text-note); }
 .research-revision-history-list { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: 0; padding: 0; }
@@ -2341,7 +2339,7 @@ gap: .6rem;
 & .dropzone-icon { color: var(--accent); opacity: .9; transition: transform .15s ease; }
 &:hover .dropzone-icon { transform: translateY(-2px); }
 & .dropzone-text {
-display: flex; flex-direction: column; gap: .25rem; font-size: var(--text-control);
+display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-control);
 & strong { color: var(--fg); font-size: var(--text-control); font-weight: var(--weight-semibold); }
 & span { color: var(--muted); font-size: var(--text-small); }
 }
@@ -2357,7 +2355,7 @@ display: flex;
 flex-direction: column;
 gap: .45rem;
 font-size: var(--text-small);
-& .fpc-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+& .fpc-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 & .fpc-badge { background: var(--present-light); color: var(--present); font-weight: var(--weight-semibold); font-size: var(--text-micro); padding: .2rem .55rem; border-radius: var(--radius-xs); letter-spacing: .02em; }
 & .fpc-filename { font-family: var(--font-mono); color: var(--muted); font-size: var(--text-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 & .fpc-meta { display: flex; flex-wrap: wrap; gap: 1.25rem; padding-top: .4rem; border-top: 1px solid var(--line); font-size: var(--text-small); }
@@ -2372,7 +2370,7 @@ border-radius: var(--radius-sm); font-size: var(--text-small); color: var(--mute
 }
 .cockpit-toolbar { display: flex; justify-content: flex-end; margin-bottom: var(--space-2); }
 .cockpit-switch { font-size: var(--text-small); text-decoration: none; font-weight: var(--weight-semibold); }
-.template-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin-top: .2rem; }
+.template-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); margin-top: .2rem; }
 .template-card {
 border: 1px solid var(--line); border-radius: var(--radius); padding: .85rem .95rem; cursor: pointer;
 transition: all .15s ease; position: relative; background: var(--surface); display: flex; flex-direction: column;
@@ -2472,7 +2470,7 @@ their document layout. The same native shell is used by the public demo. */
 .lixity-workspace .workspace-shell .project-header h1 { font-family: var(--font); font-size: var(--text-subhead); font-weight: var(--weight-semibold); line-height: var(--line-tight); letter-spacing: 0; }
 .lixity-workspace .workspace-shell .sub { font-size: var(--text-small); }
 .lixity-workspace .kpi:hover { transform: none; box-shadow: none; }
-.lixity-workspace .toolbar { gap: .65rem 1rem; }
+.lixity-workspace .toolbar { gap: .65rem var(--space-4); }
 body.lixity-workspace:not(.manuscript-reading) .toolbar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
 #workspace-navigation-content { display: contents; }
 #workspace-navigation-content[hidden] { display: none; }
@@ -2507,7 +2505,7 @@ selected destinations, display state and explicit primary save actions. */
 @media screen and (min-width: 1100px) {
 body.lixity-workspace { padding: 1.5rem 1.5rem 3rem 17rem; }
 .lixity-workspace > .page { max-width: 96rem; }
-.lixity-workspace .workspace-shell { position: fixed; inset: 0 auto 0 0; width: 15.5rem; z-index: 20; padding: 1.25rem 1rem; overflow-y: auto; overscroll-behavior: contain; align-content: start; gap: 1.5rem; background: var(--bg-subtle); border-right: 1px solid var(--line); }
+.lixity-workspace .workspace-shell { position: fixed; inset: 0 auto 0 0; width: 15.5rem; z-index: 20; padding: 1.25rem 1rem; overflow-y: auto; overscroll-behavior: contain; align-content: start; gap: var(--space-5); background: var(--bg-subtle); border-right: 1px solid var(--line); }
 .has-workspace-navigation .workspace-shell-header { min-block-size: var(--control-touch-size); gap: var(--space-2); }
 .lixity-workspace .workspace-shell .project-meta { overflow-wrap: anywhere; }
 .lixity-workspace .view-navigation { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; border: 0; overflow: visible; gap: .35rem; }
@@ -2515,7 +2513,7 @@ body.lixity-workspace { padding: 1.5rem 1.5rem 3rem 17rem; }
 .lixity-workspace .view-nav-tab.active { box-shadow: 0 4px 12px color-mix(in srgb, var(--action-bg) 20%, transparent); }
 .lixity-workspace .workspace-actions { border-top: 1px solid var(--line); padding-top: .5rem; }
 .lixity-workspace .workspace-bar { display: grid; grid-template-columns: minmax(0, 1fr); padding: .5rem 0 0; border: 0; border-radius: 0; gap: .65rem; }
-.lixity-workspace .workspace-bar > .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+.lixity-workspace .workspace-bar > .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 .lixity-workspace .workspace-bar > .row #btn-site-export { margin-top: .25rem; }
 .lixity-workspace .workspace-bar .ctl { max-width: 100%; white-space: normal; }
 .lixity-workspace .workspace-bar .manuscript-pdf { min-width: 0; width: 100%; border-top: 1px solid var(--line); padding-top: .5rem; }
@@ -2737,7 +2735,7 @@ body.lixity-workspace.has-reading > .page { gap: var(--space-3); }
 .workspace-shell .view-navigation { flex: 1 1 calc(100% - 6rem); }
 .workspace-shell .project-header { flex: 1 1 11rem; }
 .workspace-shell .workspace-actions[open] { flex-basis: 100%; }
-.lixity-workspace.has-reading .project-header { gap: .25rem; margin-bottom: 0; }
+.lixity-workspace.has-reading .project-header { gap: var(--space-1); margin-bottom: 0; }
 .lixity-workspace.has-reading .project-header h1 { margin-bottom: .15rem; }
 .lixity-workspace.has-reading .project-header .project-meta { margin-top: .15rem; }
 .lixity-workspace.has-reading .product-meta { margin-bottom: .35rem; }
@@ -2774,21 +2772,21 @@ body[data-read-only="true"] [data-requires-live] { display: none !important; }
 .voice-studio-title { margin: 0 0 .25rem; font-size: var(--text-body); font-weight: var(--weight-semibold); color: var(--fg); }
 .voice-active-card { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); background: var(--accent-light); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: .6rem .85rem; font-size: var(--text-small); }
 .voice-reading-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: .75rem 1rem; }
-.voice-reading-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; flex-wrap: wrap; }
+.voice-reading-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: .5rem; flex-wrap: wrap; }
 .voice-reading-label { font-size: var(--text-small); font-weight: var(--weight-semibold); color: var(--fg); }
 .voice-prompt-box { background: var(--bg-subtle); border: 1px solid var(--line); border-radius: var(--radius-xs); padding: .85rem 1rem; }
 .voice-prompt-text { margin: 0; font-size: var(--text-body); line-height: 1.6; color: var(--fg); font-style: italic; }
 .voice-custom-text { width: 100%; font-size: var(--text-body); }
-.voice-record-controls { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin: .5rem 0; }
+.voice-record-controls { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; margin: .5rem 0; }
 .voice-record-state { min-width: 0; color: var(--muted); font-size: var(--text-control); overflow-wrap: anywhere; }
 .voice-record-state[data-state="recording"] { color: var(--accent); font-weight: var(--weight-semibold); }
 .voice-record-state[data-state="failed"] { color: var(--flag); font-weight: var(--weight-semibold); }
 .voice-record-error { margin: 0; padding: var(--space-3); border-inline-start: 3px solid var(--flag); border-radius: var(--radius-xs); background: var(--flag-light); color: var(--fg); font-size: var(--text-control); overflow-wrap: anywhere; }
 .voice-rec-timer { font-family: var(--font-mono); font-size: var(--text-subhead); font-weight: var(--weight-semibold); color: var(--flag, #cf222e); }
 .voice-take-card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: .85rem; display: flex; flex-direction: column; gap: .6rem; }
-.voice-take-stats { font-size: var(--text-micro); color: var(--muted); display: flex; gap: 1rem; flex-wrap: wrap; }
+.voice-take-stats { font-size: var(--text-micro); color: var(--muted); display: flex; gap: var(--space-4); flex-wrap: wrap; }
 .voice-save-btn { width: 100%; justify-content: center; font-weight: var(--weight-semibold); }
-.voice-ref-item { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: var(--radius-xs); margin-bottom: .35rem; background: var(--surface); }
+.voice-ref-item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: .5rem .75rem; border: 1px solid var(--line); border-radius: var(--radius-xs); margin-bottom: .35rem; background: var(--surface); }
 .voice-ref-info { flex: 1; min-width: 0; }
 .voice-ref-text { font-size: var(--text-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .voice-ref-meta { font-size: var(--text-micro); color: var(--muted); }
@@ -4402,7 +4400,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .manuscript-link-review-item { padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
 .manuscript-link-review-list blockquote, .manuscript-link-dialog blockquote { margin: var(--space-2) 0; padding: var(--space-2); border-left: 2px solid var(--accent); overflow-wrap: anywhere; white-space: pre-wrap; }
 .manuscript-link-dialog .modal-body { display: grid; gap: var(--space-3); min-width: 0; }
-.manuscript-link-dialog select { width: 100%; min-width: 0; max-width: 100%; }
 .manuscript-link-dialog .manuscript-link-retention { display: flex; align-items: start; gap: var(--space-2); font-size: var(--text-small); }
 .manuscript-link-retention input { flex: 0 0 auto; margin-top: var(--space-1); }
 
@@ -5194,7 +5191,6 @@ body.lixity-workspace.reader-focus {
 .analysis-scope[hidden] { display: none; }
 .analysis-scope-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
 .analysis-scope-controls label { display: grid; gap: var(--space-1); flex: 1 1 12rem; min-width: 0; }
-.analysis-scope-controls select { width: 100%; min-width: 0; max-width: 100%; }
 .analysis-scope-controls button { white-space: normal; max-width: 100%; }
 .analysis-scope p { margin-block: var(--space-2) 0; }
 
@@ -5448,14 +5444,14 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 .speech-icon-label > span { min-inline-size: 0; overflow-wrap: anywhere; }
 .speech-project-actions { flex-wrap: wrap; }
 .speech-project-actions > .ctl { min-inline-size: 0; max-inline-size: 100%; white-space: normal; }
-#modal-speech .modal-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; flex: none; }
+#modal-speech .modal-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); flex: none; }
 #modal-speech .speech-reader-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #modal-speech .modal-tab-btn > .speech-icon-label { justify-content: center; }
 #modal-speech .speech-profile-summary { justify-content: space-between; overflow-wrap: anywhere; }
 #modal-speech .speech-direction-selection { align-items: center; }
 #modal-speech .speech-direction-selection > .ctl-note { flex: 1 1 9rem; overflow-wrap: anywhere; }
 #modal-speech .speech-direction-span-list { display: grid; gap: .4rem; list-style: none; margin: 0; padding: 0; }
-#modal-speech .speech-direction-span-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-block: .45rem; border-bottom: 1px solid var(--line); }
+#modal-speech .speech-direction-span-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-block: .45rem; border-bottom: 1px solid var(--line); }
 #modal-speech .speech-direction-span-row > span { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
 #modal-speech .speech-direction-span-row > button { flex: none; }
 #modal-speech .speech-render-section { gap: var(--space-2); }
@@ -5533,8 +5529,8 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 #modal-speech .seg-btn { padding: .35rem .6rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--fg); cursor: pointer; }
 #modal-speech .seg-btn.active { border-color: var(--accent); background: var(--accent-light); }
 #modal-speech .speech-playback { margin-top: var(--space-2); }
-#modal-speech .speech-stale-list { max-height: 13rem; overflow: auto; padding: 0; list-style: none; display: grid; gap: .5rem; }
-#modal-speech .speech-stale-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-block: .5rem; border-bottom: 1px solid var(--line); }
+#modal-speech .speech-stale-list { max-height: 13rem; overflow: auto; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+#modal-speech .speech-stale-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-block: .5rem; border-bottom: 1px solid var(--line); }
 #modal-speech .speech-stale-list span { flex: 1 1 12rem; overflow-wrap: anywhere; }
 #modal-speech .speech-stale-list button { flex: none; }
 .speech-microphone-input { align-items: end; }
@@ -5549,7 +5545,7 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
   #modal-speech .speech-profile-footer > .ctl { flex: 1 1 0; }
   #modal-speech .settings-grid { grid-template-columns: minmax(0, 1fr); }
   #modal-speech .voice-reading-card, #modal-speech .voice-prompt-box { padding: .6rem; }
-  #modal-speech .voice-record-controls { gap: .5rem; }
+  #modal-speech .voice-record-controls { gap: var(--space-2); }
 }
 @media (max-width: 22.5rem) {
   #modal-speech .modal-tab-btn > .speech-icon-label > .lixity-icon { display: none; }
@@ -5829,7 +5825,7 @@ body.manuscript-writing #modal-speech.speech-docked { display: none; }
 <div id="publication-entries"></div>
 <noscript><p>Enable JavaScript to select reading progress and open the context.</p></noscript></aside></div>
 <details class="panel"><summary>About this synthetic reading example</summary><p>Read The Crate at Warehouse 4. Six chapters follow Mara as she tries to work out what she can put her name to. Read or listen to the opening chapters, and open the background notes as you go.</p><p>The people, records and incident are invented. Reveal context deliberately with the reading-progress control. All content included in a static file remains inspectable; chapter caps remove later material before export.</p><p>Choose <strong>Analysis</strong> above the reading view for a chapter overview, then <strong>Back to reading copy</strong> to return. This example includes all six chapters; the analysis is not hidden by reading progress.</p><p><strong>Chapter audio</strong> contains synthetic readings of the first two chapters. Select a chapter and press Play, or download its WAV. The reviewed recordings use a preset voice and are linked to the exact manuscript revision.</p><p>The map and harbour view are public-domain setting references from circa 1900, not evidence of the fictional 1923 incident. <a href="../../assets/research/sources.json">Image credits and reviewed provenance</a>. The ordinary product export has the same reading interface and no visitor counter. To export your own manuscript with private offline reading websites, <a href="../../guides/installation.html">install the local Lixity workspace</a>.</p></details><footer><span class="version-badge">Version 0.9.4</span><a class="license-badge" href="#license-terms">Open source · AGPL-3.0</a></footer></div>
-<script type="application/json" id="lixity-site-data">{"schema_version":"lixity-read-only-site-data/1","responses":{},"resources":{"/api/site-resource?source_id=urn%3Auuid%3A50aad4ce-7acd-410e-b6f6-08190e0ffdf4\u0026version_id=urn%3Auuid%3Ad3f18e01-440c-45a6-a757-9e8cff027716":"assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg","/api/research/image?project_id=urn%3Auuid%3Ae90b3a2a-b523-48bb-9cfe-727f0d32d2e8\u0026source_id=urn%3Auuid%3A50aad4ce-7acd-410e-b6f6-08190e0ffdf4\u0026version_id=urn%3Auuid%3Ad3f18e01-440c-45a6-a757-9e8cff027716":"assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg","/api/site-resource?source_id=urn%3Auuid%3A8c856502-824c-433d-8529-7962f4abb907\u0026version_id=urn%3Auuid%3A2da0a1f7-353a-4bf8-a9e6-40c183dc49bc":"assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg","/api/research/image?project_id=urn%3Auuid%3Ae90b3a2a-b523-48bb-9cfe-727f0d32d2e8\u0026source_id=urn%3Auuid%3A8c856502-824c-433d-8529-7962f4abb907\u0026version_id=urn%3Auuid%3A2da0a1f7-353a-4bf8-a9e6-40c183dc49bc":"assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg","/api/site-resource?source_id=urn%3Auuid%3Af889fa57-e629-4d92-b363-82217e6303f8\u0026version_id=urn%3Auuid%3A8b6d86be-4838-4ecc-8658-87906da8db5f":"assets/sources/290bff73d4844591b1f63f53a2857cd20eddc9f0cb0f62d4fce12a0f2ed1cbd4.mp4","/api/research/media?project_id=urn%3Auuid%3Ae90b3a2a-b523-48bb-9cfe-727f0d32d2e8\u0026source_id=urn%3Auuid%3Af889fa57-e629-4d92-b363-82217e6303f8\u0026version_id=urn%3Auuid%3A8b6d86be-4838-4ecc-8658-87906da8db5f":"assets/sources/290bff73d4844591b1f63f53a2857cd20eddc9f0cb0f62d4fce12a0f2ed1cbd4.mp4","/api/site-resource?source_id=urn%3Auuid%3Abb783ac5-8137-4c41-bcac-7db5ae9bd350\u0026version_id=urn%3Auuid%3A5adb2c32-c45a-4e41-aa5b-1d872b851310":"assets/sources/ad16a26f1f48b613137d306ff093ded2db8514ad382bb80b84623ca3729d77c7.png","/api/research/image?project_id=urn%3Auuid%3Ae90b3a2a-b523-48bb-9cfe-727f0d32d2e8\u0026source_id=urn%3Auuid%3Abb783ac5-8137-4c41-bcac-7db5ae9bd350\u0026version_id=urn%3Auuid%3A5adb2c32-c45a-4e41-aa5b-1d872b851310":"assets/sources/ad16a26f1f48b613137d306ff093ded2db8514ad382bb80b84623ca3729d77c7.png","/api/site-resource?source_id=urn%3Auuid%3Af0b60dec-06f8-411c-abf9-a7cddb785770\u0026version_id=urn%3Auuid%3A5ed5bce9-fe7c-47c9-a1ea-ef3937494270":"assets/sources/cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8.png","/api/research/image?project_id=urn%3Auuid%3Ae90b3a2a-b523-48bb-9cfe-727f0d32d2e8\u0026source_id=urn%3Auuid%3Af0b60dec-06f8-411c-abf9-a7cddb785770\u0026version_id=urn%3Auuid%3A5ed5bce9-fe7c-47c9-a1ea-ef3937494270":"assets/sources/cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8.png"},"publication":{"schema_version":"lixity-reader-publication/2","mode":"reader","profile":"readers","project_id":"urn:uuid:e90b3a2a-b523-48bb-9cfe-727f0d32d2e8","source_sha256":"000069b09ba591a8c0ade86b2c2d10d585f141e8bf0ec712ff48664f4ceb3521","title":"Warehouse 4 — a reader's companion","introduction":"Keep this context beside the story. Choose the last chapter you have finished to reveal the notes prepared for that point.","max_chapter":6,"chapters":[{"number":1},{"number":2},{"number":3},{"number":4},{"number":5},{"number":6}],"entries":[{"id":"entry-1","dossier_id":"urn:uuid:d67b0e04-b4c7-4a0b-907f-caf81e0d905c","revision":1,"section":"Reader introduction","origin":"manual","title":"The harbour around the story","body":"The harbour in this story is an invented place within a real city's visual history. The quay, office and Warehouse 4 belong to the fiction. The old map and harbour view below offer a wider setting, rather than a plan of the characters' movements.","reveal_after_chapter":0,"citations":[],"images":[],"media":[],"geography":null},{"id":"entry-2","dossier_id":"urn:uuid:1c4dc079-5454-44f0-8d92-bb85f4a20834","revision":3,"section":"Historical map","origin":"manual","title":"A map from another time","body":"Circa-1900 reference; not evidence of the invented 1923 incident.\n\n![Historical coloured plan of Hamburg harbour with labelled basins, quays and the free-port boundary](lixity:image/urn:uuid:50aad4ce-7acd-410e-b6f6-08190e0ffdf4/urn:uuid:d3f18e01-440c-45a6-a757-9e8cff027716)\n\nHamburg free-port area, circa 1900. Richard Krause. Public domain.","reveal_after_chapter":0,"citations":[],"images":[{"project_id":"urn:uuid:e90b3a2a-b523-48bb-9cfe-727f0d32d2e8","source_id":"urn:uuid:50aad4ce-7acd-410e-b6f6-08190e0ffdf4","source_version_id":"urn:uuid:d3f18e01-440c-45a6-a757-9e8cff027716","alt":"Historical coloured plan of Hamburg harbour with labelled basins, quays and the free-port boundary","url":"/api/research/image?project_id=urn%3Auuid%3Ae90b3a2a-b523-48bb-9cfe-727f0d32d2e8\u0026source_id=urn%3Auuid%3A50aad4ce-7acd-410e-b6f6-08190e0ffdf4\u0026version_id=urn%3Auuid%3Ad3f18e01-440c-45a6-a757-9e8cff027716","availability":"available","media_type":"image/jpeg","width":3321,"height":2491}],"media":[],"geography":null},{"id":"entry-3","dossier_id":"urn:uuid:1c4dc079-5454-44f0-8d92-bb85f4a20834","revision":3,"section":"Historical harbour view","origin":"manual","title":"The harbour in colour","body":"1890–1900 photochrom reference; not a photograph of the fictional event.\n\n![Historical coloured view of sailing ships and steamships at Hamburg's Hansahafen, with a quay and moored boats in the foreground](lixity:image/urn:uuid:8c856502-824c-433d-8529-7962f4abb907/urn:uuid:2da0a1f7-353a-4bf8-a9e6-40c183dc49bc)\n\nShips in the Harbor, Hamburg, Germany (1890-1900). Library of Congress, Photochrom Print Collection. Public domain.","reveal_after_chapter":0,"citations":[],"images":[{"project_id":"urn:uuid:e90b3a2a-b523-48bb-9cfe-727f0d32d2e8","source_id":"urn:uuid:8c856502-824c-433d-8529-7962f4abb907","source_version_id":"urn:uuid:2da0a1f7-353a-4bf8-a9e6-40c183dc49bc","alt":"Historical coloured view of sailing ships and steamships at Hamburg's Hansahafen, with a quay and moored boats in the foreground","url":"/api/research/image?project_id=urn%3Auuid%3Ae90b3a2a-b523-48bb-9cfe-727f0d32d2e8\u0026source_id=urn%3Auuid%3A8c856502-824c-433d-8529-7962f4abb907\u0026version_id=urn%3Auuid%3A2da0a1f7-353a-4bf8-a9e6-40c183dc49bc","availability":"available","media_type":"image/jpeg","width":3654,"height":2738}],"media":[],"geography":null},{"id":"entry-4","dossier_id":"urn:uuid:d67b0e04-b4c7-4a0b-907f-caf81e0d905c","revision":1,"section":"Reader weather","origin":"manual","title":"Light and sound","body":"Light reaches the lock more clearly than the water. Beyond the quay lamp, a sound may remain distinct after its source has disappeared into the mist. Keep that difference in mind as the witnesses describe the night.","reveal_after_chapter":1,"citations":[],"images":[],"media":[],"geography":null},{"id":"entry-5","dossier_id":"urn:uuid:d67b0e04-b4c7-4a0b-907f-caf81e0d905c","revision":1,"section":"Reader witness limits","origin":"manual","title":"What a witness can tell","body":"Seeing a light, hearing an engine and seeing someone board a boat are different observations. The three quay chapters leave gaps between them. The companion does not fill those gaps with an unseen journey.","reveal_after_chapter":3,"citations":[],"images":[],"media":[],"geography":null},{"id":"entry-6","dossier_id":"urn:uuid:c021fb87-1ab9-4e9e-b657-29158fc53713","revision":4,"section":"Watchman’s statement","origin":"manual","title":"The watchman’s statement","body":"Synthetic narration of dialogue from chapter 3. The watchman reports two figures and their direction of flight. The route beyond the basin remains open.\n\n**Transcript.** “For the time being, all I can say is that there were two people by the gate. When I called, they ran towards the basin.”\n\n![Captioned reconstruction of the fictional watchman reporting two figures and their direction of flight.](lixity:media/urn:uuid:f889fa57-e629-4d92-b363-82217e6303f8/urn:uuid:8b6d86be-4838-4ecc-8658-87906da8db5f)\n\nSynthetic narration of the chapter 3 dialogue. Read the matching transcript in this section.","reveal_after_chapter":3,"citations":[],"images":[],"media":[{"project_id":"urn:uuid:e90b3a2a-b523-48bb-9cfe-727f0d32d2e8","source_id":"urn:uuid:f889fa57-e629-4d92-b363-82217e6303f8","source_version_id":"urn:uuid:8b6d86be-4838-4ecc-8658-87906da8db5f","alt":"Captioned reconstruction of the fictional watchman reporting two figures and their direction of flight.","url":"/api/research/media?project_id=urn%3Auuid%3Ae90b3a2a-b523-48bb-9cfe-727f0d32d2e8\u0026source_id=urn%3Auuid%3Af889fa57-e629-4d92-b363-82217e6303f8\u0026version_id=urn%3Auuid%3A8b6d86be-4838-4ecc-8658-87906da8db5f","availability":"available","media_type":"video/mp4"}],"geography":null},{"id":"entry-7","dossier_id":"urn:uuid:c021fb87-1ab9-4e9e-b657-29158fc53713","revision":4,"section":"Transfer counterfoil","origin":"manual","title":"The transfer counterfoil","body":"The transfer records the closed crate moving from the quay to the station and places the count at the station. The sheet gives neither an exact departure time nor the cart’s path. Use the corresponding claim and the signed correction in the case notes to compare the location of first opening.","reveal_after_chapter":4,"citations":[],"images":[],"media":[],"geography":null},{"id":"entry-8","dossier_id":"urn:uuid:c021fb87-1ab9-4e9e-b657-29158fc53713","revision":4,"section":"Dispatch receipt","origin":"manual","title":"Mara’s dispatch receipt","body":"Mara can say she copied seventeen at eight. The receiving line is empty. The fictional receipt shows that limited act of copying and leaves the identity of the load unresolved.\n\n![Fictional dispatch receipt dated 14 October 1923. Mara entered seventeen at 20:00. The receiving line is blank.](lixity:image/urn:uuid:bb783ac5-8137-4c41-bcac-7db5ae9bd350/urn:uuid:5adb2c32-c45a-4e41-aa5b-1d872b851310)\n\nMara’s copied dispatch. The blank line leaves the receiver unknown.","reveal_after_chapter":5,"citations":[],"images":[{"project_id":"urn:uuid:e90b3a2a-b523-48bb-9cfe-727f0d32d2e8","source_id":"urn:uuid:bb783ac5-8137-4c41-bcac-7db5ae9bd350","source_version_id":"urn:uuid:5adb2c32-c45a-4e41-aa5b-1d872b851310","alt":"Fictional dispatch receipt dated 14 October 1923. Mara entered seventeen at 20:00. The receiving line is blank.","url":"/api/research/image?project_id=urn%3Auuid%3Ae90b3a2a-b523-48bb-9cfe-727f0d32d2e8\u0026source_id=urn%3Auuid%3Abb783ac5-8137-4c41-bcac-7db5ae9bd350\u0026version_id=urn%3Auuid%3A5adb2c32-c45a-4e41-aa5b-1d872b851310","availability":"available","media_type":"image/png","width":1100,"height":720}],"media":[],"geography":null},{"id":"entry-9","dossier_id":"urn:uuid:d67b0e04-b4c7-4a0b-907f-caf81e0d905c","revision":1,"section":"Reader final clue","origin":"manual","title":"The receiving signature","body":"A blank signature is an absence, not a name. The two ledger entries, reused board and torn paper leave several possible connections. The morning handover preserves the question instead of identifying a culprit.","reveal_after_chapter":6,"citations":[],"images":[],"media":[],"geography":null},{"id":"entry-10","dossier_id":"urn:uuid:c021fb87-1ab9-4e9e-b657-29158fc53713","revision":4,"section":"Office ledger","origin":"manual","title":"The two ledger entries","body":"Read the 18:40 return against the 20:00 dispatch. Both carry seventeen. An empty signature leaves the carrier unidentified, and the register leaves the relationship between the crate and the cart unresolved.\n\n![Fictional ledger dated 14 October 1923. Cart 17 returns at 18:40. A dispatch marked 17 follows at 20:00. The receiving line is blank.](lixity:image/urn:uuid:f0b60dec-06f8-411c-abf9-a7cddb785770/urn:uuid:5ed5bce9-fe7c-47c9-a1ea-ef3937494270)\n\nThe return predates the copied dispatch. The missing receiving signature leaves the carrier unidentified.","reveal_after_chapter":6,"citations":[],"images":[{"project_id":"urn:uuid:e90b3a2a-b523-48bb-9cfe-727f0d32d2e8","source_id":"urn:uuid:f0b60dec-06f8-411c-abf9-a7cddb785770","source_version_id":"urn:uuid:5ed5bce9-fe7c-47c9-a1ea-ef3937494270","alt":"Fictional ledger dated 14 October 1923. Cart 17 returns at 18:40. A dispatch marked 17 follows at 20:00. The receiving line is blank.","url":"/api/research/image?project_id=urn%3Auuid%3Ae90b3a2a-b523-48bb-9cfe-727f0d32d2e8\u0026source_id=urn%3Auuid%3Af0b60dec-06f8-411c-abf9-a7cddb785770\u0026version_id=urn%3Auuid%3A5ed5bce9-fe7c-47c9-a1ea-ef3937494270","availability":"available","media_type":"image/png","width":1100,"height":720}],"media":[],"geography":null},{"id":"entry-11","dossier_id":"urn:uuid:a609ea54-9eb9-4b6d-a4dd-ff0178866fcf","revision":1,"section":"The fork at dawn","origin":"manual","title":"The road or the weighbridge?","body":"The drain cover is before the fork. Both roads share that sound. At the end of chapter six, the cart is stationary and its shafts face the weighbridge. Mara does not see which road the driver takes with the horse.","reveal_after_chapter":6,"citations":[],"images":[],"media":[],"geography":null}],"identity":"20e8fcc604e1473b53658b136693e31d4a17e8c576fa913caeebb1f5ada22445","audio":{"schema_version":"lixity-reader-audio/1","source_sha256":"000069b09ba591a8c0ade86b2c2d10d585f141e8bf0ec712ff48664f4ceb3521","tracks":[{"chapter":1,"title":"The Eastern Gate","file":"assets/audio/3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4.wav","sha256":"3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4","byte_length":4228364,"duration_seconds":88.09,"origin":"imported"},{"chapter":2,"title":"The Loose Board","file":"assets/audio/2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5.wav","sha256":"2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5","byte_length":5400524,"duration_seconds":112.51,"origin":"imported"}]}}}</script>
+<script type="application/json" id="lixity-site-data">{"schema_version":"lixity-read-only-site-data/1","responses":{},"resources":{"/api/site-resource?source_id=urn%3Auuid%3Ab5ef4a7e-371b-4dae-856b-fecac2e888be\u0026version_id=urn%3Auuid%3A0b092f18-d1ca-4b80-bedb-b50e1b88c53c":"assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg","/api/research/image?project_id=urn%3Auuid%3Abf854741-ef14-4531-b7cd-c33691878ca8\u0026source_id=urn%3Auuid%3Ab5ef4a7e-371b-4dae-856b-fecac2e888be\u0026version_id=urn%3Auuid%3A0b092f18-d1ca-4b80-bedb-b50e1b88c53c":"assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg","/api/site-resource?source_id=urn%3Auuid%3Af07f739e-8b45-4f9d-baac-72bfe793d9ee\u0026version_id=urn%3Auuid%3Ad1cdbda5-a423-4559-8f4b-29e69f7f1a82":"assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg","/api/research/image?project_id=urn%3Auuid%3Abf854741-ef14-4531-b7cd-c33691878ca8\u0026source_id=urn%3Auuid%3Af07f739e-8b45-4f9d-baac-72bfe793d9ee\u0026version_id=urn%3Auuid%3Ad1cdbda5-a423-4559-8f4b-29e69f7f1a82":"assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg","/api/site-resource?source_id=urn%3Auuid%3Acf0cb942-e7ad-45b4-8b7c-da5b31bc97ab\u0026version_id=urn%3Auuid%3Ae059b4aa-4090-46fa-88c4-e5313309c278":"assets/sources/290bff73d4844591b1f63f53a2857cd20eddc9f0cb0f62d4fce12a0f2ed1cbd4.mp4","/api/research/media?project_id=urn%3Auuid%3Abf854741-ef14-4531-b7cd-c33691878ca8\u0026source_id=urn%3Auuid%3Acf0cb942-e7ad-45b4-8b7c-da5b31bc97ab\u0026version_id=urn%3Auuid%3Ae059b4aa-4090-46fa-88c4-e5313309c278":"assets/sources/290bff73d4844591b1f63f53a2857cd20eddc9f0cb0f62d4fce12a0f2ed1cbd4.mp4","/api/site-resource?source_id=urn%3Auuid%3A25b1f9ce-be5a-4b6d-b8c1-eb3f155ee2d8\u0026version_id=urn%3Auuid%3A66990d08-bc5b-4037-8934-d08fe92d7a0e":"assets/sources/ad16a26f1f48b613137d306ff093ded2db8514ad382bb80b84623ca3729d77c7.png","/api/research/image?project_id=urn%3Auuid%3Abf854741-ef14-4531-b7cd-c33691878ca8\u0026source_id=urn%3Auuid%3A25b1f9ce-be5a-4b6d-b8c1-eb3f155ee2d8\u0026version_id=urn%3Auuid%3A66990d08-bc5b-4037-8934-d08fe92d7a0e":"assets/sources/ad16a26f1f48b613137d306ff093ded2db8514ad382bb80b84623ca3729d77c7.png","/api/site-resource?source_id=urn%3Auuid%3A54549bef-4d55-450a-be11-a3b687c8aeed\u0026version_id=urn%3Auuid%3A86acd7f3-4e21-4c7d-b6fa-ab129abd53f3":"assets/sources/cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8.png","/api/research/image?project_id=urn%3Auuid%3Abf854741-ef14-4531-b7cd-c33691878ca8\u0026source_id=urn%3Auuid%3A54549bef-4d55-450a-be11-a3b687c8aeed\u0026version_id=urn%3Auuid%3A86acd7f3-4e21-4c7d-b6fa-ab129abd53f3":"assets/sources/cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8.png"},"publication":{"schema_version":"lixity-reader-publication/2","mode":"reader","profile":"readers","project_id":"urn:uuid:bf854741-ef14-4531-b7cd-c33691878ca8","source_sha256":"000069b09ba591a8c0ade86b2c2d10d585f141e8bf0ec712ff48664f4ceb3521","title":"Warehouse 4 — a reader's companion","introduction":"Keep this context beside the story. Choose the last chapter you have finished to reveal the notes prepared for that point.","max_chapter":6,"chapters":[{"number":1},{"number":2},{"number":3},{"number":4},{"number":5},{"number":6}],"entries":[{"id":"entry-1","dossier_id":"urn:uuid:3f4b390b-d5bd-4881-8273-ee4b07626adc","revision":1,"section":"Reader introduction","origin":"manual","title":"The harbour around the story","body":"The harbour in this story is an invented place within a real city's visual history. The quay, office and Warehouse 4 belong to the fiction. The old map and harbour view below offer a wider setting, rather than a plan of the characters' movements.","reveal_after_chapter":0,"citations":[],"images":[],"media":[],"geography":null},{"id":"entry-2","dossier_id":"urn:uuid:c00a215e-312f-4cb5-a748-ad13cda03b85","revision":3,"section":"Historical map","origin":"manual","title":"A map from another time","body":"Circa-1900 reference; not evidence of the invented 1923 incident.\n\n![Historical coloured plan of Hamburg harbour with labelled basins, quays and the free-port boundary](lixity:image/urn:uuid:b5ef4a7e-371b-4dae-856b-fecac2e888be/urn:uuid:0b092f18-d1ca-4b80-bedb-b50e1b88c53c)\n\nHamburg free-port area, circa 1900. Richard Krause. Public domain.","reveal_after_chapter":0,"citations":[],"images":[{"project_id":"urn:uuid:bf854741-ef14-4531-b7cd-c33691878ca8","source_id":"urn:uuid:b5ef4a7e-371b-4dae-856b-fecac2e888be","source_version_id":"urn:uuid:0b092f18-d1ca-4b80-bedb-b50e1b88c53c","alt":"Historical coloured plan of Hamburg harbour with labelled basins, quays and the free-port boundary","url":"/api/research/image?project_id=urn%3Auuid%3Abf854741-ef14-4531-b7cd-c33691878ca8\u0026source_id=urn%3Auuid%3Ab5ef4a7e-371b-4dae-856b-fecac2e888be\u0026version_id=urn%3Auuid%3A0b092f18-d1ca-4b80-bedb-b50e1b88c53c","availability":"available","media_type":"image/jpeg","width":3321,"height":2491}],"media":[],"geography":null},{"id":"entry-3","dossier_id":"urn:uuid:c00a215e-312f-4cb5-a748-ad13cda03b85","revision":3,"section":"Historical harbour view","origin":"manual","title":"The harbour in colour","body":"1890–1900 photochrom reference; not a photograph of the fictional event.\n\n![Historical coloured view of sailing ships and steamships at Hamburg's Hansahafen, with a quay and moored boats in the foreground](lixity:image/urn:uuid:f07f739e-8b45-4f9d-baac-72bfe793d9ee/urn:uuid:d1cdbda5-a423-4559-8f4b-29e69f7f1a82)\n\nShips in the Harbor, Hamburg, Germany (1890-1900). Library of Congress, Photochrom Print Collection. Public domain.","reveal_after_chapter":0,"citations":[],"images":[{"project_id":"urn:uuid:bf854741-ef14-4531-b7cd-c33691878ca8","source_id":"urn:uuid:f07f739e-8b45-4f9d-baac-72bfe793d9ee","source_version_id":"urn:uuid:d1cdbda5-a423-4559-8f4b-29e69f7f1a82","alt":"Historical coloured view of sailing ships and steamships at Hamburg's Hansahafen, with a quay and moored boats in the foreground","url":"/api/research/image?project_id=urn%3Auuid%3Abf854741-ef14-4531-b7cd-c33691878ca8\u0026source_id=urn%3Auuid%3Af07f739e-8b45-4f9d-baac-72bfe793d9ee\u0026version_id=urn%3Auuid%3Ad1cdbda5-a423-4559-8f4b-29e69f7f1a82","availability":"available","media_type":"image/jpeg","width":3654,"height":2738}],"media":[],"geography":null},{"id":"entry-4","dossier_id":"urn:uuid:3f4b390b-d5bd-4881-8273-ee4b07626adc","revision":1,"section":"Reader weather","origin":"manual","title":"Light and sound","body":"Light reaches the lock more clearly than the water. Beyond the quay lamp, a sound may remain distinct after its source has disappeared into the mist. Keep that difference in mind as the witnesses describe the night.","reveal_after_chapter":1,"citations":[],"images":[],"media":[],"geography":null},{"id":"entry-5","dossier_id":"urn:uuid:3f4b390b-d5bd-4881-8273-ee4b07626adc","revision":1,"section":"Reader witness limits","origin":"manual","title":"What a witness can tell","body":"Seeing a light, hearing an engine and seeing someone board a boat are different observations. The three quay chapters leave gaps between them. The companion does not fill those gaps with an unseen journey.","reveal_after_chapter":3,"citations":[],"images":[],"media":[],"geography":null},{"id":"entry-6","dossier_id":"urn:uuid:0ca76052-215f-471a-8553-8e79769a7ea9","revision":4,"section":"Watchman’s statement","origin":"manual","title":"The watchman’s statement","body":"Synthetic narration of dialogue from chapter 3. The watchman reports two figures and their direction of flight. The route beyond the basin remains open.\n\n**Transcript.** “For the time being, all I can say is that there were two people by the gate. When I called, they ran towards the basin.”\n\n![Captioned reconstruction of the fictional watchman reporting two figures and their direction of flight.](lixity:media/urn:uuid:cf0cb942-e7ad-45b4-8b7c-da5b31bc97ab/urn:uuid:e059b4aa-4090-46fa-88c4-e5313309c278)\n\nSynthetic narration of the chapter 3 dialogue. Read the matching transcript in this section.","reveal_after_chapter":3,"citations":[],"images":[],"media":[{"project_id":"urn:uuid:bf854741-ef14-4531-b7cd-c33691878ca8","source_id":"urn:uuid:cf0cb942-e7ad-45b4-8b7c-da5b31bc97ab","source_version_id":"urn:uuid:e059b4aa-4090-46fa-88c4-e5313309c278","alt":"Captioned reconstruction of the fictional watchman reporting two figures and their direction of flight.","url":"/api/research/media?project_id=urn%3Auuid%3Abf854741-ef14-4531-b7cd-c33691878ca8\u0026source_id=urn%3Auuid%3Acf0cb942-e7ad-45b4-8b7c-da5b31bc97ab\u0026version_id=urn%3Auuid%3Ae059b4aa-4090-46fa-88c4-e5313309c278","availability":"available","media_type":"video/mp4"}],"geography":null},{"id":"entry-7","dossier_id":"urn:uuid:0ca76052-215f-471a-8553-8e79769a7ea9","revision":4,"section":"Transfer counterfoil","origin":"manual","title":"The transfer counterfoil","body":"The transfer records the closed crate moving from the quay to the station and places the count at the station. The sheet gives neither an exact departure time nor the cart’s path. Use the corresponding claim and the signed correction in the case notes to compare the location of first opening.","reveal_after_chapter":4,"citations":[],"images":[],"media":[],"geography":null},{"id":"entry-8","dossier_id":"urn:uuid:0ca76052-215f-471a-8553-8e79769a7ea9","revision":4,"section":"Dispatch receipt","origin":"manual","title":"Mara’s dispatch receipt","body":"Mara can say she copied seventeen at eight. The receiving line is empty. The fictional receipt shows that limited act of copying and leaves the identity of the load unresolved.\n\n![Fictional dispatch receipt dated 14 October 1923. Mara entered seventeen at 20:00. The receiving line is blank.](lixity:image/urn:uuid:25b1f9ce-be5a-4b6d-b8c1-eb3f155ee2d8/urn:uuid:66990d08-bc5b-4037-8934-d08fe92d7a0e)\n\nMara’s copied dispatch. The blank line leaves the receiver unknown.","reveal_after_chapter":5,"citations":[],"images":[{"project_id":"urn:uuid:bf854741-ef14-4531-b7cd-c33691878ca8","source_id":"urn:uuid:25b1f9ce-be5a-4b6d-b8c1-eb3f155ee2d8","source_version_id":"urn:uuid:66990d08-bc5b-4037-8934-d08fe92d7a0e","alt":"Fictional dispatch receipt dated 14 October 1923. Mara entered seventeen at 20:00. The receiving line is blank.","url":"/api/research/image?project_id=urn%3Auuid%3Abf854741-ef14-4531-b7cd-c33691878ca8\u0026source_id=urn%3Auuid%3A25b1f9ce-be5a-4b6d-b8c1-eb3f155ee2d8\u0026version_id=urn%3Auuid%3A66990d08-bc5b-4037-8934-d08fe92d7a0e","availability":"available","media_type":"image/png","width":1100,"height":720}],"media":[],"geography":null},{"id":"entry-9","dossier_id":"urn:uuid:3f4b390b-d5bd-4881-8273-ee4b07626adc","revision":1,"section":"Reader final clue","origin":"manual","title":"The receiving signature","body":"A blank signature is an absence, not a name. The two ledger entries, reused board and torn paper leave several possible connections. The morning handover preserves the question instead of identifying a culprit.","reveal_after_chapter":6,"citations":[],"images":[],"media":[],"geography":null},{"id":"entry-10","dossier_id":"urn:uuid:0ca76052-215f-471a-8553-8e79769a7ea9","revision":4,"section":"Office ledger","origin":"manual","title":"The two ledger entries","body":"Read the 18:40 return against the 20:00 dispatch. Both carry seventeen. An empty signature leaves the carrier unidentified, and the register leaves the relationship between the crate and the cart unresolved.\n\n![Fictional ledger dated 14 October 1923. Cart 17 returns at 18:40. A dispatch marked 17 follows at 20:00. The receiving line is blank.](lixity:image/urn:uuid:54549bef-4d55-450a-be11-a3b687c8aeed/urn:uuid:86acd7f3-4e21-4c7d-b6fa-ab129abd53f3)\n\nThe return predates the copied dispatch. The missing receiving signature leaves the carrier unidentified.","reveal_after_chapter":6,"citations":[],"images":[{"project_id":"urn:uuid:bf854741-ef14-4531-b7cd-c33691878ca8","source_id":"urn:uuid:54549bef-4d55-450a-be11-a3b687c8aeed","source_version_id":"urn:uuid:86acd7f3-4e21-4c7d-b6fa-ab129abd53f3","alt":"Fictional ledger dated 14 October 1923. Cart 17 returns at 18:40. A dispatch marked 17 follows at 20:00. The receiving line is blank.","url":"/api/research/image?project_id=urn%3Auuid%3Abf854741-ef14-4531-b7cd-c33691878ca8\u0026source_id=urn%3Auuid%3A54549bef-4d55-450a-be11-a3b687c8aeed\u0026version_id=urn%3Auuid%3A86acd7f3-4e21-4c7d-b6fa-ab129abd53f3","availability":"available","media_type":"image/png","width":1100,"height":720}],"media":[],"geography":null},{"id":"entry-11","dossier_id":"urn:uuid:152c47a5-e478-4c87-93c4-aca1bf7c703b","revision":1,"section":"The fork at dawn","origin":"manual","title":"The road or the weighbridge?","body":"The drain cover is before the fork. Both roads share that sound. At the end of chapter six, the cart is stationary and its shafts face the weighbridge. Mara does not see which road the driver takes with the horse.","reveal_after_chapter":6,"citations":[],"images":[],"media":[],"geography":null}],"identity":"aa187951b92cb3aaa2a4ede8907cd92422a8fba99592e9c615fb48b42e5f188b","audio":{"schema_version":"lixity-reader-audio/1","source_sha256":"000069b09ba591a8c0ade86b2c2d10d585f141e8bf0ec712ff48664f4ceb3521","tracks":[{"chapter":1,"title":"The Eastern Gate","file":"assets/audio/3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4.wav","sha256":"3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4","byte_length":4228364,"duration_seconds":88.09,"origin":"imported"},{"chapter":2,"title":"The Loose Board","file":"assets/audio/2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5.wav","sha256":"2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5","byte_length":5400524,"duration_seconds":112.51,"origin":"imported"}]}}}</script>
 <script>// A prepared website has no server: every API read belongs to its inline snapshot.
 (function () {
   "use strict";

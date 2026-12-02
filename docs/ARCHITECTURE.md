@@ -595,7 +595,9 @@ maps, with source files omitted unless explicitly selected.
 
 Use packaged `design-tokens.css` for shared color, type, spacing and surface
 roles. Put reusable markup styles in `components.css` and let each surface own
-its responsive layout. For example, `.ui-surface-frame` supplies the shared
+its responsive layout. Wrapping action rows and full-width form controls share
+layout rules there. Use the spacing scale for tool gaps, including in compact
+views, and the control radius for grouped teleprompter buttons. For example, `.ui-surface-frame` supplies the shared
 border and shape for homepage panels and dossier media. Local frame variants
 use the component's background and radius properties. Test shared styles in
 both the staged site and a packaged workspace. Use the system sans-serif for controls,
