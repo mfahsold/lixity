@@ -366,6 +366,12 @@
       anchorTop = Math.max(anchorTop, visible.top);
       anchorBottom = Math.min(anchorBottom, visible.bottom);
     }
+    var destinations = el.closest(".view-navigation");
+    if (destinations) {
+      var navBounds = destinations.getBoundingClientRect();
+      anchorTop = Math.max(navBounds.top, visible.top);
+      anchorBottom = Math.min(navBounds.bottom, visible.bottom);
+    }
     // Measure without a previous placement narrowing the fixed box. Prefer the
     // space below help so it does not cover the navigation preceding a form.
     place(visible.left, visible.top);
@@ -386,8 +392,10 @@
     // across the trigger (which also made touch dismissal unreachable).
     tip.style.maxHeight = available + "px";
     tipH = tip.offsetHeight;
-    if (el.closest(".workspace-shell") && rect.right + tipW + 16 < innerWidth) {
-      place(rect.right + 10, Math.max(10, Math.min(innerHeight - tipH - 10, rect.top + (rect.height - tipH) / 2)));
+    var shell = el.closest(".workspace-shell");
+    var shellRight = shell && shell.getBoundingClientRect().right;
+    if (shell && shellRight + tipW + 16 < innerWidth) {
+      place(shellRight + 10, Math.max(10, Math.min(innerHeight - tipH - 10, rect.top + (rect.height - tipH) / 2)));
       return;
     }
     var left = rect.left + (pointerHelp ? pointerOffsetX + 12 : 0);
