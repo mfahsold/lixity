@@ -57,6 +57,7 @@ DOCS_ROOT_FILES = {
     "llms-full.txt",
     desktop_downloads.CATALOG.name,
     "README.md",
+    "ASSETS.md",
     "WORKSPACE.md",
     "PRODUCT.md",
     "PROJECT_BACKUP.md",

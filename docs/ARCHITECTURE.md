@@ -722,7 +722,8 @@ renderer. Unmeasured chapters and absent axes are omitted.
 
 ### GitHub Pages & Brand Asset Pipeline
 
-Public documentation pages under `docs/` use a minimalist 5-file favicon and
+[Asset sources and refresh pipeline](ASSETS.md) is the maintainer index for the
+brand, backgrounds, screenshots and film. Public documentation pages under `docs/` use a minimalist 5-file favicon and
 web-manifest stack: `favicon.ico` (`sizes="any"` multi-resolution fallback),
 `docs/assets/brand/mark-adaptive.svg` (adapting to `prefers-color-scheme: dark`),
 an opaque `docs/assets/brand/apple-touch-icon.png`, `docs/assets/brand/icon-192.png`,

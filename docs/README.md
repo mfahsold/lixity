@@ -58,6 +58,7 @@ shows where to check the source, installed apps and public delivery channels.
 
 | Surface | Where to make the change |
 | --- | --- |
+| Visual assets, brand marks, backgrounds, screenshots and film | [Asset sources and refresh pipeline](ASSETS.md) owns the canonical sources, generated outputs and runbooks. |
 | First session and UI workflows | [Onboarding](ONBOARDING.md) owns the first session; [Workspace](WORKSPACE.md) owns reading, writing, research and sharing controls. |
 | CLI, configuration and machine contracts | [Usage](USAGE.md) owns commands and settings; [Automation](AGENTS.md) owns JSON, MCP and Python contracts and links to the HTTP and audio references. |
 | Formulas, limits and audio | [Methods](METHODS.md) owns formulas; [Stability](STABILITY.md) owns caveats; [Audio](AUDIO.md) owns recording, direction and synthesis; [Research usage](research/USAGE.md) owns archive workflows. |

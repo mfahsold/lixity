@@ -9,6 +9,10 @@
 .site-page {
   --site-width: 76rem;
   --site-gutter: var(--space-5);
+  /* Shared editorial wash for every public page; themes stay token-driven. */
+  background-image:
+    radial-gradient(90rem 30rem at 92% -12%, light-dark(rgb(41 73 204 / .06), rgb(74 110 255 / .10)), transparent 70%),
+    radial-gradient(70rem 26rem at 2% 18%, light-dark(rgb(89 62 121 / .045), rgb(168 130 235 / .075)), transparent 74%);
   padding-block-end: 4.5rem;
 }
 .site-return, .site-breadcrumbs {
