@@ -19,13 +19,18 @@ assert.equal(fixture.status, 0, fixture.error ? fixture.error.message : fixture.
     const errors = [];
     for (const width of [1920, 1440, 768, 390, 320]) {
       // A reused page can lose its emulated coarse pointer after resizing and navigating.
-      const page = await browser.newPage({hasTouch: true, viewport: {width, height: 900}});
+      const page = await browser.newPage({hasTouch: true, viewport: {width, height: width === 390 ? 844 : 900}});
       page.on('pageerror', error => errors.push(error.message));
       await page.route('http://lixity.test/**', route => route.fulfill(route.request().url().includes('/api/')
         ? {json: {ok: true, locked: true, records: []}} : {contentType: 'text/html', body: fixture.stdout}));
       await page.goto('http://lixity.test/');
       assert.ok(await page.evaluate(() => matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0),
         `Layout fixture has touch emulation at ${width}px`);
+      if (width === 390) {
+        const firstLine = await page.locator('#chapters .ptext-inner > p').first().boundingBox();
+        assert.ok(firstLine && firstLine.y <= 844 * .6,
+          `Compact reading leaves at least 40% of the viewport for prose: ${firstLine?.y}`);
+      }
       if (width === 320 || width === 1440) {
         const navigation = await page.evaluate(() => {
           const components = window.LixityComponents;

@@ -1994,6 +1994,8 @@ reading, analysis, linked research and reader copies. Menus use the source
 version's English labels. Localized routes prioritize German. Check your
 [installed build](INSTALLATION.md#where-lixity-is-published) if controls differ.
 
+On compact screens, open **Project actions** to read the manuscript counts. In a narrow companion pane, choosing a dossier folds its controls into a summary bearing the selected title. Open the summary to switch dossiers. Website preflight reports the export language and any chapter limit alongside the included full dossiers.
+
 [Onboarding](ONBOARDING.md) covers creating, importing and opening projects.
 [Installation](INSTALLATION.md) covers app setup, updates, optional workers
 and integrations. See the [CLI reference](USAGE.md), [audio manual](AUDIO.md)

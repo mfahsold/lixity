@@ -1164,6 +1164,16 @@ window.LixityManuscriptLinks = {
   if (!toggle || !content) return;
   var destinations = content.parentElement.querySelector(".view-navigation");
   var desktop = window.matchMedia("(min-width: 1100px)");
+  var projectHeader = content.querySelector(".project-header");
+  var metadata = projectHeader && projectHeader.querySelector(".project-meta");
+  var actions = content.querySelector("#project-actions > .workspace-bar");
+  function placeMetadata() {
+    if (!metadata || !actions || document.body.dataset.readOnly === "true") return;
+    if (desktop.matches) projectHeader.appendChild(metadata);
+    else actions.prepend(metadata);
+  }
+  desktop.addEventListener("change", placeMetadata);
+  placeMetadata();
   var manualCollapsed = false;
   var toggleFocused = false;
   document.addEventListener("focusin", function(event) { toggleFocused = event.target === toggle; });

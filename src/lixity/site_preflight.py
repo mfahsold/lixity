@@ -69,7 +69,7 @@ def preflight_report(bundle: SiteBundle) -> dict[str, Any]:
         warnings.append("large_zip")
     if bundle.full_dossiers:
         warnings.append("full_dossiers_not_spoiler_checked")
-    return {"full_dossiers": bundle.full_dossiers,
+    return {"full_dossiers": bundle.full_dossiers, "language": bundle.manifest["project"]["language"],
             "max_chapter": bundle.manifest.get("publication", {}).get("max_chapter"),
             "schema_version": "lixity-site-preflight/1", "mode": bundle.manifest["mode"],
             **({"analysis_sections": bundle.manifest["publication"]["analysis_sections"]}

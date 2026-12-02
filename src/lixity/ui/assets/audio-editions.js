@@ -118,7 +118,7 @@ window.LixityAudioEditions = function(parent, host) {
       var takes = bySlot.get(chapter.slot) || [];
       var active = takes.find(function(t) { return t.id === ordered[index]; });
       node("summary", row, "", chapter.chapter + " · " + chapter.title + " · " +
-        (active ? label("edition_current") + " · " + label("edition_"+active.origin) + " · " + active.duration.toFixed(1) + " s" + (active.fingerprint !== chapter.fingerprint ? " · " + label("edition_changed") : "") : label("edition_empty")));
+        (active ? label("edition_current") + " · Take " + (takes.indexOf(active) + 1) + " · " + label("edition_"+active.origin) + " · " + active.duration.toFixed(1) + " s" + (active.fingerprint !== chapter.fingerprint ? " · " + label("edition_changed") : "") : label("edition_empty")));
       row.addEventListener("toggle", function populate() {
         if (!row.open) return;
         row.removeEventListener("toggle", populate);
@@ -160,7 +160,7 @@ window.LixityAudioEditions = function(parent, host) {
         }
         takes.concat(orphaned).forEach(function(take, n) {
           var line = node("div", row, "row");
-          node("span", line, "", "Take " + (n+1) + " · " + label("edition_" + take.origin) + " · " + take.duration.toFixed(1) + " s");
+          node(take.id === active?.id ? "strong" : "span", line, "", "Take " + (n+1) + " · " + label("edition_" + take.origin) + " · " + take.duration.toFixed(1) + " s");
           var levels = take.recipes?.[0]?.levels;
           if (levels) {
             var values = [];
@@ -191,7 +191,12 @@ window.LixityAudioEditions = function(parent, host) {
       editionState = state;
       options(editionSelect, state.editions.map(function(e) { return [e.id,e.name + " · " + e.language]; }),
         state.created || (state.editions.some(function(e) { return e.id === selected; }) ? selected : state.editions[0]?.id));
+      var returnToChapter = change?.slot && editionTracks.contains(document.activeElement);
       editionStatus.textContent = ""; drawEdition();
+      if (returnToChapter) {
+        var row = Array.from(editionTracks.querySelectorAll("details[data-slot]")).find(el => el.dataset.slot === change.slot);
+        if (row) row.querySelector("summary").focus();
+      }
     } catch (error) {
       if (sequence !== editionSerial || !dialog.open || bound !== context()) return;
       if (change) await loadEdition();

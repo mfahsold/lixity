@@ -389,7 +389,7 @@
             }
             if (!reverse()) {
               confirm.onclick = function () { save(false); };
-              var advance = node("button", "ctl", text("edition_review_next"));
+              var advance = node("button", "ctl primary", text("edition_review_next"));
               advance.type = "button"; advance.onclick = function () { save(true); };
               comparison.append(confirm, advance);
             }

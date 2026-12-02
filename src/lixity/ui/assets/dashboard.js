@@ -1220,6 +1220,8 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         }
         function size(bytes) { return (bytes / (1024 * 1024)).toFixed(2) + " MiB"; }
         var htmlBytes = typeof report.sizes.total_html_bytes === "number" ? report.sizes.total_html_bytes : report.sizes.html_bytes;
+        if (report.language) line(uiLabel("project_edition_language") + " · " + report.language);
+        if (report.max_chapter != null) line(uiLabel("publication_export_cap") + " · " + report.max_chapter);
         line(uiFormat("site_preflight_sizes", {html:size(htmlBytes), zip:size(report.sizes.zip_bytes), total:size(report.sizes.total_bytes)}));
         line(uiFormat("site_preflight_media", {references:report.media.references, unavailable:report.media.unavailable,
           omitted:report.media.not_packaged, credits:report.media.missing_attribution, ordinary:report.media.ordinary_image_references}));

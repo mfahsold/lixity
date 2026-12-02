@@ -9,6 +9,8 @@
   var colField = document.getElementById("workspace-reader-collection-field");
   var colSelect = document.getElementById("workspace-reader-collection");
   var select = document.getElementById("workspace-reader-dossier");
+  var picker = document.getElementById("workspace-reader-picker");
+  var pickerHeading = picker.querySelector("summary");
   var refresh = document.getElementById("workspace-reader-refresh");
   var close = document.getElementById("workspace-reader-close");
   var associations = document.getElementById("workspace-reader-associations");
@@ -163,9 +165,11 @@
       });
     });
   }
-  async function loadDossier(id, restoreFocus) {
+  async function loadDossier(id, restoreFocus, compactSelection) {
     var serial = ++requestSerial;
     var projectToken = container.dataset.projectToken, researchToken = bridge.contextToken();
+    pickerHeading.textContent = bridge.label("reader_choose");
+    picker.open = true;
     body.replaceChildren();
     syncTextAssociations(false);
     if (!id) { message(bridge.label("reader_choose")); pending(false); return; }
@@ -187,9 +191,16 @@
     body.appendChild(content);
     bridge.enhanceDossier(content, result, function() { return current(serial, projectToken, researchToken); }, syncTextAssociations);
     message(bridge.label("reader_saved") + " " + bridge.label("research_revision_number").replace("{revision}", result.revision || 1));
+    pickerHeading.textContent = bridge.label("reader_choose") + " · " + heading.textContent;
+    if (compactSelection && panel.clientWidth < 480) {
+      picker.open = false;
+      if (document.activeElement === document.body || picker.contains(document.activeElement)) pickerHeading.focus();
+    }
     if (restoreFocus) select.focus({preventScroll:true});
   }
   async function openDossiers(selectedId) {
+    picker.open = true;
+    pickerHeading.textContent = bridge.label("reader_choose");
     var serial = ++requestSerial;
     var projectToken = container.dataset.projectToken, researchToken = bridge.contextToken();
     pending(true);
@@ -237,7 +248,7 @@
     populateDossiers(lastCatalogue, previousDossier);
     if (select.value !== previousDossier || !select.value) loadDossier(select.value);
   });
-  select.addEventListener("change", function() { loadDossier(select.value); });
+  select.addEventListener("change", function() { loadDossier(select.value, false, true); });
   refresh.addEventListener("click", function() { openDossiers(select.value); });
   document.addEventListener("lixity:dossier-withdrawn", function(event) {
     var withdrawn = event.detail;

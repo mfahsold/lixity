@@ -79,8 +79,6 @@
   inline-size: 100%;
   margin-block-end: var(--space-3);
   padding: 0;
-  font-size: var(--text-control);
-  font-weight: var(--weight-semibold);
 }
 #modal-speech .speech-profile-delivery > legend { border-block-start: 1px solid var(--line); padding-block-start: var(--space-3); }
 #modal-speech :is(.speech-profile-voice, .speech-profile-delivery) > .ctl-note { margin: 0; }

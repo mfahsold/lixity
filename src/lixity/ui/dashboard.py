@@ -1034,6 +1034,8 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 help_text=label(labels, "modal_close"),
             )
             + "</div>"
+            '<details id="workspace-reader-picker" open>'
+            f'<summary>{L("reader_choose")}</summary>'
             '<div class="row workspace-reader-controls" id="workspace-reader-collection-field" hidden>'
             + form_field(
                 "workspace-reader-collection",
@@ -1059,7 +1061,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 extra_class="grow",
                 label_class="",
             )
-            + f'<button type="button" class="ctl" id="workspace-reader-refresh" title="{L("reader_refresh")}" data-help="{L("reader_hint")}">{L("reader_refresh")}</button></div>'
+            + f'<button type="button" class="ctl" id="workspace-reader-refresh" title="{L("reader_refresh")}" data-help="{L("reader_hint")}">{L("reader_refresh")}</button></div></details>'
             + '<div id="workspace-reader-associations-field" hidden>'
             + checkbox_field(
                 '<input type="checkbox" id="workspace-reader-associations" aria-controls="workspace-reader-body" checked/>',

@@ -494,7 +494,8 @@ positions, colour maps) stay inline; layout uses these classes. */
 .select-code { user-select: all; cursor: pointer; }
 /* Shared field groups and interaction states. */
 .settings-section { min-width: 0; margin: 0; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); display: flex; flex-direction: column; gap: var(--space-3); }
-.settings-section > legend { padding-inline: var(--space-2); font-weight: var(--weight-semibold); font-size: var(--text-control); color: var(--fg); }
+.settings-section > legend { padding-inline: var(--space-2); }
+:is(.settings-section, .speech-profile-voice, .speech-profile-delivery) > legend { font-weight: var(--weight-semibold); font-size: var(--text-section-title); line-height: var(--line-heading); color: var(--fg); }
 .settings-section > .ctl-note { margin: 0; }
 .settings-section > .settings-advanced { margin: 0; }
 /* Native details content does not participate in its host's flex gap. */

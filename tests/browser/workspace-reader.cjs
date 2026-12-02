@@ -90,6 +90,12 @@ server.serve_forever()
         const claim = body.getByText('Preserved synthetic claim', {exact:true});
         await toggle.press('Enter');
         await dossiers.selectOption(server.fixture.linked);
+        await body.getByRole('heading', {level:3}).first().waitFor();
+        const picker = page.locator('#workspace-reader-picker');
+        if (await page.locator('#workspace-reader-panel').evaluate(panel => panel.clientWidth < 480)) {
+          await expect(picker).not.toHaveAttribute('open', '');
+          await picker.locator('summary').press('Enter');
+        }
         await assertSelectGeometry(dossiers, `Dossier companion (${width}px)`);
         await expect(associations).toBeChecked();
         await expect(usage).toBeVisible();
@@ -239,6 +245,7 @@ server.serve_forever()
         await page.waitForFunction(() => document.querySelector('#workspace-context-panel').scrollTop > 0, null, {timeout: 5000});
         assert.equal(await page.evaluate(() => LixityReader.captureForRestore().top), departure.top,
           'scrolling the independent dossier does not discard the manuscript anchor');
+        await page.locator('#workspace-reader-picker:not([open]) > summary').press('Enter');
         await select.selectOption('');
       }
       if (locale === 'en' && width === 1440) await toggle.press('Space');

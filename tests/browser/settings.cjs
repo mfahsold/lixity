@@ -1311,6 +1311,8 @@ server.serve_forever()
       await page.keyboard.press('Tab');
       assert.equal(await page.locator('#set-author-name').evaluate(field=>document.activeElement===field),true);
       await page.keyboard.press('Tab');
+      assert.equal(await page.locator('#set-preserve-breaks').evaluate(field=>document.activeElement===field),true);
+      await page.keyboard.press('Tab');
       assert.equal(await page.locator('#settings-identity > summary').evaluate(field=>document.activeElement===field),true);
       await page.keyboard.press('Enter');
       assert.equal(await page.locator('#project-identity-check').isVisible(),true);

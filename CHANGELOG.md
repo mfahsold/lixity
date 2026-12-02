@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Bring prose forward on compact screens, keep manuscript counts under project actions, and fold the companion chooser after a successful selection in narrow panels. Highlight the current audio take and the next bilingual review action.
+
 - Distinguish chapter text changes, movement and measurement changes in revision comparisons. File comparisons show word replacements.
 - List complete dossiers and their release chapters in capped website preflights. Claim search and revision details show the author assessment beside evidence-link roles.
 - Group scene boundary suggestions by chapter, flag the ambiguous German lexical cue “werden”, and improve review-table wrapping and mobile reading space. Enable `preserve_line_breaks` for line-sensitive reading and book layout.

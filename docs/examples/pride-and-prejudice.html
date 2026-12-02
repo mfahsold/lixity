@@ -656,7 +656,8 @@ positions, colour maps) stay inline; layout uses these classes. */
 .select-code { user-select: all; cursor: pointer; }
 /* Shared field groups and interaction states. */
 .settings-section { min-width: 0; margin: 0; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); display: flex; flex-direction: column; gap: var(--space-3); }
-.settings-section > legend { padding-inline: var(--space-2); font-weight: var(--weight-semibold); font-size: var(--text-control); color: var(--fg); }
+.settings-section > legend { padding-inline: var(--space-2); }
+:is(.settings-section, .speech-profile-voice, .speech-profile-delivery) > legend { font-weight: var(--weight-semibold); font-size: var(--text-section-title); line-height: var(--line-heading); color: var(--fg); }
 .settings-section > .ctl-note { margin: 0; }
 .settings-section > .settings-advanced { margin: 0; }
 /* Native details content does not participate in its host's flex gap. */
@@ -2531,7 +2532,7 @@ body.lixity-workspace.navigation-collapsed { padding-left: 8rem; }
 /* Empty Analysis State */
 .empty-analysis-state { text-align: center; padding: 3.5rem 1.5rem; margin: 1.5rem 0; background: var(--bg-subtle, rgba(0, 0, 0, 0.02)); border: 1px dashed var(--line); border-radius: var(--radius); }
 .empty-analysis-state .empty-state-icon { font-size: 3rem; margin-bottom: 0.8rem; line-height: 1; }
-.empty-analysis-state h2 { font-size: 1.3rem; margin: 0 0 0.5rem; color: var(--fg); }
+.empty-analysis-state h2 { font-size: var(--text-measurement); margin: 0 0 var(--space-2); color: var(--fg); }
 /* GFM Markdown & Document Typography Standards */
 :is(.markdown-body, .research-prose) {
 line-height: var(--line-reading);
@@ -2695,9 +2696,9 @@ details.research-review-candidate { display: block; padding: .75rem .85rem; bord
 .research-card > button.ctl { align-self: flex-start; }
 .research-zotero-results { display: grid; gap: var(--space-3); }
 .research-zotero-results > .research-card,
-.research-record-list > .research-card { contain: layout style; margin: 0; padding: 0.85rem 1.15rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02); transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease; }
+.research-record-list > .research-card { contain: layout style; margin: 0; padding: var(--space-3) var(--space-4); border: var(--surface-frame-border); border-radius: var(--radius-sm); background: var(--surface); transition: border-color var(--dur-fast) ease; }
 .research-zotero-results > .research-card:hover,
-.research-record-list > .research-card:hover { border-color: var(--line-strong, #888); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); }
+.research-record-list > .research-card:hover { border-color: var(--line-strong); }
 .research-zotero-results > #r-zotero-more { justify-self: start; }
 .research-record-list > .research-card-compact { gap: var(--space-1); padding: .7rem .85rem; }
 .research-card-compact > .research-excerpt {
@@ -2731,13 +2732,16 @@ prose invalidates the whole book during paragraph enhancement on mobile. */
 @media screen and (max-width: 1099px) {
 body.lixity-workspace.has-reading { padding-top: var(--space-3); }
 body.lixity-workspace.has-reading > .page { gap: var(--space-3); }
-.lixity-workspace.has-reading .workspace-shell { gap: var(--space-2); }
+.lixity-workspace.has-reading .workspace-shell { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.workspace-shell .view-navigation { flex: 1 1 calc(100% - 6rem); }
+.workspace-shell .project-header { flex: 1 1 11rem; }
+.workspace-shell .workspace-actions[open] { flex-basis: 100%; }
 .lixity-workspace.has-reading .project-header { gap: .25rem; margin-bottom: 0; }
 .lixity-workspace.has-reading .project-header h1 { margin-bottom: .15rem; }
 .lixity-workspace.has-reading .project-header .project-meta { margin-top: .15rem; }
 .lixity-workspace.has-reading .product-meta { margin-bottom: .35rem; }
 .lixity-workspace.has-reading .project-header .sub { display: none; }
-.lixity-workspace.has-reading .workspace-product-details { padding-top: var(--space-1); gap: var(--space-1) var(--space-3); }
+.lixity-workspace.has-reading .workspace-product-details { border: 0; padding: 0; gap: var(--space-1) var(--space-3); }
 .workspace-product-details a.ctl.workspace-support-link { --control-target: 0px; --control-pointer-min: 0px; border: 0; padding: 0; margin: 0; min-block-size: 0; min-height: 0; background: transparent; color: var(--accent); font: inherit; font-weight: var(--weight-medium); text-decoration: underline; text-underline-offset: .2em; }
 .lixity-workspace.has-reading .workspace-bar { padding: .4rem 0; }
 .lixity-workspace.has-reading .workspace-bar > .row { gap: .35rem; }
@@ -3342,8 +3346,12 @@ div.pswp__img--placeholder,
 .research-pane-navigation[data-ribbon-wrap="true"] {
   flex-wrap: wrap;
 }
-/* A multi-row research strip should give its height back while reading. */
-.research-pane-navigation[data-ribbon-wrap="true"] { position: static; }
+/* Retain frequent project destinations by name on wider displays. */
+@media (min-width: 900px) {
+  #controls .pane-ribbon[data-ribbon-compact="true"] > :is([data-ribbon-target="#settings-project-details"], [data-ribbon-target="#project-audio-settings"]) .pane-ribbon-label { display: inline; }
+}
+/* A multi-row strip should give its height back while reading. */
+:is(.pane-ribbon, .research-pane-navigation)[data-ribbon-wrap="true"] { position: static; }
 .pane-ribbon > .ctl[hidden],
 .research-pane-navigation > .ctl[hidden] { display: none; }
 #r-manuscript-drafts { min-inline-size: 0; }
@@ -4189,6 +4197,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 .workspace-reader-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .workspace-reader-head h2 { margin: 0; }
+#workspace-reader-picker > summary { cursor: pointer; font-size: var(--text-control); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+#workspace-reader-picker[open] > summary { margin-block-end: var(--space-2); }
 .workspace-reader-controls { align-items: flex-end; }
 .workspace-reader-controls > button { max-width: 45%; white-space: normal; overflow-wrap: anywhere; }
 /* The controls row aligns the button with the select box, so the field keeps
@@ -4767,6 +4777,8 @@ body.lixity-workspace.reader-focus { padding-left: 1.5rem; }
 .reader-focus .reader-controls { display: none; }
 @media (max-width: 600px) {
   .manuscript-reading .toolbar { position: static; }
+  .manuscript-reading .chapter-head { margin-block-end: var(--space-2); }
+  .manuscript-reading #chapters { row-gap: var(--space-1); }
   .reader-analysis-toggle-controls { flex-wrap: wrap; min-inline-size: 0; }
   .reader-analysis-guide, .reader-analysis-guide > summary { max-inline-size: 100%; white-space: normal; }
   .reader-size-controls { margin-left: auto; }
@@ -10556,6 +10568,8 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         }
         function size(bytes) { return (bytes / (1024 * 1024)).toFixed(2) + " MiB"; }
         var htmlBytes = typeof report.sizes.total_html_bytes === "number" ? report.sizes.total_html_bytes : report.sizes.html_bytes;
+        if (report.language) line(uiLabel("project_edition_language") + " · " + report.language);
+        if (report.max_chapter != null) line(uiLabel("publication_export_cap") + " · " + report.max_chapter);
         line(uiFormat("site_preflight_sizes", {html:size(htmlBytes), zip:size(report.sizes.zip_bytes), total:size(report.sizes.total_bytes)}));
         line(uiFormat("site_preflight_media", {references:report.media.references, unavailable:report.media.unavailable,
           omitted:report.media.not_packaged, credits:report.media.missing_attribution, ordinary:report.media.ordinary_image_references}));
@@ -17370,6 +17384,16 @@ window.LixityManuscriptLinks = {
   if (!toggle || !content) return;
   var destinations = content.parentElement.querySelector(".view-navigation");
   var desktop = window.matchMedia("(min-width: 1100px)");
+  var projectHeader = content.querySelector(".project-header");
+  var metadata = projectHeader && projectHeader.querySelector(".project-meta");
+  var actions = content.querySelector("#project-actions > .workspace-bar");
+  function placeMetadata() {
+    if (!metadata || !actions || document.body.dataset.readOnly === "true") return;
+    if (desktop.matches) projectHeader.appendChild(metadata);
+    else actions.prepend(metadata);
+  }
+  desktop.addEventListener("change", placeMetadata);
+  placeMetadata();
   var manualCollapsed = false;
   var toggleFocused = false;
   document.addEventListener("focusin", function(event) { toggleFocused = event.target === toggle; });
@@ -18946,6 +18970,8 @@ window.LixityManuscriptLinks = {
   var colField = document.getElementById("workspace-reader-collection-field");
   var colSelect = document.getElementById("workspace-reader-collection");
   var select = document.getElementById("workspace-reader-dossier");
+  var picker = document.getElementById("workspace-reader-picker");
+  var pickerHeading = picker.querySelector("summary");
   var refresh = document.getElementById("workspace-reader-refresh");
   var close = document.getElementById("workspace-reader-close");
   var associations = document.getElementById("workspace-reader-associations");
@@ -19100,9 +19126,11 @@ window.LixityManuscriptLinks = {
       });
     });
   }
-  async function loadDossier(id, restoreFocus) {
+  async function loadDossier(id, restoreFocus, compactSelection) {
     var serial = ++requestSerial;
     var projectToken = container.dataset.projectToken, researchToken = bridge.contextToken();
+    pickerHeading.textContent = bridge.label("reader_choose");
+    picker.open = true;
     body.replaceChildren();
     syncTextAssociations(false);
     if (!id) { message(bridge.label("reader_choose")); pending(false); return; }
@@ -19124,9 +19152,16 @@ window.LixityManuscriptLinks = {
     body.appendChild(content);
     bridge.enhanceDossier(content, result, function() { return current(serial, projectToken, researchToken); }, syncTextAssociations);
     message(bridge.label("reader_saved") + " " + bridge.label("research_revision_number").replace("{revision}", result.revision || 1));
+    pickerHeading.textContent = bridge.label("reader_choose") + " · " + heading.textContent;
+    if (compactSelection && panel.clientWidth < 480) {
+      picker.open = false;
+      if (document.activeElement === document.body || picker.contains(document.activeElement)) pickerHeading.focus();
+    }
     if (restoreFocus) select.focus({preventScroll:true});
   }
   async function openDossiers(selectedId) {
+    picker.open = true;
+    pickerHeading.textContent = bridge.label("reader_choose");
     var serial = ++requestSerial;
     var projectToken = container.dataset.projectToken, researchToken = bridge.contextToken();
     pending(true);
@@ -19174,7 +19209,7 @@ window.LixityManuscriptLinks = {
     populateDossiers(lastCatalogue, previousDossier);
     if (select.value !== previousDossier || !select.value) loadDossier(select.value);
   });
-  select.addEventListener("change", function() { loadDossier(select.value); });
+  select.addEventListener("change", function() { loadDossier(select.value, false, true); });
   refresh.addEventListener("click", function() { openDossiers(select.value); });
   document.addEventListener("lixity:dossier-withdrawn", function(event) {
     var withdrawn = event.detail;

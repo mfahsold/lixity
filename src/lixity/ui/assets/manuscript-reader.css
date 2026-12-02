@@ -373,6 +373,8 @@ body.lixity-workspace.reader-focus { padding-left: 1.5rem; }
 .reader-focus .reader-controls { display: none; }
 @media (max-width: 600px) {
   .manuscript-reading .toolbar { position: static; }
+  .manuscript-reading .chapter-head { margin-block-end: var(--space-2); }
+  .manuscript-reading #chapters { row-gap: var(--space-1); }
   .reader-analysis-toggle-controls { flex-wrap: wrap; min-inline-size: 0; }
   .reader-analysis-guide, .reader-analysis-guide > summary { max-inline-size: 100%; white-space: normal; }
   .reader-size-controls { margin-left: auto; }

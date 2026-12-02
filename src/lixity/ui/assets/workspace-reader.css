@@ -1,5 +1,7 @@
 .workspace-reader-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .workspace-reader-head h2 { margin: 0; }
+#workspace-reader-picker > summary { cursor: pointer; font-size: var(--text-control); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+#workspace-reader-picker[open] > summary { margin-block-end: var(--space-2); }
 .workspace-reader-controls { align-items: flex-end; }
 .workspace-reader-controls > button { max-width: 45%; white-space: normal; overflow-wrap: anywhere; }
 /* The controls row aligns the button with the select box, so the field keeps

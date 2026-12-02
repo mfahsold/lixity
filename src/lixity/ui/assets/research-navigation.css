@@ -48,8 +48,12 @@
 .research-pane-navigation[data-ribbon-wrap="true"] {
   flex-wrap: wrap;
 }
-/* A multi-row research strip should give its height back while reading. */
-.research-pane-navigation[data-ribbon-wrap="true"] { position: static; }
+/* Retain frequent project destinations by name on wider displays. */
+@media (min-width: 900px) {
+  #controls .pane-ribbon[data-ribbon-compact="true"] > :is([data-ribbon-target="#settings-project-details"], [data-ribbon-target="#project-audio-settings"]) .pane-ribbon-label { display: inline; }
+}
+/* A multi-row strip should give its height back while reading. */
+:is(.pane-ribbon, .research-pane-navigation)[data-ribbon-wrap="true"] { position: static; }
 .pane-ribbon > .ctl[hidden],
 .research-pane-navigation > .ctl[hidden] { display: none; }
 #r-manuscript-drafts { min-inline-size: 0; }
