@@ -821,7 +821,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
             (target, key, icon)
             for target, key, icon, gate in _PROJECT_RIBBON_SPEC
             if ribbon_gates[gate]
-        ]))
+        ], priority_targets=("settings-project-details", "project-audio-settings")))
         if show_project_overview:
             parts.append(project_overview(labels, research_navigation=bool(
                 research_context_token and research_context_token == site_publication_context_token)))

@@ -3333,7 +3333,7 @@ div.pswp__img--placeholder,
   white-space: nowrap;
   gap: var(--space-1);
 }
-.pane-ribbon[data-ribbon-compact="true"] > .ctl:not(:nth-child(1 of .ctl:not(.ctl-icon, [hidden]))) .pane-ribbon-label,
+.pane-ribbon[data-ribbon-compact="true"] > .ctl:where(:not(:nth-child(1 of .ctl:not(.ctl-icon, [hidden])))) .pane-ribbon-label,
 .research-pane-navigation[data-ribbon-compact="true"] .pane-ribbon-label {
   display: none;
 }
@@ -3347,7 +3347,7 @@ div.pswp__img--placeholder,
 }
 /* Retain frequent project destinations by name on wider displays. */
 @media (min-width: 900px) {
-  #controls .pane-ribbon[data-ribbon-compact="true"] > :is([data-ribbon-target="#settings-project-details"], [data-ribbon-target="#project-audio-settings"]) .pane-ribbon-label { display: inline; }
+  .pane-ribbon[data-ribbon-compact="true"] > .ctl[data-ribbon-priority] .pane-ribbon-label { display: inline; }
 }
 /* A multi-row strip should give its height back while reading. */
 :is(.pane-ribbon, .research-pane-navigation)[data-ribbon-wrap="true"] { position: static; }

@@ -244,7 +244,7 @@ def select_control(
 def pane_ribbon(
     labels: Mapping[str, str] | None, aria_key: str,
     items: Sequence[tuple[str, str, str] | tuple[str, str, str, str]],
-    *, css_class: str = "", start_target: str = "#controls",
+    *, css_class: str = "", start_target: str = "#controls", priority_targets: tuple[str, ...] = (),
 ) -> str:
     """Sticky, auto-hiding jump ribbon shared by the Project view (``items``:
     target element id, label key, icon name[, help key]). Research builds the same shape in JS."""
@@ -260,8 +260,9 @@ def pane_ribbon(
         help_key = item[3] if len(item) > 3 else f"{key}_help"
         text = esc(label(labels, key))
         help_text = esc(label(labels, help_key)) if labels and help_key in labels else text
+        priority = " data-ribbon-priority" if target in priority_targets else ""
         button_parts.append(
-            f'<button type="button" class="ctl ctl-sm" data-ribbon-target="#{esc(target)}" '
+            f'<button type="button" class="ctl ctl-sm"{priority} data-ribbon-target="#{esc(target)}" '
             f'aria-controls="{esc(target)}" title="{text}" aria-label="{text}" data-help="{help_text}">'
             f'{ui_icon(icon, size=15)}<span class="pane-ribbon-label">{text}</span></button>'
         )
