@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <rect x=".75" y=".75" width="30.5" height="30.5" rx="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
-  <rect x="7.8" y="6.5" width="4.8" height="19.2" rx="1.6" fill="currentColor"/>
-  <rect x="7.8" y="21" width="13.4" height="4.5" rx="1.6" fill="currentColor"/>
-  <rect x="15.3" y="8.4" width="8.4" height="2.3" rx="1.15" fill="currentColor" fill-opacity=".78"/>
-  <rect x="15.3" y="12.5" width="6.3" height="2.3" rx="1.15" fill="currentColor" fill-opacity=".78"/>
-  <rect x="15.3" y="16.6" width="4.2" height="2.3" rx="1.15" fill="currentColor" fill-opacity=".78"/>
+  <path fill="currentColor" d="M9.5 6h1a1.5 1.5 0 0 1 1.5 1.5V22h8.5a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 8 24.5v-17A1.5 1.5 0 0 1 9.5 6Z"/>
+  <rect x="16" y="8" width="8" height="2" rx="1" fill="currentColor" fill-opacity=".78"/>
+  <rect x="16" y="12" width="6" height="2" rx="1" fill="currentColor" fill-opacity=".78"/>
+  <rect x="16" y="16" width="4" height="2" rx="1" fill="currentColor" fill-opacity=".78"/>
 </svg>

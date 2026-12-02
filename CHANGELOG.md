@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Refine the blue Lixity mark for small sizes and share its outline across the website, manuscript workspace and desktop icons.
+
 - Align teleprompter control corners with the shared control radius and reuse workspace spacing across audio, research and analysis tools.
 
 - Show the selected take and changed chapter text above recording metadata, emphasize claim assessments in research search, and align compact teleprompter controls with form typography.

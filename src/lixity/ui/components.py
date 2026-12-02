@@ -9,6 +9,7 @@ standard library.
 
 from __future__ import annotations
 
+import base64
 import html
 import json
 import re
@@ -78,15 +79,9 @@ def esc(value: object, quote: bool = True) -> str:
     return html.escape(str(value), quote=quote)
 
 
-FAVICON_DATA_URI = (
-    "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+"
-    "PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzI5NDljYyIvPjxyZWN0IHg9IjcuOCIgeT0iNi41IiB3aWR0aD0i"
-    "NC42IiBoZWlnaHQ9IjE5IiByeD0iMS41IiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iNy44IiB5PSIyMS4yIiB3aWR0aD0iMTMuMiIgaGVpZ2h0"
-    "PSI0LjMiIHJ4PSIxLjUiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSIxNS4zIiB5PSI4LjIiIHdpZHRoPSI4LjYiIGhlaWdodD0iMi4zIiByeD0i"
-    "MS4xNSIgZmlsbD0iI2M5ZDRmZiIvPjxyZWN0IHg9IjE1LjMiIHk9IjEyLjUiIHdpZHRoPSI2LjMiIGhlaWdodD0iMi4zIiByeD0iMS4xNSIg"
-    "ZmlsbD0iI2M5ZDRmZiIvPjxyZWN0IHg9IjE1LjMiIHk9IjE2LjgiIHdpZHRoPSI0LjIiIGhlaWdodD0iMi4zIiByeD0iMS4xNSIgZmlsbD0i"
-    "I2M5ZDRmZiIvPjwvc3ZnPg=="
-)
+FAVICON_DATA_URI = "data:image/svg+xml;base64," + base64.b64encode(
+    (Path(__file__).parent / "assets" / "mark.svg").read_bytes()
+).decode("ascii")
 
 
 def script_json(value: Any, *, ensure_ascii: bool = False) -> str:

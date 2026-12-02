@@ -10,9 +10,8 @@
     }
   </style>
   <rect class="bg" width="32" height="32" rx="8"/>
-  <rect class="fg" x="7.8" y="6.5" width="4.8" height="19.2" rx="1.6"/>
-  <rect class="fg" x="7.8" y="21" width="13.4" height="4.5" rx="1.6"/>
-  <rect class="bars" x="15.3" y="8.4" width="8.4" height="2.3" rx="1.15"/>
-  <rect class="bars" x="15.3" y="12.5" width="6.3" height="2.3" rx="1.15"/>
-  <rect class="bars" x="15.3" y="16.6" width="4.2" height="2.3" rx="1.15"/>
+  <path class="fg" d="M9.5 6h1a1.5 1.5 0 0 1 1.5 1.5V22h8.5a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 8 24.5v-17A1.5 1.5 0 0 1 9.5 6Z"/>
+  <rect class="bars" x="16" y="8" width="8" height="2" rx="1"/>
+  <rect class="bars" x="16" y="12" width="6" height="2" rx="1"/>
+  <rect class="bars" x="16" y="16" width="4" height="2" rx="1"/>
 </svg>

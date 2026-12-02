@@ -26,16 +26,16 @@ def main() -> int:
     magick = _magick_bin()
     BRAND_DIR.mkdir(parents=True, exist_ok=True)
 
+    shutil.copyfile(SRC_SVG, ROOT / "src/lixity/ui/assets/mark.svg")
     master_png = BRAND_DIR / "icon-1024.png"
-    # mark.svg uses viewBox="0 0 32 32"; 3072 DPI (= 96 * 1024 / 32) rasterizes it
-    # at exact native 1024x1024 vector resolution without upscaling blur.
+    # The SVG declares its native raster size independently of its viewBox.
     subprocess.run(  # noqa: S603 -- trusted magick binary and internal repo Paths
         [
             magick,
             "-background",
             "none",
             "-density",
-            "3072",
+            "96",
             str(SRC_SVG),
             "-resize",
             "1024x1024",
