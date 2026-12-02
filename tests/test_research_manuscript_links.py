@@ -62,6 +62,29 @@ def accepted_bytes(project):
             for path in (project / "research").rglob("*") if path.is_file()}
 
 
+def test_language_variants_share_claim_and_dossier_but_review_each_anchor(manuscript_archive):
+    project, english, claim, dossier = manuscript_archive
+    german = project / "fassung-de.md"
+    sentence = "Der Lesesaal war geöffnet."
+    german.write_text(f"## Kapitel eins\n\n{sentence}\n", encoding="utf-8")
+    save_link(manuscript_archive)
+    save_link((project, german, claim, dossier), selection={
+        "start_line": 3, "end_line": 3, "start": 0, "end": len(sentence),
+        "quote": sentence, "paragraph_sha256": digest(sentence.encode()),
+    })
+
+    for manuscript in (english, german):
+        report = api.review_manuscript_links(project, manuscript, include_context=True)
+        link, = report["links"]
+        assert link["claim_id"] == claim and link["anchor_state"] == "resolved"
+        group, = report["passage_context"]["paragraphs"][0]["groups"]
+        assert group["dossier"]["current"]["id"] == dossier
+
+    english.write_text("## Chapter One\n\nThe room was closed.\n", encoding="utf-8")
+    assert api.review_manuscript_links(project, english)["links"][0]["review_needed"]
+    assert not api.review_manuscript_links(project, german)["links"][0]["review_needed"]
+
+
 def test_passage_context_groups_current_records_and_preserves_each_historical_pin(manuscript_archive):
     project, manuscript, claim, dossier = manuscript_archive
     save_link(manuscript_archive)

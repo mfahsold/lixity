@@ -428,6 +428,14 @@ Use guarded record revisions for retraction and changes to notes or claims.
 `lixity research reconcile-manuscript --accept-moved` explicitly re-pins a
 unique anchor, preserving its history. See the [fields and HTTP equivalent](../AGENTS.md#manual-manuscript-associations).
 
+For a book with several language versions, keep the manuscript files in the
+same project. Each version can link its own wording to the same claim revision
+and dossier. Use the same `--project` directory and supply the manuscript
+filename and exact quote for each link. Reviewing one manuscript checks the
+anchors in that file. If the original changes, a resolved translation anchor
+only confirms that its quoted wording still exists in the translation.
+Comparing the meaning across languages requires a separate editorial review.
+
 The same flow is scriptable from the CLI.
 `--selection` takes the JSON selection object above (literal or a local file);
 `--expected-snapshot` / `--expected-source-sha256` default to one initial read
