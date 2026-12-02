@@ -2,6 +2,12 @@
 
 Was wurde an einer Stelle gezählt? Was trägt der Beleg? Wie klingt die neue Fassung? Die Artikel gehen diesen Fragen am Text nach. Follow a passage from the first mark through its evidence to a revision you can read. The examples use public-domain or fictional texts.
 
+## [14 Stellen in 13 Kapiteln: Was eine englische Lesefassung verrät](englische-lesefassung-sprachrunde-de.html)
+
+2. Dezember 2026 · 7 Minuten
+
+Drei unabhängige Lesedurchgänge, 14 überarbeitete Stellen. Wie aus Ersteindrücken präzise Entscheidungen werden – und was Lixity dabei zeigt.
+
 [![Recherche in Lixity mit dem aus dem Manuskript erzeugten Dossier zu Morning Handover](../videos/warehouse-4-evidence.png) ▶ 16 s](warehouse-4-dossier-pruefung-de.html#belegfilm)
 
 ## [Warehouse 4 im Lektorat: Was kann Mara belegen?](warehouse-4-dossier-pruefung-de.html)

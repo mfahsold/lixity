@@ -5,9 +5,18 @@
   <subtitle>Articles on revision, measurement, research workflow and the example project.</subtitle>
   <link rel="alternate" type="text/html" href="https://lixity.de/blog/index.html"/>
   <link rel="self" type="application/atom+xml" href="https://lixity.de/blog/feed.xml"/>
-  <updated>2026-12-01T00:00:00Z</updated>
+  <updated>2026-12-02T00:00:00Z</updated>
   <icon>https://lixity.de/favicon.ico</icon>
   <author><name>Matthias Fahsold</name><uri>https://github.com/mfahsold</uri></author>
+  <entry>
+    <id>https://lixity.de/blog/englische-lesefassung-sprachrunde-de.html</id>
+    <title xml:lang="de">14 Stellen in 13 Kapiteln: Was eine englische Lesefassung verrät</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/englische-lesefassung-sprachrunde-de.html"/>
+    <published>2026-12-02T00:00:00Z</published>
+    <updated>2026-12-02T00:00:00Z</updated>
+    <author><name>Lixity</name></author>
+    <summary xml:lang="de" type="text">Drei unabhängige Lesedurchgänge, 14 überarbeitete Stellen, 13 Kapitel: Wie aus Ersteindrücken präzise Entscheidungen werden – und was Lixity dabei zeigt.</summary>
+  </entry>
   <entry>
     <id>https://lixity.de/blog/whats-new-lixity.html</id>
     <title xml:lang="en">What's new in Lixity: speech direction, clearer marks and project structure | Lixity blog</title>

@@ -4,7 +4,7 @@
         xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://lixity.de/</loc>
-    <lastmod>2026-11-30</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <image:image>
       <image:loc>https://lixity.de/screenshots/dashboard-light.png</image:loc>
       <image:title>Lixity continuous manuscript reader with chapter navigation and contextual tools</image:title>
@@ -160,7 +160,15 @@
   </url>
   <url>
     <loc>https://lixity.de/blog/index.html</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-02</lastmod>
+  </url>
+  <url>
+    <loc>https://lixity.de/blog/englische-lesefassung-sprachrunde-de.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <image:image>
+      <image:loc>https://lixity.de/screenshots/dashboard-heatmap.png</image:loc>
+      <image:title>Chapter comparison with marked observations in the example manuscript</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://lixity.de/blog/warehouse-4-dossier-pruefung-de.html</loc>
@@ -198,12 +206,12 @@
     <loc>https://lixity.de/blog/effi-briest-case-study.html</loc>
     <lastmod>2026-11-05</lastmod>
   </url>
-  <url><loc>https://lixity.de/index-de.html</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://lixity.de/index-fr.html</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://lixity.de/index-es.html</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://lixity.de/index-it.html</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://lixity.de/index-pt.html</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://lixity.de/index-nl.html</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://lixity.de/index-de.html</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://lixity.de/index-fr.html</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://lixity.de/index-es.html</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://lixity.de/index-it.html</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://lixity.de/index-pt.html</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://lixity.de/index-nl.html</loc><lastmod>2026-12-02</lastmod></url>
   <url>
     <loc>https://lixity.de/guides/manuskriptanalyse-werkzeuge.html</loc>
     <lastmod>2026-11-30</lastmod>
