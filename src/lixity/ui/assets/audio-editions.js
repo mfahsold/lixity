@@ -2,7 +2,7 @@
 window.LixityAudioEditions = function(parent, host) {
   "use strict";
   var {dialog, fields, label, node, button, field, options, disclosure, tokens, url, request, context, render} = host;
-  var editionState, editionSerial = 0, editionPlayer, editionStatus, editionTracks, editionSelect, recorder;
+  var editionState, editionSerial = 0, editionPlayer, editionStatus, editionTracks, editionSelect, recorder, latestTake;
   function playEdition(ids) {
     var position = 0, bound = context();
     function next() {
@@ -55,6 +55,15 @@ window.LixityAudioEditions = function(parent, host) {
     [gain,layerGain].forEach(el=>{ el.min = "-144"; el.max = "12"; el.required = true; });
     var start = input("edition_mix_start","number","0"), end = input("edition_mix_end","number","");
     start.min = end.min = "0"; start.required = true;
+    var timing = node("p", box, "ctl-note");
+    function range() {
+      var duration = Math.max(...eligible.filter(t=>t.id===main.value || t.id===overlay.value).map(t=>t.duration));
+      var last = end.value === "" ? duration : end.valueAsNumber;
+      timing.textContent = (overlay.value ? label("edition_overlay") + " · " : "") +
+        (start.valueAsNumber >= 0 && last <= duration && last > start.valueAsNumber ?
+          start.valueAsNumber.toFixed(2) + "–" + last.toFixed(2) + " s · " + (last-start.valueAsNumber).toFixed(2) + " s" : "—");
+    }
+    [start,end,main,overlay].forEach(el=>el.addEventListener("input",range)); range();
     var submit = button(box,"edition_mix_save",async function() {
       if (![gain,layerGain,start,end].every(el=>el.reportValidity())) return;
       var bound = context(), sequence = editionSerial;
@@ -68,7 +77,7 @@ window.LixityAudioEditions = function(parent, host) {
           await loadEdition();
           if (bound===context() && dialog.open) {
             editionStatus.textContent = label("state_completed") + " · " + label("edition_mixed");
-            editionTracks.querySelector('[data-mix-result="' + result.mixed + '"]')?.focus();
+            button(editionStatus, "edition_listen_mix", ()=>playEdition([result.mixed])).focus();
           }
         }
       } catch (error) {
@@ -78,6 +87,7 @@ window.LixityAudioEditions = function(parent, host) {
   }
   function drawEdition() {
     var expanded = new Set(Array.from(editionTracks.querySelectorAll("details[open]"), row=>row.dataset.slot));
+    if (recorder && editionTracks.contains(recorder)) { recorder.open = false; editionTracks.after(recorder); }
     editionTracks.replaceChildren();
     if (!editionState || !editionSelect.value) return;
     var choices = editionState.choices.filter(c=>c.edition === editionSelect.value);
@@ -108,7 +118,7 @@ window.LixityAudioEditions = function(parent, host) {
       var takes = bySlot.get(chapter.slot) || [];
       var active = takes.find(function(t) { return t.id === ordered[index]; });
       node("summary", row, "", chapter.chapter + " · " + chapter.title + " · " +
-        (active ? active.duration.toFixed(1) + " s" + (active.fingerprint !== chapter.fingerprint ? " · " + label("edition_changed") : "") : label("edition_empty")));
+        (active ? label("edition_current") + " · " + label("edition_"+active.origin) + " · " + active.duration.toFixed(1) + " s" + (active.fingerprint !== chapter.fingerprint ? " · " + label("edition_changed") : "") : label("edition_empty")));
       row.addEventListener("toggle", function populate() {
         if (!row.open) return;
         row.removeEventListener("toggle", populate);
@@ -124,7 +134,9 @@ window.LixityAudioEditions = function(parent, host) {
           return true;
         }
         button(row, "edition_recorded", function() {
-          if (targetChapter()) { recorder.open = true; recorder.querySelector("summary").focus(); }
+          if (targetChapter()) {
+            row.append(recorder); recorder.open = true; recorder.querySelector("summary").focus();
+          }
         });
         button(row, "chapter_audio_import", function() {
           if (targetChapter()) {
@@ -133,7 +145,18 @@ window.LixityAudioEditions = function(parent, host) {
             fields.chapter_audio_file.click();
           }
         });
-        mixControls(row, chapter, takes, active);
+        if (takes.length > 1) {
+          var compare = node("details",row,"edition-section panel-disclosure");
+          node("summary",compare,"",label("edition_compare"));
+          var choices = takes.map((t,i)=>[t.id,"Take "+(i+1)+" · "+label("edition_"+t.origin)]);
+          ["A","B"].forEach(function(side,i) {
+            var line = node("div",compare,"row"), select = node("select",line,"ctl");
+            select.setAttribute("aria-label",side);
+            options(select,choices,choices[i][0]);
+            var play = node("button",line,"ctl",side+" · "+label("audit_listen"));
+            play.type = "button"; play.onclick = ()=>playEdition([select.value]);
+          });
+        }
         takes.concat(orphaned).forEach(function(take, n) {
           var line = node("div", row, "row");
           node("span", line, "", "Take " + (n+1) + " · " + label("edition_" + take.origin) + " · " + take.duration.toFixed(1) + " s");
@@ -151,8 +174,11 @@ window.LixityAudioEditions = function(parent, host) {
           if (take.origin === "mixed") select.dataset.mixResult = take.id;
           select.disabled = take.id === active?.id;
           select.setAttribute("aria-pressed", String(select.disabled));
+          if (take.id === latestTake) { latestTake = null; select.focus(); }
         });
+        mixControls(row, chapter, takes, active);
       });
+      row.addEventListener("toggle",()=>{ if (!row.open && row.contains(recorder)) recorder.open = false; });
       row.open = expanded.has(chapter.slot);
     });
   }
@@ -177,6 +203,55 @@ window.LixityAudioEditions = function(parent, host) {
     node("summary", box, "", label("edition_recorded"));
     var note = node("p", box, "ctl-note"), session = null, pending = false;
     note.setAttribute("role","status");
+    var inputLabel = node("label",box,"setting-field",label("microphone_device"));
+    var input = node("select",inputLabel,"ctl"), explicitInput = "", pinned = "", preferred = "", mediaUrl = "", revision = 0;
+    var meter = node("meter",box); meter.min = -60; meter.max = 0; meter.low = -13; meter.high = -7; meter.optimum = -10;
+    meter.value = -60; meter.hidden = true; meter.setAttribute("aria-label",label("microphone_calibrate"));
+    var review = node("audio",box,"media-player"); review.controls = true; review.hidden = true;
+    function clearReview() {
+      ++revision; review.pause(); review.removeAttribute("src"); review.load(); review.hidden = true;
+      if (mediaUrl) URL.revokeObjectURL(mediaUrl); mediaUrl = "";
+    }
+    function offer(blob) {
+      clearReview(); mediaUrl = URL.createObjectURL(blob); review.src = mediaUrl; review.hidden = false;
+    }
+    async function devices() {
+      var list = (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput" && d.deviceId && d.deviceId!=="default" && d.deviceId!=="communications");
+      var named = host.microphoneName();
+      if (preferred !== named) { preferred = named; pinned = explicitInput = ""; }
+      var required = explicitInput || pinned;
+      var matches = list.filter(d=>d.label===named && d.deviceId!=="default");
+      if (!required && named && matches.length===1) required = matches[0].deviceId;
+      input.replaceChildren(new Option(named || label("edition_system_input"),""));
+      list.forEach(d=>input.add(new Option(d.label || label("microphone_device"),d.deviceId)));
+      if (required && !list.some(d=>d.deviceId===required)) {
+        input.add(new Option(label("edition_input_missing"),required)); input.value = required;
+        throw Error(label("edition_input_missing"));
+      }
+      input.value = required;
+      return required;
+    }
+    function controls() {
+      record.disabled = probeButton.disabled = pending || Boolean(session);
+      stopButton.disabled = !session || session.stopping;
+      saveButton.disabled = discardButton.disabled = pending || Boolean(session) || listen.hidden;
+      listen.disabled = pending || Boolean(session);
+    }
+    input.onchange = function() { explicitInput = input.value; pinned = ""; clearReview(); note.textContent = ""; };
+    var listen = button(box,"edition_listen_draft",async function() {
+      var bound = selection(), expected = ++revision;
+      try {
+        var state = await call(bound,"status");
+        var response = await fetch(url("chapter-recording"),{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify(Object.assign({},bound,{action:"preview",offset:state.bytes}))});
+        if (!response.ok) throw Error((await response.json()).message);
+        var blob = await response.blob();
+        if (revision===expected && box.open && dialog.open && bound.slot===selection().slot) {
+          offer(blob); await review.play();
+        }
+      } catch(error) { if (expected===revision) report(error); }
+    });
+    listen.hidden = true;
     function selection() {
       var chapter = editionState?.chapters.find(function(c) { return c.chapter === Number(fields.chapter.value); });
       if (!chapter || !editionSelect.value) throw new Error(label("edition_select"));
@@ -190,7 +265,11 @@ window.LixityAudioEditions = function(parent, host) {
       if (!box.open || session || pending) return;
       try {
         var bound = selection(), result = await call(bound,"status");
-        if (!session && box.open && bound.slot === selection().slot) note.textContent = result.duration.toFixed(1) + " s";
+        if (!session && box.open && dialog.open && editionState && bound.slot === selection().slot) {
+          note.textContent = fields.chapter.selectedOptions[0].textContent + " · " + result.duration.toFixed(1) + " s";
+          listen.hidden = !result.bytes;
+          record.textContent = label(result.bytes ? "edition_append" : "record_start"); controls();
+        }
       } catch (error) { report(error); }
     }
     function send(s) {
@@ -209,59 +288,112 @@ window.LixityAudioEditions = function(parent, host) {
     async function stop() {
       var s = session;
       if (!s || s.stopping) return;
-      s.stopping = true;
+      s.stopping = true; clearTimeout(s.timer);
       if (s.capture) s.capture.close();
       if (s.stream) s.stream.getTracks().forEach(function(t) { t.stop(); });
       if (s.audio) s.audio.close().catch(function() {});
-      send(s); await s.writes;
+      if (!s.probe) send(s); await s.writes;
       session = null; fields.chapter.disabled = false;
+      input.disabled = false; meter.hidden = true; controls();
+      if (!s.probe && box.open && dialog.open) await info();
+      if (s.probe && s.count && box.open && dialog.open && !s.error) {
+        offer(new Blob([window.LixityAudioTake.encodeWav(s.chunks,s.count,24000)],{type:"audio/wav"}));
+        var peak = 20*Math.log10(s.peak);
+        note.textContent = label("edition_last_probe")+" · "+s.name+" · "+(s.peak ?
+          peak.toFixed(1)+" dBFS · "+(peak < -13 ? (-13-peak).toFixed(1)+" dB "+label("edition_below_target") :
+          label(peak > -7 ? "microphone_check_too_hot":"microphone_check_calibrated")) : label("microphone_check_silent"))+
+          (s.clips ? " · "+label("edition_clip")+": "+s.clips : "");
+      }
       if (s.error) report(s.error);
     }
-    async function start() {
+    async function start(probe) {
       if (session || pending) return;
-      pending = true;
+      pending = true; controls();
       try {
         var bound = selection(), state = await call(bound,"status");
-        if (!box.open || !dialog.open || bound.slot !== selection().slot) return;
-        var s = {bound:bound, offset:state.bytes, chunks:[], count:0, queued:0, writes:Promise.resolve()};
-        session = s; fields.chapter.disabled = true;
+        if (!box.open || !dialog.open || bound.project_token !== tokens().project_token || bound.source_sha256 !== tokens().source_sha256 || bound.slot !== selection().slot) return;
+        var s = {bound:bound, probe:probe, peak:0, clips:0, offset:state.bytes, chunks:[], count:0, queued:0, writes:Promise.resolve()};
+        session = s; fields.chapter.disabled = input.disabled = true; clearReview();
         s.audio = new AudioContext({sampleRate:24000});
         if (s.audio.sampleRate !== 24000) throw new Error(label("mic_unavailable"));
         await s.audio.resume();
-        var stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1}});
+        var device = await devices();
+        if (session !== s || s.stopping) return;
+        var stream = await navigator.mediaDevices.getUserMedia({audio:Object.assign({channelCount:1},device ? {deviceId:{exact:device}} : {})});
         if (session !== s || s.stopping) { stream.getTracks().forEach(function(t) { t.stop(); }); return; }
         s.stream = stream;
+        var track = stream.getAudioTracks()[0], actual = track.getSettings().deviceId;
+        if (!device && (preferred || !actual || actual === "default" || actual === "communications")) {
+          // Permission may reveal device labels only after the first stream opens.
+          var available = (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput" &&
+            d.deviceId && !["default","communications"].includes(d.deviceId) && d.label===(preferred || track.label));
+          if (available.length !== 1) throw Error(label("edition_input_missing"));
+          device = available[0].deviceId;
+          if (session !== s || s.stopping) return;
+          if (device !== actual) {
+            stream.getTracks().forEach(t=>t.stop());
+            stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,deviceId:{exact:device}}});
+            if (session !== s || s.stopping) { stream.getTracks().forEach(t=>t.stop()); return; }
+            s.stream = stream; track = stream.getAudioTracks()[0]; actual = track.getSettings().deviceId;
+          }
+        }
+        if (!actual || (device && device !== actual)) throw Error(label("edition_input_missing"));
+        pinned = actual;
+        if (session !== s || s.stopping) return;
+        s.name = track.label || input.selectedOptions[0]?.textContent || label("microphone_device");
+        meter.hidden = false; meter.value = -60;
+        if (probe) s.timer = setTimeout(()=>stop(),4000);
         var capture = await window.LixityAudioTake.openPcmCapture(s.audio,function(samples) {
           if (s.stopping) return;
+          var peak = 0;
+          for (var sample of samples) { peak = Math.max(peak,Math.abs(sample)); if (Math.abs(sample)>=.995) s.clips++; }
+          s.peak = Math.max(s.peak,peak); meter.value = peak ? 20*Math.log10(peak) : -60;
           s.chunks.push(samples); s.count += samples.length;
+          if (probe) {
+            note.textContent = s.name+" · "+Math.max(0,4-Math.floor(s.count/24000))+" s · −13…−7 dBFS";
+            if (s.count >= 96000) stop();
+            return;
+          }
           if (s.count >= 48000) send(s);
           if (s.queued >= 4) stop();
-        },function() { stop(); });
+        },function() { s.error = new Error(label("mic_unavailable")); stop(); });
         if (session !== s || s.stopping) { capture.close(); return; }
         s.capture = capture; capture.connect(s.audio.createMediaStreamSource(stream));
-        stream.getAudioTracks()[0].addEventListener("ended",stop);
-        note.textContent = label("record_running");
+        track.addEventListener("ended",function() {
+          s.error = new Error(label("edition_input_missing")); stop();
+        },{once:true});
+        note.textContent = s.name+" · "+label(probe ? "microphone_calib_native_prep" : "record_running");
       } catch (error) { await stop(); report(error); }
-      finally { pending = false; }
+      finally { pending = false; controls(); }
     }
-    button(box,"record_start",start);
-    button(box,"record_stop",stop);
+    var probeButton = button(box,"microphone_calibrate",()=>start(true)); probeButton.dataset.speechAction = "edition_probe";
+    var record = button(box,"record_start",()=>start(false));
+    var stopButton = button(box,"record_stop",stop);
     async function finish(action) {
       if (session || pending) return;
-      pending = true;
+      pending = true; controls();
       try {
         var bound = selection(), state = await call(bound,"status");
         if (!state.bytes || (action === "discard" && !window.confirm(label("take_discard")))) return;
-        await call(bound,action,{offset:state.bytes});
+        var result = await call(bound,action,{offset:state.bytes}); clearReview(); listen.hidden = true;
+        record.textContent = label("record_start"); latestTake = result.take || null;
         note.textContent = "0 s"; await loadEdition();
+        if (result.take && dialog.open && bound.project_token===tokens().project_token) {
+          editionStatus.textContent = label("edition_recorded")+" · "+label("state_completed");
+          button(editionStatus,"audit_listen",()=>playEdition([result.take]));
+        }
       } catch (error) { report(error); }
-      finally { pending = false; }
+      finally { pending = false; controls(); }
     }
-    button(box,"edition_save_take",function() { finish("save"); });
-    button(box,"take_discard",function() { finish("discard"); }).dataset.speechAction = "edition_discard_take";
-    box.addEventListener("toggle",function() { if (box.open) info(); else stop(); });
-    fields.chapter.addEventListener("change",info);
-    dialog.addEventListener("close",stop);
+    var saveButton = button(box,"edition_save_take",function() { finish("save"); });
+    var discardButton = button(box,"take_discard",function() { finish("discard"); });
+    discardButton.dataset.speechAction = "edition_discard_take"; controls();
+    navigator.mediaDevices?.addEventListener("devicechange",function() {
+      if (box.open && !session && dialog.open) devices().catch(report);
+    });
+    box.addEventListener("toggle",function() { if (box.open) { info(); devices().catch(report); } else { clearReview(); stop(); } });
+    fields.chapter.addEventListener("change",()=>{clearReview(); info();});
+    dialog.addEventListener("close",()=>{clearReview(); stop();});
     panel.addEventListener("toggle",function() { if (!panel.open) stop(); });
     document.addEventListener("visibilitychange",function() { if (document.hidden && session) stop(); });
     return box;

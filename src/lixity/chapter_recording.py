@@ -44,21 +44,23 @@ def draft(root: Path, source: str, digest: str, slot: dict[str, Any], action: st
 
             FileUtils.atomic_write_bytes_if_changed(str(repo.safe(folder / f'{size:012}.pcm')), chunk)
             size += len(chunk)
-        elif action in ('save', 'discard'):
+        elif action in ('preview', 'save', 'discard'):
             if not size or offset != size:
                 raise ValueError('Chapter recording changed; reopen the draft')
-            if action == 'save':
+            if action != 'discard':
                 output = io.BytesIO()
                 with wave.open(output, 'wb') as wav:
                     wav.setparams((1, 2, RATE, 0, 'NONE', 'not compressed'))
                     for path in paths:
                         wav.writeframesraw(read_reference_input(repo.safe(path), 1024 * 1024))
                 content = output.getvalue()
+                if action == "preview":
+                    return {"audio": content}
                 entry = _measure(content, digest, slot['chapter'], 'imported')
                 with _catalog(repo) as db:
                     if not db.execute('SELECT 1 FROM edition WHERE source=?', (source,)).fetchone():
                         raise ValueError('Create a listening edition before recording')
-                    _record(repo, db, source, slot, entry, content, origin='recorded')
+                    take = _record(repo, db, source, slot, entry, content, origin='recorded')
             # Detach the entire draft before cleanup; interruption cannot leave a partial active take.
             import tempfile
 
@@ -67,4 +69,4 @@ def draft(root: Path, source: str, digest: str, slot: dict[str, Any], action: st
             size = 0
         elif action != 'status':
             raise ValueError('Unknown chapter recording operation')
-    return {'bytes': size, 'rate': RATE, 'duration': size / (RATE * 2)}
+    return {**({'take': take} if action == 'save' else {}), 'bytes': size, 'rate': RATE, 'duration': size / (RATE * 2)}

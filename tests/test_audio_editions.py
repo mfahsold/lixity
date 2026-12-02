@@ -67,9 +67,14 @@ def test_microphone_draft_resume_save_and_project_backup(tmp_path):
     assert draft(root, source, digest, slot, 'status')['duration'] == 1
     with pytest.raises(ValueError, match='changed'):
         draft(root, source, digest, slot, 'append', offset=0, chunk=b'\x00\x00')
-    draft(root, source, digest, slot, 'save', offset=48000)
+    preview = draft(root, source, digest, slot, 'preview', offset=48000)
+    assert preview['audio'] == generate_silence_wav(1)
+    assert ed.inventory(root, source)['takes'] == []
+    with pytest.raises(ValueError, match='changed'):
+        draft(root, source, digest, slot, 'preview', offset=24000)
+    saved = draft(root, source, digest, slot, 'save', offset=48000)
     take = ed.inventory(root, source)['takes'][0]
-    assert take['origin'] == 'recorded'
+    assert take['origin'] == 'recorded' and saved['take'] == take['id']
     ed.choose(root, source, edition, slot['slot'], take['id'], None)
     bundle, restored = tmp_path / 'bundle', tmp_path / 'restored'
     project_backup.backup(root, bundle, manuscript=source, include_audio_editions=True)

@@ -270,6 +270,9 @@ class SpeechRoutesMixin(ResponseMixin):
                     raise ValueError("Choose an existing chapter")
                 result = draft(root, source, digest, slot, payload["action"], offset=payload.get("offset"),
                                chunk=base64.b64decode(payload.get("chunk", ""), validate=True))
+            if payload["action"] == "preview":
+                self._send(200, result["audio"], "audio/wav", headers={"Cache-Control": "no-store"})
+            else:
                 self._json({"ok": True, **result})
         except (KeyError, OSError, TypeError, ValueError, RuntimeError, sqlite3.Error) as exc:
             self._speech_error(exc)

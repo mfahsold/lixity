@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Check the selected chapter microphone with an audible sample and live meter, review or continue the draft, and compare alternative takes from the chapter row.
+
 - Mix and trim one or two retained chapter takes with the local SoundCraft CLI, keeping the result and recipe alongside the originals.
 
 - Review complete passage preview input and audition the beginning or last five seconds of its recording.

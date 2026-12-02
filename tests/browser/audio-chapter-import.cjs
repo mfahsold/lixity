@@ -108,25 +108,50 @@ server.serve_forever()
         const archive = await page.request.get(await editions.locator('a[download]').evaluate(a=>a.href));
         assert.equal(archive.status(),200);
         assert.equal((await archive.body()).subarray(0,2).toString(),'PK');
-        const microphone = editions.locator('details').filter({has:page.locator('[data-speech-action=edition_save_take]')}).last();
-        await microphone.locator(':scope > summary').click();
         await page.evaluate(()=>{
-          navigator.mediaDevices.getUserMedia = async () => {
+          window.requestedInputs = [];
+          navigator.mediaDevices.enumerateDevices = async ()=>['A','B'].map(deviceId=>({deviceId,kind:'audioinput',label:'Microphone '+deviceId}));
+          navigator.mediaDevices.getUserMedia = async constraints => {
+            const id = constraints.audio.deviceId?.exact || 'A';
+            window.requestedInputs.push(id);
             const context = new AudioContext(), oscillator = context.createOscillator(), output = context.createMediaStreamDestination();
             oscillator.connect(output); oscillator.start(); await context.resume();
+            const track=output.stream.getAudioTracks()[0];
+            Object.defineProperty(track,'getSettings',{value:()=>({deviceId:window.wrongDevice ? 'A' : id})});
+            Object.defineProperty(track,'label',{value:'Microphone '+id});
             window.syntheticChapterContext = context;
             return output.stream;
           };
         });
+        await chapterTwo.locator('[data-speech-action=edition_recorded]').click();
+        const microphone = chapterTwo.locator('details').filter({has:page.locator('[data-speech-action=edition_save_take]')}).last();
+        await microphone.locator('select').selectOption('B');
+        await page.evaluate(()=>{window.wrongDevice=true;});
+        await microphone.locator('[data-speech-action=record_start]').click();
+        await microphone.locator('[role=status]').filter({hasText:'Input unavailable or ambiguous'}).waitFor();
+        await page.evaluate(()=>{window.wrongDevice=false;window.requestedInputs=[];});
+        await microphone.locator('[data-speech-action=edition_probe]').click();
+        await microphone.locator('[role=status]').filter({hasText:'Last speech sample · Microphone B'}).waitFor();
+        await microphone.locator('audio[controls]').waitFor();
         const recorded = page.waitForResponse(r=>r.url().endsWith('/chapter-recording') && r.request().postDataJSON().action==='append');
         await microphone.locator('[data-speech-action=record_start]').click();
         assert.equal((await recorded).status(),200);
         await microphone.locator('[data-speech-action=record_stop]').click();
         await page.waitForFunction(()=>!document.querySelector('#speech-chapter').disabled);
+        assert.deepEqual(await page.evaluate(()=>window.requestedInputs),['B','B']);
+        await microphone.locator('[data-speech-action=edition_listen_draft]').click();
+        await page.waitForFunction(()=>[...document.querySelectorAll('.speech-editions audio')].some(a=>a.src.startsWith('blob:') && !a.paused));
         const saved = page.waitForResponse(r=>r.url().endsWith('/chapter-recording') && r.request().postDataJSON().action==='save');
         await microphone.locator('[data-speech-action=edition_save_take]').click();
         assert.equal((await saved).status(),200);
         await page.evaluate(()=>window.syntheticChapterContext.close());
+        const compare = chapterTwo.locator('details').filter({has:page.locator('summary').filter({hasText:'Compare two takes'})}).first();
+        await compare.locator('summary').click();
+        for (const side of ['A','B']) {
+          const id=await compare.getByLabel(side,{exact:true}).inputValue();
+          await compare.getByRole('button',{name:new RegExp('^'+side+' ·')}).click();
+          await page.waitForFunction(id=>new URL(document.querySelector('.speech-editions audio').currentSrc).searchParams.get('id')===id,id);
+        }
         const remove = page.locator('[data-speech-action=chapter_audio_delete]');
         page.once('dialog', dialog => dialog.dismiss());
         await remove.click();

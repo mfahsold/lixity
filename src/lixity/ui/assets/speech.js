@@ -582,6 +582,7 @@
       defaultDevice: mic?.default_device, gain: mic?.current_gain, gainInfo: mic?.gain_info
     };
   }
+  var chapterMicrophoneName = "";
   function populateMicrophone(mic) {
     microphoneState = mic;
     var devices = mic?.devices || [], select = fields.microphone_device;
@@ -2956,6 +2957,7 @@
     });
     fields.microphone_device.addEventListener("change", function() {
       preferredMicrophone = fields.microphone_device.value;
+      chapterMicrophoneName = microphoneState?.devices.find(d=>d.id===preferredMicrophone)?.label || "";
       showMicrophoneGain();
       if (!nativeMicrophoneInventory()) void refreshMicrophone();
     });
@@ -3027,7 +3029,9 @@
         var card = node("div", fields.microphone_calib_result, "audit-summary");
         var tone = verdict === "calibrated" ? "pass" : verdict === "too_hot" ? "fail" : "warn";
         node("div", card, "badge badge-" + tone, label("microphone_check_" + verdict));
-        node("p", card, "", label("microphone_check_" + verdict + "_help"));
+        node("p", card, "", label("edition_last_probe") + " · " + fields.microphone_device.selectedOptions[0].textContent);
+        if (verdict === "too_quiet") node("p", card, "", (-13-cal.peak_dbfs).toFixed(1) + " dB " + label("edition_below_target"));
+        else node("p", card, "", label("microphone_check_" + verdict + "_help"));
         var numbers = new Intl.NumberFormat(document.documentElement.lang);
         node("p", card, "ctl-note", uiFormat("speech_microphone_check_readings",
           {peak:numbers.format(cal.peak_dbfs), clipping:numbers.format(cal.clipping_samples)}));
@@ -3129,6 +3133,7 @@
     fields.chapter_audio_section.addEventListener("toggle", function() { if (fields.chapter_audio_section.open) refreshChapterAudio(); });
     editions = window.LixityAudioEditions(content, {dialog, fields, label, node, button, field, options, disclosure,
       tokens, url, request, context, render, opening:()=>openSequence,
+      microphoneName:()=>chapterMicrophoneName,
       idle:()=>!job && mode === "output", available:()=>canRender && !job});
     fields.editions = editions.panel;
     field(fields.chapter_audio_section, "chapter_audio_file", "file").accept = ".wav,audio/wav";
@@ -3258,6 +3263,7 @@
     var readerChapterIntent = fromReader && readerControl ? (readerControl.value || readerControl.dataset.currentChapter || "") : "";
     var micCapture = nativeMicrophoneInventory(), currentContext = context();
     if (!micCapture || openedContext !== currentContext) preferredMicrophone = "";
+    if (openedContext !== currentContext) chapterMicrophoneName = "";
     if (!dialog) build(); invalidate(); direction.disable(); settings = null; savedSettings = null; workers = null; profilesDirty = false; profileSaving = false; openedContext = currentContext; paragraph = null;
     resetVoiceProbe(); fields.probe_target.value = "150";
     chapterAudio = null; ++chapterAudioSequence;
