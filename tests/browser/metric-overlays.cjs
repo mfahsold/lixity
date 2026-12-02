@@ -171,7 +171,7 @@ async function verifyComparisonPaint(browser) {
         'Chapter and paragraph legends share the exact statistical gradient');
       await page.locator('#analysis-evidence-card').evaluate(node => { node.scrollTop = node.scrollHeight; });
       const hideMarker = await page.addStyleTag({content: '.analysis-evidence-scale { border-radius: 0; } .analysis-evidence-scale::before, .analysis-evidence-scale span { visibility: hidden !important; }'});
-      const colors = await paintedPixels(scale, [.01, .15, .3, .4, .5, .6, .7, .85, .99]);
+      const colors = await paintedPixels(scale, [.005, .15, .3, .4, .5, .6, .7, .85, .995]);
       await hideMarker.evaluate(node => node.remove());
       generated.palette.forEach((color, index) => {
         const expected = color.match(/\w\w/g).map(value => parseInt(value, 16));
