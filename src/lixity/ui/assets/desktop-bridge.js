@@ -262,9 +262,10 @@
     var response = await fetch(apiBase() + "/project-open", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: targetPath })
+      body: JSON.stringify(projectOpenPayload(targetPath))
     });
     var data = await response.json();
+    if (data && data.code === "unknown-manuscript-edition") rememberManuscriptEdition(targetPath, null);
     if (!response.ok || !data || !data.ok) return;
     await recordRecentWorkspace(
       data.manuscript || targetPath, data.workspace_root || targetPath,

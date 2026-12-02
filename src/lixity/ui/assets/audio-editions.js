@@ -404,7 +404,7 @@ window.LixityAudioEditions = function(parent, host) {
     editionSelect.addEventListener("change", drawEdition);
     var create = node("details", panel, "edition-section panel-disclosure"); node("summary", create, "", label("edition_create"));
     var name = field(create, "edition_name", "text"), language = field(create, "edition_language", "text");
-    name.maxLength = 120; language.maxLength = 48; language.value = document.documentElement.lang || "en";
+    name.maxLength = 120; language.maxLength = 48; language.value = document.getElementById("set-language")?.value || document.documentElement.lang || "en";
     var preview = node("p",create,"ctl-note");
     button(create,"edition_preview",async function() {
       var bound = context();

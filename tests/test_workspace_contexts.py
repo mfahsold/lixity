@@ -272,3 +272,95 @@ def test_workspace_shell_eviction_restores_or_reports_missing_source(tmp_path):
         files[1].write_text("## Recovered\n\nThe source is available again.\n", encoding="utf-8")
         assert b"The source is available again." in server.request(second).body
         assert registry._shell_cache._size <= limit
+
+
+def test_registered_translation_opens_under_shared_project(tmp_path):
+    from lixity.config import prepare_project_settings
+    from lixity.project_structure import inspect_project
+    from tests.support import make_handler
+
+    (tmp_path / "lixity.toml").write_text('language = "de"\nmanuscript = "roman.md"\n')
+    original = tmp_path / "roman.md"
+    original.write_text("## Beginn\n\nDer Anfang.\n")
+    translation = tmp_path / "translations" / "en.md"
+    translation.parent.mkdir()
+    translation.write_text("## Beginning\n\nThe beginning.\n")
+    row = {"path": "translations/en.md", "language": "en", "title": "English edition"}
+    prepare_project_settings(tmp_path, {"manuscript_editions": {"english": row}}).commit()
+    handler = make_handler(tmp_path, source_input=original)
+    with LoopbackServer(handler) as server:
+        opened = server.request("/api/project-open", payload={"path": str(tmp_path), "edition": "english"})
+        assert opened.status == 200, opened.json
+        assert opened.json["language"] == "en"
+        assert opened.json["workspace_root"] == str(tmp_path)
+        assert opened.json["manuscript"] == str(translation)
+        import hashlib
+        import io
+        import zipfile
+
+        from lixity.server.pdf_context import manuscript_pdf_token, project_settings_token
+
+        digest = hashlib.sha256(translation.read_bytes()).hexdigest()
+        audio = server.request("/api/audio-editions", payload={
+            "project_token": project_settings_token(tmp_path, str(translation)), "source_sha256": digest,
+            "action": "create", "name": "English reading", "language": "en", "import_current": False})
+        assert audio.status == 200 and audio.json["chapters"][0]["title"] == "Beginning"
+        package = server.request("/api/site-export", payload={
+            "project_token": manuscript_pdf_token(str(translation), project_root=str(tmp_path), language="en",
+                                                  title="English edition", thresholds=handler.thresholds),
+            "include_research": False, "include_source_files": False})
+        assert package.status == 200
+        assert package.headers["content-disposition"].endswith('-en-reading-website.zip"')
+        with zipfile.ZipFile(io.BytesIO(package.body)) as archive:
+            manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["manuscript"]["source_sha256"] == digest
+        missing = server.request("/api/project-open", payload={"path": str(tmp_path), "edition": "unknown"})
+        assert missing.status == 400
+    report = inspect_project(tmp_path, selected_manuscript=translation)
+    assert report["manuscript_editions"] == {"english": row}
+    assert "manuscript-selection-mismatch" not in [issue["code"] for issue in report["issues"]]
+
+
+def test_edition_review_keeps_each_baseline_and_rejects_stale_confirmation(tmp_path):
+    import pytest
+
+    from lixity.edition_review import review
+    from lixity.research.repository import ResearchConflictError
+
+    source = tmp_path / "de.md"
+    target = tmp_path / "en.md"
+    source.write_text("## Beginn\n\nDer Beginn.\n\n## Ende\n\nDas Ende.\n")
+    target.write_text("## One\n\nThe beginning.\n\n## Two\n\nThe rest.\n")
+    settings = {"manuscript_editions": {lang: {"path": lang + ".md", "title": lang, "language": lang}
+                                       for lang in ("de", "en")}}
+
+    def call(action, **fields):
+        return review(tmp_path, str(target), settings, {"source": "de", "target": "en", "action": action,
+                                                       "source_chapter": 1, "target_chapter": 1, **fields})
+
+    preview = call("compare")
+    assert preview["previous"] is None and not (tmp_path / "edition-reviews").exists()
+    call("confirm", token=preview["token"])
+    second = call("compare", target_chapter=2)
+    call("confirm", target_chapter=2, token=second["token"])
+    source.write_text(source.read_text().replace("Der Beginn.", "Ein neuer Beginn."))
+    assert [row["state"] for row in call("list")["links"]] == ["source_changed", "source_changed"]
+    newer = call("compare")
+    assert "Der Beginn." in newer["previous"] and "Ein neuer Beginn." in newer["original"]
+    with pytest.raises(ResearchConflictError):
+        call("confirm", token=preview["token"])
+    call("confirm", token=newer["token"])
+    source.write_text(source.read_text().replace("## Beginn", "## Anfang"))
+    assert [row["state"] for row in call("list")["links"]] == ["reviewed", "unresolved"]
+
+    from lixity.config import prepare_project_settings
+    from lixity.project_backup import backup, restore
+
+    prepare_project_settings(tmp_path, settings).commit()
+    bundle = tmp_path.parent / (tmp_path.name + "-bundle")
+    restored = tmp_path.parent / (tmp_path.name + "-restored")
+    backup(tmp_path, bundle, manuscript="de.md", include_manuscript_editions=True)
+    restore(bundle, restored)
+    restored_report = review(restored, str(restored / "en.md"), settings,
+                             {"action": "list", "source": "de", "target": "en"})
+    assert restored_report == call("list")

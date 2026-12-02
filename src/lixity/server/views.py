@@ -26,7 +26,9 @@ from ..config import (
 )
 from ..dossier_draft_settings import AUTOMATIC_LOCATION_NAMES, DOSSIER_DRAFT_SETTINGS_KEY
 from ..io import FileSizeLimitError, FileUtils
+from ..language import get_language_profile
 from ..log import get_logger, log_event
+from ..manuscript_editions import parse_editions
 from ..markdown_parser import reuse_chapter_spans
 from ..markers import list_markers
 from ..models import CORPUS_DETAIL_KEYS
@@ -186,7 +188,16 @@ def build_server_dashboard(
         settings = {**settings, **{key: value for key, value in identity_settings_override.items()
                                   if key in override_keys}}
     config, resolved = resolve_document_config(text, language, project_config=settings)
-    status_labels = resolved.labels
+    interface_language = settings.get("language", "en") if controls and settings.get("manuscript_editions") else None
+    if interface_language in ("auto", "generic"):
+        interface_language = None
+    edition_position_key = ""
+    if controls and project_root and source_input:
+        for edition_id, entry in parse_editions(identity_settings.get("manuscript_editions", {})).items():
+            if Path(project_root) / entry["path"] == Path(source_input):
+                edition_position_key = sha256(f"{project_root}\0{edition_id}".encode()).hexdigest()
+                break
+    status_labels = get_language_profile(interface_language).labels if interface_language else resolved.labels
 
     def _status_text(key: str, **values: Any) -> str:
         """Localized status text; a count of one picks the ``_one`` row."""
@@ -314,6 +325,8 @@ def build_server_dashboard(
             api_base=api_base,
             manuscript_name=manuscript_name,
             current_language=language,
+            interface_language=interface_language,
+            edition_position_key=edition_position_key,
             enabled_actions=enabled_actions,
             nda_project_name=doc_title
             if source_input

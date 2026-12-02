@@ -1,0 +1,47 @@
+"""Named manuscript files in one explicitly selected author project."""
+
+from pathlib import Path
+from typing import Any
+
+from .config import validate_project_title
+from .status import LANGUAGE_CODES
+
+
+def parse_editions(raw: Any) -> dict[str, dict[str, str]]:
+    if not isinstance(raw, dict):
+        raise ValueError("Manuscript editions must be a table")
+    if len(raw) > 256:
+        raise ValueError("A project supports up to 256 named manuscript editions")
+    paths = set()
+    for key, entry in raw.items():
+        if not isinstance(key, str) or not key.strip() or len(key) > 128 or not isinstance(entry, dict) or set(entry) != {"title", "language", "path"}:
+            raise ValueError("Each manuscript edition needs an identifier, title, language and path")
+        title, path = entry["title"], entry["path"]
+        if not isinstance(title, str) or not title.strip() or entry["language"] not in LANGUAGE_CODES:
+            raise ValueError("Choose an edition title and a supported text language")
+        validate_project_title(title)
+        if not isinstance(path, str) or not path or "\\" in path or ":" in path or "\x00" in path:
+            raise ValueError("Use a project-relative manuscript path")
+        file = Path(path)
+        if (file.is_absolute() or path != file.as_posix() or ".." in file.parts
+                or any(part.startswith(".") for part in file.parts)
+                or not file.parts or file.parts[0].lower() in {"research", "exports", "edition-reviews", "node_modules"} or file.suffix.lower() not in {".md", ".markdown", ".txt"}):
+            raise ValueError("Use a manuscript file inside the author project")
+        if path in paths:
+            raise ValueError("This manuscript already belongs to an edition")
+        paths.add(path)
+    return raw
+
+
+def edition_file(root: Path, entry: dict[str, str]) -> Path:
+    path = root / entry["path"]
+    if path.resolve() != path or not path.is_file():
+        raise ValueError(f"Edition file missing or redirected: {entry['path']}")
+    return path
+
+
+def selected_edition(root: Path, source: str | Path | None, settings: dict[str, Any]) -> dict[str, str] | None:
+    if source is None:
+        return None
+    return next((entry for entry in parse_editions(settings.get("manuscript_editions", {})).values()
+                 if root / entry["path"] == Path(source)), None)

@@ -73,6 +73,8 @@ class DashboardOptions:
     read_only: bool = False
     api_base: str = "/api"
     manuscript_name: str = ""
+    edition_position_key: str = ""
+    interface_language: str | None = None
     current_language: str | None = None
     language_options: Sequence[Any] | None = None
     enabled_actions: Sequence[str] | None = None

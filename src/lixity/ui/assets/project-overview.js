@@ -162,6 +162,92 @@
     });
     return browser;
   }
+  function chapterReview(editions, target, token) {
+    var panel = node("details", "project-overview-group");
+    panel.append(node("summary", "", text("edition_review_compare")));
+    var source = node("select", "ctl"), content = node("div"), feedback = node("p", "ctl-note");
+    source.setAttribute("aria-label", text("edition_review_source"));
+    Object.entries(editions).forEach(function ([id, entry]) {
+      if (id !== target) source.append(new Option(entry.title + " · " + entry.language, id));
+    });
+    panel.append(source, feedback, content);
+    feedback.setAttribute("role", "status");
+    var generation = 0;
+    async function request(action, args, show) {
+      var current = ++generation;
+      feedback.textContent = "";
+      try {
+        var res = await fetch(API + "/edition-review", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(Object.assign({project_token: token, source: source.value, target: target, action: action}, args))
+        });
+        var result = await res.json();
+        if (current !== generation || !panel.isConnected) return;
+        if (!res.ok || !result.ok) throw new Error(result.message || res.statusText);
+        show(result);
+      } catch (error) {
+        if (current === generation) feedback.textContent = error.message;
+      }
+    }
+    function load() {
+      content.replaceChildren();
+      request("list", {}, function (data) {
+        var pickers = [], comparison = node("div"), reassign = null;
+        [data.sources, data.targets].forEach(function (choices, i) {
+          var label = node("label", "", text(i ? "edition_review_translation" : "edition_review_source"));
+          var select = node("select", "ctl");
+          choices.forEach(function (c) { select.append(new Option(c.number + " · " + c.title, c.number)); });
+          select.onchange = function () { generation++; comparison.replaceChildren(); };
+          label.append(select); content.append(label); pickers.push(select);
+        });
+        var compare = node("button", "ctl", text("edition_review_compare"));
+        compare.type = "button";
+        compare.disabled = !data.sources.length || !data.targets.length;
+        compare.onclick = function () {
+          var pair = {source_chapter: Number(pickers[0].value), target_chapter: Number(pickers[1].value)};
+          if (reassign !== null) pair.reassign = reassign;
+          comparison.replaceChildren();
+          request("compare", pair, function (result) {
+            [["previous", "previous"], ["source", "original"], ["translation", "translation"]].forEach(function ([label, key]) {
+              if (result[key] === null) return;
+              var details = node("details");
+              details.open = true;
+              var prose = node("p", "", result[key]);
+              prose.style.whiteSpace = "pre-wrap";
+              details.append(node("summary", "", text("edition_review_" + label)), prose);
+              comparison.append(details);
+            });
+            var confirm = node("button", "ctl", text("edition_review_confirm"));
+            confirm.type = "button";
+            confirm.onclick = function () { request("confirm", Object.assign({token: result.token}, pair), load); };
+            comparison.append(confirm);
+          });
+        };
+        content.append(compare);
+        data.links.forEach(function (link) {
+          var button = node("button", "ctl", link.source_title + " → " + link.target_title + " · " + text("edition_review_" + link.state));
+          button.type = "button";
+          button.onclick = function () {
+            generation++;
+            comparison.replaceChildren();
+            if (link.state === "unresolved") {
+              reassign = link.id;
+              feedback.textContent = text("edition_review_unresolved") + " · " + link.source_title + " → " + link.target_title;
+              pickers[0].focus();
+              return;
+            }
+            reassign = null;
+            pickers[0].value = link.source; pickers[1].value = link.target; compare.click();
+          };
+          content.append(button);
+        });
+        content.append(comparison);
+      });
+    }
+    source.onchange = load;
+    panel.ontoggle = function () { if (panel.open) load(); };
+    return panel;
+  }
   function render(data, token) {
     var folder = node("p", "project-overview-root");
     folder.append(node("span", "", text("project_structure_folder")), node("code", "", data.root));
@@ -172,6 +258,95 @@
     var actions = node("div", "project-overview-actions");
     ["manuscript", "research"].forEach(function (key) { actions.append(roleAction(roles[key])); });
     workflow.append(actions);
+    var editions = data.manuscript_editions || {};
+    var panel = node("details", "project-overview-group");
+    panel.append(node("summary", "", text("project_edition_list")));
+    var separate = node("input");
+    separate.type = "checkbox";
+    if (Object.keys(editions).length && /^\/w\/[a-f0-9]{32}\/api$/.test(API)) {
+      var windowLabel = node("label");
+      windowLabel.append(separate, document.createTextNode(text("project_edition_window")));
+      panel.append(windowLabel);
+    }
+    Object.entries(editions).forEach(function ([id, entry]) {
+      var button = node("button", "ctl", entry.title + " · " + entry.language);
+      button.type = "button";
+      button.disabled = roles.manuscript.path === entry.path;
+      button.addEventListener("click", async function () {
+        var selection = {path: data.root, edition: id};
+        var nativeWindow = window.lixityDesktop && window.lixityDesktop.openProjectWindow;
+        var popup = separate.checked && !nativeWindow ? window.open("about:blank", "_blank") : null;
+        if (popup) popup.opener = null;
+        var openSeparately = separate.checked && (nativeWindow || popup);
+        var opened = await runAction("project-open", selection, button, function () { return !openSeparately; });
+        if (!opened.ok) { if (popup) popup.close(); return; }
+        rememberManuscriptEdition(data.root, id);
+        if (!openSeparately) return;
+        if (popup) popup.location.replace(opened.workspace_url);
+        else {
+          try { await window.lixityDesktop.openProjectWindow(opened.workspace_url, opened.title); }
+          catch (_) { location.assign(opened.workspace_url); }
+        }
+      });
+      panel.append(button);
+    });
+    if (roles.manuscript.configured_path && roles.manuscript.path !== roles.manuscript.configured_path &&
+        !Object.values(editions).some(function (entry) { return entry.path === roles.manuscript.configured_path; })) {
+      var original = node("button", "ctl", roles.manuscript.configured_path);
+      original.type = "button";
+      original.addEventListener("click", async function () {
+        var opened = await runAction("project-open", {path: data.root}, original);
+        if (opened.ok) rememberManuscriptEdition(data.root, null);
+      });
+      panel.append(original);
+    }
+    var editor = node("form", "project-overview-group");
+    var fields = {};
+    ["path", "title", "language"].forEach(function (key) {
+      var label = node("label", "", text(key === "title" ? "research_read_title" : "project_edition_" + key));
+      var input = node(key === "language" ? "select" : "input", "ctl");
+      if (key === "language") {
+        ["de", "en", "es", "fr", "it", "nl", "pt", "generic"].forEach(function (code) {
+          input.append(new Option(code, code));
+        });
+        input.value = document.documentElement.lang.split("-")[0] || "en";
+      }
+      input.required = true;
+      label.append(input);
+      editor.append(label);
+      if (key === "path" && window.lixityDesktop?.pickImportFile) {
+        var browse = node("button", "ctl", text("dropzone_browse"));
+        browse.type = "button";
+        browse.onclick = async function () {
+          try {
+            var picked = await window.lixityDesktop.pickImportFile("manuscript");
+            if (!picked) return;
+            var base = data.root.replace(/\\/g, "/").replace(/\/$/, "") + "/";
+            var path = picked.path.replace(/\\/g, "/");
+            input.value = path.startsWith(base) ? path.slice(base.length) : path;
+            input.focus();
+          } catch (error) {
+            window.LixityComponents.setStatus(status, error.message, "err");
+            status.hidden = false;
+          }
+        };
+        editor.append(browse);
+      }
+      fields[key] = input;
+    });
+    var add = node("button", "ctl", text("project_edition_add"));
+    add.type = "submit";
+    editor.append(add);
+    editor.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var entry = {path: fields.path.value.trim(), title: fields.title.value.trim(), language: fields.language.value};
+      var updated = Object.assign({}, editions, {[crypto.randomUUID()]: entry});
+      runAction("settings", {project_token: token, manuscript_editions: updated}, add);
+    });
+    panel.append(editor);
+    workflow.append(panel);
+    var target = Object.keys(editions).find(function (id) { return editions[id].path === roles.manuscript.path; });
+    if (target && Object.keys(editions).length > 1) workflow.append(chapterReview(editions, target, token));
     var outputs = node("section", "project-overview-outputs");
     outputs.append(node("h4", "", text("project_structure_outputs")));
     if (data.artifacts.length) outputs.append(outputBrowser(data.artifacts, token));

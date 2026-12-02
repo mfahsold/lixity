@@ -10,6 +10,8 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from ..config import read_explicit_project_config
+from ..manuscript_editions import selected_edition
 from ..site_contracts import SiteExportReport, SiteExportRequest
 from ..site_export import SiteExportLimitError
 from ..workspace import slugify
@@ -54,6 +56,7 @@ class SiteExportRoutesMixin(ResponseMixin):
 
             from ..site_export import prepare_site
 
+            edition = selected_edition(Path(ctx.root), ctx.source, read_explicit_project_config(ctx.root))
             bundle = prepare_site(
                 ctx.root, manuscript=ctx.source, language=ctx.language, title=ctx.title, thresholds=ctx.thresholds,
                 **ctx.analysis_overrides,
@@ -85,7 +88,8 @@ class SiteExportRoutesMixin(ResponseMixin):
                             export_id, round((perf_counter() - started) * 1000))
             self._ok({"preflight": report})
             return
-        filename = slugify(bundle.manifest["project"]["title"]) + "-reading-website.zip"
+        suffix = "-" + edition["language"] if edition else ""
+        filename = slugify(bundle.manifest["project"]["title"]) + suffix + "-reading-website.zip"
         sent = self._send(200, content, "application/zip",
                           headers={"Content-Disposition": f'attachment; filename="{filename}"',
                                    "X-Lixity-Export-ID": export_id})

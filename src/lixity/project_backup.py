@@ -172,7 +172,7 @@ def _restore_recovery(source: Path, stage: Path, target: Path, manuscript: str,
 def backup(project: str | Path, output: str | Path, *, manuscript: str,
            settings: list[str] | None = None,
            attachments: list[str] | None = None, include_recovery: bool = False,
-           include_audio_editions: bool = False) -> dict[str, Any]:
+           include_audio_editions: bool = False, include_manuscript_editions: bool = False) -> dict[str, Any]:
     """Capture selected files and research; require writers to be stopped by caller."""
     root = _plain_path(Path(project))
     target = _destination(output)
@@ -181,6 +181,27 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
     selected = {'manuscript': [_selection(manuscript)],
                 'settings': [_selection(n) for n in settings or []],
                 'attachments': [_selection(n) for n in attachments or []]}
+    if include_manuscript_editions:
+        from .config import read_explicit_project_config
+        from .manuscript_editions import edition_file, parse_editions
+
+        try:
+            editions = parse_editions(read_explicit_project_config(root).get("manuscript_editions", {}))
+            if not editions:
+                raise ValueError("No manuscript editions registered")
+            edition_files = [edition_file(root, entry).relative_to(root).as_posix() for entry in editions.values()]
+        except ValueError as exc:
+            raise ResearchError(str(exc)) from exc
+        for config in ("lixity.toml", "pyproject.toml"):
+            if (root / config).is_file() and config not in selected["settings"]:
+                selected["settings"].append(config)
+        reviews = _plain_path(root / "edition-reviews")
+        if reviews.exists():
+            edition_files.extend(path.relative_to(root).as_posix() for path in sorted(reviews.iterdir())
+                         if re.fullmatch(r"[a-f0-9]{64}\.json", path.name))
+        for name in edition_files:
+            if name != manuscript and name not in selected["attachments"]:
+                selected["attachments"].append(_selection(name))
     if any(n not in {'lixity.toml', 'pyproject.toml'} for n in selected['settings']):
         raise ResearchError('Settings must be root-local lixity.toml or pyproject.toml')
     names = [n for group in selected.values() for n in group]

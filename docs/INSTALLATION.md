@@ -242,6 +242,28 @@ engine and UI. The release build matrix targets macOS disk images for Apple
 Silicon and Intel, Windows x64 NSIS and WiX installers, and Linux x64 Debian
 packages and AppImages. The host adds native OS menus, folder and save dialogs,
 atomic streaming exports and cross-platform `cpal`+`hound` microphone capture.
+For a multilingual book, open its project folder and go to **Project → Project
+overview → Manuscript editions**. Register each existing manuscript using its
+project-relative filename (for example `translations/en.md`), display title
+and text language. Select its title to open it, or enable **Open in a new window** to keep both
+workspaces available. Opening the same project folder from the same browser
+origin restores the last selected edition. The reader also remembers its
+paragraph per edition on that origin. After a text change, it resumes only
+where the saved paragraph text has a unique match. The project language supplies the workspace labels;
+each edition supplies its text analysis language. Editions share the project
+research archive; passage links and chapter recordings belong to their
+respective manuscript files. Set the project's `manuscript` to the original
+file if folder discovery would otherwise be ambiguous. Use `project-backup --include-manuscript-editions` to back up the registered
+manuscripts, root settings and reviewed chapter pairs together.
+
+With two registered editions, open the translation and expand **Compare
+chapters**. Select the source edition and both chapters. Confirming a review
+stores the source text you read and a fingerprint of each chapter in a local
+`edition-reviews/*.json` file. The manuscript editions backup option includes these files. You can review two translated
+chapters against the same source independently. Reopen a reviewed pair to
+read its previous source, current source and translation. If the heading and
+body both change beyond recognition, the overview flags the assignment.
+
 Opening a project's `lixity.toml` loads the manuscript selected for its folder.
 
 The desktop host runs its own loopback engine. Manuscript folders and retained

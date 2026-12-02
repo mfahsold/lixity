@@ -514,6 +514,11 @@ class SpeechRoutesMixin(ResponseMixin):
         with warnings.catch_warnings():
             warnings.simplefilter("error", UserWarning)
             settings = load_project_config(root)
+        from ..manuscript_editions import selected_edition
+
+        edition = selected_edition(root, source, settings)
+        if edition:
+            settings["language"] = edition["language"]
         key = hashlib.sha256(
             (self.api_base + expected + digest + self.language + str(self._speech_generation)).encode()
         ).hexdigest()
@@ -550,10 +555,9 @@ class SpeechRoutesMixin(ResponseMixin):
             response["code"] = "stale-context"
         self._json(response, code)
 
-    def _probe_for_context(self, text: str, root: Path, target_seconds: int, source_sha256: str) -> Any:
+    def _probe_for_context(self, text: str, config: dict[str, Any], target_seconds: int, source_sha256: str) -> Any:
         from ..speech_probe import build_voice_probe_script
 
-        config = read_explicit_project_config(root)
         language = config.get("language", self.language)
         return build_voice_probe_script(
             text,
@@ -577,11 +581,10 @@ class SpeechRoutesMixin(ResponseMixin):
             if type(rate) not in (int, float) or not 60 <= rate <= 250:
                 raise ValueError("Calibration rate must be between 60 and 250 words per minute")
             with self._workspace_lock:
-                text, digest, _settings, key = self._speech_bound(payload)
+                text, digest, settings, key = self._speech_bound(payload)
                 root = self.get_author_project_root()
                 if root is None:
                     raise _SpeechStale("The manuscript project closed while deriving the reference take")
-                settings = read_explicit_project_config(root)
                 language = settings.get("language", self.language)
             take = select_reference_take(
                 text, language=language, settings=settings, seconds=seconds, words_per_minute=rate,
@@ -602,11 +605,8 @@ class SpeechRoutesMixin(ResponseMixin):
             if type(target) is not int or not MIN_PROBE_SECONDS <= target <= MAX_PROBE_SECONDS:
                 raise _VoiceProbeError("invalid-probe-duration", "Probe duration must be between 120 and 180 seconds")
             with self._workspace_lock:
-                text, digest, _settings, key = self._speech_bound(payload)
-                root = self.get_author_project_root()
-                if root is None:
-                    raise ValueError("Open a manuscript project before deriving a voice probe")
-                probe = self._probe_for_context(text, root, target, digest)
+                text, digest, config, key = self._speech_bound(payload)
+                probe = self._probe_for_context(text, config, target, digest)
                 if self._speech_bound(payload)[3] != key:
                     raise _SpeechStale("The selected audio context changed while deriving the probe")
                 self._json({"ok": True, "probe": probe.to_dict()})
@@ -694,14 +694,14 @@ class SpeechRoutesMixin(ResponseMixin):
                 if set(payload) - allowed or not required <= set(payload):
                     raise _VoiceProbeError("invalid-reference-set", "Supply the reviewed probe, confirmed parts and retention permission")
                 with self._workspace_lock:
-                    text, digest, _settings, key = self._speech_bound(payload)
+                    text, digest, config, key = self._speech_bound(payload)
                     root = self.get_author_project_root()
                     if root is None:
                         raise ValueError("Open a manuscript project before saving a voice probe")
                     target = payload["target_seconds"]
                     if type(target) is not int or not MIN_PROBE_SECONDS <= target <= MAX_PROBE_SECONDS:
                         raise _VoiceProbeError("invalid-probe-duration", "Probe duration must be between 120 and 180 seconds")
-                    probe = self._probe_for_context(text, root, target, digest)
+                    probe = self._probe_for_context(text, config, target, digest)
                     supplied_hash = payload["probe_sha256"]
                     if not isinstance(supplied_hash, str) or not _PROBE_IDENTITY.fullmatch(supplied_hash):
                         raise _VoiceProbeError("invalid-probe", "Invalid voice probe identity")

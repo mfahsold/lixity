@@ -52,10 +52,10 @@ UNINTERPRETED_KEYS = frozenset({"phrases", "capabilities"})
 PROJECT_ONLY_KEYS = (
     "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
     "terms", "register_profiles", "chapter_registers", "characters", "locations",
-    DOSSIER_DRAFT_SETTINGS_KEY, "manuscript", "audio", AUDIO_RECORDING_SETTINGS_KEY,
+    DOSSIER_DRAFT_SETTINGS_KEY, "manuscript_editions", "manuscript", "audio", AUDIO_RECORDING_SETTINGS_KEY,
 )
 PERSISTED_SETTINGS_KEYS = (
-    "title", "author_name", "publication", "site_publications", "dossier_collections",
+    "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions",
     "terms", "locations", DOSSIER_DRAFT_SETTINGS_KEY, "register_profiles", "chapter_registers", "audio",
     AUDIO_RECORDING_SETTINGS_KEY,
     *CORPUS_DETAIL_KEYS,
@@ -88,6 +88,7 @@ TOOL_KEYS = frozenset(
         "nda",
         "scene_analysis",
         "manuscript",
+        "manuscript_editions",
     }
 ) | frozenset(CorpusConfig.model_fields) | UNINTERPRETED_KEYS
 
@@ -400,6 +401,12 @@ def prepare_project_settings(
             # JSON defaults when the owning model reads this table again.
             value = {name: profile.model_dump(exclude_none=True)
                      for name, profile in parse_site_publications(raw).items()}
+        elif key == "manuscript_editions":
+            from .manuscript_editions import edition_file, parse_editions
+
+            value = parse_editions(raw)
+            for entry in value.values():
+                edition_file(root.resolve(), entry)
         elif key == "dossier_collections":
             from .dossier_collections import parse_dossier_collections
 

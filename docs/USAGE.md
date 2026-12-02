@@ -1813,6 +1813,10 @@ Commercial licensing on request: mfahsold@googlemail.com.
 
 ## Verified project backup
 
+For a multilingual project, add `--include-manuscript-editions` to include
+registered manuscript files, root project settings and saved chapter reviews.
+Audio and recovery options still apply to the explicitly selected manuscript.
+
 Use `lixity project-backup --project ./book --manuscript manuscript.md --output ./book-backup`
 and `lixity project-restore --from ./book-backup --to ./restored-book` for an
 explicit saved-file backup with verified restoration. Stop project writers first.

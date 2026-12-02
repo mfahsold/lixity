@@ -184,6 +184,9 @@ for name in ('Alpha', 'Beta'):
     manuscript = project / 'drafts' / 'manuscript.md'; manuscript.parent.mkdir()
     manuscript.write_text('## Synthetic chapter\n\nThe keeper watches the quiet river.\n', encoding='utf-8')
     (project / 'lixity.toml').write_text('title = "' + name + '"\nlanguage = "en"\nmanuscript = "drafts/manuscript.md"\n', encoding='utf-8')
+    (manuscript.parent / 'de.md').write_text('## Beginn\n\nDer Fluss ist still.\n', encoding='utf-8')
+    with (project / 'lixity.toml').open('a') as config:
+        config.write('[manuscript_editions]\noriginal = {title="Source", path="drafts/manuscript.md", language="en"}\n')
     exports = project / 'exports'; (exports / 'archive').mkdir(parents=True)
     (exports / 'Synthetic #1 %.pdf').write_bytes(b'%PDF synthetic ' + name.encode())
     (exports / 'source-copy.md').hardlink_to(manuscript)
@@ -201,9 +204,13 @@ class DifferentArchive(LixityServerHandler):
 DifferentArchive.refresh()
 different = ThreadingHTTPServer(('127.0.0.1', 0), DifferentArchive)
 threading.Thread(target=different.serve_forever, daemon=True).start()
+from lixity.server.workspaces import WorkspaceRegistry
+managed = ThreadingHTTPServer(('127.0.0.1', 0), LixityServerHandler)
+managed.workspaces = WorkspaceRegistry(LixityServerHandler)
+threading.Thread(target=managed.serve_forever, daemon=True).start()
 server = ThreadingHTTPServer(('127.0.0.1', 0), LixityServerHandler)
 print(json.dumps({'url': f'http://127.0.0.1:{server.server_port}',
-    'different_url': f'http://127.0.0.1:{different.server_port}', 'projects': projects}), flush=True)
+    'different_url': f'http://127.0.0.1:{different.server_port}', 'managed_url': f'http://127.0.0.1:{managed.server_port}', 'projects': projects}), flush=True)
 server.serve_forever()
 `, artifacts);
   function filesIn(directory) {
@@ -305,6 +312,48 @@ server.serve_forever()
     } finally { await different.close(); }
     for (const [file, bytes] of originals) assert.deepEqual(fs.readFileSync(file), bytes, 'Read-only inspection preserves synthetic project bytes: ' + file);
     assert.deepEqual(Object.values(server.fixture.projects).flatMap(project => filesIn(project.root)).sort(), [...originals.keys()].sort());
+    const editionPage = await browser.newPage();
+    try {
+      await editionPage.goto(server.fixture.url);
+      await editionPage.locator('#tab-view-project').click();
+      const editor = editionPage.locator('#project-overview form');
+      await editionPage.locator('#project-overview details').filter({has: editionPage.locator('form')}).locator('summary').first().click();
+      await editor.locator('input').nth(0).fill('drafts/de.md');
+      await editor.locator('input').nth(1).fill('Deutsche Ausgabe');
+      await editor.locator('select').selectOption('de');
+      await Promise.all([editionPage.waitForNavigation(), editor.locator('button').click()]);
+      await editionPage.locator('#tab-view-project').click();
+      const panel = editionPage.locator('#project-overview details').filter({has: editionPage.locator('form')});
+      await panel.locator('summary').first().click();
+      await Promise.all([editionPage.waitForNavigation(), panel.getByRole('button', {name: 'Deutsche Ausgabe · de'}).click()]);
+      assert.ok((await editionPage.title()).includes('Deutsche Ausgabe'));
+      assert.equal(await editionPage.locator('html').getAttribute('lang'), 'en');
+      await editionPage.locator('#tab-view-project').click();
+      const review = editionPage.locator('#project-overview details').filter({has: editionPage.locator('summary', {hasText: 'Compare chapters'})}).first();
+      await review.locator('summary').first().click();
+      await review.getByRole('button', {name: 'Compare chapters', exact: true}).click();
+      await review.getByRole('button', {name: 'Confirm review'}).click();
+      await review.getByRole('button', {name: /Reviewed/}).waitFor();
+      await editionPage.locator('[data-project-role="research"] button').click();
+      await editionPage.waitForFunction(() => document.getElementById('rtab-dossiers').textContent.includes('Beta synthetic dossier'));
+      const managed = server.fixture.managed_url;
+      const selection = {path: server.fixture.projects.Beta.root, edition: 'original'};
+      const opened = await editionPage.request.post(managed + '/api/project-open', {data: selection});
+      await editionPage.goto(managed + (await opened.json()).workspace_url);
+      await editionPage.locator('#tab-view-project').click();
+      const picker = editionPage.locator('#project-overview details').filter({has: editionPage.locator('form')});
+      await picker.locator('summary').first().click();
+      await picker.getByLabel('Open in a new window').check();
+      const popupEvent = editionPage.waitForEvent('popup');
+      await picker.getByRole('button', {name: 'Deutsche Ausgabe · de'}).click();
+      const other = await popupEvent;
+      try {
+        await other.waitForURL(/\/w\/[a-f0-9]{32}\/$/);
+        assert.ok((await other.title()).includes('Deutsche Ausgabe'));
+        assert.ok((await editionPage.title()).includes('Source'));
+        assert.notEqual(new URL(other.url()).pathname, new URL(editionPage.url()).pathname);
+      } finally { await other.close(); }
+    } finally { await editionPage.close(); }
   } finally { await server.close(); }
 }
 

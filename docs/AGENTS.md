@@ -8,6 +8,22 @@
 > The [Lixity skill](https://github.com/mfahsold/lixity/blob/main/skills/lixity/SKILL.md) routes common tasks to these interfaces.
 > For changes to the checkout, start with the repository root [`AGENTS.md`](https://github.com/mfahsold/lixity/blob/main/AGENTS.md).
 
+## Manuscript language editions
+
+A project can register named files in its root-local `manuscript_editions`
+settings table. Each key identifies a record with `path`, `title` and
+`language`. The project overview lists these records. POST `project-open`
+with `path` set to the project folder and `edition` set to the record key.
+Use the returned workspace URL for subsequent requests.
+
+POST `edition-review` in the open translation workspace with its current
+`project_token`, source and target edition keys (`source`, `target`) and
+`action: "list"`. Use the chapter numbers as `source_chapter` and
+`target_chapter` with `action: "compare"`. Only `action: "confirm"` with the
+returned comparison `token` saves a review. A changed comparison returns 409.
+These operations concern the selected chapter texts and make no judgment
+about translation accuracy.
+
 ## Choose the interface
 
 | Task | First observation |

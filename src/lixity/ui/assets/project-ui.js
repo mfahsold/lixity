@@ -681,9 +681,10 @@ async function submitProjectForm(form, action, payload, button, workspaceFragmen
     feedback.textContent = "";
   }
   var result = await runAction(action, payload, button, undefined, undefined, workspaceFragment);
+  if (result && result.code === "unknown-manuscript-edition") rememberManuscriptEdition(payload.path, null);
   if (result && result.ok) {
     var projectFolder = result.workspace_root || result.path;
-    var openedPath = result.manuscript || projectFolder || payload.path;
+    var openedPath = payload.edition ? projectFolder : result.manuscript || projectFolder || payload.path;
     await recordRecentWorkspace(
       openedPath, projectFolder || openedPath,
       result.title || payload.title || null, result.language || payload.language || null
@@ -935,6 +936,23 @@ if (openChooser) {
   });
 }
 
+function rememberManuscriptEdition(root, id) {
+  try {
+    var key = "lixity.manuscript-edition:" + root;
+    if (id) localStorage.setItem(key, id);
+    else localStorage.removeItem(key);
+  } catch (_) {}
+}
+
+function projectOpenPayload(path) {
+  var payload = {path: path};
+  try {
+    var id = localStorage.getItem("lixity.manuscript-edition:" + path);
+    if (id) payload.edition = id;
+  } catch (_) {}
+  return payload;
+}
+
 // Form: Open existing path
 var formOpen = document.getElementById("form-project-open");
 document.querySelectorAll(".project-form-status").forEach(function(status) {
@@ -952,7 +970,7 @@ if (formOpen) {
     if (!path) return;
 
     var submitBtn = document.getElementById("btn-submit-open-project");
-    await submitProjectForm(formOpen, "project-open", { path: path }, submitBtn);
+    await submitProjectForm(formOpen, "project-open", projectOpenPayload(path), submitBtn);
   });
 }
 

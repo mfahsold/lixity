@@ -84,7 +84,11 @@ def _configuration(root: Path, issues: list[Issue]) -> tuple[dict[str, Any] | No
     if state != "available":
         return None, state, truncated
     try:
-        return read_explicit_project_config(root, maximum_bytes=MAX_CONFIG_BYTES), state, truncated
+        from .manuscript_editions import parse_editions
+
+        settings = read_explicit_project_config(root, maximum_bytes=MAX_CONFIG_BYTES)
+        parse_editions(settings.get("manuscript_editions", {}))
+        return settings, state, truncated
     except ProjectConfigTooLargeError:
         _issue(issues, "config-too-large", None, "warning")
         return None, "unknown", True
@@ -198,7 +202,8 @@ def _manuscript(root: Path, selected: str | Path | None, settings: dict[str, Any
         return role, sources, truncated
     role["path"] = relative
     if selected is not None and configured is not None and path.resolve() != configured.resolve():
-        _issue(issues, "manuscript-selection-mismatch", relative, "warning")
+        if not any(row["path"] == relative for row in (settings or {}).get("manuscript_editions", {}).values()):
+            _issue(issues, "manuscript-selection-mismatch", relative, "warning")
         if configured_relative is not None:
             _source_state(configured, configured_relative, issues)
     role["state"] = _source_state(path, relative, issues)
@@ -367,6 +372,7 @@ def inspect_project(project: str | Path, *, selected_manuscript: str | Path | No
     roles = [manuscript, _directory(root, "research", "research", issues), outputs,
              _directory(root, "output_archive", f"{EXPORTS_DIRNAME}/{ARCHIVE_DIRNAME}", issues),
              {"role": "submissions", "path": None, "state": "unassigned"}]
+    sources.extend(root / row["path"] for row in (settings or {}).get("manuscript_editions", {}).values())
     protected = _protection(root, sources, config_state, issues)
     if ((manuscript["path"] is None and manuscript["state"] != "unassigned")
             or (settings is not None and "manuscript" in settings and manuscript["configured_path"] is None)):
@@ -374,7 +380,7 @@ def inspect_project(project: str | Path, *, selected_manuscript: str | Path | No
     artifacts, output_truncated = _artifacts(root, outputs, protected, issues)
     return {"schema_version": PROJECT_STRUCTURE_SCHEMA, "ok": True,
             "has_errors": any(issue["severity"] == "error" for issue in issues),
-            "root": str(root), "roles": roles, "artifacts": artifacts, "issues": issues,
+            "root": str(root), "manuscript_editions": (settings or {}).get("manuscript_editions", {}), "roles": roles, "artifacts": artifacts, "issues": issues,
             "truncated": truncated or source_truncated or output_truncated}
 
 
@@ -414,6 +420,7 @@ def project_artifact_path(project: str | Path, name: str, *,
     role = _directory(root, "outputs", EXPORTS_DIRNAME, issues)
     if role["state"] != "available":
         raise ValueError("Output directory is unavailable")
+    sources.extend(root / row["path"] for row in (settings or {}).get("manuscript_editions", {}).values())
     protected = _protection(root, sources, config_state, issues)
     item = _artifact(root, root / EXPORTS_DIRNAME / name, protected, issues)
     if item is None or not item["downloadable"]:

@@ -232,9 +232,12 @@ def _analysis_dashboard_parts(
     options: DashboardOptions | None = None,
 ) -> list[str]:
     """Render one prepared analysis with typed content and host capabilities."""
+    from ..language import get_language_profile
+
+    interface = get_language_profile(options.interface_language) if options and options.interface_language else resolved
     presentation = replace(
-        options or DashboardOptions(), title=title, labels=resolved.labels,
-        language_name=resolved.name, language_key=resolved.key,
+        options or DashboardOptions(), title=title, labels=interface.labels,
+        language_name=resolved.name, language_key=interface.key,
         flag_min_severity=flag_min_severity,
     )
     return _dashboard_parts(
@@ -439,6 +442,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     has_paragraph_evidence = bool(paragraph_evidence or options.paragraph_evidence_batches)
     project_overview_enabled = options.project_overview_enabled
     esc = html.escape
+    edition_position = f'data-edition-position="{esc(options.edition_position_key)}" ' if options.edition_position_key else ""
     evidence_view = f'data-paragraph-evidence-view="{esc(options.paragraph_evidence_view)}" ' if options.paragraph_evidence_view else ""
     allowed_actions = set(enabled_actions) if enabled_actions is not None else None
     can_edit = controls and not read_only
@@ -587,7 +591,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
         f'data-research-compare-capable="{str(controls and not read_only and action_enabled("research-compare")).lower()}" '
         f'data-manuscript-source-sha256="{esc(manuscript_source_sha256)}" '
         f'data-manuscript-project-token="{esc(manuscript_pdf_token)}" '
-        f'{evidence_view}data-manuscript-links="{manuscript_links_mode}" '
+        f'{edition_position}{evidence_view}data-manuscript-links="{manuscript_links_mode}" '
         f'data-image-limits="{image_limits_attribute()}" '
         f'data-dossier-pdf-capable="{str(can_edit and allowed_actions is not None and action_enabled("research-dossier-pdf")).lower()}" '
         f'data-dossier-media-capable="{str(controls and allowed_actions is not None and action_enabled("research-dossier-media")).lower()}" '

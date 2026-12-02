@@ -25,6 +25,7 @@ from ..config import (
     validate_project_title,
 )
 from ..io import FileSizeLimitError
+from ..manuscript_editions import edition_file, parse_editions, selected_edition
 from ..manuscript_import import convert_docx, preview_docx
 from ..project_backup import restore
 from ..project_structure import MAX_CONFIG_BYTES, inspect_project
@@ -35,6 +36,7 @@ from ..speech_profiles import requires_audio_migration
 from ..workspace import (
     AmbiguousManuscriptError,
     ConfiguredManuscriptMissingError,
+    ProjectTarget,
     resolve_project_target,
 )
 from ..workspace_labels import workspace_labels_for
@@ -77,6 +79,27 @@ def _project_probe(directory: Path) -> dict[str, Any]:
 
 class ProjectRoutesMixin(ResponseMixin):
     """Handlers for the non-research workspace actions."""
+
+    def _handle_edition_review(self, payload: dict[str, Any]) -> None:
+        from ..edition_review import review
+        from ..research.repository import ResearchConflictError
+
+        root = self.get_author_project_root()
+        if root is None or not self.source_input:
+            self._error("Open a manuscript edition")
+            return
+        if payload.get("project_token") != project_settings_token(root, self.source_input):
+            self._error("Project settings changed; reopen the comparison", 409)
+            return
+        try:
+            result = review(root, self.source_input, read_explicit_project_config(root), payload)
+        except ResearchConflictError as exc:
+            self._error(str(exc), 409)
+            return
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            self._error(str(exc))
+            return
+        self._ok(result)
 
     def _handle_project_structure(self) -> None:
         """Observe the explicitly selected root only, guarded against stale tabs."""
@@ -223,9 +246,21 @@ class ProjectRoutesMixin(ResponseMixin):
                         parse_audio_settings(existing_audio).profiles.keys()
                         - parse_audio_settings(changes["audio"]).profiles.keys()
                     )
+            active_edition = None
+            if root is not None and self.source_input and (save_defaults or "title" in payload):
+                project_settings = read_explicit_project_config(root)
+                entries = parse_editions(project_settings.get("manuscript_editions", {}))
+                active_edition = selected_edition(root, self.source_input, project_settings)
+                if active_edition is not None:
+                    if "title" in changes:
+                        active_edition["title"] = changes.pop("title") or Path(self.source_input).stem
+                        title = active_edition["title"]
+                    if save_defaults and "language" in payload:
+                        active_edition["language"] = lang
+                    changes["manuscript_editions"] = entries
             if save_defaults:
                 changes.update({key: lang if key == "language" else payload[key]
-                                for key in ANALYSIS_SETTINGS_KEYS if key in payload})
+                                for key in ANALYSIS_SETTINGS_KEYS if key in payload and (key != "language" or active_edition is None)})
             if root is None:
                 changes.pop("title", None)
             prepared = prepare_project_settings(root, changes) if changes else None
@@ -249,11 +284,12 @@ class ProjectRoutesMixin(ResponseMixin):
                     encode_html=True,
                 )
             if prepared:
-                if audio_profile_removal and root is not None:
+                if root is not None and (audio_profile_removal or "manuscript_editions" in changes):
                     # Direction writes use this same project lock. Validate all
                     # retained references while it is held through commit.
                     with Repository(root).locked():
-                        check_profile_removals(root, changes["audio"])
+                        if audio_profile_removal:
+                            check_profile_removals(root, changes["audio"])
                         prepared.commit()
                 else:
                     prepared.commit()
@@ -490,7 +526,17 @@ class ProjectRoutesMixin(ResponseMixin):
             return
 
         try:
-            target = resolve_project_target(target_path, empty="research")
+            if "edition" in payload:
+                if not target_path.is_dir() or not isinstance(payload["edition"], str):
+                    raise ValueError("Select an edition from its project folder")
+                settings = read_explicit_project_config(target_path)
+                entry = parse_editions(settings.get("manuscript_editions", {})).get(payload["edition"])
+                if entry is None:
+                    self._error("Unknown manuscript edition; reopen the project folder", error_code="unknown-manuscript-edition")
+                    return
+                target = ProjectTarget(str(target_path), str(edition_file(target_path, entry)))
+            else:
+                target = resolve_project_target(target_path, empty="research")
         except AmbiguousManuscriptError as exc:
             self._error(str(exc), error_code="ambiguous-manuscript")
             return
@@ -518,11 +564,13 @@ class ProjectRoutesMixin(ResponseMixin):
                 bool(self.workspace_root)
                 and Path(ws_root).resolve() == Path(self.workspace_root).resolve()
             )
-            language = overrides.get("language", settings.get("language", "en"))
+            edition = selected_edition(Path(ws_root), manuscript, settings)
+            language = edition["language"] if edition else overrides.get("language", settings.get("language", "en"))
             if language not in LANGUAGE_CHOICES:
                 raise ValueError(f"Unknown project language: {language}")
             # Titles identify a project; startup/session titles must not label a different book or NDA.
-            title = self.title if same_project and self.title_custom else settings.get("title")
+            reuse_title = same_project and self.title_custom and not selected_edition(Path(ws_root), self.source_input, settings)
+            title = edition["title"] if edition else self.title if reuse_title else settings.get("title")
             thresholds = resolve_thresholds(
                 project_config=settings,
                 **{
@@ -578,7 +626,7 @@ class ProjectRoutesMixin(ResponseMixin):
         )
         self.__class__.language = language
         self.__class__.title = title
-        self.__class__.title_custom = same_project and self.title_custom
+        self.__class__.title_custom = edition is None and reuse_title
         self.__class__.thresholds = thresholds
         self.publish_dashboard(html, info)
 
