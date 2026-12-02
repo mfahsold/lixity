@@ -819,6 +819,8 @@
   "edition_review_source": "Capitolo originale",
   "edition_review_translation": "Capitolo tradotto",
   "edition_review_paragraph": "Paragrafo",
+  "edition_review_end": "Fino al paragrafo",
+  "edition_review_coarse": "Modifica estesa: il tratto modificato è evidenziato in blocco.",
   "edition_review_whole": "Intero capitolo",
   "edition_review_select_both": "Seleziona un paragrafo in entrambe le versioni.",
   "edition_review_previous": "Originale verificato in precedenza",

@@ -261,7 +261,11 @@ manuscripts, root settings and reviewed chapter pairs together.
 With two registered editions, open the translation and expand **Compare
 chapters**. Select the source edition and both chapters. Leave **Whole chapter**
 selected on both sides for a chapter review, or choose one paragraph from each
-edition. Use separate pairs when an original chapter spans several translated
+edition. For a contiguous range, select its final paragraph on each side. Changed
+passage pairs also appear in the manuscript reader in either edition. Open the
+notice for an inline comparison. Ambiguous paragraph placement puts the notice
+at the chapter heading. Large edits use a highlighted block when the word
+comparison exceeds its budget. Use separate pairs when an original chapter spans several translated
 chapters. Select **Confirm review** to save the baseline for that pair. Opening
 a pair shows the current texts side by side on wide screens and stacked on
 narrow screens. Insertions in the source and deletions in the previously

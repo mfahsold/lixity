@@ -819,6 +819,8 @@
   "edition_review_source": "Chapitre source",
   "edition_review_translation": "Chapitre traduit",
   "edition_review_paragraph": "Paragraphe",
+  "edition_review_end": "Jusqu’au paragraphe",
+  "edition_review_coarse": "Modification importante : la plage modifiée est surlignée en bloc.",
   "edition_review_whole": "Chapitre entier",
   "edition_review_select_both": "Choisissez un paragraphe dans chaque version.",
   "edition_review_previous": "Source précédemment vérifiée",

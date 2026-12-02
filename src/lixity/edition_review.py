@@ -40,6 +40,39 @@ def _find_passage(chapter: dict[str, Any], anchor: dict[str, Any]) -> dict[str, 
     return contextual[0] if len(contextual) == 1 else None
 
 
+def _range(chapter: dict[str, Any], start: int, end: int) -> dict[str, Any]:
+    passages = chapter["passages"][start - 1:end]
+    first = passages[0]
+    if start == end:
+        return dict(first)
+    body = "\n\n".join(p["body"] for p in passages)
+    return {"number": start, "end": end, "body": body, "digest": _digest(body),
+            "bounds": [{k: v for k, v in p.items() if k != "body"} for p in (first, passages[-1])]}
+
+
+def _resolve(chapter: dict[str, Any], anchor: dict[str, Any]) -> dict[str, Any] | None:
+    if "bounds" not in anchor:
+        return _find_passage(chapter, anchor)
+    first, last = (_find_passage(chapter, bound) for bound in anchor["bounds"])
+    if first and last and first["number"] < last["number"]:
+        return _range(chapter, first["number"], last["number"])
+    # When both endpoints were edited, retain only a single equal-length span
+    # bracketed by the original outer neighbours and consistent with surviving endpoints.
+    width = anchor["end"] - anchor["number"]
+    passages = chapter["passages"]
+    candidates = [p["number"] for p, q in zip(passages, passages[width:], strict=False)
+                  if p["before"] == anchor["bounds"][0]["before"] and q["after"] == anchor["bounds"][1]["after"]
+                  and (not first or p["number"] == first["number"]) and (not last or q["number"] == last["number"])]
+    if len(candidates) == 1:
+        return _range(chapter, candidates[0], candidates[0] + width)
+    return None
+
+
+def _pair_path(root: Path, source: str, target: str) -> Path:
+    pair = _digest(json.dumps([source, target]))
+    return Repository(root).safe(root / "edition-reviews" / (pair + ".json"))
+
+
 def _chapters(root: Path, edition: dict[str, str], settings: dict[str, Any]) -> list[dict[str, Any]]:
     text, _ = FileUtils.read_source_snapshot(str(edition_file(root, edition)), maximum=_LIMIT)
     config, _ = resolve_document_config(text, edition["language"], project_config=settings)
@@ -62,16 +95,29 @@ def _locate(chapters: list[dict[str, Any]], anchor: dict[str, Any]) -> dict[str,
 
 def review(root: Path, manuscript: str, settings: dict[str, Any], request: dict[str, Any]) -> dict[str, Any]:
     editions = parse_editions(settings.get("manuscript_editions", {}))
+    if request.get("action") == "reader":
+        hints: list[dict[str, Any]] = []
+        current = next((key for key, entry in editions.items() if root / entry["path"] == Path(manuscript)), None)
+        if current:
+            for other in editions.keys() - {current}:
+                for source_key, target_key in ((current, other), (other, current)):
+                    path = _pair_path(root, source_key, target_key)
+                    if path.exists():
+                        result = _review(root, path, editions[source_key], editions[target_key], settings,
+                                         {"action": "reader_links", "side": "source" if current == source_key else "target"})
+                        hints.extend({**hint, "source": source_key, "target": target_key, "edition": editions[other]["title"]}
+                                     for hint in result["hints"])
+        return {"hints": hints}
     source_id, target_id = request.get("source"), request.get("target")
     source = editions.get(source_id) if isinstance(source_id, str) else None
     target = editions.get(target_id) if isinstance(target_id, str) else None
-    if not source or not target or source_id == target_id or edition_file(root, target) != Path(manuscript):
+    if not isinstance(source_id, str) or not isinstance(target_id, str) or not source or not target or source_id == target_id or (edition_file(root, target) != Path(manuscript)
+            and not (request.get("action") == "reader_compare" and edition_file(root, source) == Path(manuscript))):
         raise ValueError("Choose a source edition and the currently open translation")
     repo = Repository(root)
-    pair = hashlib.sha256(json.dumps([source_id, target_id]).encode()).hexdigest()
-    path = repo.safe(root / "edition-reviews" / (pair + ".json"))
+    path = _pair_path(root, source_id, target_id)
     action = request.get("action")
-    if action not in ("list", "compare", "confirm"):
+    if action not in ("list", "compare", "reader_compare", "confirm"):
         raise ValueError("Unknown edition review action")
     if action == "confirm":
         with repo.locked():
@@ -87,10 +133,11 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
     if path.exists():
         content = FileUtils.read_bounded_regular_bytes(str(path), maximum=_LIMIT, nofollow=True)[0]
         record = json.loads(content)
-        if not isinstance(record, dict) or record.get("version") not in (1, 2) or not isinstance(record.get("links"), list):
+        if not isinstance(record, dict) or record.get("version") not in (1, 2, 3) or not isinstance(record.get("links"), list):
             raise ValueError("Invalid edition review file")
         rows = record["links"]
     links = []
+    hints = []
     for index, row in enumerate(rows):
         original = _locate(originals, row["source"])
         translation = _locate(translations, row["target"])
@@ -98,9 +145,12 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
         resolved = []
         for key, chapter in (("source", original), ("target", translation)):
             anchor = row[key].get("passage")
-            passage = _find_passage(chapter, anchor) if chapter and anchor else None
+            passage = _resolve(chapter, anchor) if chapter and anchor else None
             if anchor:
                 scopes[key + "_paragraph"] = passage["number"] if passage else None
+                if "end" in anchor:
+                    scopes[key + "_end"] = passage["end"] if passage else None
+                    scopes[key + "_reviewed_end"] = anchor["end"]
                 scopes[key + "_reviewed_paragraph"] = anchor["number"]
             resolved.append(passage if anchor else chapter)
         state = "unresolved"
@@ -112,6 +162,28 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
                     break
         links.append({"id": index, "source": original and original["number"], "target": translation and translation["number"],
                       "source_title": row["source"]["title"], "target_title": row["target"]["title"], "state": state, **scopes})
+        if request["action"] == "reader_links" and state in ("source_changed", "target_changed"):
+            side = request["side"]
+            chapter = original if side == "source" else translation
+            if chapter and (number := scopes.get(side + "_paragraph")):
+                if side == "source" and state == "source_changed":
+                    limit = scopes.get("source_end") or number
+                    for old, current_passage in zip(row["body"].split("\n\n"), chapter["passages"][number - 1:limit], strict=False):
+                        if old != current_passage["body"]:
+                            number = current_passage["number"]
+                            break
+                hints.append({"id": index, "chapter": chapter["number"], "state": state,
+                              "digest": chapter["passages"][number - 1]["digest"]})
+    if request["action"] == "reader_links":
+        return {"hints": hints}
+    if request["action"] == "reader_compare":
+        link_id = request.get("id")
+        if type(link_id) is not int or not 0 <= link_id < len(links) or links[link_id]["state"] == "unresolved":
+            raise ValueError("Review assignment unavailable")
+        row_link = links[link_id]
+        request = {"action": "compare", "source_chapter": row_link["source"], "target_chapter": row_link["target"],
+                   **{k: row_link[k] for k in ("source_paragraph", "target_paragraph", "source_end", "target_end") if k in row_link}}
+
     if request["action"] == "list":
         def choices(chapters: list[dict[str, Any]]) -> list[dict[str, Any]]:
             return [{"number": c["number"], "title": c["title"],
@@ -130,15 +202,20 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
     selected = {}
     for key, chapter in (("source", original), ("target", translation)):
         number = request.get(key + "_paragraph")
-        if number is not None:
-            if type(number) is not int or not 1 <= number <= len(chapter["passages"]):
-                raise ValueError("Select an available paragraph")
-            selected[key] = chapter["passages"][number - 1]
+        end = request.get(key + "_end", number)
+        if number is None and end is None:
+            continue
+        if type(number) is not int or not 1 <= number <= len(chapter["passages"]):
+            raise ValueError("Select an available paragraph")
+        if type(end) is not int or not number <= end <= len(chapter["passages"]):
+            raise ValueError("Select an end paragraph at or after the start")
+        selected[key] = _range(chapter, number, end)
     if len(selected) == 1:
         raise ValueError("Select a paragraph in both editions")
     link = next((item for item in links if item["state"] != "unresolved" and item["source"] == original["number"]
                  and item["target"] == translation["number"]
-                 and all(item.get(k + "_paragraph") == request.get(k + "_paragraph") for k in ("source", "target"))), None)
+                 and all(item.get(k + "_paragraph") == request.get(k + "_paragraph") for k in ("source", "target"))
+                 and all(item.get(k + "_end") == p.get("end") for k, p in selected.items())), None)
     repair = request.get("reassign")
     if repair is not None:
         if type(repair) is not int or not 0 <= repair < len(links) or links[repair]["state"] != "unresolved":
@@ -151,7 +228,7 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
     previous = rows[index] if index < len(rows) else None
     token = hashlib.sha256(json.dumps([path.name, index, original["title"], original["number"], original["digest"],
                                       translation["title"], translation["number"], translation["digest"], previous,
-                                      [p["number"] for p in selected.values()]],
+                                      [(p["number"], p.get("end")) for p in selected.values()]],
                                      ensure_ascii=False).encode()).hexdigest()
     source_body = selected.get("source", original)["body"]
     target_body = selected.get("target", translation)["body"]
@@ -167,11 +244,12 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
              "target": {k: translation[k] for k in ("title", "digest")}, "body": source_body}
     for key, passage in selected.items():
         owner = original if key == "source" else translation
-        if _find_passage(owner, passage) is None:
+        if _resolve(owner, passage) is None:
             raise ValueError("Identical passages cannot be distinguished; choose another passage")
         saved[key]["passage"] = {k: v for k, v in passage.items() if k != "body"}
     rows[index:index + 1] = [saved]
-    data = json.dumps({"version": 2 if any("passage" in r["source"] for r in rows) else 1, "links": rows}, ensure_ascii=False).encode()
+    version = 3 if any("end" in r[k].get("passage", {}) for r in rows for k in ("source", "target")) else (2 if any("passage" in r["source"] for r in rows) else 1)
+    data = json.dumps({"version": version, "links": rows}, ensure_ascii=False).encode()
     if len(data) > _LIMIT:
         raise ValueError("Chapter reviews exceed the project pair size limit")
     path.parent.mkdir(parents=True, exist_ok=True)

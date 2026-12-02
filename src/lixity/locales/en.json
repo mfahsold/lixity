@@ -819,6 +819,8 @@
   "edition_review_source": "Source chapter",
   "edition_review_translation": "Translated chapter",
   "edition_review_paragraph": "Paragraph",
+  "edition_review_end": "Through paragraph",
+  "edition_review_coarse": "Large change: the changed span is highlighted as a block.",
   "edition_review_whole": "Whole chapter",
   "edition_review_select_both": "Choose a paragraph in both editions.",
   "edition_review_previous": "Previously reviewed source",

@@ -181,7 +181,7 @@ async function checkEditionSpacing(page, panel, controls, name) {
         .map(el => el.getBoundingClientRect().top));
       assert.ok(Math.max(...tops) - Math.min(...tops) <= 1, 'Edition fields on one row must align');
     }
-    for (const label of await panel.locator('label.setting-field').all()) {
+    for (const label of await panel.locator('label.setting-field:visible').all()) {
       const gap = await label.evaluate(el => {
         const caption = document.createRange();
         caption.selectNodeContents(el.firstChild);
@@ -257,7 +257,8 @@ server.serve_forever()
         page.on('request', request => {
           const url = new URL(request.url());
           assert.equal(url.origin, server.fixture.url, 'All native requests use the disposable loopback fixture');
-          if (request.method() !== 'GET') writes.push(url.pathname);
+          const readerLookup = url.pathname.endsWith('/edition-review') && request.postDataJSON()?.action === 'reader';
+          if (request.method() !== 'GET' && !readerLookup) writes.push(url.pathname);
           if (url.pathname === '/api/project-structure') reads.push(url);
         });
         await page.goto(server.fixture.url);
@@ -376,6 +377,14 @@ server.serve_forever()
         assert.equal(await review.locator('ins').textContent(), 'rising');
         assert.equal(await review.locator('del').textContent(), 'quiet');
         await checkEditionSpacing(editionPage, review, review.locator('select, button'), 'reviewed-comparison');
+        await editionPage.locator('#tab-view-analysis').click();
+        const hint = editionPage.locator('.edition-reader-review').filter({hasText:'Source changed'});
+        await editionPage.evaluate(() => { window.Diff.diffWordsWithSpace = () => undefined; });
+        await hint.locator('summary').click();
+        await hint.getByText('Large change:', {exact:false}).waitFor();
+        await hint.locator('ins').waitFor();
+        assert.equal(await hint.locator('ins').textContent(), 'rising');
+        await editionPage.locator('#tab-view-project').click();
       } finally { fs.writeFileSync(sourceFile, sourceBytes); }
       await editionPage.locator('[data-project-role="research"] button').click();
       await editionPage.waitForFunction(() => document.getElementById('rtab-dossiers').textContent.includes('Beta synthetic dossier'));

@@ -162,6 +162,89 @@
     });
     return browser;
   }
+  function renderComparison(comparison, result) {
+    var columns = node("div", "edition-review-columns");
+    var changes = result.previous !== null && result.previous !== result.original && window.Diff
+      ? window.Diff.diffWordsWithSpace(result.previous, result.original, {maxEditLength: 512, timeout: 40}) : null;
+    if (!changes && result.previous !== null && result.previous !== result.original) {
+      // Keep the common prefix and suffix when the bounded word diff runs out of time.
+      var before = result.previous, after = result.original, first = 0, last = 0;
+      var limit = Math.min(before.length, after.length);
+      while (first < limit && before[first] === after[first]) first++;
+      while (last < limit - first && before[before.length - last - 1] === after[after.length - last - 1]) last++;
+      changes = [{value: after.slice(0, first)}, {removed: true, value: before.slice(first, before.length - last)},
+        {added: true, value: after.slice(first, after.length - last)}, {value: after.slice(after.length - last)}];
+      comparison.append(node("p", "ctl-note", text("edition_review_coarse")));
+    }
+    [["source", "original"], ["translation", "translation"], ["previous", "previous"]].forEach(function ([label, key]) {
+      if (result[key] === null) return;
+      var details = node("details", "panel-disclosure");
+      details.open = key !== "previous" || result.previous !== result.original;
+      var prose = node("p", "edition-review-text", result[key]);
+      if (changes && key !== "translation") {
+        prose.replaceChildren();
+        changes.forEach(function (part) {
+          if ((key === "previous" && part.added) || (key === "original" && part.removed)) return;
+          prose.append(part.added || part.removed ? node(part.added ? "ins" : "del", "", part.value) : part.value);
+        });
+      }
+      details.append(node("summary", "", text("edition_review_" + label)), prose);
+      (key === "previous" ? comparison : columns).append(details);
+    });
+    comparison.prepend(columns);
+  }
+  function enableReaderReviews() {
+    var chapters = document.getElementById("chapters"), form = document.getElementById("settings-form");
+    if (!document.body.dataset.editionPosition || !chapters || !form) return;
+    var revision = 0;
+    async function read(args) {
+      var response = await fetch(API + "/edition-review", {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify(Object.assign({project_token:form.dataset.projectToken}, args))});
+      var data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.message || response.statusText);
+      return data;
+    }
+    function clearHints() {
+      chapters.querySelectorAll(".edition-reader-review").forEach(function (item) { item.remove(); });
+    }
+    async function refreshHints() {
+      var current = ++revision;
+      if (!document.getElementById("view-pane-analysis").classList.contains("active")) return;
+      try {
+        var result = await read({action:"reader"});
+        if (current !== revision) return;
+        clearHints();
+        result.hints.forEach(function (hint) {
+          var chapter = document.getElementById("ch-" + hint.chapter);
+          if (!chapter) return;
+          var matches = chapter.querySelectorAll('.ptext[data-paragraph-sha256="' + hint.digest + '"]');
+          var anchor = matches.length === 1 ? matches[0] : chapter.querySelector(".chapter-head");
+          if (!anchor) return;
+          var details = node("details", "edition-reader-review panel-disclosure");
+          var summary = node("summary", "", hint.edition + " · " + text("edition_review_" + hint.state));
+          var comparison = node("div", "ctl-group");
+          details.append(summary, comparison);
+          anchor.after(details);
+          details.ontoggle = async function () {
+            if (!details.open) return;
+            comparison.replaceChildren();
+            try {
+              var pair = await read({action:"reader_compare", id:hint.id, source:hint.source, target:hint.target});
+              if (details.open && details.isConnected) renderComparison(comparison, pair);
+            } catch (error) { comparison.textContent = error.message; }
+          };
+        });
+      } catch (error) {
+        if (current !== revision) return;
+        clearHints();
+        var status = node("p", "edition-reader-review ctl-note", error.message);
+        status.setAttribute("role", "status"); chapters.prepend(status);
+      }
+    }
+    document.addEventListener("lixity:viewchange", refreshHints);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshHints(); });
+    refreshHints();
+  }
   function chapterReview(editions, target, token) {
     var panel = node("details", "panel-disclosure project-edition-panel");
     panel.append(node("summary", "", text("edition_review_compare")));
@@ -194,7 +277,7 @@
     function load() {
       content.replaceChildren();
       request("list", {}, function (data) {
-        var pickers = [], paragraphs = [], comparison = node("div", "ctl-group"), reassign = null;
+        var pickers = [], paragraphs = [], ends = [], comparison = node("div", "ctl-group"), reassign = null;
         var fields = node("div", "settings-grid");
         content.append(fields);
         [data.sources, data.targets].forEach(function (choices, i) {
@@ -203,19 +286,31 @@
           choices.forEach(function (c) { select.append(new Option(c.number + " · " + c.title, c.number)); });
           var passage = node("select", "ctl");
           var passageLabel = node("label", "setting-field", text("edition_review_paragraph"));
+          var end = node("select", "ctl"), endLabel = node("label", "setting-field", text("edition_review_end"));
+          end.setAttribute("aria-label", label.textContent + " · " + endLabel.textContent);
+          endLabel.append(end); ends.push(end);
+          function updateEnd() {
+            end.replaceChildren();
+            endLabel.hidden = !passage.value;
+            if (passage.value) Array.from(passage.options).slice(Number(passage.value)).forEach(function (option) {
+              end.append(new Option(option.textContent, option.value));
+            });
+          }
           function updateParagraphs() {
             passage.replaceChildren(new Option(text("edition_review_whole"), ""));
             var chapter = choices.find(function (c) { return c.number === Number(select.value); });
             ((chapter && chapter.paragraphs) || []).forEach(function (excerpt, n) {
               passage.append(new Option("§ " + (n + 1) + " · " + excerpt, n + 1));
             });
+            updateEnd();
           }
           function resetPreview() { generation++; comparison.replaceChildren(); }
           select.onchange = function () { resetPreview(); updateParagraphs(); };
-          passage.onchange = resetPreview;
+          passage.onchange = function () { resetPreview(); updateEnd(); };
+          end.onchange = resetPreview;
           passage.setAttribute("aria-label", label.textContent + " · " + passageLabel.textContent);
           updateParagraphs(); paragraphs.push(passage); passageLabel.append(passage);
-          label.append(select); var column = node("div", "ctl-group"); column.append(label, passageLabel); fields.append(column); pickers.push(select);
+          label.append(select); var column = node("div", "ctl-group"); column.append(label, passageLabel, endLabel); fields.append(column); pickers.push(select);
         });
         var compare = node("button", "ctl", text("edition_review_compare"));
         compare.type = "button";
@@ -230,29 +325,12 @@
           if (paragraphs[0].value) {
             pair.source_paragraph = Number(paragraphs[0].value);
             pair.target_paragraph = Number(paragraphs[1].value);
+            pair.source_end = Number(ends[0].value); pair.target_end = Number(ends[1].value);
           }
           if (reassign !== null) pair.reassign = reassign;
           comparison.replaceChildren();
           request("compare", pair, function (result) {
-            var columns = node("div", "edition-review-columns");
-            var changes = result.previous !== null && result.previous !== result.original && window.Diff
-              ? window.Diff.diffWordsWithSpace(result.previous, result.original, {maxEditLength: 512, timeout: 40}) : null;
-            [["source", "original"], ["translation", "translation"], ["previous", "previous"]].forEach(function ([label, key]) {
-              if (result[key] === null) return;
-              var details = node("details", "panel-disclosure");
-              details.open = key !== "previous" || result.previous !== result.original;
-              var prose = node("p", "edition-review-text", result[key]);
-              if (changes && key !== "translation") {
-                prose.replaceChildren();
-                changes.forEach(function (part) {
-                  if ((key === "previous" && part.added) || (key === "original" && part.removed)) return;
-                  prose.append(part.added || part.removed ? node(part.added ? "ins" : "del", "", part.value) : part.value);
-                });
-              }
-              details.append(node("summary", "", text("edition_review_" + label)), prose);
-              (key === "previous" ? comparison : columns).append(details);
-            });
-            comparison.prepend(columns);
+            renderComparison(comparison, result);
             var confirm = node("button", "ctl", text("edition_review_confirm"));
             confirm.type = "button";
             confirm.onclick = function () { request("confirm", Object.assign({token: result.token}, pair), load); };
@@ -263,7 +341,8 @@
         data.links.forEach(function (link) {
           function sectionNumber(side) {
             var n = link[side + "_paragraph"] || link[side + "_reviewed_paragraph"];
-            return n ? " § " + n : "";
+            var end = link[side + "_end"] || link[side + "_reviewed_end"];
+            return n ? " § " + n + (end ? "–" + end : "") : "";
           }
           var button = node("button", "ctl", link.source_title + sectionNumber("source") + " → " + link.target_title + sectionNumber("target") + " · " + text("edition_review_" + link.state));
           button.type = "button";
@@ -279,7 +358,8 @@
             reassign = null;
             ["source", "target"].forEach(function (side, i) {
               pickers[i].value = link[side]; pickers[i].onchange();
-              paragraphs[i].value = link[side + "_paragraph"] || "";
+              paragraphs[i].value = link[side + "_paragraph"] || ""; paragraphs[i].onchange();
+              if (link[side + "_end"]) ends[i].value = link[side + "_end"];
             });
             compare.click();
           };
@@ -470,6 +550,7 @@
       }
     }
   }
+  enableReaderReviews();
   refresh.addEventListener("click", load);
   document.addEventListener("lixity:viewchange", function () { if (active()) load(); else invalidate(); });
   document.addEventListener("click", function (event) {

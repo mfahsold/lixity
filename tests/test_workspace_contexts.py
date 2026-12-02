@@ -396,3 +396,36 @@ def test_edition_passages_track_split_translation_and_require_reassignment(tmp_p
     assert (preview["previous"], preview["original"], preview["translation"]) == ("Bravo.", "Bravo again.", "Second.")
     source.write_text(source.read_text().replace("Bravo again.", ""))
     assert call("list")["links"][1]["state"] == "unresolved"
+
+
+def test_edition_ranges_reader_hints_and_guarded_confirmation(tmp_path):
+    import pytest
+
+    from lixity.edition_review import review
+    from lixity.research.repository import ResearchConflictError
+
+    settings = {"manuscript_editions": {lang: {"path": lang + ".md", "title": lang, "language": lang}
+                                       for lang in ("de", "en")}}
+    original, translation = tmp_path / "de.md", tmp_path / "en.md"
+    original.write_text("## Hafen\n\nDer Hafen.\n\nEine Lampe.\n\nDer Mond.")
+    translation.write_text("## Port\n\nThe harbour.\n\nA red light.")
+    pair = {"source": "de", "target": "en", "source_chapter": 1, "target_chapter": 1,
+            "source_paragraph": 1, "source_end": 2, "target_paragraph": 1, "target_end": 2}
+
+    def call(action, workspace=translation, **params):
+        return review(tmp_path, str(workspace), settings, {"action": action, **pair, **params})
+
+    preview = call("compare")
+    assert preview["original"] == "Der Hafen.\n\nEine Lampe."
+    with pytest.raises(ResearchConflictError):
+        call("confirm", token=preview["token"], target_end=1)
+    call("confirm", token=preview["token"])
+    original.write_text(original.read_text().replace("Eine Lampe.", "Eine rote Lampe."))
+    for workspace in (original, translation):
+        hint, = call("reader", workspace)["hints"]
+        assert hint["state"] == "source_changed"
+        comparison = call("reader_compare", workspace, id=hint["id"])
+        assert comparison["previous"] == preview["original"]
+        assert comparison["original"].endswith("Eine rote Lampe.")
+    with pytest.raises(ValueError):
+        call("confirm", original, token=comparison["token"])

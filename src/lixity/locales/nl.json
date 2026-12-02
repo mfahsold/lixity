@@ -819,6 +819,8 @@
   "edition_review_source": "Bronhoofdstuk",
   "edition_review_translation": "Vertaald hoofdstuk",
   "edition_review_paragraph": "Alinea",
+  "edition_review_end": "Tot en met alinea",
+  "edition_review_coarse": "Grote wijziging: het gewijzigde gedeelte is als één blok gemarkeerd.",
   "edition_review_whole": "Hele hoofdstuk",
   "edition_review_select_both": "Kies in beide versies een alinea.",
   "edition_review_previous": "Eerder beoordeelde brontekst",

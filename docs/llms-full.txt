@@ -11502,7 +11502,10 @@ returned comparison `token` saves a review. A changed comparison returns 409.
 Omit paragraph fields for whole chapters. For a passage pair, pass both
 `source_paragraph` and `target_paragraph` (one-based indexes into the selected
 chapters’ blank-line-separated blocks). The list includes short excerpts for
-the pickers. Each pair has its own confirmed baseline. Exact passage text can
+the pickers. Optional inclusive `source_end` and `target_end` select contiguous
+ranges within those chapters. Action `reader` lists changed passage hints for the
+open edition. Use `reader_compare` with its source, target and link ID (`id`) for
+a read-only comparison from either participating edition. Each pair has its own confirmed baseline. Exact passage text can
 follow a move. A revised passage can be located between unchanged neighbours.
 Ambiguous assignments require explicit reassignment. The comparison presents
 source and translation side by side when space permits and highlights source

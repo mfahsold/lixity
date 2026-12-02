@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Review contiguous bilingual passage ranges, inspect changed pairs directly from either manuscript and retain block highlighting for large source edits.
+
 - Link individual paragraphs across manuscript editions, review source edits beside the translation and confirm each passage pair independently.
 
 - Align workspace typography with the shared type scale, give narrow reading and audio controls predictable widths, and render command palette icons correctly.

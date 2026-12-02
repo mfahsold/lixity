@@ -5512,6 +5512,11 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 .edition-review-text ins { background: var(--status-success-bg); color: var(--status-success-fg); }
 .edition-review-text del { background: var(--flag-light); color: var(--fg); }
 
+.edition-reader-review { margin-block: var(--space-2); font-family: var(--font); font-size: var(--text-control); }
+.edition-reader-review > .ctl-group { padding: var(--space-2); }
+
+.project-edition-panel .setting-field[hidden] { display: none; }
+
 .reader-analysis-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem 1rem} .reader-analysis-grid dt{font-weight:600} .reader-analysis-grid dd{margin:0} .reader-analysis-grid div{min-width:0} .reader-analysis-chapter h3{overflow-wrap:anywhere}</style><link rel="canonical" href="https://lixity.de/demo/reader/analysis.html"/>
 <meta name="description" content="Compare the chapters in this reading copy. Choose a chapter to see its sentence lengths and recognised quotations, then return to the story to read the passage in context."/>
 <meta property="og:type" content="article"/>

@@ -819,6 +819,8 @@
   "edition_review_source": "Ausgangskapitel",
   "edition_review_translation": "Übersetztes Kapitel",
   "edition_review_paragraph": "Absatz",
+  "edition_review_end": "Bis Absatz",
+  "edition_review_coarse": "Große Änderung: Der geänderte Bereich ist zusammenhängend markiert.",
   "edition_review_whole": "Ganzes Kapitel",
   "edition_review_select_both": "Bitte in beiden Fassungen einen Absatz wählen.",
   "edition_review_previous": "Zuletzt geprüfter Ausgangstext",
