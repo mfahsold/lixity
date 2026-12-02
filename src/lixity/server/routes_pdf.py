@@ -8,6 +8,7 @@ from typing import Any
 
 from .. import pdf_export
 from ..io import FileUtils
+from ..manuscript_editions import edition_settings
 from ..pdf_document import PdfError
 from ..research.dossier_pdf import compose_dossier_pdf
 from ..research.models import Reference
@@ -48,6 +49,7 @@ class PdfRoutesMixin(ResponseMixin):
                     project_root=ctx.root,
                     strict_warnings=True,
                 )
+                identity = edition_settings(ctx.source, identity, root=Path(ctx.root)) if ctx.root else identity
                 settings = {**identity, **ctx.analysis_overrides}
 
             content = pdf_export.compose_pdf(

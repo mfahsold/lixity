@@ -274,6 +274,20 @@ ambiguous edit, select the unresolved assignment and explicitly choose the
 replacement pair. The manuscript editions backup includes the chapter and
 paragraph reviews stored under `edition-reviews/`.
 
+Expand either side’s unassigned paragraph count to locate new material. A whole-chapter
+review still leaves individual passages available for assignment. Select a passage to
+choose its counterpart, or explicitly omit it in the translation workspace. An edited
+omission comes back for review. **Confirm and continue** selects outstanding work.
+The comparison remembers its direction and paragraph selection in this browser.
+Use **Bilingual reading sample** to download selected resolved pairs as standalone HTML.
+Each column identifies its edition and passage. The sample includes the current texts.
+
+In the edition list, expand **Custom search patterns** for the selected language. Enter the shared motif name and the expression to use for this edition language. Saving an empty expression restores the shared pattern.
+
+Expand **Edition PDF notice** to set the running notice for the open
+edition. An explicitly empty notice suppresses the project default. Before downloading
+a review website, the export dialog indicates that work notes are included.
+
 Opening a project's `lixity.toml` loads the manuscript selected for its folder.
 
 The desktop host runs its own loopback engine. Manuscript folders and retained

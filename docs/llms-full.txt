@@ -1944,6 +1944,21 @@ Select project settings and attachments explicitly. The
 server-side drafts for the selected manuscript. See [Project backup](PROJECT_BACKUP.md)
 for supported bundle versions, inventory boundaries and failure behavior.
 
+### Analysis of registered language editions
+
+When an input file matches a named edition, CLI analysis uses the edition's language.
+An explicit `--language` takes precedence. Give a shared motif a language-specific
+search pattern in the project configuration. Names without an override retain the
+shared pattern. The motif report includes the expression actually used.
+
+```toml
+[motif_regexes]
+Door = "Tür"
+
+[motif_regexes_by_language.en]
+Door = "door|doorway"
+```
+
 ===============================================================================
 ## docs/WORKSPACE.md
 
@@ -11510,6 +11525,13 @@ follow a move. A revised passage can be located between unchanged neighbours.
 Ambiguous assignments require explicit reassignment. The comparison presents
 source and translation side by side when space permits and highlights source
 edits against the confirmed baseline. Translation accuracy is an author decision.
+
+Both participating workspaces accept `list`, `compare` and `sample` for the same ordered pair.
+The list's `coverage` rows identify unassigned or deliberately omitted paragraphs on either side.
+To omit or restore one in the translation workspace, send its `side`, `chapter`, `paragraph`
+and `digest` with `action: "omit"` or `"restore"`. A stale selection returns 409.
+For a bilingual sample, send `action: "sample"` and a list of resolved link IDs in `ids`.
+The response includes each selected link's current texts and review state.
 
 ## Choose the interface
 

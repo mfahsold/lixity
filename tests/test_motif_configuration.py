@@ -204,3 +204,22 @@ def test_conflicting_labels_fail_explicitly_across_project_entrypoints(tmp_path,
 def test_invalid_configured_patterns_never_become_an_empty_report(key, patterns):
     with pytest.raises(ValueError, match=key):
         api.motifs(TEXT, project_config={key: patterns})
+
+
+def test_registered_nested_edition_resolves_cli_language_and_motifs(tmp_path, capsys):
+    from lixity.manuscript_editions import edition_settings
+
+    folder = tmp_path / "translations"
+    folder.mkdir()
+    source = folder / "draft.md"
+    source.write_text("## Morning\n\nA red door.")
+    (tmp_path / "lixity.toml").write_text(
+        'language="de"\ndraft_notice="Original"\n[motif_regexes]\nDoor="Tür"\n'
+        '[motif_regexes_by_language.en]\nDoor="door"\n[manuscript_editions.english]\n'
+        'path="translations/draft.md"\ntitle="Draft"\nlanguage="en"\ndraft_notice="Editorial copy"\n')
+    assert edition_settings(source, {})["draft_notice"] == "Editorial copy"
+    for extra, count in (([], 1), (["--language", "de"], 0)):
+        assert main(["motifs", str(source), "--json", *extra]) == 0
+        motif, = json.loads(capsys.readouterr().out)["motifs"]
+        assert motif["mentions"] == count
+        assert motif["pattern"] == ("door" if count else "Tür")

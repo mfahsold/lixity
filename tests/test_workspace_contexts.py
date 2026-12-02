@@ -422,10 +422,38 @@ def test_edition_ranges_reader_hints_and_guarded_confirmation(tmp_path):
     call("confirm", token=preview["token"])
     original.write_text(original.read_text().replace("Eine Lampe.", "Eine rote Lampe."))
     for workspace in (original, translation):
-        hint, = call("reader", workspace)["hints"]
+        hint, = (row for row in call("reader", workspace)["hints"] if row["state"] == "source_changed")
         assert hint["state"] == "source_changed"
         comparison = call("reader_compare", workspace, id=hint["id"])
         assert comparison["previous"] == preview["original"]
         assert comparison["original"].endswith("Eine rote Lampe.")
     with pytest.raises(ValueError):
         call("confirm", original, token=comparison["token"])
+
+
+def test_new_paragraph_coverage_omission_and_selected_sample(tmp_path):
+    from lixity.edition_review import review
+
+    editions = {lang: {"path": lang + ".md", "title": lang, "language": lang} for lang in ("de", "en")}
+    source, target = tmp_path / "de.md", tmp_path / "en.md"
+    source.write_text("## Hafen\n\nAlpha.\n\nBravo.")
+    target.write_text("## Port\n\nFirst.\n\nSecond.")
+
+    def call(action, **fields):
+        return review(tmp_path, str(target), {"manuscript_editions": editions},
+                      {"source": "de", "target": "en", "action": action, **fields})
+
+    for n in (1, 2):
+        fields = {'source_chapter': 1, 'target_chapter': 1, 'source_paragraph': n, 'target_paragraph': n}
+        call("confirm", token=call("compare", **fields)["token"], **fields)
+    source.write_text(source.read_text().replace("Bravo.", "Inserted.\n\nBravo."))
+    gap, = call("list")["coverage"]
+    assert gap["excerpt"] == "Inserted." and gap["paragraph"] == 2
+    assert [row["state"] for row in call("list")["links"]] == ["reviewed", "reviewed"]
+    sample, = call("sample", ids=[1])["sample"]
+    assert sample["texts"] == {"source": "Bravo.", "target": "Second."}
+    fields = {k: gap[k] for k in ("side", "chapter", "paragraph", "digest")}
+    call("omit", **fields)
+    assert call("list")["coverage"][0]["state"] == "omitted"
+    call("restore", **fields)
+    assert call("list")["coverage"] == [gap]

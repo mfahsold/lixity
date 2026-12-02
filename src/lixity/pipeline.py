@@ -107,6 +107,12 @@ def resolve_document_config(
     settings["motif_regexes"] = resolve_motif_settings(None, motif_settings)
     config = CorpusConfig(language=language, **(settings | overrides))
     resolved = resolve_language(config, sample_text=text)
+    localized = (project_config or {}).get("motif_regexes_by_language", {})
+    if not isinstance(localized, Mapping):
+        raise ValueError("motif_regexes_by_language must be a table keyed by language")
+    if resolved.key in localized and "motif_regexes" not in overrides:
+        patterns = resolve_motif_settings(None, {"motifs": localized[resolved.key]})
+        config = config.model_copy(update={"motif_regexes": {**config.motif_regexes, **patterns}})
     return config.model_copy(update={"language": resolved.key}), resolved
 
 

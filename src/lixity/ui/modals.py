@@ -161,7 +161,8 @@ def render_project_modals(
             footer_html=modal_footer(
                 f'<button type="button" class="ctl" data-close-modal aria-keyshortcuts="Escape">{L("modal_cancel")}</button>'
                 f'<button type="submit" form="site-export-form" class="ctl" id="site-export-check">{L("site_export_check")}</button>'
-                f'<button type="submit" form="site-export-form" class="ctl primary" id="site-export-download">{L("site_export_download")}</button>'
+                f'<span id="site-export-note-warning" class="ctl-note">{L("site_export_work_notes")}</span>'
+                f'<button type="submit" aria-describedby="site-export-note-warning" form="site-export-form" class="ctl primary" id="site-export-download">{L("site_export_download")}</button>'
             ),
         )
     )

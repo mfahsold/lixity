@@ -426,3 +426,12 @@ def test_consecutive_headings_move_together_with_following_body():
     assert [line.text for line in pages[1].lines[:2]] == ["First heading", "Second heading"]
     assert pages[1].lines[2].text.startswith("Following body")
     assert len(pages[1].lines[2:]) >= 2
+
+
+def test_long_edition_notice_wraps_inside_header(monkeypatch):
+    notice = " ".join(f"Notice{i}" for i in range(50))
+    _, doc, pages = captured_layout(monkeypatch, manuscript_pdf, title="Sheet", author="Author",
+                                    draft_notice=notice, chapters=[("One", ["Paragraph."])], choice=CHOSEN)
+    headers = [line for line in pages[0].lines if line.y > pages[0].height - doc.top]
+    assert " ".join(line.text for line in headers) == "Sheet · Author · " + notice
+    assert len({line.y for line in headers}) == len(headers)

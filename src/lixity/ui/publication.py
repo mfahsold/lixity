@@ -153,6 +153,10 @@ def render_publication(
                 f'<p class="ctl-note">{L("publication_audio_help")}</p></details>',
             ])
         parts.append('<main id="chapters" tabindex="-1">')
+        from collections import Counter
+        note_counts = Counter(block.text.partition("]")[0][1:] for block in reader_document or () if block.kind == "note")
+        published_notes = {key for key, count in note_counts.items() if count == 1}
+        counters: dict[str, int] = {}
         opened = False
         number = 0
         for block in reader_document or ():
@@ -164,7 +168,8 @@ def render_publication(
                 parts.append(f'<section class="chapter" id="publication-chapter-{number}"><div class="chapter-head"><h2>{heading}</h2></div>')
                 opened = True
             else:
-                parts.append(reader_block_html(block, heading_level=block.level + 1))
+                parts.append(reader_block_html(block, heading_level=block.level + 1,
+                                               published_notes=published_notes, counters=counters))
         if opened:
             parts.append('</section>')
         parts.append('</main></section>')

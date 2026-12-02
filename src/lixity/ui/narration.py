@@ -1166,7 +1166,7 @@ def render_motifs_panel(
         parts.append(table_wrap_start(label(labels, "panel_motifs")) + "<thead><tr>")
         parts.extend(
             (f'<th scope="col">{L(key)}</th>' if key == "mot_name" else f'<th scope="col" class="num">{L(key)}</th>')
-            for key in ("mot_name", "mot_count", "mot_chapters", "chr_gap")
+            for key in ("mot_name", "mot_count", "mot_chapters", "chr_gap", "mot_custom_label")
         )
         parts.append("</tr></thead><tbody>")
         for motif in motifs["motifs"]:
@@ -1182,6 +1182,7 @@ def render_motifs_panel(
                 f'<td class="num">{int(motif.get("mentions", 0))}</td>'
                 f'<td class="num">{esc(motif_span)}</td>'
                 f'<td class="num">{int(motif.get("longest_gap", 0))}</td>'
+                f'<td><code>{esc(motif.get("pattern", ""))}</code></td>'
                 f"</tr>"
             )
         parts.append("</tbody></table></div>")

@@ -692,7 +692,7 @@ class Document:
         for position, entries in self.furniture.items():
             if index == 0 and position in self.omit_first:
                 continue
-            for entry in entries:
+            for line_index, entry in enumerate(entries):
                 text = (
                     entry.text
                     if entry.literal
@@ -711,7 +711,7 @@ class Document:
                     y = self.bottom / 2
                     x = self._origin(index) + self.measure - text_width(text, face, entry.size)
                 elif position == "header-centre":
-                    y = self.height - self.top / 2
+                    y = self.height - self.top / 2 + ((len(entries) - 1) / 2 - line_index) * entry.size * 1.25
                     x = (
                         self._origin(index)
                         + (self.measure - text_width(text, face, entry.size)) / 2

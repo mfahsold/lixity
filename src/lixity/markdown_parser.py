@@ -896,6 +896,7 @@ def inline_markdown_to_html(
     text: str,
     fn_counter: dict[str, int] | None = None,
     document_id: str = "doc",
+    *, published_notes: set[str] | None = None,
 ) -> str:
     """Converts inline Markdown into a safe XHTML5 fragment for EPUB 3.3.
 
@@ -926,6 +927,8 @@ def inline_markdown_to_html(
 
     def fn_ref(m: re.Match[str]) -> str:
         fn_id = html_mod.unescape(m.group(1))
+        if published_notes is not None and fn_id not in published_notes:
+            return m.group(0)
         n = fn_counter.get(fn_id, 0) + 1
         fn_counter[fn_id] = n
         anchor_id = html_mod.escape(f"fnref{fn_id}-{document_id}-{n}", quote=True)
@@ -953,7 +956,8 @@ def inline_markdown_to_html(
             return m.group(1)
         return f'<a href="{html_mod.escape(destination, quote=True)}">{m.group(1)}</a>'
 
-    text = _LINK_PATTERN.sub(link, text)
+    if published_notes is None:
+        text = _LINK_PATTERN.sub(link, text)
 
     # 6. Hard line breaks
     text = text.replace("\n", "<br/>\n")

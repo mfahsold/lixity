@@ -33,6 +33,13 @@ Ambiguous assignments require explicit reassignment. The comparison presents
 source and translation side by side when space permits and highlights source
 edits against the confirmed baseline. Translation accuracy is an author decision.
 
+Both participating workspaces accept `list`, `compare` and `sample` for the same ordered pair.
+The list's `coverage` rows identify unassigned or deliberately omitted paragraphs on either side.
+To omit or restore one in the translation workspace, send its `side`, `chapter`, `paragraph`
+and `digest` with `action: "omit"` or `"restore"`. A stale selection returns 409.
+For a bilingual sample, send `action: "sample"` and a list of resolved link IDs in `ids`.
+The response includes each selected link's current texts and review state.
+
 ## Choose the interface
 
 | Task | First observation |

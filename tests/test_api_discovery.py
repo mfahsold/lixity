@@ -237,7 +237,7 @@ def test_configuration_discovery_describes_installed_models_and_threshold_domain
     assert "author_name" in settings["project_only_keys"]
     assert "title" not in settings["project_only_keys"]
     assert settings["native_settings"]["persisted_keys"] == [
-        "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions", "terms", "locations",
+        "motif_regexes_by_language", "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions", "terms", "locations",
         "dossier_drafts", "register_profiles", "chapter_registers", "audio", "audio_recording",
         "short_sentence_max", "medium_sentence_max", "long_sentence_max", "monotony_min_run",
         "hook_short_sentence", "short_turn_max_words", "long_turn_min_words", "dialogue_paragraph_share",

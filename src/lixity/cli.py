@@ -2691,6 +2691,10 @@ def _main(argv: list[str] | None = None) -> int:
             else:
                 project_config = load_project_config(explicit_file)
                 speech_config_selection = (False, explicit_file)
+            if workspace.manuscript:
+                from .manuscript_editions import edition_settings
+                project_config = edition_settings(workspace.manuscript, project_config,
+                                                  root=workspace.root if args.project else None)
             if args.command == "read-aloud":
                 args._speech_config_selection = speech_config_selection
         except (OSError, ValueError) as exc:

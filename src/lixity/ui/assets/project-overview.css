@@ -67,3 +67,5 @@
 .edition-reader-review > .ctl-group { padding: var(--space-2); }
 
 .project-edition-panel .setting-field[hidden] { display: none; }
+
+.project-edition-panel details:not([open]) > :not(summary) { display: none; }

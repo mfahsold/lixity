@@ -37,7 +37,7 @@ from .config import (
 )
 from .io import FileUtils
 from .log import get_logger
-from .markdown_parser import _without_comments, split_chapters
+from .markdown_parser import _FN_REF_PATTERN, _without_comments, before_appendix, split_chapters
 from .markers import list_markers
 from .models import CorpusConfig
 from .pipeline import analyze_document, resolve_document_config, supplementary_reports
@@ -504,6 +504,14 @@ def _publication(repository: Repository, snapshot: Snapshot, text: str, config: 
                 document.append(ReaderBlock(block.kind, block.text, line + block.start_line - 1,
                     line + block.end_line - 1, level=block.level))
             line += len(body.splitlines()) + 1
+        if cap == len(chapters) and config.appendix_marker:
+            appendix = text[len(before_appendix(text, config)):]
+            referenced = {ref for item in document if item.kind not in ("code", "note")
+                          for ref in _FN_REF_PATTERN.findall(item.text)}
+            if referenced and appendix:
+                for note in reader_blocks(appendix, config, []):
+                    if note.kind == "note" and note.text.partition("]")[0][1:] in referenced:
+                        document.append(note)
     return data, resources, document
 
 

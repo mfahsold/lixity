@@ -1050,6 +1050,9 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     if (!curated && !research.checked) sources.checked = false;
     document.getElementById("site-export-publication-options").hidden = !curated;
     document.getElementById("site-export-research-option").hidden = curated;
+    document.getElementById("site-export-note-warning").hidden = curated;
+    if (curated) downloadButton.removeAttribute("aria-describedby");
+    else downloadButton.setAttribute("aria-describedby", "site-export-note-warning");
     document.getElementById("site-export-scope").textContent = uiLabel("publication_export_scope_" + mode.value);
     form.setAttribute("aria-busy", String(busy));
   }

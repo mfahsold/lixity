@@ -7,6 +7,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Surface unassigned bilingual paragraphs, record deliberate omissions, resume comparisons and export selected pairs as a bilingual reading sample.
+- Apply registered edition languages to CLI analysis and support language-specific motif expressions. Show the effective expression in the motif report.
+- Set PDF running notices per edition, wrap long notices, link reader footnotes and identify work notes before review downloads.
+
 - Review contiguous bilingual passage ranges, inspect changed pairs directly from either manuscript and retain block highlighting for large source edits.
 
 - Link individual paragraphs across manuscript editions, review source edits beside the translation and confirm each passage pair independently.

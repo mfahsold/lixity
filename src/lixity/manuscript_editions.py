@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any
 
-from .config import validate_project_title
+from .config import load_project_config, validate_draft_notice, validate_project_title
 from .status import LANGUAGE_CODES
 
 
@@ -14,12 +14,14 @@ def parse_editions(raw: Any) -> dict[str, dict[str, str]]:
         raise ValueError("A project supports up to 256 named manuscript editions")
     paths = set()
     for key, entry in raw.items():
-        if not isinstance(key, str) or not key.strip() or len(key) > 128 or not isinstance(entry, dict) or set(entry) != {"title", "language", "path"}:
+        if not isinstance(key, str) or not key.strip() or len(key) > 128 or not isinstance(entry, dict) or set(entry) - {"draft_notice"} != {"title", "language", "path"}:
             raise ValueError("Each manuscript edition needs an identifier, title, language and path")
         title, path = entry["title"], entry["path"]
         if not isinstance(title, str) or not title.strip() or entry["language"] not in LANGUAGE_CODES:
             raise ValueError("Choose an edition title and a supported text language")
         validate_project_title(title)
+        if "draft_notice" in entry:
+            validate_draft_notice(entry["draft_notice"])
         if not isinstance(path, str) or not path or "\\" in path or ":" in path or "\x00" in path:
             raise ValueError("Use a project-relative manuscript path")
         file = Path(path)
@@ -45,3 +47,21 @@ def selected_edition(root: Path, source: str | Path | None, settings: dict[str, 
         return None
     return next((entry for entry in parse_editions(settings.get("manuscript_editions", {})).values()
                  if root / entry["path"] == Path(source)), None)
+
+def edition_settings(source: str | Path, settings: dict[str, Any], *, root: str | Path | None = None) -> dict[str, Any]:
+    """Apply metadata only for an exact registered file in its owning project."""
+    file = Path(source).resolve()
+    for folder in ((Path(root).resolve(),) if root else file.parents):
+        if not any((folder / name).is_file() for name in ("lixity.toml", "pyproject.toml")):
+            continue
+        if folder == file.parent or root is not None:
+            project = settings
+        else:
+            project = load_project_config(folder)
+        edition = selected_edition(folder, file, project)
+        if edition:
+            return {**settings, **project, **{key: edition[key] for key in
+                                              ("language", "title", "draft_notice") if key in edition}}
+        if project or (folder / "lixity.toml").exists():
+            break
+    return settings

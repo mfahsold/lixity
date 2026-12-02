@@ -112,14 +112,14 @@ def review(root: Path, manuscript: str, settings: dict[str, Any], request: dict[
     source = editions.get(source_id) if isinstance(source_id, str) else None
     target = editions.get(target_id) if isinstance(target_id, str) else None
     if not isinstance(source_id, str) or not isinstance(target_id, str) or not source or not target or source_id == target_id or (edition_file(root, target) != Path(manuscript)
-            and not (request.get("action") == "reader_compare" and edition_file(root, source) == Path(manuscript))):
+            and not (request.get("action") in ("reader_compare", "list", "compare", "sample") and edition_file(root, source) == Path(manuscript))):
         raise ValueError("Choose a source edition and the currently open translation")
     repo = Repository(root)
     path = _pair_path(root, source_id, target_id)
     action = request.get("action")
-    if action not in ("list", "compare", "reader_compare", "confirm"):
+    if action not in ("list", "compare", "reader_compare", "confirm", "omit", "restore", "sample"):
         raise ValueError("Unknown edition review action")
-    if action == "confirm":
+    if action in ("confirm", "omit", "restore"):
         with repo.locked():
             return _review(root, path, source, target, settings, request)
     return _review(root, path, source, target, settings, request)
@@ -130,12 +130,14 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
     originals = _chapters(root, source, settings)
     translations = _chapters(root, target, settings)
     rows: list[dict[str, Any]] = []
+    omissions: list[dict[str, Any]] = []
     if path.exists():
         content = FileUtils.read_bounded_regular_bytes(str(path), maximum=_LIMIT, nofollow=True)[0]
         record = json.loads(content)
-        if not isinstance(record, dict) or record.get("version") not in (1, 2, 3) or not isinstance(record.get("links"), list):
+        if not isinstance(record, dict) or record.get("version") not in (1, 2, 3, 4) or not isinstance(record.get("links"), list):
             raise ValueError("Invalid edition review file")
         rows = record["links"]
+        omissions = record.get("omissions", [])
     links = []
     hints = []
     for index, row in enumerate(rows):
@@ -174,6 +176,61 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
                             break
                 hints.append({"id": index, "chapter": chapter["number"], "state": state,
                               "digest": chapter["passages"][number - 1]["digest"]})
+    if request["action"] in ("list", "reader_links", "omit", "restore"):
+        coverage = []
+        for side, chapters in (("source", originals), ("target", translations)):
+            covered = {(link[side], n) for link in links if link["state"] != "unresolved" and link.get(side + "_paragraph")
+                       for n in range(link[side + "_paragraph"], (link.get(side + "_end") or link[side + "_paragraph"]) + 1)}
+            omitted = {}
+            for entry in omissions:
+                if entry["side"] == side and (ch := _locate(chapters, entry["chapter"])):
+                    item = _find_passage(ch, entry["passage"])
+                    if item and item["digest"] == entry["passage"]["digest"]:
+                        omitted[ch["number"], item["number"]] = entry
+            for ch in chapters:
+                for item in ch["passages"]:
+                    position = ch["number"], item["number"]
+                    if position in covered:
+                        continue
+                    state = "omitted" if position in omitted else "unassigned"
+                    row = {"chapter": ch["number"], "paragraph": item["number"], "side": side,
+                           "state": state, "digest": item["digest"], "title": ch["title"], "excerpt": item["body"][:80]}
+                    if request["action"] in ("omit", "restore") and all(request.get(k) == row[k] for k in ("side", "chapter", "paragraph", "digest")):
+                        if request["action"] == "restore" and position in omitted:
+                            omissions.remove(omitted[position])
+                        elif request["action"] == "omit" and state == "unassigned" and _find_passage(ch, item) == item:
+                            omissions.append({"side": side, "chapter": {k: ch[k] for k in ("title", "digest")},
+                                              "passage": {k: v for k, v in item.items() if k != "body"}})
+                        else:
+                            raise ResearchConflictError("Coverage changed or ambiguous; reopen review")
+                        _save(path, rows, omissions)
+                        return {"confirmed": True}
+                    if request["action"] == "list":
+                        coverage.append(row)
+                    if request.get("side") == side and state == "unassigned" and request["action"] == "reader_links":
+                        hints.append(row)
+        if request["action"] in ("omit", "restore"):
+            raise ResearchConflictError("Coverage changed; reopen review")
+    if request["action"] == "sample":
+        ids = request.get("ids")
+        if not isinstance(ids, list) or not ids or len(ids) > 256 or any(type(i) is not int or not 0 <= i < len(links) for i in ids):
+            raise ValueError("Select up to 256 linked passages")
+        sample = []
+        sample_bytes = 0
+        for i in dict.fromkeys(ids):
+            row = links[i]
+            if row["state"] == "unresolved":
+                raise ValueError("Resolve the selected passage before export")
+            texts = {}
+            for side, chapters in (("source", originals), ("target", translations)):
+                ch = next(c for c in chapters if c["number"] == row[side])
+                start = row.get(side + "_paragraph")
+                texts[side] = _range(ch, start, row.get(side + "_end") or start)["body"] if start else ch["body"]
+            sample_bytes += sum(len(text.encode()) for text in texts.values())
+            if sample_bytes > _LIMIT:
+                raise ValueError("Selected passages exceed the sample size limit")
+            sample.append({"link": row, "texts": texts})
+        return {"sample": sample}
     if request["action"] == "reader_links":
         return {"hints": hints}
     if request["action"] == "reader_compare":
@@ -188,7 +245,7 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
         def choices(chapters: list[dict[str, Any]]) -> list[dict[str, Any]]:
             return [{"number": c["number"], "title": c["title"],
                      "paragraphs": [p["body"][:80] for p in c["passages"]]} for c in chapters]
-        return {"sources": choices(originals), "targets": choices(translations), "links": links}
+        return {"sources": choices(originals), "targets": choices(translations), "links": links, "coverage": coverage}
 
     def choose(chapters: list[dict[str, Any]], key: str) -> dict[str, Any]:
         number = request.get(key)
@@ -248,10 +305,14 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
             raise ValueError("Identical passages cannot be distinguished; choose another passage")
         saved[key]["passage"] = {k: v for k, v in passage.items() if k != "body"}
     rows[index:index + 1] = [saved]
+    _save(path, rows, omissions)
+    return {"confirmed": True}
+
+
+def _save(path: Path, rows: list[dict[str, Any]], omissions: list[dict[str, Any]]) -> None:
     version = 3 if any("end" in r[k].get("passage", {}) for r in rows for k in ("source", "target")) else (2 if any("passage" in r["source"] for r in rows) else 1)
-    data = json.dumps({"version": version, "links": rows}, ensure_ascii=False).encode()
+    data = json.dumps({"version": 4 if omissions else version, "links": rows, **({"omissions": omissions} if omissions else {})}, ensure_ascii=False).encode()
     if len(data) > _LIMIT:
         raise ValueError("Chapter reviews exceed the project pair size limit")
     path.parent.mkdir(parents=True, exist_ok=True)
     FileUtils.atomic_write_bytes_if_changed(str(path), data)
-    return {"confirmed": True}

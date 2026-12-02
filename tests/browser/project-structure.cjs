@@ -365,6 +365,25 @@ server.serve_forever()
       await review.getByRole('button', {name:'Compare chapters', exact:true}).click();
       await review.getByRole('button', {name:'Confirm review'}).click();
       await review.getByRole('button', {name:/§ 1.*Reviewed/}).waitFor();
+      assert.equal(await review.getByRole('combobox', {name:'Source chapter · Paragraph'}).inputValue(), '1');
+      await editionPage.reload();
+      await editionPage.locator('#tab-view-project').click();
+      await review.locator('summary').first().click();
+      await review.getByRole('button', {name:/§ 1.*Reviewed/}).waitFor();
+      assert.equal(await review.getByRole('combobox', {name:'Translated chapter · Paragraph'}).inputValue(), '1');
+      const sample = review.locator('details').filter({has: editionPage.locator('summary', {hasText:'Bilingual reading sample'})});
+      await sample.locator('summary').click();
+      await sample.getByRole('checkbox').last().check();
+      const saved = editionPage.waitForEvent('download');
+      await sample.getByRole('button', {name:'Bilingual reading sample'}).click();
+      const file = await saved;
+      assert.equal(file.suggestedFilename(), 'edition-review.html');
+      const html = fs.readFileSync(await file.path(), 'utf8');
+      assert.ok(html.includes('The keeper watches the quiet river.') && html.includes('Der Fluss ist still.'));
+      await sample.locator('summary').click();
+      await review.getByRole('button', {name:'Compare chapters', exact:true}).click();
+      await review.getByRole('button', {name:'Confirm and continue'}).click();
+      await editionPage.waitForFunction(() => document.activeElement?.closest('#project-overview') !== null);
       const sourceFile = server.fixture.projects.Beta.manuscript;
       const sourceBytes = fs.readFileSync(sourceFile);
       try {

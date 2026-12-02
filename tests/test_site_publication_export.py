@@ -390,3 +390,17 @@ def test_local_image_export_resolves_only_selected_files(publication_project):
     rows = report["media"]["ordinary_image_locations"]
     assert [(row["status"], row["occurrences"]) for row in rows] == [
         ("packaged", 2), ("packaged", 1), ("unresolved", 1), ("unresolved", 1)]
+
+
+def test_reader_inline_note_links_follow_publication_cap(publication_project):
+    root, *_ = publication_project
+    (root / "private-filename.md").write_text(
+        "## Opening\n\nThe *record*[^2] and another[^3].\n\n[^2]: First *note*.\n\n"
+        "## Later\n\nLater prose.\n\n[^3]: Later secret.\n\n## Last\n\nFinal chapter[^4].\n\n## Anmerkungen und Literaturverzeichnis\n\n[^4]: Appendix note.\n\n[^5]: Private note.\n")
+    page = prepare_site(root, mode="reader", publication_profile="readers", max_chapter=1).files["index.html"].decode()
+    assert "<em>record</em>" in page and 'href="#fn2"' in page and 'id="fn2"' in page
+    assert "First <em>note</em>" in page
+    assert 'href="#fn3"' not in page and "Later secret." not in page
+    full = prepare_site(root, mode="reader", publication_profile="readers").files["index.html"].decode()
+    assert 'href="#fn4"' in full and 'id="fn4"' in full and "Appendix note." in full
+    assert "Private note." not in full

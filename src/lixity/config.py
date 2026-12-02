@@ -50,11 +50,12 @@ if TYPE_CHECKING:
 PROJECT_CONFIG_FILENAME = "lixity.toml"
 UNINTERPRETED_KEYS = frozenset({"phrases", "capabilities"})
 PROJECT_ONLY_KEYS = (
-    "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
+    "motif_regexes_by_language", "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
     "terms", "register_profiles", "chapter_registers", "characters", "locations",
     DOSSIER_DRAFT_SETTINGS_KEY, "manuscript_editions", "manuscript", "audio", AUDIO_RECORDING_SETTINGS_KEY,
 )
 PERSISTED_SETTINGS_KEYS = (
+    "motif_regexes_by_language",
     "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions",
     "terms", "locations", DOSSIER_DRAFT_SETTINGS_KEY, "register_profiles", "chapter_registers", "audio",
     AUDIO_RECORDING_SETTINGS_KEY,
@@ -67,6 +68,7 @@ TOOL_KEYS = frozenset(
         "title",
         "author_name",
         "draft_notice",
+        "motif_regexes_by_language",
         "publication",
         "site_publications",
         "dossier_collections",
@@ -401,6 +403,13 @@ def prepare_project_settings(
             # JSON defaults when the owning model reads this table again.
             value = {name: profile.model_dump(exclude_none=True)
                      for name, profile in parse_site_publications(raw).items()}
+        elif key == "motif_regexes_by_language":
+            from .motifs import resolve_motif_settings
+            from .status import LANGUAGE_CODES
+
+            if not isinstance(raw, dict) or any(lang not in LANGUAGE_CODES for lang in raw):
+                raise ValueError("Choose supported languages for motif expressions")
+            value = {lang: resolve_motif_settings(None, {"motifs": table}) for lang, table in raw.items()}
         elif key == "manuscript_editions":
             from .manuscript_editions import edition_file, parse_editions
 

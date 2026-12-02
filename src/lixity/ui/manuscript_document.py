@@ -32,14 +32,24 @@ class ReaderBlock:
     chapter_num: int | None = None
 
 
-def reader_block_html(block: ReaderBlock, *, heading_level: int = 3) -> str:
+def reader_block_html(block: ReaderBlock, *, heading_level: int = 3,
+                      published_notes: set[str] | None = None, counters: dict[str, int] | None = None) -> str:
     """Render one literal source block through the shared safe reading boundary."""
     tag = (f"h{max(2, min(6, heading_level))}" if block.kind == "heading" else
            "blockquote" if block.kind == "quote" else "pre" if block.kind == "code" else
            "p" if block.kind == "profile" else "div")
-    return (f'<{tag} class="reader-structural reader-{escape(block.kind)}" '
+    content = escape(block.text)
+    anchor = ""
+    if published_notes is not None and block.kind in ("paragraph", "profile", "quote", "list_item", "heading", "note"):
+        from ..markdown_parser import inline_markdown_to_html
+        if block.kind == "note":
+            note = block.text.partition("]")[0][1:]
+            if note in published_notes:
+                anchor = f' id="fn{escape(note, quote=True)}"'
+        content = inline_markdown_to_html(block.text, counters, "reader", published_notes=published_notes)
+    return (f'<{tag}{anchor} class="reader-structural reader-{escape(block.kind)}" '
             f'data-start="{block.start_line}" data-end="{block.end_line}">'
-            f'{escape(block.text)}</{tag}>')
+            f'{content}</{tag}>')
 
 
 def reader_blocks(

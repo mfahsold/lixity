@@ -8,7 +8,7 @@
   var status = document.getElementById("project-overview-status");
   var refresh = document.getElementById("project-overview-refresh");
   var keys = JSON.parse(document.getElementById("project-overview-label-keys").textContent);
-  var revision = 0, pending = null;
+  var revision = 0, pending = null, readerSelection = null;
 
   function text(key) { return uiLabel(key); }
   function node(tag, className, value) {
@@ -220,10 +220,20 @@
           var matches = chapter.querySelectorAll('.ptext[data-paragraph-sha256="' + hint.digest + '"]');
           var anchor = matches.length === 1 ? matches[0] : chapter.querySelector(".chapter-head");
           if (!anchor) return;
+          var reviewButton = node("button", "ctl", text("edition_review_compare"));
+          reviewButton.type = "button";
+          reviewButton.onclick = function () {
+            readerSelection = hint;
+            document.getElementById("tab-view-project").click();
+          };
+          if (hint.state === "unassigned") {
+            var gap=node("p","edition-reader-review ctl-note",hint.edition+" · "+text("edition_review_unassigned")+" · § "+hint.paragraph);
+            gap.append(" ", reviewButton); anchor.after(gap); return;
+          }
           var details = node("details", "edition-reader-review panel-disclosure");
           var summary = node("summary", "", hint.edition + " · " + text("edition_review_" + hint.state));
           var comparison = node("div", "ctl-group");
-          details.append(summary, comparison);
+          details.append(summary, comparison, reviewButton);
           anchor.after(details);
           details.ontoggle = async function () {
             if (!details.open) return;
@@ -245,26 +255,48 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshHints(); });
     refreshHints();
   }
-  function chapterReview(editions, target, token) {
+  function chapterReview(editions, target, token, root) {
     var panel = node("details", "panel-disclosure project-edition-panel");
     panel.append(node("summary", "", text("edition_review_compare")));
     var layout = node("div", "ctl-group");
     var source = node("select", "ctl"), content = node("div", "ctl-group"), feedback = node("p", "ctl-note");
     source.setAttribute("aria-label", text("edition_review_source"));
     Object.entries(editions).forEach(function ([id, entry]) {
-      if (id !== target) source.append(new Option(entry.title + " · " + entry.language, id));
+      if (id === target) return;
+      var incoming = new Option(entry.title + " → " + editions[target].title, id);
+      var outgoing = new Option(editions[target].title + " → " + entry.title, id);
+      outgoing.dataset.reverse = "true"; source.append(incoming, outgoing);
     });
     layout.append(source, feedback, content);
     panel.append(layout);
     feedback.setAttribute("role", "status");
     var generation = 0;
+    var storageKey = "lixity.review:" + document.body.dataset.editionPosition;
+    function reverse() { return Boolean(source.selectedOptions[0]?.dataset.reverse); }
+    function pairKey() { return storageKey + JSON.stringify([source.value, reverse()]); }
+    function recall(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; } }
+    function remember(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} }
+    var selectedHint = readerSelection;
+    readerSelection = null;
+    var handoffKey = "lixity.review-handoff:" + JSON.stringify([root, target]);
+    var handoff = null;
+    try {
+      handoff = JSON.parse(sessionStorage.getItem(handoffKey));
+      sessionStorage.removeItem(handoffKey);
+    } catch (_) {}
+    var direction = selectedHint
+      ? [selectedHint.source === target ? selectedHint.target : selectedHint.source, selectedHint.source === target]
+      : handoff ? [handoff.source, false] : recall(storageKey);
+    if (direction) Array.from(source.options).forEach(function (option) {
+      if (option.value === direction[0] && Boolean(option.dataset.reverse) === direction[1]) option.selected = true;
+    });
     async function request(action, args, show) {
       var current = ++generation;
       feedback.textContent = "";
       try {
         var res = await fetch(API + "/edition-review", {
           method: "POST", headers: {"Content-Type": "application/json"},
-          body: JSON.stringify(Object.assign({project_token: token, source: source.value, target: target, action: action}, args))
+          body: JSON.stringify(Object.assign({project_token: token, source: reverse() ? target : source.value, target: reverse() ? source.value : target, action: action}, args))
         });
         var result = await res.json();
         if (current !== generation || !panel.isConnected) return;
@@ -274,7 +306,7 @@
         if (current === generation) feedback.textContent = error.message;
       }
     }
-    function load() {
+    function load(next) {
       content.replaceChildren();
       request("list", {}, function (data) {
         var pickers = [], paragraphs = [], ends = [], comparison = node("div", "ctl-group"), reassign = null;
@@ -312,6 +344,24 @@
           updateParagraphs(); paragraphs.push(passage); passageLabel.append(passage);
           label.append(select); var column = node("div", "ctl-group"); column.append(label, passageLabel, endLabel); fields.append(column); pickers.push(select);
         });
+        function position() {
+          return pickers.map(function (p,i) { return [p.value, paragraphs[i].value, ends[i].value]; });
+        }
+        function restore(values) {
+          if (!Array.isArray(values) || values.length !== 2) return;
+          values.forEach(function (v,i) {
+            if (!Array.isArray(v) || !Array.from(pickers[i].options).some(o => o.value === v[0])) return;
+            pickers[i].value = v[0]; pickers[i].onchange();
+            if (Array.from(paragraphs[i].options).some(o => o.value === v[1])) {
+              paragraphs[i].value = v[1]; paragraphs[i].onchange();
+              if (Array.from(ends[i].options).some(o => o.value === v[2])) ends[i].value = v[2];
+            }
+          });
+        }
+        var previousPosition = recall(pairKey());
+        restore(handoff ? handoff.position : previousPosition);
+        handoff = null;
+        fields.addEventListener("change", function () { remember(pairKey(), position()); });
         var compare = node("button", "ctl", text("edition_review_compare"));
         compare.type = "button";
         compare.disabled = !data.sources.length || !data.targets.length;
@@ -333,11 +383,72 @@
             renderComparison(comparison, result);
             var confirm = node("button", "ctl", text("edition_review_confirm"));
             confirm.type = "button";
-            confirm.onclick = function () { request("confirm", Object.assign({token: result.token}, pair), load); };
-            comparison.append(confirm);
+            function save(advance) {
+              remember(pairKey(), position());
+              request("confirm", Object.assign({token: result.token}, pair), function () { load(advance ? "next" : "focus"); });
+            }
+            if (!reverse()) {
+              confirm.onclick = function () { save(false); };
+              var advance = node("button", "ctl", text("edition_review_next"));
+              advance.type = "button"; advance.onclick = function () { save(true); };
+              comparison.append(confirm, advance);
+            }
           });
         };
         content.append(compare);
+        if (reverse()) {
+          var openTarget = node("button","ctl",text("edition_review_open_target")); openTarget.type = "button";
+          openTarget.onclick = function () {
+            var key = "lixity.review-handoff:" + JSON.stringify([root, source.value]);
+            try { sessionStorage.setItem(key, JSON.stringify({source:target, position:position()})); } catch (_) {}
+            runAction("project-open", {path:root,edition:source.value}, openTarget);
+          };
+          content.append(openTarget);
+        }
+        var gaps = data.coverage || [];
+        function chooseGap(gap) {
+          var i = gap.side === "source" ? 0 : 1;
+          pickers[i].value = gap.chapter; pickers[i].onchange();
+          paragraphs[i].value = gap.paragraph; paragraphs[i].onchange();
+          paragraphs[1-i].value = ""; paragraphs[1-i].onchange();
+          remember(pairKey(), position()); paragraphs[1-i].focus();
+        }
+        ["source","target"].forEach(function (side) {
+          var entries = gaps.filter(g => g.side === side);
+          if (!entries.length) return;
+          var group = node("details","panel-disclosure");
+          group.append(node("summary","",text("edition_review_"+(side === "source" ? "source" : "translation"))+
+            " · "+entries.filter(g=>g.state==="unassigned").length+" "+text("edition_review_unassigned")));
+          var rows = node("div", "ctl-group"); group.append(rows);
+          entries.forEach(function (g) {
+            var row = node("div","row"), jump = node("button","ctl",g.title+" § "+g.paragraph+" · "+g.excerpt);
+            jump.type="button"; jump.onclick=function () { chooseGap(g); }; row.append(jump);
+            if (!reverse()) {
+              var omit = node("button","ctl",text("edition_review_"+(g.state==="omitted" ? "restore" : "omit")));
+              omit.type="button"; omit.onclick=function () { request(g.state==="omitted" ? "restore":"omit",
+                {side:g.side,chapter:g.chapter,paragraph:g.paragraph,digest:g.digest},function () { load("focus"); }); };
+              row.append(omit);
+            }
+            if (side === (reverse() ? "source" : "target")) {
+              var read = node("button", "ctl", text("project_structure_open_manuscript"));
+              read.type = "button";
+              read.onclick = function () {
+                document.getElementById("tab-view-analysis").click();
+                var chapter = document.getElementById("ch-" + g.chapter);
+                if (!chapter) return;
+                var anchors = chapter.querySelectorAll('.ptext[data-paragraph-sha256="' + g.digest + '"]');
+                var anchor = anchors.length === 1 ? anchors[0] : chapter;
+                anchor.tabIndex = -1; anchor.focus(); anchor.scrollIntoView({block:"center"});
+              };
+              row.append(read);
+            }
+            rows.append(row);
+          });
+          content.append(group);
+        });
+        var sample = node("details","panel-disclosure"), sampleIds = new Set();
+        sample.append(node("summary","",text("edition_review_sample")));
+        var outstanding, hintButton;
         data.links.forEach(function (link) {
           function sectionNumber(side) {
             var n = link[side + "_paragraph"] || link[side + "_reviewed_paragraph"];
@@ -361,15 +472,55 @@
               paragraphs[i].value = link[side + "_paragraph"] || ""; paragraphs[i].onchange();
               if (link[side + "_end"]) ends[i].value = link[side + "_end"];
             });
-            compare.click();
+            remember(pairKey(), position()); compare.click();
           };
+          if (selectedHint && selectedHint.id === link.id) hintButton = button;
+          if (!outstanding && link.state !== "reviewed") outstanding = button;
+          if (link.state !== "unresolved") {
+            var label = node("label","row"), box = node("input");
+            box.type="checkbox"; box.onchange=function () { if(box.checked) sampleIds.add(link.id); else sampleIds.delete(link.id); download.disabled=!sampleIds.size; };
+            label.append(box,button.textContent); sample.append(label);
+          }
           content.append(button);
         });
+        var download = node("button","ctl",text("edition_review_sample")); download.type="button"; download.disabled=true;
+        download.onclick=function () { request("sample",{ids:Array.from(sampleIds)},function (data) {
+          var doc = document.implementation.createHTMLDocument(text("edition_review_sample"));
+          doc.documentElement.lang=document.documentElement.lang;
+          var style=doc.createElement("style"); style.textContent="body{font:1rem/1.6 system-ui;max-width:76rem;margin:auto;padding:1rem}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem}p{white-space:pre-wrap}section{break-inside:avoid}";
+          var charset=doc.createElement("meta"); charset.charset="utf-8"; doc.head.prepend(charset);
+          doc.head.append(style); doc.body.append(node("h1","",text("edition_review_sample")));
+          var sourceId=reverse()?target:source.value,targetId=reverse()?source.value:target;
+          data.sample.forEach(function (r) {
+            var section=node("section"), columns=node("article");
+            ["source","target"].forEach(function (side) {
+              var ed=editions[side==="source"?sourceId:targetId], col=node("div"); col.lang=ed.language;
+              var n=r.link[side+"_paragraph"],end=r.link[side+"_end"];
+              col.append(node("h2","",ed.title+" · "+r.link[side+"_title"]+(n?" § "+n+(end?"–"+end:""):"")),node("p","",r.texts[side])); columns.append(col);
+            });
+            section.append(columns,node("small","",text("edition_review_"+r.link.state))); doc.body.append(section);
+          });
+          var file = new Blob(["<!doctype html>", doc.documentElement.outerHTML], {type:"text/html;charset=utf-8"});
+          window.LixityComponents.downloadBlob(file, "edition-review.html");
+        }); };
+        if (data.links.some(l=>l.state!=="unresolved")) { sample.append(download); content.append(sample); }
         content.append(comparison);
+        if (selectedHint) {
+          var gap = gaps.find(g => g.side === selectedHint.side && g.digest === selectedHint.digest && g.chapter === selectedHint.chapter);
+          if (hintButton) { hintButton.focus(); hintButton.click(); }
+          else if (gap) chooseGap(gap);
+          selectedHint = null;
+        } else if (next === "next") {
+          var first=gaps.find(g=>g.state==="unassigned");
+          if (first) chooseGap(first);
+          else if (outstanding) { outstanding.focus(); outstanding.click(); }
+          else compare.focus();
+        } else if (next === "focus") compare.focus();
       });
     }
-    source.onchange = load;
+    source.onchange = function () { remember(storageKey,[source.value,reverse()]); load(); };
     panel.ontoggle = function () { if (panel.open) load(); };
+    if (selectedHint || handoff) panel.open = true;
     return panel;
   }
   function render(data, token) {
@@ -482,7 +633,48 @@
     layout.append(editor);
     workflow.append(panel);
     var target = Object.keys(editions).find(function (id) { return editions[id].path === roles.manuscript.path; });
-    if (target && Object.keys(editions).length > 1) workflow.append(chapterReview(editions, target, token));
+    if (target) {
+      var language = editions[target].language;
+      var patterns = data.motif_regexes_by_language || {};
+      var motifGroup = node("details", "panel-disclosure");
+      motifGroup.append(node("summary", "", text("mot_custom_heading") + " · " + language));
+      var motifControls = node("div", "ctl-group");
+      var motifLabel = node("label", "setting-field", text("research_read_title"));
+      var patternLabel = node("label", "setting-field", text("mot_custom_label"));
+      var motifName = node("input", "ctl"), expression = node("input", "ctl");
+      motifLabel.append(motifName); patternLabel.append(expression);
+      Object.entries(patterns[language] || {}).forEach(function ([name, pattern]) {
+        var existing = node("button", "ctl", name + " · " + pattern);
+        existing.type = "button";
+        existing.onclick = function () { motifName.value = name; expression.value = pattern; expression.focus(); };
+        motifControls.append(existing);
+      });
+      var applyPattern = node("button", "ctl", text("edition_save_pattern"));
+      applyPattern.type = "button";
+      applyPattern.onclick = function () {
+        var name = motifName.value.trim();
+        if (!name) { motifName.focus(); return; }
+        var entries = {...patterns[language], [name]:expression.value};
+        if (!expression.value) delete entries[name];
+        runAction("settings", {project_token:token, motif_regexes_by_language:{...patterns, [language]:entries}}, applyPattern);
+      };
+      motifControls.append(motifLabel, patternLabel, applyPattern); motifGroup.append(motifControls);
+      layout.append(motifGroup);
+      var noticeGroup = node("details", "panel-disclosure");
+      noticeGroup.append(node("summary", "", text("edition_pdf_notice")));
+      var noticeControls = node("div", "ctl-group"), noticeLabel = node("label", "setting-field", text("edition_pdf_notice"));
+      var noticeInput = node("input", "ctl"), saveNotice = node("button", "ctl", text("edition_save_notice"));
+      noticeInput.value = editions[target].draft_notice || "";
+      noticeInput.maxLength = 500;
+      noticeLabel.append(noticeInput);
+      saveNotice.type = "button";
+      saveNotice.onclick = function () {
+        var updated = {...editions, [target]: {...editions[target], draft_notice: noticeInput.value}};
+        runAction("settings", {project_token: token, manuscript_editions: updated}, saveNotice);
+      };
+      noticeControls.append(noticeLabel, saveNotice); noticeGroup.append(noticeControls); layout.append(noticeGroup);
+    }
+    if (target && Object.keys(editions).length > 1) workflow.append(chapterReview(editions, target, token, data.root));
     var outputs = node("section", "project-overview-outputs");
     outputs.append(node("h4", "", text("project_structure_outputs")));
     if (data.artifacts.length) outputs.append(outputBrowser(data.artifacts, token));

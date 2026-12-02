@@ -1824,3 +1824,18 @@ Select project settings and attachments explicitly. The
 `--include-recovery` option retains previous text versions and unresolved
 server-side drafts for the selected manuscript. See [Project backup](PROJECT_BACKUP.md)
 for supported bundle versions, inventory boundaries and failure behavior.
+
+### Analysis of registered language editions
+
+When an input file matches a named edition, CLI analysis uses the edition's language.
+An explicit `--language` takes precedence. Give a shared motif a language-specific
+search pattern in the project configuration. Names without an override retain the
+shared pattern. The motif report includes the expression actually used.
+
+```toml
+[motif_regexes]
+Door = "Tür"
+
+[motif_regexes_by_language.en]
+Door = "door|doorway"
+```

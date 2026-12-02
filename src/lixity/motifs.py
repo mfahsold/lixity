@@ -94,9 +94,12 @@ class MotifPresence:
     longest_gap: int
     per_chapter: dict[int, int] = field(default_factory=dict)
 
+    pattern: str = ""
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
+            "pattern": self.pattern,
             "mentions": self.mentions,
             "density_per_1000": round(self.density_per_1000, 3),
             "chapters_present": self.chapters_present,
@@ -323,7 +326,7 @@ def motif_report(
         mentions = sum(per_chapter.values())
         motif_items.append(
             MotifPresence(
-                name=name,
+                name=name, pattern=pattern,
                 mentions=mentions,
                 density_per_1000=(mentions / total_words * 1000.0) if total_words else 0.0,
                 chapters_present=present,

@@ -935,6 +935,22 @@ def _running_header(document: Document, title: str, author: str, *, role: str,
     )
     document.fonts.collect(role, text + "...")
     face = document.fonts.face(role)
+    if draft_notice:
+        lines = []
+        while text:
+            limit = min(len(text), columns or len(text))
+            while limit > 1 and text_width(text[:limit], face, size) > document.measure:
+                limit -= 1
+            if limit < len(text):
+                boundary = text.rfind(" ", 0, limit + 1)
+                if boundary > 0:
+                    limit = boundary
+            lines.append(text[:limit].rstrip())
+            text = text[limit:].lstrip()
+        document.top = max(document.top, (len(lines) + 1) * size * 1.25)
+        for line in lines:
+            document.page_furniture(line, role=role, size=size, position="header-centre", literal=True)
+        return
     shortened = text
     while (text_width(shortened, face, size) > document.measure
            or (columns is not None and len(shortened) > columns)):

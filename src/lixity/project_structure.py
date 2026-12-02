@@ -391,7 +391,8 @@ def inspect_project(project: str | Path, *, selected_manuscript: str | Path | No
     artifacts, output_truncated = _artifacts(root, outputs, protected, issues)
     return {"schema_version": PROJECT_STRUCTURE_SCHEMA, "ok": True,
             "has_errors": any(issue["severity"] == "error" for issue in issues),
-            "root": str(root), "manuscript_editions": (settings or {}).get("manuscript_editions", {}), "roles": roles, "artifacts": artifacts, "issues": issues,
+            "root": str(root), "motif_regexes_by_language": (settings or {}).get("motif_regexes_by_language", {}),
+            "manuscript_editions": (settings or {}).get("manuscript_editions", {}), "roles": roles, "artifacts": artifacts, "issues": issues,
             "truncated": truncated or source_truncated or output_truncated}
 
 
