@@ -2,11 +2,11 @@
 
 Was wurde an einer Stelle gezählt? Was trägt der Beleg? Wie klingt die neue Fassung? Die Artikel gehen diesen Fragen am Text nach. Follow a passage from the first mark through its evidence to a revision you can read. The examples use public-domain or fictional texts.
 
-## [Welches Lixity-Feature wann? Ein Werkzeugrundgang an einer englischen Lesefassung](englische-lesefassung-sprachrunde-de.html)
+## [14 Stellen in 13 Kapiteln: Eine englische Lesefassung mit Lixity prüfen](englische-lesefassung-sprachrunde-de.html)
 
-2. Dezember 2026 · 8 Minuten
+Veröffentlicht 2. Dezember 2026 · 8 Minuten
 
-Von der Markierung bis zum gespeicherten Entscheid: Welches Werkzeug an welcher Stelle hilft – und wo die Heuristik endet.
+Mehrere Sätze in *I Never Really Get Angry* waren sofort verständlich – leider etwas anders, als Matthias es im Deutschen erzählt. Ein Rundgang von der markierten Textstelle über Motivsuche und Oberflächensignale bis zum Sprachstildossier.
 
 [![Recherche in Lixity mit dem aus dem Manuskript erzeugten Dossier zu Morning Handover](../videos/warehouse-4-evidence.png) ▶ 16 s](warehouse-4-dossier-pruefung-de.html#belegfilm)
 
