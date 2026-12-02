@@ -1,4 +1,5 @@
 // Completed chapter imports are explicit, bound, and usable without a speech worker.
+const {assertControlSpacing} = require('./support/control-spacing.cjs');
 const {launchChromium} = require('../../scripts/browser_tools.cjs');
 const {startNativeServer} = require('./support/native-server.cjs');
 const assert = require('node:assert/strict');
@@ -83,6 +84,7 @@ server.serve_forever()
         await editions.locator('details > summary').first().click();
         await page.locator('#speech-edition_name').fill('Studio reading ' + width);
         await page.locator('#speech-edition_language').fill('en');
+        await assertControlSpacing(editions.locator('[data-speech-action=edition_create], [data-speech-action=edition_copy]'), 'listening editions');
         await editions.locator('[data-speech-action=edition_create]').click();
         await page.waitForFunction(width=>document.querySelector('#speech-edition_select').selectedOptions[0]?.textContent.includes('Studio reading '+width),width);
         const chapterTwo = editions.locator('details').filter({has:page.locator('summary').filter({hasText:'2 · Street'})}).last();
@@ -92,7 +94,18 @@ server.serve_forever()
         assert.equal(await chapterTwo.evaluate(row=>getComputedStyle(row).borderInlineStartWidth),'0px');
         assert.equal(await chapterTwo.evaluate(row=>getComputedStyle(row).borderBlockStartWidth),'1px');
         assert.ok(await editions.evaluate(panel=>panel.scrollWidth <= panel.clientWidth + 1));
-        await editions.screenshot({path:path.join(artifacts,'edition-rows-'+width+'.png')});
+        const chapterActions = chapterTwo.locator(':scope > .row').first();
+        await assertControlSpacing(chapterActions.locator('button'), 'chapter actions at ' + width);
+        await chapterActions.scrollIntoViewIfNeeded();
+        if (width === 320) {
+          for (const action of await chapterActions.locator('button').all()) {
+            assert.ok(await action.evaluate(el => {
+              const box = el.getBoundingClientRect();
+              return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+            }), 'The reader toolbar must leave chapter actions reachable');
+          }
+        }
+        await page.screenshot({path:path.join(artifacts,'edition-rows-'+width+'.png')});
         const mixer = chapterTwo.locator('details').filter({has:page.locator('summary').filter({hasText:'Mix with SoundCraft'})}).first();
         await mixer.locator('summary').click();
         if (process.env.LIXITY_SOUNDCRAFT_CLI) {

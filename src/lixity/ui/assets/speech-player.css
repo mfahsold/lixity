@@ -164,6 +164,12 @@
 .workspace-reader-layout.speech-dock-open > :is(#workspace-context-panel, .workspace-reader-divider) { display: none; }
 .workspace-reader-layout.speech-dock-open #workspace-analysis-body { grid-column: 1; grid-row: 1; }
 body.manuscript-writing #modal-speech.speech-docked { display: none; }
+@media (max-width: 900px) {
+  /* The studio is inline on narrow screens. Let the reader toolbar scroll past it. */
+  .manuscript-reading:has(.workspace-reader-layout.speech-dock-open) .manuscript-reader-controls {
+    position: relative;
+  }
+}
 @media (min-width: 901px) {
   body:not(.manuscript-writing) .workspace-reader-layout.speech-dock-open {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 40%); gap: var(--space-3); align-items: start;

@@ -122,9 +122,10 @@ window.LixityAudioEditions = function(parent, host) {
       row.addEventListener("toggle", function populate() {
         if (!row.open) return;
         row.removeEventListener("toggle", populate);
+        var chapterActions = node("div", row, "row");
         if (active) {
           var remaining = ordered.slice(index), missing = remaining.filter(id=>!id).length;
-          var play = button(row, "edition_play", function() { playEdition(remaining.filter(Boolean)); });
+          var play = button(chapterActions, "edition_play", function() { playEdition(remaining.filter(Boolean)); });
           if (missing) play.append(" · " + label("edition_skip") + " (" + missing + ")");
         }
         function targetChapter() {
@@ -133,12 +134,12 @@ window.LixityAudioEditions = function(parent, host) {
           fields.chapter.dispatchEvent(new Event("change", {bubbles:true}));
           return true;
         }
-        button(row, "edition_recorded", function() {
+        button(chapterActions, "edition_recorded", function() {
           if (targetChapter()) {
             row.append(recorder); recorder.open = true; recorder.querySelector("summary").focus();
           }
         });
-        button(row, "chapter_audio_import", function() {
+        button(chapterActions, "chapter_audio_import", function() {
           if (targetChapter()) {
             fields.chapter_audio_section.open = true;
             fields.chapter_audio_file.focus();
@@ -238,7 +239,8 @@ window.LixityAudioEditions = function(parent, host) {
       listen.disabled = pending || Boolean(session);
     }
     input.onchange = function() { explicitInput = input.value; pinned = ""; clearReview(); note.textContent = ""; };
-    var listen = button(box,"edition_listen_draft",async function() {
+    var recordingActions = node("div", box, "row");
+    var listen = button(recordingActions,"edition_listen_draft",async function() {
       var bound = selection(), expected = ++revision;
       try {
         var state = await call(bound,"status");
@@ -366,9 +368,9 @@ window.LixityAudioEditions = function(parent, host) {
       } catch (error) { await stop(); report(error); }
       finally { pending = false; controls(); }
     }
-    var probeButton = button(box,"microphone_calibrate",()=>start(true)); probeButton.dataset.speechAction = "edition_probe";
-    var record = button(box,"record_start",()=>start(false));
-    var stopButton = button(box,"record_stop",stop);
+    var probeButton = button(recordingActions,"microphone_calibrate",()=>start(true)); probeButton.dataset.speechAction = "edition_probe";
+    var record = button(recordingActions,"record_start",()=>start(false));
+    var stopButton = button(recordingActions,"record_stop",stop);
     async function finish(action) {
       if (session || pending) return;
       pending = true; controls();
@@ -385,8 +387,8 @@ window.LixityAudioEditions = function(parent, host) {
       } catch (error) { report(error); }
       finally { pending = false; controls(); }
     }
-    var saveButton = button(box,"edition_save_take",function() { finish("save"); });
-    var discardButton = button(box,"take_discard",function() { finish("discard"); });
+    var saveButton = button(recordingActions,"edition_save_take",function() { finish("save"); });
+    var discardButton = button(recordingActions,"take_discard",function() { finish("discard"); });
     discardButton.dataset.speechAction = "edition_discard_take"; controls();
     navigator.mediaDevices?.addEventListener("devicechange",function() {
       if (box.open && !session && dialog.open) devices().catch(report);
@@ -416,8 +418,9 @@ window.LixityAudioEditions = function(parent, host) {
       } catch (error) { preview.textContent = error.message; }
     });
     var include = field(create, "edition_include", "checkbox"); include.checked = true;
-    button(create, "edition_create", function() { loadEdition({action:"create", name:name.value, language:language.value, import_current:include.checked}); });
-    button(create, "edition_copy", function() {
+    var createActions = node("div", create, "row");
+    button(createActions, "edition_create", function() { loadEdition({action:"create", name:name.value, language:language.value, import_current:include.checked}); });
+    button(createActions, "edition_copy", function() {
       if (editionSelect.value) loadEdition({action:"create", name:name.value, language:language.value, duplicate:editionSelect.value});
     });
     editionStatus = node("p", panel, "ctl-note"); editionStatus.setAttribute("role","status");

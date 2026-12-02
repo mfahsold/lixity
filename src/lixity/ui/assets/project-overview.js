@@ -163,14 +163,16 @@
     return browser;
   }
   function chapterReview(editions, target, token) {
-    var panel = node("details", "project-overview-group");
+    var panel = node("details", "panel-disclosure project-edition-panel");
     panel.append(node("summary", "", text("edition_review_compare")));
-    var source = node("select", "ctl"), content = node("div"), feedback = node("p", "ctl-note");
+    var layout = node("div", "ctl-group");
+    var source = node("select", "ctl"), content = node("div", "ctl-group"), feedback = node("p", "ctl-note");
     source.setAttribute("aria-label", text("edition_review_source"));
     Object.entries(editions).forEach(function ([id, entry]) {
       if (id !== target) source.append(new Option(entry.title + " · " + entry.language, id));
     });
-    panel.append(source, feedback, content);
+    layout.append(source, feedback, content);
+    panel.append(layout);
     feedback.setAttribute("role", "status");
     var generation = 0;
     async function request(action, args, show) {
@@ -192,13 +194,15 @@
     function load() {
       content.replaceChildren();
       request("list", {}, function (data) {
-        var pickers = [], comparison = node("div"), reassign = null;
+        var pickers = [], comparison = node("div", "ctl-group"), reassign = null;
+        var fields = node("div", "settings-grid");
+        content.append(fields);
         [data.sources, data.targets].forEach(function (choices, i) {
-          var label = node("label", "", text(i ? "edition_review_translation" : "edition_review_source"));
+          var label = node("label", "setting-field", text(i ? "edition_review_translation" : "edition_review_source"));
           var select = node("select", "ctl");
           choices.forEach(function (c) { select.append(new Option(c.number + " · " + c.title, c.number)); });
           select.onchange = function () { generation++; comparison.replaceChildren(); };
-          label.append(select); content.append(label); pickers.push(select);
+          label.append(select); fields.append(label); pickers.push(select);
         });
         var compare = node("button", "ctl", text("edition_review_compare"));
         compare.type = "button";
@@ -210,10 +214,9 @@
           request("compare", pair, function (result) {
             [["previous", "previous"], ["source", "original"], ["translation", "translation"]].forEach(function ([label, key]) {
               if (result[key] === null) return;
-              var details = node("details");
+              var details = node("details", "panel-disclosure");
               details.open = true;
-              var prose = node("p", "", result[key]);
-              prose.style.whiteSpace = "pre-wrap";
+              var prose = node("p", "edition-review-text", result[key]);
               details.append(node("summary", "", text("edition_review_" + label)), prose);
               comparison.append(details);
             });
@@ -259,19 +262,26 @@
     ["manuscript", "research"].forEach(function (key) { actions.append(roleAction(roles[key])); });
     workflow.append(actions);
     var editions = data.manuscript_editions || {};
-    var panel = node("details", "project-overview-group");
+    var panel = node("details", "panel-disclosure project-edition-panel");
     panel.append(node("summary", "", text("project_edition_list")));
+    var layout = node("div", "ctl-group");
+    var choices = node("div", "row");
+    panel.append(layout);
     var separate = node("input");
     separate.type = "checkbox";
     if (Object.keys(editions).length && /^\/w\/[a-f0-9]{32}\/api$/.test(API)) {
-      var windowLabel = node("label");
+      var windowLabel = node("label", "row");
       windowLabel.append(separate, document.createTextNode(text("project_edition_window")));
-      panel.append(windowLabel);
+      layout.append(windowLabel);
     }
     Object.entries(editions).forEach(function ([id, entry]) {
       var button = node("button", "ctl", entry.title + " · " + entry.language);
       button.type = "button";
-      button.disabled = roles.manuscript.path === entry.path;
+      var issue = data.issues.find(function (item) {
+        return item.path === entry.path && ["manuscript-missing", "manuscript-unsafe", "manuscript-invalid", "manuscript-unreadable"].includes(item.code);
+      });
+      button.disabled = Boolean(issue) || roles.manuscript.path === entry.path;
+      if (issue) button.append(" · " + text(keys.issues[issue.code]) + " · " + entry.path);
       button.addEventListener("click", async function () {
         var selection = {path: data.root, edition: id};
         var nativeWindow = window.lixityDesktop && window.lixityDesktop.openProjectWindow;
@@ -288,7 +298,7 @@
           catch (_) { location.assign(opened.workspace_url); }
         }
       });
-      panel.append(button);
+      choices.append(button);
     });
     if (roles.manuscript.configured_path && roles.manuscript.path !== roles.manuscript.configured_path &&
         !Object.values(editions).some(function (entry) { return entry.path === roles.manuscript.configured_path; })) {
@@ -298,12 +308,15 @@
         var opened = await runAction("project-open", {path: data.root}, original);
         if (opened.ok) rememberManuscriptEdition(data.root, null);
       });
-      panel.append(original);
+      choices.append(original);
     }
-    var editor = node("form", "project-overview-group");
+    if (choices.childElementCount) layout.append(choices);
+    var editor = node("form", "ctl-group");
+    var inputs = node("div", "settings-grid");
+    editor.append(inputs);
     var fields = {};
     ["path", "title", "language"].forEach(function (key) {
-      var label = node("label", "", text(key === "title" ? "research_read_title" : "project_edition_" + key));
+      var label = node("label", "setting-field", text(key === "title" ? "research_read_title" : "project_edition_" + key));
       var input = node(key === "language" ? "select" : "input", "ctl");
       if (key === "language") {
         ["de", "en", "es", "fr", "it", "nl", "pt", "generic"].forEach(function (code) {
@@ -313,7 +326,9 @@
       }
       input.required = true;
       label.append(input);
-      editor.append(label);
+      var field = node("div", "form-group");
+      field.append(label);
+      inputs.append(field);
       if (key === "path" && window.lixityDesktop?.pickImportFile) {
         var browse = node("button", "ctl", text("dropzone_browse"));
         browse.type = "button";
@@ -330,7 +345,7 @@
             status.hidden = false;
           }
         };
-        editor.append(browse);
+        field.append(browse);
       }
       fields[key] = input;
     });
@@ -343,7 +358,7 @@
       var updated = Object.assign({}, editions, {[crypto.randomUUID()]: entry});
       runAction("settings", {project_token: token, manuscript_editions: updated}, add);
     });
-    panel.append(editor);
+    layout.append(editor);
     workflow.append(panel);
     var target = Object.keys(editions).find(function (id) { return editions[id].path === roles.manuscript.path; });
     if (target && Object.keys(editions).length > 1) workflow.append(chapterReview(editions, target, token));

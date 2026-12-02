@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const {assertControlSpacing} = require('./support/control-spacing.cjs');
 const {launchChromium} = require('../../scripts/browser_tools.cjs');
 const {pythonFixture} = require('./support/python-fixture.cjs');
 const {startNativeServer} = require('./support/native-server.cjs');
@@ -170,6 +171,28 @@ async function mockedFlows(browser) {
   } finally { await page.close(); }
 }
 
+async function checkEditionSpacing(page, panel, controls, name) {
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({width, height: 900});
+    await panel.screenshot({path: path.join(artifacts, name + '-' + width + '.png')});
+    await assertControlSpacing(controls, name + ' at ' + width);
+    if (name === 'edition-form' && width === 1440) {
+      const tops = await controls.evaluateAll(items => items.filter(el => el.matches('input, select'))
+        .map(el => el.getBoundingClientRect().top));
+      assert.ok(Math.max(...tops) - Math.min(...tops) <= 1, 'Edition fields on one row must align');
+    }
+    for (const label of await panel.locator('label.setting-field').all()) {
+      const gap = await label.evaluate(el => {
+        const caption = document.createRange();
+        caption.selectNodeContents(el.firstChild);
+        return el.querySelector('input, select').getBoundingClientRect().top - caption.getBoundingClientRect().bottom;
+      });
+      assert.ok(gap >= 3, name + ': label touches field at ' + width);
+    }
+  }
+  await page.setViewportSize({width: 1280, height: 900});
+}
+
 async function nativeFlows(browser) {
   const server = await startNativeServer(String.raw`
 import json, sys, threading
@@ -318,6 +341,7 @@ server.serve_forever()
       await editionPage.locator('#tab-view-project').click();
       const editor = editionPage.locator('#project-overview form');
       await editionPage.locator('#project-overview details').filter({has: editionPage.locator('form')}).locator('summary').first().click();
+      await checkEditionSpacing(editionPage, editor, editor.locator('input, select, button'), 'edition-form');
       await editor.locator('input').nth(0).fill('drafts/de.md');
       await editor.locator('input').nth(1).fill('Deutsche Ausgabe');
       await editor.locator('select').selectOption('de');
@@ -332,8 +356,20 @@ server.serve_forever()
       const review = editionPage.locator('#project-overview details').filter({has: editionPage.locator('summary', {hasText: 'Compare chapters'})}).first();
       await review.locator('summary').first().click();
       await review.getByRole('button', {name: 'Compare chapters', exact: true}).click();
+      await checkEditionSpacing(editionPage, review, review.locator('select, button'), 'chapter-comparison');
       await review.getByRole('button', {name: 'Confirm review'}).click();
       await review.getByRole('button', {name: /Reviewed/}).waitFor();
+      const sourceFile = server.fixture.projects.Beta.manuscript;
+      const sourceBytes = fs.readFileSync(sourceFile);
+      try {
+        fs.writeFileSync(sourceFile, sourceBytes.toString().replace('quiet river', 'rising river'));
+        await review.locator('summary').first().click();
+        await review.locator('summary').first().click();
+        await review.getByRole('button', {name: /Source changed/}).click();
+        await review.getByText('The keeper watches the rising river.', {exact:true}).waitFor();
+        await review.getByText('The keeper watches the quiet river.', {exact:true}).waitFor();
+        await checkEditionSpacing(editionPage, review, review.locator('select, button'), 'reviewed-comparison');
+      } finally { fs.writeFileSync(sourceFile, sourceBytes); }
       await editionPage.locator('[data-project-role="research"] button').click();
       await editionPage.waitForFunction(() => document.getElementById('rtab-dossiers').textContent.includes('Beta synthetic dossier'));
       const managed = server.fixture.managed_url;
@@ -343,6 +379,21 @@ server.serve_forever()
       await editionPage.locator('#tab-view-project').click();
       const picker = editionPage.locator('#project-overview details').filter({has: editionPage.locator('form')});
       await picker.locator('summary').first().click();
+      const translationFile = path.join(server.fixture.projects.Beta.root, 'drafts', 'de.md');
+      fs.renameSync(translationFile, translationFile + '.moved');
+      async function refreshPicker() {
+        await Promise.all([editionPage.waitForResponse(r => r.url().includes('/api/project-structure?')),
+          editionPage.locator('#project-overview-refresh').click()]);
+        const summary = picker.locator('summary').first();
+        await summary.click();
+      }
+      try {
+        await refreshPicker();
+        const missing = picker.getByRole('button', {name:/Deutsche Ausgabe.*drafts\/de.md/});
+        await missing.waitFor();
+        assert.equal(await missing.isDisabled(), true);
+      } finally { fs.renameSync(translationFile + '.moved', translationFile); }
+      await refreshPicker();
       await picker.getByLabel('Open in a new window').check();
       const popupEvent = editionPage.waitForEvent('popup');
       await picker.getByRole('button', {name: 'Deutsche Ausgabe · de'}).click();

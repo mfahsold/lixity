@@ -319,6 +319,12 @@ def test_registered_translation_opens_under_shared_project(tmp_path):
     report = inspect_project(tmp_path, selected_manuscript=translation)
     assert report["manuscript_editions"] == {"english": row}
     assert "manuscript-selection-mismatch" not in [issue["code"] for issue in report["issues"]]
+    moved = translation.rename(tmp_path / "moved.md")
+    missing_report = inspect_project(tmp_path, selected_manuscript=original)
+    assert any(issue["code"] == "manuscript-missing" and issue["path"] == row["path"]
+               for issue in missing_report["issues"])
+    moved.rename(translation)
+    assert inspect_project(tmp_path, selected_manuscript=original)["has_errors"] is False
 
 
 def test_edition_review_keeps_each_baseline_and_rejects_stale_confirmation(tmp_path):

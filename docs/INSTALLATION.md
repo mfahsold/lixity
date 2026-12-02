@@ -250,7 +250,9 @@ workspaces available. Opening the same project folder from the same browser
 origin restores the last selected edition. The reader also remembers its
 paragraph per edition on that origin. After a text change, it resumes only
 where the saved paragraph text has a unique match. The project language supplies the workspace labels;
-each edition supplies its text analysis language. Editions share the project
+each edition supplies its text analysis language. If a registered manuscript
+has moved, the overview displays its expected path. Restoring it to that
+location makes its existing passage and recording associations accessible again. Editions share the project
 research archive; passage links and chapter recordings belong to their
 respective manuscript files. Set the project's `manuscript` to the original
 file if folder discovery would otherwise be ambiguous. Use `project-backup --include-manuscript-editions` to back up the registered

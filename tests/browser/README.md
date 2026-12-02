@@ -592,6 +592,11 @@ The read-only example also exercises keyboard paragraph expansion, filters,
 chapter links and chart controls, with no API or external requests. Screenshots
 stay under `/tmp/lixity-public-docs-*`.
 
+The project structure suite opens the edition form and compares real chapters at
+1440, 390 and 320 CSS pixels. It captures the expanded states and measures
+separation between controls and between captions and fields. The chapter audio
+suite also checks spacing between the listening edition actions.
+
 The visual-consistency suite compares shared color roles between Pages and a
 synthetic dashboard in light/dark mode at 1440 and 320 pixels. It checks primary
 action contrast and target size, keyboard focus, reduced motion, increased text

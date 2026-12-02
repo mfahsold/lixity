@@ -372,7 +372,18 @@ def inspect_project(project: str | Path, *, selected_manuscript: str | Path | No
     roles = [manuscript, _directory(root, "research", "research", issues), outputs,
              _directory(root, "output_archive", f"{EXPORTS_DIRNAME}/{ARCHIVE_DIRNAME}", issues),
              {"role": "submissions", "path": None, "state": "unassigned"}]
-    sources.extend(root / row["path"] for row in (settings or {}).get("manuscript_editions", {}).values())
+    for entry in (settings or {}).get("manuscript_editions", {}).values():
+        relative = entry["path"]
+        edition = root / relative
+        if edition not in sources:
+            sources.append(edition)
+        try:
+            if edition.resolve() != edition:
+                _issue(issues, "manuscript-unsafe", relative)
+            else:
+                _source_state(edition, relative, issues)
+        except (OSError, RuntimeError):
+            _issue(issues, "manuscript-unreadable", relative)
     protected = _protection(root, sources, config_state, issues)
     if ((manuscript["path"] is None and manuscript["state"] != "unassigned")
             or (settings is not None and "manuscript" in settings and manuscript["configured_path"] is None)):
