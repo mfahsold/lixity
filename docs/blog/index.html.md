@@ -4,7 +4,7 @@ Was wurde an einer Stelle gezählt? Was trägt der Beleg? Wie klingt die neue Fa
 
 ## [Wie mir Lixity half, den Ton meines Romans ins Englische zu bringen](englische-lesefassung-sprachrunde-de.html)
 
-Veröffentlicht 2. Dezember 2026 · 4 Minuten
+Veröffentlicht 2. Dezember 2026 · 5 Minuten
 
 Beim Übersetzen von „Eigentlich werde ich nie wütend“ wollte ich hören, ob Matthias sich auf Englisch noch genauso herausredet. Dabei halfen mir Lixitys Wortsuche, die markierten Textbelege und der direkte Vergleich mit dem Original.
 

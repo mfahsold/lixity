@@ -1,6 +1,6 @@
 # Wie mir Lixity half, den Ton meines Romans ins Englische zu bringen
 
-Von [Matthias Fahsold](https://github.com/mfahsold) · Veröffentlicht am 2. Dezember 2026 · 4 Minuten
+Von [Matthias Fahsold](https://github.com/mfahsold) · Veröffentlicht am 2. Dezember 2026 · 5 Minuten
 
 An Silvester bietet Matthias seinem Nachbarn an, ihm seine Pflanzen zu zeigen. In der ersten englischen Fassung hätte ich schwören können, dass die Pflanzen dem Nachbarn gehören. Der Satz klang ganz selbstverständlich in dessen Stimme weiter. Genau solche Stellen wollte ich finden, als die englische Lesefassung meines Romans *Eigentlich werde ich nie wütend* fertig war.
 
@@ -12,11 +12,19 @@ Wie schnell *I Never Really Get Angry* entstanden war und wie gut sich das Buch 
 
 Für den ersten Eindruck habe ich den Roman auf drei unabhängige KI-Lesedurchgänge verteilt. Jeder begann auf Englisch, ohne den bisherigen Gesprächsverlauf. Erst wenn feststand, wer in einer Szene zu sprechen schien oder welches Bild ein Satz hervorrief, kam das Deutsche dazu. Als Autor kenne ich die Antwort ja schon. Ich hätte die Pflanzen beim Lesen wahrscheinlich stillschweigend ihrem Besitzer zurückgegeben.
 
+An Silvester haben sogar beide Männer einen guten Grund, über Pflanzen zu reden. Auf der Dachterrasse des Nachbarn wäre Platz für ein paar Pflanzen. Für Hamburger Verhältnisse bekommt sie ordentlich Sonne. Matthias wiederum kennt sich mit Saatgut und Dünger aus. Wenn nach dem Lachen des Nachbarn einfach das Angebot folgt, kann ich als Leser noch eine ganze Weile der falschen Stimme zuhören. Inhaltlich passt das Gespräch ja weiterhin zusammen.
+
 Für so eine Beobachtung öffne ich das **Manuskript** in Lixity und setze die Notiz an den Absatz, an dem ich den Sprecher verloren habe. Wenn ich später eine Formulierung ausprobiere, steht das Lachen des Nachbarn noch direkt darüber. So kann ich den Wechsel im Gespräch noch einmal hören. Im Roman reichen dafür zwei Wörter. “Give me a shout,” I say. “I can show you my plants.”
 
 [Video walkthrough](../videos/editorial-loop.mp4)
 
 *Im englischen Beispielprojekt *The Crate at Warehouse 4* sieht man, wie sich eine Notiz direkt am Absatz ablegen lässt. Der stumme Ausschnitt dauert 21 Sekunden.*
+
+## Das Bier nach dem Training
+
+Eine Erinnerung aus dem Buch hat mir das beim Übersetzen besonders deutlich gemacht. Nach dem Training sitzt Matthias auf dem Bordstein vor der Box. Er hat noch den Geruch von Kreide an den Händen und trinkt warmes Bier aus einer Dose. In der ersten englischen Fassung konnte man den Satz so lesen, als säße dort die Dose und schwitzte. Im Deutschen war mir an dieser Stelle vor allem das Ende wichtig gewesen. Die anderen hatten ein Bier getrunken. Matthias trank weiter. Bis dahin soll man ruhig mit ihm auf dem Bordstein sitzen und sich an einen guten Abend erinnern.
+
+Im Englischen steht jetzt “Sitting there sweating on the kerb outside the box, drinking warm beer from a can. That’s part of the memory too. The others only had the one. I kept going.” Dieser letzte Satz sind ziemlich nüchtern für einen Mann, der gerade so gern von seinen Händen, der Kreide und dieser guten Müdigkeit erzählt hat. Beim Überarbeiten wollte ich ihm die Zeit für diese Erinnerung lassen. Erst danach merkt man, was er einem nebenbei noch über sich gesagt hat.
 
 <a id="ueberblick"></a>
 
@@ -24,11 +32,13 @@ Für so eine Beobachtung öffne ich das **Manuskript** in Lixity und setze die N
 
 Bei der Therapeutensuche hatte ich ein ähnliches Problem mit der Zeit. Im Englischen hörte es sich an, als hätte Matthias endlich einen Termin bekommen. Im Deutschen sucht er noch. Währenddessen erinnert er sich an eine frühere Sprechstunde. Jetzt heißt es “That consultation years ago was in a lovely old building.” An *years ago* hängt, ob ich ihm für die nächsten Seiten eine Sorge weniger zutraue.
 
+Im deutschen Satz steht das „damals“ gleich hinter „Sprechstunde“. Die Erinnerung hat damit ihren Platz, bevor überhaupt das alte Gebäude auftaucht. Für die englische Fassung wollte ich denselben Vorsprung. Denn gleich darauf beschreibt Matthias das Haus als ein bisschen heruntergekommen und zieht ganz beiläufig den Vergleich mit sich selbst. Wenn ich da noch überlege, ob er inzwischen einen Termin hat, verpasse ich ausgerechnet diesen kleinen Witz.
+
 Für diesen zweiten Blick gibt es unter **Projekt → Kapitel vergleichen** die beiden Sprachfassungen. Ich kann die betreffenden Absätze auswählen und nebeneinander lesen. Das lohnt sich gerade bei einem glatten englischen Satz. Ich kann im Original nachsehen, ob dort jemand handelt, sich erinnert oder bloß etwas hofft, und die geprüfte Zuordnung für den nächsten Durchgang speichern.
 
-![Im Ausgangstext beobachtet ein Wärter den ruhigen Fluss. In der deutschen Fassung steht nur, dass der Fluss still ist.](../assets/translation-review/compare.png)
+![Die Sprechstunde damals und That consultation years ago am Anfang derselben Erinnerung in der deutschen und der englischen Romanfassung.](../assets/translation-review/compare.png)
 
-*Ein erfundenes Beispiel aus dem Kapitelvergleich. Beide Sätze lesen sich flüssig. Erst nebeneinander fällt auf, dass der Wärter aus der Übersetzung verschwunden ist. Unter dem Text lässt sich die Prüfung bestätigen.*
+*Die Sprechstunde im Kapitel *The Spanish woman*. Im direkten Vergleich lässt sich beides lesen, der Zeitsprung im ersten Satz und der kleine Nachsatz über Matthias selbst. Für die Aufnahme sind die beiden Romanpassagen auf ihre ersten zwei Sätze gekürzt.*
 
 <a id="motive"></a>
 
@@ -40,9 +50,11 @@ In *Got the numbers mixed up* fiel mir auf, wie oft Matthias *just* sagt. Über 
 
 Im Deutschen macht das „nur“ dieselbe Bewegung. Nur ein bisschen besser sein, nur ein bisschen schneller laufen. Aus der Entschuldigung ist eine Forderung geworden. Als ich die Fundstellen hintereinander las, war klar, warum ich hier dasselbe englische Wort brauchte.
 
-![Die Manuskriptsuche hebt just in „I had just come for the spare key“ und am Anfang von „Just the key“ hervor.](../assets/translation-review/just.png)
+Gerade hier hätte es mir das Englische leicht gemacht, abwechslungsreicher zu schreiben. Für die falsche Nummer ließe sich ein *only* finden, fürs Laufen eine Formulierung mit *a bit faster*. Jeder Satz für sich würde ungefähr dasselbe sagen. Was mir beim Lesen der Treffer auffiel, war der Augenblick dazwischen. Matthias bleibt an seinem eigenen Wort hängen. Damit ich ihm das glaube, muss ich es noch im Ohr haben, wenn er es gegen sich selbst richtet.
 
-*Für diesen Screenshot habe ich eine kurze Schlüsselszene erfunden. Beim ersten *just* gibt der Erzähler einen Grund an. Bei „Just the key“ klingt es schon, als müsste er sich selbst überzeugen. In der Leseansicht bleiben beide Treffer im Satz stehen.*
+![Die Suche markiert just im Satz über die falsch notierte Nummer und in der anschließenden Reihe Just a little better, just a little more normal, just run a little faster.](../assets/translation-review/just.png)
+
+*Am Schluss von *Got the numbers mixed up* steht „I’d just written down one damn number wrong“. Im nächsten Satz greift Matthias nach demselben Wort. Die Hervorhebungen stammen aus der Manuskriptsuche.*
 
 <a id="stilprofil"></a>
 
@@ -50,11 +62,13 @@ Im Deutschen macht das „nur“ dieselbe Bewegung. Nur ein bisschen besser sein
 
 Auf dem Rückweg in die Raucherecke stand dreimal *felt* im selben Absatz. In der Manuskriptansicht wähle ich für solche Stellen unter **Analyse** die **Perzeptionsfilter** und schalte **Gezählte Stellen unterstreichen** ein. Dann kann ich die Wörter im Absatz lesen und hören, an welcher Stelle sich die Stimme verändert, wenn eines davon wegfällt. Für „was mir vertrauter schien“ steht jetzt “what seemed more familiar”. Das Zögern ist noch da.
 
-![Im englischen Beispielabsatz sind beide Vorkommen von felt und das Wort sense in common sense unterstrichen.](../assets/translation-review/felt.png)
-
-*Dieselbe Schlüsselszene mit eingeschalteten Perzeptionsfiltern. Das erste *felt* beschreibt kaltes Metall in der Hand, das zweite die Verlegenheit des Erzählers. Auch das *sense* am Ende ist unterstrichen. Dort bedeutet es „Vernunft“.*
-
 Bei Iris blieb eine solche Markierung bewusst stehen. Matthias erklärt sich seine Angst als *common sense*. Lixity hat das Wort *sense* erkannt. Für mich lag die Pointe gerade darin, dass Matthias an dieser Stelle so vernünftig klingt. Die Unterstreichung führte mich bis zu dem Wort, an dem sich das entscheiden ließ.
+
+Im englischen Absatz steht zuerst “Some decisions you make out of sheer fear.” Für einen Satz gibt Matthias also zu, dass er Angst hatte. Im Deutschen kann er sich hinter einem unauffälligen „man“ verstecken. Auf Englisch sagt er *you*. Für einen Moment klingt es, als wüssten wir beide, wie man so etwas vor sich selbst rechtfertigt. Das Wort *Vernunft* braucht an der Stelle einen englischen Ausdruck, hinter dem man sich ebenso bequem verstecken kann.
+
+![In Matthias’ Erklärung Then you dress it up as common sense unterstreicht Lixity das Wort sense.](../assets/translation-review/sense.png)
+
+*Die Stelle aus *Culture date II + III* mit eingeschalteten Perzeptionsfiltern. Das unterstrichene *sense* gehört zu der Erklärung, die Matthias sich im Nachhinein gibt.*
 
 <a id="dossier"></a>
 
