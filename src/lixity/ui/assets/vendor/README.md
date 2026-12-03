@@ -10,8 +10,8 @@ download). Releases ship the checked-in bytes.
 `codemirror-editor.js` is a native-only, lazily loaded IIFE. It is not inlined
 into reports or public reading exports. `scripts/editor/package-lock.json`
 records exact dependency versions and registry integrity values; direct packages
-are `@codemirror/view` 6.44.0, `@codemirror/state` 6.7.6,
-`@codemirror/commands` 6.11.2, `@codemirror/lang-markdown` 6.5.2 and
+are `@codemirror/view` 6.44.2, `@codemirror/state` 6.7.6,
+`@codemirror/commands` 6.11.2, `@codemirror/lang-markdown` 6.5.3 and
 `@codemirror/search` 6.7.3.
 `codemirror.LICENSE` retains all production dependency notices. The esbuild
 output inventory, `scripts/editor/bundle-inputs.json`, records the dependency

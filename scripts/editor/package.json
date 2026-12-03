@@ -7,10 +7,10 @@
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",
-    "@codemirror/lang-markdown": "6.5.2",
+    "@codemirror/lang-markdown": "6.5.3",
     "@codemirror/search": "6.7.3",
     "@codemirror/state": "6.7.6",
-    "@codemirror/view": "6.44.1"
+    "@codemirror/view": "6.44.2"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
