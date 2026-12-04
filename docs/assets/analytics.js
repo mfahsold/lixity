@@ -68,6 +68,20 @@
       } catch { /* Direct arrivals have no referrer. */ }
       count(pathname, document.title.slice(0, 200) || pathname, referrer, false);
 
+      const guide = ['/guides/first-look.html', '/guides/first-look-de.html'].includes(pathname.slice(mount.length));
+      const tags = new URLSearchParams(location.search);
+      const source = tags.get('utm_source');
+      const pilot = guide && tags.get('utm_medium') === 'social' &&
+        tags.get('utm_campaign') === '2026-12-passage' && ['bluesky', 'mastodon'].includes(source);
+      if (pilot) count('passage-arrival-' + source, 'Passage campaign arrival', '', true);
+      if (guide) {
+        try {
+          if (sessionStorage.getItem('lixity-exercise-feedback') === 'pending') {
+            sessionStorage.setItem('lixity-exercise-feedback', 'counted');
+            count('exercise-completion', 'Compared both exercise versions', '', true);
+          }
+        } catch { /* Storage is optional for exercise feedback. */ }
+      }
       const labels = {
         'demo-open': 'Open demo',
         'sandbox-open': 'Open sandbox',
@@ -110,6 +124,7 @@
         else if (destination.origin === 'https://pypi.org' && destination.pathname.startsWith('/project/lixity')) name = 'pypi-open';
         else if (destination.origin === 'https://mastodon.social' && destination.pathname.startsWith('/@lixity')) name = 'mastodon-open';
         else if (destination.origin === 'https://bsky.app' && destination.pathname.startsWith('/profile/lixity.bsky.social')) name = 'bluesky-open';
+        if (pilot && name === 'sandbox-open') count('passage-start-' + source, 'Open campaign exercise', '', true);
         if (name) count(name, labels[name], '', true);
       });
     }).catch(() => warn('configuration could not be loaded.'));

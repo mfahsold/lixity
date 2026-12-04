@@ -61,6 +61,7 @@
           <button type="button" class="ctl ctl-sm" data-preset="warehouse-original" aria-controls="input" id="revision-original">Ursprünglichen Satz laden</button>
           <button type="button" class="ctl ctl-sm" data-preset="warehouse-revision" aria-controls="input" id="revision-shorter">Kürzere Fassung laden</button>
         </div>
+        <p hidden id="feedback-row"><a rel="noreferrer" id="exercise-feedback" href="../guides/first-look-de.html#beleg">Vergleich anonym bestätigen und zur Anleitung</a></p>
         <p class="ctl-status" id="revision-status" role="status"></p>
       </div>
       <div class="editor-wrap" id="editor-wrap">
@@ -644,6 +645,9 @@
     el('revision-title').textContent = t.revisionTitle;
     el('revision-note').textContent = t.revisionNote;
     el('revision-original').textContent = t.revisionOriginal;
+    const feedback = el('exercise-feedback');
+    feedback.href = t.revisionHref;
+    feedback.textContent = lang === 'de' ? 'Vergleich anonym bestätigen und zur Anleitung' : 'Confirm the comparison anonymously and return to the guide';
     el('revision-shorter').textContent = t.revisionShorter;
     const next = el('revision-next');
     next.textContent = t.revisionNext;
@@ -751,10 +755,19 @@
     reader.readAsText(file, 'utf-8');
   }
 
+  const compared = new Set([hasPreset ? initialPreset : DEFAULT_PRESET]);
+  el('exercise-feedback').addEventListener('click', () => {
+    if (navigator.globalPrivacyControl || [navigator.doNotTrack, window.doNotTrack].some(value => value === '1' || value === 'yes')) return;
+    try {
+      if (!sessionStorage.getItem('lixity-exercise-feedback')) sessionStorage.setItem('lixity-exercise-feedback', 'pending');
+    } catch { /* The guide remains accessible without storage. */ }
+  });
   document.querySelectorAll('[data-preset]').forEach(button => {
     button.addEventListener('click', () => {
       setPreset(button.dataset.preset, true);
       if (button.closest('.sandbox-revision')) {
+        compared.add(button.dataset.preset);
+        el('feedback-row').hidden = !(compared.has('warehouse-original') && compared.has('warehouse-revision'));
         el('revision-status').textContent = `${I18N[lang].words}: ${lastSnapshot.words}`;
       }
     });
