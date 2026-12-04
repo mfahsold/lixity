@@ -2224,6 +2224,8 @@ def _main(argv: list[str] | None = None) -> int:
                     if chapter["moved"]:
                         statuses.append(f"{chapter['base_num']} → {chapter['num']}")
                     lines.append("  " + " · ".join([safe_text(chapter["title"]), *statuses]))
+                    if chapter.get("word_changes_limited"):
+                        lines.append("    " + labels["revision_word_changes_limited"])
                     lines.extend(safe_text(f"    {edit['before']} → {edit['after']}") for edit in chapter.get("word_changes", []))
                 print("\n".join(lines))
         return EXIT_OK

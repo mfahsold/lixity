@@ -1928,6 +1928,7 @@
   "settings_preserve_breaks": "Keep source line breaks in the reader and book PDF",
   "revision_text_changed": "Text changed",
   "revision_text_unchanged": "Text unchanged",
+  "revision_word_changes_limited": "Detailed word changes exceed the comparison limit.",
   "revision_text_unknown": "Text status unknown",
   "revision_metrics_changed": "Metrics changed",
   "revision_metrics_unchanged": "Metrics unchanged",

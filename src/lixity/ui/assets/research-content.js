@@ -1011,8 +1011,9 @@ async function enhanceResearchDossierClaims(host, detail, stillCurrent, onTextAs
   if (claimEntries.length > 4) {
     var prioritized = claimEntries.filter(function(entry) { return entry.needsReview; })
       .concat(claimEntries.filter(function(entry) { return !entry.needsReview; }));
-    visibleEntries = prioritized.slice(0, 3);
-    foldedEntries = prioritized.slice(3);
+    var visibleCount = Math.max(3, claimEntries.filter(function(entry) { return entry.needsReview; }).length);
+    visibleEntries = prioritized.slice(0, visibleCount);
+    foldedEntries = prioritized.slice(visibleCount);
   }
   var claimsHtml = '<p class="ctl-note">' + escapeHtml(uiLabel("research_dossier_claims_empty")) + '</p>';
   if (claims.length) {

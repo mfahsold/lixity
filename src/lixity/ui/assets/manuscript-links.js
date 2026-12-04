@@ -345,8 +345,11 @@
     function chapterNumber(row) {
       return Number.isInteger(row.resolved_chapter_num) && row.resolved_chapter_num > 0 ? row.resolved_chapter_num : Infinity;
     }
+    function needsAttention(row) {
+      return row.anchor_state !== "resolved" || Boolean(row.flags && row.flags.length);
+    }
     rows = rows.slice().sort(function(a, b) {
-      return chapterNumber(a) - chapterNumber(b) ||
+      return chapterNumber(a) - chapterNumber(b) || Number(needsAttention(b)) - Number(needsAttention(a)) ||
         (a.resolved_start_line || Infinity) - (b.resolved_start_line || Infinity);
     });
     var groups = [];
@@ -359,10 +362,10 @@
         currentGroup = {number: number, title: title, rows: [], hasAttention: number === Infinity};
         groups.push(currentGroup);
       }
-      var state = ["resolved", "moved", "adjusted", "ambiguous", "changed"].includes(row.anchor_state) ? row.anchor_state : "unavailable_anchor";
-      if (state !== "resolved" || (row.flags && row.flags.length)) currentGroup.hasAttention = true;
+      if (needsAttention(row)) currentGroup.hasAttention = true;
       currentGroup.rows.push(row);
     });
+    groups.sort(function(a, b) { return Number(b.hasAttention) - Number(a.hasAttention); });
     var autoExpandClean = rows.length <= 12;
     var attentionOpened = false;
     groups.forEach(function(group) {

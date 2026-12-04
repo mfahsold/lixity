@@ -1928,6 +1928,7 @@
   "settings_preserve_breaks": "Mantieni le interruzioni di riga nella lettura e nel PDF del libro",
   "revision_text_changed": "Testo modificato",
   "revision_text_unchanged": "Testo invariato",
+  "revision_word_changes_limited": "Le modifiche superano il limite del confronto parola per parola.",
   "revision_text_unknown": "Stato del testo sconosciuto",
   "revision_metrics_changed": "Misure modificate",
   "revision_metrics_unchanged": "Misure invariate",

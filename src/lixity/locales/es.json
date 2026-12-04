@@ -1928,6 +1928,7 @@
   "settings_preserve_breaks": "Conservar los saltos de línea en la lectura y el PDF del libro",
   "revision_text_changed": "Texto modificado",
   "revision_text_unchanged": "Texto sin cambios",
+  "revision_word_changes_limited": "Los cambios superan el límite de la comparación palabra por palabra.",
   "revision_text_unknown": "Estado del texto desconocido",
   "revision_metrics_changed": "Medidas modificadas",
   "revision_metrics_unchanged": "Medidas sin cambios",

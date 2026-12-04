@@ -832,6 +832,8 @@ List the earlier file first when comparing two versions.
 lixity diff draft-1.md draft-2.md --language de --json
 ```
 
+For matched chapters, the two-text comparison uses unchanged lines to locate distant word edits. When detailed comparison exceeds its work limit, JSON reports `word_changes_limited: true` and the CLI explains the missing detail.
+
 Both files use the analysis settings resolved for the target. Use `--language` to
 override the project language. English is the default when neither is set.
 `--language auto` detects the language from the target and applies it to

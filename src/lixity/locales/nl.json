@@ -1928,6 +1928,7 @@
   "settings_preserve_breaks": "Regeleinden behouden in de leesweergave en boek-pdf",
   "revision_text_changed": "Tekst gewijzigd",
   "revision_text_unchanged": "Tekst ongewijzigd",
+  "revision_word_changes_limited": "De wijzigingen overschrijden de limiet voor vergelijking op woordniveau.",
   "revision_text_unknown": "Tekststatus onbekend",
   "revision_metrics_changed": "Meetwaarden gewijzigd",
   "revision_metrics_unchanged": "Meetwaarden ongewijzigd",

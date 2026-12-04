@@ -1290,3 +1290,13 @@ def test_text_changes_are_independent_of_chapter_measurements():
     historic = result["base"]
     historic["chapter_metrics"][0].pop("content_sha256")
     assert diff_snapshots(historic, result["current"])[1][0]["text_changed"] is None
+
+def test_word_comparison_partitions_distant_edits_and_reports_an_oversized_block():
+    from lixity.manuscript_editing import compare_texts
+
+    middle = " ".join(f"word{i}" for i in range(2100))
+    original = f"## Example\n\nRed starts.\n\n{middle}\n\nRed ends."
+    row, = compare_texts(original, original.replace("Red", "Blue"))["chapter_deltas"]
+    assert row["word_changes"] == [{"before": "Red", "after": "Blue"}] * 2
+    row, = compare_texts(original, original.replace("word", "other"))["chapter_deltas"]
+    assert row["word_changes_limited"] and "word_changes" not in row

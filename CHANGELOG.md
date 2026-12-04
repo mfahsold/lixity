@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Show distant word edits in manuscript comparisons, label bounded comparisons, and bring manuscript links and dossier claims requiring review into view first.
+
 - Add optional anonymous feedback after comparing both browser exercise versions and aggregate campaign counters on the public guides.
 
 - Update the bundled Markdown editor to CodeMirror view 6.44.2 and Markdown language support 6.5.3.

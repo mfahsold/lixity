@@ -19,6 +19,7 @@ from collections.abc import Generator, Iterable, Mapping
 from contextlib import closing, nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
 from threading import RLock
@@ -1334,6 +1335,43 @@ def _comparison_fields(base: dict[str, Any], target: dict[str, Any]) -> dict[str
     }
 
 
+def _chapter_word_changes(before_text: str, after_text: str) -> list[dict[str, str]] | None:
+    """Compare small word spans, using unchanged lines to partition larger edits."""
+    budget = 4_000_000
+    changes: list[dict[str, str]] = []
+
+    def compare_words(before: list[str], after: list[str]) -> bool:
+        nonlocal budget
+        start = 0
+        left, right = len(before), len(after)
+        while start < min(left, right) and before[start] == after[start]:
+            start += 1
+        while min(left, right) > start and before[left - 1] == after[right - 1]:
+            left -= 1
+            right -= 1
+        cost = (left - start) * (right - start)
+        if cost > budget:
+            return False
+        budget -= cost
+        before, after = before[start:left], after[start:right]
+        for op, a, b, c, d in SequenceMatcher(None, before, after).get_opcodes():
+            if op != "equal":
+                changes.append({"before": " ".join(before[a:b]), "after": " ".join(after[c:d])})
+        return True
+
+    if compare_words(before_text.split(), after_text.split()):
+        return changes
+    old_lines, new_lines = before_text.splitlines(), after_text.splitlines()
+    line_cost = len(old_lines) * len(new_lines)
+    if line_cost > budget:
+        return None
+    budget -= line_cost
+    for op, a, b, c, d in SequenceMatcher(None, old_lines, new_lines).get_opcodes():
+        if op != "equal" and not compare_words(" ".join(old_lines[a:b]).split(), " ".join(new_lines[c:d]).split()):
+            return None
+    return changes
+
+
 def compare_texts(
     base_text: str,
     target_text: str,
@@ -1347,27 +1385,15 @@ def compare_texts(
     target_snap = analyze_manuscript_snapshot(target_text, config=config)
     comparison = _comparison_fields(base_snap, target_snap)
     if any(ch["text_changed"] for ch in comparison["chapter_deltas"]):
-        from difflib import SequenceMatcher
-
         base_bodies = {n: body for n, _, body in split_chapters(base_text, config)}
         target_bodies = {n: body for n, _, body in split_chapters(target_text, config)}
         for chapter in comparison["chapter_deltas"]:
             if chapter["text_changed"]:
-                before = base_bodies[chapter["base_num"]].split()
-                after = target_bodies[chapter["num"]].split()
-                prefix = 0
-                end_before, end_after = len(before), len(after)
-                while prefix < min(end_before, end_after) and before[prefix] == after[prefix]:
-                    prefix += 1
-                while min(end_before, end_after) > prefix and before[end_before - 1] == after[end_after - 1]:
-                    end_before -= 1
-                    end_after -= 1
-                before, after = before[prefix:end_before], after[prefix:end_after]
-                if len(before) * len(after) <= 4_000_000:
-                    chapter["word_changes"] = [
-                        {"before": " ".join(before[a:b]), "after": " ".join(after[c:d])}
-                        for op, a, b, c, d in SequenceMatcher(None, before, after).get_opcodes() if op != "equal"
-                    ]
+                changes = _chapter_word_changes(base_bodies[chapter["base_num"]], target_bodies[chapter["num"]])
+                if changes is None:
+                    chapter["word_changes_limited"] = True
+                else:
+                    chapter["word_changes"] = changes
     return {
         "schema_version": "lixity-diff/1",
         "has_baseline": True,
