@@ -72,6 +72,10 @@ shows where to check the source, installed apps and public delivery channels.
 | Agent skills and local discovery | Use the [agent setup and verification guide](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#agent-setup-and-verification). |
 | Wiki and offline reference bundle | `docs/wiki/` provides short entries into the manuals. The `llms-full.txt` bundle is generated from maintained documentation. |
 
+Use [Product direction](PRODUCT.md) to check the audience, promise and evidence
+before revising public copy. Keep the same canonical website URL when updating a
+syndicated article. Check [the publication procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#publish-and-verify-pages) for the deployed version.
+
 Use the [public guides](https://lixity.de/#guides),
 [articles](blog/index.html) or [Wiki](https://github.com/mfahsold/lixity/wiki)
 for shareable introductions.

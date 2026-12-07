@@ -3,6 +3,12 @@
 > Version line: this documentation describes source **v0.9.4** on the pre-1.0 **0.x** line.
 > Historical 1.x/3.x tags predate the numbering reset; a larger number does not mean a newer release.
 
+Lixity helps novelists revise a draft with the passage in view. Chapter and
+revision comparisons help locate a change. A measurement opens at the words
+it counted. When a scene depends on research, the writer can reopen the
+source version linked to that passage. The same record can support later
+editorial feedback.
+
 ## First revision
 
 1. Load two versions of a Warehouse 4 sentence in the [browser exercise](sandbox/index.html?lang=en).
@@ -11,27 +17,18 @@
    Compare the surrounding chapters before changing your own draft.
 3. Install for your system: [desktop preview](guides/installation.html#desktop)
    or the [published CLI and browser app](INSTALLATION.md#cli-current-release).
-4. In your own project, compare a draft with the saved version, reopen linked
-   research, then listen or share only when the passage calls for it.
+4. Compare a draft with the saved version and reopen the sources behind it.
+   Read the passage aloud or share it when it is ready.
 
-If you only read one more page after this, make it the [documentation map](README.md#find-a-task).
+[Find the next task in the documentation](README.md#find-a-task).
 
 ## The promise
 
-Lixity helps authors revise a novel with the passage in view. It is especially
-useful when a draft depends on research or when an editor needs to explain a
-change against an earlier version. A chapter comparison locates a passage. A mark shows
-what entered the count, and a draft comparison shows what changed during revision.
-When a detail depends on research, the linked source version can be reopened.
-Listening and sharing come after the editorial decision, not before it.
-
 The local workspace includes writing, reading and research. Built-in analysis
-runs offline. The **website language** is selected independently. The **workspace
-language follows the manuscript's analysis profile**. Interface resources cover
-seven languages (German, English, French, Spanish, Italian, Portuguese and
-Dutch), while analysis coverage varies and is deepest for German and English.
-English is the default analysis language. [Language support](LOCALIZATION.md) ·
-[Architecture](ARCHITECTURE.md)
+runs offline. The website and its seven demo editions have their own language
+choices. The workspace follows the manuscript's analysis profile, with English
+as the default. Analysis coverage is deepest in German and English.
+[Language support](LOCALIZATION.md) · [Architecture](ARCHITECTURE.md)
 
 ### Reader-first narrative
 
@@ -44,8 +41,8 @@ Use this order in product pages, onboarding and public examples:
 5. Reopen research only when the decision depends on it.
 6. Listen or share when the work is ready to be heard or read by someone else.
 
-The 22-function-word example belongs inside the explanation of a mark. It is
-not the product's opening promise.
+Introduce the worked example at the passage. Show an individual count when
+it helps the reader check what the mark means.
 
 ## What Lixity counts — and what it cannot prove
 
@@ -55,7 +52,8 @@ not the product's opening promise.
 | **Internal draft comparisons:** chapter-to-chapter shifts and revision diffs under the same settings (medians, MAD corridors, exploratory `z*` / FDR review shortlists). | **Calibrated significance or reader effect:** baselines belong to the supplied draft, not a genre norm; exploratory shortlists are not calibrated p-values or measured reader reactions. |
 | **Explicit evidence links:** passage locations for every count and version-pinned links to retained research records. | **Deep syntax, speaker identity or factual truth:** default cues are lexical heuristics; quotation spans are punctuation-based; optional grammar models remain bounded by documented parser limits; retaining a source does not verify its claim. |
 
-Full formulas live in [Methods](METHODS.md); empirical bounds and known failure modes live in [Validation and limits](STABILITY.md).
+[Methods](METHODS.md) documents the formulas. [Validation and limits](STABILITY.md)
+records empirical bounds and known failure modes.
 
 ## Benefits we can demonstrate
 
@@ -70,7 +68,7 @@ Full formulas live in [Methods](METHODS.md); empirical bounds and known failure 
 | Hear a passage in the selected narrator's voice | Set the project's voice profile, then use **Listen and direct → Preview paragraph**. Adjust pronunciation or delivery and compare by ear. Use **Chapter audio** when you are ready to render, review and keep a chapter for a reader copy. [Audio workflow](AUDIO.md#getting-started) |
 | Share the material a reader needs | Prepare a manuscript PDF, a saved dossier PDF or a reading website with the chapters and background you select. Check the prepared copy before sharing. [Reading website](WORKSPACE.md#export-a-reading-website) |
 
-The [Warehouse 4 demo](demo/report.html) is a fixed example for close reading.
+The [Warehouse 4 demo](demo/report.html) opens directly at a marked passage.
 Use a synthetic local project to demonstrate editing, saving, recovery and
 new exports. Use the same passage and task when assessing other tools.
 [Workflow comparison and sources](guides/manuscript-analysis-tools.html)
@@ -118,19 +116,18 @@ The [v0.9.4 release](https://github.com/mfahsold/lixity/releases/tag/v0.9.4)
 is the public download baseline. The changes below are in development source
 after that tag.
 
-| Workflow | Status |
-| --- | --- |
-| Prepare a single author-voice take | The recording studio and CLI suggest a contiguous passage from the current manuscript. The studio uses the project's saved recording limit up to 60 seconds and carries the chosen wording into a draft transcript. [Recording workflow](AUDIO.md#select-text-for-a-single-recording) |
-| Preview a saved voice and render a chapter | The local MLX ZONOS3 route was exercised on Apple Silicon with one synthetic voice reference and zero directed segments. The installed app and CLI produced identical WAV bytes for that fixture. [Development build with that check](https://github.com/mfahsold/lixity/commit/740499fecfaaaccd29ae00830290dbc1d3949b17) |
-| Recover from incomplete long takes | A regression test forces the split retry and verifies the join and the exact frame count. A successful ordinary render does not exercise that branch. [Local ZONOS3 workflow](AUDIO.md#choose-a-synthesis-route) |
+- The recording studio and CLI suggest text from the current manuscript. The
+  studio uses the project's saved limit of up to 60 seconds and transfers the
+  selected wording to the draft transcript. [Recording workflow](AUDIO.md#select-text-for-a-single-recording)
+- A local MLX ZONOS3 check on Apple Silicon used one synthetic voice and no
+  directed segments. The installed app and CLI produced identical WAV bytes
+  for that fixture. A regression test separately exercises split retries and
+  verifies the join and frame count. [Development build](https://github.com/mfahsold/lixity/commit/740499fecfaaaccd29ae00830290dbc1d3949b17) · [Local ZONOS3 workflow](AUDIO.md#choose-a-synthesis-route)
 
-Next, repeat the same preview and chapter task across several synthetic or
-reviewed public-domain passages and collect opt-in author feedback on
-intelligibility, voice resemblance and audible joins. Review short and
-near-limit references with the same passage and settings. Track render
-failures, output duration and use of retries. Use the resulting listening
-notes when evaluating voice quality. Compare one supported control at a time
-against the baseline. [Baseline and direction workflow](AUDIO.md#check-narration-continuity-before-a-chapter-render)
+The next evidence is repeated preview and chapter listening with synthetic or
+reviewed public-domain passages. Compare short and near-limit references under
+the same settings. Record failures, joins, intelligibility and opt-in author
+feedback on voice resemblance. [Listening workflow](AUDIO.md#check-narration-continuity-before-a-chapter-render)
 
 <a id="what-should-come-next"></a>
 

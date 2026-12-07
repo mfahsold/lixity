@@ -11,8 +11,8 @@ scene depends on research, reopen the source version linked to that passage.
 Built-in analysis runs locally.
 
 [Try a revision in three minutes](https://lixity.de/sandbox/index.html?lang=en) ·
-[Download the desktop preview](https://lixity.de/guides/installation.html#desktop) ·
-[Visit the product website](https://lixity.de/)
+[Open the marked passage](https://lixity.de/demo/report.html) ·
+[Download the desktop preview](https://lixity.de/guides/installation.html#desktop)
 
 ## What Lixity counts — and what it cannot prove
 

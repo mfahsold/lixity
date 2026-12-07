@@ -1,16 +1,9 @@
 # Asset sources and refresh pipeline
 
-This is the maintainer index for Lixity's public visual assets. It records what
-is authoritative, what is generated, and which runbook owns each change. Use it
-before editing a logo, banner, screenshot, background or product film so a
-refresh does not create a second source of truth.
+Use the source in this table when updating a public image or video. The
+corresponding runbook explains how to rebuild and review the published output.
 
-> Working status: the December 2026 refresh is applied through the reviewed
-> outputs: fine logo refinement, shared public-page background, refreshed
-> screenshots and a recaptured product tour. The working record stays in the
-> ignored `.planning/asset-refresh-2026-12/`.
-
-## One map, four owners
+## Asset ownership
 
 | Area | Authoritative source | Generated or staged outputs | Runbook |
 | --- | --- | --- | --- |

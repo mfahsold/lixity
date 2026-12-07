@@ -588,10 +588,9 @@ The GitHub Pages environment must permit release tags (`v*`). Manual release
 dispatches promote an already published release to PyPI only. See the
 [Pages channels](#publish-and-verify-pages) for exact-source verification.
 
-A new release with
-a lower version number requires explicit version selection by installations
-already using a higher version; this workflow does not change package-manager
-ordering.
+A new release with a lower version number requires explicit version selection by
+installations already using a higher version. Package-manager ordering stays
+the same.
 
 ### Release communication
 
@@ -602,26 +601,23 @@ and canonical URLs instead of creating a competing copy for every patch.
 For examples of distinct patch and feature communication, see
 [NumPy's release guidance](https://numpy.org/doc/stable/dev/releasing.html).
 
-The release workflow publishes packages and documentation; it sends no social
-posts. Keep account credentials, exact drafts, approval/send state and metric
-snapshots in the separate outreach workspace. Preview the final composed text
-and platform-specific limits before an explicitly authorized send. A draft or a
-successful dry run is not publication. Read the destination back after sending,
-record its identity and source version, and inspect an uncertain result before
-retrying. Keep delivery, article views, repository activity and website traffic
-as separate observations; unavailable statistics remain unknown.
+The release workflow publishes packages and documentation. Manage social drafts,
+approval, public readbacks and measurement separately in the private outreach
+workspace. The local dashboard previews exact copy, links it to the canonical
+website source and records approved publication evidence.
+`outreach/START-HERE.md` is the operational entry point in a maintainer checkout.
+Use [Product direction](docs/PRODUCT.md) to check the audience, promise and
+evidence before preparing a public article.
 
 ### Public website measurement
 
 The [measurement architecture](docs/ARCHITECTURE.md#public-website-measurement)
 owns the component map, payload, event names and collection limits.
 
-To read the counts, sign in to the hosted dashboard or use the existing
-local reader. `outreach/metrics.py` and `outreach/MEASUREMENT.md` belong to the
-local outreach checkout. Store a **Read statistics** key as
-`GOATCOUNTER_API_TOKEN` in the ignored `outreach/env` file. The public site code
-in `docs/assets/analytics.json` selects the hosted property. [GoatCounter dashboard](https://mfahsold.goatcounter.com/)
-· [Statistics API](https://www.goatcounter.com/help/api)
+Read the hosted dashboard or run the collector from the maintainer checkout.
+The outreach runbook owns credentials and comparison windows.
+`docs/assets/analytics.json` selects the public property.
+[GoatCounter dashboard](https://mfahsold.goatcounter.com/) · [Statistics API](https://www.goatcounter.com/help/api)
 
 ```mermaid
 sequenceDiagram
