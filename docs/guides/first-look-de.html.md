@@ -1,18 +1,24 @@
 # Zwei Kapitel vergleichen und eine Textstelle prüfen
 
-In Warehouse 4 geht die lange Hafenbeschreibung in die Szene über, in der eine Kiste kippt. Öffne den Kapitelvergleich, vergleiche die Satzlängen und öffne die gezählten Sätze. Lies beide Kapitel, prüfe eine Textstelle im Zusammenhang und öffne anschließend ihre Recherchebelege.
+In *Die Kiste an Schuppen 4* wechselt der Takt. Auf die ausführliche Hafenbeschreibung folgt die Szene, in der eine Kiste kippt. Im Kapitelvergleich lässt sich sehen, wo die Sätze kürzer werden. Die Erklärung führt zur Textstelle und von dort weiter zu ihren Recherchebelegen.
 
 **Kurzantwort:** keine Installation nötig — Demo und Ein-Absatz-Übung laufen im Browser. Eine Messung zeigt nur, welche Wörter gezählt wurden; ob die Stelle funktioniert, entscheidest du beim Lesen.
 
-Aktualisiert am 1. Dezember 2026
+Aktualisiert am 7. Dezember 2026
 
 <a id="quittung"></a>
 
-## Die leere Zeile in Warehouse 4
+## Von der Passage zum Dossier
 
-Im [einminütigen Film](../index-de.html#product-tour-preview) muss Mara entscheiden, was sie mit ihrer Unterschrift bestätigen kann. Auf ihrem Versandbeleg steht die Nummer 17, die Empfangszeile ist leer. Dieselbe Nummer taucht in einem früheren Rückgabeeintrag auf.
+Der [deutsche Rundgang](../index-de.html#product-tour-preview) beginnt im zweiten Kapitel von *Die Kiste an Schuppen 4*. Hier lässt sich eine Satzlängenmarkierung öffnen, mit dem Kapitel vergleichen und von der Passage aus ein recherchierter Zusammenhang prüfen.
 
-[![Recherchebereich mit der Dossierliste zu Warehouse 4.](../screenshots/dashboard-research-dossiers.png)](../screenshots/dashboard-research-dossiers.png)
+In der [Rechercheansicht](../demo/de/report.html#research-manager) steht die Fallakte mit Kapitelplan. Das Dossier zur Straße oder Brückenwaage hält eine offene Frage für Kapitel sieben fest.
+
+[![Deutsche Rechercheansicht mit der Fallakte und den Dossiers zu Schuppen 4.](../screenshots/dashboard-research-dossiers-de.png)](../screenshots/dashboard-research-dossiers-de.png)
+
+**Die leere Zeile im englischen Beispiel**
+
+Auf Maras Versandbeleg steht die Nummer 17. Die Empfangszeile ist leer. Dieselbe Nummer taucht in einem früheren Rückgabeeintrag auf.
 
 1. [Öffne die Recherche in der englischen, schreibgeschützten Demo](../demo/report.html#research-manager). Wähle unter **Dossiers** beim **Warehouse 4 exhibit book** die Aktion **View entry**.
 
@@ -26,7 +32,7 @@ Die Belege sind fiktiv. Im eigenen Projekt kannst du unter **Recherche → Dossi
 
 ## Drei Fragen für den Einstieg
 
-Die schreibgeschützte Demo zeigt ein erfundenes englisches Hafenmanuskript. Auch die Bedienelemente sind auf Englisch.
+Die schreibgeschützte deutsche Demo zeigt ein fiktives Hamburger Hafenmanuskript mit Arbeitsmarkern, Recherche-Dossiers und einem offenen Entwurfskapitel. Die Beispiele zu Funktionswörtern und Quellenfassungen unten verwenden die englische Fassung.
 
 - [Warum ist dieser Satz markiert?](#beleg)
 
@@ -76,13 +82,13 @@ Quellenpassage, Behauptung und kreative Entscheidung sind getrennte Einträge. E
 
 ## Passt der kürzere Rhythmus zur Handlung?
 
-Die Demo startet in derselben Manuskriptansicht wie die lokale App. Öffne in der Arbeitsbereichsnavigation **Try the draft examples**. Über **Compare chapters 1 and 2** siehst du in der Kapitelmatrix, wie viele Wörter die Sätze in der Hafenbeschreibung und in der Handlungsszene im Schnitt haben. Einen eigenen Absatz kannst du direkt in der [deutschen Browser-Sandbox](../sandbox/index.html?lang=de) ausprobieren.
+Die [deutsche Demo](../demo/de/report.html) öffnet beim kurzen Absatz in Kapitel zwei. Einen eigenen Absatz kannst du direkt in der [Browser-Sandbox](../sandbox/index.html?lang=de) ausprobieren.
 
-1. In der Demo **Inspect chapter 2** wählen und den Anfang von *The Loose Board* lesen: „A board moved. Mara turned.“ Mara versucht, eine Kiste festzuhalten.
+1. Den Anfang von *Das lose Brett* lesen. „Ein Brett gab nach. Mara fuhr herum.“ Mara versucht, eine Kiste festzuhalten.
 
-2. Beim Absatz **… → Paragraph details → Explain this passage** öffnen. Die Karte zählt „A board moved.“ als drei Wörter. Unter **Why this is marked** steht der Grund für die Markierung. **What to check while reading** gibt eine Lesefrage.
+2. Auf die markierte Stelle klicken und über die Absatzdetails die Erklärung öffnen. Die Karte zählt vier Wörter in „Ein Brett gab nach.“ und zeigt die Werte für Absatz und Kapitel.
 
-3. Über **opening chapter** in der Aufgabenkarte die Hafenbeschreibung im ersten Kapitel vergleichen. Was ändert sich beim Lesen, nicht nur in der Zahl?
+3. In der **Analyseübersicht** die ersten beiden Kapitel vergleichen. Wie wirkt der Wechsel von der Hafenbeschreibung zur Handlung beim Lesen?
 
 **Mögliche Entscheidung:** Den Kontrast beibehalten, weil die kurzen Sätze körperliche Handlungen voneinander trennen. Klingt die Stelle beim Vorlesen dagegen unbeabsichtigt abgehackt, lässt sich im eigenen Entwurf eine Handlung mit ihrer Folge verbinden. Kürzer ist nicht automatisch besser. Der Durchschnitt ist kein Schreibziel.
 

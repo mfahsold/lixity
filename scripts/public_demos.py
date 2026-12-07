@@ -37,6 +37,10 @@ class PublicDemo:
         return f'{self.directory}/report.html'
 
     @property
+    def tour_asset_stem(self) -> str:
+        return 'product-tour' if self.language == 'en' else f'product-tour-{self.language}'
+
+    @property
     def manifest_path(self) -> str:
         return f'{self.directory}/manifest.json'
 
@@ -47,6 +51,7 @@ class PublicDemo:
 
 
 LEGACY_RESEARCH_PATH = 'demo/research.html'
+LOCALIZED_TOUR_TIMING_PATH = 'videos/product-tour-localized-timing.json'
 DEMO_ENTRY_CHAPTER = 2
 DEMO_REPORT_BUDGET = 7_500_000
 DEMO_PUBLICATION_BUDGET = 1_750_000

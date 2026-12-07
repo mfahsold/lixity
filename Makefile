@@ -1,4 +1,4 @@
-.PHONY: help install install-dev test browser-tools browser browser-changed browser-full lint typecheck workflow-check check fast-check audit build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready screenshots videos video-review mcp-check examples brand-assets media clean-caches clean docs-check docs-generated-check docs-sync pages-deploy pages-verify macos-desktop-rollout macos-desktop-verify desktop-native-check run start serve stop restart status doctor
+.PHONY: help install install-dev test browser-tools browser browser-changed browser-full lint typecheck workflow-check check fast-check audit build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready screenshots videos website-media video-review mcp-check examples brand-assets media clean-caches clean docs-check docs-generated-check docs-sync pages-deploy pages-verify macos-desktop-rollout macos-desktop-verify desktop-native-check run start serve stop restart status doctor
 
 PYTHON ?= python3
 VENV ?= .venv
@@ -118,6 +118,11 @@ videos: ## Regenerate public walkthrough media locally (needs Chromium, FilmCraf
 	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --video
 	PYTHONPATH=src $(VPY) scripts/make_videos.py
 
+website-media: ## Record localized site screenshots and tours from the built demos
+	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --locale all
+	PYTHONPATH=src $(VPY) scripts/make_videos.py --localized-tour
+	$(MAKE) docs-sync
+
 video-review: ## Decode receipt-matched product tour samples into local contact sheets
 	$(SCRIPT_PYTHON) scripts/review_product_tour.py
 
@@ -135,6 +140,7 @@ media: ## Regenerate all brand assets, screenshots, videos and published example
 	$(MAKE) screenshots
 	$(MAKE) videos
 	$(MAKE) examples
+	$(MAKE) website-media
 
 docs-generated-check: ## Check generated version pins, documentation bundle and guide alternatives
 	PYTHONPATH=src $(SCRIPT_PYTHON) scripts/sync_docs.py --all --check

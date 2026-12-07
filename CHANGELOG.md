@@ -7,6 +7,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Use language-matched workspace screenshots and product tours on the seven
+  localized homepages. Capture the media locally from the published demo
+  editions and reuse the German captures in the first-look and comparison guides.
+
 - Publish the Warehouse 4 manuscript demo in all seven website languages. One
   catalog drives the report build, localized links, sitemap and Pages checks.
   Each new edition includes a working draft and a linked fictional source.

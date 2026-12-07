@@ -489,8 +489,11 @@ def test_changed_audio_paths_select_audio_workflows(path):
 @pytest.mark.parametrize("path", [
     "scripts/build_public_site.py",
     "scripts/capture_screenshots.cjs",
+    "scripts/capture_localized_screenshots.cjs",
     "scripts/make_screenshots.py",
     "scripts/make_videos.py",
+    "scripts/localized_tour.py",
+    "scripts/localized_tour_capture.cjs",
     "scripts/product_tour_capture.cjs",
     "scripts/product_tour_edit.py",
 ])

@@ -1,0 +1,12 @@
+{
+  "fps": 25,
+  "duration": 49,
+  "scenes": [
+    {"id": "localized_opening", "start": 0, "end": 5},
+    {"id": "localized_passage", "start": 5, "end": 15},
+    {"id": "localized_context", "start": 15, "end": 23},
+    {"id": "localized_research", "start": 23, "end": 37},
+    {"id": "localized_return", "start": 37, "end": 45},
+    {"id": "localized_demo", "start": 45, "end": 49}
+  ]
+}

@@ -1,6 +1,6 @@
 # Vom Zählen zum Wiederfinden: Wie Lixity aus meinen Fragen an den Text entstand
 
-Von [Matthias Fahsold](https://github.com/mfahsold) · Veröffentlicht am 29. November 2026 · 5 Minuten · [English version](from-counting-to-finding-again.html)
+Von [Matthias Fahsold](https://github.com/mfahsold) · Veröffentlicht am 29. November 2026 · Aktualisiert am 7. Dezember 2026 · 5 Minuten · [English version](from-counting-to-finding-again.html)
 
 Ich habe Lixity nicht gebaut, weil ich ein Schreibprogramm bauen wollte. Ich habe es gebaut, weil ich beim Schreiben Fragen hatte, die ich nicht beantworten konnte.
 
@@ -24,9 +24,9 @@ Die kurzen Sätze können Spannung erzeugen. In einer ruhigen Passage könnte de
 
 Im Kapitelvergleich sehe ich deshalb nicht nur einen Unterschied, sondern die Möglichkeit, ihm nachzugehen: Welche Sätze wurden gezählt? Wie liest sich der Absatz im Zusammenhang? Passt der Wechsel zur Szene – oder war er nur eine Gewohnheit oder Unaufmerksamkeit beim Schreiben? Manchmal bleibt die Stelle genau so. Dieses Ergebnis ist genauso wichtig wie eine Änderung.
 
-![Satzlängenkarte für A board moved: drei gezählte Wörter, der Absatzdurchschnitt und die Frage, ob der Wechsel zur Szene passt](../screenshots/dashboard-measurement-focus.png)
+![Die Satzlängenkarte zählt vier Wörter in ‚Ein Brett gab nach.‘ und zeigt die Werte für Absatz und Kapitel zum Vergleich.](../screenshots/dashboard-measurement-focus-de.png)
 
-*Die Zählung bleibt klein und konkret: ein ausgewählter Satz, seine drei Wörter und die Lesefrage daneben.*
+*Vier Wörter in „Ein Brett gab nach.“ Die Werte daneben zeigen, wie kurz der Satz im Vergleich zu Absatz und Kapitel ist.*
 
 <a id="zweite-frage"></a>
 
@@ -72,17 +72,15 @@ Deshalb ist die Zahl nicht das Ziel. Sie ist ein Weg zurück zum Text – genaue
 
 <a id="rundgang"></a>
 
-## Der Weg in 74 Sekunden
+## Rundgang durch das Beispielprojekt
 
-Der Rundgang zeigt diesen Zusammenhang an einem fiktiven Projekt: von der markierten Textstelle über den Entwurfsvergleich und den Beleg bis zur Lesefassung. Im Film wird sichtbar, wie die Entscheidung zurück in den Text führt – nicht nur, wie sich die Zahl verändert.
+Der Rundgang öffnet die Satzmessung in *Die Kiste an Schuppen 4*. Ein Kapitelvergleich ordnet die Stelle ein. Danach führt ein Recherchebezug in das Dossier und wieder zurück ins Manuskript.
 
-[Video walkthrough](../videos/product-tour.mp4?v=d44bd314953e)
+[Video walkthrough](../videos/product-tour-de.mp4?v=482c8073c882)
 
-[Video walkthrough](../videos/product-tour.webm?v=f56e612cfb4b)
+*Stummer Rundgang durch die deutsche Demo mit deutschen Untertiteln.*
 
-*Eine Quittung ohne Unterschrift. Der 74-Sekunden-Film folgt Maras Frage vom markierten Satz über das Belegbuch bis zur Lesefassung. Der Film ist stumm und verwendet englische Einblendungen.*
-
-[Den schriftlichen Rundgang lesen](../index-de.html#tour-transcript) · [Mit deutschen Untertiteln ansehen](../index-de.html#product-tour-preview) · [Die schreibgeschützte Demo öffnen](../demo/report.html)
+[Den Rundgang lesen](../index-de.html#tour-transcript) · [Das deutsche Beispielprojekt öffnen](../demo/de/report.html)
 
 Lixity ist Open Source unter AGPL-3.0-or-later. Die eingebaute Analyse läuft offline. Für macOS, Windows und Linux gibt es eine Desktop-Vorschau; die aktuellen Builds sind noch nicht vollständig signiert. Für einen ersten Eindruck reicht der Rundgang ohne Installation.
 

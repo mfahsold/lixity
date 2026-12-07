@@ -1,4 +1,4 @@
-// One quiet recording, localized by the visible page transcript.
+// Match the optional portrait cut and the transcript to the recording.
 (() => {
   const figure = document.querySelector('.product-tour');
   if (!figure) return;
@@ -17,7 +17,7 @@
     if (video.getAttribute('poster') !== target) video.setAttribute('poster', target);
   };
   applyPoster();
-  if (portrait.addEventListener) {
+  if (video.dataset.portraitPoster && portrait.addEventListener) {
     portrait.addEventListener('change', () => {
       applyPoster();
       if (!attempted && video.readyState === 0) {

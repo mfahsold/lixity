@@ -19,8 +19,7 @@ $alternates
 <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)"/>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"/>
 <meta name="fediverse:creator" content="@lixity@mastodon.social"/>
-<link rel="preload" as="image" href="$tour_landscape_poster" media="(orientation: landscape)" fetchpriority="high"/>
-<link rel="preload" as="image" href="$tour_portrait_poster" media="(orientation: portrait)" fetchpriority="high"/>
+$tour_preloads
 <link rel="stylesheet" href="assets/site.css"/>
 <link rel="stylesheet" href="assets/home.css"/>
 <script src="assets/site-language.js" defer></script>
@@ -32,13 +31,13 @@ $og_locales
 <meta property="og:title" content="$title"/>
 <meta property="og:description" content="$description"/>
 <meta property="og:url" content="$canonical"/>
-<meta property="og:image" content="https://lixity.de/screenshots/dashboard-light.png"/>
-<meta property="og:image:secure_url" content="https://lixity.de/screenshots/dashboard-light.png"/>
+<meta property="og:image" content="https://lixity.de/$hero_light_image"/>
+<meta property="og:image:secure_url" content="https://lixity.de/$hero_light_image"/>
 <meta property="og:image:type" content="image/png"/>
-<meta property="og:image:width" content="$image_width"/>
-<meta property="og:image:height" content="$image_height"/>
-<meta property="og:video" content="https://lixity.de/videos/product-tour.mp4"/>
-<meta property="og:video:secure_url" content="https://lixity.de/videos/product-tour.mp4"/>
+<meta property="og:image:width" content="$hero_light_width"/>
+<meta property="og:image:height" content="$hero_light_height"/>
+<meta property="og:video" content="https://lixity.de/$tour_video"/>
+<meta property="og:video:secure_url" content="https://lixity.de/$tour_video"/>
 <meta property="og:video:type" content="video/mp4"/>
 <meta property="og:video:width" content="1440"/>
 <meta property="og:video:height" content="900"/>
@@ -48,7 +47,7 @@ $og_locales
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="$title"/>
 <meta name="twitter:description" content="$description"/>
-<meta name="twitter:image" content="https://lixity.de/screenshots/dashboard-light.png"/>
+<meta name="twitter:image" content="https://lixity.de/$hero_light_image"/>
 <script type="application/ld+json">$structured</script>
 </head>
 <body id="top" tabindex="-1" class="site-page public-home">
@@ -67,8 +66,8 @@ $site_header
 </div>
 <figure class="hero-film">
 <picture>
-<source srcset="screenshots/dashboard-dark.png" media="(prefers-color-scheme: dark)" data-theme-source="dark"/>
-<img class="site-media" src="screenshots/dashboard-light.png" alt="$preview" width="$image_width" height="$image_height" fetchpriority="high"/>
+<source srcset="$hero_dark_image" media="(prefers-color-scheme: dark)" data-theme-source="dark" width="$hero_dark_width" height="$hero_dark_height"/>
+<img class="site-media" src="$hero_light_image" alt="$preview" width="$hero_light_width" height="$hero_light_height" fetchpriority="high"/>
 </picture>
 <figcaption><a href="#product-tour-preview">$discover</a></figcaption>
 </figure>
@@ -77,40 +76,36 @@ $site_header
 <div>
 <h2 id="scene-title">$scene_title</h2>
 <p>$scene_text</p>
-<div class="home-editorial-links"><a href="$rhythm_guide_path" hreflang="$passage_guide_language" id="scene-cta">$scene_cta</a><a href="#product-tour-preview" id="examples">$discover</a></div>
+<div class="home-editorial-links"><a href="$scene_path" hreflang="$lang" id="scene-cta">$scene_cta</a><a href="#product-tour-preview" id="examples">$discover</a></div>
 <p class="section-note">$scene_note</p>
 </div>
-<img class="scene-image site-media" src="$tour_share_image_url" alt="$tour_share_image_alt" width="736" height="962" loading="lazy" decoding="async"/>
+<img class="scene-image site-media" src="$measurement_image" alt="$tour_share_image_alt" width="$measurement_width" height="$measurement_height" loading="lazy" decoding="async"/>
 </section>
 <section class="home-section home-film" aria-labelledby="film-title">
 <div class="film-intro"><h2 id="film-title">$film_title</h2><p>$film_context</p><a href="$evidence_clip_path" hreflang="$evidence_clip_lang">$evidence_clip_link</a></div>
 <figure id="product-tour-preview" tabindex="-1" class="product-preview product-tour">
 <div class="tour-screen">
-<video id="product-tour" width="1440" height="900" poster="$tour_landscape_poster" data-portrait-poster="$tour_portrait_poster" preload="none" muted playsinline controls aria-label="$tour_title" aria-describedby="tour-note tour-transcript">
-<source src="$tour_portrait_mp4" type="video/mp4" media="(orientation: portrait)"/>
-<source src="$tour_landscape_mp4" type="video/mp4"/>
-<source src="$tour_landscape_webm" type='video/webm; codecs="av01.0.08M.08"'/>
+<video id="product-tour" width="1440" height="900" poster="$tour_landscape_poster"$tour_portrait_attribute preload="none" muted playsinline controls aria-label="$tour_title" aria-describedby="tour-note tour-transcript">
+$tour_sources
 <track kind="captions" src="videos/product-tour-$lang.vtt" srclang="$lang" label="$language_name"/>
 <a href="$demo_path" hreflang="$demo_language">$demo</a>
 </video>
-<p class="tour-caption" aria-hidden="true" hidden><span>$tour_opening</span></p>
+<p class="tour-caption" aria-hidden="true" hidden><span>$tour_first_cue</span></p>
 </div>
 <figcaption>
-<div class="tour-actions"><button type="button" class="ctl tour-toggle" data-play="$tour_play" data-pause="$tour_pause" hidden>$tour_play</button><a class="ctl tour-explore" href="$passage_guide_path" hreflang="$passage_guide_language">$research_case_link <span aria-hidden="true">→</span></a><p id="tour-note">$tour_note</p></div>
+<div class="tour-actions"><button type="button" class="ctl tour-toggle" data-play="$tour_play" data-pause="$tour_pause" hidden>$tour_play</button><a class="ctl tour-explore" href="$tour_example_path" hreflang="$lang">$research_case_link <span aria-hidden="true">→</span></a><p id="tour-note">$tour_note</p></div>
 <p class="tour-error" role="status" hidden>$tour_error <a href="$demo_path" hreflang="$demo_language">$demo</a></p>
 <details id="tour-transcript"><summary>$tour_transcript</summary><ol>
 $tour_cues
 </ol></details>
 <details id="tour-share"><summary>$tour_share</summary><div class="home-task-links">
-<a href="$tour_social_vertical" hreflang="en" download>$tour_share_vertical</a>
-<a href="$tour_social_horizontal" hreflang="en" download>$tour_share_horizontal</a>
-<a href="$tour_share_image_url" hreflang="en" download>$tour_share_image</a>
+$tour_downloads
 </div></details>
 </figcaption>
 </figure>
 </section>
 <section class="home-section" id="features" aria-labelledby="features-title"><h2 id="features-title">$tasks_title</h2><div class="home-tasks site-grid-2">
-<article id="research-workspace" class="site-card home-feature site-split site-split--media-first"><div><h3>$research_title</h3><p>$research_text</p><div class="home-task-links"><a href="$demo_path#research-manager" hreflang="$demo_language">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div></div><img class="site-media" src="screenshots/dashboard-research-dossiers.png" alt="$research_image_alt" width="2368" height="2148" loading="lazy" decoding="async"/></article>
+<article id="research-workspace" class="site-card home-feature site-split site-split--media-first"><div><h3>$research_title</h3><p>$research_text</p><div class="home-task-links"><a href="$demo_path#research-manager" hreflang="$demo_language">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div></div><img class="site-media" src="$research_image" alt="$research_image_alt" width="$research_width" height="$research_height" loading="lazy" decoding="async"/></article>
 <article id="writing" class="site-card home-feature"><h3>$read_title</h3><p>$read_text</p><div class="home-task-links"><a href="$chapter_revision_path" hreflang="$chapter_revision_lang">$chapter_revision_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">$editor_link</a></div></article>
 <article id="reading-copies" class="site-card home-feature"><h3>$listen_title</h3><p>$listen_text</p><div class="home-task-links"><a href="$audio_example_path" hreflang="en">$audio_example_link</a><a href="$reading_copy_path" hreflang="$reading_copy_language">$reading_copy</a><a href="$dossier_example_path" hreflang="en">$dossier_example</a></div></article>
 </div></section>

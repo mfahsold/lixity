@@ -50,8 +50,9 @@ from lixity.ui.manuscript_document import reader_blocks  # noqa: E402
 from lixity.ui.render_contracts import DashboardContent, DashboardOptions  # noqa: E402
 from scripts.example_project import DEMO_MANUSCRIPT, manuscript_title  # noqa: E402
 from scripts.make_videos import SOCIAL_CLIPS  # noqa: E402
+from scripts.public_demos import DEMO_ENTRY_CHAPTER, DEMOS  # noqa: E402
 from scripts.public_documents import iter_public_documents  # noqa: E402
-from scripts.stage_pages import screenshot_manifest  # noqa: E402
+from scripts.stage_pages import localized_screenshot_jobs, screenshot_manifest  # noqa: E402
 
 CAPTURES: list[dict[str, str | int]] = []
 WORK_DIR = BASE_DIR / ".artifacts" / "screenshots"
@@ -492,7 +493,8 @@ def build_outreach_package(source: Path, output: Path) -> None:
         for item in images:
             content = (source / "screenshots" / item["file"]).read_bytes()
             (prepared / "images" / item["file"]).write_bytes(content)
-            manifest["images"].append({**item, "sha256": sha256(content).hexdigest(), "byte_length": len(content)})
+            details = {key: value for key, value in item.items() if key != "locales"}
+            manifest["images"].append({**details, "sha256": sha256(content).hexdigest(), "byte_length": len(content)})
             lines.extend(["## " + item["question"], "", "Image: images/" + item["file"],
                           "Alt: " + item["alt"], "Caption: " + item["caption"],
                           "Destination: https://lixity.de/" + item["destination"], ""])
@@ -740,19 +742,62 @@ def _prepare_static_captures(args: argparse.Namespace, parser: argparse.Argument
                        if _reviewed_capture_name(capture) in requested]
 
 
+def _capture_localized_screenshots(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    docs = BASE_DIR / "docs"
+    selected = [
+        (locale, base_name, name)
+        for locale, base_name, name in localized_screenshot_jobs(screenshot_manifest(docs))
+        if args.locale in {locale, "all"} and (not args.only or base_name in args.only)
+    ]
+    if not selected or (args.only and set(args.only) - {base_name for _, base_name, _ in selected}):
+        parser.error("--only requires base filenames listed for the selected locale in the screenshot manifest")
+    node = shutil.which("node")
+    if node is None:
+        raise SystemExit("Node.js is required for Playwright screenshot capture.")
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="localized-", dir=WORK_DIR) as run_directory:
+        work = Path(run_directory)
+        captures = []
+        for locale, base_name, name in selected:
+            report = DEMOS[locale].report_path
+            if not (docs / report).is_file():
+                raise SystemExit(f"Build the reviewed public demo with make examples before capturing: {report}")
+            captures.append({"locale": locale, "role": Path(base_name).stem, "chapter": DEMO_ENTRY_CHAPTER,
+                             "report": report, "target": str(work / name)})
+        manifest = work / "captures.json"
+        manifest.write_text(json.dumps(captures), encoding="utf-8")
+        subprocess.run(  # noqa: S603 - fixed capture program and generated jobs
+            [node, str(BASE_DIR / "scripts/capture_localized_screenshots.cjs"), str(manifest)],
+            check=True, timeout=420,
+        )
+        for _, _, name in selected:
+            (work / name).replace(OUT_DIR / name)
+    corrected = sync_embedded_image_sizes()
+    print(f"Done – {len(selected)} localized screenshots in {OUT_DIR}")
+    if corrected:
+        print(f"Synced {corrected} embedded image sizes")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Capture public product visuals or package reviewed outreach assets.")
     parser.add_argument("--manuscript", default="samples/first-look.md",
                         help="Analysis screenshot manuscript override; research captures keep the canonical Warehouse 4 project.")
     parser.add_argument("--only", nargs="+", help="Capture only these screenshot filenames.")
     parser.add_argument("--video", action="store_true", help="Record the short guided walkthroughs instead of stills.")
+    parser.add_argument("--locale", choices=("all", *(lang for lang in DEMOS if lang != "en")),
+                        help="Capture reviewed localized website stills from the generated browser demos.")
     parser.add_argument("--outreach-package", type=Path, help="Build one unpublished asset package in a new directory, without recapturing.")
     args = parser.parse_args()
     if args.outreach_package:
-        if args.only or args.video or args.manuscript != "samples/first-look.md":
+        if args.only or args.video or args.locale or args.manuscript != "samples/first-look.md":
             parser.error("Package preparation cannot be combined with capture options")
         build_outreach_package(BASE_DIR / "docs", args.outreach_package)
         return 0
+    if args.locale:
+        if args.video or args.manuscript != "samples/first-look.md":
+            parser.error("Localized screenshots use the generated public demo for each language")
+        return _capture_localized_screenshots(args, parser)
     CAPTURES.clear()
 
     if args.video and args.only and set(args.only) == {"product-tour"}:

@@ -9,6 +9,7 @@ const http = require('node:http');
 const assert = require('node:assert/strict');
 const {publicDemoReports, stagePages} = require('./support/staged-pages.cjs');
 const tourTiming = require('../../docs/videos/product-tour-timing.json');
+const localizedTourTiming = require('../../docs/videos/product-tour-localized-timing.json');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-public-docs-'));
 const canonicalBase = 'https://lixity.de/';
 const root = stagePages({baseUrl: canonicalBase});
@@ -1640,7 +1641,10 @@ async function checkSandboxQuotationPairs(page) {
             else await expect(themeControl).toBeHidden();
             if (route === 'guides/first-look-de.html') {
               await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-              await expect(page.locator('main')).toContainText('erfundenes englisches Hafenmanuskript');
+              await expect(page.getByRole('link', {name: 'Deutsche WIP-Demo öffnen (Die Kiste an Schuppen 4)'}))
+                .toHaveAttribute('href', '../demo/de/report.html');
+              await expect(page.getByRole('link', {name: 'Englische Demo (Warehouse 4)', exact: true}))
+                .toHaveAttribute('hreflang', 'en');
               await expect(page.locator('a[hreflang=en][href="first-look.html"]')).toBeVisible();
               await expect(page.locator('#eigenes-manuskript + p a').first()).toHaveAttribute('href', 'installation-de.html#desktop');
               if (javaScriptEnabled) {
@@ -1752,18 +1756,20 @@ async function checkSandboxQuotationPairs(page) {
             await expect(page.locator('h1')).toHaveText(germanHeadline, {useInnerText: true});
             await page.goto(origin + '/lixity/' + route);
             const video = page.locator('.product-preview video');
-            const portrait = width <= page.viewportSize().height;
-            const poster = javaScriptEnabled && portrait
-              ? /^videos\/product-tour-portrait\.png\?v=[0-9a-f]{12}$/
-              : /^videos\/product-tour\.webp\?v=[0-9a-f]{12}$/;
-            await expect(video).toHaveAttribute('poster', poster);
+            const portrait = locale === 'en' && width <= page.viewportSize().height;
+            const posterStem = locale !== 'en' ? `product-tour-${locale}.webp`
+              : javaScriptEnabled && portrait ? 'product-tour-portrait.png' : 'product-tour.webp';
+            const poster = await video.getAttribute('poster');
+            assert.equal(poster.split('?')[0], `videos/${posterStem}`);
+            assert.match(poster, /\?v=[0-9a-f]{12}$/);
             await expect(video).toHaveAttribute('preload', 'none');
             await expect.poll(() => video.evaluate(el => el.clientWidth / el.clientHeight))
               .toBeCloseTo(portrait ? 9 / 16 : 8 / 5, 2);
             const cues = page.locator('#tour-transcript li');
-            await expect(cues).toHaveCount(tourTiming.scenes.length);
+            const scenes = (locale === 'en' ? tourTiming : localizedTourTiming).scenes;
+            await expect(cues).toHaveCount(scenes.length);
             assert.deepEqual(await cues.evaluateAll(nodes => nodes.map(node => Number(node.dataset.start))),
-              tourTiming.scenes.map(scene => scene.start));
+              scenes.map(scene => scene.start));
             await page.locator('#impressum > summary').click();
             await expect(page.locator('#impressum address')).toContainText('ROST Services GmbH');
             await page.locator('#impressum > summary').click();

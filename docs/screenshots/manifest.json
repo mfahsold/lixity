@@ -3,6 +3,7 @@
   "images": [
     {
       "file": "dashboard-measurement-focus.png",
+      "locales": "all",
       "role": "lead",
       "question": "Why does this passage feel faster?",
       "alt": "Sentence-length explanation: A board moved has three words; its paragraph averages 4.4 words per sentence.",
@@ -11,6 +12,7 @@
     },
     {
       "file": "dashboard-heatmap.png",
+      "locales": "de",
       "role": "support",
       "question": "Where should I look next?",
       "alt": "Excerpt of the Warehouse 4 chapter comparison, with signed z* values and FDR markers.",
@@ -35,6 +37,7 @@
     },
     {
       "file": "dashboard-reader-focus.png",
+      "locales": "de",
       "role": "support",
       "question": "Does the rhythm fit the scene?",
       "alt": "Continuous Warehouse 4 prose with analysis deliberately switched off.",
@@ -43,6 +46,7 @@
     },
     {
       "file": "dashboard-light.png",
+      "locales": "all",
       "role": "reference",
       "question": "Where are the workspace tools?",
       "alt": "Complete light-theme Warehouse 4 reading workspace.",
@@ -51,6 +55,7 @@
     },
     {
       "file": "dashboard-dark.png",
+      "locales": "all",
       "role": "reference",
       "question": "Can I read with a dark theme?",
       "alt": "Complete dark-theme Warehouse 4 reading workspace.",
@@ -91,6 +96,7 @@
     },
     {
       "file": "dashboard-research-dossiers.png",
+      "locales": "all",
       "role": "guide",
       "question": "Where does a scene keep its research?",
       "alt": "Filtered Warehouse 4 dossier with retained research actions.",

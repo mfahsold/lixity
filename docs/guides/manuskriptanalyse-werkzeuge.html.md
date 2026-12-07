@@ -71,15 +71,15 @@ Lizenz-, Preis- und Funktionsangaben wurden anhand der öffentlichen Herstellers
 
 ## Eine konkrete Textstelle prüfen
 
-![Lixity markiert A board moved. und zeigt die Satzlänge von drei Wörtern.](../screenshots/dashboard-measurement-focus.png)
+![Die Satzlängenkarte zählt vier Wörter in ‚Ein Brett gab nach.‘](../screenshots/dashboard-measurement-focus-de.png)
 
-*Warehouse 4 zeigt drei Wörter in „A board moved.“ Öffne die Textstelle und lies, was unmittelbar davor passiert.*
+*In *Die Kiste an Schuppen 4* beginnt das zweite Kapitel mit einem Satz aus vier Wörtern.*
 
-In der Lixity-Demo folgen auf eine Hafenbeschreibung zwei kurze Sätze: „A board moved. Mara turned.“ Im [deutschen Rundgang zum Kapitelvergleich](first-look-de.html#vergleichen) findest du die Schritte zur Kapitelmatrix und zur Zählung im Absatz. Prüfe anschließend im Text, ob der kürzere Rhythmus zur Handlung passt.
+Auf die ausführliche Hafenbeschreibung folgen zwei knappe Sätze. „Ein Brett gab nach. Mara fuhr herum.“ Im [Rundgang zum Kapitelvergleich](first-look-de.html#vergleichen) stehen die Schritte zur Kapitelmatrix und zur Zählung im Absatz. Beim Lesen lässt sich prüfen, ob der kürzere Rhythmus zur Handlung passt.
 
 Im installierten Projekt kannst du danach im Editor weiterschreiben und die Fassung mit dem gespeicherten Entwurf vergleichen. Wer in Scrivener entwirft, bleibt dort: Kapitel exportieren und in Lixity Fassungen vergleichen, statt den Entwurf umzuziehen. Mit einem Absatz und einfacheren Regeln geht das auch [direkt im Browser](../sandbox/index.html?lang=de). Der [Recherche- und PDF-Leitfaden auf Englisch](research-pdf.html) zeigt, wie du Quellenbelege festhältst und ein Dossier exportierst.
 
-[Manuskriptbeispiel ohne Installation öffnen](../demo/report.html)
+[Manuskriptbeispiel ohne Installation öffnen](../demo/de/report.html)
 
 <a id="lokal"></a>
 

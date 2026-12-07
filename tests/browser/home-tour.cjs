@@ -7,10 +7,12 @@ const os = require('node:os');
 const assert = require('node:assert/strict');
 const {stagePages} = require('./support/staged-pages.cjs');
 const timeline = require('../../docs/videos/product-tour-timing.json');
+const localizedTimeline = require('../../docs/videos/product-tour-localized-timing.json');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-home-tour-'));
 const root = stagePages();
 const sceneStarts = timeline.scenes.map(scene => scene.start);
-const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (start + end) / 2, end - .12]);
+const localizedStarts = localizedTimeline.scenes.map(scene => scene.start);
+const reviewTimes = localizedTimeline.scenes.flatMap(({start, end}) => [start + .12, (start + end) / 2, end - .12]);
 (async () => {
   const browser = await launchChromium();
   try {
@@ -57,16 +59,16 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       }
       await page.goto('https://tour.test/index-de.html');
       await expect(page.locator('#scene #examples')).toHaveAttribute('href', '#product-tour-preview');
-      await expect(page.locator('.tour-explore')).toHaveAttribute('href', 'guides/first-look-de.html#beleg');
+      await expect(page.locator('.tour-explore')).toHaveAttribute('href', 'demo/de/report.html');
       await page.locator('#tour-share summary').click();
-      await expect(page.locator('#tour-share a[download]')).toHaveCount(3);
+      await expect(page.locator('#tour-share a[download][hreflang="de"]')).toHaveCount(2);
       await page.locator('#tour-share summary').click();
       await expect(page.locator('#intro-title br')).toHaveCount(0);
       assert.equal(await page.locator('#intro-title').evaluate(node => getComputedStyle(node).hyphens), 'auto');
       const video = page.locator('#product-tour');
       await expect(page.locator('main video')).toHaveCount(1);
       assert.deepEqual(await page.locator('#tour-transcript li').evaluateAll(nodes =>
-        nodes.map(node => Number(node.dataset.start))), sceneStarts,
+        nodes.map(node => Number(node.dataset.start))), localizedStarts,
       'Caption boundaries match the edited timeline');
       await video.scrollIntoViewIfNeeded();
       await page.waitForTimeout(700);
@@ -78,12 +80,12 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       await expect(button).toBeFocused();
       await button.press('Space');
       await expect.poll(() => video.evaluate(v => v.paused), {timeout: 15000}).toBe(true);
-      await video.evaluate((v, start) => { v.currentTime = start + 1; }, sceneStarts[3]);
+      await video.evaluate((v, start) => { v.currentTime = start + 1; }, localizedStarts[3]);
       await expect(page.locator('.tour-caption')).toHaveText(await page.locator('#tour-transcript li').nth(3).textContent());
       await expect.poll(() => video.evaluate(v => ({seeking:v.seeking, ready:v.readyState}))).toEqual({seeking:false, ready:4});
       await expect(page.locator('.tour-caption')).toBeVisible();
       await page.locator('#tour-transcript summary').click();
-      await expect(page.locator('#tour-transcript li')).toHaveCount(sceneStarts.length);
+      await expect(page.locator('#tour-transcript li')).toHaveCount(localizedStarts.length);
       await page.locator('#tour-transcript summary').click();
       await page.locator('.product-tour').screenshot({path: path.join(artifacts, `tour-${width}.png`)});
       const caption = await page.locator('.tour-caption').boundingBox();
@@ -107,7 +109,7 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
         for (const time of reviewTimes) {
           await video.evaluate((node, seconds) => { node.currentTime = seconds; }, time);
           await expect.poll(() => video.evaluate(node => !node.seeking && node.readyState >= 2)).toBe(true);
-          const cue = sceneStarts.findLastIndex(start => start <= time);
+          const cue = localizedStarts.findLastIndex(start => start <= time);
           await expect(page.locator('.tour-caption')).toHaveText(await page.locator('#tour-transcript li').nth(cue).textContent());
           await page.locator('.tour-screen').screenshot({path: path.join(artifacts, `review-${width}-${time}s.png`)});
         }
@@ -222,7 +224,7 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
           `Rotated portrait video stays bounded in landscape (${rotated.height}px)`);
         await page.setViewportSize({width, height: 950});
       }
-      // Every localized caption uses the same decoded media timeline.
+      // Check the decoded recording and caption timeline for every language.
       await page.emulateMedia({reducedMotion: 'reduce'});
       for (const language of ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl']) {
         await page.goto('https://tour.test/' + (language === 'en' ? 'index.html' : `index-${language}.html`));
@@ -231,11 +233,16 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
         await expect.poll(() => video.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
         await button.click();
         await expect.poll(() => video.evaluate(v => v.paused)).toBe(true);
-        assert.ok(Math.abs(await video.evaluate(v => v.duration) - timeline.duration) <= .04,
+        const expected = language === 'en' ? timeline : localizedTimeline;
+        const videoName = language === 'en' ? 'product-tour' : `product-tour-${language}`;
+        const filename = await video.evaluate(v => new URL(v.currentSrc).pathname.split('/').pop());
+        if (language === 'en') assert.match(filename, /^product-tour(?:-portrait)?\.(?:mp4|webm)$/);
+        else assert.equal(filename, `${videoName}.mp4`);
+        assert.ok(Math.abs(await video.evaluate(v => v.duration) - expected.duration) <= .04,
           'The complete tour must decode to its declared duration');
         const cues = await page.locator('#tour-transcript li').evaluateAll(nodes =>
           nodes.map(node => ({start: Number(node.dataset.start), text: node.textContent})));
-        assert.deepEqual(cues.map(cue => cue.start), sceneStarts);
+        assert.deepEqual(cues.map(cue => cue.start), expected.scenes.map(scene => scene.start));
         for (const cue of cues) {
           await video.evaluate((v, start) => { v.currentTime = start + .12; }, cue.start);
           await expect.poll(() => video.evaluate(v => v.seeking)).toBe(false);
@@ -291,6 +298,6 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       }
       await context.close();
     }
-    console.log(`Homepage tour: ${timeline.duration}s playback, ${sceneStarts.length} cues in seven languages, keyboard controls, responsive layout, reduced motion, pause and fallback passed. Screenshots: ${artifacts}`);
+    console.log(`Homepage tours: ${timeline.duration}s English and ${localizedTimeline.duration}s localized playback, aligned captions in seven languages, responsive controls and fallback passed. Screenshots: ${artifacts}`);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode=1; });

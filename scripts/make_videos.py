@@ -35,6 +35,7 @@ if __package__:
         prune_stale_tour_artifacts,
         rebuild_project,
     )
+    from .public_demos import DEMOS
 else:
     from build_evidence import utc_now, write_build_receipt
     from product_tour_edit import (
@@ -48,6 +49,7 @@ else:
         prune_stale_tour_artifacts,
         rebuild_project,
     )
+    from public_demos import DEMOS
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 RAW_DIR = BASE_DIR / ".artifacts" / "screenshots" / "videos"
@@ -92,15 +94,27 @@ WALKTHROUGHS: tuple[tuple[str, str, int, int], ...] = (
     ("analysis-review", "7.6", 2_000_000, 4_000_000),
     ("editorial-loop", "13.4", 2_000_000, 4_000_000),
 )
+LOCALIZED_TOUR_LANGUAGES = tuple(language for language in DEMOS if language != "en")
 PUBLIC_VIDEO_FILES = {
     "README.md", "product-tour.mp4", "product-tour.webm", "product-tour.webp",
+    "editorial-loop-de.vtt", "warehouse-4-evidence-de.vtt",
     PORTRAIT_MASTER, PORTRAIT_POSTER, LANDSCAPE_SOCIAL, PORTRAIT_SOCIAL,
     *(f"{name}.{suffix}" for name, _, _, _ in WALKTHROUGHS for suffix in ("mp4", "gif", "png")),
+    *(f"{DEMOS[language].tour_asset_stem}.{suffix}"
+      for language in LOCALIZED_TOUR_LANGUAGES for suffix in ("mp4", "webp")),
 }
 
 
 def run(command: list[str]) -> None:
     subprocess.run(command, check=True)  # noqa: S603 - fixed ffmpeg invocation
+
+
+def _encode_webp(ffmpeg: str, cwebp: str | None, source: Path, target: Path) -> None:
+    if cwebp:
+        run([cwebp, "-quiet", "-q", "85", str(source), "-o", str(target)])
+    else:
+        run([ffmpeg, "-y", "-loglevel", "error", "-i", str(source),
+             "-frames:v", "1", "-c:v", "libwebp", "-quality", "85", str(target)])
 
 
 def _verify_guide_outputs(mp4: Path, poster: Path, *, fps: int) -> None:
@@ -542,11 +556,7 @@ def convert_product_tour(
                 poster = sequence.with_name(sequence.name % (2 * fps))
                 if width == 1440:
                     target = staging / "product-tour.webp"
-                    if cwebp:
-                        run([cwebp, "-quiet", "-q", "85", str(poster), "-o", str(target)])
-                    else:
-                        run([ffmpeg, "-y", "-loglevel", "error", "-i", str(poster),
-                             "-frames:v", "1", "-c:v", "libwebp", "-quality", "85", str(target)])
+                    _encode_webp(ffmpeg, cwebp, poster, target)
                 if width == 1080:
                     run([ffmpeg, "-y", "-loglevel", "error", "-i", str(poster),
                          "-frames:v", "1", str(staging / PORTRAIT_POSTER)])
@@ -622,6 +632,8 @@ def convert_product_tour(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", choices=["product-tour", "portrait", "social", *(item[0] for item in WALKTHROUGHS)])
+    parser.add_argument("--localized-tour", action="store_true", help="Record and build localized homepage tours.")
+    parser.add_argument("--locale", choices=LOCALIZED_TOUR_LANGUAGES, help="Build only this localized homepage tour.")
     parser.add_argument(
         "--variant",
         choices=TOUR_VARIANTS,
@@ -640,6 +652,18 @@ def main() -> int:
     )
     parser.add_argument("--review-dir", type=Path, help="Separate directory for the tour's editable FilmCraft projects and review files.")
     args = parser.parse_args()
+    if args.locale and not args.localized_tour:
+        parser.error("--locale requires --localized-tour")
+    if args.localized_tour:
+        if args.only or args.variant or args.inspect_cuts or args.review_dir:
+            parser.error("--localized-tour builds the separate localized website cut")
+        if __package__:
+            from .localized_tour import build_localized_tours
+        else:
+            from localized_tour import build_localized_tours
+
+        build_localized_tours((args.locale,) if args.locale else LOCALIZED_TOUR_LANGUAGES)
+        return 0
     walkthrough_names = {item[0] for item in WALKTHROUGHS}
     if (args.variant or args.inspect_cuts or args.review_dir) and args.only in walkthrough_names:
         parser.error("Tour-specific options apply only to product-tour builds")

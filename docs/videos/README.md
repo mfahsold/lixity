@@ -64,6 +64,10 @@ that marker. MP4, GIF and poster all use this trimmed take. If the first GIF
 exceeds its size limit, the encoder retries with a smaller palette and no
 dithering at the same resolution and frame rate.
 
+Two German articles use footage of the English source example with German
+WebVTT tracks, `editorial-loop-de.vtt` and `warehouse-4-evidence-de.vtt`.
+Check their cue times against the encoded clips after a recapture.
+
 Use the development environment and install pinned Chromium and Playwright
 with `make browser-tools`. Guide builds use FFmpeg with `libx264` and `ffprobe`.
 To update one guide, use its stem as `--only` for both the recorder and encoder.
@@ -88,7 +92,45 @@ make examples
 .venv/bin/python scripts/make_videos.py --only warehouse-4-evidence
 ```
 
-## Homepage product tour
+## Localized homepage films
+
+The German, French, Spanish, Italian, Dutch and Portuguese homepages play a
+49-second tour of their own published Warehouse 4 edition. The English
+homepage has a 74-second tour of the editable browser workspace. Its social
+downloads use the same material as that English tour.
+
+Run the localized recording and FilmCraft composition from the repository root.
+It uses the built demo reports, pinned Playwright and Chromium, FilmCraft CLI,
+FFmpeg, cwebp or the FFmpeg WebP encoder, and the tour fonts. `make website-media` also records localized stills
+and updates the generated pages. Rebuild the example reports first when the
+manuscripts, dossiers or demo interface have changed.
+
+```sh
+.venv/bin/python scripts/make_videos.py --localized-tour
+.venv/bin/python scripts/make_videos.py --localized-tour --locale de
+make docs-sync
+```
+
+The browser opens chapter two with its analysis already active. The film shows
+the measured sentence, chapter comparison, manual dossier, retained quotations
+and return to the marked passage. The recorder verifies the report language,
+the sentence and the return to the same paragraph. Captures use local copies
+of the read-only public reports. The native Playwright recording is trimmed
+at a decoded frame anchor.
+
+The localized MP4 and poster use `product-tour-<language>` as their basename.
+Each MP4 contains 25 fps at 1440 × 900 with a silent H.264 stream of at most
+4 MB. The shared `product-tour-localized-timing.json` supplies cue boundaries
+to the FilmCraft sequence, WebVTT and text walkthrough. The site preloads
+only the matching poster. Encodes load when requested by the viewer.
+
+The editable `.fcproj`, checked chapter markers, sample frames and SHA-256
+receipts stay under `.artifacts/filmcraft/localized-product-tour/<language>/`.
+Review around each cue, seek through every real interaction and verify that the
+site's text alternative matches the sequence. Use the linked public example to
+repeat the steps independently.
+
+## English homepage product tour
 
 **What can Mara prove?** follows a missing signature through the fictional
 Warehouse 4 manuscript, its exhibit book and a revision. The 74-second tour starts in the running workspace and
@@ -142,13 +184,11 @@ Show the current and draft passages side by side in landscape and as a staggered
 in portrait. Both crops use the same source frames while the draft changes.
 Review the mobile controls at their actual display size.
 
-In the checkout, the nine scenes in `docs/videos/product-tour-timing.json` set
-the boundaries for the nine localized on-screen cues (across all seven site
-languages) and the written walkthrough. The film is silent, with English labels
-on the frames. The homepage displays the localized cues below the video and
-updates them on seeking, with localized WebVTT tracks available for fullscreen
-playback. The homepage prefers the portrait source in portrait viewports, with
-landscape fallbacks.
+The nine scenes in `docs/videos/product-tour-timing.json` set the boundaries
+for the English cues and written walkthrough. The film is silent. The English
+homepage displays the cues below the video and updates them on seeking. A
+WebVTT track is available in fullscreen playback. The English player prefers
+the portrait source in portrait viewports. [Localized homepage films](#localized-homepage-films)
 Playback respects reduced motion, data saving, explicit pause and page
 visibility. Native controls and the written walkthrough remain available.
 If playback fails, the page offers the read-only demo.
@@ -274,10 +314,10 @@ ffmpeg -v error -i docs/videos/product-tour-portrait.mp4 \
 
 ### Accessible delivery
 
-The current homepage film is prerecorded video-only. For WCAG 2.2 SC 1.2.1,
-provide an equivalent text walkthrough or equivalent audio. Read the localized
-walkthrough with playback unavailable. It should communicate the relevant
-actions and results, including the 22-of-31 count, the passage's retained
+The English homepage film is prerecorded video-only. For WCAG 2.2 SC 1.2.1,
+provide an equivalent text walkthrough or equivalent audio. Read each written
+walkthrough with playback unavailable. The English walkthrough communicates the
+22-of-31 count, the passage's retained
 claim, the separate apply and save actions, the local teleprompter voice take,
 and the export check and result.
 Keep on-screen cues and walkthrough timing in step. The cue text describes

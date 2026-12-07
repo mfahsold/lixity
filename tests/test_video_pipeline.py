@@ -50,12 +50,25 @@ def test_reframing_uses_settled_footage_and_keeps_the_cue_duration() -> None:
 
 
 def test_all_homepage_transcripts_follow_the_full_tour() -> None:
-    plan = make_videos._tour_plan()
+    english_plan = make_videos._tour_plan()
+    localized_plan = json.loads((PUBLISHED_VIDEOS / "product-tour-localized-timing.json").read_text(encoding="utf-8"))
     for name, page in render_pages().items():
+        plan = english_plan if name == "index.html" else localized_plan
         starts = [int(value) for value in re.findall(r'<li data-start="(\d+)">', page)]
         assert starts == [scene["start"] for scene in plan["scenes"]], name
         title = re.search(r'<video id="product-tour"[^>]+aria-label="([^"]+)"', page)
         assert title and str(plan["duration"]) in title.group(1), name
+
+
+@pytest.mark.skipif(not MEDIA_TOOLS, reason="ffmpeg and ffprobe are required for video validation")
+@pytest.mark.parametrize("language", make_videos.LOCALIZED_TOUR_LANGUAGES)
+def test_localized_tours_follow_their_timing_and_budget(language: str) -> None:
+    plan = json.loads((PUBLISHED_VIDEOS / "product-tour-localized-timing.json").read_text(encoding="utf-8"))
+    make_videos._verify_export(PUBLISHED_VIDEOS / f"product-tour-{language}.mp4", fps=plan["fps"],
+                               frames=plan["duration"] * plan["fps"], width=1440, height=900)
+    poster = PUBLISHED_VIDEOS / f"product-tour-{language}.webp"
+    assert 0 < poster.stat().st_size <= 250_000
+    assert poster.read_bytes()[8:12] == b"WEBP"
 
 
 @pytest.fixture

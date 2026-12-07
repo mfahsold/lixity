@@ -744,6 +744,9 @@ verification in Webmaster Tools.
    captures. The docs tests compare the bundled UI assets with source bytes.
    For a product film or walkthrough, use the [video runbook](docs/videos/README.md)
    to select the capture, rebuild and review scope.
+   After changing a published demo or its labels, run `make website-media`
+   against the generated reports to capture the matching localized screenshots
+   and tours. Use the screenshot and video commands to rebuild one language.
 2. Run `make docs-sync` to sync version pins and regenerate the public home
    pages, Markdown alternates, `llms-full.txt` and localized metric references.
 3. Run the [documentation and browser checks](#select-the-checks-for-your-change).

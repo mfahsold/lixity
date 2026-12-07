@@ -18,7 +18,7 @@ Für so eine Beobachtung öffne ich das **Manuskript** in Lixity und setze die N
 
 [Video walkthrough](../videos/editorial-loop.mp4)
 
-*Im stummen Demofilm zu *The Crate at Warehouse 4* öffnet sich die Notiz unmittelbar unter dem ausgewählten Absatz. So würde ich an Silvester das Lachen des Nachbarn markieren. Wenn ich später „I say“ ausprobiere, habe ich den Satz davor noch im Blick.*
+*Im stummen Film zum englischen Beispielprojekt öffnet sich die Notiz direkt unter dem Absatz. Der Clip hat deutsche Untertitel. So würde ich an Silvester das Lachen des Nachbarn markieren. Wenn ich später „I say“ ausprobiere, habe ich den Satz davor noch im Blick.*
 
 ## Das Bier nach dem Training
 

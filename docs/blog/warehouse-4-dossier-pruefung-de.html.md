@@ -41,7 +41,7 @@ Der nächste Überarbeitungsschritt wäre klein: Die Gabelung früher sichtbar m
 
 [Video walkthrough](../videos/warehouse-4-evidence.mp4)
 
-*16 Sekunden aus der schreibgeschützten Demo, mit englischen Einblendungen. Das erzeugte Szenendossier und das manuell geschriebene Dossier führen zur These und ihren zwei einschränkenden Belegen.*
+*16 Sekunden aus dem englischen Beispielprojekt mit deutschen Untertiteln. Das erzeugte Szenendossier und das von Hand geschriebene Dossier führen zur These und ihren zwei einschränkenden Belegen.*
 
 Öffne im [Recherchebereich der Demo](../demo/report.html#research-manager) das Dossier *The road or the weighbridge?*. Es ist als **Manuell geschrieben** gekennzeichnet. Das Dossier *Chapter: Morning Handover* öffnet dieselbe Szene aus einer anderen Perspektive. **Von Lixity aus dem Manuskript erzeugt** bezeichnet dort den Ausgangspunkt des Dossiers. So ist auch bei späteren Überarbeitungen erkennbar, wie ein Dossier begonnen hat.
 

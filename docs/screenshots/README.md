@@ -53,11 +53,12 @@ capture variant.
 
 ## Data and limits
 
-All product captures use [The Crate at Warehouse 4](../demo/report.html), the
-six-chapter synthetic manuscript owned by `samples/first-look.md`. They show
-the development checkout used for capture. Installed releases may show an
-earlier interface. A Fontane or Austen article must identify these as
-interface illustrations, not measurements of that literary work.
+Product captures use synthetic [Warehouse 4](../demo/report.html) manuscripts.
+The reference catalog uses the English working project. The localized site
+stills open each published demo edition with its own manuscript and UI
+language. Installed releases may show an earlier interface. A Fontane or Austen
+article must identify these as interface illustrations, not measurements of
+that literary work.
 
 Historical Hamburg map and photochrom references retain their
 [source credits and hashes](../assets/research/sources.json). People, events,
@@ -82,8 +83,23 @@ From the repository root:
 
 Normal capture selects this manifest and updates the catalog table and embedded
 image dimensions. Use `--only` with a complete reviewed image filename,
-including its extension. Package preparation copies the existing lead and
-support images and both reviewed social clips into a new directory.
+including its extension. Refresh localized site stills after rebuilding their
+source demos.
+
+```sh
+make examples
+.venv/bin/python scripts/make_screenshots.py --locale all
+.venv/bin/python scripts/make_screenshots.py --locale de --only dashboard-measurement-focus.png
+make docs-sync
+```
+
+The capture uses a local browser with intercepted requests to the demo files.
+The manifest grants all six non-English variants for each home image and lists
+the additional German guide images. The website generator reads capture sizes
+from the outputs and Pages stages only reviewed variants.
+
+Package preparation copies the existing lead and support images and both
+reviewed social clips into a new directory.
 The handoff records questions, captions, text alternatives, destination URLs,
 source revision, working-tree status and byte hashes. Keep post drafts and
 publication records in the separate outreach workspace, with one current

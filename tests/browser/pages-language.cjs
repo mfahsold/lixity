@@ -66,12 +66,12 @@ async function checkSupportContact(page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
-async function checkHeroImage(page, theme) {
+async function checkHeroImage(page, theme, language = 'en') {
   const image = page.locator('.hero-film img');
   await expect.poll(() => image.evaluate(node => {
     if (!node.complete || !node.naturalWidth) return '';
     return new URL(node.currentSrc).pathname;
-  })).toBe(`/lixity/screenshots/dashboard-${theme}.png`);
+  })).toBe(`/lixity/screenshots/dashboard-${theme}${language === 'en' ? '' : '-' + language}.png`);
 }
 
 (async () => {
@@ -115,21 +115,21 @@ async function checkHeroImage(page, theme) {
     await state.context.close();
     state = await open({route: 'index-de.html', colorScheme: 'dark', width: 1440});
     const themeToggle = state.page.locator('#themeToggle');
-    await checkHeroImage(state.page, 'dark');
+    await checkHeroImage(state.page, 'dark', 'de');
     await themeToggle.click();
     await expect(state.page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await checkHeroImage(state.page, 'light');
+    await checkHeroImage(state.page, 'light', 'de');
     await themeToggle.click();
     await expect(state.page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await state.page.emulateMedia({colorScheme: 'light'});
-    await checkHeroImage(state.page, 'dark');
+    await checkHeroImage(state.page, 'dark', 'de');
     await state.page.reload();
-    await checkHeroImage(state.page, 'dark');
+    await checkHeroImage(state.page, 'dark', 'de');
     await themeToggle.click();
     await expect(state.page.locator('html')).toHaveAttribute('data-theme', 'auto');
-    await checkHeroImage(state.page, 'light');
+    await checkHeroImage(state.page, 'light', 'de');
     await state.page.emulateMedia({colorScheme: 'dark'});
-    await checkHeroImage(state.page, 'dark');
+    await checkHeroImage(state.page, 'dark', 'de');
     assert.deepEqual(state.errors, []);
     await state.context.close();
     for (const options of [{blocked: true}, {javaScriptEnabled: false}]) {
@@ -140,7 +140,7 @@ async function checkHeroImage(page, theme) {
       await expect(state.page.locator('html')).toHaveAttribute('lang', 'de');
       if (options.javaScriptEnabled === false) {
         await state.page.emulateMedia({colorScheme: 'dark'});
-        await checkHeroImage(state.page, 'dark');
+        await checkHeroImage(state.page, 'dark', 'de');
         await state.page.goto(`${origin}/lixity/guides/support.html`);
         await checkSupportContact(state.page);
       }
@@ -181,6 +181,7 @@ async function checkHeroImage(page, theme) {
         const {page} = state;
         const description = `${language} at ${width}×${height}`;
         await checkHomeGeometry(page, description);
+        await checkHeroImage(page, 'light', language);
         await expect(page.locator('.language-picker a[aria-current="page"]')).toHaveAttribute('lang', language);
         if (width === 320) {
           const preference = page.locator('.language-picker summary');
@@ -229,12 +230,13 @@ async function checkHeroImage(page, theme) {
         const filmGuide = page.locator('#product-tour-preview .tour-explore');
         await filmGuide.focus();
         await expect(filmGuide).toBeFocused();
-        const caseGuide = language === 'de' ? 'guides/first-look-de.html#beleg' : 'guides/first-look.html#passage';
-        await expect(filmGuide).toHaveAttribute('href', caseGuide);
+        const casePath = language === 'en' ? 'guides/first-look.html#passage' : demoReports[language];
+        await expect(filmGuide).toHaveAttribute('href', casePath);
         if (homeWidths.includes(viewport)) {
           await filmGuide.press('Enter');
-          await expect(page).toHaveURL(`${origin}/lixity/${caseGuide}`);
-          await expect(page.locator(`h2#${caseGuide.split('#')[1]}`)).toBeVisible();
+          await expect(page).toHaveURL(`${origin}/lixity/${casePath}`);
+          if (language === 'en') await expect(page.locator('h2#passage')).toBeVisible();
+          else await expect(page.locator('html')).toHaveAttribute('lang', language);
           await page.goBack();
           const audio = page.locator('#reading-copies a[href="demo/reader/index.html#publication-audio-player"]');
           await expect(audio).toHaveAttribute('hreflang', 'en');
@@ -248,11 +250,12 @@ async function checkHeroImage(page, theme) {
         if (homeWidths.includes(viewport)) {
           const sandboxLanguage = language === 'de' ? 'de' : 'en';
           const anchor = language === 'de' ? 'vergleichen' : 'contrast';
+          const chapterCase = reviewLocale ? `${firstLook}#${anchor}` : `${demoReports[language]}#heatmap`;
           const chapterLink = page.locator('#scene-cta');
-          await expect(chapterLink).toHaveAttribute('hreflang', sandboxLanguage);
+          await expect(chapterLink).toHaveAttribute('hreflang', language);
           await chapterLink.click();
-          await expect(page).toHaveURL(`${origin}/lixity/${firstLook}#${anchor}`);
-          await expect(page.locator(`h2#${anchor}`)).toBeVisible();
+          await expect(page).toHaveURL(`${origin}/lixity/${chapterCase}`);
+          await expect(page.locator(reviewLocale ? `h2#${anchor}` : '#heatmap')).toBeVisible();
           await page.goBack();
           await expect(page.locator('#scene')).toBeVisible();
           await expect(page.locator('.home-example-finding')).toHaveCount(0);
@@ -267,7 +270,7 @@ async function checkHeroImage(page, theme) {
           await expect(question.locator('p')).toBeVisible();
           const link = page.locator('#sandbox #try-passage');
           await expect(link).toHaveAttribute('hreflang', sandboxLanguage);
-          await expect(page.locator('.tour-explore')).toHaveAttribute('hreflang', language === 'de' ? 'de' : 'en');
+          await expect(page.locator('.tour-explore')).toHaveAttribute('hreflang', language);
           await link.click();
           await expect(page).toHaveURL(`${origin}/lixity/${sandbox}?lang=${sandboxLanguage}`);
           await expect(page.locator('html')).toHaveAttribute('lang', sandboxLanguage);

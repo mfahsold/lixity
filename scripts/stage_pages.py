@@ -22,14 +22,14 @@ from pathlib import Path
 
 try:
     import desktop_downloads
-    from build_public_site import LANGUAGES, page_path
+    from build_public_site import LANGUAGES, page_path, tour_timing_path
     from make_videos import PUBLIC_VIDEO_FILES
     from public_demos import DEMOS, LEGACY_RESEARCH_PATH, PublicDemo
     from public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES
     from public_documents import iter_public_paths
 except ModuleNotFoundError:
     from scripts import desktop_downloads
-    from scripts.build_public_site import LANGUAGES, page_path
+    from scripts.build_public_site import LANGUAGES, page_path, tour_timing_path
     from scripts.make_videos import PUBLIC_VIDEO_FILES
     from scripts.public_demos import DEMOS, LEGACY_RESEARCH_PATH, PublicDemo
     from scripts.public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES
@@ -120,11 +120,13 @@ def screenshot_manifest(source: Path) -> list[dict[str, str]]:
             or data["schema_version"] != "lixity-screenshot-catalog/1"
             or not isinstance(data["images"], list) or not data["images"]):
         raise ValueError("Invalid screenshot manifest")
+    fields = {"file", "role", "question", "alt", "caption", "destination"}
     names = set()
     for item in data["images"]:
         if (not isinstance(item, dict)
-                or set(item) != {"file", "role", "question", "alt", "caption", "destination"}
+                or set(item) - {"locales"} != fields
                 or any(not isinstance(value, str) or not value.strip() for value in item.values())
+                or ("locales" in item and item["locales"] not in ({"all"} | (DEMOS.keys() - {"en"})))
                 or not re.fullmatch(r"[a-z0-9-]+\.(?:png|webp)", item["file"])
                 or item["file"] in names
                 or item["role"] not in {"lead", "support", "guide", "reference"}
@@ -136,6 +138,19 @@ def screenshot_manifest(source: Path) -> list[dict[str, str]]:
             raise ValueError("Missing reviewed screenshot")
         names.add(item["file"])
     return data["images"]
+
+
+def localized_screenshot_jobs(screenshots: list[dict[str, str]]) -> list[tuple[str, str, str]]:
+    """Expand each reviewed still into (language, base filename, localized filename)."""
+    jobs = []
+    for item in screenshots:
+        locales = item.get("locales")
+        if locales is None:
+            continue
+        file = Path(item["file"])
+        languages = tuple(lang for lang in DEMOS if lang != "en") if locales == "all" else (locales,)
+        jobs.extend((lang, file.name, f"{file.stem}-{lang}{file.suffix}") for lang in languages)
+    return jobs
 
 
 def _demo_bundle_files(source: Path, demo: PublicDemo, *, mode: str | None = None) -> set[str]:
@@ -261,6 +276,12 @@ def stage(
         raise ValueError("Pages output must be outside the documentation source")
     screenshots = screenshot_manifest(source)
     screenshot_paths = {"screenshots/" + item["file"] for item in screenshots}
+    for _, _, image in localized_screenshot_jobs(screenshots):
+        relative = "screenshots/" + image
+        candidate = source / relative
+        if relative in screenshot_paths or candidate.is_symlink() or not candidate.is_file():
+            raise ValueError(f"Missing or duplicate reviewed localized screenshot: {image}")
+        screenshot_paths.add(relative)
     if screenshots:
         screenshot_paths.update({"screenshots/README.md", "screenshots/manifest.json"})
     # Only these deliberately reviewed publication directories are added;
@@ -350,14 +371,13 @@ def render_tour_vtt(timing: dict, locale: dict[str, str]) -> str:
 
 def _stage_tour_vtt_tracks(source: Path, output: Path) -> int:
     """Generate localized WebVTT tracks for the staged homepage product tour."""
-    timing_path = source / "videos/product-tour-timing.json"
     locales_dir = source / "locales"
-    if not timing_path.is_file() or not locales_dir.is_dir():
+    if not locales_dir.is_dir():
         return 0
-    if timing_path.is_symlink() or locales_dir.is_symlink():
+    if locales_dir.is_symlink():
         raise ValueError("Symlink in product tour caption inputs")
-    timing = json.loads(timing_path.read_text(encoding="utf-8"))
     written = 0
+    timelines = {}
     target_dir = output / "videos"
     target_dir.mkdir(parents=True, exist_ok=True)
     for language in LANGUAGES:
@@ -366,9 +386,14 @@ def _stage_tour_vtt_tracks(source: Path, output: Path) -> int:
             continue
         if locale_path.is_symlink():
             raise ValueError(f"Symlink in locale file: {language}")
+        timing_path = source / tour_timing_path(language)
+        if timing_path.is_symlink():
+            raise ValueError(f"Symlink in tour timing: {language}")
+        if timing_path not in timelines:
+            timelines[timing_path] = json.loads(timing_path.read_text(encoding="utf-8"))
         locale = json.loads(locale_path.read_text(encoding="utf-8"))
         (target_dir / f"product-tour-{language}.vtt").write_text(
-            render_tour_vtt(timing, locale), encoding="utf-8",
+            render_tour_vtt(timelines[timing_path], locale), encoding="utf-8",
         )
         written += 1
     return written

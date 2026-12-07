@@ -99,7 +99,7 @@
 }
 @media (orientation: portrait) {
   .product-tour { max-inline-size: 34rem; }
-  .product-tour video { aspect-ratio: var(--tour-aspect, 9 / 16); }
+  .product-tour video[data-portrait-poster] { aspect-ratio: var(--tour-aspect, 9 / 16); }
 }
 .tour-caption { margin: 0; padding: var(--space-2) var(--space-3); border-block-start: 1px solid var(--line); background: var(--surface-alt); color: var(--fg); font-size: var(--text-body); line-height: var(--line-compact); text-wrap: pretty; }
 .tour-cue-time { font-variant-numeric: tabular-nums; color: var(--muted); margin-inline-end: var(--space-2); }

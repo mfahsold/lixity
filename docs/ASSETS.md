@@ -12,7 +12,7 @@ corresponding runbook explains how to rebuild and review the published output.
 | Public site layout | `src/lixity/ui/assets/design-tokens.css`, `components.css`, `docs/assets/site.css`, `docs/assets/home.css` | Seven localized homepages, guides and blog pages via `make docs-sync` | [Public site](#public-site) |
 | Public demo editions | [Demo catalog](https://github.com/mfahsold/lixity/blob/main/scripts/public_demos.py) and [sample manuscripts](https://github.com/mfahsold/lixity/blob/main/samples/README.md) | Localized workspace reports and their configured reading assets via `make examples` | [Demo build](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#rebuild-the-public-examples) |
 | Screenshots | `docs/screenshots/manifest.json` | `docs/screenshots/*.png` / `.webp`, catalog table, outreach package | [Product screenshots](screenshots/README.md) |
-| Product film | `docs/videos/README.md`, `docs/videos/product-tour-timing.json`, seven locale files | `docs/videos/*.mp4`, `.webm`, posters, `.vtt`, guide clips | [Product videos](videos/README.md) |
+| Product film | Public demo editions, `docs/videos/product-tour*-timing.json` and the site locale files | `docs/videos/*.mp4`, `.webm`, posters, `.vtt`, guide clips | [Product videos](videos/README.md) |
 
 ## Brand assets
 
@@ -67,6 +67,10 @@ The localized homepages are generated from `docs/templates/` and
 `.html.md` pairs. When a header mark path changes, update the shared generator
 and every maintained page from one reviewed search, not page by page by memory.
 
+After rebuilding the example reports, `make website-media` records the
+localized screenshots and homepage tours and regenerates the pages. The task
+runs locally and uses the demo's actual interface, passage and research content.
+
 ## Product screenshots
 
 Use the existing reviewed catalog; it already owns questions, alt text,
@@ -76,6 +80,7 @@ new benefit. Regenerate only named files and review the catalog table after:
 
 ```sh
 .venv/bin/python scripts/make_screenshots.py --only dashboard-measurement-focus.png
+.venv/bin/python scripts/make_screenshots.py --locale de --only dashboard-measurement-focus.png
 .venv/bin/python scripts/make_screenshots.py --outreach-package /tmp/lixity-outreach-package
 ```
 
