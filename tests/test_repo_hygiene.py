@@ -94,9 +94,13 @@ def test_ignore_rules_distinguish_local_outputs_from_source(tmp_path: Path) -> N
         "scripts/editor/node_modules/package/index.js",
         "private/application.md", "docs/guides/private/notes.html",
         "docs/research/Confidential/agreement.pdf", "tests/confidential/fixture.py",
+        "docs/guides/PRIVATE/draft.html", "docs/examples/ConFidential/notes.md",
+        "docs/assets/SECRETS/scratch.png", "docs/research/Credentials-demo/notes.md",
+        "docs/research/CLIENT_SECRET.JSON", "docs/research/Client_Secret_DEMO.JSON",
         "outreach/account.json", "manuscripts/example.md", "research/HEAD.json",
         "client_secret.json", "docs/research/client_secret_DEMO.json", "signing/AuthKey_DEMO.p8",
-        ".envrc", ".env.production", "lixity.toml",
+        ".envrc", ".env.production", ".env/bin/python", ".direnv/cache", "lixity.toml",
+        "docs/._guide.md", "docs/#draft.md#", ".agents/skills/local-test/SKILL.md",
     )
     source = (
         "docs/research/USAGE.md", "docs/examples/build/guide.md", "docs/examples/dist/guide.md",
@@ -104,9 +108,10 @@ def test_ignore_rules_distinguish_local_outputs_from_source(tmp_path: Path) -> N
         "samples/example/lixity.toml", "samples/example/manuscript.md",
         "src/lixity/research/models.py", "docs/guides/private-writing.html",
         "docs/examples/report.pdf", "docs/assets/demo.mp4", "tests/fixtures/workspace.zip",
+        ".agents/skills/lixity", ".agents/skills/lixity-filmcraft",
     )
     result = subprocess.run(  # noqa: S603 - resolved git executable
-        [git, "-c", "core.excludesFile=", "check-ignore", "--stdin"],
+        [git, "-c", "core.excludesFile=", "-c", "core.ignoreCase=false", "check-ignore", "--stdin"],
         input="\n".join((*ignored, *source)) + "\n", cwd=tmp_path,
         check=True, capture_output=True, text=True,
     )

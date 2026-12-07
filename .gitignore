@@ -1,4 +1,4 @@
-# Python environments and bytecode
+# Python environments and packaging
 __pycache__/
 *.py[cod]
 *$py.class
@@ -6,11 +6,12 @@ __pycache__/
 .venv*/
 venv/
 venv*/
-.env/
 *.egg-info/
 *.egg
 .eggs/
 pip-wheel-metadata/
+# Local uv resolution. Keep desktop/Cargo.lock and the editor's package-lock.json.
+uv.lock
 
 # Build and release outputs at their actual workspace roots
 /build/
@@ -22,11 +23,13 @@ pip-wheel-metadata/
 /desktop/target/
 /desktop/src-tauri/gen/
 
-# Test & lint caches
+# Test, coverage, and lint outputs
 .pytest_cache/
 /.pytest_cache_*/
+.pytest-artifacts/
 .ruff_cache/
 .mypy_cache/
+.mutmut-cache
 .coverage
 .coverage.*
 htmlcov/
@@ -37,12 +40,21 @@ coverage.xml
 .dmypy.json
 dmypy.json
 
-# Tooling, agent workspaces and local operations
+# Browser tooling
+node_modules/
+playwright-report/
+.playwright-cli/
+test-results/
+playwright/.auth/
+
+# Local maintenance and outreach
 .worktrees/
 .planning/
 .artifacts/
 /outreach/
 /logs/
+
+# Client configuration and agent workspaces
 .remember/
 .claude/
 .cursor/
@@ -50,6 +62,7 @@ dmypy.json
 .agent/
 .local/
 .codex/
+# Keep only the reviewed skill links in the root discovery folder.
 .agents/
 !/.agents/
 /.agents/*
@@ -59,12 +72,6 @@ dmypy.json
 !/.agents/skills/lixity-filmcraft
 .antigravity/
 .gemini/
-.aws/
-.azure/
-.gcloud/
-.ssh/
-.gnupg/
-/.config/
 /.mcp.json
 /.claude.json
 .superpowers/
@@ -80,17 +87,7 @@ dmypy.json
 .codeium/
 .roo/
 
-# Browser and test tooling
-.pytest-artifacts/
-.mutmut-cache
-node_modules/
-playwright-report/
-.playwright-cli/
-test-results/
-playwright/.auth/
-*.local.*
-
-# Generated workspaces (lixity build)
+# Generated manuscript reports and workspace files
 exports/
 nda/
 .screenshots/
@@ -103,21 +100,34 @@ lixity-dashboard.html
 .lixity/
 /lixity.toml
 
-# Private working material. Keep complete author projects outside the checkout.
-# These names are reserved for local material even inside a public subtree.
-[Pp]rivate/
-[Cc]onfidential/
+# Local material stays out of Git at any depth, matching the case-insensitive
+# exclusions in scripts/public_documents.py even on case-sensitive checkouts.
+[Pp][Rr][Ii][Vv][Aa][Tt][Ee]/
+[Cc][Oo][Nn][Ff][Ii][Dd][Ee][Nn][Tt][Ii][Aa][Ll]/
+[Ss][Ee][Cc][Rr][Ee][Tt][Ss]/
+[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll][Ss]*
+[Cc][Ll][Ii][Ee][Nn][Tt]_[Ss][Ee][Cc][Rr][Ee][Tt].[Jj][Ss][Oo][Nn]
+[Cc][Ll][Ii][Ee][Nn][Tt]_[Ss][Ee][Cc][Rr][Ee][Tt]_*.[Jj][Ss][Oo][Nn]
+
+# Keep complete author projects and backups outside the checkout.
 /manuscripts/
 /research/
 /backups/
 /backup/
 
-# Secrets & private stores (never commit)
+# Credentials and signing material
 .env
 .env.*
 .envrc
+.direnv/
 !.env.example
 !.env.template
+.aws/
+.azure/
+.gcloud/
+.ssh/
+.gnupg/
+/.config/
 *.enc
 *.key
 *.pem
@@ -128,15 +138,13 @@ lixity-dashboard.html
 id_rsa*
 id_ed25519*
 id_ecdsa*
-secrets/
-credentials*
-client_secret.json
-client_secret_*.json
 .netrc
 .npmrc
 .pypirc
 pip.conf
 *.keystore
+
+# Local database state and backup copies
 *.sqlite
 *.sqlite3
 *.sqlite-wal
@@ -152,14 +160,16 @@ pip.conf
 *.backup
 *.backup.*
 
-# OS artifacts
+# OS metadata and temporary files
 .DS_Store
+._*
 Thumbs.db
 desktop.ini
 .directory
 .fuse_hidden*
 
-# Editor, state, logs & temporary files
+# Editor state, process files, and logs
+*.local.*
 *.log
 *.log.*
 *.pid
@@ -175,7 +185,7 @@ nohup.out
 .vscode/
 .history/
 .#*
-#*#
+\#*#
 *.code-workspace
 .eslintcache
 .ipynb_checkpoints/
@@ -194,6 +204,3 @@ nohup.out
 npm-debug.log*
 yarn-debug.log*
 *.part
-
-# Lockfiles from local tooling (the project pins via pyproject and release wheels)
-uv.lock

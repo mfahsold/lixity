@@ -43,6 +43,7 @@ See [licensing](docs/LICENSING.md).
 | Engine behavior and shared UI | `src/lixity/` | Commit with relevant checks |
 | Desktop host, runtime bundle and installers | `desktop/` | Commit host and packaging changes with the [app checks](desktop/README.md#local-build-and-verification) |
 | Regression coverage and reusable tooling | `tests/`, `scripts/` | Commit when it protects or operates the product |
+| Reviewed sample inputs and manuscript fixtures | `samples/` | Keep public-domain and synthetic inputs with their attribution and use the [example project procedure](#generate-and-preview) for derived examples |
 | Installation, usage, methods, interfaces and supported architecture | `docs/` | Keep the [technical manual index](docs/README.md) current and label proposals and unreleased behavior |
 | OSS project entry and contributor procedures | `README.md`, `CONTRIBUTING.md` | Maintain the repository entry and link to the guides that own command details |
 | Public site and examples | `docs/templates/`, `docs/locales/` and approved Pages paths | Edit canonical sources and follow [generation and preview](#generate-and-preview) |
@@ -51,6 +52,7 @@ See [licensing](docs/LICENSING.md).
 | Reusable agent workflows | `skills/<name>/SKILL.md` | Keep one canonical copy of each skill with links to the manuals that own implementation details |
 | Task plans, session notes, temporary implementation decisions | `.planning/` | Local only, ignored |
 | Browser screenshots, traces and diagnostic scratch output | `.artifacts/` or `/tmp` | Local only; reviewed public examples are a separate deliberate addition |
+| Outreach drafts, publication records and measurements | `outreach/` | Local only; `outreach/START-HERE.md` owns the operational workflow |
 | Private manuscripts, retained source material, applications, agreements, correspondence and backups | Separate private project storage | Local only, including exports and diagnostics derived from them |
 | Local-only copies needed in a checkout | A `private/` or `confidential/` directory | Ignored at any depth and excluded from Pages staging |
 | Credentials and signing material | A credential store or the service's private configuration | Public examples use placeholders |
