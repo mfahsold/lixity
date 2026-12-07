@@ -3846,8 +3846,10 @@ pauses are inserted, so a previous conversion can never replace a missing or
 failed segment. `1.0` leaves the audio untouched; if `atempo` returns no
 samples for an extremely short segment, the original PCM is kept. The pinned
 local ZONOS3 worker receives `speed` directly as its model `speaking_rate`
-condition and skips FFmpeg tempo; custom MLX endpoints keep FFmpeg postprocessing
-so speed is not applied twice. Neither route promises a precise linear duration ratio; compare
+condition and skips FFmpeg tempo. The service root, `/v1` base and full
+`/v1/audio/speech` endpoint select the same worker for the default local binding.
+Custom MLX endpoints keep FFmpeg postprocessing so speed is not applied twice.
+Neither route promises a precise linear duration ratio; compare
 short previews and ASR evidence when pacing and word fidelity matter. Delivery
 instructions do not guarantee a speaking rate.
 

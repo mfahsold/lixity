@@ -136,6 +136,11 @@ runner's temporary directory. It builds the wheel with `uv build` and
 smoke-tests the bundled runtime. Review both pins together when updating the
 standalone Python build used by the installer matrix.
 
+The build records the interpreter as `python_relpath` in the bundle's
+`runtime-bundle-manifest.json`. Desktop startup and the bundle smoke test
+resolve that file within the bundled runtime. A malformed receipt or an
+invalid interpreter path stops startup with a diagnostic in the desktop log.
+
 ### macOS app bundle
 
 ```sh

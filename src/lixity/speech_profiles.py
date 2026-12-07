@@ -159,9 +159,11 @@ def mlx_audio_profile_defaults(language: str) -> dict[str, str | float]:
 
 
 def mlx_audio_uses_model_speed(profile: AudioProfile) -> bool:
-    """Return whether the pinned local ZONOS worker applies speed inside generation."""
+    """Identify the pinned local ZONOS worker that applies speed during generation."""
+    from .speech_providers import speech_endpoint
+
     return (profile.engine == "mlx-audio" and profile.model == MLX_AUDIO_TTS_MODEL
-            and profile.base_url.rstrip("/") == MLX_AUDIO_BASE_URL.rstrip("/"))
+            and speech_endpoint(profile.base_url) == speech_endpoint(MLX_AUDIO_BASE_URL))
 
 
 def zonos3_official_profile_defaults() -> dict[str, str | int | float]:
@@ -537,6 +539,8 @@ def audio_capabilities() -> dict[str, Any]:
     Existing profiles keep their engine identities and rendering contracts.
     Qwen timbres are multilingual; native-language quality requires auditioning.
     """
+    from .speech_providers import speech_base_url_aliases
+
     capabilities: dict[str, Any] = {
         "mlx-audio": {
             "name": "MLX-Audio ZONOS3 TTS", "short_name": "ZONOS3", "tier": "recommended", "targets": ["local"],
@@ -555,7 +559,8 @@ def audio_capabilities() -> dict[str, Any]:
             "reference_set_aggregation_version": REFERENCE_SET_AGGREGATION_VERSION,
             "configurable_instructions": False,
             "speed": {"supported": True, "minimum": MIN_PLAYBACK_SPEED, "maximum": MAX_PLAYBACK_SPEED,
-                      "default": MLX_AUDIO_DEFAULT_MODEL_SPEED, "implementation": "model-condition"},
+                      "default": MLX_AUDIO_DEFAULT_MODEL_SPEED, "implementation": "model-condition",
+                      "model_base_urls": speech_base_url_aliases(MLX_AUDIO_BASE_URL)},
             "model": MLX_AUDIO_TTS_MODEL, "default_base_url": MLX_AUDIO_BASE_URL,
         },
         "zonos3-official": {

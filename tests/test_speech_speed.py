@@ -11,7 +11,7 @@ import pytest
 
 from lixity.speech import render_speech_audio
 from lixity.speech_direction import SpeechSegment
-from lixity.speech_profiles import AudioProfile, parse_audio_settings
+from lixity.speech_profiles import MLX_AUDIO_BASE_URL, AudioProfile, parse_audio_settings
 
 
 def test_existing_audio_profiles_keep_their_speed_and_new_default_is_faster():
@@ -125,12 +125,14 @@ def test_speed_requires_ffmpeg_before_synthesis_and_keeps_old_output(tmp_path, m
     assert output.read_bytes() == b"prior"
 
 
-def test_zonos_speed_is_applied_inside_model_without_ffmpeg(tmp_path, monkeypatch):
+@pytest.mark.parametrize("path", ("", "/v1", "/v1/audio/speech/"))
+def test_zonos_speed_is_applied_inside_model_without_ffmpeg(tmp_path, monkeypatch, path):
     from lixity.speech import generate_silence_wav
 
     source = tmp_path / "source.md"
     source.write_text("A synthetic passage.")
-    profile = AudioProfile(engine="mlx-audio", language="de", speed=1.1)
+    profile = AudioProfile(engine="mlx-audio", language="de", speed=1.1,
+                           base_url=MLX_AUDIO_BASE_URL.removesuffix("/v1") + path)
     monkeypatch.setattr("lixity.speech._find_ffmpeg", lambda: None)
     calls = []
 

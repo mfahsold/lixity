@@ -7,6 +7,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Use one local MLX-Audio worker binding for synthesis, tempo, caching and
+  controls. Equivalent forms of the default speech URL now select model speed
+  without requiring FFmpeg. Transcription shares the existing service default.
+- Resolve the desktop interpreter from the bundled runtime manifest so that
+  startup uses the same Python executable that packaging and smoke checks use.
+- Generate sitemap entries for demo reports and their publication modes from
+  the public demo catalog.
+
 - Bring the main desktop window back into view when its saved position is
   off-screen after a display change.
 - Use the shared translated Close label in desktop dialogs and notifications.

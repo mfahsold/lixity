@@ -249,6 +249,12 @@ def test_reference_set_cache_identity_includes_order_and_explicit_policy(tmp_pat
     assert cache._paths(long_text, profiles["mlx-audio"], reference_set=True)[0] == hashlib.sha256(
         json.dumps(zonos_request, sort_keys=True, ensure_ascii=False).encode(),
     ).hexdigest()
+    endpoint_profile = profiles["mlx-audio"].model_copy(update={
+        "base_url": speech_endpoint(MLX_AUDIO_BASE_URL),
+    })
+    assert cache._paths(long_text, endpoint_profile, reference_set=True)[0] == cache._paths(
+        long_text, profiles["mlx-audio"], reference_set=True,
+    )[0]
 
     toucan_request = {
         "schema_version": "lixity-speech-segment/1", "model": TOUCAN_MODEL,

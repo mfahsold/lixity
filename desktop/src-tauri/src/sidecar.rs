@@ -12,8 +12,8 @@ use reqwest::blocking::{Client, RequestBuilder, Response};
 use reqwest::{redirect, Method};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::fs::{self, OpenOptions};
-use std::io::{BufRead, BufReader, Read, Write};
-use std::path::{Path, PathBuf};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
+use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{mpsc, Mutex};
 use std::thread;
@@ -314,20 +314,64 @@ pub struct PythonSidecar {
     _job_guard: Option<WindowsJobGuard>,
 }
 
-fn find_bundled_python(root: &Path) -> Option<PathBuf> {
-    let resolved_root = root.canonicalize().ok()?;
+#[derive(Deserialize)]
+struct RuntimeBundleManifest {
+    schema_version: String,
+    python_relpath: PathBuf,
+}
+
+fn is_bundled_file(path: &Path, resolved_root: &Path) -> bool {
+    path.canonicalize()
+        .is_ok_and(|resolved| resolved.starts_with(resolved_root) && resolved.is_file())
+}
+
+fn find_bundled_python(root: &Path) -> Result<Option<PathBuf>, &'static str> {
+    let Ok(resolved_root) = root.canonicalize() else {
+        return Ok(None);
+    };
+    let receipt = root.join("runtime-bundle-manifest.json");
+    match fs::symlink_metadata(&receipt) {
+        Ok(_) => {
+            if !is_bundled_file(&receipt, &resolved_root) {
+                return Err("Desktop runtime manifest is not a file inside the bundle");
+            }
+            let bytes =
+                fs::read(&receipt).map_err(|_| "Could not read the desktop runtime manifest")?;
+            let manifest: RuntimeBundleManifest =
+                serde_json::from_slice(&bytes).map_err(|_| "Malformed desktop runtime manifest")?;
+            if manifest.schema_version != "lixity-runtime-bundle/1" {
+                return Err("Unsupported desktop runtime manifest version");
+            }
+            let relative = &manifest.python_relpath;
+            if relative.as_os_str().is_empty()
+                || !relative
+                    .components()
+                    .all(|part| matches!(part, Component::Normal(_)))
+            {
+                return Err(
+                    "Desktop runtime manifest interpreter path must be relative to the bundle",
+                );
+            }
+            let interpreter = root.join(relative);
+            if !is_bundled_file(&interpreter, &resolved_root) {
+                return Err("Desktop runtime manifest interpreter is not a file inside the bundle");
+            }
+            return Ok(Some(interpreter));
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(_) => return Err("Could not inspect the desktop runtime manifest"),
+    }
+
+    // Older and unpacked local runtimes can lack a builder receipt.
     let python = root.join("python");
     let bin = python.join("bin");
-    [
+    Ok([
         bin.join("python3.12"),
         bin.join("python3"),
         python.join("python.exe"),
     ]
     .into_iter()
-    .find(|path| {
-        path.canonicalize()
-            .is_ok_and(|resolved| resolved.starts_with(&resolved_root) && resolved.is_file())
-    })
+    .find(|path| is_bundled_file(path, &resolved_root)))
 }
 
 impl PythonSidecar {
@@ -375,11 +419,14 @@ impl PythonSidecar {
                 }
             }
         }
-        if let Some(path) = runtime_roots
-            .iter()
-            .find_map(|root| find_bundled_python(root))
-        {
-            return Ok(path);
+        for root in runtime_roots {
+            if let Some(path) = find_bundled_python(&root).map_err(|message| {
+                // Manifest diagnostics are fixed messages, without paths or contents.
+                log_desktop_event("ERROR", message);
+                message.to_string()
+            })? {
+                return Ok(path);
+            }
         }
         Err(
             "Bundled Lixity Python runtime not found. Build it with desktop/scripts/build_runtime_bundle.py \
@@ -775,11 +822,11 @@ mod tests {
         let python = root.join("python");
         let primary = python.join("bin").join("python3.12");
         fs::create_dir_all(&primary).unwrap();
-        assert_eq!(find_bundled_python(root), None);
+        assert_eq!(find_bundled_python(root).unwrap(), None);
 
         let windows_path = python.join("python.exe");
         fs::write(&windows_path, b"synthetic interpreter").unwrap();
-        assert_eq!(find_bundled_python(root), Some(windows_path));
+        assert_eq!(find_bundled_python(root).unwrap(), Some(windows_path));
 
         #[cfg(unix)]
         {
@@ -790,8 +837,76 @@ mod tests {
             )
             .unwrap();
             std::os::unix::fs::symlink("python3.12-real", &primary).unwrap();
-            assert_eq!(find_bundled_python(root), Some(primary));
+            assert_eq!(find_bundled_python(root).unwrap(), Some(primary));
         }
+    }
+
+    #[test]
+    fn bundled_python_uses_the_manifest_interpreter_and_reports_invalid_receipts() {
+        let fixture = RuntimeFixture(std::env::temp_dir().join(random_token_hex()));
+        let root = &fixture.0;
+        fs::create_dir_all(root.join("python/bin")).unwrap();
+        fs::write(root.join("python/bin/python3.12"), b"legacy interpreter").unwrap();
+        let configured = root.join("python/bin/python");
+        fs::write(&configured, b"manifest interpreter").unwrap();
+        let receipt = root.join("runtime-bundle-manifest.json");
+        let write_manifest = |schema: &str, path: &str| {
+            fs::write(
+                &receipt,
+                serde_json::json!({"schema_version": schema, "python_relpath": path}).to_string(),
+            )
+            .unwrap();
+        };
+        let schema = "lixity-runtime-bundle/1";
+
+        write_manifest(schema, "python/bin/python");
+        assert_eq!(find_bundled_python(root).unwrap(), Some(configured));
+
+        write_manifest(schema, "../outside");
+        assert!(find_bundled_python(root)
+            .unwrap_err()
+            .contains("must be relative"));
+
+        write_manifest(schema, "python/bin/missing");
+        assert!(find_bundled_python(root)
+            .unwrap_err()
+            .contains("not a file inside"));
+
+        write_manifest("lixity-runtime-bundle/2", "python/bin/python");
+        assert!(find_bundled_python(root)
+            .unwrap_err()
+            .contains("Unsupported"));
+
+        fs::write(receipt, b"not JSON").unwrap();
+        assert!(find_bundled_python(root).unwrap_err().contains("Malformed"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_manifest_interpreter_and_receipt_symlinks_outside_bundle() {
+        use std::os::unix::fs::symlink;
+
+        let fixture = RuntimeFixture(std::env::temp_dir().join(random_token_hex()));
+        let root = fixture.0.join("runtime");
+        fs::create_dir_all(root.join("python/bin")).unwrap();
+        let outside = fixture.0.join("outside");
+        fs::write(&outside, b"outside interpreter").unwrap();
+        symlink(&outside, root.join("python/bin/python")).unwrap();
+        let receipt = root.join("runtime-bundle-manifest.json");
+        fs::write(
+            &receipt,
+            br#"{"schema_version":"lixity-runtime-bundle/1","python_relpath":"python/bin/python"}"#,
+        )
+        .unwrap();
+        assert!(find_bundled_python(&root)
+            .unwrap_err()
+            .contains("interpreter is not"));
+
+        fs::remove_file(&receipt).unwrap();
+        symlink(&outside, &receipt).unwrap();
+        assert!(find_bundled_python(&root)
+            .unwrap_err()
+            .contains("manifest is not"));
     }
 
     fn runtime_response(

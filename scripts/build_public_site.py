@@ -309,17 +309,33 @@ def _refresh_article_tour(base: Path, relative: Path, text: str) -> str:
     return text
 
 
+def _demo_sitemap_entry(path: str, last_reviewed: str, images: tuple[tuple[str, str], ...] = ()) -> str:
+    lines = ['  <url>', f'    <loc>{html.escape(BASE + path)}</loc>', f'    <lastmod>{last_reviewed}</lastmod>']
+    for image_path, title in images:
+        lines.extend((
+            '    <image:image>',
+            f'      <image:loc>{html.escape(BASE + image_path)}</image:loc>',
+            f'      <image:title>{html.escape(title)}</image:title>',
+            '    </image:image>',
+        ))
+    return '\n'.join([*lines, '  </url>'])
+
+
 def _sync_public_discovery(base: Path, *, check_only: bool) -> list[str]:
-    """Keep the analytics allowlists and the localized sitemap block in sync."""
+    """Keep the analytics allowlists and demo sitemap entries in sync."""
     report_paths = ', '.join(f"'/{demo.report_path}'" for demo in DEMOS.values())
     english_demo = DEMOS['en']
     pdf_paths = ', '.join(f"'/{english_demo.directory}/{name}'" for name in DEMO_LAYOUT_PDFS)
     social_paths = ', '.join([f"'/{TOUR_MEDIA['tour_social_horizontal']}'"] +
                              [f"'/videos/{demo.portrait_social_filename}'" for demo in DEMOS.values()])
-    sitemap_entries = '\n'.join(
-        f'  <url>\n    <loc>{BASE}{demo.report_path}</loc>\n    <lastmod>{demo.last_reviewed}</lastmod>\n  </url>'
-        for demo in DEMOS.values() if not demo.publication_modes
-    )
+    sitemap_entries = []
+    for demo in DEMOS.values():
+        sitemap_entries.append(_demo_sitemap_entry(demo.report_path, demo.last_reviewed, demo.sitemap_images))
+        publication_date = demo.publication_last_reviewed or demo.last_reviewed
+        sitemap_entries.extend(
+            _demo_sitemap_entry(path, publication_date)
+            for mode in demo.publication_modes for path in demo.publication_paths(mode) if path.endswith('.html')
+        )
     sections = (
         ('assets/analytics.js',
          '  // Public media and demo paths (generated)', '  // End public media and demo paths',
@@ -327,8 +343,8 @@ def _sync_public_discovery(base: Path, *, check_only: bool) -> list[str]:
          f'  const demoPaths = new Set([{report_paths}]);\n'
          f"  const demoPdfOrigin = '/{english_demo.report_path}';\n"
          f'  const demoPdfPaths = new Set([{pdf_paths}]);'),
-        ('sitemap.xml', '  <!-- Localized demo reports (generated) -->', '  <!-- End localized demo reports -->',
-         sitemap_entries),
+        ('sitemap.xml', '  <!-- Public demo pages (generated) -->', '  <!-- End public demo pages -->',
+         '\n'.join(sitemap_entries)),
     )
     stale = []
     for relative, start, end, content in sections:

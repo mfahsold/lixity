@@ -70,7 +70,6 @@ class SpeechSegmentCache:
         if profile.engine in EXTERNAL_ENGINES:
             from .speech_providers import (
                 ADAPTER_ID,
-                _uses_zonos_direct_worker,
                 _zonos_recovery_limit,
                 speech_endpoint,
             )
@@ -80,11 +79,10 @@ class SpeechSegmentCache:
                                     "lixity-zonos3-official/1" if profile.engine == "zonos3-official" else
                                     "lixity-mlx-audio/1"),
                            api_key_env=profile.api_key_env or "")
-            if (_uses_zonos_direct_worker(profile) and not profile.instructions
-                    and len(text) > _zonos_recovery_limit(profile)):
-                request["recovery_join_version"] = 1
             if mlx_audio_uses_model_speed(profile):
                 request["speed"] = profile.speed
+                if not profile.instructions and len(text) > _zonos_recovery_limit(profile):
+                    request["recovery_join_version"] = 1
             if profile.engine == "zonos3-official":
                 request.update(speaker_mode=profile.speaker_mode, decoder=profile.decoder,
                                seed=profile.seed, temperature=profile.temperature,

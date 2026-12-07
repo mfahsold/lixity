@@ -1455,6 +1455,34 @@ class TestPublicLanguages(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Invalid shared site-back-top block in sandbox/index.html"):
                 _sync_site_components(root, locales, check_only=True)
 
+    def test_demo_sitemap_tracks_new_publication_modes(self):
+        from dataclasses import replace
+        from unittest.mock import patch
+
+        from scripts.build_public_site import DEMOS, ROOT, _sync_public_discovery
+
+        french = replace(DEMOS["fr"], publication_modes=("reader", "companion"),
+                         publication_last_reviewed="2026-12-01")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sitemap = root / "docs/sitemap.xml"
+            sitemap.parent.mkdir()
+            shutil.copyfile(ROOT / "docs/sitemap.xml", sitemap)
+            with patch.dict(DEMOS, fr=french):
+                self.assertEqual(_sync_public_discovery(root, check_only=False), ["sitemap.xml"])
+            tree = ET.parse(sitemap)  # noqa: S314 - repository-generated XML
+            french_pages = {
+                url.findtext("{*}loc"): url.findtext("{*}lastmod")
+                for url in tree.findall("{*}url")
+                if (url.findtext("{*}loc") or "").startswith(SITE + "demo/fr/")
+            }
+            self.assertEqual(french_pages, {
+                SITE + "demo/fr/report.html": french.last_reviewed,
+                SITE + "demo/fr/reader/index.html": "2026-12-01",
+                SITE + "demo/fr/reader/analysis.html": "2026-12-01",
+                SITE + "demo/fr/companion/index.html": "2026-12-01",
+            })
+
     def test_analysis_links_open_the_guides_and_localized_methods(self):
         from scripts.build_public_site import LANGUAGES, ROOT, page_path, render_pages
         from scripts.public_demos import DEMOS

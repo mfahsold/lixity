@@ -77,6 +77,10 @@ server.serve_forever()
           const response = await route.fetch();
           const data = await response.json();
           data.capabilities['mlx-audio'].speed.default = modelDefault;
+          const localWorker = data.capabilities['mlx-audio'];
+          const speechURL = localWorker.speed.model_base_urls.find(url => url.endsWith('/audio/speech'));
+          assert.ok(speechURL, 'The backend advertises the complete local speech URL');
+          localWorker.default_base_url = speechURL + '/';
           for (const cap of Object.values(data.capabilities)) cap.control_support.pause_seconds.maximum = pauseMaximum;
           await route.fulfill({response, json: data});
         }, {times:1});

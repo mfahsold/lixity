@@ -18,6 +18,8 @@ class PublicDemo:
     installed_manuscript_name: str | None = None
     publish_sources: bool = False
     last_reviewed: str = "2026-12-07"
+    publication_last_reviewed: str | None = None
+    sitemap_images: tuple[tuple[str, str], ...] = ()
 
     @property
     def manuscript(self) -> str:
@@ -73,8 +75,17 @@ DEMO_LAYOUT_PDFS = tuple(f'warehouse-4-{layout}.pdf' for layout in (
 ))
 
 DEMOS = {
-    'en': PublicDemo('en', 'English', 'en_US', ('reader', 'companion'), (1, 2), (*DEMO_LAYOUT_PDFS, DOSSIER_PDF),
-                     installed_manuscript_name='harbour-manuscript.md', publish_sources=True),
+    'en': PublicDemo(
+        'en', 'English', 'en_US', ('reader', 'companion'), (1, 2), (*DEMO_LAYOUT_PDFS, DOSSIER_PDF),
+        installed_manuscript_name='harbour-manuscript.md', publish_sources=True,
+        publication_last_reviewed='2026-11-29',
+        sitemap_images=(
+            ('assets/research/hamburg-free-port-1900.jpg',
+             'Historical Hamburg free-port plan by Richard Krause, circa 1900'),
+            ('assets/research/hamburg-harbour-1890-1900.jpg',
+             'Hamburg harbour photochrom print, 1890-1900, Library of Congress'),
+        ),
+    ),
     'de': PublicDemo('de', 'Deutsch', 'de_DE', ('reader', 'companion'),
                      installed_manuscript_name='schuppen-4-manuskript.md', publish_sources=True),
     'fr': PublicDemo('fr', 'Français', 'fr_FR'),

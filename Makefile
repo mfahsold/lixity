@@ -160,7 +160,7 @@ macos-desktop-rollout: ## Build, verify and install the local macOS desktop app
 
 macos-desktop-verify: ## Verify the installed macOS app signature and bundled runtime
 	codesign --verify --deep --strict /Applications/Lixity.app
-	PYTHONDONTWRITEBYTECODE=1 /Applications/Lixity.app/Contents/Resources/runtime/python/bin/python3.12 desktop/scripts/smoke_desktop_runtime.py /Applications/Lixity.app/Contents/Resources/runtime
+	$(SCRIPT_PYTHON) desktop/scripts/smoke_desktop_runtime.py /Applications/Lixity.app/Contents/Resources/runtime
 
 desktop-native-check: ## Run Rust tests, Clippy and the native WebView smoke
 	cargo test --locked --manifest-path desktop/Cargo.toml --all-targets

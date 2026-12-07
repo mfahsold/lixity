@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .io import FileUtils
+from .speech_profiles import MLX_AUDIO_BASE_URL
 from .speech_providers import (
     REQUEST_TIMEOUT_SECONDS,
     no_redirect_opener,
@@ -21,7 +22,7 @@ from .speech_providers import (
 
 SCHEMA = "lixity-audio-transcription/1"
 DEFAULT_MODEL = "mlx-community/parakeet-tdt-0.6b-v3"
-DEFAULT_BASE_URL = "http://127.0.0.1:8000/v1"
+DEFAULT_BASE_URL = MLX_AUDIO_BASE_URL
 MAX_AUDIO_BYTES = 200 * 1024 * 1024
 MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 

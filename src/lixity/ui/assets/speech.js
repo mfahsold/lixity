@@ -903,10 +903,10 @@
     fields.design_hint.hidden = !designed;
     fields.speed.min = String(cap.speed.minimum);
     fields.speed.max = String(cap.speed.maximum);
+    var speechBase = fields.base_url.value.trim().replace(/\/+$/, "")
+      .replace(/^[a-z]+:/i, function(scheme) { return scheme.toLowerCase(); });
     var modelTempo = cap.speed.implementation === "model-condition" &&
-      fields.engine.value === "mlx-audio" &&
-      fields.provider_model.value.trim() === "mlx-community/ZONOS3-Mini" &&
-      fields.base_url.value.trim().replace(/\/+$/, "") === "http://127.0.0.1:8000/v1";
+      fields.provider_model.value.trim() === cap.model && cap.speed.model_base_urls?.includes(speechBase);
     var tempoHelp = uiFormat(modelTempo ? "speech_speed_hint_model" : "speech_speed_hint", {
       default: new Intl.NumberFormat(document.documentElement.lang || undefined).format(cap.speed.default)
     });

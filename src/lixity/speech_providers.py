@@ -28,6 +28,7 @@ from typing import IO, TYPE_CHECKING, Any
 from .audio_pcm import SPEECH_PCM_FORMAT, read_pcm_wav, wave_reader_is_integer_pcm
 from .log import get_logger, log_event, speech_diagnostic_id
 from .speech_observability import audio_event, profile_fields, reference_fields
+from .speech_profiles import mlx_audio_uses_model_speed
 
 if TYPE_CHECKING:
     from .speech_profiles import AudioProfile
@@ -37,6 +38,8 @@ ADAPTER_ID = "lixity-openai-speech/1"
 MAX_REQUEST_BYTES = 32768
 MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 REQUEST_TIMEOUT_SECONDS = 300
+_API_VERSION_PATH = "/v1"
+_SPEECH_RESOURCE_PATH = "/audio/speech"
 _LOCAL_NETWORKS = tuple(ipaddress.ip_network(network) for network in (
     "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7",
 ))
@@ -87,9 +90,18 @@ def speech_endpoint(base_url: str, *, allow_link_local: bool = False) -> str:
             address, scheme=parsed.scheme, allow_link_local=allow_link_local, error=error
         )
     path = parsed.path.rstrip("/")
-    if not path.endswith("/audio/speech"):
-        path += "/audio/speech" if path.endswith("/v1") else "/v1/audio/speech"
+    if not path.endswith(_SPEECH_RESOURCE_PATH):
+        version = "" if path.endswith(_API_VERSION_PATH) else _API_VERSION_PATH
+        path += version + _SPEECH_RESOURCE_PATH
     return urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, path, "", ""))
+
+
+def speech_base_url_aliases(base_url: str) -> list[str]:
+    """List the supported URL forms that resolve to the same speech endpoint."""
+    endpoint = speech_endpoint(base_url)
+    api_base = endpoint.removesuffix(_SPEECH_RESOURCE_PATH)
+    candidates = dict.fromkeys((endpoint, api_base, api_base.removesuffix(_API_VERSION_PATH)))
+    return [candidate for candidate in candidates if speech_endpoint(candidate) == endpoint]
 
 
 def validate_resolved_endpoint(endpoint: str, *, allow_link_local: bool = False) -> None:
@@ -166,7 +178,7 @@ def external_provider_status(profile: AudioProfile | None, *, engine: str | None
     if profile is not None and profile.engine == "zonos3-official":
         from .speech_zonos3_official import official_provider_status
         return official_provider_status(profile)
-    if ((profile is not None and _uses_zonos_direct_worker(profile))
+    if ((profile is not None and mlx_audio_uses_model_speed(profile))
             or (profile is None and engine == "mlx-audio")):
         return _zonos_runtime_status(profile)
     return {"target": "provider", "state": "unknown", "transport": "http",
@@ -245,7 +257,7 @@ def _normalize_wav(data: bytes) -> bytes:
 def external_speech_request(text: str, profile: AudioProfile) -> dict[str, str | float]:
     """Build the adapter-specific speech JSON from one validated profile."""
     from .speech_direction import require_render_direction
-    from .speech_profiles import MLX_AUDIO_TEMPERATURE, mlx_audio_uses_model_speed
+    from .speech_profiles import MLX_AUDIO_TEMPERATURE
 
     require_render_direction(profile, profile.instructions)
     request_data: dict[str, str | float] = {
@@ -266,13 +278,6 @@ def external_speech_request(text: str, profile: AudioProfile) -> dict[str, str |
     if profile.instructions:
         request_data["instructions"] = profile.instructions
     return request_data
-
-
-def _uses_zonos_direct_worker(profile: AudioProfile) -> bool:
-    from .speech_profiles import MLX_AUDIO_BASE_URL, MLX_AUDIO_TTS_MODEL
-
-    return (profile.engine == "mlx-audio" and profile.model == MLX_AUDIO_TTS_MODEL
-            and speech_endpoint(profile.base_url) == speech_endpoint(MLX_AUDIO_BASE_URL))
 
 
 def _zonos_recovery_limit(profile: AudioProfile) -> int:
@@ -531,7 +536,7 @@ def synthesize_external(text: str, profile: AudioProfile, *, opener: Any = None,
     if profile.engine == "zonos3-official":
         from .speech_zonos3_official import synthesize_zonos3_official
         return synthesize_zonos3_official(text, profile, opener=opener, reference=reference)
-    if _uses_zonos_direct_worker(profile):
+    if mlx_audio_uses_model_speed(profile):
         try:
             return _normalize_wav(_synthesize_zonos_direct(text, profile, reference))
         except _IncompleteZonosSpeech as exc:
