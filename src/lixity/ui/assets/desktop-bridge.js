@@ -43,7 +43,7 @@
     var heading = dialog.querySelector("h2");
     heading.textContent = link.textContent.trim();
     var close = dialog.querySelector("button");
-    close.setAttribute("aria-label", label("close", "Close"));
+    close.setAttribute("aria-label", label("modal_close", "Close"));
     close.onclick = function () { dialog.close(); };
     dialog.addEventListener("close", function () { dialog.remove(); }, {once:true});
     document.body.appendChild(dialog);
@@ -87,7 +87,7 @@
       '<div class="modal-card">' +
       '  <div class="modal-header">' +
       '    <h2 id="desktop-env-heading">' + escapeHtml(label("desktop_env_title", "System Status & Optional Extensions")) + "</h2>" +
-      '    <button type="button" class="modal-close" data-close-desktop-env aria-label="' + escapeHtml(label("close", "Close")) + '">✕</button>' +
+      '    <button type="button" class="modal-close" data-close-desktop-env aria-label="' + escapeHtml(label("modal_close", "Close")) + '">✕</button>' +
       "  </div>" +
       '  <div class="modal-body"><div data-desktop-env-body></div>' +
       '    <div data-desktop-update-status role="status"></div></div>' +
@@ -122,7 +122,7 @@
     var close = document.createElement("button");
     close.type = "button";
     close.className = "ctl primary";
-    close.textContent = label("close", "Close");
+    close.textContent = label("modal_close", "Close");
     close.addEventListener("click", function () { dialog.close(); });
     footer.appendChild(close);
     return dialog;
@@ -373,7 +373,7 @@
     closeBtn.type = "button";
     closeBtn.className = "ctl ctl-sm";
     closeBtn.textContent = "✕";
-    closeBtn.setAttribute("aria-label", label("close", "Close"));
+    closeBtn.setAttribute("aria-label", label("modal_close", "Close"));
     closeBtn.addEventListener("click", function () {
       if (savedToastEl) savedToastEl.hidden = true;
     });

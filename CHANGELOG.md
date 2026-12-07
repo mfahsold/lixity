@@ -9,6 +9,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Bring the main desktop window back into view when its saved position is
   off-screen after a display change.
+- Use the shared translated Close label in desktop dialogs and notifications.
 
 - Share the localized product tour with a direct link, a language-matched
   preview card and downloadable media. Add short portrait clips and reusable

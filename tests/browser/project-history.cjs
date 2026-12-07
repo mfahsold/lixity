@@ -333,6 +333,9 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
         const menuAction = () => samplePage.evaluate(() => window.dispatchEvent(new CustomEvent('lixity:desktop-menu', {detail: 'help-check-updates'})));
         await menuAction();
         await updateAction.waitFor();
+        const closeLabel = data.fixtures.de.labels.modal_close;
+        await updates.locator('.modal-footer').getByRole('button', {name: closeLabel, exact: true}).waitFor();
+        assert.equal(await updates.locator('.modal-close').getAttribute('aria-label'), closeLabel);
         await updates.getByText('Build-Stand', {exact: false}).waitFor();
         assert.equal(await updates.locator('code[title="0123456789abcdef0123456789abcdef01234567"]').textContent(), '01234567');
         assert.equal(await samplePage.evaluate(() => desktopEnvironmentReads), 1, 'Desktop status uses native IPC');
