@@ -7,6 +7,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Share navigation and card styling across the public website. Lead with the
+  browser exercise, clarify how local manuscript analysis works, and match
+  the homepage screenshot to the selected theme.
+
 - Add a native German WIP demo manuscript (`samples/first-look-de.md`, *Die Kiste an Schuppen 4*, seven chapters including an unfinished WIP chapter and native `LIXITY-MARKER` annotations), its bundled workspace and static site (`src/lixity/example/warehouse-4-de/`, `docs/demo/de/`), and five localized browser sandbox presets (`es`, `fr`, `it`, `nl`, `pt`) in `docs/sandbox/index.html`.
 - Calibrate 7-language text analyzers across `src/lixity/`: include Italian and Portuguese articulated prepositions in function-word lexicons, expand third-person narrative filter verbs across DE/ES/FR/IT/NL/PT, add Romance irregular past participles for passive detection, handle elided French `qu’` indirect speech, preserve accented abbreviations such as `éd.` in sentence splitting, fix IT/PT spaced-incise dash punctuation, align hyphenated word and Dutch dialogue regex parity, and prevent Italian noun-article tense homographs from flagging past-tense prose as mixed.
 - Expand the English and German manuscript tool comparison guides (`docs/guides/manuscript-analysis-tools.html`, `docs/guides/manuskriptanalyse-werkzeuge.html`) with a dated side-by-side task, licensing and complementary-workflow comparison for Lixity, Papyrus, ProWritingAid, AutoCrit and novelWriter, and add missing blog links to both comparison guides.

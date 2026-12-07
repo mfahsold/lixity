@@ -1138,6 +1138,7 @@ class TestPublicLanguages(unittest.TestCase):
             root = Path(directory)
             for relative in ("docs/templates/home.html.template", "docs/templates/home-footer.html.template",
                              "docs/templates/home-footer-de.html.template", "docs/templates/home-operator.html.template",
+                             "docs/templates/site-header.html.template",
                              "docs/videos/product-tour-timing.json",
                              *(f"docs/locales/{language}.json" for language in LANGUAGES)):
                 target = root / relative
@@ -1368,7 +1369,8 @@ class TestPublicLanguages(unittest.TestCase):
                 install = "installation-de.html" if language == "de" else "installation.html"
                 self.assertIn(f'href="guides/{install}#desktop"', text)
                 self.assertIn(
-                    f'href="blog/index.html">{html.escape(content["articles_link"], quote=True)}</a>', text,
+                    f'href="blog/index.html" hreflang="en" id="nav-articles">'
+                    f'{html.escape(content["articles_link"], quote=True)}</a>', text,
                 )
 
     def test_public_locale_keys_match(self):

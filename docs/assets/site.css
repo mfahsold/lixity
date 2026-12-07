@@ -3,7 +3,8 @@
    assets (scripts/stage_pages.py stages them); this file adds only the
    site-specific layout and editorial styles.
 
-   Centralized Layout System (for lixity.de and all future public pages):
+   Centralized Layout & Component System (for lixity.de and all future public pages):
+   - .site-header      Shared navigation and appearance controls.
    - .site-container   Centered page container (--site-width, --site-gutter).
    - .site-section     Consistent vertical rhythm (--site-section-space).
    - .site-grid-2      Balanced 2-column grid (collapses to 1 column <= 48rem).
@@ -12,6 +13,8 @@
                        use .site-split--media-first to lead with media on desktop).
    - .site-band        Compact full-width callout bar for copy + inline actions.
    - .site-panel       Elevated editorial surface frame (pair with .ui-surface-frame).
+   - .site-card        Canonical card surface (shared by .card, .home-feature,
+                       .desktop-download-card, and .blog-grid article).
    Keep copy first in DOM order inside .site-split so mobile stacks naturally. */
 @import url("./design-tokens.css");
 @import url("./components.css");
@@ -100,25 +103,65 @@ h3 { font-size: var(--text-subhead); }
 p { margin-block: 0 var(--space-4); }
 :where(a, button, summary, input, select, textarea, video, [tabindex="-1"]):focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: 4px;
+  outline-offset: 3px;
 }
+.site-page a.ctl {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.site-page .ctl.primary {
+  color: var(--on-action);
+  background: var(--action-bg);
+  border-color: var(--action-bg);
+  font-weight: var(--weight-semibold);
+}
+.site-page .ctl.primary:hover { filter: brightness(1.08); }
 section[id], article[id] { scroll-margin-top: 4rem; }
 .skip-link { position: absolute; left: -9999px; }
 .skip-link:focus { left: 1rem; top: 1rem; z-index: 1000; background: var(--surface); padding: 1rem; }
 
 /* --- Header ----------------------------------------------------------- */
 .site-header {
+  position: relative;
+  z-index: 3;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  background: light-dark(rgb(255 255 255 / .92), rgb(12 16 23 / .86));
   backdrop-filter: blur(8px);
-  padding: var(--space-2) var(--site-gutter);
+  box-shadow: 0 10px 26px -22px var(--shadow-ink);
+  padding: var(--space-2) var(--site-header-gutter, var(--site-gutter));
 }
-.header-inner { max-inline-size: var(--site-width); margin: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
-.brand { display: flex; align-items: center; gap: .6rem; color: var(--fg-heading); text-decoration: none; }
-.brand-name { font-size: 1.25rem; font-weight: var(--weight-strong); }
-.brand-badge { padding: .12rem .5rem; border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--muted); font-size: var(--text-micro); }
-.header-inner .site-return { flex: 1; margin: 0; padding: 0; }
-.theme-btn { margin-left: auto; }
+.header-inner {
+  position: relative;
+  max-inline-size: var(--site-width);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--space-5);
+}
+.brand { display: flex; align-items: center; gap: var(--space-2); color: var(--fg-heading); font-weight: var(--weight-bold); letter-spacing: -.03em; text-decoration: none; }
+.brand-name { font-size: 1.25rem; font-weight: inherit; }
+.site-header .brand { justify-self: start; min-block-size: var(--control-touch-size); }
+.site-header .brand-name { font-size: var(--text-heading); }
+.site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--panel-padding); min-inline-size: 0; }
+.site-nav a { display: inline-flex; align-items: center; min-block-size: var(--control-touch-size); color: var(--fg); text-decoration: none; font-size: var(--text-control); }
+.site-nav a:is(:hover, [aria-current]) { color: var(--accent); text-decoration: underline; }
+.site-preferences { display: flex; flex-wrap: wrap; align-items: center; justify-self: end; justify-content: end; gap: var(--space-2); min-inline-size: 0; }
+.language-picker { margin: 0; padding: 0; border: 0; }
+.language-picker > summary { min-block-size: var(--control-touch-size); cursor: pointer; display: inline-flex; align-items: center; font-size: var(--text-control); }
+.language-picker nav { position: absolute; inset-inline-end: 0; inset-block-start: 100%; z-index: 1; display: grid; inline-size: min(12rem, 100%); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-modal); }
+.language-picker nav a { padding: var(--space-2) var(--space-3); text-decoration: none; overflow-wrap: anywhere; }
+.language-picker [aria-current] { font-weight: var(--weight-bold); text-decoration: underline; text-underline-offset: .3em; }
+@media (max-width: 56rem) {
+  .header-inner { grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-4); }
+  .site-nav { grid-row: 2; grid-column: 1 / -1; gap: 0 var(--space-3); }
+  .site-preferences { grid-area: 1 / 2; }
+  .site-header .theme-btn { font-size: 0; min-inline-size: var(--control-touch-size); padding: var(--space-2); }
+  .site-header .theme-btn::before { content: "◐"; font-size: 1.25rem; }
+}
 
 /* --- Layout ----------------------------------------------------------- */
 main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-gutter) 3rem; }
@@ -202,14 +245,19 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
 .steps strong { display: block; color: var(--fg-heading); }
 .steps p { margin-block-start: var(--space-1); }
 
-.card {
+.site-card, .card, .desktop-download-card, .blog-grid article {
   display: flex;
   flex-direction: column;
-  gap: .4rem;
+  min-inline-size: 0;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--surface);
-  padding: 1.1rem 1.2rem;
+  padding: var(--site-card-padding, clamp(var(--space-4), 2vw, 1.5rem));
+}
+.card {
+  gap: .4rem;
+  border-radius: var(--radius);
+  --site-card-padding: 1.1rem 1.2rem;
 }
 .card h3 { margin: 0; font-size: var(--text-section-title); }
 .card a { margin-top: auto; padding-top: .3rem; }
@@ -287,7 +335,10 @@ summary { cursor: pointer; font-weight: var(--weight-semibold); color: var(--fg-
 details p { margin: 1rem 0 0; }
 address { font-style: normal; }
 footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--text-small); }
-footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+footer nav { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+@media (pointer: coarse) {
+  footer nav a { display: inline-flex; align-items: center; min-block-size: var(--control-touch-size); }
+}
 
 .guide { max-inline-size: 54rem; padding-block-start: var(--space-5); }
 .guide > .site-breadcrumbs { padding: 0 0 var(--space-3); }
@@ -304,7 +355,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
 .desktop-downloads > .install-platforms { margin-block-end: var(--space-3); }
 .desktop-download-grid + p { margin-block-start: var(--space-4); }
 .desktop-download-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-3); }
-.desktop-download-card { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.desktop-download-card { gap: var(--space-3); --site-card-padding: var(--space-4); }
 .desktop-download-card :is(h3, p) { margin: 0; }
 .desktop-download-card .desktop-platform-requirement { margin-block-start: calc(-1 * var(--space-2)); color: var(--muted); font-size: var(--text-small); }
 .desktop-download-card p:last-child { margin-block-start: auto; }
@@ -327,7 +378,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
 /* Article index: let the catalogue use the full reading width on wide screens. */
 .blog-index { max-inline-size: var(--site-width); }
 .blog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; margin: 2.25rem 0 1rem; }
-.blog-grid article { display: flex; flex-direction: column; padding: 1.35rem 1.45rem 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.blog-grid article { --site-card-padding: 1.35rem 1.45rem 1.5rem; }
 .blog-grid article > h2 { margin-block: 0 var(--space-2); font-size: clamp(1.2rem, 1.6vw, 1.5rem); }
 .blog-grid article > h2 a { text-decoration: none; }
 .blog-grid article > h2 a:hover { text-decoration: underline; text-underline-offset: .18em; }
@@ -431,10 +482,6 @@ figure.walkthrough figcaption { margin-top: .5rem; color: var(--muted, #555); fo
   .feature { grid-template-columns: 1fr; gap: 1.5rem; padding: 2.2rem 0; }
 }
 @media (max-width: 480px) {
-  .header-inner { gap: .5rem .9rem; }
-  .header-inner .site-return { order: 3; flex-basis: 100%; }
-  .theme-btn { margin-left: auto; }
-  .brand-badge { font-size: var(--text-micro); }
   .hero-cta .ctl { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {

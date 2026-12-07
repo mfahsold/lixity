@@ -43,7 +43,7 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
               const clipped = await page.evaluate(fontSize => {
                 const root = document.documentElement;
                 root.style.fontSize = fontSize;
-                return [...document.querySelectorAll('.home-nav a, .hero-cta a, .home-preferences summary')]
+                return [...document.querySelectorAll('.site-nav a, .hero-cta a, .language-picker summary')]
                   .filter(control => control.scrollWidth > control.clientWidth + 1 ||
                     control.getBoundingClientRect().right > root.clientWidth + 1)
                   .map(control => control.textContent)
@@ -56,15 +56,6 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
         await page.setViewportSize({width, height: 950});
       }
       await page.goto('https://tour.test/index-de.html');
-      const heroActions = page.locator('.hero-cta a');
-      await expect(heroActions).toHaveCount(3);
-      await expect(heroActions.nth(0)).toHaveAttribute('id', 'exercise-cta');
-      await expect(heroActions.nth(1)).toHaveAttribute('id', 'download-cta');
-      await expect(heroActions.nth(2)).toHaveAttribute('id', 'example-cta');
-      await expect(page.locator('.hero-cta #example-cta')).toHaveAttribute('href', 'demo/de/report.html');
-      await expect(page.locator('.hero-cta #download-cta')).toHaveAttribute('href', 'guides/installation-de.html#desktop');
-      await expect(page.locator('.hero-cta .primary')).toHaveAttribute('href', 'sandbox/index.html?lang=de');
-      await expect(page.locator('#sandbox #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=de');
       await expect(page.locator('#scene #examples')).toHaveAttribute('href', '#product-tour-preview');
       await expect(page.locator('.tour-explore')).toHaveAttribute('href', 'guides/first-look-de.html#beleg');
       await page.locator('#tour-share summary').click();
@@ -73,6 +64,7 @@ const reviewTimes = timeline.scenes.flatMap(({start, end}) => [start + .12, (sta
       await expect(page.locator('#intro-title br')).toHaveCount(0);
       assert.equal(await page.locator('#intro-title').evaluate(node => getComputedStyle(node).hyphens), 'auto');
       const video = page.locator('#product-tour');
+      await expect(page.locator('main video')).toHaveCount(1);
       assert.deepEqual(await page.locator('#tour-transcript li').evaluateAll(nodes =>
         nodes.map(node => Number(node.dataset.start))), sceneStarts,
       'Caption boundaries match the edited timeline');

@@ -11,6 +11,7 @@ if (!document.currentScript.hasAttribute('data-no-analytics') &&
 // Share the chosen theme between the overview and reading guides.
 const root = document.documentElement;
 const themeButton = document.getElementById('themeToggle');
+const darkThemeSources = document.querySelectorAll('source[data-theme-source="dark"]');
 const themes = ['auto', 'light', 'dark'];
 let theme = 'auto';
 try { theme = localStorage.getItem('lixity-theme') || 'auto'; } catch { /* Use system preference. */ }
@@ -18,6 +19,8 @@ if (!themes.includes(theme)) theme = 'auto';
 
 function applyTheme() {
   root.dataset.theme = theme;
+  const darkMedia = {auto: '(prefers-color-scheme: dark)', dark: 'all', light: 'not all'};
+  darkThemeSources.forEach(source => { source.media = darkMedia[theme]; });
   const labels = {
     en: ['Theme', 'system', 'light', 'dark'], de: ['Darstellung', 'System', 'Hell', 'Dunkel'],
     fr: ['Thème', 'système', 'clair', 'sombre'], es: ['Tema', 'sistema', 'claro', 'oscuro'],

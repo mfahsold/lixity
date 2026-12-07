@@ -109,7 +109,7 @@
         if (destination.origin === origin && destination.pathname.startsWith(mount + '/')) {
           const path = destination.pathname.slice(mount.length);
           const opensPage = destination.pathname !== pathname;
-          if (opensPage && path === '/demo/report.html') name = 'demo-open';
+          if (opensPage && ['/demo/report.html', '/demo/de/report.html'].includes(path)) name = 'demo-open';
           else if (['/sandbox/', '/sandbox/index.html'].includes(path)) name = 'sandbox-open';
           else if (/^\/videos\/social-hook-(9x16|16x9)\.mp4$/.test(path)) name = 'social-clip-open';
           else if ((opensPage && ['/INSTALLATION.md', '/guides/installation.html', '/guides/installation-de.html'].includes(path)) ||

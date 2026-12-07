@@ -3,6 +3,7 @@
   --site-width: 82rem;
   --site-gutter: clamp(var(--panel-padding), 2.5vw, var(--space-5));
   --home-inset: max(var(--site-gutter), calc((100% - var(--site-width)) / 2));
+  --site-header-gutter: var(--home-inset);
   --home-section-space: clamp(1.75rem, 4vw, 3.5rem);
   /* One editorial wash for the whole introduction; no per-section image assets. */
   background-image:
@@ -11,25 +12,6 @@
   background-attachment: scroll;
   padding: 0;
 }
-.public-home .site-header {
-  padding: var(--space-2) var(--home-inset);
-  background: light-dark(rgb(255 255 255 / .92), rgb(12 16 23 / .86));
-  box-shadow: inset 0 -1px 0 var(--line), 0 10px 26px -22px var(--shadow-ink);
-}
-.public-home .header-inner { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 var(--space-5); }
-.public-home .header-inner > .brand { justify-self: start; }
-.public-home .brand { gap: var(--space-2); font-size: var(--text-heading); font-weight: var(--weight-bold); letter-spacing: -.04em; }
-.public-home .brand-name { font-size: inherit; font-weight: inherit; }
-.public-home .theme-btn { margin-inline-start: 0; }
-.home-preferences { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); justify-self: end; justify-content: end; min-inline-size: 0; }
-.home-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--panel-padding); }
-.home-nav a { display: inline-flex; align-items: center; min-block-size: var(--control-touch-size); color: var(--fg); text-decoration: none; font-size: var(--text-control); }
-.home-nav a:hover { color: var(--accent); text-decoration: underline; }
-.language-picker { margin: 0; padding: 0; border: 0; }
-.language-picker > summary { min-block-size: var(--control-touch-size); cursor: pointer; display: inline-flex; align-items: center; font-size: var(--text-control); }
-.language-picker nav { position: absolute; inset-inline-end: 0; inset-block-start: 100%; z-index: 35; display: grid; inline-size: min(12rem, 100%); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-modal); }
-.language-picker nav a { padding: var(--space-2) var(--space-3); text-decoration: none; overflow-wrap: anywhere; }
-.language-picker [aria-current] { font-weight: var(--weight-bold); text-decoration: underline; text-underline-offset: .3em; }
 .public-home main { max-width: none; margin: 0; padding: 0; }
 .home-hero { padding: var(--home-section-space) var(--home-inset); }
 .home-intro { display: grid; justify-items: start; gap: var(--space-4); }
@@ -37,10 +19,13 @@
 .home-intro-copy { display: grid; gap: var(--space-4); min-inline-size: 0; }
 .home-lead { font-size: var(--text-subhead); line-height: var(--line-body); max-inline-size: 52ch; margin: 0; color: var(--fg-secondary); }
 .home-hero .hero-cta { margin: 0; gap: var(--space-2) var(--space-3); }
-.home-hero .hero-cta .ctl { min-inline-size: 0; max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+.home-preview-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-touch-size);
+  font-size: var(--text-control);
+}
 .home-hero a { color: var(--accent); }
-.home-hero .ctl.primary { color: var(--on-action); background: var(--action-bg); border-color: var(--action-bg); font-weight: var(--weight-semibold); }
-.home-hero .ctl.primary:hover { filter: brightness(1.1); }
 .public-home h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); letter-spacing: -.018em; font-weight: var(--weight-medium); overflow-wrap: anywhere; max-inline-size: 28ch; margin-block-end: var(--space-3); }
 .home-section { max-inline-size: calc(var(--site-width) + 2 * var(--site-gutter)); margin: auto; padding: var(--home-section-space) var(--site-gutter); }
 .home-section > p { max-width: 66ch; }
@@ -52,9 +37,8 @@
 .home-section.site-panel { padding: clamp(var(--space-4), 3vw, 2.5rem); }
 .home-section.site-band { padding: clamp(var(--space-4), 2.5vw, 1.75rem) clamp(var(--space-4), 3vw, 2.25rem); }
 .home-tasks { --site-grid-gap: var(--space-4); }
-.home-tasks article { display: flex; flex-direction: column; min-inline-size: 0; }
 .home-tasks > .site-split { grid-column: 1 / -1; display: grid; --site-split-media: 1.15fr; }
-.home-feature { padding: clamp(var(--space-4), 2.5vw, 2rem); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.home-feature { --site-card-padding: clamp(var(--space-4), 2.5vw, 2rem); }
 .home-tasks h3 { font-weight: var(--weight-strong); line-height: var(--line-tight); margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
 .home-tasks p, .home-editorial p { max-inline-size: 60ch; color: var(--fg-secondary); line-height: var(--line-body); }
 .home-task-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-block-start: auto; font-size: var(--text-control); }
@@ -81,13 +65,6 @@
   .home-footer .footer-top a { display: inline-flex; align-items: center; min-block-size: var(--control-touch-size); }
 }
 .public-home .site-back-top { position: static; margin: 1rem 1.5rem 1rem auto; display: flex; width: max-content; }
-@media (max-width: 56rem) {
-  .public-home .header-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .home-nav { grid-row: 2; grid-column: 1 / -1; gap: 0 var(--space-4); }
-  .home-preferences { grid-area: 1 / 2; }
-  .public-home .theme-btn { font-size: 0; min-inline-size: var(--control-touch-size); padding: .4rem; }
-  .public-home .theme-btn::before { content: "◐"; font-size: 1.25rem; }
-}
 @media (max-width: 48rem) {
   .home-lead { font-size: var(--text-body); }
   .home-resources { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
@@ -95,7 +72,7 @@
 @media (max-width: 30rem) {
   .resource-links { grid-template-columns: 1fr; }
   .home-hero .hero-cta { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .home-hero .hero-cta .ctl { justify-content: center; text-align: center; }
+  .home-hero .hero-cta > a { justify-content: center; text-align: center; }
 }
 
 /* The recording stays whole; localized text is rendered at page resolution. */

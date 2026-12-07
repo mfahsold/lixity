@@ -705,6 +705,13 @@ The optional language suggestion offers an explicit link and keeps direct URLs
 stable. Link to English technical references explicitly. Page-path measurement
 distinguishes entry pages without collecting manuscript data.
 
+For new guides and articles using the public site styles, add an empty
+`<!-- site-header -->` and `<!-- /site-header -->` block after the skip link.
+`make docs-sync` fills it from `docs/templates/site-header.html.template` using
+the page language and path. Load the shared `site.css` and `site.js` assets for
+the header styling and theme control. Keep page-specific breadcrumbs and
+section navigation in the page content.
+
 Search and AI retrieval use the same maintained public evidence: descriptive
 page titles, one canonical URL, readable HTML, accurate application/article
 metadata, source links and real modification dates. Keep release information

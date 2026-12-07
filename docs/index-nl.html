@@ -68,17 +68,20 @@
 <a class="skip-link" href="#content">Naar de inhoud</a>
 <header class="site-header"><div class="header-inner">
 <a class="brand" href="index-nl.html" aria-current="page"><img src="assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
-<nav aria-label="Voorbeeld" class="home-nav"><a href="#scene">Voorbeeld</a><a href="#installation">Installatie</a><a href="blog/index.html">Artikelen</a><a href="#guides">Gidsen</a></nav>
-<div class="home-preferences">
-<details class="language-picker"><summary>Nederlands</summary><nav aria-label="Taal"><a href="index.html" lang="en" hreflang="en">English</a>
+<nav class="site-nav" aria-label="Lixity">
+<a href="demo/report.html" hreflang="en" id="nav-demo">Voorbeeld</a>
+<a href="#installation" hreflang="nl" id="nav-install">Installatie</a>
+<a href="blog/index.html" hreflang="en" id="nav-articles">Artikelen</a>
+<a href="#guides" hreflang="nl" id="nav-guides">Gidsen</a>
+</nav>
+<div class="site-preferences"><details class="language-picker"><summary>Nederlands</summary><nav aria-label="Taal"><a href="index.html" lang="en" hreflang="en">English</a>
 <a href="index-de.html" lang="de" hreflang="de">Deutsch</a>
 <a href="index-fr.html" lang="fr" hreflang="fr">Français</a>
 <a href="index-es.html" lang="es" hreflang="es">Español</a>
 <a href="index-it.html" lang="it" hreflang="it">Italiano</a>
 <a href="index-pt.html" lang="pt" hreflang="pt">Português</a>
 <a href="index-nl.html" lang="nl" hreflang="nl" aria-current="page">Nederlands</a></nav></details>
-<button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button>
-</div>
+<button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button></div>
 </div></header>
 <main id="content">
 <section class="home-hero site-split" aria-labelledby="intro-title">
@@ -87,13 +90,13 @@
 <div class="home-intro-copy"><p class="home-lead">Voor wie een roman herziet en met bronnen werkt. Vergelijk twee versies, open de gemarkeerde zin en raadpleeg zo nodig de bron. Je manuscript blijft op je computer.</p>
 <div class="hero-cta">
 <a class="ctl primary" href="sandbox/index.html?lang=en" hreflang="en" id="exercise-cta">Probeer een revisie in 3 minuten</a>
-<a class="ctl" href="guides/installation.html#desktop" hreflang="en" id="download-cta">Desktoppreview</a>
-<a class="ctl" href="demo/report.html" hreflang="en" id="example-cta">Volg de zaak Warehouse 4</a>
+<a class="ctl" href="demo/report.html" hreflang="en" id="example-cta">Bekijk het voorbeeldproject (Engels)</a>
+<a class="home-preview-link" href="guides/installation.html#desktop" hreflang="en" id="download-cta">Desktoppreview</a>
 </div></div>
 </div>
 <figure class="hero-film">
 <picture>
-<source srcset="screenshots/dashboard-dark.png" media="(prefers-color-scheme: dark)"/>
+<source srcset="screenshots/dashboard-dark.png" media="(prefers-color-scheme: dark)" data-theme-source="dark"/>
 <img class="site-media" src="screenshots/dashboard-light.png" alt="Lixity toont het beginhoofdstuk van The Crate at Warehouse 4 naast de projectnavigatie." width="2960" height="1926" fetchpriority="high"/>
 </picture>
 <figcaption><a href="#product-tour-preview">Bekijk de rondleiding van 74 seconden</a></figcaption>
@@ -136,9 +139,9 @@
 </figure>
 </section>
 <section class="home-section" id="features" aria-labelledby="features-title"><h2 id="features-title">Drie keuzes bij de passage</h2><div class="home-tasks site-grid-2">
-<article id="research-workspace" class="home-feature site-split site-split--media-first"><div><h3>Bekijk wat de bron aantoont</h3><p>Een voerman laat zijn kar bij de splitsing achter. De brief en het weegregister geven verschillende gegevens. Open beide bronnen en bekijk de herkomst van de dossiers.</p><div class="home-task-links"><a href="demo/report.html#research-manager" hreflang="en">Open het onderzoek in het voorbeeld (Engels)</a><a href="guides/research-pdf.html" hreflang="en">Onderzoeksgids (Engels)</a></div></div><img class="site-media" src="screenshots/dashboard-research-dossiers.png" alt="De onderzoeksomgeving met de dossiers van Warehouse 4." width="2368" height="2148" loading="lazy" decoding="async"/></article>
-<article id="writing" class="home-feature"><h3>Vergelijk je concept met het opgeslagen manuscript</h3><p>Bekijk welke woorden en hoofdstukmetingen veranderden. In de finale van Warehouse 4 komt de splitsing eerder aan bod en verdwijnt de markering bij de werkwoordstijd.</p><div class="home-task-links"><a href="blog/lixity-093-manuscript-revision.html#try-the-swap" hreflang="en">Vergelijk een hoofdstukrevisie (Engels)</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">Open de schrijfmodus (Engels)</a></div></article>
-<article id="reading-copies" class="home-feature"><h3>Lees hardop of geef een leesversie door</h3><p>Test het ritme met de teleprompter of maak een lokale opname. Deel hoofdstukken en notities als leeswebsite of exporteer een dossier als pdf.</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">Beluister een voorbeeldhoofdstuk (Engels)</a><a href="demo/reader/index.html" hreflang="en">Open de leesversie (Engels)</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">Bekijk het dossier als pdf (Engels)</a></div></article>
+<article id="research-workspace" class="site-card home-feature site-split site-split--media-first"><div><h3>Bekijk wat de bron aantoont</h3><p>Een voerman laat zijn kar bij de splitsing achter. De brief en het weegregister geven verschillende gegevens. Open beide bronnen en bekijk de herkomst van de dossiers.</p><div class="home-task-links"><a href="demo/report.html#research-manager" hreflang="en">Open het onderzoek in het voorbeeld (Engels)</a><a href="guides/research-pdf.html" hreflang="en">Onderzoeksgids (Engels)</a></div></div><img class="site-media" src="screenshots/dashboard-research-dossiers.png" alt="De onderzoeksomgeving met de dossiers van Warehouse 4." width="2368" height="2148" loading="lazy" decoding="async"/></article>
+<article id="writing" class="site-card home-feature"><h3>Vergelijk je concept met het opgeslagen manuscript</h3><p>Bekijk welke woorden en hoofdstukmetingen veranderden. In de finale van Warehouse 4 komt de splitsing eerder aan bod en verdwijnt de markering bij de werkwoordstijd.</p><div class="home-task-links"><a href="blog/lixity-093-manuscript-revision.html#try-the-swap" hreflang="en">Vergelijk een hoofdstukrevisie (Engels)</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">Open de schrijfmodus (Engels)</a></div></article>
+<article id="reading-copies" class="site-card home-feature"><h3>Lees hardop of geef een leesversie door</h3><p>Test het ritme met de teleprompter of maak een lokale opname. Deel hoofdstukken en notities als leeswebsite of exporteer een dossier als pdf.</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">Beluister een voorbeeldhoofdstuk (Engels)</a><a href="demo/reader/index.html" hreflang="en">Open de leesversie (Engels)</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">Bekijk het dossier als pdf (Engels)</a></div></article>
 </div></section>
 <section class="home-section home-sandbox site-band ui-surface-frame" id="sandbox" aria-labelledby="sandbox-title">
 <div><h2 id="sandbox-title">Vergelijk twee versies van dezelfde zin</h2><p>Laad de oorspronkelijke zin uit Warehouse 4 en de kortere versie. Vergelijk het aantal woorden en beoordeel of Mara’s vraag overeind blijft. De oefening draait in je browser.</p></div>

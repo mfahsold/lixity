@@ -53,14 +53,7 @@ $og_locales
 </head>
 <body id="top" tabindex="-1" class="site-page public-home">
 <a class="skip-link" href="#content">$skip</a>
-<header class="site-header"><div class="header-inner">
-<a class="brand" href="$home_path" aria-current="page"><img src="assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
-<nav aria-label="$product" class="home-nav"><a href="#scene">$product</a><a href="#installation">$install</a><a href="blog/index.html">$articles_link</a><a href="#guides">$nav_docs</a></nav>
-<div class="home-preferences">
-<details class="language-picker"><summary>$language_name</summary><nav aria-label="$language">$language_links</nav></details>
-<button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button>
-</div>
-</div></header>
+$site_header
 <main id="content">
 <section class="home-hero site-split" aria-labelledby="intro-title">
 <div class="home-intro">
@@ -68,13 +61,13 @@ $og_locales
 <div class="home-intro-copy"><p class="home-lead">$intro</p>
 <div class="hero-cta">
 <a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="exercise-cta">$sandbox_cta</a>
-<a class="ctl" href="$install_path#desktop" hreflang="$install_language" id="download-cta">$hero_preview_cta</a>
 <a class="ctl" href="$demo_path" hreflang="$demo_language" id="example-cta">$example_cta</a>
+<a class="home-preview-link" href="$install_path#desktop" hreflang="$install_language" id="download-cta">$hero_preview_cta</a>
 </div></div>
 </div>
 <figure class="hero-film">
 <picture>
-<source srcset="screenshots/dashboard-dark.png" media="(prefers-color-scheme: dark)"/>
+<source srcset="screenshots/dashboard-dark.png" media="(prefers-color-scheme: dark)" data-theme-source="dark"/>
 <img class="site-media" src="screenshots/dashboard-light.png" alt="$preview" width="$image_width" height="$image_height" fetchpriority="high"/>
 </picture>
 <figcaption><a href="#product-tour-preview">$discover</a></figcaption>
@@ -117,9 +110,9 @@ $tour_cues
 </figure>
 </section>
 <section class="home-section" id="features" aria-labelledby="features-title"><h2 id="features-title">$tasks_title</h2><div class="home-tasks site-grid-2">
-<article id="research-workspace" class="home-feature site-split site-split--media-first"><div><h3>$research_title</h3><p>$research_text</p><div class="home-task-links"><a href="$demo_path#research-manager" hreflang="$demo_language">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div></div><img class="site-media" src="screenshots/dashboard-research-dossiers.png" alt="$research_image_alt" width="2368" height="2148" loading="lazy" decoding="async"/></article>
-<article id="writing" class="home-feature"><h3>$read_title</h3><p>$read_text</p><div class="home-task-links"><a href="$chapter_revision_path" hreflang="$chapter_revision_lang">$chapter_revision_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">$editor_link</a></div></article>
-<article id="reading-copies" class="home-feature"><h3>$listen_title</h3><p>$listen_text</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">$audio_example_link</a><a href="demo/reader/index.html" hreflang="en">$reading_copy</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">$dossier_example</a></div></article>
+<article id="research-workspace" class="site-card home-feature site-split site-split--media-first"><div><h3>$research_title</h3><p>$research_text</p><div class="home-task-links"><a href="$demo_path#research-manager" hreflang="$demo_language">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div></div><img class="site-media" src="screenshots/dashboard-research-dossiers.png" alt="$research_image_alt" width="2368" height="2148" loading="lazy" decoding="async"/></article>
+<article id="writing" class="site-card home-feature"><h3>$read_title</h3><p>$read_text</p><div class="home-task-links"><a href="$chapter_revision_path" hreflang="$chapter_revision_lang">$chapter_revision_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">$editor_link</a></div></article>
+<article id="reading-copies" class="site-card home-feature"><h3>$listen_title</h3><p>$listen_text</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">$audio_example_link</a><a href="demo/reader/index.html" hreflang="en">$reading_copy</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">$dossier_example</a></div></article>
 </div></section>
 <section class="home-section home-sandbox site-band ui-surface-frame" id="sandbox" aria-labelledby="sandbox-title">
 <div><h2 id="sandbox-title">$sandbox_title</h2><p>$sandbox_text</p></div>

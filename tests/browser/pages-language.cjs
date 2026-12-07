@@ -33,7 +33,7 @@ async function checkHomeGeometry(page, description) {
     if (Math.abs(header.left - contentLeft) > 1 || Math.abs(header.right - contentRight) > 1) {
       issues.push('homepage gutters');
     }
-    const actionable = '.header-inner .brand, .home-nav a, .language-picker summary, .header-inner button, .hero-cta a';
+    const actionable = '.header-inner .brand, .site-nav a, .language-picker summary, .header-inner button, .hero-cta a';
     const actions = [...document.querySelectorAll(actionable)].filter(element => element.getClientRects().length);
     const controls = [
       ...actions,
@@ -65,10 +65,18 @@ async function checkSupportContact(page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
+async function checkHeroImage(page, theme) {
+  const image = page.locator('.hero-film img');
+  await expect.poll(() => image.evaluate(node => {
+    if (!node.complete || !node.naturalWidth) return '';
+    return new URL(node.currentSrc).pathname;
+  })).toBe(`/lixity/screenshots/dashboard-${theme}.png`);
+}
+
 (async () => {
   const browser = await launchChromium();
-  async function open({languages = ['de-DE', 'en'], saved, blocked = false, javaScriptEnabled = true, route = 'index.html', width = 390, height = 900, hasTouch = false} = {}) {
-    const context = await browser.newContext({javaScriptEnabled, hasTouch, viewport: {width, height}});
+  async function open({languages = ['de-DE', 'en'], saved, blocked = false, javaScriptEnabled = true, route = 'index.html', width = 390, height = 900, hasTouch = false, colorScheme = 'light'} = {}) {
+    const context = await browser.newContext({javaScriptEnabled, hasTouch, colorScheme, viewport: {width, height}});
     await context.addInitScript(({languages, saved, blocked}) => {
       Object.defineProperty(navigator, 'languages', {get: () => languages});
       if (saved && !localStorage.getItem('lixity-site-language')) localStorage.setItem('lixity-site-language', saved);
@@ -88,6 +96,7 @@ async function checkSupportContact(page) {
   }
   try {
     let state = await open();
+    await checkHeroImage(state.page, 'light');
     await expect(state.page.locator('html')).toHaveAttribute('lang', 'en');
     assert.equal(new URL(state.page.url()).pathname, '/lixity/index.html');
     const picker = state.page.locator('.language-picker');
@@ -103,6 +112,25 @@ async function checkSupportContact(page) {
     assert.equal(await state.page.evaluate(() => localStorage.getItem('lixity-site-language')), 'de');
     assert.deepEqual(state.errors, []);
     await state.context.close();
+    state = await open({route: 'index-de.html', colorScheme: 'dark', width: 1440});
+    const themeToggle = state.page.locator('#themeToggle');
+    await checkHeroImage(state.page, 'dark');
+    await themeToggle.click();
+    await expect(state.page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await checkHeroImage(state.page, 'light');
+    await themeToggle.click();
+    await expect(state.page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await state.page.emulateMedia({colorScheme: 'light'});
+    await checkHeroImage(state.page, 'dark');
+    await state.page.reload();
+    await checkHeroImage(state.page, 'dark');
+    await themeToggle.click();
+    await expect(state.page.locator('html')).toHaveAttribute('data-theme', 'auto');
+    await checkHeroImage(state.page, 'light');
+    await state.page.emulateMedia({colorScheme: 'dark'});
+    await checkHeroImage(state.page, 'dark');
+    assert.deepEqual(state.errors, []);
+    await state.context.close();
     for (const options of [{blocked: true}, {javaScriptEnabled: false}]) {
       state = await open(options);
       await state.page.locator('.language-picker summary').press('Enter');
@@ -110,6 +138,8 @@ async function checkSupportContact(page) {
       await state.page.locator('.language-picker a[lang="de"]').press('Enter');
       await expect(state.page.locator('html')).toHaveAttribute('lang', 'de');
       if (options.javaScriptEnabled === false) {
+        await state.page.emulateMedia({colorScheme: 'dark'});
+        await checkHeroImage(state.page, 'dark');
         await state.page.goto(`${origin}/lixity/guides/support.html`);
         await checkSupportContact(state.page);
       }
@@ -154,8 +184,8 @@ async function checkSupportContact(page) {
         if (width === 320) {
           const preference = page.locator('.language-picker summary');
           await page.locator('.header-inner .brand').press('Tab');
-          await expect(page.locator('.home-nav a').first()).toBeFocused();
-          await page.locator('.home-nav a').last().press('Tab');
+          await expect(page.locator('.site-nav a').first()).toBeFocused();
+          await page.locator('.site-nav a').last().press('Tab');
           await expect(preference).toBeFocused();
           await preference.press('Tab');
           await expect(page.locator('#themeToggle')).toBeFocused();
@@ -167,7 +197,14 @@ async function checkSupportContact(page) {
         const exerciseLanguage = language === 'de' ? 'de' : 'en';
         const firstLook = `guides/first-look${language === 'de' ? '-de' : ''}.html`;
         await expect(page.locator('#guides a[href="' + firstLook + '"]')).toHaveAttribute('hreflang', exerciseLanguage);
-        await expect(page.locator('#example-cta')).toHaveAttribute('href', language === 'de' ? 'demo/de/report.html' : 'demo/report.html');
+        const heroActions = page.locator('.hero-cta > a');
+        assert.deepEqual(await heroActions.evaluateAll(links => links.map(link => link.id)),
+          ['exercise-cta', 'example-cta', 'download-cta']);
+        const exercise = page.locator('.hero-cta .primary');
+        await expect(exercise).toHaveAttribute('href', `sandbox/index.html?lang=${exerciseLanguage}`);
+        if (language === 'de' && width === 320) await expect(exercise).toBeInViewport({ratio: 1});
+        await expect(heroActions.nth(1)).toHaveAttribute('href', language === 'de' ? 'demo/de/report.html' : 'demo/report.html');
+        await expect(heroActions.nth(2)).toHaveAttribute('href', language === 'de' ? 'guides/installation-de.html#desktop' : 'guides/installation.html#desktop');
         if (width === 390) {
           await page.locator('#fontane-exercise').click();
           await expect(page).toHaveURL(`${origin}/lixity/sandbox/index.html?lang=${exerciseLanguage}&preset=effi-briest`);
@@ -232,7 +269,7 @@ async function checkSupportContact(page) {
           await link.click();
           await expect(page).toHaveURL(`${origin}/lixity/${sandbox}?lang=${sandboxLanguage}`);
           await expect(page.locator('html')).toHaveAttribute('lang', sandboxLanguage);
-          await expect(page.locator('#nav-demo')).toHaveAttribute('hreflang', 'en');
+          await expect(page.locator('#nav-demo')).toHaveAttribute('hreflang', sandboxLanguage);
         }
         assert.deepEqual(state.errors, []);
         await state.context.close();
@@ -272,6 +309,6 @@ async function checkSupportContact(page) {
       }
     }
     console.log(`Screenshots: ${artifacts}`);
-    console.log('Public language selection, Sandbox presets, funding contact, storage failure and 320–2560px layouts passed, including enlarged blog text and article videos.');
+    console.log('Public language selection, hero actions and theme images, Sandbox presets, funding contact, storage failure and 320–2560px layouts passed, including enlarged blog text and article videos.');
   } finally { await browser.close(); }
 })().catch(error => {console.error(error); process.exitCode = 1;});

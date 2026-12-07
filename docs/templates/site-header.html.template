@@ -1,0 +1,7 @@
+<header class="site-header"><div class="header-inner">
+<a class="brand" href="$home"$brand_attributes><img src="${prefix}assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
+<nav class="site-nav" aria-label="Lixity">
+$links
+</nav>
+<div class="site-preferences">$language_control<button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button></div>
+</div></header>

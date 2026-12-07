@@ -68,17 +68,20 @@
 <a class="skip-link" href="#content">Ir al contenido</a>
 <header class="site-header"><div class="header-inner">
 <a class="brand" href="index-es.html" aria-current="page"><img src="assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
-<nav aria-label="Ejemplo" class="home-nav"><a href="#scene">Ejemplo</a><a href="#installation">Instalación</a><a href="blog/index.html">Artículos</a><a href="#guides">Guías</a></nav>
-<div class="home-preferences">
-<details class="language-picker"><summary>Español</summary><nav aria-label="Idioma"><a href="index.html" lang="en" hreflang="en">English</a>
+<nav class="site-nav" aria-label="Lixity">
+<a href="demo/report.html" hreflang="en" id="nav-demo">Ejemplo</a>
+<a href="#installation" hreflang="es" id="nav-install">Instalación</a>
+<a href="blog/index.html" hreflang="en" id="nav-articles">Artículos</a>
+<a href="#guides" hreflang="es" id="nav-guides">Guías</a>
+</nav>
+<div class="site-preferences"><details class="language-picker"><summary>Español</summary><nav aria-label="Idioma"><a href="index.html" lang="en" hreflang="en">English</a>
 <a href="index-de.html" lang="de" hreflang="de">Deutsch</a>
 <a href="index-fr.html" lang="fr" hreflang="fr">Français</a>
 <a href="index-es.html" lang="es" hreflang="es" aria-current="page">Español</a>
 <a href="index-it.html" lang="it" hreflang="it">Italiano</a>
 <a href="index-pt.html" lang="pt" hreflang="pt">Português</a>
 <a href="index-nl.html" lang="nl" hreflang="nl">Nederlands</a></nav></details>
-<button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button>
-</div>
+<button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button></div>
 </div></header>
 <main id="content">
 <section class="home-hero site-split" aria-labelledby="intro-title">
@@ -87,13 +90,13 @@
 <div class="home-intro-copy"><p class="home-lead">Para quienes revisan una novela y trabajan con fuentes. Compara dos versiones, abre la frase detrás de una marca y consulta la fuente cuando lo necesites. Tu manuscrito se queda en tu equipo.</p>
 <div class="hero-cta">
 <a class="ctl primary" href="sandbox/index.html?lang=en" hreflang="en" id="exercise-cta">Prueba una revisión en 3 minutos</a>
-<a class="ctl" href="guides/installation.html#desktop" hreflang="en" id="download-cta">Versión de escritorio preliminar</a>
-<a class="ctl" href="demo/report.html" hreflang="en" id="example-cta">Sigue el caso Warehouse 4</a>
+<a class="ctl" href="demo/report.html" hreflang="en" id="example-cta">Explorar el proyecto de ejemplo (en inglés)</a>
+<a class="home-preview-link" href="guides/installation.html#desktop" hreflang="en" id="download-cta">Versión de escritorio preliminar</a>
 </div></div>
 </div>
 <figure class="hero-film">
 <picture>
-<source srcset="screenshots/dashboard-dark.png" media="(prefers-color-scheme: dark)"/>
+<source srcset="screenshots/dashboard-dark.png" media="(prefers-color-scheme: dark)" data-theme-source="dark"/>
 <img class="site-media" src="screenshots/dashboard-light.png" alt="Lixity muestra el primer capítulo de The Crate at Warehouse 4 junto a la navegación del proyecto." width="2960" height="1926" fetchpriority="high"/>
 </picture>
 <figcaption><a href="#product-tour-preview">Ver el recorrido de 74 segundos</a></figcaption>
@@ -136,9 +139,9 @@
 </figure>
 </section>
 <section class="home-section" id="features" aria-labelledby="features-title"><h2 id="features-title">Tres decisiones sobre el pasaje</h2><div class="home-tasks site-grid-2">
-<article id="research-workspace" class="home-feature site-split site-split--media-first"><div><h3>Comprueba qué permite afirmar la fuente</h3><p>Un conductor deja el carro junto al cruce. La carta y el registro de la báscula aportan datos distintos. Abre las dos fuentes y comprueba el origen de los dosieres.</p><div class="home-task-links"><a href="demo/report.html#research-manager" hreflang="en">Abrir la investigación del ejemplo (en inglés)</a><a href="guides/research-pdf.html" hreflang="en">Guía de investigación (en inglés)</a></div></div><img class="site-media" src="screenshots/dashboard-research-dossiers.png" alt="El área de investigación con los dosieres de Warehouse 4." width="2368" height="2148" loading="lazy" decoding="async"/></article>
-<article id="writing" class="home-feature"><h3>Compara el borrador con la versión guardada</h3><p>Consulta los cambios de texto y sus efectos en las métricas del capítulo. En el final de Warehouse 4, el cruce aparece antes y desaparece la marca de tiempo verbal.</p><div class="home-task-links"><a href="blog/lixity-093-manuscript-revision.html#try-the-swap" hreflang="en">Comparar una revisión de capítulo (inglés)</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">Abrir el modo de escritura (en inglés)</a></div></article>
-<article id="reading-copies" class="home-feature"><h3>Lee en voz alta o comparte una versión de lectura</h3><p>Prueba el ritmo con el teleprónter o graba una toma local. Comparte capítulos con notas en un sitio de lectura o exporta un dosier a PDF.</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">Escuchar un capítulo de ejemplo (en inglés)</a><a href="demo/reader/index.html" hreflang="en">Abrir la copia de lectura (en inglés)</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">Ver el dossier en PDF (en inglés)</a></div></article>
+<article id="research-workspace" class="site-card home-feature site-split site-split--media-first"><div><h3>Comprueba qué permite afirmar la fuente</h3><p>Un conductor deja el carro junto al cruce. La carta y el registro de la báscula aportan datos distintos. Abre las dos fuentes y comprueba el origen de los dosieres.</p><div class="home-task-links"><a href="demo/report.html#research-manager" hreflang="en">Abrir la investigación del ejemplo (en inglés)</a><a href="guides/research-pdf.html" hreflang="en">Guía de investigación (en inglés)</a></div></div><img class="site-media" src="screenshots/dashboard-research-dossiers.png" alt="El área de investigación con los dosieres de Warehouse 4." width="2368" height="2148" loading="lazy" decoding="async"/></article>
+<article id="writing" class="site-card home-feature"><h3>Compara el borrador con la versión guardada</h3><p>Consulta los cambios de texto y sus efectos en las métricas del capítulo. En el final de Warehouse 4, el cruce aparece antes y desaparece la marca de tiempo verbal.</p><div class="home-task-links"><a href="blog/lixity-093-manuscript-revision.html#try-the-swap" hreflang="en">Comparar una revisión de capítulo (inglés)</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">Abrir el modo de escritura (en inglés)</a></div></article>
+<article id="reading-copies" class="site-card home-feature"><h3>Lee en voz alta o comparte una versión de lectura</h3><p>Prueba el ritmo con el teleprónter o graba una toma local. Comparte capítulos con notas en un sitio de lectura o exporta un dosier a PDF.</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">Escuchar un capítulo de ejemplo (en inglés)</a><a href="demo/reader/index.html" hreflang="en">Abrir la copia de lectura (en inglés)</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">Ver el dossier en PDF (en inglés)</a></div></article>
 </div></section>
 <section class="home-section home-sandbox site-band ui-surface-frame" id="sandbox" aria-labelledby="sandbox-title">
 <div><h2 id="sandbox-title">Compara dos versiones de una misma frase</h2><p>Carga la frase original de Warehouse 4 y su revisión más breve. Compara el número de palabras y comprueba si se mantiene la pregunta de Mara. El ejercicio se ejecuta en el navegador.</p></div>

@@ -29,15 +29,20 @@
 </head>
 <body id="top" tabindex="-1" class="site-page">
 <a class="skip-link" href="#content" id="skip-link">Zum Inhalt</a>
+<!-- site-header -->
 <header class="site-header"><div class="header-inner">
-  <a class="brand" href="../index-de.html" id="home-link"><img src="../assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
-  <nav class="site-return" aria-label="Lixity">
-    <a href="../demo/report.html" hreflang="en" id="nav-demo">Demo-Bericht (Englisch)</a>
-    <a href="../guides/installation-de.html#desktop" hreflang="de" id="nav-install">Installieren</a>
-  </nav>
-  <button type="button" class="ctl" id="lang-toggle" lang="en" aria-label="Switch to English" hidden>EN</button>
-  <button type="button" class="ctl theme-btn" id="themeToggle" hidden>Darstellung: System</button>
+<a class="brand" href="../index-de.html" id="home-link"><img src="../assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
+<nav class="site-nav" aria-label="Lixity">
+<a href="../demo/de/report.html" hreflang="de" id="nav-demo">Beispiel</a>
+<a href="../index-de.html#installation" hreflang="de" id="nav-install">Installation</a>
+<a href="../blog/index.html" hreflang="en" id="nav-articles">Artikel</a>
+<a href="../index-de.html#guides" hreflang="de" id="nav-guides">Anleitungen</a>
+</nav>
+<div class="site-preferences"><button class="ctl" id="lang-toggle" type="button" lang="en" aria-label="Switch to English" hidden>EN</button>
+<button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button></div>
 </div></header>
+<script type="application/json" id="sandbox-navigation">{"de": {"nav-demo": ["../demo/de/report.html", "de", "Beispiel"], "nav-install": ["../index-de.html#installation", "de", "Installation"], "nav-articles": ["../blog/index.html", "en", "Artikel"], "nav-guides": ["../index-de.html#guides", "de", "Anleitungen"]}, "en": {"nav-demo": ["../demo/report.html", "en", "Example"], "nav-install": ["../#installation", "en", "Installation"], "nav-articles": ["../blog/index.html", "en", "Articles"], "nav-guides": ["../#guides", "en", "Guides"]}}</script>
+<!-- /site-header -->
 <main class="sandbox" id="content" tabindex="-1">
   <nav class="site-breadcrumbs" id="breadcrumbs" aria-label="Seitennavigation"><ol>
     <li><a href="../index-de.html" id="breadcrumb-home">Startseite</a></li>
@@ -49,7 +54,7 @@
     <span class="badge" id="privacy-pill">Lokal im Browser · Kein Upload</span>
   </div>
 
-  <noscript><p class="section-note">Diese interaktive Browser-Sandbox analysiert deinen Text 100 % lokal im Browser mit JavaScript, ohne dass Daten an einen Server übertragen werden. Aktiviere JavaScript für die Live-Auswertung oder öffne direkt den statischen <a href="../demo/report.html" hreflang="en">Demo-Bericht (Englisch)</a> bzw. die <a href="../guides/installation-de.html">Installationsanleitung</a> für die lokale CLI- und Desktop-Nutzung auf Windows, macOS und Linux.</p></noscript>
+  <noscript><p class="section-note">Die Übung benötigt JavaScript für die Auswertung direkt im Browser. Das <a href="../demo/de/report.html" hreflang="de">deutsche Beispielprojekt</a> und die <a href="../guides/installation-de.html" hreflang="de">Installationsanleitung</a> sind auch ohne JavaScript erreichbar.</p></noscript>
 
   <div class="sandbox-grid">
     <section class="panel" aria-labelledby="editor-title">
@@ -208,6 +213,7 @@
       Hinweis: Diese Browser-Sandbox analysiert einzelne Passagen direkt auf deinem Gerät. Für ganze Romane mit Kapitelmatrix, Tempus- &amp; Registeranalyse, Vorlese-Regie und lokaler SQLite-Revisionshistorie starte Lixity lokal auf deinem Rechner.
     </p>
     <nav id="footer-nav" aria-label="Weitere Informationen">
+      <a href="../guides/installation-de.html#desktop" hreflang="de" id="sandbox-install">Lokal installieren</a>
       <a href="../index-de.html#website-measurement" id="footer-privacy">Website-Messung</a>
       <a href="../index-de.html#impressum" id="footer-legal">Impressum</a>
     </nav>
@@ -262,7 +268,7 @@
       sourceTask: "Eine Aussage an der Quelle prüfen", sourceTaskHref: "../guides/first-look-de.html#recherche",
       pageTitle: 'Was ändert sich, wenn du den Absatz umschreibst?',
       skip: 'Zum Inhalt', breadcrumbs: 'Seitennavigation', homeLabel: 'Startseite', footerLabel: 'Weitere Informationen', backTop: 'Nach oben ↑',
-      home: '../index-de.html', demo: 'Demo-Bericht (Englisch)', install: 'Lokal installieren', toggle: 'EN', switchLanguage: 'Switch to English',
+      home: '../index-de.html', install: 'Lokal installieren', toggle: 'EN', switchLanguage: 'Switch to English',
       pill: 'Lokal im Browser · Kein Upload',
       title: 'Was ändert sich, wenn du den Absatz umschreibst?',
       lead: 'Vergleiche zwei Fassungen eines Satzes. Die Wortzahl ändert sich direkt im Browser.',
@@ -317,7 +323,7 @@
       sourceTask: "Check a statement against its source", sourceTaskHref: "../guides/first-look.html#decision",
       pageTitle: 'What changes when you rewrite a paragraph?',
       skip: 'Skip to content', breadcrumbs: 'Breadcrumbs', homeLabel: 'Home', footerLabel: 'More information', backTop: 'Back to top ↑',
-      home: '../index.html', demo: 'Full Interactive Demo', install: 'Install Locally', toggle: 'DE', switchLanguage: 'Auf Deutsch wechseln',
+      home: '../', install: 'Install locally', toggle: 'DE', switchLanguage: 'Auf Deutsch wechseln',
       pill: 'Local in your browser · No upload',
       title: 'What changes when you rewrite a paragraph?',
       lead: 'Compare two versions of a sentence. The word count updates in your browser.',
@@ -383,6 +389,7 @@
   let focusedEcho = '';
   let lastSnapshot = null;
   const el = id => document.getElementById(id);
+  const siteNavigation = JSON.parse(el('sandbox-navigation').textContent);
   const input = el('input');
 
   function esc(s) { return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -643,8 +650,13 @@
     breadcrumbHome.textContent = t.homeLabel;
     el('footer-nav').setAttribute('aria-label', t.footerLabel);
     el('back-top').textContent = t.backTop;
-    el('nav-demo').textContent = t.demo;
-    const install = el('nav-install');
+    for (const [id, [href, hreflang, label]] of Object.entries(siteNavigation[lang])) {
+      const link = el(id);
+      link.href = href;
+      link.hreflang = hreflang;
+      link.textContent = label;
+    }
+    const install = el('sandbox-install');
     install.textContent = t.install;
     install.href = lang === 'de' ? '../guides/installation-de.html#desktop' : '../guides/installation.html#desktop';
     install.hreflang = lang;

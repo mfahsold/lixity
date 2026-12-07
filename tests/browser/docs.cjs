@@ -192,6 +192,31 @@ async function returnToTop(page, route) {
   }).toBeLessThan(2);
 }
 
+async function checkSiteNavigation(page, route) {
+  const homePage = homeRoutes.has(route);
+  const german = await page.locator('html').getAttribute('lang') === 'de';
+  const home = homePage ? route || './' : german ? '../index-de.html' : '../';
+  const section = homePage ? '' : home;
+  const prefix = homePage ? '' : '../';
+  const header = page.locator('.site-header');
+  await expect(header.locator('.brand')).toHaveAttribute('href', home);
+  const navigation = header.locator('nav.site-nav');
+  await expect(navigation).toBeVisible();
+  const links = navigation.getByRole('link');
+  assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))), [
+    `${prefix}demo/${german ? 'de/' : ''}report.html`,
+    `${section}#installation`,
+    `${prefix}blog/index.html`,
+    `${section}#guides`,
+  ]);
+  await expect(navigation.locator('a[aria-current="page"]')).toHaveCount(route === 'blog/index.html' ? 1 : 0);
+  assert.deepEqual(await links.evaluateAll(nodes => nodes.filter(node => {
+    const box = node.getBoundingClientRect();
+    return box.left < -1 || box.right > innerWidth + 1 || box.bottom + scrollY > innerHeight + 1 ||
+      node.scrollWidth > node.clientWidth + 1;
+  }).map(node => node.textContent)), [], `${route || 'home'} keeps navigation visible at the top without clipping`);
+}
+
 async function checkReturnNavigation(page, route, exercise) {
   if (route === 'demo/report.html' || route === 'demo/de/report.html') {
     await expect(page.locator('body.lixity-workspace')).toHaveCount(1);
@@ -212,13 +237,12 @@ async function checkReturnNavigation(page, route, exercise) {
   }
   const top = page.locator('body#top.site-page');
   await expect(top).toHaveAttribute('tabindex', '-1');
-  const navigation = homeRoutes.has(route) ? page.locator('nav.home-nav') : page.locator('nav.site-return:is([aria-label="Lixity navigation"],[aria-label="Lixity-Navigation"])');
+  const navigation = page.locator('nav.site-nav, nav.site-return:is([aria-label="Lixity navigation"],[aria-label="Lixity-Navigation"])');
   await expect(navigation).toBeVisible();
   const breadcrumbs = page.locator('.site-breadcrumbs');
   if (homeRoutes.has(route)) {
     await expect(page.locator('.site-header .brand')).toHaveAttribute('aria-current', 'page');
-    await expect(navigation.getByRole('link', {name: 'Home', exact: true})).toHaveCount(0);
-    await expect(navigation.getByRole('link', {name: 'Demo', exact: true})).toHaveCount(0);
+    await checkSiteNavigation(page, route);
   } else if (publicationRoutes.has(route) || deDemoPublicationRoutes.has(route)) {
     const isDe = deDemoPublicationRoutes.has(route);
     await expect(navigation.locator('a')).toHaveCount(5);
@@ -233,12 +257,7 @@ async function checkReturnNavigation(page, route, exercise) {
       await expect(demo).toHaveAttribute('href', '../demo/report.html');
       await expect(demo).not.toHaveAttribute('aria-current', /.+/);
     } else {
-      const home = german ? '../index-de.html' : '../';
-      await expect(page.locator('.site-header .brand')).toHaveAttribute('href', home);
-      await expect(navigation.getByRole('link', {name: german ? 'Anleitungen' : 'Guides', exact: true})).toHaveAttribute('href', home + '#guides');
-      await expect(navigation.getByRole('link', {name: german ? 'Installieren' : 'Install', exact: true})).toHaveAttribute('href', route.startsWith('blog/') ? '../guides/installation.html'
-        : ['guides/first-look-de.html', 'guides/installation-de.html', 'guides/manuskriptanalyse-werkzeuge.html'].includes(route) ? 'installation-de.html' : 'installation.html');
-      await expect(navigation.getByRole('link', {name: 'Demo', exact: true})).toHaveCount(0);
+      await checkSiteNavigation(page, route);
       await expect(page.locator('.guide-nav')).toHaveCount(0);
     }
     await expect(breadcrumbs).toBeVisible();
@@ -1466,7 +1485,8 @@ async function checkSandboxQuotationPairs(page) {
             await expect(page.locator('.site-header .brand img')).toBeVisible();
             await expect(page.locator('.site-breadcrumbs [aria-current="page"]')).toHaveText('Sandbox');
             const suffix = await page.locator('html').getAttribute('lang') === 'de' ? '-de' : '';
-            await expect(page.locator('.site-header #nav-install')).toHaveAttribute('href', `../guides/installation${suffix}.html#desktop`);
+            await checkSiteNavigation(page, route);
+            await expect(page.locator('#sandbox-install')).toHaveAttribute('href', `../guides/installation${suffix}.html#desktop`);
             await expect(page.locator('#content .metric-context-comparison')).toHaveCount(3);
             if (!javaScriptEnabled) await expect(page.locator('#themeToggle')).toBeHidden();
             await checkSandboxReferences(page, await page.locator('html').getAttribute('lang'));
@@ -1506,6 +1526,8 @@ async function checkSandboxQuotationPairs(page) {
             assert.notEqual(selectedTheme, previousTheme);
             await page.locator('#lang-toggle').click();
             await expect(page.locator('html')).toHaveAttribute('lang', switchedLanguage);
+            await checkSiteNavigation(page, route);
+            await expect(page.locator('#nav-demo')).toHaveAttribute('hreflang', switchedLanguage);
             await expect(themeControl).toHaveText(switchedLanguage === 'de' ? /^Darstellung:/ : /^Theme:/);
             await expect(page.locator('html')).toHaveAttribute('data-theme', selectedTheme);
             await themeControl.click();
@@ -1538,14 +1560,15 @@ async function checkSandboxQuotationPairs(page) {
             if (route === 'guides/first-look-de.html') {
               await expect(page.locator('html')).toHaveAttribute('lang', 'de');
               await expect(page.locator('main')).toContainText('erfundenes englisches Hafenmanuskript');
-              await expect(themeControl).toContainText('Darstellung:');
               await expect(page.locator('a[hreflang=en][href="first-look.html"]')).toBeVisible();
               await expect(page.locator('#eigenes-manuskript + p a').first()).toHaveAttribute('href', 'installation-de.html#desktop');
               if (javaScriptEnabled) {
+                const themeName = /Darstellung: (Hell|Dunkel|System)/;
+                await expect(themeControl).toHaveAccessibleName(themeName);
                 const initialTheme = await page.locator('html').getAttribute('data-theme');
                 for (let index = 0; index < 3; index++) {
                   await themeControl.click();
-                  await expect(themeControl).toHaveText(/Darstellung: (Hell|Dunkel|System)/);
+                  await expect(themeControl).toHaveAccessibleName(themeName);
                 }
                 await expect(page.locator('html')).toHaveAttribute('data-theme', initialTheme);
               }
@@ -1625,7 +1648,7 @@ async function checkSandboxQuotationPairs(page) {
             await expect(page.locator('#example-cta')).toHaveAttribute('href', locale === 'de' ? 'demo/de/report.html' : 'demo/report.html');
             await expect(page.locator('#fontane-exercise')).toHaveAttribute('href',
               `sandbox/index.html?lang=${sandboxLanguage}&preset=effi-briest`);
-            assert.deepEqual(await page.locator('.hero-cta a, .home-nav a').evaluateAll(links =>
+            assert.deepEqual(await page.locator('.hero-cta a').evaluateAll(links =>
               links.filter(link => link.scrollWidth > link.clientWidth + 1 ||
                 link.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
                 .map(link => link.textContent)), [], `${route || 'home'} keeps navigation and action labels visible at ${width}px`);
@@ -1741,7 +1764,7 @@ async function checkSandboxQuotationPairs(page) {
           await page.reload();
           await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         }
-        await page.locator('.site-header .site-return a[href="../#guides"]').click();
+        await page.locator('.site-header .site-nav a[href="../#guides"]').click();
         await expect(page).toHaveURL(origin + '/lixity/#guides');
         await page.locator('#guides a[href="guides/interpretation.html"]').click();
         await expect(page).toHaveURL(origin + '/lixity/guides/interpretation.html');
@@ -1756,7 +1779,8 @@ async function checkSandboxQuotationPairs(page) {
           await page.evaluate(() => localStorage.removeItem('lixity-theme'));
         }
         // The blog index lists the newest article; its page renders standalone.
-        await page.goto(origin + '/lixity/blog/');
+        await page.locator('.site-header #nav-articles').click();
+        await expect(page).toHaveURL(origin + '/lixity/blog/index.html');
         const newestArticle = page.locator('article h2 a').first();
         const articleURL = new URL(await newestArticle.getAttribute('href'), page.url());
         await newestArticle.click();

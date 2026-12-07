@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build equivalent, crawlable public introductions; technical docs stay English."""
+"""Build localized homepages and synchronize the public site header."""
 from __future__ import annotations
 
 import argparse
@@ -10,6 +10,11 @@ import re
 import struct
 from pathlib import Path
 from string import Template
+
+try:
+    from public_documents import iter_public_documents
+except ModuleNotFoundError:
+    from scripts.public_documents import iter_public_documents
 
 ROOT = Path(__file__).resolve().parents[1]
 LANGUAGES = {'en': 'English', 'de': 'Deutsch', 'fr': 'Français', 'es': 'Español',
@@ -26,6 +31,9 @@ TOUR_MEDIA = {
     'tour_social_horizontal': 'videos/social-hook-16x9.mp4',
     'tour_social_vertical': 'videos/social-hook-9x16.mp4',
 }
+HEADER_START = '<!-- site-header -->'
+HEADER_END = '<!-- /site-header -->'
+SANDBOX_PAGE = Path('sandbox/index.html')
 
 
 def page_path(language: str) -> str:
@@ -34,6 +42,95 @@ def page_path(language: str) -> str:
 
 def page_url(language: str) -> str:
     return BASE if language == 'en' else BASE + page_path(language)
+
+
+def _read_locales(base: Path) -> dict[str, dict[str, str]]:
+    return {lang: json.loads((base / f'docs/locales/{lang}.json').read_text(encoding='utf-8'))
+            for lang in LANGUAGES}
+
+
+def _home_path(lang: str, prefix: str = '') -> str:
+    return (prefix or './') if lang == 'en' else prefix + page_path(lang)
+
+
+def _demo_path(lang: str) -> str:
+    return 'demo/de/report.html' if lang == 'de' else 'demo/report.html'
+
+
+def _navigation(lang: str, content: dict[str, str], prefix: str) -> dict[str, tuple[str, str, str]]:
+    home = _home_path(lang, prefix) if prefix else ''
+    return {
+        'nav-demo': (prefix + _demo_path(lang), 'de' if lang == 'de' else 'en', content['product']),
+        'nav-install': (f'{home}#installation', lang, content['install']),
+        'nav-articles': (f'{prefix}blog/index.html', 'en', content['articles_link']),
+        'nav-guides': (f'{home}#guides', lang, content['nav_docs']),
+    }
+
+
+def _render_header(
+    template: Template, locales: dict[str, dict[str, str]], lang: str, path: Path | None = None,
+) -> str:
+    """Use static navigation even when script execution is unavailable."""
+    prefix = '../' * (len(path.parts) - 1) if path else ''
+    links = []
+    for key, (href, target_lang, label) in _navigation(lang, locales[lang], prefix).items():
+        current = ' aria-current="page"' if key == 'nav-articles' and path == Path('blog/index.html') else ''
+        links.append(f'<a href="{href}" hreflang="{target_lang}" id="{key}"{current}>{html.escape(label)}</a>')
+
+    language_control = ''
+    brand_attributes = ''
+    sandbox_navigation = ''
+    if path is None:
+        brand_attributes = ' aria-current="page"'
+        choices = '\n'.join(
+            f'<a href="{page_path(code)}" lang="{code}" hreflang="{code}"'
+            + (' aria-current="page"' if code == lang else '') + f'>{name}</a>'
+            for code, name in LANGUAGES.items()
+        )
+        language_control = (
+            f'<details class="language-picker"><summary>{LANGUAGES[lang]}</summary>'
+            f'<nav aria-label="{html.escape(locales[lang]["language"])}">{choices}</nav></details>\n'
+        )
+    elif path == SANDBOX_PAGE:
+        brand_attributes = ' id="home-link"'
+        language_control = (
+            '<button class="ctl" id="lang-toggle" type="button" lang="en" '
+            'aria-label="Switch to English" hidden>EN</button>\n'
+        )
+        translations = {code: _navigation(code, locales[code], prefix) for code in ('de', 'en')}
+        data = json.dumps(translations, ensure_ascii=False).replace('<', '\\u003c')
+        sandbox_navigation = f'\n<script type="application/json" id="sandbox-navigation">{data}</script>'
+    return template.substitute(
+        prefix=prefix, home=_home_path(lang, prefix), brand_attributes=brand_attributes,
+        links='\n'.join(links), language_control=language_control,
+    ).strip() + sandbox_navigation
+
+
+def _sync_site_headers(base: Path, *, check_only: bool) -> list[str]:
+    """Refresh opt-in blocks outside the generated homepages."""
+    source = base / 'docs'
+    template = Template((source / 'templates/site-header.html.template').read_text(encoding='utf-8'))
+    locales = _read_locales(base)
+    stale = []
+    for path in iter_public_documents(source, suffixes={'.html'}):
+        relative = path.relative_to(source)
+        if relative.parts[0] not in {'guides', 'blog', 'sandbox'}:
+            continue
+        original = path.read_text(encoding='utf-8')
+        if HEADER_START not in original and HEADER_END not in original:
+            continue
+        lang = re.search(r'<html\b[^>]*\blang="([a-z]+)"', original)
+        before, _, block = original.partition(HEADER_START)
+        _, end, after = block.partition(HEADER_END)
+        if not (lang and lang[1] in locales and end and original.count(HEADER_START) == original.count(HEADER_END) == 1):
+            raise ValueError(f'Invalid shared site header in {relative}')
+        header = _render_header(template, locales, lang[1], relative)
+        updated = f'{before}{HEADER_START}\n{header}\n{HEADER_END}{after}'
+        if updated != original:
+            stale.append(relative.as_posix())
+            if not check_only:
+                path.write_text(updated, encoding='utf-8')
+    return stale
 
 
 def _tour_media_url(base: Path, path: str) -> str:
@@ -70,8 +167,7 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         from scripts.check_release import source_version
 
     base = ROOT if root is None else root
-    dictionaries = {lang: json.loads((base / f'docs/locales/{lang}.json').read_text(encoding="utf-8"))
-                    for lang in LANGUAGES}
+    dictionaries = _read_locales(base)
     tour = json.loads((base / 'docs/videos/product-tour-timing.json').read_text(encoding='utf-8'))
     social_duration = sum(end - start for start, end in tour['social_ranges'])
     tour_urls = {field: _tour_media_url(base, path) for field, path in TOUR_MEDIA.items()}
@@ -80,6 +176,7 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         _tour_media_url(base, share_image) if (base / 'docs' / share_image).is_file() else share_image
     )
     template = Template((base / 'docs/templates/home.html.template').read_text(encoding="utf-8"))
+    header = Template((base / 'docs/templates/site-header.html.template').read_text(encoding='utf-8'))
     footer = Template((base / 'docs/templates/home-footer.html.template').read_text(encoding="utf-8"))
     german_footer = Template((base / 'docs/templates/home-footer-de.html.template').read_text(encoding="utf-8"))
     operator = Template((base / 'docs/templates/home-operator.html.template').read_text(encoding="utf-8").strip())
@@ -112,11 +209,12 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         fields['image_width'] = str(image_width)
         fields['image_height'] = str(image_height)
         fields['canonical'] = page_url(lang)
-        fields['home_path'] = './' if lang == 'en' else page_path(lang)
+        fields['home_path'] = _home_path(lang)
+        fields['site_header'] = _render_header(header, dictionaries, lang)
         fields['install_path'] = 'guides/installation-de.html' if lang == 'de' else 'guides/installation.html'
         fields['install_language'] = 'de' if lang == 'de' else 'en'
         fields['sandbox_language'] = 'de' if lang == 'de' else 'en'
-        fields['demo_path'] = 'demo/de/report.html' if lang == 'de' else 'demo/report.html'
+        fields['demo_path'] = _demo_path(lang)
         fields['demo_language'] = 'de' if lang == 'de' else 'en'
         fields['comparison_path'] = (
             'guides/manuskriptanalyse-werkzeuge.html' if lang == 'de'
@@ -146,10 +244,6 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
             + [f'<meta property="og:locale:alternate" content="{locale}"/>'
                for code, locale in OG_LOCALES.items() if code != lang]
         )
-        fields['language_links'] = '\n'.join(
-            f'<a href="{page_path(code)}" lang="{code}" hreflang="{code}"'
-            + (' aria-current="page"' if code == lang else '') + f'>{name}</a>'
-            for code, name in LANGUAGES.items())
         fields['structured'] = json.dumps({
             '@context': 'https://schema.org', '@type': 'SoftwareApplication',
             'name': 'Lixity', 'applicationCategory': 'WritingApplication',
@@ -181,7 +275,7 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
 
 
 def build(*, check_only: bool = False, root: Path | None = None) -> list[str]:
-    """Render localized homepages, shared film links and public download links."""
+    """Render localized homepages, shared navigation, film and download links."""
     try:
         from desktop_downloads import build as build_downloads
     except ModuleNotFoundError:
@@ -196,7 +290,10 @@ def build(*, check_only: bool = False, root: Path | None = None) -> list[str]:
             stale.append(name)
             if not check_only:
                 target.write_text(text, encoding="utf-8")
-    return stale + _sync_article_tour(base, check_only=check_only) + build_downloads(check_only=check_only, root=base)
+    stale.extend(_sync_site_headers(base, check_only=check_only))
+    stale.extend(_sync_article_tour(base, check_only=check_only))
+    stale.extend(build_downloads(check_only=check_only, root=base))
+    return stale
 
 
 def main() -> int:
