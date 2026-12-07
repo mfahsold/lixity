@@ -38,4 +38,4 @@ I would like to hear where you paused. Does the full stop help you see the crate
 
 [Open the read-only demo](../demo/report.html) [Find this passage](../guides/first-look.html#contrast) [Share an observation](https://github.com/mfahsold/lixity/discussions/22)
 
-[All guides](../#guides)[Articles](index.html)[Source code](https://github.com/mfahsold/lixity)[License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website measurement](../#website-measurement)[Legal notice](../#impressum)
+[All guides](../#guides) [Articles](index.html) [Source code](https://github.com/mfahsold/lixity) [License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website measurement](../#website-measurement) [Legal notice](../#impressum)

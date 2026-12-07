@@ -42,4 +42,4 @@ Start at the gate in the read-only demo and pick the moment you would let the re
 
 [Start at the gate](../guides/first-look.html#example) [Installation](../guides/installation.html) [Release notes](https://github.com/mfahsold/lixity/releases/tag/v0.9.3)
 
-[All guides](../#guides)[Articles](index.html)[Source code](https://github.com/mfahsold/lixity)[License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website measurement](../#website-measurement)[Legal notice](../#impressum)
+[All guides](../#guides) [Articles](index.html) [Source code](https://github.com/mfahsold/lixity) [License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website measurement](../#website-measurement) [Legal notice](../#impressum)

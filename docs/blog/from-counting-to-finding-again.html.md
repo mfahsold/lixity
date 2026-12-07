@@ -88,4 +88,4 @@ Lixity is open source under AGPL-3.0-or-later. Built-in analysis runs offline. D
 
 Which evidence genuinely helps during an editorial round – and which should be requested only when needed?
 
-[All guides](../#guides)[Articles](index.html)[Source code](https://github.com/mfahsold/lixity)[License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website measurement](../#website-measurement)[Legal notice](../#impressum)
+[All guides](../#guides) [Articles](index.html) [Source code](https://github.com/mfahsold/lixity) [License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website measurement](../#website-measurement) [Legal notice](../#impressum)

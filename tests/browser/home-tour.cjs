@@ -64,7 +64,8 @@ const reviewTimes = localizedTimeline.scenes.flatMap(({start, end}) => [start + 
       await expect(page.locator('#tour-share a[download][hreflang="de"]')).toHaveCount(2);
       await page.locator('#tour-share summary').click();
       await expect(page.locator('#intro-title br')).toHaveCount(0);
-      assert.equal(await page.locator('#intro-title').evaluate(node => getComputedStyle(node).hyphens), 'auto');
+      assert.equal(await page.locator('#intro-title').evaluate(node => getComputedStyle(node).hyphens), 'manual',
+        'The headline keeps whole words when it wraps');
       const video = page.locator('#product-tour');
       await expect(page.locator('main video')).toHaveCount(1);
       assert.deepEqual(await page.locator('#tour-transcript li').evaluateAll(nodes =>

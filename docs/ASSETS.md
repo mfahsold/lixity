@@ -1,7 +1,7 @@
 # Asset sources and refresh pipeline
 
-Use the source in this table when updating a public image or video. The
-corresponding runbook explains how to rebuild and review the published output.
+Choose the source for the asset or component you want to change. Its runbook
+defines how to regenerate and review the output.
 
 ## Asset ownership
 
@@ -9,7 +9,7 @@ corresponding runbook explains how to rebuild and review the published output.
 | --- | --- | --- | --- |
 | Brand mark and icons | `docs/assets/brand/mark.svg` | `docs/assets/brand/mark-{adaptive,dark,mono}.svg`, `icon-*.png`, `icon-512.webp`, `apple-touch-icon.png`, `docs/favicon.ico` | [Brand assets](#brand-assets) |
 | Social and header artwork | `docs/assets/brand/*.svg` banners | Matching `.png` files, website preloads | [Backgrounds and banners](#backgrounds-and-banners) |
-| Public site layout | `src/lixity/ui/assets/design-tokens.css`, `components.css`, `docs/assets/site.css`, `docs/assets/home.css` | Seven localized homepages, guides and blog pages via `make docs-sync` | [Public site](#public-site) |
+| Public site layout and controls | Packaged `design-tokens.css` and `components.css`, `docs/assets/site.css`, `docs/assets/home.css`, `docs/templates/` and `docs/locales/` | Shared components, seven localized homepages, standard guide and article controls | [Public site](#public-site) |
 | Public demo editions | [Demo catalog](https://github.com/mfahsold/lixity/blob/main/scripts/public_demos.py) and [sample manuscripts](https://github.com/mfahsold/lixity/blob/main/samples/README.md) | Localized workspace reports and their configured reading assets via `make examples` | [Demo build](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#rebuild-the-public-examples) |
 | Screenshots | `docs/screenshots/manifest.json` | `docs/screenshots/*.png` / `.webp`, catalog table, outreach package | [Product screenshots](screenshots/README.md) |
 | Product film | Public demo editions, `docs/videos/product-tour*-timing.json` and the site locale files | `docs/videos/*.mp4`, `.webm`, posters, `.vtt`, guide clips | [Product videos](videos/README.md) |
@@ -41,10 +41,9 @@ change, change the SVG master and regenerate. Keep the mark recognizable at
 
 ## Backgrounds and banners
 
-The site backgrounds come from shared tokens and small CSS layers, not from a
-separate image pipeline. Work in `design-tokens.css` for color and motion
-primitives and `docs/assets/site.css` / `home.css` for placement. Keep light and
-dark themes equivalent and respect `prefers-reduced-motion`.
+The site backgrounds use shared colors and motion in `design-tokens.css` and
+page placement in `docs/assets/site.css` and `home.css`. Check both themes
+and reduced motion when changing them.
 
 The four social banners are maintained as editable SVGs in
 `docs/assets/brand/`:
@@ -61,55 +60,50 @@ geometry ratios; a banner is not a new logo lockup.
 
 ## Public site
 
-The localized homepages are generated from `docs/templates/` and
-`docs/locales/`. Edit the template or all seven locale files, then run
-`make docs-sync`. Static guides and blog pages are maintained in their HTML and
-`.html.md` pairs. When a header mark path changes, update the shared generator
-and every maintained page from one reviewed search, not page by page by memory.
+Homepage templates and locale dictionaries are the source for all seven
+entry pages. For guides and blog articles, edit the HTML body and let
+`make docs-sync` generate its Markdown alternate.
 
-After rebuilding the example reports, `make website-media` records the
-localized screenshots and homepage tours and regenerates the pages. The task
-runs locally and uses the demo's actual interface, passage and research content.
+For a new guide or article, load `assets/site.css` and `assets/site.js` using
+paths relative to the page. Place each shared marker pair at the matching
+position. `make docs-sync` renders these blocks from the templates and the
+page language. Authored footers with article-specific links can omit the
+footer marker.
+
+| Shared block | Position in the HTML source |
+| --- | --- |
+| `<!-- site-header -->` and `<!-- /site-header -->` | After the skip link |
+| `<!-- site-footer -->` and `<!-- /site-footer -->` | End of `<main>` |
+| `<!-- site-back-top -->` and `<!-- /site-back-top -->` | After `</main>` |
+
+Use `site-container` and `site-section` for the shared page width and spacing.
+Use `site-grid-2` or `site-split` for columns and `site-actions` for links that
+wrap as a group. Keep text first in the HTML order for narrow screens. A
+`site-panel ui-surface-frame` callout can pair text with an `img.site-media`.
+Use a `site-media-link` around `img.site-media.site-media--fit` to keep a tall
+screenshot fully visible and link to its original size.
+
+The [preview and publication procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#generate-and-preview)
+defines the generation order and checks.
 
 ## Product screenshots
 
-Use the existing reviewed catalog; it already owns questions, alt text,
-captions and destinations. Start with the lead and support images, which carry
-the public explanation. A dark or mobile variant is a layout reference, not a
-new benefit. Regenerate only named files and review the catalog table after:
-
-```sh
-.venv/bin/python scripts/make_screenshots.py --only dashboard-measurement-focus.png
-.venv/bin/python scripts/make_screenshots.py --locale de --only dashboard-measurement-focus.png
-.venv/bin/python scripts/make_screenshots.py --outreach-package /tmp/lixity-outreach-package
-```
+The reviewed catalog owns screenshot questions, alt text, captions and
+destinations. It also provides the commands for a single capture, a localized
+capture or a reusable outreach package. [Screenshot catalog](screenshots/README.md)
 
 ## Product film
 
-The film is edited from verified recordings, not from a rewritten script alone.
-Follow [product video production](videos/README.md) in order: decide whether a
-beat needs recapture, exercise the real path, update the shared timing/cue plan,
-then rebuild the affected variants. Keep raw takes and review frames in
-`.artifacts/`; only reviewed outputs belong in `docs/videos/`.
-
-```sh
-.venv/bin/python scripts/make_screenshots.py --video --only product-tour
-.venv/bin/python scripts/make_videos.py --only product-tour
-make docs-sync
-make video-review
-make docs-check
-```
+Rebuild from verified recordings and the shared timing plan. Choose the
+affected variants in the [video runbook](videos/README.md). Keep raw takes
+and review frames in `.artifacts/`, with reviewed outputs in `docs/videos/`.
 
 ## Verification before closeout
 
-- `make docs-check` — generated pages, links and staged-site integrity.
-- `make video-review` — current media against its build receipt.
-- `make browser-changed` — rendered desktop and mobile states when site CSS or
-  screenshots change.
-- Installed desktop open test when a packaged byte changes; state explicitly if
-  the change is documentation-only or outreach-only.
-- Inspect staged public pages before an authorized Pages deployment.
+Preview and test the rendered output before deployment. Review current media
+against its build receipt with `make video-review`. For packaged UI changes,
+also exercise the installed desktop app. [Verification procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#select-the-checks-for-your-change)
 
-Do not publish images, captions or film frames that contain private manuscript
-text, retained sources or credentials. Use the synthetic Warehouse 4 project or
-reviewed public-domain fixtures.
+Use the synthetic Warehouse 4 project or reviewed public-domain fixtures for
+published captures. Keep private manuscripts, retained sources and credentials
+outside the publication tree.

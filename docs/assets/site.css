@@ -12,9 +12,11 @@
    - .site-split       Copy + media split (--site-split-media, --site-split-gap;
                        use .site-split--media-first to lead with media on desktop).
    - .site-band        Compact full-width callout bar for copy + inline actions.
-   - .site-panel       Elevated editorial surface frame (pair with .ui-surface-frame).
+   - .site-panel       Padded editorial surface (pair with .ui-surface-frame).
    - .site-card        Canonical card surface (shared by .card, .home-feature,
                        .desktop-download-card, and .blog-grid article).
+   - .site-actions     Wrapping links and controls that support the same task.
+   - .site-media-link  Centered preview link. Pair with .site-media--fit for tall stills.
    Keep copy first in DOM order inside .site-split so mobile stacks naturally. */
 @import url("./design-tokens.css");
 @import url("./components.css");
@@ -180,16 +182,16 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
 .hero-title { margin: 0 0 1.2rem; font-size: clamp(2.4rem, 4.6vw, 3.6rem); letter-spacing: -.025em; line-height: 1.06; }
 .hero-sub { font-size: clamp(1.1rem, 1.8vw, 1.35rem); line-height: var(--line-compact); color: var(--fg); }
 .hero-copy > p { max-width: 62ch; }
-.hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin: 1.7rem 0 1.1rem; }
+.hero-cta { margin: 1.7rem 0 1.1rem; }
 .release-note { color: var(--muted); font-size: var(--text-control); }
 .release-note { margin-top: 1.2rem; }
 
 /* --- App window frame ------------------------------------------------- */
 .frame { min-width: 0; width: 100%; margin: 0; }
 .frame-window {
-  border: 1px solid var(--line);
+  border: var(--surface-frame-border);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: var(--surface-frame-background);
   box-shadow: var(--shadow-lift);
   overflow: hidden;
 }
@@ -249,15 +251,15 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border: var(--surface-frame-border);
+  border-radius: var(--site-card-radius, var(--radius-lg));
+  background: var(--surface-frame-background);
   padding: var(--site-card-padding, clamp(var(--space-4), 2vw, 1.5rem));
 }
 .card {
   gap: .4rem;
-  border-radius: var(--radius);
   --site-card-padding: 1.1rem 1.2rem;
+  --site-card-radius: var(--radius);
 }
 .card h3 { margin: 0; font-size: var(--text-section-title); }
 .card a { margin-top: auto; padding-top: .3rem; }
@@ -280,9 +282,24 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
   display: grid;
   gap: var(--site-grid-gap, clamp(var(--space-4), 3vw, 2rem));
 }
-.site-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.site-grid-2 { grid-template-columns: minmax(0, var(--site-grid-first, 1fr)) minmax(0, 1fr); }
 .site-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .site-grid-2 > *, .site-grid-3 > * { min-inline-size: 0; }
+.site-actions, .hero-cta, footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.site-actions { font-size: var(--text-control); }
+:is(.site-actions, .hero-cta, footer nav) > a { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  :is(.site-actions, .hero-cta, footer nav) > a:not(.ctl) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-touch-size);
+  }
+}
 .site-band {
   display: flex;
   flex-wrap: wrap;
@@ -306,7 +323,10 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
 }
 .site-split > :first-child { grid-area: copy; min-inline-size: 0; }
 .site-split > :nth-child(2) { grid-area: media; min-inline-size: 0; }
-.site-split--media-first { grid-template-areas: "media copy"; }
+.site-split--media-first {
+  grid-template-columns: minmax(0, var(--site-split-media, 1fr)) minmax(0, 1fr);
+  grid-template-areas: "media copy";
+}
 .site-panel {
   padding: clamp(var(--space-4), 3vw, 2.5rem);
   --ui-frame-background: var(--surface-alt);
@@ -319,6 +339,18 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
   border: var(--surface-frame-border);
   border-radius: var(--surface-frame-radius);
   background: var(--surface-frame-background);
+}
+.site-media-link {
+  display: block;
+  justify-self: center;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.site-media-link > img.site-media--fit {
+  max-block-size: min(var(--site-media-height, 32rem), 68svh);
+  object-fit: contain;
+  border: 0;
+  background: transparent;
 }
 @media (max-width: 48rem) {
   .site-grid-2, .site-grid-3 { grid-template-columns: minmax(0, 1fr); }
@@ -335,10 +367,6 @@ summary { cursor: pointer; font-weight: var(--weight-semibold); color: var(--fg-
 details p { margin: 1rem 0 0; }
 address { font-style: normal; }
 footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--text-small); }
-footer nav { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
-@media (pointer: coarse) {
-  footer nav a { display: inline-flex; align-items: center; min-block-size: var(--control-touch-size); }
-}
 
 .guide { max-inline-size: 54rem; padding-block-start: var(--space-5); }
 .guide > .site-breadcrumbs { padding: 0 0 var(--space-3); }

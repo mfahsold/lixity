@@ -10,7 +10,7 @@ and Dutch. The technical manuals are maintained in English.
 | Starting point | Read or try |
 | --- | --- |
 | Start with a reading question | [Compare two Warehouse 4 chapters](guides/first-look.html#contrast) · [Read the passage behind a mark](guides/first-look.html#passage) |
-| Try a different entry point | [Editable browser exercise](sandbox/index.html) · [Read-only example project](demo/report.html) · [74-second walkthrough](index.html#product-tour-preview) |
+| Try an example in the browser | [Editable exercise](sandbox/index.html) · [Example manuscript](demo/report.html) · [English walkthrough](index.html#product-tour-preview) · [Rundgang auf Deutsch](index-de.html#product-tour-preview) |
 | Download Lixity or check your installed version | [Desktop previews](guides/installation.html#desktop) · [Installation auf Deutsch](guides/installation-de.html#desktop) · [Browser app and CLI](guides/installation.html#install) · [Installation and updates](INSTALLATION.md) |
 | Open your first manuscript and inspect a finding | [First session in your project](ONBOARDING.md) |
 
@@ -58,28 +58,19 @@ shows where to check the source, installed apps and public delivery channels.
 
 | Surface | Where to make the change |
 | --- | --- |
-| Visual assets, brand marks, backgrounds, screenshots and film | [Asset sources and refresh pipeline](ASSETS.md) owns the canonical sources, generated outputs and runbooks. |
-| First session and UI workflows | [Onboarding](ONBOARDING.md) owns the first session; [Workspace](WORKSPACE.md) owns reading, writing, research and sharing controls. |
-| CLI, configuration and machine contracts | [Usage](USAGE.md) owns commands and settings; [Automation](AGENTS.md) owns JSON, MCP and Python contracts and links to the HTTP and audio references. |
-| Formulas, limits and audio | [Methods](METHODS.md) owns formulas; [Stability](STABILITY.md) owns caveats; [Audio](AUDIO.md) owns recording, direction and synthesis; [Research usage](research/USAGE.md) owns archive workflows. |
-| Product website and localized homepages | Edit `templates/` and `locales/`. These sources generate the public homepages. |
-| Illustrated guides and articles | Edit the HTML source under `guides/` or `blog/`. `make docs-sync` regenerates the paired `.html.md` alternates and the blog feed. |
-| Installer cards in the installation guide | Update the reviewed [release catalog](desktop-downloads.json) or [preview record](https://github.com/mfahsold/lixity/blob/main/docs/desktop-test-build.json) through the [desktop download procedure](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads). `make docs-sync` generates the download cards and installer checksums in the HTML. |
-| Localized metric reference | The app and Pages share the [metric reference renderer](https://github.com/mfahsold/lixity/blob/main/src/lixity/ui/metric_reference.py). `make docs-sync` generates `guides/metrics/` from it. |
-| Shared styles | [Packaged design tokens and components](https://github.com/mfahsold/lixity/tree/main/src/lixity/ui/assets) also ship on Pages. `assets/site.css` owns shared website layout. Use `site-split` for a copy block followed by media, `site-split--media-first` for a leading image on wide screens, and `site-panel` and `site-media` for the shared surfaces. `assets/home.css` owns homepage-specific placement. |
-| Demo, example reports and screenshots | Follow the [demo maintenance guide](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md) and [screenshot procedure](screenshots/README.md). They identify the source fixture, reviewed outputs and generation order. |
-| Product tours and software or website walkthroughs | Use the [video runbook](videos/README.md). |
-| Agent skills and local discovery | Use the [agent setup and verification guide](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#agent-setup-and-verification). |
-| Wiki and offline reference bundle | `docs/wiki/` provides short entries into the manuals. The `llms-full.txt` bundle is generated from maintained documentation. |
+| Homepages, shared controls and visual assets | Use `templates/` and `locales/` for the homepages. Use the [asset source map](ASSETS.md) for shared layout, branding, screenshots and films. |
+| Guides and articles | Edit the HTML under `guides/` or `blog/`. `make docs-sync` generates Markdown alternates and the blog feed. |
+| Demo editions and media | Use the [demo maintenance guide](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md) for fixture changes. Follow the [screenshot](screenshots/README.md) and [video](videos/README.md) runbooks for captures. |
+| Installer cards | Use the [desktop download procedure](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads) to update the [release catalog](desktop-downloads.json) or [preview record](https://github.com/mfahsold/lixity/blob/main/docs/desktop-test-build.json). `make docs-sync` generates the cards and checksums. |
+| First session and recurring tasks | [Onboarding](ONBOARDING.md) covers the first session. [Workspace](WORKSPACE.md) covers reading, writing, research and sharing. |
+| Commands, machine contracts and agent setup | [Usage](USAGE.md) covers commands and settings. [Automation](AGENTS.md) covers interfaces and response contracts. [Agent setup](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#agent-setup-and-verification) covers discovery and verification. |
+| Analysis, research and audio | Use [Methods](METHODS.md) for formulas, [Stability](STABILITY.md) for limits, [Research usage](research/USAGE.md) for archives and [Audio](AUDIO.md) for recording, direction and synthesis. The app and site share the [localized metric renderer](https://github.com/mfahsold/lixity/blob/main/src/lixity/ui/metric_reference.py). |
+| Wiki and reference bundle | Maintain the [Wiki](https://github.com/mfahsold/lixity/wiki) sources under `docs/wiki/` and the manuals they reference. `make docs-sync` generates `llms-full.txt`. |
 
-Use [Product direction](PRODUCT.md) to check the audience, promise and evidence
-before revising public copy. Keep the same canonical website URL when updating a
-syndicated article. Check [the publication procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#publish-and-verify-pages) for the deployed version.
-
-Use the [public guides](https://lixity.de/#guides),
-[articles](blog/index.html) or [Wiki](https://github.com/mfahsold/lixity/wiki)
-for shareable introductions.
-[Documentation workflow](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#updating-documentation-and-pages)
+Check the audience, promise and evidence in [Product direction](PRODUCT.md)
+before revising public copy. Keep the canonical URL of a syndicated article.
+Use the [preview and publication procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#updating-documentation-and-pages)
+to review the staged version and verify the live result.
 
 ## Historical records and proposals
 

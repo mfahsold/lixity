@@ -1,4 +1,4 @@
-.PHONY: help install install-dev test browser-tools browser browser-changed browser-full lint typecheck workflow-check check fast-check audit build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready screenshots videos website-media video-review mcp-check examples brand-assets media clean-caches clean docs-check docs-generated-check docs-sync pages-deploy pages-verify macos-desktop-rollout macos-desktop-verify desktop-native-check run start serve stop restart status doctor
+.PHONY: help install install-dev test browser-tools browser browser-changed browser-full lint typecheck workflow-check check fast-check audit build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready screenshots videos website-media video-review mcp-check examples brand-assets media clean-caches clean docs-check docs-generated-check docs-sync pages-preview pages-deploy pages-verify macos-desktop-rollout macos-desktop-verify desktop-native-check run start serve stop restart status doctor
 
 PYTHON ?= python3
 VENV ?= .venv
@@ -138,8 +138,8 @@ brand-assets: ## Regenerate multi-size/multi-format brand icons and favicon from
 media: ## Regenerate all brand assets, screenshots, videos and published examples
 	$(MAKE) brand-assets
 	$(MAKE) screenshots
-	$(MAKE) videos
 	$(MAKE) examples
+	$(MAKE) videos
 	$(MAKE) website-media
 
 docs-generated-check: ## Check generated version pins, documentation bundle and guide alternatives
@@ -148,7 +148,7 @@ docs-generated-check: ## Check generated version pins, documentation bundle and 
 docs-check: docs-generated-check ## Standalone documentation checks, including staged-site links and generated content
 	PYTHONPATH=src "$(VPY)" -m pytest $(PYTEST_FLAGS) tests/test_pages.py tests/test_guide_markdown.py tests/test_documentation.py $(PYTEST_ARGS)
 
-docs-sync: ## Synchronize documentation version references to match __version__
+docs-sync: ## Regenerate public pages, Markdown alternatives and version references
 	PYTHONPATH=src $(SCRIPT_PYTHON) scripts/sync_docs.py --all
 
 macos-desktop-rollout: ## Build, verify and install the local macOS desktop app
@@ -162,6 +162,9 @@ desktop-native-check: ## Run Rust tests, Clippy and the native WebView smoke
 	cargo test --locked --manifest-path desktop/Cargo.toml --all-targets
 	cargo clippy --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
 	cargo run --locked --manifest-path desktop/Cargo.toml --features webview-smoke --example webview_smoke
+
+pages-preview: docs-generated-check ## Serve the staged public site locally (optionally PAGES_PREVIEW_PORT=8000)
+	$(SCRIPT_PYTHON) scripts/stage_pages.py --serve $(if $(PAGES_PREVIEW_PORT),"$(PAGES_PREVIEW_PORT)")
 
 pages-deploy: docs-generated-check ## Trigger the GitHub Pages deployment workflow on main
 	@git diff --quiet HEAD -- || { echo "Pages deployment requires the reviewed files to be committed." >&2; exit 1; }

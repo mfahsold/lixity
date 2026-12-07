@@ -18,7 +18,10 @@ import hashlib
 import json
 import re
 import shutil
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 try:
     import desktop_downloads
@@ -147,9 +150,9 @@ def localized_screenshot_jobs(screenshots: list[dict[str, str]]) -> list[tuple[s
         locales = item.get("locales")
         if locales is None:
             continue
-        file = Path(item["file"])
+        filename = item["file"]
         languages = tuple(lang for lang in DEMOS if lang != "en") if locales == "all" else (locales,)
-        jobs.extend((lang, file.name, f"{file.stem}-{lang}{file.suffix}") for lang in languages)
+        jobs.extend((lang, filename, DEMOS[lang].screenshot_filename(filename)) for lang in languages)
     return jobs
 
 
@@ -399,15 +402,36 @@ def _stage_tour_vtt_tracks(source: Path, output: Path) -> int:
     return written
 
 
+def _serve_preview(checkout_root: Path, base_url: str, port: int) -> None:
+    with TemporaryDirectory(prefix="lixity-pages-") as temporary:
+        output = Path(temporary) / "site"
+        count = stage(checkout_root / "docs", output, base_url=base_url, checkout_root=checkout_root)
+        handler = partial(SimpleHTTPRequestHandler, directory=str(output))
+        with ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
+            print(f"Preview of {count} staged files at http://127.0.0.1:{server.server_port}/", flush=True)
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                return
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=Path(__file__).resolve().parents[1], type=Path,
                         help="Checkout root containing docs/ and src/lixity/ui/assets/.")
-    parser.add_argument("--output", required=True, type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path, help="New directory for the publication files.")
+    mode.add_argument("--serve", nargs="?", type=int, const=0, metavar="PORT",
+                      help="Stage in a temporary directory and serve on loopback. Defaults to a free port.")
     parser.add_argument("--base-url", default=CUSTOM_PAGES_BASE_URL,
                         help="Public HTTPS base for the staged site.")
     args = parser.parse_args()
     checkout_root = args.root.resolve()
+    if args.serve is not None:
+        if not 0 <= args.serve <= 65535:
+            parser.error("--serve expects a port between 0 and 65535")
+        _serve_preview(checkout_root, args.base_url, args.serve)
+        return
     count = stage(
         checkout_root / "docs",
         args.output,

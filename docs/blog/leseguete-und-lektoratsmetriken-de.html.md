@@ -109,4 +109,4 @@ direkt im Browser.
 
 Wer diese Signale gegen andere Manuskriptprogramme abwägt, findet im [Vergleich der Werkzeuge für die Manuskriptanalyse](../guides/manuskriptanalyse-werkzeuge.html) eine Übersicht, was ein lokaler, beschreibender Ansatz leistet und was nicht.
 
-[Alle Leitfäden](../index-de.html#guides)[Artikel](../blog/index.html)[Quellcode](https://github.com/mfahsold/lixity)[Lizenz](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website-Messung](../index-de.html#website-measurement)[Impressum](../index-de.html#impressum)
+[Alle Anleitungen](../index-de.html#guides) [Artikel](index.html) [Quellcode](https://github.com/mfahsold/lixity) [Lizenz](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website-Messung](../index-de.html#website-measurement) [Impressum](../index-de.html#impressum)

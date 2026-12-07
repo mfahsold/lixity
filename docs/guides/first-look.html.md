@@ -180,4 +180,4 @@ No. A measurement shows which words or sentences were counted and how chapters c
 
 Choosing between writing tools? [Compare manuscript tools by task](manuscript-analysis-tools.html) before committing to a workflow.
 
-[All guides](../#guides)[Articles](../blog/index.html)[Source code](https://github.com/mfahsold/lixity)[License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website measurement](../#website-measurement)[Legal notice](../#impressum)
+[All guides](../#guides) [Articles](../blog/index.html) [Source code](https://github.com/mfahsold/lixity) [License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website measurement](../#website-measurement) [Legal notice](../#impressum)

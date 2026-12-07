@@ -83,8 +83,8 @@
 <a href="index-nl.html" lang="nl" hreflang="nl">Nederlands</a></nav></details>
 <button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button></div>
 </div></header>
-<main id="content">
-<section class="home-hero site-split" aria-labelledby="intro-title">
+<main class="site-container" id="content">
+<section class="site-section home-hero site-split" aria-labelledby="intro-title">
 <div class="home-intro">
 <h1 id="intro-title">Revise your novel with the passage in view</h1>
 <div class="home-intro-copy"><p class="home-lead">An open-source workspace for novelists revising a manuscript. Compare drafts, trace a measurement back to the sentence, and check sources alongside the scene. Work locally, without cloud AI or generative rewriting.</p>
@@ -102,16 +102,18 @@
 <figcaption><a href="#product-tour-preview">Watch the 74-second walkthrough</a></figcaption>
 </figure>
 </section>
-<section class="home-section home-editorial site-split site-panel ui-surface-frame" id="scene" aria-labelledby="scene-title">
+<section class="home-editorial site-split site-panel ui-surface-frame" id="scene" aria-labelledby="scene-title">
 <div>
 <h2 id="scene-title">Why does this scene sound different?</h2>
 <p>Chapter one of Warehouse 4 takes its time with the harbour. In chapter two, a crate tips. “A board moved. Mara turned.” Two short sentences, two movements. The chapter comparison shows where the sentence lengths change. One click takes you back to the paragraph to see whether the abrupt shift fits the scene.</p>
-<div class="home-editorial-links"><a href="guides/first-look.html#contrast" hreflang="en" id="scene-cta">See the chapter comparison</a><a href="#product-tour-preview" id="examples">Watch the 74-second walkthrough</a></div>
+<div class="site-actions"><a href="guides/first-look.html#contrast" hreflang="en" id="scene-cta">See the chapter comparison</a><a href="#product-tour-preview" id="examples">Watch the 74-second walkthrough</a></div>
 <p class="section-note">The Crate at Warehouse 4 is a fictional manuscript you can explore in your browser.</p>
 </div>
-<img class="scene-image site-media" src="screenshots/dashboard-measurement-focus.png" alt="Sentence-length explanation for the three-word sentence “A board moved.”" width="736" height="962" loading="lazy" decoding="async"/>
+<a class="site-media-link" href="screenshots/dashboard-measurement-focus.png">
+<img class="scene-image site-media site-media--fit" src="screenshots/dashboard-measurement-focus.png" alt="Sentence-length explanation for the three-word sentence “A board moved.”" width="736" height="962" loading="lazy" decoding="async"/>
+</a>
 </section>
-<section class="home-section home-film" aria-labelledby="film-title">
+<section class="site-section home-film" aria-labelledby="film-title">
 <div class="film-intro"><h2 id="film-title">What can Mara prove?</h2><p>An unsigned receipt puts Mara’s account under pressure. Follow a sentence in chapter five from the mark and the exhibit book to the draft her reader sees.</p><a href="guides/first-look.html#decision" hreflang="en">Follow the evidence check</a></div>
 <figure id="product-tour-preview" tabindex="-1" class="product-preview product-tour">
 <div class="tour-screen">
@@ -125,12 +127,12 @@
 <p class="tour-caption" aria-hidden="true" hidden><span>A receipt, a blank line. What can Mara prove?</span></p>
 </div>
 <figcaption>
-<div class="tour-actions"><button type="button" class="ctl tour-toggle" data-play="Play tour" data-pause="Pause tour" hidden>Play tour</button><a class="ctl tour-explore" href="guides/first-look.html#passage" hreflang="en">See the sentence explanation <span aria-hidden="true">→</span></a><p id="tour-note">Silent film with English titles. Localized captions appear below the video. Recorded on the development build.</p></div>
+<div class="tour-actions site-actions"><button type="button" class="ctl tour-toggle" data-play="Play tour" data-pause="Pause tour" hidden>Play tour</button><a class="ctl tour-explore" href="guides/first-look.html#passage" hreflang="en">See the sentence explanation <span aria-hidden="true">→</span></a><p id="tour-note">Silent film with English titles. Localized captions appear below the video. Recorded on the development build.</p></div>
 <p class="tour-error" role="status" hidden>The video could not load. Explore the read-only demo instead. <a href="demo/report.html" hreflang="en">Open the demo</a></p>
 <details id="tour-transcript"><summary>Read the walkthrough</summary><ol>
 <li data-start="0"><time class="tour-cue-time">0:00</time> A receipt, a blank line. What can Mara prove?</li><li data-start="3"><time class="tour-cue-time">0:03</time> Lixity marks 22 function words in a 31-word sentence. Read the count in context.</li><li data-start="10"><time class="tour-cue-time">0:10</time> The linked claim leaves the carrier unidentified. Open the exhibit book and read its “Written manually” label.</li><li data-start="22"><time class="tour-cue-time">0:22</time> Cut the sentence from 31 words to 12. Keep Mara’s question about the blank receipt line.</li><li data-start="35"><time class="tour-cue-time">0:35</time> Save the revision and reread it in the manuscript.</li><li data-start="43"><time class="tour-cue-time">0:43</time> Use the teleprompter to test the new rhythm aloud and record a local take.</li><li data-start="52"><time class="tour-cue-time">0:52</time> Choose what to include in the reading copy. Check it before export.</li><li data-start="63"><time class="tour-cue-time">1:03</time> Open the reading copy and check that the revised question reaches the reader.</li><li data-start="70"><time class="tour-cue-time">1:10</time> Open the demo and follow the driver’s trail in chapter six.</li>
 </ol></details>
-<details id="tour-share"><summary>Share the tour</summary><div class="home-task-links">
+<details id="tour-share"><summary>Share the tour</summary><div class="site-actions">
 <a href="videos/social-hook-9x16.mp4?v=cd5a83b9faba" hreflang="en" download>Download the 26-second tour in portrait format</a>
 <a href="videos/social-hook-16x9.mp4?v=fd4419e9318a" hreflang="en" download>Download the 26-second tour in landscape format</a>
 <a href="screenshots/dashboard-measurement-focus.png?v=f30a6294379e" hreflang="en" download>Download the sentence explanation screenshot</a>
@@ -138,17 +140,26 @@
 </figcaption>
 </figure>
 </section>
-<section class="home-section" id="features" aria-labelledby="features-title"><h2 id="features-title">Three decisions at the passage</h2><div class="home-tasks site-grid-2">
-<article id="research-workspace" class="site-card home-feature site-split site-split--media-first"><div><h3>Verify sources beside the scene</h3><p>A driver leaves a cart at the fork. A private letter and a shift tally preserve different details. Open both sources beside the passage and see what each claim rests on.</p><div class="home-task-links"><a href="demo/report.html#research-manager" hreflang="en">Open the example research</a><a href="guides/research-pdf.html" hreflang="en">Research guide</a></div></div><img class="site-media" src="screenshots/dashboard-research-dossiers.png" alt="The research workspace with the Warehouse 4 dossier list." width="2368" height="2148" loading="lazy" decoding="async"/></article>
-<article id="writing" class="site-card home-feature"><h3>Compare drafts side by side</h3><p>See which words changed and compare the measurements for each draft. In the Warehouse 4 finale, the fork in the road appears earlier and the unintended tense shift disappears.</p><div class="home-task-links"><a href="blog/lixity-093-manuscript-revision.html#try-the-swap" hreflang="en">Compare a chapter revision</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">Open the writing mode</a></div></article>
-<article id="reading-copies" class="site-card home-feature"><h3>Read aloud or hand over a reading copy</h3><p>Read a chapter aloud in the teleprompter or record a local take. Share selected chapters as a reading website or export a dossier as a PDF.</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">Listen to a sample chapter</a><a href="demo/reader/index.html" hreflang="en">Open the reading copy</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">View the dossier PDF</a></div></article>
+<section class="site-section" id="features" aria-labelledby="features-title"><h2 id="features-title">Three decisions at the passage</h2><div class="home-tasks site-grid-2">
+<article id="research-workspace" class="site-card home-feature site-split site-split--media-first">
+<div>
+<h3>Verify sources beside the scene</h3>
+<p>A driver leaves a cart at the fork. A private letter and a shift tally preserve different details. Open both sources beside the passage and see what each claim rests on.</p>
+<div class="site-actions"><a href="demo/report.html#research-manager" hreflang="en">Open the example research</a><a href="guides/research-pdf.html" hreflang="en">Research guide</a></div>
+</div>
+<a class="site-media-link" href="screenshots/dashboard-research-dossiers.png">
+<img class="site-media site-media--fit" src="screenshots/dashboard-research-dossiers.png" alt="The research workspace with the Warehouse 4 dossier list." width="2368" height="2148" loading="lazy" decoding="async"/>
+</a>
+</article>
+<article id="writing" class="site-card home-feature"><h3>Compare drafts side by side</h3><p>See which words changed and compare the measurements for each draft. In the Warehouse 4 finale, the fork in the road appears earlier and the unintended tense shift disappears.</p><div class="site-actions"><a href="blog/lixity-093-manuscript-revision.html#try-the-swap" hreflang="en">Compare a chapter revision</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">Open the writing mode</a></div></article>
+<article id="reading-copies" class="site-card home-feature"><h3>Read aloud or hand over a reading copy</h3><p>Read a chapter aloud in the teleprompter or record a local take. Share selected chapters as a reading website or export a dossier as a PDF.</p><div class="site-actions"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">Listen to a sample chapter</a><a href="demo/reader/index.html" hreflang="en">Open the reading copy</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">View the dossier PDF</a></div></article>
 </div></section>
-<section class="home-section home-sandbox site-band ui-surface-frame" id="sandbox" aria-labelledby="sandbox-title">
+<section class="home-sandbox site-band ui-surface-frame" id="sandbox" aria-labelledby="sandbox-title">
 <div><h2 id="sandbox-title">Test two versions of one sentence</h2><p>Compare the original Warehouse 4 sentence with a shorter revision. See how the word count and proportion of function words change. Does Mara’s question still come through?</p></div>
-<div class="home-editorial-links"><a class="ctl primary" href="sandbox/index.html?lang=en" hreflang="en" id="try-passage">Try the 3-minute browser exercise <span aria-hidden="true">→</span></a><a href="sandbox/index.html?lang=en&amp;preset=effi-briest" hreflang="en" id="fontane-exercise">Try the German passage from Effi Briest</a></div>
+<div class="site-actions"><a class="ctl primary" href="sandbox/index.html?lang=en" hreflang="en" id="try-passage">Try the 3-minute browser exercise <span aria-hidden="true">→</span></a><a href="sandbox/index.html?lang=en&amp;preset=effi-briest" hreflang="en" id="fontane-exercise">Try the German passage from Effi Briest</a></div>
 </section>
-<div class="home-section site-grid-2 home-start-faq">
-<section class="home-start" id="installation"><h2>Install Lixity</h2><p>Install Lixity to edit, analyse, and export your own manuscript offline. Try a desktop build for macOS, Windows, or Linux, or install the local browser app and CLI from the terminal.</p><div class="home-start-actions"><a class="ctl primary" href="guides/installation.html#desktop" hreflang="en">View the desktop preview</a><a class="ctl" href="guides/installation.html#install" hreflang="en">Install the local browser app and CLI</a></div><p class="section-note">Installation guides are in English. Desktop previews are test builds: ad hoc signed on macOS and unsigned on Windows.</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.4.md" id="current-release" lang="en">v0.9.4 release notes</a></p></section>
+<div class="site-section site-grid-2 home-start-faq">
+<section class="home-start" id="installation"><h2>Install Lixity</h2><p>Install Lixity to edit, analyse, and export your own manuscript offline. Try a desktop build for macOS, Windows, or Linux, or install the local browser app and CLI from the terminal.</p><div class="site-actions"><a class="ctl primary" href="guides/installation.html#desktop" hreflang="en">View the desktop preview</a><a class="ctl" href="guides/installation.html#install" hreflang="en">Install the local browser app and CLI</a></div><p class="section-note">Installation guides are in English. Desktop previews are test builds: ad hoc signed on macOS and unsigned on Windows.</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.4.md" id="current-release" lang="en">v0.9.4 release notes</a></p></section>
 <section id="compare" aria-labelledby="product-questions-title">
 <h2 id="product-questions-title">Questions before you start</h2><div class="home-answers">
 <details><summary>What does a mark tell me?</summary><p>It shows which words or sentences contributed to a measurement. Read the passage to decide whether a repetition distracts or a long sentence carries the scene.</p></details>
@@ -157,9 +168,9 @@
 <details><summary>Can I analyse a German manuscript?</summary><p>Yes. German and English have the broadest analysis coverage. The site has its own language selector. In the app, the manuscript’s analysis profile sets the workspace language. English is the default.</p></details>
 </div></section>
 </div>
-<section class="home-section home-resources" id="guides"><div><h2 id="guides-title">Guides</h2><p>Technical guides are in English.</p><nav class="resource-links" aria-labelledby="guides-title"><a href="guides/first-look.html" hreflang="en">First look guide</a><a href="guides/manuscript-analysis-tools.html" hreflang="en">Compare manuscript tools</a><a href="guides/interpretation.html" hreflang="en">Understand the measurements</a><a href="guides/metrics/en.html" hreflang="en">How Lixity measures text</a><a href="guides/research-pdf.html" hreflang="en">Research and PDF</a></nav><details class="home-reference"><summary>Technical reference</summary><div class="resource-links"><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">Audio and teleprompter</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">All guides</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">CLI and API</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">Methods and limits</a></div></details></div><div id="feedback"><h2>Where did you get stuck?</h2><p>Tell us what you tried and where you could not continue. A short fictional example is enough.</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">Share feedback</a></div></section>
+<section class="site-section site-grid-2 home-resources" id="guides"><div><h2 id="guides-title">Guides</h2><p>Technical guides are in English.</p><nav class="resource-links" aria-labelledby="guides-title"><a href="guides/first-look.html" hreflang="en">First look guide</a><a href="guides/manuscript-analysis-tools.html" hreflang="en">Compare manuscript tools</a><a href="guides/interpretation.html" hreflang="en">Understand the measurements</a><a href="guides/metrics/en.html" hreflang="en">How Lixity measures text</a><a href="guides/research-pdf.html" hreflang="en">Research and PDF</a></nav><details class="home-reference"><summary>Technical reference</summary><div class="resource-links"><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">Audio and teleprompter</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">All guides</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">CLI and API</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">Methods and limits</a></div></details></div><div id="feedback"><h2>Where did you get stuck?</h2><p>Tell us what you tried and where you could not continue. A short fictional example is enough.</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">Share feedback</a></div></section>
 </main>
-<footer class="home-footer"><div class="footer-top"><a class="brand" href="./">Lixity</a><span>© 2026 Matthias Fahsold</span><a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md" lang="en">AGPL-3.0-or-later · Open source</a><a href="https://github.com/mfahsold/lixity">Source code</a><a rel="me" href="https://mastodon.social/@lixity">Mastodon</a><a rel="me" href="https://bsky.app/profile/lixity.bsky.social">Bluesky</a></div>
+<footer class="home-footer"><div class="site-actions"><a class="brand" href="./">Lixity</a><span>© 2026 Matthias Fahsold</span><a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md" lang="en">AGPL-3.0-or-later · Open source</a><a href="https://github.com/mfahsold/lixity">Source code</a><a rel="me" href="https://mastodon.social/@lixity">Mastodon</a><a rel="me" href="https://bsky.app/profile/lixity.bsky.social">Bluesky</a></div>
 <p lang="en">Lixity is open source under AGPL-3.0-or-later — free for professional writing, editing, and self-publishing. A separate commercial license is available for software integrations that cannot meet the AGPL.</p>
     <details id="website-measurement">
       <summary>Website measurement</summary><div lang="en">

@@ -391,4 +391,4 @@ Text inputs must be nonempty UTF-8 without NUL bytes, up to 2 MiB; PDFs can be u
 
 Use the [research manual](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#find-a-task) for detailed tasks and the [automation reference](https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md#51-research-api-lixityresearchapi) for Python/HTTP contracts. The [design-history index](https://github.com/mfahsold/lixity/blob/main/docs/research/README.md#design-history) identifies historical proposals separately. Read [metric interpretation](interpretation.html) before comparing a source with a manuscript.
 
-[All guides](../#guides)[Articles](../blog/index.html)[Source code](https://github.com/mfahsold/lixity)[License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website measurement](../#website-measurement)[Legal notice](../#impressum)
+[All guides](../#guides) [Articles](../blog/index.html) [Source code](https://github.com/mfahsold/lixity) [License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website measurement](../#website-measurement) [Legal notice](../#impressum)

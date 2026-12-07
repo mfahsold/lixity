@@ -78,4 +78,4 @@ The invented Warehouse 4 project follows a suspicious harbour delivery through s
 
 The public example needs no account or manuscript upload. It is a fixed, read-only snapshot, so the controls visible there depend on the deployed build. For another concrete reading question, explore [nearby repeated phrases](local-word-echoes.html) or read [why a chapter may sound different on purpose](intentional-registers.html).
 
-[All guides](../#guides)[Articles](index.html)[Source code](https://github.com/mfahsold/lixity)[License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website measurement](../#website-measurement)[Legal notice](../#impressum)
+[All guides](../#guides) [Articles](index.html) [Source code](https://github.com/mfahsold/lixity) [License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website measurement](../#website-measurement) [Legal notice](../#impressum)

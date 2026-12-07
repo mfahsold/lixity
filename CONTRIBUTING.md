@@ -676,49 +676,30 @@ the repository's adapter as the sole emitter. Verify the release in this order.
 
 ### Updating documentation and Pages
 
-Update the canonical reference, changelog, README and relevant guides together.
-Preserve mathematical limits and JSON compatibility notes. Reuse the shared
-Pages stylesheet and scripts; distinguish unreleased behavior from the current
-release. Keep `llms.txt` factual.
+Start with the [documentation source map](docs/README.md#maintain-the-documentation).
+Update the relevant manual, guide, README and changelog together when behavior
+changes. Preserve section IDs, exact quotations, mathematical limits and JSON
+compatibility notes. Check release claims against the public tag.
 
-The published guide and blog Markdown alternates are generated from HTML.
-Maintain section IDs and quoted examples in the HTML source. `make docs-sync`
-regenerates the Markdown and preserves those anchors and quotations.
-For a substantive public-page revision, update the visible date, structured
-`dateModified` and `sitemap.xml` entry together. Use midnight UTC for article
-timestamps. Keep the content date for changes limited to metadata or domain
-migration. Blog feed update dates come from the article's visible
-`<time datetime>` values.
+Edit article and guide content in HTML. Update the visible date, structured
+`dateModified` and `sitemap.xml` entry together for substantive changes. Use
+midnight UTC for article timestamps. The blog feed reads the visible
+`<time datetime>` value. Retain the content date for metadata or domain changes.
 
-Maintain installation, CLI/API and contributor references in English. Preserve
-localized guides, metric explanations and public entry pages. Describe language
-coverage according to the available translations and validation.
+Maintain canonical technical manuals in English and preserve localized guides,
+metric references and entry pages. Keep the seven homepages equivalent. Each
+uses a stable URL, a self-referencing canonical and reciprocal `hreflang` links.
+Label English-only destinations from localized pages.
 
-Public home pages are generated from `docs/templates/*.template` and complete
-`docs/locales/*.json` dictionaries. Keep the seven localized entry pages
-equivalent, with a static URL, self canonical and reciprocal `hreflang` links.
-The optional language suggestion offers an explicit link and keeps direct URLs
-stable. Link to English technical references explicitly. Page-path measurement
-distinguishes entry pages without collecting manuscript data.
+Use the [shared HTML blocks and styles](docs/ASSETS.md#public-site) for new
+guides and articles. Keep page-specific breadcrumbs and section navigation in
+the HTML source.
 
-For new guides and articles using the public site styles, add an empty
-`<!-- site-header -->` and `<!-- /site-header -->` block after the skip link.
-`make docs-sync` fills it from `docs/templates/site-header.html.template` using
-the page language and path. Load the shared `site.css` and `site.js` assets for
-the header styling and theme control. Keep page-specific breadcrumbs and
-section navigation in the page content.
-
-Search and AI retrieval use the same maintained public evidence: descriptive
-page titles, one canonical URL, readable HTML, accurate application/article
-metadata, source links and real modification dates. Keep release information
-consistent with PyPI, the demo and installation guidance. Do not invent ratings
-or turn roadmap items into published capabilities. Google's
-[AI search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)
-does not require special AI markup; `llms.txt` serves documentation consumers,
-not a promised Google ranking improvement. Crawlability and a sitemap do not
-establish indexing, traffic or inclusion in generated answers. Inspect those
-outcomes through authorized Search Console and analytics access, and report
-unavailable measurements as unknown.
+Use descriptive titles, readable HTML, accurate metadata, source links and
+current release information for both readers and discovery tools. Keep
+`llms.txt` tied to published evidence. Measure indexing and traffic through
+authorized Search Console and analytics access. Report missing results as
+unknown. [Google discovery guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)
 
 For participating search engines, `docs/indexnow-key.txt` is a public IndexNow
 ownership proof, not an account credential. Pages stages it at
@@ -739,29 +720,26 @@ verification in Webmaster Tools.
 
 #### Generate and preview
 
-1. Run `make screenshots` and then `make examples` when UI assets or published
-   guides change. The examples use the captured image dimensions. Review the
-   captures. The docs tests compare the bundled UI assets with source bytes.
-   For a product film or walkthrough, use the [video runbook](docs/videos/README.md)
-   to select the capture, rebuild and review scope.
-   After changing a published demo or its labels, run `make website-media`
-   against the generated reports to capture the matching localized screenshots
-   and tours. Use the screenshot and video commands to rebuild one language.
-2. Run `make docs-sync` to sync version pins and regenerate the public home
-   pages, Markdown alternates, `llms-full.txt` and localized metric references.
-3. Run the [documentation and browser checks](#select-the-checks-for-your-change).
-   Inspect desktop and mobile layouts, titles, links and reviewed media.
-4. Serve the staged preview from the apex root on a loopback-only address and
-   open `http://127.0.0.1:8000/` while the server is running. The staging rules select
-   published content and copy the shared design-token and component assets. Add
-   public paths deliberately and use absolute GitHub URLs for repository-root
-   documents. The documentation tests validate links in the staged tree.
+| Change | Generation order |
+| --- | --- |
+| Website layout, homepage copy, templates or Markdown manuals | `make docs-sync` |
+| Packaged UI assets or edits that change captured guide examples | `make screenshots`, `make examples`, then `make docs-sync` |
+| Demo editions or localized capture inputs | Build the updated reports with `make examples`, then run `make website-media` to capture matching images and tours and synchronize the pages. Follow the screenshot-first order above when also changing shared UI assets. |
+| Selected image or film | Use the scoped commands and inspect the outputs. [Screenshots](docs/screenshots/README.md) · [Videos](docs/videos/README.md) |
 
-   ```sh
-   pages_preview_dir="$(mktemp -d "${TMPDIR:-/tmp}/lixity-pages.XXXXXX")"
-   python3 scripts/stage_pages.py --output "$pages_preview_dir" &&
-     python3 -m http.server 8000 --bind 127.0.0.1 --directory "$pages_preview_dir"
-   ```
+`make docs-sync` updates version pins, generated pages, Markdown alternates,
+the blog feed, `llms-full.txt` and localized metric references. Review the
+generated diff with the source edits.
+
+Start `make pages-preview`, then open the printed loopback URL. The command
+checks the generated sources and serves the staged Pages inventory from a
+temporary directory. For a fixed port, use
+`make pages-preview PAGES_PREVIEW_PORT=8000`.
+
+Run the [documentation and browser checks](#select-the-checks-for-your-change).
+Inspect affected routes on desktop and mobile. Use absolute GitHub links for
+repository-root files such as the changelog and contributor guide when linking
+from Pages.
 
 The Warehouse 4 project is generated through `scripts/example_project.py`.
 After changing the manuscript or research fixtures, run
@@ -770,15 +748,9 @@ environment. Verify the new bundle and replace
 `src/lixity/example/warehouse-4` with it. The shipped welcome screen restores
 that bundle through the standard project-backup path.
 
-Screenshot selection is maintained once in `docs/screenshots/manifest.json`.
-Normal capture, the generated catalog and Pages staging use that inventory;
-adding an image alone does not publish it. Prepare the reusable lead/support
-asset handoff with `scripts/make_screenshots.py --outreach-package NEW_DIRECTORY`.
-It records the source revision, working-tree status, exact media hashes, captions,
-text alternatives and destinations without sending or scheduling posts. Keep one current
-editorial package in the separate outreach workspace; old publication records
-remain history rather than additional active campaigns. See the
-[screenshot catalog](docs/screenshots/README.md).
+Capture, the generated catalog and Pages staging share
+`docs/screenshots/manifest.json`. Use the [outreach package procedure](docs/screenshots/README.md)
+to prepare reviewed assets and their provenance for the private editorial workspace.
 
 Check labels, screenshots, capability limits and release versus current-main
 claims together in README, the relevant Pages guide and the demo. Check
@@ -791,31 +763,16 @@ text spacing. Describe the measured results within the
 
 #### Publish and verify Pages
 
-Review the staged site inventory and the actual contents of generated pages,
-reports, media and the LLM bundle before deployment. The staging rules exclude
-the reserved private directories. Use reviewed public source material throughout
-the documentation, including from paths that can feed generators.
-A push to `main` leaves the site at its previously deployed commit. After the
-reviewed commit reaches remote `main`, use `make pages-deploy` for an authorized
-documentation rollout. The command passes the full local commit SHA. The workflow
-checks that the dispatch resolved to that SHA and verifies the checkout before
-building. The tag pipeline supplies its verified release SHA. Both paths
-verify the generated documentation before staging.
-Wait for the run on the intended commit, then check `source_sha` and
-`workflow_run_url` in the live [deployment record](https://lixity.de/deployment.json)
-(legacy `https://mfahsold.github.io/lixity/deployment.json` redirects)
-and open the affected public routes. Run `make pages-verify` from that deployed
-checkout to compare the exact SHA and public files with live Pages. The byte
-comparison covers the localized home pages and guides, crawl files, measurement
-assets, shared styles, demo, sandbox and reviewed video files. The check works
-for deployments from `main` and from release tags.
-
-After a broad website or asset update, run `make pages-verify PAGES_VERIFY_ALL=1`
-to compare the complete served staging inventory. This includes individual blog
-pages, fonts, screenshots and reader media. The verifier checks the deployment
-identity before and after the comparison. It retries transient gateway and
-transport failures on read-only requests and still requires exact bytes.
-GitHub's `.nojekyll` control file is checked in the staged artifact.
+1. Review the staged pages, assets and generated bundles. Use reviewed public
+   source material for every input that feeds the published site.
+2. Push the reviewed commit to remote `main`. For an authorized rollout, run
+   `make pages-deploy`. The workflow verifies the submitted commit SHA and
+   generated documentation before staging. Release tags supply their verified SHA.
+3. Wait for the workflow and check its URL and `source_sha` in the
+   [deployment record](https://lixity.de/deployment.json). Open the changed routes.
+4. Run `make pages-verify` from the deployed checkout. For a broad website or
+   asset change, use `make pages-verify PAGES_VERIFY_ALL=1`. This compares the
+   complete served inventory, including articles, screenshots and reader media.
 
 #### Move Pages to the verified custom domain
 

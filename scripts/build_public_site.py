@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build localized homepages and synchronize the public site header."""
+"""Build localized homepages and assemble shared public page components."""
 from __future__ import annotations
 
 import argparse
@@ -42,9 +42,8 @@ HOME_SCREENSHOTS = {
     'measurement': 'dashboard-measurement-focus',
     'research': 'dashboard-research-dossiers',
 }
-HEADER_START = '<!-- site-header -->'
-HEADER_END = '<!-- /site-header -->'
 SANDBOX_PAGE = Path('sandbox/index.html')
+BLOG_INDEX = Path('blog/index.html')
 
 
 def page_path(language: str) -> str:
@@ -82,7 +81,7 @@ def _render_header(
     prefix = '../' * (len(path.parts) - 1) if path else ''
     links = []
     for key, (href, target_lang, label) in _navigation(lang, locales[lang], prefix).items():
-        current = ' aria-current="page"' if key == 'nav-articles' and path == Path('blog/index.html') else ''
+        current = ' aria-current="page"' if key == 'nav-articles' and path == BLOG_INDEX else ''
         links.append(f'<a href="{href}" hreflang="{target_lang}" id="{key}"{current}>{html.escape(label)}</a>')
 
     language_control = ''
@@ -114,31 +113,84 @@ def _render_header(
     ).strip() + sandbox_navigation
 
 
-def _sync_site_headers(base: Path, *, check_only: bool) -> list[str]:
-    """Refresh opt-in blocks outside the generated homepages."""
+def _render_footer(template: Template, locales: dict[str, dict[str, str]], lang: str, path: Path) -> str:
+    content = locales[lang]
+    prefix = '../' * (len(path.parts) - 1)
+    home = _home_path(lang, prefix)
+    articles = 'index.html' if path.parent == BLOG_INDEX.parent else f'{prefix}blog/index.html'
+    links = [
+        (f'{home}#guides', content['all_docs_link']),
+        (articles, content['articles_link']),
+        ('https://github.com/mfahsold/lixity', content['source']),
+        ('https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md', content['license_link']),
+    ]
+    navigation = [f'<a href="{url}">{html.escape(label)}</a>' for url, label in links]
+    if path == BLOG_INDEX:
+        navigation.extend((
+            '<a rel="me" href="https://mastodon.social/@lixity">Mastodon</a>',
+            '<a rel="me" href="https://bsky.app/profile/lixity.bsky.social">Bluesky</a>',
+        ))
+    navigation.extend((
+        f'<a href="{home}#website-measurement">{html.escape(content["privacy"])}</a>',
+        f'<a href="{home}#impressum">{html.escape(content["legal"])}</a>',
+    ))
+    return template.substitute(
+        label=html.escape(content['footer_resources']),
+        links='\n'.join(navigation),
+    ).strip()
+
+
+def _render_back_top(
+    template: Template, locales: dict[str, dict[str, str]], lang: str, path: Path | None = None,
+) -> str:
+    attributes = ' id="back-top"' if path == SANDBOX_PAGE else ''
+    return template.substitute(label=html.escape(locales[lang]['top']), attributes=attributes).strip()
+
+
+def _replace_site_block(text: str, name: str, component: str, relative: Path) -> str:
+    start, end = f'<!-- {name} -->', f'<!-- /{name} -->'
+    before, _, suffix = text.partition(start)
+    _, close, after = suffix.partition(end)
+    if not close or text.count(start) != 1 or text.count(end) != 1:
+        raise ValueError(f'Invalid shared {name} block in {relative}')
+    return f'{before}{start}\n{component}\n{end}{after}'
+
+
+def _sync_site_components(
+    base: Path, locales: dict[str, dict[str, str]], *, check_only: bool,
+) -> list[str]:
+    """Assemble opted-in chrome and refresh the reviewed film URLs in one pass."""
     source = base / 'docs'
-    template = Template((source / 'templates/site-header.html.template').read_text(encoding='utf-8'))
-    locales = _read_locales(base)
-    stale = []
+    renderers = {
+        'site-header': _render_header,
+        'site-footer': _render_footer,
+        'site-back-top': _render_back_top,
+    }
+    templates = {
+        name: Template((source / 'templates' / f'{name}.html.template').read_text(encoding='utf-8'))
+        for name in renderers
+    }
+    changes = {}
     for path in iter_public_documents(source, suffixes={'.html'}):
         relative = path.relative_to(source)
         if relative.parts[0] not in {'guides', 'blog', 'sandbox'}:
             continue
         original = path.read_text(encoding='utf-8')
-        if HEADER_START not in original and HEADER_END not in original:
-            continue
-        lang = re.search(r'<html\b[^>]*\blang="([a-z]+)"', original)
-        before, _, block = original.partition(HEADER_START)
-        _, end, after = block.partition(HEADER_END)
-        if not (lang and lang[1] in locales and end and original.count(HEADER_START) == original.count(HEADER_END) == 1):
-            raise ValueError(f'Invalid shared site header in {relative}')
-        header = _render_header(template, locales, lang[1], relative)
-        updated = f'{before}{HEADER_START}\n{header}\n{HEADER_END}{after}'
+        blocks = [name for name in renderers if f'<!-- {name} -->' in original or f'<!-- /{name} -->' in original]
+        updated = _refresh_article_tour(base, relative, original)
+        if blocks:
+            lang = re.search(r'<html\b[^>]*\blang="([a-z]+)"', original)
+            if not (lang and lang[1] in locales):
+                raise ValueError(f'Missing supported language for shared components in {relative}')
+            for name in blocks:
+                component = renderers[name](templates[name], locales, lang[1], relative)
+                updated = _replace_site_block(updated, name, component, relative)
         if updated != original:
-            stale.append(relative.as_posix())
-            if not check_only:
-                path.write_text(updated, encoding='utf-8')
-    return stale
+            changes[relative] = updated
+    if not check_only:
+        for relative, updated in changes.items():
+            (source / relative).write_text(updated, encoding='utf-8')
+    return [relative.as_posix() for relative in changes]
 
 
 def _tour_media_url(base: Path, path: str) -> str:
@@ -147,8 +199,9 @@ def _tour_media_url(base: Path, path: str) -> str:
 
 
 def home_screenshot_paths(language: str) -> dict[str, str]:
-    suffix = '' if language == 'en' else f'-{language}'
-    return {role: f'screenshots/{name}{suffix}.png' for role, name in HOME_SCREENSHOTS.items()}
+    demo = DEMOS[language]
+    return {role: 'screenshots/' + demo.screenshot_filename(f'{name}.png')
+            for role, name in HOME_SCREENSHOTS.items()}
 
 
 def tour_timing_path(language: str) -> str:
@@ -214,31 +267,21 @@ def _home_tour(base: Path, language: str, fields: dict[str, str]) -> dict[str, s
     }
 
 
-def _sync_article_tour(base: Path, *, check_only: bool) -> list[str]:
-    """Keep the article players pinned to the current reviewed film assets."""
-    articles = {
-        'blog/lixity-093-manuscript-revision.html': [
-            TOUR_MEDIA[field] for field in ('tour_portrait_mp4', 'tour_landscape_mp4',
-                                           'tour_landscape_webm', 'tour_landscape_poster')
-        ],
-        'blog/vom-zaehlen-zum-wiederfinden-de.html': list(_localized_tour_media('de').values()),
-    }
-    changed = []
-    for relative, paths in articles.items():
-        article = base / 'docs' / relative
-        if not article.is_file():
-            continue
-        original = article.read_text(encoding='utf-8')
-        updated = original
-        for path in paths:
-            pattern = rf'"\.\./{re.escape(path)}(?:\?v=[a-fA-F0-9]+)?"'
-            if re.search(pattern, updated):
-                updated = re.sub(pattern, f'"../{_tour_media_url(base, path)}"', updated)
-        if updated != original:
-            changed.append(relative)
-            if not check_only:
-                article.write_text(updated, encoding='utf-8')
-    return changed
+def _refresh_article_tour(base: Path, relative: Path, text: str) -> str:
+    """Keep the two article players pinned to reviewed video and poster bytes."""
+    if relative == Path('blog/lixity-093-manuscript-revision.html'):
+        media = (TOUR_MEDIA[field] for field in ('tour_portrait_mp4', 'tour_landscape_mp4',
+                                                'tour_landscape_webm', 'tour_landscape_poster'))
+    elif relative == Path('blog/vom-zaehlen-zum-wiederfinden-de.html'):
+        media = iter(_localized_tour_media('de').values())
+    else:
+        return text
+
+    for path in media:
+        pattern = rf'"\.\./{re.escape(path)}(?:\?v=[a-fA-F0-9]+)?"'
+        if re.search(pattern, text):
+            text = re.sub(pattern, f'"../{_tour_media_url(base, path)}"', text)
+    return text
 
 
 def _sync_demo_discovery(base: Path, *, check_only: bool) -> list[str]:
@@ -278,16 +321,19 @@ def _sync_demo_discovery(base: Path, *, check_only: bool) -> list[str]:
 
 def render_pages(root: Path | None = None) -> dict[str, str]:
     """Require complete translations rather than silently shipping English fallback."""
+    base = ROOT if root is None else root
+    return _render_homepages(base, _read_locales(base))
 
+
+def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> dict[str, str]:
     try:
         from check_release import source_version
     except ModuleNotFoundError:
         from scripts.check_release import source_version
 
-    base = ROOT if root is None else root
-    dictionaries = _read_locales(base)
     template = Template((base / 'docs/templates/home.html.template').read_text(encoding="utf-8"))
     header = Template((base / 'docs/templates/site-header.html.template').read_text(encoding='utf-8'))
+    back_top = Template((base / 'docs/templates/site-back-top.html.template').read_text(encoding='utf-8'))
     footer = Template((base / 'docs/templates/home-footer.html.template').read_text(encoding="utf-8"))
     german_footer = Template((base / 'docs/templates/home-footer-de.html.template').read_text(encoding="utf-8"))
     operator = Template((base / 'docs/templates/home-operator.html.template').read_text(encoding="utf-8").strip())
@@ -326,6 +372,7 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         fields['canonical'] = page_url(lang)
         fields['home_path'] = _home_path(lang)
         fields['site_header'] = _render_header(header, dictionaries, lang)
+        fields['back_top'] = _render_back_top(back_top, dictionaries, lang)
         fields['install_path'] = 'guides/installation-de.html' if lang == 'de' else 'guides/installation.html'
         fields['install_language'] = 'de' if lang == 'de' else 'en'
         fields['sandbox_language'] = 'de' if lang == 'de' else 'en'
@@ -405,16 +452,16 @@ def build(*, check_only: bool = False, root: Path | None = None) -> list[str]:
         from scripts.desktop_downloads import build as build_downloads
 
     base = ROOT if root is None else root
+    locales = _read_locales(base)
     stale: list[str] = []
-    for name, text in render_pages(base).items():
+    for name, text in _render_homepages(base, locales).items():
         target = base / 'docs' / name
         current = target.read_text(encoding="utf-8") if target.exists() else ""
         if current != text:
             stale.append(name)
             if not check_only:
                 target.write_text(text, encoding="utf-8")
-    stale.extend(_sync_site_headers(base, check_only=check_only))
-    stale.extend(_sync_article_tour(base, check_only=check_only))
+    stale.extend(_sync_site_components(base, locales, check_only=check_only))
     stale.extend(_sync_demo_discovery(base, check_only=check_only))
     stale.extend(build_downloads(check_only=check_only, root=base))
     return stale

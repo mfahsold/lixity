@@ -62,4 +62,4 @@ Wenn du verschiedene Schreibwerkzeuge ausprobierst, prüfe [dieselbe Wiederholun
 
 Öffne **Schreiben** in einem lokalen Projekt, um einen Entwurf mit der gespeicherten Fassung zu vergleichen. Die Vorschau des Vergleichs lässt diese Fassung bestehen. Beim Bearbeiten speichert Lixity automatisch, sofern sich der Ausgangstext auf der Festplatte in der Zwischenzeit nicht geändert hat. [Zur Schreibanleitung (Englisch)](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript)
 
-[Alle Leitfäden](../index-de.html#guides)[Artikel](index.html)[Quellcode](https://github.com/mfahsold/lixity)[Lizenz](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website-Messung](../index-de.html#website-measurement)[Impressum](../index-de.html#impressum)
+[Alle Anleitungen](../index-de.html#guides) [Artikel](index.html) [Quellcode](https://github.com/mfahsold/lixity) [Lizenz](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website-Messung](../index-de.html#website-measurement) [Impressum](../index-de.html#impressum)

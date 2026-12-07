@@ -1,0 +1,5 @@
+<footer class="site-footer">
+<nav aria-label="$label">
+$links
+</nav>
+</footer>

@@ -86,4 +86,4 @@ Lixity ist Open Source unter AGPL-3.0-or-later. Die eingebaute Analyse läuft of
 
 Welche Belege helfen im Lektorat wirklich – und welche sollten erst auf Nachfrage kommen?
 
-[Alle Leitfäden](../index-de.html#guides)[Artikel](index.html)[Quellcode](https://github.com/mfahsold/lixity)[Lizenz](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website-Messung](../index-de.html#website-measurement)[Impressum](../index-de.html#impressum)
+[Alle Anleitungen](../index-de.html#guides) [Artikel](index.html) [Quellcode](https://github.com/mfahsold/lixity) [Lizenz](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website-Messung](../index-de.html#website-measurement) [Impressum](../index-de.html#impressum)

@@ -645,6 +645,30 @@ class TestPagesStaging(unittest.TestCase):
                     self.assertEqual(record, {"sha256": hashlib.sha256(staged).hexdigest(),
                                               "byte_length": len(staged)}, name)
 
+    def test_pages_preview_serves_and_removes_its_staged_tree(self):
+        from unittest.mock import patch
+
+        from scripts import stage_pages
+
+        root = Path(__file__).resolve().parents[1]
+        with patch.object(stage_pages, "ThreadingHTTPServer") as bind:
+            server = bind.return_value.__enter__.return_value
+            server.server_port = 8000
+
+            def stop_preview():
+                address, handler = bind.call_args.args
+                self.assertEqual(address, ("127.0.0.1", 0))
+                output = Path(handler.keywords["directory"])
+                self.assertTrue((output / "index-de.html").is_file())
+                self.assertTrue((output / "videos/product-tour-de.vtt").is_file())
+                self.assertFalse((output / ".planning").exists())
+                raise KeyboardInterrupt
+
+            server.serve_forever.side_effect = stop_preview
+            stage_pages._serve_preview(root, SITE, 0)
+            output = Path(bind.call_args.args[1].keywords["directory"])
+            self.assertFalse(output.parent.exists())
+
     def test_pages_staging_rejects_other_base_urls(self):
         docs = Path(__file__).resolve().parents[1] / "docs"
         with tempfile.TemporaryDirectory() as directory:
@@ -1189,7 +1213,7 @@ class TestPublicLanguages(unittest.TestCase):
             root = Path(directory)
             for relative in ("docs/templates/home.html.template", "docs/templates/home-footer.html.template",
                              "docs/templates/home-footer-de.html.template", "docs/templates/home-operator.html.template",
-                             "docs/templates/site-header.html.template",
+                             "docs/templates/site-header.html.template", "docs/templates/site-back-top.html.template",
                              *(f"docs/{item}" for item in dict.fromkeys(map(tour_timing_path, LANGUAGES))),
                              *(f"docs/locales/{language}.json" for language in LANGUAGES)):
                 target = root / relative
@@ -1332,11 +1356,17 @@ class TestPublicLanguages(unittest.TestCase):
                 self.assertIn(f"00:{end // 60:02d}:{end % 60:02d}.000", vtt)
 
     def test_release_article_player_follows_shared_tour_bytes(self):
-        from scripts.build_public_site import ROOT, _sync_article_tour
+        from scripts.build_public_site import ROOT, _read_locales, _sync_site_components
 
         relative = "blog/lixity-093-manuscript-revision.html"
+        locales = _read_locales(ROOT)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            templates = root / "docs/templates"
+            templates.mkdir(parents=True)
+            for name in ("site-header", "site-footer", "site-back-top"):
+                template = ROOT / "docs/templates" / f"{name}.html.template"
+                shutil.copyfile(template, templates / template.name)
             article = root / "docs" / relative
             article.parent.mkdir(parents=True)
             original = (ROOT / "docs" / relative).read_text(encoding="utf-8")
@@ -1348,10 +1378,10 @@ class TestPublicLanguages(unittest.TestCase):
             for name in references:
                 (videos / name).write_bytes(name.encode())
 
-            self.assertEqual(_sync_article_tour(root, check_only=True), [relative])
+            self.assertEqual(_sync_site_components(root, locales, check_only=True), [relative])
             self.assertEqual(article.read_text(encoding="utf-8"), original)
-            self.assertEqual(_sync_article_tour(root, check_only=False), [relative])
-            self.assertEqual(_sync_article_tour(root, check_only=True), [])
+            self.assertEqual(_sync_site_components(root, locales, check_only=False), [relative])
+            self.assertEqual(_sync_site_components(root, locales, check_only=True), [])
 
             updated = article.read_text(encoding="utf-8")
             for name, attribute in references.items():
@@ -1361,6 +1391,37 @@ class TestPublicLanguages(unittest.TestCase):
             self.assertIn('href="../#tour-transcript"', updated)
             self.assertIn('media="(orientation: portrait)"', updated)
             self.assertIn('kind="captions" src="../videos/product-tour-en.vtt"', updated)
+            self.assertIn('<nav aria-label="Project resources">', updated)
+            self.assertIn('<a href="index.html">Articles</a>', updated)
+            self.assertIn('<a class="site-back-top" href="#top">Back to top ↑</a>', updated)
+
+    def test_site_component_sync_keeps_the_authored_sandbox_footer_and_return_hook(self):
+        from scripts.build_public_site import ROOT, _read_locales, _sync_site_components
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            templates = root / "docs/templates"
+            templates.mkdir(parents=True)
+            for name in ("site-header", "site-footer", "site-back-top"):
+                template = ROOT / "docs/templates" / f"{name}.html.template"
+                shutil.copyfile(template, templates / template.name)
+            sandbox = root / "docs/sandbox/index.html"
+            sandbox.parent.mkdir()
+            custom_footer = '<footer class="site-footer"><p id="footer-note">Sandbox note</p></footer>'
+            initial = (
+                f'<html lang="de"><main>{custom_footer}</main>'
+                '<!-- site-back-top --><!-- /site-back-top --></html>'
+            )
+            sandbox.write_text(initial, encoding="utf-8")
+            locales = _read_locales(ROOT)
+
+            self.assertEqual(_sync_site_components(root, locales, check_only=False), ["sandbox/index.html"])
+            updated = sandbox.read_text(encoding="utf-8")
+            self.assertIn(custom_footer, updated)
+            self.assertIn('<a class="site-back-top" href="#top" id="back-top">Nach oben ↑</a>', updated)
+            sandbox.write_text(updated.replace("<!-- /site-back-top -->", ""), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Invalid shared site-back-top block in sandbox/index.html"):
+                _sync_site_components(root, locales, check_only=True)
 
     def test_analysis_links_open_the_guides_and_localized_methods(self):
         from scripts.build_public_site import LANGUAGES, ROOT, page_path, render_pages

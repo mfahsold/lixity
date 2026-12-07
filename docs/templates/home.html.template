@@ -53,8 +53,8 @@ $og_locales
 <body id="top" tabindex="-1" class="site-page public-home">
 <a class="skip-link" href="#content">$skip</a>
 $site_header
-<main id="content">
-<section class="home-hero site-split" aria-labelledby="intro-title">
+<main class="site-container" id="content">
+<section class="site-section home-hero site-split" aria-labelledby="intro-title">
 <div class="home-intro">
 <h1 id="intro-title">$headline</h1>
 <div class="home-intro-copy"><p class="home-lead">$intro</p>
@@ -72,16 +72,18 @@ $site_header
 <figcaption><a href="#product-tour-preview">$discover</a></figcaption>
 </figure>
 </section>
-<section class="home-section home-editorial site-split site-panel ui-surface-frame" id="scene" aria-labelledby="scene-title">
+<section class="home-editorial site-split site-panel ui-surface-frame" id="scene" aria-labelledby="scene-title">
 <div>
 <h2 id="scene-title">$scene_title</h2>
 <p>$scene_text</p>
-<div class="home-editorial-links"><a href="$scene_path" hreflang="$lang" id="scene-cta">$scene_cta</a><a href="#product-tour-preview" id="examples">$discover</a></div>
+<div class="site-actions"><a href="$scene_path" hreflang="$lang" id="scene-cta">$scene_cta</a><a href="#product-tour-preview" id="examples">$discover</a></div>
 <p class="section-note">$scene_note</p>
 </div>
-<img class="scene-image site-media" src="$measurement_image" alt="$tour_share_image_alt" width="$measurement_width" height="$measurement_height" loading="lazy" decoding="async"/>
+<a class="site-media-link" href="$measurement_image">
+<img class="scene-image site-media site-media--fit" src="$measurement_image" alt="$tour_share_image_alt" width="$measurement_width" height="$measurement_height" loading="lazy" decoding="async"/>
+</a>
 </section>
-<section class="home-section home-film" aria-labelledby="film-title">
+<section class="site-section home-film" aria-labelledby="film-title">
 <div class="film-intro"><h2 id="film-title">$film_title</h2><p>$film_context</p><a href="$evidence_clip_path" hreflang="$evidence_clip_lang">$evidence_clip_link</a></div>
 <figure id="product-tour-preview" tabindex="-1" class="product-preview product-tour">
 <div class="tour-screen">
@@ -93,28 +95,37 @@ $tour_sources
 <p class="tour-caption" aria-hidden="true" hidden><span>$tour_first_cue</span></p>
 </div>
 <figcaption>
-<div class="tour-actions"><button type="button" class="ctl tour-toggle" data-play="$tour_play" data-pause="$tour_pause" hidden>$tour_play</button><a class="ctl tour-explore" href="$tour_example_path" hreflang="$lang">$research_case_link <span aria-hidden="true">→</span></a><p id="tour-note">$tour_note</p></div>
+<div class="tour-actions site-actions"><button type="button" class="ctl tour-toggle" data-play="$tour_play" data-pause="$tour_pause" hidden>$tour_play</button><a class="ctl tour-explore" href="$tour_example_path" hreflang="$lang">$research_case_link <span aria-hidden="true">→</span></a><p id="tour-note">$tour_note</p></div>
 <p class="tour-error" role="status" hidden>$tour_error <a href="$demo_path" hreflang="$demo_language">$demo</a></p>
 <details id="tour-transcript"><summary>$tour_transcript</summary><ol>
 $tour_cues
 </ol></details>
-<details id="tour-share"><summary>$tour_share</summary><div class="home-task-links">
+<details id="tour-share"><summary>$tour_share</summary><div class="site-actions">
 $tour_downloads
 </div></details>
 </figcaption>
 </figure>
 </section>
-<section class="home-section" id="features" aria-labelledby="features-title"><h2 id="features-title">$tasks_title</h2><div class="home-tasks site-grid-2">
-<article id="research-workspace" class="site-card home-feature site-split site-split--media-first"><div><h3>$research_title</h3><p>$research_text</p><div class="home-task-links"><a href="$demo_path#research-manager" hreflang="$demo_language">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div></div><img class="site-media" src="$research_image" alt="$research_image_alt" width="$research_width" height="$research_height" loading="lazy" decoding="async"/></article>
-<article id="writing" class="site-card home-feature"><h3>$read_title</h3><p>$read_text</p><div class="home-task-links"><a href="$chapter_revision_path" hreflang="$chapter_revision_lang">$chapter_revision_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">$editor_link</a></div></article>
-<article id="reading-copies" class="site-card home-feature"><h3>$listen_title</h3><p>$listen_text</p><div class="home-task-links"><a href="$audio_example_path" hreflang="en">$audio_example_link</a><a href="$reading_copy_path" hreflang="$reading_copy_language">$reading_copy</a><a href="$dossier_example_path" hreflang="en">$dossier_example</a></div></article>
+<section class="site-section" id="features" aria-labelledby="features-title"><h2 id="features-title">$tasks_title</h2><div class="home-tasks site-grid-2">
+<article id="research-workspace" class="site-card home-feature site-split site-split--media-first">
+<div>
+<h3>$research_title</h3>
+<p>$research_text</p>
+<div class="site-actions"><a href="$demo_path#research-manager" hreflang="$demo_language">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div>
+</div>
+<a class="site-media-link" href="$research_image">
+<img class="site-media site-media--fit" src="$research_image" alt="$research_image_alt" width="$research_width" height="$research_height" loading="lazy" decoding="async"/>
+</a>
+</article>
+<article id="writing" class="site-card home-feature"><h3>$read_title</h3><p>$read_text</p><div class="site-actions"><a href="$chapter_revision_path" hreflang="$chapter_revision_lang">$chapter_revision_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">$editor_link</a></div></article>
+<article id="reading-copies" class="site-card home-feature"><h3>$listen_title</h3><p>$listen_text</p><div class="site-actions"><a href="$audio_example_path" hreflang="en">$audio_example_link</a><a href="$reading_copy_path" hreflang="$reading_copy_language">$reading_copy</a><a href="$dossier_example_path" hreflang="en">$dossier_example</a></div></article>
 </div></section>
-<section class="home-section home-sandbox site-band ui-surface-frame" id="sandbox" aria-labelledby="sandbox-title">
+<section class="home-sandbox site-band ui-surface-frame" id="sandbox" aria-labelledby="sandbox-title">
 <div><h2 id="sandbox-title">$sandbox_title</h2><p>$sandbox_text</p></div>
-<div class="home-editorial-links"><a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="try-passage">$sandbox_cta <span aria-hidden="true">→</span></a><a href="sandbox/index.html?lang=$sandbox_language&amp;preset=effi-briest" hreflang="$sandbox_language" id="fontane-exercise">$fontane_cta</a></div>
+<div class="site-actions"><a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="try-passage">$sandbox_cta <span aria-hidden="true">→</span></a><a href="sandbox/index.html?lang=$sandbox_language&amp;preset=effi-briest" hreflang="$sandbox_language" id="fontane-exercise">$fontane_cta</a></div>
 </section>
-<div class="home-section site-grid-2 home-start-faq">
-<section class="home-start" id="installation"><h2>$start_title</h2><p>$start_text</p><div class="home-start-actions"><a class="ctl primary" href="$install_path#desktop" hreflang="$install_language">$desktop_preview_link</a><a class="ctl" href="$install_path#install" hreflang="$install_language">$install_browser_link</a></div><p class="section-note">$install_note</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v$version.md" id="current-release" lang="en">v$version release notes</a></p></section>
+<div class="site-section site-grid-2 home-start-faq">
+<section class="home-start" id="installation"><h2>$start_title</h2><p>$start_text</p><div class="site-actions"><a class="ctl primary" href="$install_path#desktop" hreflang="$install_language">$desktop_preview_link</a><a class="ctl" href="$install_path#install" hreflang="$install_language">$install_browser_link</a></div><p class="section-note">$install_note</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v$version.md" id="current-release" lang="en">v$version release notes</a></p></section>
 <section id="compare" aria-labelledby="product-questions-title">
 <h2 id="product-questions-title">$questions_title</h2><div class="home-answers">
 <details><summary>$question_marks</summary><p>$answer_marks</p></details>
@@ -123,11 +134,11 @@ $tour_downloads
 <details><summary>$question_language</summary><p>$answer_language</p></details>
 </div></section>
 </div>
-<section class="home-section home-resources" id="guides"><div><h2 id="guides-title">$nav_docs</h2><p>$docs_note</p><nav class="resource-links" aria-labelledby="guides-title"><a href="$first_look_path" hreflang="$passage_guide_language">$first_look_link</a><a href="$comparison_path" hreflang="$sandbox_language">$comparison_link</a><a href="guides/interpretation.html" hreflang="en">$interpretation_link</a><a href="guides/metrics/$lang.html" hreflang="$lang">$linguistics_link</a><a href="guides/research-pdf.html" hreflang="en">$research_pdf_link</a></nav><details class="home-reference"><summary>$reference_title</summary><div class="resource-links"><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">$audio_docs_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">$all_docs_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">$cli_api_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">$methods_link</a></div></details></div><div id="feedback"><h2>$feedback_title</h2><p>$feedback_text</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">$feedback_link</a></div></section>
+<section class="site-section site-grid-2 home-resources" id="guides"><div><h2 id="guides-title">$nav_docs</h2><p>$docs_note</p><nav class="resource-links" aria-labelledby="guides-title"><a href="$first_look_path" hreflang="$passage_guide_language">$first_look_link</a><a href="$comparison_path" hreflang="$sandbox_language">$comparison_link</a><a href="guides/interpretation.html" hreflang="en">$interpretation_link</a><a href="guides/metrics/$lang.html" hreflang="$lang">$linguistics_link</a><a href="guides/research-pdf.html" hreflang="en">$research_pdf_link</a></nav><details class="home-reference"><summary>$reference_title</summary><div class="resource-links"><a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md" hreflang="en">$audio_docs_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/README.md" hreflang="en">$all_docs_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md" id="cli-api" hreflang="en">$cli_api_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md" id="methods" hreflang="en">$methods_link</a></div></details></div><div id="feedback"><h2>$feedback_title</h2><p>$feedback_text</p><a href="mailto:mfahsold@googlemail.com?subject=Lixity%20feedback">$feedback_link</a></div></section>
 </main>
-<footer class="home-footer"><div class="footer-top"><a class="brand" href="$home_path">Lixity</a><span>© 2026 Matthias Fahsold</span><a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md" lang="en">AGPL-3.0-or-later · Open source</a><a href="https://github.com/mfahsold/lixity">$source</a><a rel="me" href="https://mastodon.social/@lixity">Mastodon</a><a rel="me" href="https://bsky.app/profile/lixity.bsky.social">Bluesky</a></div>
+<footer class="home-footer"><div class="site-actions"><a class="brand" href="$home_path">Lixity</a><span>© 2026 Matthias Fahsold</span><a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md" lang="en">AGPL-3.0-or-later · Open source</a><a href="https://github.com/mfahsold/lixity">$source</a><a rel="me" href="https://mastodon.social/@lixity">Mastodon</a><a rel="me" href="https://bsky.app/profile/lixity.bsky.social">Bluesky</a></div>
 <p lang="$lang">$footer_license</p>
 $footer
 </footer>
-<a class="site-back-top" href="#top">$top ↑</a>
+$back_top
 </body></html>

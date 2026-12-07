@@ -88,3 +88,5 @@ lixity research dossier-drafts --project ~/Lixity/warehouse-4 --kind scene --jso
 Im Bereich **Dossiervorschläge** lässt sich eine Szene vor dem Anlegen prüfen. In der Beispielkopie ist das Dossier des Finales bereits gespeichert. Für einen eigenen Entwurf wählst du die passende Szene, liest die Vorschau und speicherst sie als Dossier.
 
 Die Zahlen beziehen sich auf das englische Beispielmanuskript. Für die Überarbeitung zählen die Entscheidungen, die sich an einer konkreten Passage prüfen lassen. In diesem Fall: den kurzen Takt der Bergung beibehalten, den Tempuswechsel im Erzählertext prüfen und die Gabelung früher vorbereiten.
+
+[Alle Anleitungen](../index-de.html#guides) [Artikel](index.html) [Quellcode](https://github.com/mfahsold/lixity) [Lizenz](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website-Messung](../index-de.html#website-measurement) [Impressum](../index-de.html#impressum)

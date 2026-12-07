@@ -55,4 +55,4 @@ Linguistic extraction depends on the selected language and its marker lists; the
 
 To see how a self-calibrating local reference differs from grammar checkers and other writing tools, read the [comparison of manuscript analysis tools](../guides/manuscript-analysis-tools.html).
 
-[All guides](../#guides)[Articles](../blog/index.html)[Source code](https://github.com/mfahsold/lixity)[License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website measurement](../#website-measurement)[Legal notice](../#impressum)
+[All guides](../#guides) [Articles](index.html) [Source code](https://github.com/mfahsold/lixity) [License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website measurement](../#website-measurement) [Legal notice](../#impressum)

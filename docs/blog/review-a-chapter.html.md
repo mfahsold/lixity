@@ -60,4 +60,4 @@ The public demo contains six invented English harbour chapters with linked case 
 
 Open **Write** in a local project to compare a review draft with the saved version. Previewing the comparison keeps that version intact. As you edit the main draft, Lixity autosaves while the source on disk still matches the one you opened. [Write a manuscript](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript).
 
-[All guides](../#guides)[Articles](index.html)[Source code](https://github.com/mfahsold/lixity)[License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md)[Website measurement](../#website-measurement)[Legal notice](../#impressum)
+[All guides](../#guides) [Articles](index.html) [Source code](https://github.com/mfahsold/lixity) [License](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website measurement](../#website-measurement) [Legal notice](../#impressum)

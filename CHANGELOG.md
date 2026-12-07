@@ -7,6 +7,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Share resource footers and return links across the public site. Give long
+  screenshots compact previews with links to their full size. Use
+  `make pages-preview` to review the same public tree that Pages will stage.
+
 - Use language-matched workspace screenshots and product tours on the seven
   localized homepages. Capture the media locally from the published demo
   editions and reuse the German captures in the first-look and comparison guides.

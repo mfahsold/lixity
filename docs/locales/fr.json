@@ -37,6 +37,8 @@
   "feedback_text": "Dites-nous ce que vous avez essayé et où vous n’avez pas pu continuer. Un court exemple fictif suffit.",
   "feedback_link": "Donner un avis",
   "source": "Code source",
+  "footer_resources": "Ressources du projet",
+  "license_link": "Licence",
   "privacy": "Mesure des visites (en anglais)",
   "legal": "Mentions légales (en anglais)",
   "top": "Retour en haut",

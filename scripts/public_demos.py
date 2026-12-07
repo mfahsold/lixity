@@ -40,6 +40,12 @@ class PublicDemo:
     def tour_asset_stem(self) -> str:
         return 'product-tour' if self.language == 'en' else f'product-tour-{self.language}'
 
+    def screenshot_filename(self, filename: str) -> str:
+        if self.language == 'en':
+            return filename
+        image = PurePosixPath(filename)
+        return f'{image.stem}-{self.language}{image.suffix}'
+
     @property
     def manifest_path(self) -> str:
         return f'{self.directory}/manifest.json'

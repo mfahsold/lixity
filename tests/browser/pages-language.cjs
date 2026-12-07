@@ -34,6 +34,18 @@ async function checkHomeGeometry(page, description) {
     if (Math.abs(header.left - contentLeft) > 1 || Math.abs(header.right - contentRight) > 1) {
       issues.push('homepage gutters');
     }
+    for (const selector of ['#scene', '#research-workspace']) {
+      const link = document.querySelector(selector + ' .site-media-link');
+      const image = link?.querySelector('img');
+      if (!image || link.href !== image.src) {
+        issues.push(selector + ' full-size screenshot link');
+        continue;
+      }
+      const {height} = image.getBoundingClientRect();
+      if (!height || height > Math.ceil(innerHeight * 0.68) || getComputedStyle(image).objectFit !== 'contain') {
+        issues.push(selector + ' screenshot fit');
+      }
+    }
     const actionable = '.header-inner .brand, .site-nav a, .language-picker summary, .header-inner button, .hero-cta a';
     const actions = [...document.querySelectorAll(actionable)].filter(element => element.getClientRects().length);
     const controls = [

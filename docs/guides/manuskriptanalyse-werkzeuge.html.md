@@ -104,3 +104,5 @@ Die Browser-Übung funktioniert ohne Installation. Der lokale Arbeitsraum verarb
 **Wird jede Wiederholung als Fehler gewertet?**
 
 Die Fundstellen zeigen dir, wo die Wörter stehen. Ob eine Wiederholung Tempo, Orientierung oder Stimme stärkt, entscheidest du im Zusammenhang.
+
+[Alle Anleitungen](../index-de.html#guides) [Artikel](../blog/index.html) [Quellcode](https://github.com/mfahsold/lixity) [Lizenz](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) [Website-Messung](../index-de.html#website-measurement) [Impressum](../index-de.html#impressum)
