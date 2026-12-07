@@ -81,6 +81,7 @@ DOCS_ROOT_FILES = {
     "USAGE.md",
     # One project demo and its reviewed outputs; sibling build files stay unpublished.
     "demo/report.html",
+    "demo/de/report.html",
     "sandbox/index.html",
     # The former research page is a compatibility entry, not a second project.
     "demo/research.html",
@@ -191,7 +192,7 @@ def _demo_bundle_files(source: Path, *, directory: str = "demo", entrypoint: str
     selected = {directory + "/manifest.json"}
     for name, metadata in data["files"].items():
         approved = isinstance(name, str) and (
-            (directory == "demo" and "demo/" + name in DOCS_ROOT_FILES)
+            (directory in {"demo", "demo/de"} and directory + "/" + name in DOCS_ROOT_FILES)
             or (mode is not None and name == "index.html")
             or (approved_analysis and name == "analysis.html")
             or name in audio_assets
@@ -265,10 +266,13 @@ def stage(
     if screenshots:
         screenshot_paths.update({"screenshots/README.md", "screenshots/manifest.json"})
     demo_files = _demo_bundle_files(source)
-    # Only these two deliberately reviewed publication directories are added;
+    demo_files.update(_demo_bundle_files(source, directory="demo/de"))
+    # Only these deliberately reviewed publication directories are added;
     # a sibling folder or even its own manifest never grants publication.
     for mode in ("reader", "companion"):
         demo_files.update(_demo_bundle_files(source, directory="demo/" + mode,
+                                            entrypoint="index.html", mode=mode))
+        demo_files.update(_demo_bundle_files(source, directory="demo/de/" + mode,
                                             entrypoint="index.html", mode=mode))
     selected: list[Path] = []
     resolved_root, assets = _canonical_assets_dir(source, checkout_root)

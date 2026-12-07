@@ -522,7 +522,13 @@ PROFILE_DATA: dict[str, dict[str, Any]] = {
         ),
         # Listed finite forms are lexical cues, not a syntactic perception parse.
         "filter_verbs_regex": (
-            r"\b(spüre|spürte|fühle|fühlte|merke|merkte|glaube|glaubte|"
+            r"\b(spüre|spürst|spürt|spüren|spürte|spürtest|spürten|"
+            r"fühle|fühlst|fühlt|fühlen|fühlte|fühltest|fühlten|"
+            r"merke|merkst|merkt|merken|merkte|merktest|merkten|"
+            r"bemerke|bemerkst|bemerkt|bemerken|bemerkte|bemerktest|bemerkten|"
+            r"glaube|glaubst|glaubt|glauben|glaubte|glaubtest|glaubten|"
+            r"denke|denkst|denkt|denken|dachte|dachtest|dachten|"
+            r"sehe|siehst|sieht|sehen|sah|sahst|sahen|"
             r"höre|hörst|hört|hören|hörte|hörtest|hörtet|hörten|"
             r"rieche|riechst|riecht|riechen|roch|rochst|rocht|rochen)\b"
         ),
@@ -911,7 +917,16 @@ PROFILE_DATA: dict[str, dict[str, Any]] = {
             "durent"
             r")\b"
         ),
-        "filter_verbs_regex": r"\b(sens|sentais|ressens|ressentais|pense|pensais|crois|croyais)\b",
+        "filter_verbs_regex": (
+            r"\b(sens|sent|sentais|sentait|sentaient|sentit|sentirent|"
+            r"ressens|ressent|ressentais|ressentait|ressentaient|ressentit|ressentirent|"
+            r"remarque|remarquais|remarquait|remarquaient|remarqua|remarquèrent|"
+            r"pense|pensais|pensait|pensaient|pensa|pensèrent|"
+            r"crois|croit|croyais|croyait|croyaient|crut|crurent|"
+            r"vois|voit|voyais|voyait|voyaient|vit|virent|"
+            r"entends|entend|entendais|entendait|entendaient|entendit|entendirent|"
+            r"aperçois|aperçoit|apercevais|apercevait|apercevaient|aperçut|aperçurent)\b"
+        ),
         # Signal keywords: project-neutral (configure via CorpusConfig.signal_keywords).
         "signal_keywords": {},
         "stopwords": (
@@ -1040,7 +1055,15 @@ PROFILE_DATA: dict[str, dict[str, Any]] = {
             "pasó|pasamos|pasaron|empecé|empezó|empezamos|empezaron"
             r")\b"
         ),
-        "filter_verbs_regex": r"\b(siento|sentía|pienso|pensaba|creo|creía)\b",
+        "filter_verbs_regex": (
+            r"\b(siento|siente|sienten|sentía|sentían|sintió|sintieron|"
+            r"noto|notaba|notaban|notó|notaron|"
+            r"percibo|percibe|perciben|percibía|percibían|percibió|percibieron|"
+            r"pienso|piensa|piensan|pensaba|pensaban|pensó|pensaron|"
+            r"creo|cree|creen|creía|creían|creyó|creyeron|"
+            r"veo|veía|veían|vio|vieron|"
+            r"oigo|oye|oyen|oía|oían|oyó|oyeron)\b"
+        ),
         # Signal keywords: project-neutral (configure via CorpusConfig.signal_keywords).
         "signal_keywords": {},
         "stopwords": (
@@ -1157,7 +1180,15 @@ PROFILE_DATA: dict[str, dict[str, Any]] = {
             "vissi|visse"
             r")\b"
         ),
-        "filter_verbs_regex": r"\b(sento|sentivo|penso|pensavo|credo|credevo)\b",
+        "filter_verbs_regex": (
+            r"\b(sento|sente|sentono|sentivo|sentiva|sentivano|sentì|sentirono|"
+            r"noto|notavo|notava|notavano|notò|notarono|"
+            r"penso|pensa|pensano|pensavo|pensava|pensavano|pensò|pensarono|"
+            r"credo|crede|credono|credevo|credeva|credevano|credette|credettero|"
+            r"vedo|vede|vedono|vedevo|vedeva|vedevano|vide|videro|"
+            r"odo|ode|odono|udivo|udiva|udivano|udì|udirono|"
+            r"accorgo|accorge|accorgono|accorgevo|accorgeva|accorgevano|accorse|accorsero)\b"
+        ),
         # Signal keywords: project-neutral (configure via CorpusConfig.signal_keywords).
         "signal_keywords": {},
         "stopwords": (
@@ -1276,7 +1307,15 @@ PROFILE_DATA: dict[str, dict[str, Any]] = {
             "passaram|comecei|começou|começamos|começaram"
             r")\b"
         ),
-        "filter_verbs_regex": r"\b(sinto|sentia|penso|pensava|acho|achava)\b",
+        "filter_verbs_regex": (
+            r"\b(sinto|sente|sentem|sentia|sentiam|sentiu|sentiram|"
+            r"noto|notava|notavam|notou|notaram|"
+            r"percebo|percebe|percebem|percebia|percebiam|percebeu|perceberam|"
+            r"penso|pensa|pensam|pensava|pensavam|pensou|pensaram|"
+            r"acho|acha|acham|achava|achavam|achou|acharam|"
+            r"vejo|vê|veem|via|viam|viu|viram|"
+            r"ouço|ouve|ouvem|ouvia|ouviam|ouviu|ouviram)\b"
+        ),
         # Signal keywords: project-neutral (configure via CorpusConfig.signal_keywords).
         "signal_keywords": {},
         "stopwords": (
@@ -1337,7 +1376,7 @@ PROFILE_DATA: dict[str, dict[str, Any]] = {
     "nl": {
         "name": "Nederlands",
         "word_regex": r"\b[^\W\d_]+(?:['’][^\W\d_]+)*\b",
-        "dialogue_regex": r"[„\"]([^”\"]+)[”\"]",
+        "dialogue_regex": r"[„“\"]([^”\"]+)[”\"]",
         "praesens_regex": (
             r"\b("
             "ben|bent|is|zijn|heb|hebt|heeft|hebben|"
@@ -1368,7 +1407,14 @@ PROFILE_DATA: dict[str, dict[str, Any]] = {
             "schreven|las|lazen|reed|reden|werd|werden"
             r")\b"
         ),
-        "filter_verbs_regex": r"\b(voel|voelde|denk|dacht|vind|vond)\b",
+        "filter_verbs_regex": (
+            r"\b(voel|voelt|voelde|voelden|"
+            r"merk|merkt|merkte|merkten|"
+            r"denk|denkt|dacht|dachten|"
+            r"vind|vindt|vond|vonden|"
+            r"zie|ziet|zag|zagen|"
+            r"hoor|hoort|hoorde|hoorden)\b"
+        ),
         # Signal keywords: project-neutral (configure via CorpusConfig.signal_keywords).
         "signal_keywords": {},
         "stopwords": (
@@ -2183,6 +2229,9 @@ LEXICON: dict[str, dict[str, list[str]]] = {
             "contra",
             "según",
             "tras",
+            "ante",
+            "al",
+            "del",
         ],
         "conjunctions": [
             "y",
@@ -2342,6 +2391,48 @@ LEXICON: dict[str, dict[str, list[str]]] = {
             "durante",
             "dopo",
             "prima",
+            "nel",
+            "nello",
+            "nella",
+            "nei",
+            "negli",
+            "nelle",
+            "nell'",
+            "nell’",
+            "del",
+            "dello",
+            "della",
+            "dei",
+            "degli",
+            "delle",
+            "dell'",
+            "dell’",
+            "al",
+            "allo",
+            "alla",
+            "ai",
+            "agli",
+            "alle",
+            "all'",
+            "all’",
+            "dal",
+            "dallo",
+            "dalla",
+            "dai",
+            "dagli",
+            "dalle",
+            "dall'",
+            "dall’",
+            "sul",
+            "sullo",
+            "sulla",
+            "sui",
+            "sugli",
+            "sulle",
+            "sull'",
+            "sull’",
+            "col",
+            "coi",
         ],
         "conjunctions": [
             "e",
@@ -2490,6 +2581,54 @@ LEXICON: dict[str, dict[str, list[str]]] = {
             "durante",
             "contra",
             "após",
+            "no",
+            "na",
+            "nos",
+            "nas",
+            "do",
+            "da",
+            "dos",
+            "das",
+            "ao",
+            "à",
+            "aos",
+            "às",
+            "pelo",
+            "pela",
+            "pelos",
+            "pelas",
+            "num",
+            "numa",
+            "nuns",
+            "numas",
+            "dum",
+            "duma",
+            "duns",
+            "dumas",
+            "deste",
+            "desta",
+            "destes",
+            "destas",
+            "desse",
+            "dessa",
+            "desses",
+            "dessas",
+            "daquele",
+            "daquela",
+            "daqueles",
+            "daquelas",
+            "neste",
+            "nesta",
+            "nestes",
+            "nestas",
+            "nesse",
+            "nessa",
+            "nesses",
+            "nessas",
+            "naquele",
+            "naquela",
+            "naqueles",
+            "naquelas",
         ],
         "conjunctions": [
             "e",
@@ -4475,7 +4614,10 @@ STYLE_DATA: dict[str, dict[str, Any]] = {
         "first_person_starters": ["je", "j"],
         "passive_regex": (
             r"\b(?:est|sont|était|étaient|fut|furent|été|sera|seront)\s+"
-            r"(?:\w{2,}(?:é|ée|és|ées)|\w{3,}(?:i|is|it|u|us|ut)|lu(?:e|es|s)?)\b"
+            r"(?:\w{2,}(?:é|ée|és|ées)|\w{3,}(?:i|is|it|u|us|ut)"
+            r"|(?:écrit|fait|dit|mis|pris|vu|ouvert|offert|couvert|construit|"
+            r"détruit|produit|conduit|lu|su|reçu|aperçu|connu|vendu|rendu|"
+            r"entendu|perdu)(?:e|es|s)?)\b"
         ),
         "nominal_suffixes": [
             "tion",
@@ -4521,7 +4663,8 @@ STYLE_DATA: dict[str, dict[str, Any]] = {
         "first_person_starters": ["yo"],
         "passive_regex": (
             r"\b(?:es|son|era|eran|fue|fueron|será|serán|sido)\s+"
-            r"(?:\w{2,}(?:ad[oa]|id[oa]|íd[oa])s?|rot[oa]s?)\b"
+            r"(?:\w{2,}(?:ad[oa]|id[oa]|íd[oa])s?"
+            r"|(?:escrit|hech|vist|dich|puest|abiert|rot|vuelt|cubiert|resuelt)[oa]s?)\b"
         ),
         "nominal_suffixes": [
             "ción",
@@ -4566,7 +4709,9 @@ STYLE_DATA: dict[str, dict[str, Any]] = {
         "first_person_starters": ["io"],
         "passive_regex": (
             r"\b(?:è|sono|era|erano|fu|furono|sarà|saranno|stat[oaie])\s+"
-            r"(?!stat[oaie]\b)(?:\w{2,}(?:at[oaie]|ut[oaie]|it[oaie])|(?:rott|lett)[oaie])\b"
+            r"(?!stat[oaie]\b)(?:\w{2,}(?:at[oaie]|ut[oaie]|it[oaie])"
+            r"|(?:scritt|fatt|dett|vist|mess|pres|apert|chius|rott|lett|"
+            r"scelt|pers|res|offert|copert|scopert|prodott|condott)[oaie])\b"
         ),
         "nominal_suffixes": [
             "zione",
@@ -4610,7 +4755,9 @@ STYLE_DATA: dict[str, dict[str, Any]] = {
         "first_person_starters": ["eu"],
         "passive_regex": (
             r"\b(?:é|são|era|eram|foi|foram|será|serão|sido)\s+"
-            r"(?:\w{2,}(?:ad[oa]|id[oa])s?|(?:lid|rot)[oa]s?)\b"
+            r"(?:\w{2,}(?:ad[oa]|id[oa])s?"
+            r"|(?:escrit|feit|dit|vist|post|abert|cobert|descobert|impress|"
+            r"aceit|pag|pres|mort|ocult|lid|rot)[oa]s?|entregues?)\b"
         ),
         "nominal_suffixes": [
             "ção",

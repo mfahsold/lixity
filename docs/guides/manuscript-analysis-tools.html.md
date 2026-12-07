@@ -6,7 +6,7 @@ Start with the question you need to answer about the manuscript. Grammar checkin
 
 [Werkzeugvergleich auf Deutsch](manuskriptanalyse-werkzeuge.html)
 
-Updated 30 November 2026
+Updated 7 December 2026
 
 <a id="same-passage"></a>
 
@@ -41,6 +41,20 @@ On 30 November 2026, the Lixity exercise surfaced **hall** three times automatic
 - **novelWriter** organizes a draft into separate scene and chapter files. Assemble them into a manuscript and export it as DOCX or Markdown, among other formats. [Building a manuscript in novelWriter](https://novelwriter.io/docs/user_interface/manuscript.html)
 
 - **Zotero with LibreOffice Writer** suits books that require dynamic citations and a bibliography or a DOCX handoff. Lixity's research links connect evidence to passages, and its reading exports are PDF and web. Use a separate export tool for DOCX or EPUB. [Zotero word processor integration](https://www.zotero.org/support/word_processor_integration)
+
+<a id="side-by-side"></a>
+
+## Side-by-side task and edition comparison
+
+Licensing, pricing and feature scope checked against each vendor’s public documentation (verified December 2026; check vendor pages for current regional taxes or seasonal discounts).
+
+| Tool | Offline / local-first | Chapter-vs-manuscript drift | Source & claim dossiers | License & pricing (verified Dec 2026) | Complementary use with Lixity |
+| --- | --- | --- | --- | --- | --- |
+| **Lixity** | Yes (local engine, files and exports; optional external speech service only if configured) | Yes (self-calibrating chapter corridor + saved-version diffs linked to passages) | Yes (retained source revisions, claims, decisions and dossier PDFs) | Open source (`AGPL-3.0-or-later`), free for writing, research and self-publishing; commercial license available | Primary local revision and research workspace, or companion via Markdown / `.docx` chapter import. |
+| **[Papyrus](https://papyrus.de/)** (v12, formerly Papyrus Autor) | Local desktop app (Windows, macOS; periodic online license check) | Style & readability analysis plus chapter chart against document average | Integrated organizer, character sheets and Thinkboard (no versioned source archive) | One-time purchase, no subscription: €349 full (up to 3 devices), €279 Education, €149 upgrade; free trial | Keep Papyrus for German/English drafting and Duden grammar; import chapters into Lixity for chapter-drift corridors or versioned source dossiers. |
+| **[ProWritingAid](https://prowritingaid.com/)** | No (cloud analysis requires internet access) | 25+ grammar, style and echoes reports; optional AI chapter/manuscript critiques | No (focused on line editing and critiques) | Free tier; Premium $30/mo, $120/yr or $399 lifetime; Premium Pro $36/mo, $144/yr or $699 lifetime (list prices) | Use for English grammar/spelling and line-level rephrasing; use Lixity locally for chapter comparisons and retained evidence. |
+| **[AutoCrit](https://www.autocrit.com/)** | No (web platform requires internet access) | 25+ fiction reports (Repeated Words, Pacing, Dialogue) + genre/bestseller benchmarks | Digital noteboards and planning cards (no versioned source archive) | Free Forever tier (selected tools); Pro $30/mo or $180/yr ($15/mo billed annually) | Use for English fiction benchmarks and workshops; use Lixity for offline multilingual analysis and source traceability. |
+| **[novelWriter](https://novelwriter.io/)** | Yes (local plain-text/Markdown project files on Linux, macOS, Windows) | Project search, word counts and outline stats (no statistical style-drift suite) | Structured character, plot and world notes with cross-references | Free and open source (`GPL-3.0`); optional donations | Draft scenes and assemble DOCX/Markdown in novelWriter; export a copy into Lixity for style drift and revision diffs. |
 
 <a id="families"></a>
 

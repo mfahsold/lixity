@@ -174,7 +174,7 @@ _INDIRECT_SPEECH_REGEXES: dict[str, tuple[str, ...]] = {
     ),
     "fr": (
         r"\b(?:dit|déclara|affirma|répondit|expliqua|ajouta|demanda|pensa|crut|"
-        r"sentit|sut|comprit|espéra|craignit)\s+(?:qu'|que|si)\b",
+        r"sentit|sut|comprit|espéra|craignit)\s+(?:qu['’](?=\w)|(?:que|si)\b)",
     ),
     "es": (
         r"\b(?:dijo|declaró|afirmó|respondió|explicó|añadió|preguntó|pensó|creyó|"

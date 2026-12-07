@@ -46,6 +46,7 @@ from .pdf_context import manuscript_pdf_token, project_settings_token
 from .views import build_server_dashboard, sanitize_filename
 
 EXAMPLE_BUNDLE = Path(__file__).resolve().parents[1] / "example" / "warehouse-4"
+EXAMPLE_BUNDLE_DE = Path(__file__).resolve().parents[1] / "example" / "warehouse-4-de"
 _MANUSCRIPT_SUFFIXES = frozenset({".md", ".markdown", ".txt"})
 
 
@@ -354,10 +355,18 @@ class ProjectRoutesMixin(ResponseMixin):
             "reload": True,
         })
 
-    def _open_example_copy(self) -> None:
-        target = Path(self.project_create_base or (Path.home() / "Lixity")).resolve() / EXAMPLE_BUNDLE.name
+    def _select_example_bundle(self, template: str) -> Path:
+        if template == EXAMPLE_BUNDLE_DE.name and EXAMPLE_BUNDLE_DE.is_dir():
+            return EXAMPLE_BUNDLE_DE
+        if template == EXAMPLE_BUNDLE.name and (self.language or "").strip().lower() == "de" and EXAMPLE_BUNDLE_DE.is_dir():
+            return EXAMPLE_BUNDLE_DE
+        return EXAMPLE_BUNDLE
+
+    def _open_example_copy(self, template: str = "warehouse-4") -> None:
+        bundle = self._select_example_bundle(template)
+        target = Path(self.project_create_base or (Path.home() / "Lixity")).resolve() / bundle.name
         try:
-            restore(EXAMPLE_BUNDLE, target)
+            restore(bundle, target)
         except (OSError, ResearchError, ValueError) as exc:
             if target.exists() or target.is_symlink():
                 self._error(str(exc), 409, error_code="example-folder-exists")
@@ -367,8 +376,9 @@ class ProjectRoutesMixin(ResponseMixin):
         self._handle_project_open({"path": str(target)})
 
     def _handle_project_create(self, payload: dict[str, Any]) -> None:
-        if payload.get("template") == EXAMPLE_BUNDLE.name:
-            self._open_example_copy()
+        template = payload.get("template")
+        if template in {EXAMPLE_BUNDLE.name, EXAMPLE_BUNDLE_DE.name}:
+            self._open_example_copy(str(template))
             return
         title = str(payload.get("title") or "Untitled Project").strip()
         language_value = payload.get("language", self.language or "en")

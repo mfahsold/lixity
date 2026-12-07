@@ -69,7 +69,7 @@ $og_locales
 <div class="hero-cta">
 <a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="exercise-cta">$sandbox_cta</a>
 <a class="ctl" href="$install_path#desktop" hreflang="$install_language" id="download-cta">$hero_preview_cta</a>
-<a class="ctl" href="demo/report.html" hreflang="en" id="example-cta">$example_cta</a>
+<a class="ctl" href="$demo_path" hreflang="$demo_language" id="example-cta">$example_cta</a>
 </div></div>
 </div>
 <figure class="hero-film">
@@ -99,13 +99,13 @@ $og_locales
 <source src="$tour_landscape_mp4" type="video/mp4"/>
 <source src="$tour_landscape_webm" type='video/webm; codecs="av01.0.08M.08"'/>
 <track kind="captions" src="videos/product-tour-$lang.vtt" srclang="$lang" label="$language_name"/>
-<a href="demo/report.html" hreflang="en">$demo</a>
+<a href="$demo_path" hreflang="$demo_language">$demo</a>
 </video>
 <p class="tour-caption" aria-hidden="true" hidden><span>$tour_opening</span></p>
 </div>
 <figcaption>
 <div class="tour-actions"><button type="button" class="ctl tour-toggle" data-play="$tour_play" data-pause="$tour_pause" hidden>$tour_play</button><a class="ctl tour-explore" href="$passage_guide_path" hreflang="$passage_guide_language">$research_case_link <span aria-hidden="true">→</span></a><p id="tour-note">$tour_note</p></div>
-<p class="tour-error" role="status" hidden>$tour_error <a href="demo/report.html" hreflang="en">$demo</a></p>
+<p class="tour-error" role="status" hidden>$tour_error <a href="$demo_path" hreflang="$demo_language">$demo</a></p>
 <details id="tour-transcript"><summary>$tour_transcript</summary><ol>
 $tour_cues
 </ol></details>
@@ -119,7 +119,7 @@ $tour_cues
 </section>
 <section class="home-section" id="features" aria-labelledby="features-title"><h2 id="features-title">$tasks_title</h2><div class="home-tasks">
 <article id="writing" class="home-feature"><h3>$read_title</h3><p>$read_text</p><div class="home-task-links"><a href="blog/warehouse-4-dossier-pruefung-de.html#vorher-nachher" hreflang="de">$chapter_revision_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">$editor_link</a></div></article>
-<article id="research-workspace" class="home-feature site-split site-split--media-first"><div><h3>$research_title</h3><p>$research_text</p><div class="home-task-links"><a href="demo/report.html#research-manager" hreflang="en">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div></div><img class="site-media" src="screenshots/dashboard-research-dossiers.png" alt="$research_image_alt" width="2368" height="2148" loading="lazy" decoding="async"/></article>
+<article id="research-workspace" class="home-feature site-split site-split--media-first"><div><h3>$research_title</h3><p>$research_text</p><div class="home-task-links"><a href="$demo_path#research-manager" hreflang="$demo_language">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div></div><img class="site-media" src="screenshots/dashboard-research-dossiers.png" alt="$research_image_alt" width="2368" height="2148" loading="lazy" decoding="async"/></article>
 <article id="reading-copies" class="home-feature"><h3>$listen_title</h3><p>$listen_text</p><div class="home-task-links"><a href="demo/reader/index.html#publication-audio-player" hreflang="en">$audio_example_link</a><a href="demo/reader/index.html" hreflang="en">$reading_copy</a><a href="demo/warehouse-4-dossier.pdf" hreflang="en">$dossier_example</a></div></article>
 </div></section>
 <section class="home-section home-editorial site-split site-panel ui-surface-frame" id="sandbox" aria-labelledby="sandbox-title">

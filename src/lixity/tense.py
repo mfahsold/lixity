@@ -30,6 +30,19 @@ _PERFECT_MAX_CLAUSE_WORDS = 12
 _EN_PERFECT_MAX_GAP_WORDS = 3
 _CLAUSE_END = re.compile(r"[.!?,;:]")
 _SPANISH_HABER = frozenset({"he", "has", "ha", "hemos", "habéis", "han"})
+_ITALIAN_NOUN_HOMOGRAPHS = frozenset({"porta", "porto", "lavoro", "aspetto"})
+_ITALIAN_DETERMINERS = frozenset({
+    "il", "lo", "la", "i", "gli", "le", "un", "uno", "una",
+    "del", "dello", "della", "dei", "degli", "delle",
+    "al", "allo", "alla", "ai", "agli", "alle",
+    "dal", "dallo", "dalla", "dai", "dagli", "dalle",
+    "nel", "nello", "nella", "nei", "negli", "nelle",
+    "sul", "sullo", "sulla", "sui", "sugli", "sulle",
+    "col", "coi",
+    "questo", "questa", "quel", "quello", "quella",
+    "mio", "mia", "tuo", "tua", "suo", "sua", "nostro", "nostra", "vostro", "vostra",
+})
+_ITALIAN_ELIDED_DETERMINERS = frozenset({"l", "un", "dell", "all", "dall", "nell", "sull"})
 _EN_PERFECT_AUX = frozenset({"have", "has", "had"})
 _EN_PRETERITE_ONLY = frozenset({
     "went", "saw", "drank", "spoke", "wrote", "ate", "ran", "drove", "took", "gave",
@@ -63,6 +76,20 @@ def _after_german_article_contraction(
     return gap.isspace() and _BLANK_LINE.search(gap) is None
 
 
+def _after_italian_determiner(
+    text: str, tokens: Sequence[tuple[int, int, str, str]], index: int,
+) -> bool:
+    if index == 0:
+        return False
+    prev_low = tokens[index - 1][3]
+    gap = text[tokens[index - 1][1]:tokens[index][0]]
+    if prev_low in _ITALIAN_DETERMINERS:
+        return gap.isspace() and _BLANK_LINE.search(gap) is None
+    if prev_low in _ITALIAN_ELIDED_DETERMINERS:
+        return gap in {"'", "’"}
+    return False
+
+
 class TenseMatcher:
     """Count effective cues; explicit overrides retain independent matching."""
 
@@ -82,6 +109,7 @@ class TenseMatcher:
         self._german = language.key == "de"
         self._english = language.key == "en"
         self._spanish = language.key == "es"
+        self._italian = language.key == "it"
         self._model = config.tense_model
         self._scope = config.tense_scope
         self._quotation = compile_pattern(config.dialogue_regex) if config.dialogue_regex is not None else None
@@ -426,5 +454,9 @@ class TenseMatcher:
             # A title-case form immediately after a fused preposition and
             # article ("beim Lesen") is a nominal use, not a finite cue.
             and not (self._german and w_raw.istitle() and _after_german_article_contraction(text, word_tokens, index))
+            # Common Italian noun/verb homographs immediately after a
+            # determiner ("la porta", "alla porta", "il lavoro", "l’aspetto")
+            # are nominal uses, not present-tense finite cues.
+            and not (self._italian and w_low in _ITALIAN_NOUN_HOMOGRAPHS and _after_italian_determiner(text, word_tokens, index))
         ]
         return present, sorted(past)

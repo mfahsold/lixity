@@ -48,7 +48,9 @@ from scripts.example_publications import (  # noqa: E402
     _require,
     _site_navigation,
     build_publication_examples,
+    build_publication_examples_de,
     build_research_demo,
+    build_research_demo_de,
 )
 
 # Each generated HTML page must fit its reviewed budget, including its inline
@@ -58,6 +60,9 @@ DEMO_PAGE_BUDGETS: dict[str, int] = {
     "docs/demo/report.html": 7_500_000,
     "docs/demo/reader/index.html": 1_750_000,
     "docs/demo/companion/index.html": 1_750_000,
+    "docs/demo/de/report.html": 7_500_000,
+    "docs/demo/de/reader/index.html": 1_750_000,
+    "docs/demo/de/companion/index.html": 1_750_000,
 }
 
 
@@ -159,6 +164,26 @@ def build_demo(root: Path) -> Path:
         return demo
 
 
+def build_demo_de(root: Path) -> Path:
+    """Build the public German WIP project through the shared native workspace builder."""
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory(prefix="lixity-public-demo-de-") as directory:
+        from scripts.example_project import (
+            create_example_project,
+            save_example_character_dossier,
+            save_example_scene_dossier,
+        )
+
+        project = Path(directory).resolve() / "research-demo-de"
+        example = create_example_project(project, language="de")
+        save_example_character_dossier(project, example["character_evidence_id"], language="de")
+        save_example_scene_dossier(project, language="de")
+        demo = build_research_demo_de(root, project)
+        build_publication_examples_de(root, project)
+        return demo
+
+
 def excerpt(text: str, chapters: int) -> str:
     """Keep the front matter and the first chapters of a public-domain work."""
     parts = re.split(r"(?m)^(?=## )", text)
@@ -244,9 +269,11 @@ def build_classic(root: Path, example: ClassicExample) -> tuple[Path, Path]:
 
 def _task_build_demo(root: Path) -> list[tuple[Path, str]]:
     demo = build_demo(root)
+    demo_de = build_demo_de(root)
     check_demo_budgets(root)
     items: list[tuple[Path, str]] = [
         (demo, f"{demo.stat().st_size:,} bytes"),
+        (demo_de, f"{demo_de.stat().st_size:,} bytes"),
         (root / "LICENSE", ""),
     ]
     dossier = demo.with_name(DEMO_DOSSIER_PDF)
@@ -254,6 +281,8 @@ def _task_build_demo(root: Path) -> list[tuple[Path, str]]:
     for mode in ("reader", "companion"):
         page = root / f"docs/demo/{mode}/index.html"
         items.append((page, f"{page.stat().st_size:,} bytes"))
+        page_de = root / f"docs/demo/de/{mode}/index.html"
+        items.append((page_de, f"{page_de.stat().st_size:,} bytes"))
     return items
 
 

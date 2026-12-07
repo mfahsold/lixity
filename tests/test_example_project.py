@@ -58,3 +58,52 @@ def test_shipped_example_restores_current_manuscript_and_evidence(tmp_path):
     links = api.list_evidence_links(target, claim_id=lead["id"])["evidence_links"]
     assert len(links) == 2
     assert {link["relation"] for link in links} == {"qualifies"}
+
+
+def test_german_wip_example_project_has_markers_directions_dossiers_and_wip_chapter(tmp_path):
+    from lixity.analysis_review import review_analysis
+    from lixity.config import read_explicit_project_config
+    from lixity.markers import list_markers
+    from lixity.research import api
+    from lixity.speech_direction import direction_state
+    from scripts.example_project import create_example_project
+
+    target = tmp_path / "example-de"
+    created = create_example_project(target, language="de")
+    assert created["project"] == target
+    config = read_explicit_project_config(target)
+    assert config["manuscript"] == "schuppen-4-manuskript.md"
+    assert config["language"] == "de"
+
+    manuscript = target / config["manuscript"]
+    text = manuscript.read_text(encoding="utf-8")
+    assert manuscript.read_bytes() == Path("samples/first-look-de.md").read_bytes()
+    assert "## Die Waage am Südkai (Entwurf)" in text
+
+    markers = list_markers(text)
+    assert len(markers) == 13
+    assert {m.kind for m in markers} == {"todo", "sachcheck", "pruefen", "achtung"}
+
+    direction = direction_state(target, manuscript)
+    directed = direction["directions"]
+    assert len(directed) == 3
+    assert all(item.get("instructions") and item.get("reader_note") for item in directed)
+
+    review = review_analysis(target, manuscript=manuscript, language="de")
+    assert any(obs["status"] == "later" for obs in review["observations"])
+
+    assert api.audit(target)["ok"]
+    dossiers = {d["title"]: d for d in api.list_dossiers(target)["dossiers"]}
+    assert "Schuppen 4 – Fallakte & Kapitelplan (WIP)" in dossiers
+    assert "Kapitel 7 (WIP): Straße oder Brückenwaage?" in dossiers
+
+
+def test_shipped_german_example_bundle_restores_cleanly(tmp_path):
+    from lixity.project_backup import restore
+    from lixity.research import api
+    from lixity.server.routes_project import EXAMPLE_BUNDLE_DE
+
+    target = tmp_path / "installed-example-de"
+    restore(EXAMPLE_BUNDLE_DE, target)
+    assert (target / "schuppen-4-manuskript.md").read_bytes() == Path("samples/first-look-de.md").read_bytes()
+    assert api.audit(target)["ok"]

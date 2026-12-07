@@ -106,9 +106,9 @@ _SPACED_ABBR_RE = re.compile(
     rf"(?<!{_ALPHA_SEG})({_ALPHA_SEG}{{1,4}}(?:\.\s+{_ALPHA_SEG}{{1,4}})+)\.(?=\s|$)",
     re.UNICODE,
 )
-# Abbreviation at the end of a token, e.g. "z.B." / "Mr."
+# Abbreviation at the end of a token, e.g. "z.B." / "Mr." / "éd."
 _ABBR_RE = re.compile(
-    r"(?<![A-Za-zÄÖÜäöüß])([A-Za-zÄÖÜäöüß][\wÄÖÜäöüß.&-]*?)\.(?=\s|$)", re.UNICODE
+    rf"(?<!{_ALPHA_SEG})({_ALPHA_SEG}[\wÄÖÜäöüßÀ-ÖØ-Þà-öø-ÿ.&-]*?)\.(?=\s|$)", re.UNICODE
 )
 # Period between digits: 1.000 / 3.14 / 8.30
 _DIGIT_PERIOD_RE = re.compile(r"(?<=\d)\.(?=\d)")

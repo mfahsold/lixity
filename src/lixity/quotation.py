@@ -338,17 +338,21 @@ def _reply_pieces(
 
         closing = separators[index + 1]
         interruption = text[opening.end():closing.start()].strip()
+        after_closing = text[closing.end()] if closing.end() < line.end else ""
+        closing_punct = after_closing in ".!?…,:;"
         # Spaced marks can signal a new reply or a pause. Prefer the shared
         # editorial shape of a suspended reply plus a completed incise.
         spaced_incise = (
-            bool(spoken and interruption) and (spoken[-1] not in ".!?…" or interruption[0].islower())
-            and interruption[-1] in ".!?…" and text[opening.end()].isspace()
+            bool(spoken and interruption)
+            and (spoken[-1] not in ".!?…" or interruption[0].islower())
+            and (interruption[-1] in ".!?…" or (closing_punct and interruption[0].islower()))
+            and text[opening.end()].isspace()
         )
         if opening[0] != closing[0] or not (attached or spaced_incise):
             unclear.append((opening.start(), line.end))
             return
         start = closing.end()
-        if attached and start < line.end and text[start] in ".,:;":
+        if (attached or spaced_incise) and start < line.end and text[start] in ".!?…,:;":
             start += 1
         while start < line.end and text[start].isspace():
             start += 1

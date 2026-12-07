@@ -1358,7 +1358,9 @@ class TestPublicLanguages(unittest.TestCase):
                                       [locale for code, locale in OG_LOCALES.items() if code != language])
                 self.assertEqual(head.meta["robots"], ["max-image-preview:large"])
                 self.assertIn(f'href="{page_url(language)}"', text)
-                self.assertIn('href="demo/report.html" hreflang="en"', text)
+                demo_path = "demo/de/report.html" if language == "de" else "demo/report.html"
+                demo_language = "de" if language == "de" else "en"
+                self.assertIn(f'href="{demo_path}" hreflang="{demo_language}"', text)
                 sandbox_language = "de" if language == "de" else "en"
                 self.assertIn(f'href="sandbox/index.html?lang={sandbox_language}" hreflang="{sandbox_language}"', text)
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))

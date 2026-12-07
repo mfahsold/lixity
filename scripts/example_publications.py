@@ -14,7 +14,12 @@ from pathlib import Path
 
 from lixity import __version__
 from scripts.build_demo_audio import read_reviewed_recording
-from scripts.example_project import DEMO_MANUSCRIPT, manuscript_title, reviewed_visual_sources
+from scripts.example_project import (
+    DEMO_MANUSCRIPT,
+    DEMO_MANUSCRIPT_DE,
+    manuscript_title,
+    reviewed_visual_sources,
+)
 from scripts.stage_pages import DEMO_READER_AUDIO_CHAPTERS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -509,6 +514,162 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
         SiteManifest.model_validate(manifest)
         files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
         directory = root / "docs/demo" / mode
+        directory.mkdir(parents=True, exist_ok=True)
+        for name, content in files.items():
+            target = directory / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+        outputs[mode] = directory / "index.html"
+    return outputs
+
+
+def build_research_demo_de(root: Path, project: Path) -> Path:
+    """Wrap the production website export of the German WIP synthetic project."""
+    from lixity.site_contracts import SiteManifest
+    from lixity.site_export import prepare_site
+
+    manuscript = project / "schuppen-4-manuskript.md"
+    manuscript_bytes = manuscript.read_bytes()
+    if manuscript_bytes != DEMO_MANUSCRIPT_DE.read_bytes():
+        raise ValueError("The public German demo must use the reviewed synthetic German manuscript")
+    text = manuscript_bytes.decode("utf-8")
+    title = manuscript_title(text)
+
+    bundle = prepare_site(project, manuscript=manuscript, include_research=True, include_source_files=True)
+    files = {name: content for name, content in bundle.files.items() if name not in ("index.html", "manifest.json")}
+    document = bundle.files["index.html"].decode("utf-8")
+    document = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", document, count=1)
+    page_title = f"{title} – Deutsche WIP-Demo"
+    document = _replace_title(document, page_title)
+    head = _head_metadata(
+        canonical=f"{SITE}/demo/de/report.html",
+        title=page_title,
+        description=(
+            "Erkunde das deutsche WIP-Buchprojekt Die Kiste an Schuppen 4: "
+            "Kapitelrhythmus, 13 Arbeitsmarker, unvollständiges Kapitel 7, "
+            "Audio-Regieanweisungen und Recherche-Dossiers. Schreibgeschützt."
+        ),
+        language="de",
+        preview_image=(
+            "screenshots/dashboard-heatmap.png",
+            "Kapitelvergleich mit Abweichungen vom eigenen Manuskriptstil",
+        ),
+    )
+    counter = _analytics_endpoint(root)
+    counter_source = f" {counter}" if counter else ""
+    site_code = counter.removeprefix("https://").split(".", 1)[0] if counter else None
+    head = head.replace('src="../assets/analytics.js"',
+                        'src="../../assets/analytics.js" data-site-code="' +
+                        html.escape(json.dumps(site_code), quote=True) + '"', 1)
+    restrictions = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+                    'script-src \'self\' \'unsafe-inline\'; style-src \'unsafe-inline\'; '
+                    f'img-src \'self\' data: blob:{counter_source}; '
+                    'media-src \'self\' blob:; '
+                    'connect-src \'none\'; font-src data:; base-uri \'none\'; form-action \'none\'"/>')
+    document = document.replace("</head>", restrictions + head + "</head>", 1)
+    notice = (
+        '<details class="panel" id="example-context" aria-labelledby="example-heading">'
+        '<summary id="example-heading">Über diese schreibgeschützte deutsche WIP-Demo</summary>'
+        '<p><em>Die Kiste an Schuppen 4</em> ist ein fiktives deutsches Buchprojekt in Arbeit (WIP): '
+        'sechs Rohfassungs-Kapitel, das bewusst unvollständige Kapitel 7, dreizehn native Arbeitsmarker, '
+        'Audio-Regieanweisungen und verknüpfte Recherche-Dossiers.</p>'
+        '<div class="license-links"><a href="../../index-de.html">Über Lixity</a>'
+        '<a href="../../guides/first-look-de.html">Kurzer Rundgang</a>'
+        '<a href="../report.html" hreflang="en">Englische Demo</a>'
+        '<a href="../../guides/installation-de.html">Lokale App installieren</a></div>'
+        f'<p>Erzeugt aus dem Entwicklungsstand (Basisversion {__version__}). Schreibgeschützte Momentaufnahme.</p>'
+        '</details>'
+    )
+    document = document.replace("<footer>", notice + "<footer>", 1)
+    destination = root / "docs/demo/de/report.html"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    files["report.html"] = _finalize(document).encode("utf-8")
+    manifest = {
+        **bundle.manifest,
+        "entrypoint": "report.html",
+        "disclosures": [
+            *bundle.manifest["disclosures"],
+            "The public Pages wrapper adds reviewed navigation and optional privacy-respecting analytics.",
+        ],
+        "capabilities": {**bundle.manifest["capabilities"], "automatic_external_requests": bool(counter)},
+        "files": {
+            name: {"sha256": sha256(content).hexdigest(), "byte_length": len(content)}
+            for name, content in sorted(files.items())
+        },
+    }
+    SiteManifest.model_validate(manifest)
+    files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    for name, content in files.items():
+        target = destination.parent / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
+    return destination
+
+
+def build_publication_examples_de(root: Path, project: Path) -> dict[str, Path]:
+    """Publish the German reader and companion websites for Die Kiste an Schuppen 4."""
+    from lixity.site_contracts import SiteManifest
+    from lixity.site_export import prepare_site
+
+    manuscript = project / "schuppen-4-manuskript.md"
+    if manuscript.read_bytes() != DEMO_MANUSCRIPT_DE.read_bytes():
+        raise ValueError("Public German publications require the reviewed synthetic German manuscript")
+    outputs: dict[str, Path] = {}
+    for mode, cap in (("reader", None), ("companion", 3)):
+        bundle = prepare_site(
+            project, manuscript=manuscript, mode=mode,
+            publication_profile="readers", max_chapter=cap, include_source_files=True,
+            analysis_sections=["chapters"] if mode == "reader" else [], include_audio=False,
+        )
+        document = bundle.files["index.html"].decode("utf-8")
+        title = (
+            "Die Kiste an Schuppen 4 lesen" if mode == "reader"
+            else "Begleitheft zu Die Kiste an Schuppen 4"
+        )
+        description = (
+            "Lies das deutsche WIP-Beispielprojekt mit Kapitelanalyse und Begleitnotizen."
+            if mode == "reader" else
+            "Begleitnotizen zu Die Kiste an Schuppen 4 bis Kapitel 3 – freischaltbar nach Lesestand."
+        )
+        document = _replace_title(document, title)
+        metadata = _head_metadata(
+            canonical=f"{SITE}/demo/de/{mode}/index.html",
+            title=title, description=description, language="de", analytics=False,
+        )
+        document = document.replace("</head>", metadata + "</head>", 1)
+        document = _site_navigation(document, title, links=(
+            ("../report.html", "Arbeitsbereich"), ("../reader/", "Lesefassung"),
+            ("../companion/", "Nur Begleitheft"), ("../../../guides/first-look-de.html", "Rundgang"),
+            ("../../../guides/installation-de.html", "App installieren"),
+        ))
+        files = {**bundle.files, "index.html": _finalize(document).encode("utf-8")}
+        if mode == "reader":
+            analysis = files["analysis.html"].decode("utf-8")
+            analysis_title = "Kapitelvergleich: Die Kiste an Schuppen 4"
+            analysis = _replace_title(analysis, analysis_title)
+            analysis_meta = _head_metadata(
+                canonical=f"{SITE}/demo/de/reader/analysis.html",
+                title=analysis_title,
+                description="Vergleiche die Kapitel im deutschen WIP-Manuskript Die Kiste an Schuppen 4.",
+                language="de", analytics=False,
+            )
+            analysis = analysis.replace("</head>", analysis_meta + "</head>", 1)
+            files["analysis.html"] = _finalize(analysis).encode("utf-8")
+        files.pop("manifest.json")
+        manifest = {
+            **bundle.manifest,
+            "disclosures": [
+                *bundle.manifest["disclosures"],
+                "The reviewed public wrapper adds navigation and canonical metadata; no analytics.",
+            ],
+            "files": {
+                name: {"sha256": sha256(content).hexdigest(), "byte_length": len(content)}
+                for name, content in sorted(files.items())
+            },
+        }
+        SiteManifest.model_validate(manifest)
+        files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+        directory = root / "docs/demo/de" / mode
         directory.mkdir(parents=True, exist_ok=True)
         for name, content in files.items():
             target = directory / name

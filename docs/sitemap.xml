@@ -71,6 +71,22 @@
     <lastmod>2026-11-29</lastmod>
   </url>
   <url>
+    <loc>https://lixity.de/demo/de/report.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://lixity.de/demo/de/reader/index.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://lixity.de/demo/de/reader/analysis.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://lixity.de/demo/de/companion/index.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
     <loc>https://lixity.de/examples/effi-briest.html</loc>
     <lastmod>2026-11-29</lastmod>
   </url>
@@ -96,7 +112,7 @@
   </url>
   <url>
     <loc>https://lixity.de/guides/manuscript-analysis-tools.html</loc>
-    <lastmod>2026-11-30</lastmod>
+    <lastmod>2026-12-07</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/guides/research-pdf.html</loc>
@@ -214,6 +230,6 @@
   <url><loc>https://lixity.de/index-nl.html</loc><lastmod>2026-12-02</lastmod></url>
   <url>
     <loc>https://lixity.de/guides/manuskriptanalyse-werkzeuge.html</loc>
-    <lastmod>2026-11-30</lastmod>
+    <lastmod>2026-12-07</lastmod>
   </url>
 </urlset>

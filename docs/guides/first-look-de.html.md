@@ -34,7 +34,7 @@ Die schreibgeschützte Demo zeigt ein erfundenes englisches Hafenmanuskript. Auc
 
 - [Wie unterscheidet sich der Satzrhythmus zweier Kapitel?](#vergleichen)
 
-[Eine Frage in der Demo prüfen](../demo/report.html)
+[Deutsche WIP-Demo öffnen (Die Kiste an Schuppen 4)](../demo/de/report.html) [Englische Demo (Warehouse 4)](../demo/report.html)
 
 <a id="beleg"></a>
 
@@ -106,7 +106,9 @@ Bei der Tempusprüfung können auch Infinitive, Hilfsverben, Zitate und Rückbli
 
 ## Dieselbe Geschichte in verschiedenen Lesekopien
 
-- [Prüf-Arbeitsbereich:](../demo/report.html) Manuskript, Analyse und enthaltene Rechercheeinträge gemeinsam untersuchen.
+- [Deutscher Prüf-Arbeitsbereich (WIP):](../demo/de/report.html) *Die Kiste an Schuppen 4* mit 13 Arbeitsmarkern, unvollständigem Kapitel 7, Audio-Regieanweisungen und Recherche-Dossiers ([Lesefassung](../demo/de/reader/index.html) · [Begleitheft](../demo/de/companion/index.html)).
+
+- [Englischer Prüf-Arbeitsbereich:](../demo/report.html) Manuskript, Analyse und enthaltene Rechercheeinträge gemeinsam untersuchen.
 
 - [Roman mit Begleitmaterial:](../demo/reader/index.html) fortlaufend lesen, den Lesefortschritt bestätigen und ausgewählte Dossiernotizen öffnen. Der Analyse-Link führt zu den bewusst beigefügten Messwerten.
 

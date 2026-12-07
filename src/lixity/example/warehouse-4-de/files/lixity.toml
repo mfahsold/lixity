@@ -1,0 +1,50 @@
+title = "Die Kiste an Schuppen 4"
+manuscript = "schuppen-4-manuskript.md"
+language = "de"
+author_name = "Beispielautor:in"
+
+[characters.Mara]
+
+[characters.Ivo]
+
+[characters.Hansen]
+
+[motif_regexes]
+"Im Augenblick kann ich nur sagen" = '\bim augenblick kann ich nur sagen\b'
+
+[audio]
+schema_version = "lixity-audio-settings/5"
+selected = "narrator"
+
+[audio.profiles.narrator]
+name = "Erzählerin"
+engine = "qwen3"
+voice = "Ryan"
+language = "de"
+speed = 1.0
+paragraph_pause = 0.65
+scene_pause = 1.2
+[site_publications]
+"readers" = { "title" = "Schuppen 4 – Begleitheft für Leserinnen und Leser", "introduction" = "Wähle dein zuletzt gelesenes Kapitel, um passende Hintergrundnotizen freizuschalten.", "entries" = [{ "dossier_id" = "urn:uuid:672ab758-9eaf-45dd-adba-1e3b1917a56b", "revision" = 1, "section" = "Einführung für Leserinnen und Leser", "reveal_after_chapter" = 0, "title" = "Der Hafen rund um die Geschichte", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:cfbd2e3f-1883-448e-9f6a-989b07148b32", "revision" = 3, "section" = "Historische Karte", "reveal_after_chapter" = 0, "title" = "Eine Karte aus einer anderen Zeit", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:672ab758-9eaf-45dd-adba-1e3b1917a56b", "revision" = 1, "section" = "Grenzen der Wahrnehmung", "reveal_after_chapter" = 3, "title" = "Was Zeugen tatsächlich sehen", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:0c250d94-f92a-4af9-9a59-e4b5975c8fbd", "revision" = 1, "section" = "Offene Szenenplanung für Kapitel 7", "reveal_after_chapter" = 6, "title" = "Ausblick: Straße oder Brückenwaage?", "include_citations" = false, "include_geography" = false }] }
+
+[dossier_collections."case_records"]
+name = "Fallakte & Planung"
+dossier_ids = [
+  "urn:uuid:cfbd2e3f-1883-448e-9f6a-989b07148b32",
+  "urn:uuid:0c250d94-f92a-4af9-9a59-e4b5975c8fbd",
+]
+
+[dossier_collections."setting"]
+name = "Atmosphäre & Rhythmus"
+dossier_ids = [
+  "urn:uuid:672ab758-9eaf-45dd-adba-1e3b1917a56b",
+]
+[register_profiles]
+"hafen_ermittlung" = { "asl" = { "lower" = 12.0, "upper" = 22.0 }, "dialog_pct" = { "lower" = 35.0, "upper" = 65.0 } }
+"kai_aktion" = { "asl" = { "lower" = 5.0, "upper" = 12.0 }, "staccato_pct" = { "lower" = 35.0, "upper" = 80.0 } }
+"behoerden_protokoll" = { "passive_density" = { "lower" = 20.0, "upper" = 70.0 } }
+[chapter_registers]
+"1" = "hafen_ermittlung"
+"2" = "kai_aktion"
+"3" = "hafen_ermittlung"
+"4" = "behoerden_protokoll"

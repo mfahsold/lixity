@@ -1,0 +1,118 @@
+{
+  "analysis": {
+    "language": "de",
+    "thresholds": {
+      "dim_score_threshold": 2.5,
+      "fdr_method": "bh",
+      "fdr_q": 0.05,
+      "flag_min_severity": 2,
+      "min_chapters": 2,
+      "z_mild": 2.5,
+      "z_strong": 3.5
+    }
+  },
+  "capabilities": {
+    "analysis": true,
+    "automatic_external_requests": true,
+    "read_only": true,
+    "research": true,
+    "source_files": true
+  },
+  "created_at": "2026-12-07T08:30:23.608549+00:00",
+  "disclosures": [
+    "Contains manuscript prose, analysis and work-marker notes.",
+    "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
+    "Includes original source bytes and images; retention does not grant redistribution rights. Review mode also includes full extracted text.",
+    "A local reading snapshot, not a research backup or access-control system. No automatic publishing.",
+    "Saved prose and source URLs can contain personal information; review before sharing.",
+    "The public Pages wrapper adds reviewed navigation and optional privacy-respecting analytics."
+  ],
+  "entrypoint": "report.html",
+  "files": {
+    "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
+      "byte_length": 2515979,
+      "sha256": "2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d"
+    },
+    "assets/sources/2c38f5c2992882af9c242e1310ef09e4b4fdec4a4ca3673cff71bbb48c90bf09.txt": {
+      "byte_length": 332,
+      "sha256": "2c38f5c2992882af9c242e1310ef09e4b4fdec4a4ca3673cff71bbb48c90bf09"
+    },
+    "assets/sources/459e2c906bbee91f6469e386772ae65a44ef89c2359db71fe06d47dc981b3cca.txt": {
+      "byte_length": 297,
+      "sha256": "459e2c906bbee91f6469e386772ae65a44ef89c2359db71fe06d47dc981b3cca"
+    },
+    "assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg": {
+      "byte_length": 2809171,
+      "sha256": "993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64"
+    },
+    "assets/sources/b4534c5bff8e53ee2e243c9ae3efd1323fad21cf2e1c3ee411138613c00af9bf.txt": {
+      "byte_length": 1068,
+      "sha256": "b4534c5bff8e53ee2e243c9ae3efd1323fad21cf2e1c3ee411138613c00af9bf"
+    },
+    "assets/sources/ea5dc4f5666e7330344aa72de311406029f94c458bc46bcfd0f34c50a0b3b9f7.txt": {
+      "byte_length": 441,
+      "sha256": "ea5dc4f5666e7330344aa72de311406029f94c458bc46bcfd0f34c50a0b3b9f7"
+    },
+    "licenses/Lixity-LICENSE": {
+      "byte_length": 34523,
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    "licenses/codemirror.LICENSE": {
+      "byte_length": 26310,
+      "sha256": "ebd55898f02c8666131814ba713e965132e566fffb8c061be2a1271b7d362449"
+    },
+    "licenses/floating-ui-core.LICENSE": {
+      "byte_length": 1089,
+      "sha256": "0e4c9a9b6c71019cbbea3bdc20b01223110a9035700f9c960c8fcbf78c2325ce"
+    },
+    "licenses/floating-ui-dom.LICENSE": {
+      "byte_length": 1089,
+      "sha256": "0e4c9a9b6c71019cbbea3bdc20b01223110a9035700f9c960c8fcbf78c2325ce"
+    },
+    "licenses/htm.LICENSE": {
+      "byte_length": 11341,
+      "sha256": "740725f7252e750af735d0028cc534970772f513331e9f68150fede8fb3ce00f"
+    },
+    "licenses/jsdiff.LICENSE": {
+      "byte_length": 1546,
+      "sha256": "eda81a415869e67809f6a9f3fd6056062cb83a462118e07eec5e92b2e0c40ce9"
+    },
+    "licenses/leaflet.LICENSE": {
+      "byte_length": 1395,
+      "sha256": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb"
+    },
+    "licenses/mermaid.LICENSE": {
+      "byte_length": 1089,
+      "sha256": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80"
+    },
+    "licenses/photoswipe.LICENSE": {
+      "byte_length": 1129,
+      "sha256": "2c223af0b21d32240087ee189eb70fd315907b6ade8b561e24265baccd6a98e7"
+    },
+    "licenses/preact.LICENSE": {
+      "byte_length": 1087,
+      "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
+    },
+    "report.html": {
+      "byte_length": 6527438,
+      "sha256": "15da148a2ac084b101cfa01a7b9301424637ced8dbe25546a85bdbcf580ae2bc"
+    }
+  },
+  "manuscript": {
+    "name": "schuppen-4-manuskript.md",
+    "source_sha256": "2de5c3fb569c60d6948d036d78bc1149f9a6bdab19cb63ca215d57a0b938cee2"
+  },
+  "mode": "review",
+  "product_version": "0.9.4",
+  "project": {
+    "id": "urn:uuid:80781ca8-0475-498a-a0ba-06d424805e78",
+    "language": "de",
+    "title": "Die Kiste an Schuppen 4"
+  },
+  "research": {
+    "included": true,
+    "revision_count": 64,
+    "snapshot": "2cd5507ac9e876494e7eb6b1dd5bd18e18464fe1d1a082cd37c0386306fd5207"
+  },
+  "schema_version": "lixity-read-only-site/1"
+}

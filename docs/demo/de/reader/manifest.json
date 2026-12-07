@@ -1,0 +1,113 @@
+{
+  "analysis": {
+    "language": "de",
+    "thresholds": {
+      "dim_score_threshold": 2.5,
+      "fdr_method": "bh",
+      "fdr_q": 0.05,
+      "flag_min_severity": 2,
+      "min_chapters": 2,
+      "z_mild": 2.5,
+      "z_strong": 3.5
+    }
+  },
+  "capabilities": {
+    "analysis": true,
+    "automatic_external_requests": false,
+    "read_only": true,
+    "research": false,
+    "source_files": true
+  },
+  "created_at": "2026-12-07T08:30:23.736477+00:00",
+  "disclosures": [
+    "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
+    "Reading progress hides content already included in this file; it is not access control.",
+    "The export chapter cap removes later publication entries and resources before assembly.",
+    "Contains manuscript reading text only through the export cap.",
+    "Contains explicitly selected analysis computed only from the exported chapters with default settings; no work-marker notes.",
+    "Includes original source bytes and images; retention does not grant redistribution rights. Only selected publication dependencies are copied.",
+    "A local reading snapshot, not a research backup or access-control system. No automatic publishing.",
+    "Saved prose and source URLs can contain personal information; review before sharing.",
+    "The reviewed public wrapper adds navigation and canonical metadata; no analytics."
+  ],
+  "entrypoint": "index.html",
+  "files": {
+    "analysis.html": {
+      "byte_length": 309125,
+      "sha256": "2d1d2958ee0a55f3a55f87321e796b35a0281e7bafc1f3cace24f3bb54a37f70"
+    },
+    "assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg": {
+      "byte_length": 2809171,
+      "sha256": "993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64"
+    },
+    "index.html": {
+      "byte_length": 1544435,
+      "sha256": "33e9876e16ef3472c7f5637149e2784672905d48a9a3c4352eb6c1609043a951"
+    },
+    "licenses/Lixity-LICENSE": {
+      "byte_length": 34523,
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    "licenses/codemirror.LICENSE": {
+      "byte_length": 26310,
+      "sha256": "ebd55898f02c8666131814ba713e965132e566fffb8c061be2a1271b7d362449"
+    },
+    "licenses/floating-ui-core.LICENSE": {
+      "byte_length": 1089,
+      "sha256": "0e4c9a9b6c71019cbbea3bdc20b01223110a9035700f9c960c8fcbf78c2325ce"
+    },
+    "licenses/floating-ui-dom.LICENSE": {
+      "byte_length": 1089,
+      "sha256": "0e4c9a9b6c71019cbbea3bdc20b01223110a9035700f9c960c8fcbf78c2325ce"
+    },
+    "licenses/htm.LICENSE": {
+      "byte_length": 11341,
+      "sha256": "740725f7252e750af735d0028cc534970772f513331e9f68150fede8fb3ce00f"
+    },
+    "licenses/jsdiff.LICENSE": {
+      "byte_length": 1546,
+      "sha256": "eda81a415869e67809f6a9f3fd6056062cb83a462118e07eec5e92b2e0c40ce9"
+    },
+    "licenses/leaflet.LICENSE": {
+      "byte_length": 1395,
+      "sha256": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb"
+    },
+    "licenses/mermaid.LICENSE": {
+      "byte_length": 1089,
+      "sha256": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80"
+    },
+    "licenses/photoswipe.LICENSE": {
+      "byte_length": 1129,
+      "sha256": "2c223af0b21d32240087ee189eb70fd315907b6ade8b561e24265baccd6a98e7"
+    },
+    "licenses/preact.LICENSE": {
+      "byte_length": 1087,
+      "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
+    }
+  },
+  "manuscript": {
+    "source_sha256": "2de5c3fb569c60d6948d036d78bc1149f9a6bdab19cb63ca215d57a0b938cee2"
+  },
+  "mode": "reader",
+  "product_version": "0.9.4",
+  "project": {
+    "id": "urn:uuid:80781ca8-0475-498a-a0ba-06d424805e78",
+    "language": "de",
+    "title": "Schuppen 4 – Begleitheft für Leserinnen und Leser"
+  },
+  "publication": {
+    "analysis_sections": [
+      "chapters"
+    ],
+    "entry_count": 4,
+    "identity": "2abf4cfcff22a605c6e3f56a41403c2a0c6f0aa15bc0467f9fb9f5bcdd7768f7",
+    "max_chapter": 7,
+    "profile": "readers"
+  },
+  "research": {
+    "included": false,
+    "revision_count": 0,
+    "snapshot": null
+  },
+  "schema_version": "lixity-read-only-site/2"
+}

@@ -15,10 +15,15 @@ from tempfile import TemporaryDirectory
 BASE_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE_DIR / "src"))
 DEMO_MANUSCRIPT = BASE_DIR / "samples/first-look.md"
+DEMO_MANUSCRIPT_DE = BASE_DIR / "samples/first-look-de.md"
 RESEARCH_ASSETS = BASE_DIR / "docs/assets/research"
 WATCHMAN_STATEMENT = (
     "For the time being, all I can say is that there were two people by the gate. "
     "When I called, they ran towards the basin."
+)
+WATCHMAN_STATEMENT_DE = (
+    "Im Augenblick kann ich nur sagen, dass zwei Personen am Tor standen. "
+    "Als ich sie anrief, liefen sie hinüber zum Hafenbecken."
 )
 
 
@@ -661,26 +666,408 @@ def add_weighbridge_records(project: Path, work_dir: Path) -> str:
     return dossier["dossier_id"]
 
 
-def create_example_project(destination: Path) -> dict:
+def _populate_de(work_dir: Path) -> dict:
+    """Create the native German WIP book project (Die Kiste an Schuppen 4)."""
+    from lixity.analysis_review import record_analysis_review, review_analysis
+    from lixity.config import prepare_project_settings
+    from lixity.research import api as research_api
+    from lixity.research.dossier_analysis import MANUAL_DOSSIER_TAG
+    from lixity.speech_direction import direction_state, save_direction
+
+    research_proj = work_dir / "research-demo-de"
+    manuscript_bytes = DEMO_MANUSCRIPT_DE.read_bytes()
+    manuscript_text = manuscript_bytes.decode("utf-8")
+    title = manuscript_title(manuscript_text)
+    research_api.init(research_proj, title=title, language="de")
+    (research_proj / "lixity.toml").write_text(
+        f"title = {json.dumps(title, ensure_ascii=False)}\n"
+        'manuscript = "schuppen-4-manuskript.md"\nlanguage = "de"\n'
+        'author_name = "Beispielautor:in"\n\n[characters.Mara]\n\n[characters.Ivo]\n\n[characters.Hansen]\n\n'
+        '[motif_regexes]\n"Im Augenblick kann ich nur sagen" = \'\\bim augenblick kann ich nur sagen\\b\'\n\n'
+        '[audio]\nschema_version = "lixity-audio-settings/5"\nselected = "narrator"\n\n'
+        '[audio.profiles.narrator]\nname = "Erzählerin"\nengine = "qwen3"\n'
+        'voice = "Ryan"\nlanguage = "de"\nspeed = 1.0\nparagraph_pause = 0.65\nscene_pause = 1.2\n',
+        encoding="utf-8",
+    )
+
+    customs_file = work_dir / "zollprotokoll_1923.txt"
+    customs_file.write_text(
+        "## Abschnitt 1: Hafenamt-Zollvermerk – Oktober 1923\n\n"
+        "Gegen 22:10 Uhr am Abend des 14. Oktober 1923 meldete der Nachtwächter zwei unbekannte Personen am Osttor von Schuppen 4. "
+        "Herbstnebel nahm die Sicht über das Wasser. Als er sie anrief, liefen sie hinüber zum Hafenbecken. "
+        "Die Zollplomben an den inneren Lagertüren blieben unversehrt.\n\n"
+        "## Vorläufiger Eintrag (vor der Überführung)\n\n"
+        "Beamter Hansen öffnete die Kiste noch am Kai und zählte vierzig Bündel unverzollten Rohtabaks.\n\n"
+        "## Berichtigter Nachtrag – Zolldienststelle, 15. Oktober 1923\n\n"
+        "Berichtigung des vorläufigen Eintrags: Die erstmalige Eröffnung der Kiste erfolgte am 15. Oktober 1923 um 06:10 Uhr in der Zolldienststelle. "
+        "Die Zählung von vierzig Bündeln Rohtabak gehört zu dieser Prüfung, nicht zum Kai. Hansen zeichnete die Berichtigung gegen.\n\n"
+        "## Grenzen der Zeugenaussagen\n\n"
+        "Der Wächter sah zwei Personen Richtung Hafenbecken laufen. Mara sah ein Positionslicht und hörte ein Motorengeräusch. "
+        "Keine Auskunftsperson beobachtete das Verladen der Kiste oder erkannte Personen an Bord.\n",
+        encoding="utf-8",
+    )
+    customs_res = research_api.ingest(
+        research_proj, customs_file, title="Zollvermerk Schuppen 4 (synthetisch)",
+        context={
+            "genre": "Fiktiver Zollvermerk", "created_period": "1923", "depicted_period": "Oktober 1923",
+            "place": "Hamburger Freihafen", "perspective": "Amtlicher Bericht",
+            "provenance_note": "Synthetischer Demonstrationstext ohne historische Belegkraft.",
+            "tags": ["Zoll", "Schuppen 4"],
+        },
+        allow_retention=True,
+    )
+
+    weather_file = work_dir / "hafen_wetter_notizen.txt"
+    weather_file.write_text(
+        "## Wetter und Sichtweite am Kai\n\n"
+        "Dichter Herbstnebel schloss die Sicht über das Hafenbecken, bevor das Motorengeräusch erstarb. "
+        "Die Kailaterne beleuchtet Schloss und Kiste, lässt das Wasser jedoch im Dunkeln.\n\n"
+        "## Kontornotiz: Zwei Einträge zu Karren siebzehn\n\n"
+        "Mara trug den Versand um 20:00 Uhr ein. Im Hauptbuch steht Karren siebzehn bereits um 18:40 Uhr als zurückgekehrt – "
+        "ohne Empfangsbestätigung und eng an den Rand gequetscht.\n",
+        encoding="utf-8",
+    )
+    weather_res = research_api.ingest(
+        research_proj, weather_file, title="Hafen- und Kontornotizen (synthetisch)",
+        context={
+            "genre": "Fiktive Setting- und Kontornotizen", "place": "Hamburger Freihafen (fiktiv)",
+            "provenance_note": "Synthetischer Demonstrationstext; kein historisches Archivdokument.",
+            "tags": ["Wetter", "Kontor"],
+        },
+        allow_retention=True,
+    )
+
+    witness_file = work_dir / "waechter_aussage.txt"
+    witness_file.write_text(
+        "## Aussage am Osttor\n\n" + WATCHMAN_STATEMENT_DE + "\n\n"
+        "## Reichweite der Aussage\n\n"
+        "Der Wächter nennt nur die Fluchtrichtung zum Hafenbecken. Weder Namen noch ein Einsteigen in die Barkasse sind bezeugt.\n",
+        encoding="utf-8",
+    )
+    witness_res = research_api.ingest(
+        research_proj, witness_file, title="Aussage des Nachtwächters (synthetisches Transkript)",
+        context={
+            "genre": "Fiktives Zeugenprotokoll", "depicted_period": "Oktober 1923",
+            "place": "Osttor", "perspective": "Nachtwächter",
+            "provenance_note": "Abgeleitet aus dem Dialog in Kapitel 3 (Fragen am Kai).",
+            "tags": ["Zeuge", "Transkript"],
+        },
+        allow_retention=True,
+    )
+
+    weighbridge_file = work_dir / "waagemeisterin_schichtliste.txt"
+    weighbridge_file.write_text(
+        "## 15. Oktober 1923 – Frühschicht Brückenwaage Südkai\n\n"
+        "05:50 Uhr – Brückenwaage geöffnet.\n"
+        "06:00 Uhr – Morgenglocke zum Schichtwechsel.\n"
+        "06:07 Uhr – Erster gewogener Karren (Südhof-Lieferung).\n\n"
+        "Wiegeordnung: Erfasst werden nur beladene oder gezogene Fahrzeuge. Einzeln geführte Zugpferde erscheinen nicht im Wiegebuch.\n",
+        encoding="utf-8",
+    )
+    weighbridge_res = research_api.ingest(
+        research_proj, weighbridge_file, title="Schichtliste Brückenwaage Südkai (synthetisch)",
+        context={
+            "genre": "Fiktive Schichtliste", "depicted_period": "15. Oktober 1923",
+            "place": "Brückenwaage Südkai",
+            "provenance_note": "Arbeitsnotiz für den offenen WIP-Handlungsstrang in Kapitel 7.",
+            "tags": ["Brückenwaage", "WIP"],
+        },
+        allow_retention=True,
+    )
+
+    def retained_passage(source: dict, phrase: str) -> str:
+        return next(passage["id"] for passage in source["passages"] if phrase in passage["verbatim"])
+
+    customs_source = research_api.get_source(research_proj, customs_res["source_id"])
+    weather_source = research_api.get_source(research_proj, weather_res["source_id"])
+    witness_source = research_api.get_source(research_proj, witness_res["source_id"])
+    weighbridge_source = research_api.get_source(research_proj, weighbridge_res["source_id"])
+
+    gate_passage = retained_passage(customs_source, "zwei unbekannte Personen am Osttor")
+    early_inspection = retained_passage(customs_source, "öffnete die Kiste noch am Kai")
+    corrected_inspection = retained_passage(customs_source, "erstmalige Eröffnung der Kiste erfolgte am 15. Oktober")
+    witness_limits = retained_passage(customs_source, "Keine Auskunftsperson beobachtete das Verladen")
+    weather_passage = retained_passage(weather_source, "Dichter Herbstnebel schloss die Sicht")
+    ledger_passage = retained_passage(weather_source, "Im Hauptbuch steht Karren siebzehn")
+    watchman_passage = retained_passage(witness_source, "liefen sie hinüber zum Hafenbecken")
+    weighbridge_passage = retained_passage(weighbridge_source, "Einzeln geführte Zugpferde erscheinen nicht")
+
+    dossier_res = research_api.create_dossier(
+        research_proj,
+        title="Schuppen 4 – Fallakte & Kapitelplan (WIP)",
+        body=(
+            "Aktives Arbeitsdossier für das fiktive WIP-Buchprojekt *Die Kiste an Schuppen 4* (Hamburger Freihafen, 1923).\n\n"
+            "## Kapitelstatus & Manuskriptplanung\n\n"
+            "| Kapitel | Titel | Status | Fokus / Offene Prüfung |\n| --- | --- | --- | --- |\n"
+            "| 1 | Das Osttor | Rohfassung | Einstiegsrhythmus, Sachcheck Beleuchtung 1923 |\n"
+            "| 2 | Das lose Brett | Rohfassung | Stakkato-Takt + Audio-Pause nach dem 1. Satz |\n"
+            "| 3 | Fragen am Kai | Rohfassung | Dialoganteil, Motiv-Wiederholung, Wächter-Regie |\n"
+            "| 4 | Der Zollvermerk | Rohfassung | Behörden-Passiv & Nominalstil, Sachcheck 1923 |\n"
+            "| 5 | Die leere Zeile | Rohfassung | Funktionswort-Satz (42 W.) + ruhige Warteszene |\n"
+            "| 6 | Übergabe am Morgen | Rohfassung | Tempusbruch in Analyse-Review zurückgestellt |\n"
+            "| 7 | Die Waage am Südkai (Entwurf) | **WIP / Unvollständig** | 96 Wörter; Waagemeisterin-Dialog & Ivo-Strang offen |\n\n"
+            "## Zeitleiste des Vorfalls\n\n"
+            "| Uhrzeit | Arbeitsstand | Belegstatus |\n| --- | --- | --- |\n"
+            "| 14. Okt., 18:40 | Karren siebzehn als zurückgekehrt eingetragen | Empfangsbestätigung fehlt |\n"
+            "| 20:00 | Mara trägt Versandschein ein | Kiste nicht gesehen |\n"
+            "| 22:10 | Nachtwächter ruft Zoll | Zwei Personen laufen Richtung Becken |\n"
+            "| 15. Okt., 06:10 | Zolldienststelle zählt 40 Bündel Tabak | Berichtigter Nachtrag |\n\n"
+            "## Belegkette\n\n"
+            "```mermaid\nflowchart LR\n  P[Zollvermerk-Passage] --> C[Aussage im Dossier]\n"
+            "  C --> Q[Manuskriptstelle]\n  C --> D[Autorenentscheidung]\n```\n\n"
+            "## Historische Karte\n\nReferenz um 1900; kein Beleg für den erfundenen Vorfall 1923.\n\n"
+            "## Historische Hafenansicht\n\nPhotochrom um 1890–1900; rein atmosphärische Setting-Referenz."
+        ),
+        tags=[MANUAL_DOSSIER_TAG, "Schuppen 4", "Kapitelplan", "WIP"],
+        evidence_ids=[gate_passage, early_inspection, corrected_inspection, ledger_passage],
+        geography=json.loads((BASE_DIR / "docs/research/examples/harbour-geography.json").read_text(encoding="utf-8")),
+    )
+    weather_dossier = research_api.create_dossier(
+        research_proj,
+        title="Hafen-Setting & Szenenplanung",
+        body=(
+            "Fiktive Atmosphären-, Sichtlinien- und Rhythmusnotizen für die Überarbeitung.\n\n"
+            "## Rhythmus- und Überarbeitungsfragen\n\n"
+            "- **Kapitel 2 vs. Kapitel 1:** Trägt der kurze Stakkato-Takt in *Das lose Brett* (5,37 Wörter/Satz) die Handlung?\n"
+            "- **Kapitel 5 (Warteszene):** Wirken die drei kurzen *Mara…*-Sätze bewusst ruhig oder eintönig?\n"
+            "- **Kapitel 5 (Funktionswort-Satz):** Bleibt das Zögern im 42-Wort-Satz spürbar oder braucht er eine Kürzung?\n\n"
+            "## Einführung für Leserinnen und Leser\n\n"
+            "Der Hafen dieser Geschichte ist ein fiktiver Schauplatz vor realer historischer Kulisse. "
+            "Die Karten und historischen Ansichten geben Atmosphäre, keinen Nachweis der Handlung.\n\n"
+            "## Grenzen der Wahrnehmung\n\n"
+            "Ein Licht sehen, einen Motor hören und jemanden an Bord steigen sehen sind drei verschiedene Beobachtungen."
+        ),
+        tags=[MANUAL_DOSSIER_TAG, "Setting", "Szenenplanung"],
+        evidence_ids=[weather_passage, witness_limits, watchman_passage],
+    )
+    weighbridge_dossier = research_api.create_dossier(
+        research_proj,
+        title="Kapitel 7 (WIP): Straße oder Brückenwaage?",
+        body=(
+            "## Offene Szenenplanung für Kapitel 7\n\n"
+            "Der leere Karren zeigt zur Brückenwaage, aber das Zugpferd fehlt. "
+            "Laut Schichtliste ab 05:50 Uhr erscheinen einzeln geführte Pferde nicht im Wiegebuch.\n\n"
+            "## Nächste Arbeitsschritte\n\n"
+            "- Dialog mit der Waagemeisterin ausschreiben (~350 Wörter).\n"
+            "- Klären, ob Ivo bereits in Kapitel 7 einen zweiten blauen Schein vorlegt."
+        ),
+        tags=[MANUAL_DOSSIER_TAG, "WIP", "Brückenwaage"],
+        evidence_ids=[weighbridge_passage],
+    )
+
+    image_resources = {}
+    for item, visual_bytes in reviewed_visual_sources():
+        dossier_current = research_api.get_dossier(research_proj, dossier_res["dossier_id"])
+        caption_title = item["title"]
+        credit = item["creator"] or "Library of Congress, Photochrom Print Collection"
+        attached = research_api.attach_dossier_image(
+            research_proj, dossier_res["dossier_id"], visual_bytes, filename=item["filename"],
+            expected_snapshot=dossier_current["snapshot"], expected_revision=dossier_current["revision"],
+            allow_retention=True, alt=item["alt"], title=item["title"],
+            section="Historische Karte" if item["id"] == "hamburg-free-port-1900" else "Historische Hafenansicht",
+            caption=f"{caption_title}. {credit}. Public domain.",
+        )
+        captured_id = attached["capture"]["source_id"]
+        image = next(image for image in attached["images"] if image["source_id"] == captured_id)
+        image_resources[image["url"]] = {"media_type": "image/jpeg", "asset_path": "docs/assets/research/" + item["filename"]}
+
+    gate_claim = research_api.create_claim(
+        research_proj, title="Versuchter Zugang am Osttor von Schuppen 4",
+        statement="Der Zollvermerk meldet am 14. Oktober 1923 gegen 22:10 Uhr einen versuchten Zugang am Osttor; Werkzeug und Täter bleiben ungeklärt.",
+        confidence="evidenced", time_period="1923-10-14", place="Schuppen 4, Osttor",
+        actors=["Nachtwächter", "Mara"], dossier_id=dossier_res["dossier_id"],
+    )
+    research_api.link_evidence(
+        research_proj, claim_id=gate_claim["claim_id"], passage_id=gate_passage,
+        relation="supports", rationale="Stützt Zeit und Ort des gemeldeten Vorfalls im fiktiven Protokoll.",
+    )
+    inspection_claim = research_api.create_claim(
+        research_proj, title="Erstmalige Öffnung erst auf der Zolldienststelle",
+        statement="Der berichtigte Nachtrag verlegt die Öffnung der Kiste vom Kai auf 06:10 Uhr in der Zolldienststelle (40 Bündel Rohtabak).",
+        confidence="evidenced", time_period="1923-10-15", place="Zolldienststelle",
+        actors=["Hansen"], dossier_id=dossier_res["dossier_id"],
+    )
+    research_api.link_evidence(
+        research_proj, claim_id=inspection_claim["claim_id"], passage_id=corrected_inspection,
+        relation="supports", rationale="Unterzeichneter Nachtrag berichtigt den vorläufigen Kai-Eintrag.",
+    )
+    research_api.link_evidence(
+        research_proj, claim_id=inspection_claim["claim_id"], passage_id=early_inspection,
+        relation="contradicts", rationale="Vorläufiger Eintrag wird als widersprechende Vorfassung bewahrt.",
+    )
+    ledger_claim = research_api.create_claim(
+        research_proj, title="Zwei Einträge zu Karren siebzehn ohne Empfangsbestätigung",
+        statement="Das Hauptbuch verzeichnet eine Rückkehr um 18:40 Uhr und Maras Versand um 20:00 Uhr unter derselben Nummer ohne Unterschrift.",
+        confidence="evidenced", time_period="1923-10-14", place="Kontor Schuppen 4",
+        actors=["Mara", "Vorarbeiter", "Hansen"], dossier_id=dossier_res["dossier_id"],
+    )
+    research_api.link_evidence(
+        research_proj, claim_id=ledger_claim["claim_id"], passage_id=ledger_passage,
+        relation="supports", rationale="Dokumentiert die zeitliche Überschneidung im fiktiven Hauptbuch.",
+    )
+    witness_claim = research_api.create_claim(
+        research_proj, title="Fluchtrichtung zum Hafenbecken ohne bezeugtes Einsteigen",
+        statement="Der Nachtwächter beobachtet zwei Personen Richtung Hafenbecken; ein Einsteigen in die Barkasse ist nicht belegt.",
+        confidence="evidenced", time_period="1923-10-14", place="Osttor und Hafenbecken",
+        actors=["Nachtwächter", "Mara"], dossier_id=weather_dossier["dossier_id"],
+    )
+    research_api.link_evidence(
+        research_proj, claim_id=witness_claim["claim_id"], passage_id=watchman_passage,
+        relation="supports", rationale="Belegt die beobachtete Richtung.",
+    )
+    research_api.link_evidence(
+        research_proj, claim_id=witness_claim["claim_id"], passage_id=witness_limits,
+        relation="qualifies", rationale="Grenzt die Beobachtung gegen bloße Vermutungen ab.",
+    )
+
+    manuscript = research_proj / "schuppen-4-manuskript.md"
+    manuscript.write_bytes(manuscript_bytes)
+    manuscript_hash = sha256(manuscript_bytes).hexdigest()
+
+    # 3 native audio/teleprompter stage-direction cues (schema v4 with reader_note)
+    direction = direction_state(research_proj, manuscript)
+    for chapter_num, snippet, payload in (
+        (
+            2, "Ein Brett gab nach.",
+            {"instructions": "Knapp, getrieben, ohne Hektik; jeden kurzen Satz klar absetzen.",
+             "pause_after": 0.6,
+             "reader_note": "Beim Lautlesen prüfen, ob der Stakkato-Auftakt trägt oder abgehackt wirkt."},
+        ),
+        (
+            3, "Als ich sie anrief, liefen sie hinüber zum Hafenbecken.",
+            {"instructions": "Sachlich, trocken, ohne Dramatisierung; Aussage schlicht enden lassen.",
+             "pause_after": 0.8,
+             "reader_note": "Kontrast zu Maras atemloser Antwort im übernächsten Absatz."},
+        ),
+        (
+            5, "Mara wartete an der Tür.",
+            {"instructions": "Ruhig, gleichmäßig, gedämpft; zwischen den drei Mara-Sätzen leichten Atem lassen.",
+             "pause_before": 0.5, "pause_after": 1.0,
+             "reader_note": "Prüfen, ob die Wiederholung hörbar Stillstand erzeugt."},
+        ),
+    ):
+        passage = next(
+            item for item in direction["passages"]
+            if item["chapter"] == chapter_num and snippet in item["text"]
+        )
+        save_direction(
+            research_proj, manuscript, {"anchor": passage["anchor"], **payload},
+            expected_source_sha256=direction["source_sha256"],
+            expected_settings_sha256=direction["settings_sha256"],
+            expected_direction_sha256=direction["direction_sha256"],
+        )
+        direction = direction_state(research_proj, manuscript)
+
+    for claim_id, query in (
+        (gate_claim["claim_id"], "Jemand hatte sich am Osttor von Schuppen 4 zu schaffen gemacht."),
+        (inspection_claim["claim_id"], "Die erstmalige Eröffnung der Kiste erfolgte am 15. Oktober 1923 um sechs Uhr zehn"),
+        (ledger_claim["claim_id"], "Karren siebzehn: zurückgekehrt, achtzehn Uhr vierzig."),
+        (witness_claim["claim_id"], "Als ich sie anrief, liefen sie hinüber zum Hafenbecken."),
+    ):
+        anchor = research_api.resolve_manuscript_anchor(research_proj, manuscript, query=query)
+        research_api.link_manuscript_claim(
+            research_proj, manuscript, claim_id, claim_revision=1,
+            selection={key: anchor[key] for key in ("start_line", "end_line", "paragraph_sha256", "start", "end", "quote")},
+            expected_project_id=anchor["project_id"], expected_snapshot=anchor["snapshot"],
+            expected_source_sha256=manuscript_hash, allow_retention=True,
+            note="Explizite Autorenverknüpfung im synthetischen WIP-Manuskript.",
+        )
+
+    research_api.record_decision(
+        research_proj, title="Kiste erst auf der Zolldienststelle öffnen",
+        rationale="Der berichtigte Nachtrag verlegt die Öffnung auf den Morgen; der widersprechende Vorentwurf bleibt im Archiv sichtbar.",
+        claim_id=inspection_claim["claim_id"], dossier_ids=[dossier_res["dossier_id"]],
+        impact_on_plot="Die Kiste bleibt in den Kaiszenen geschlossen; der Tabak wird erst im Zollvermerk offengelegt.",
+    )
+    research_api.record_decision(
+        research_proj, title="Empfangszeile offen lassen und Kapitel 7 als WIP anlegen",
+        rationale="Die fehlende Unterschrift führt direkt in den noch unvollständigen Entwurf an der Brückenwaage.",
+        claim_id=ledger_claim["claim_id"], dossier_ids=[dossier_res["dossier_id"], weighbridge_dossier["dossier_id"]],
+        impact_on_plot="Zeigt das Projekt als lebendiges Manuskript in Arbeit statt als fertigen Mustertext.",
+    )
+
+    current_case = research_api.get_dossier(research_proj, dossier_res["dossier_id"])
+    prepare_project_settings(research_proj, {
+        "site_publications": {"readers": {
+            "title": "Schuppen 4 – Begleitheft für Leserinnen und Leser",
+            "introduction": "Wähle dein zuletzt gelesenes Kapitel, um passende Hintergrundnotizen freizuschalten.",
+            "entries": [
+                {"dossier_id": weather_dossier["dossier_id"], "revision": 1, "section": "Einführung für Leserinnen und Leser", "title": "Der Hafen rund um die Geschichte", "reveal_after_chapter": 0},
+                {"dossier_id": dossier_res["dossier_id"], "revision": current_case["revision"], "section": "Historische Karte", "title": "Eine Karte aus einer anderen Zeit", "reveal_after_chapter": 0},
+                {"dossier_id": weather_dossier["dossier_id"], "revision": 1, "section": "Grenzen der Wahrnehmung", "title": "Was Zeugen tatsächlich sehen", "reveal_after_chapter": 3},
+                {"dossier_id": weighbridge_dossier["dossier_id"], "revision": 1, "section": "Offene Szenenplanung für Kapitel 7", "title": "Ausblick: Straße oder Brückenwaage?", "reveal_after_chapter": 6},
+            ],
+        }},
+        "dossier_collections": {
+            "case_records": {
+                "name": "Fallakte & Planung",
+                "dossier_ids": [dossier_res["dossier_id"], weighbridge_dossier["dossier_id"]],
+            },
+            "setting": {
+                "name": "Atmosphäre & Rhythmus",
+                "dossier_ids": [weather_dossier["dossier_id"]],
+            },
+        },
+        "register_profiles": {
+            "hafen_ermittlung": {"asl": [12.0, 22.0], "dialog_pct": [35.0, 65.0]},
+            "kai_aktion": {"asl": [5.0, 12.0], "staccato_pct": [35.0, 80.0]},
+            "behoerden_protokoll": {"passive_density": [20.0, 70.0]},
+        },
+        "chapter_registers": {
+            "1": "hafen_ermittlung",
+            "2": "kai_aktion",
+            "3": "hafen_ermittlung",
+            "4": "behoerden_protokoll",
+        },
+    }).commit()
+    # Record 1 native analysis-review tense decision on Ch 6's planted tense slip
+    # after final project settings commit so analysis_sha256 stays fresh.
+    review = review_analysis(research_proj, manuscript=manuscript, language="de")
+    ch6_obs = next(
+        (obs for obs in review["observations"] if obs.get("chapter") == 6),
+        review["observations"][0] if review["observations"] else None,
+    )
+    if ch6_obs is not None:
+        record_analysis_review(
+            research_proj, ch6_obs["id"], "later",
+            expected_source_sha256=review["source_sha256"],
+            expected_analysis_sha256=review["analysis_sha256"],
+            expected_review_sha256=review["review_sha256"],
+            manuscript=manuscript, language="de",
+        )
+    research_api.reindex(research_proj)
+    return {
+        "project": research_proj,
+        "image_resources": image_resources,
+        "primary_claim_id": gate_claim["claim_id"],
+        "character_evidence_id": witness_limits,
+    }
+
+
+def create_example_project(destination: Path, *, language: str = "en") -> dict:
     """Create a new ordinary project; never overwrite an existing destination."""
+    if language not in {"en", "de"}:
+        raise ValueError(f"Unsupported example language: {language}")
     destination = Path(destination)
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"Example destination already exists: {destination}")
     with TemporaryDirectory(prefix="lixity-example-project-") as directory:
         # Temporary roots may use macOS /var aliases or Windows short names.
-        result = _populate(Path(directory).resolve())
+        builder = _populate_de if language == "de" else _populate
+        result = builder(Path(directory).resolve())
         shutil.copytree(result["project"], destination)
     return {**result, "project": destination}
 
 
-def save_example_character_dossier(project: Path, evidence_id: str) -> tuple[str, int]:
+def save_example_character_dossier(project: Path, evidence_id: str, *, language: str = "en") -> tuple[str, int]:
     """Prepare the same reviewed Warehouse 4 dossier for the video and PDF."""
     from lixity.research import api
     from lixity.research.character_evidence import character_dossier_text
     from lixity.research.dossier_analysis import prepare_character_analysis
     from lixity.research.dossiers import read_dossier_manuscript
 
-    manuscript = project / "harbour-manuscript.md"
+    manuscript_name = "schuppen-4-manuskript.md" if language == "de" else "harbour-manuscript.md"
+    manuscript = project / manuscript_name
     drafts = api.manuscript_dossier_drafts(project, manuscript, kind="character")
     mara = next(draft for draft in drafts["drafts"] if draft["evidence_hints"]["character"] == "Mara")
     dossier = api.create_dossier_from_manuscript(
@@ -688,21 +1075,27 @@ def save_example_character_dossier(project: Path, evidence_id: str) -> tuple[str
         expected_project_id=drafts["project_id"],
     )
     text, source_sha256, settings = read_dossier_manuscript(manuscript, project)
-    analysis = character_dossier_text(text, source_sha256, character="Mara", language="en", settings=settings)
-    body = prepare_character_analysis(mara["body"], analysis["body"], "en")
+    analysis = character_dossier_text(text, source_sha256, character="Mara", language=language, settings=settings)
+    body = prepare_character_analysis(mara["body"], analysis["body"], language)
     identifier = dossier["dossier_id"]
+    reason = (
+        "Figurenpassagen prüfen und zugehörige Zeugenaussage verknüpfen."
+        if language == "de"
+        else "Review the character passages and retain the related witness statement."
+    )
     revision = api.revise_record(
         project, "dossier", identifier, expected_revision=1, change_kind="correction",
-        reason="Review the character passages and retain the related witness statement.",
+        reason=reason,
         changes={"body": body, "evidence_ids": [evidence_id]},
     )
     return identifier, int(revision["record"]["revision"])
 
 
-def save_example_scene_dossier(project: Path) -> None:
+def save_example_scene_dossier(project: Path, *, language: str = "en") -> None:
     from lixity.research import api
 
-    manuscript = project / "harbour-manuscript.md"
+    manuscript_name = "schuppen-4-manuskript.md" if language == "de" else "harbour-manuscript.md"
+    manuscript = project / manuscript_name
     drafts = api.manuscript_dossier_drafts(project, manuscript, kind="scene")
     final_scene = next(draft for draft in drafts["drafts"] if draft["id"] == "scene:6:1")
     api.create_dossier_from_manuscript(
@@ -715,20 +1108,23 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True,
                         help="New project directory; existing destinations are refused")
+    parser.add_argument("--language", choices=("en", "de"), default="en",
+                        help="Example project language (en or de)")
     parser.add_argument("--backup", action="store_true", help="Build the packaged project backup")
     options = parser.parse_args()
+    manuscript_name = "schuppen-4-manuskript.md" if options.language == "de" else "harbour-manuscript.md"
     if options.backup:
         from lixity.project_backup import backup
 
         with TemporaryDirectory(prefix="lixity-example-backup-") as directory:
-            example = create_example_project(Path(directory).resolve() / "project")
+            example = create_example_project(Path(directory).resolve() / "project", language=options.language)
             project = example["project"]
-            save_example_character_dossier(project, example["character_evidence_id"])
-            save_example_scene_dossier(project)
-            backup(project, options.output, manuscript="harbour-manuscript.md", settings=["lixity.toml"])
+            save_example_character_dossier(project, example["character_evidence_id"], language=options.language)
+            save_example_scene_dossier(project, language=options.language)
+            backup(project, options.output, manuscript=manuscript_name, settings=["lixity.toml"])
         return 0
-    result = create_example_project(options.output)
-    print(f"Created editable example project: {result['project']}")
+    result = create_example_project(options.output, language=options.language)
+    print(f"Created editable example project ({options.language}): {result['project']}")
     return 0
 
 

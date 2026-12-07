@@ -116,6 +116,8 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         fields['install_path'] = 'guides/installation-de.html' if lang == 'de' else 'guides/installation.html'
         fields['install_language'] = 'de' if lang == 'de' else 'en'
         fields['sandbox_language'] = 'de' if lang == 'de' else 'en'
+        fields['demo_path'] = 'demo/de/report.html' if lang == 'de' else 'demo/report.html'
+        fields['demo_language'] = 'de' if lang == 'de' else 'en'
         fields['comparison_path'] = (
             'guides/manuskriptanalyse-werkzeuge.html' if lang == 'de'
             else 'guides/manuscript-analysis-tools.html'
