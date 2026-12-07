@@ -48,8 +48,15 @@ from lixity.ui import render_dashboard  # noqa: E402
 from lixity.ui.dashboard import render_analysis  # noqa: E402
 from lixity.ui.manuscript_document import reader_blocks  # noqa: E402
 from lixity.ui.render_contracts import DashboardContent, DashboardOptions  # noqa: E402
+from scripts.build_public_site import (  # noqa: E402
+    BASE,
+    home_screenshot_paths,
+    home_share_card_alt,
+    home_share_card_path,
+    tour_share_url,
+)
 from scripts.example_project import DEMO_MANUSCRIPT, manuscript_title  # noqa: E402
-from scripts.make_videos import SOCIAL_CLIPS  # noqa: E402
+from scripts.make_videos import PORTRAIT_SOCIAL, SOCIAL_CLIPS  # noqa: E402
 from scripts.public_demos import DEMO_ENTRY_CHAPTER, DEMOS  # noqa: E402
 from scripts.public_documents import iter_public_documents  # noqa: E402
 from scripts.stage_pages import localized_screenshot_jobs, screenshot_manifest  # noqa: E402
@@ -469,11 +476,59 @@ def sync_screenshot_catalog() -> None:
     path.write_text(before + start + "\n\n" + "\n".join(rows) + "\n\n" + end + after, encoding="utf-8")
 
 
-def build_outreach_package(source: Path, output: Path) -> None:
+def build_share_cards(source: Path, languages: tuple[str, ...]) -> None:
+    """Compose publication cards using the homepage copy and its real workspace still."""
+    node = shutil.which("node")
+    if node is None:
+        raise SystemExit("Node.js is required to render share cards.")
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="share-cards-", dir=WORK_DIR) as temporary:
+        rendered = []
+        jobs = []
+        for language in languages:
+            fields = json.loads((source / "locales" / f"{language}.json").read_text(encoding="utf-8"))
+            screenshot = home_screenshot_paths(language)["hero_light"]
+            output = source / home_share_card_path(language)
+            scratch = Path(temporary) / output.name
+            jobs.append({"language": language, "headline": fields["headline"],
+                         "screenshot": str(source / screenshot), "output": str(scratch)})
+            rendered.append((scratch, output))
+        subprocess.run(  # noqa: S603 -- fixed renderer and local reviewed sources
+            [node, str(BASE_DIR / "scripts/render_share_cards.cjs")],
+            input=json.dumps({"mark": str(source / "assets/mark.svg"), "jobs": jobs}),
+            text=True, check=True, timeout=120,
+        )
+        for scratch, output in rendered:
+            scratch.replace(output)
+            print(output.relative_to(source))
+
+
+def build_outreach_package(source: Path, output: Path, *, language: str = "en") -> None:
     """Prepare one unpublished asset handoff; never touch accounts or the send queue."""
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
-    images = [item for item in screenshot_manifest(source) if item["role"] in {"lead", "support"}]
+    fields = json.loads((source / "locales" / f"{language}.json").read_text(encoding="utf-8"))
+    demo = DEMOS[language]
+    share_url = tour_share_url(language)
+    if language == "en":
+        images = [item for item in screenshot_manifest(source) if item["role"] in {"lead", "support"}]
+        clips = SOCIAL_CLIPS
+    else:
+        screenshots = home_screenshot_paths(language)
+        images = [{"file": Path(screenshots[role]).name,
+                   "role": "lead" if role == "measurement" else "support",
+                   "question": fields[question_key], "alt": fields[alt_key],
+                   "caption": fields[caption_key], "destination": demo.report_path + fragment}
+                  for role, question_key, alt_key, caption_key, fragment in (
+                      ("measurement", "scene_title", "tour_share_image_alt", "tour_localized_passage", ""),
+                      ("research", "research_title", "research_image_alt", "tour_localized_research", "#research-manager"),
+                  )]
+        _, width, height, limit = next(clip for clip in SOCIAL_CLIPS if clip[0] == PORTRAIT_SOCIAL)
+        clips = ((demo.portrait_social_filename, width, height, limit),)
+    share_path = home_share_card_path(language)
+    share_image = {"file": Path(share_path).name, "role": "share-card", "question": fields["headline"],
+                   "alt": home_share_card_alt(fields),
+                   "caption": fields["headline"], "destination": share_url.removeprefix(BASE)}
     git = shutil.which("git")
     if git is None:
         raise RuntimeError("Git is required to identify the package source revision")
@@ -482,6 +537,7 @@ def build_outreach_package(source: Path, output: Path) -> None:
                                          cwd=BASE_DIR, text=True).strip())
     manifest = {"schema_version": "lixity-outreach-assets/1", "state": "draft-unpublished",
                 "source_commit": commit, "source_dirty": dirty, "source_version": __version__,
+                "language": language, "tour_url": share_url, "demo_url": BASE + demo.report_path,
                 "images": [], "clips": []}
     lines = ["# Lixity outreach package", "", "Prepared assets only. No account, queue or publication changes.",
              "Source commit: " + commit + (" (working tree has changes)." if dirty else "."), "",
@@ -490,28 +546,21 @@ def build_outreach_package(source: Path, output: Path) -> None:
         prepared = Path(temporary) / "package"
         (prepared / "images").mkdir(parents=True)
         (prepared / "videos").mkdir()
-        for item in images:
-            content = (source / "screenshots" / item["file"]).read_bytes()
+        image_paths = [(item, "screenshots/" + item["file"]) for item in images]
+        for item, relative in [*image_paths, (share_image, share_path)]:
+            content = (source / relative).read_bytes()
             (prepared / "images" / item["file"]).write_bytes(content)
             details = {key: value for key, value in item.items() if key != "locales"}
             manifest["images"].append({**details, "sha256": sha256(content).hexdigest(), "byte_length": len(content)})
             lines.extend(["## " + item["question"], "", "Image: images/" + item["file"],
                           "Alt: " + item["alt"], "Caption: " + item["caption"],
-                          "Destination: https://lixity.de/" + item["destination"], ""])
+                          "Destination: " + BASE + item["destination"], ""])
         lines.extend([
-            "## A clue in the Warehouse 4 manuscript", "",
-            "The silent tour shows the fictional project in the light and dark workspace.",
-            "English: Follow one line from the manuscript to the reader's copy.",
-            "Text alternative: The author checks a count, opens a linked record, compares two wordings, "
-            "saves the draft, records a local teleprompter voice take and opens the exported reading website.",
-            "Destination: https://lixity.de/#product-tour-preview", "",
-            "Deutsch: Folge einer Textstelle vom Manuskript bis zur Lesefassung.",
-            "Alternativtext: Der Autor prüft eine Zählung, öffnet den verknüpften Beleg, vergleicht zwei "
-            "Fassungen, speichert den Entwurf, nimmt eine lokale Teleprompter-Stimmprobe auf und öffnet "
-            "die exportierte Lesewebsite.",
-            "Ziel: https://lixity.de/index-de.html#product-tour-preview", "",
+            f"## {fields['film_title']}", "", fields["film_context"], "",
+            "Full tour with transcript: " + share_url,
+            "Example workspace: " + BASE + demo.report_path, "",
         ])
-        for name, width, height, limit in SOCIAL_CLIPS:
+        for name, width, height, limit in clips:
             content = (source / "videos" / name).read_bytes()
             if not content or len(content) > limit:
                 raise ValueError(f"Invalid outreach clip size: {name}")
@@ -785,16 +834,23 @@ def main() -> int:
                         help="Analysis screenshot manuscript override; research captures keep the canonical Warehouse 4 project.")
     parser.add_argument("--only", nargs="+", help="Capture only these screenshot filenames.")
     parser.add_argument("--video", action="store_true", help="Record the short guided walkthroughs instead of stills.")
-    parser.add_argument("--locale", choices=("all", *(lang for lang in DEMOS if lang != "en")),
-                        help="Capture reviewed localized website stills from the generated browser demos.")
+    parser.add_argument("--locale", choices=("all", *DEMOS),
+                        help="Select a language for localized media or one outreach package.")
     parser.add_argument("--outreach-package", type=Path, help="Build one unpublished asset package in a new directory, without recapturing.")
+    parser.add_argument("--share-cards", action="store_true", help="Render link preview cards from the current homepage copy and stills.")
     args = parser.parse_args()
-    if args.outreach_package:
-        if args.only or args.video or args.locale or args.manuscript != "samples/first-look.md":
-            parser.error("Package preparation cannot be combined with capture options")
-        build_outreach_package(BASE_DIR / "docs", args.outreach_package)
+    if args.share_cards:
+        if args.outreach_package or args.only or args.video or args.manuscript != "samples/first-look.md":
+            parser.error("--share-cards accepts only an optional --locale")
+        languages = tuple(DEMOS) if args.locale in {None, "all"} else (args.locale,)
+        build_share_cards(BASE_DIR / "docs", languages)
         return 0
-    if args.locale:
+    if args.outreach_package:
+        if args.only or args.video or args.locale == "all" or args.manuscript != "samples/first-look.md":
+            parser.error("Package preparation accepts only one optional --locale")
+        build_outreach_package(BASE_DIR / "docs", args.outreach_package, language=args.locale or "en")
+        return 0
+    if args.locale and args.locale != "en":
         if args.video or args.manuscript != "samples/first-look.md":
             parser.error("Localized screenshots use the generated public demo for each language")
         return _capture_localized_screenshots(args, parser)

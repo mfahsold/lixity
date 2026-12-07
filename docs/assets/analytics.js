@@ -3,11 +3,12 @@
   'use strict';
   const {origin, pathname} = location;
   const mount = origin === 'https://lixity.de' ? '' : origin === 'https://mfahsold.github.io' ? '/lixity' : null;
-  // Public demo paths (generated)
+  // Public media and demo paths (generated)
+  const socialClipPaths = new Set(['/videos/social-hook-16x9.mp4', '/videos/social-hook-9x16.mp4', '/videos/social-hook-9x16-de.mp4', '/videos/social-hook-9x16-fr.mp4', '/videos/social-hook-9x16-es.mp4', '/videos/social-hook-9x16-it.mp4', '/videos/social-hook-9x16-pt.mp4', '/videos/social-hook-9x16-nl.mp4']);
   const demoPaths = new Set(['/demo/report.html', '/demo/de/report.html', '/demo/fr/report.html', '/demo/es/report.html', '/demo/it/report.html', '/demo/pt/report.html', '/demo/nl/report.html']);
   const demoPdfOrigin = '/demo/report.html';
   const demoPdfPaths = new Set(['/demo/warehouse-4-editor.pdf', '/demo/warehouse-4-book.pdf', '/demo/warehouse-4-sheet.pdf', '/demo/warehouse-4-report.pdf', '/demo/warehouse-4-document.pdf']);
-  // End public demo paths
+  // End public media and demo paths
   if (mount === null || !pathname.startsWith(mount + '/')) return;
   if (navigator.globalPrivacyControl === true ||
       [navigator.doNotTrack, window.doNotTrack].some(value => value === '1' || value === 'yes')) return;
@@ -116,7 +117,7 @@
           const opensPage = destination.pathname !== pathname;
           if (opensPage && demoPaths.has(path)) name = 'demo-open';
           else if (['/sandbox/', '/sandbox/index.html'].includes(path)) name = 'sandbox-open';
-          else if (/^\/videos\/social-hook-(9x16|16x9)\.mp4$/.test(path)) name = 'social-clip-open';
+          else if (socialClipPaths.has(path)) name = 'social-clip-open';
           else if ((opensPage && ['/INSTALLATION.md', '/guides/installation.html', '/guides/installation-de.html'].includes(path)) ||
                    ((path === '/' || /^\/index(?:-(?:de|es|fr|it|nl|pt))?\.html$/.test(path)) &&
                     ['#install', '#installation'].includes(destination.hash))) name = 'install-open';

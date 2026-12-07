@@ -90,6 +90,9 @@
 .tour-actions p { margin: 0; flex: 1 1 24ch; max-inline-size: var(--measure-reading); color: var(--muted); font-size: var(--text-small); }
 .product-tour .tour-toggle { color: var(--fg); background: var(--surface-alt, var(--surface)); border-color: var(--line); min-width: min(9rem, 100%); }
 .product-tour details { margin-top: var(--space-3); border-top: 1px solid var(--line); }
+.tour-share-actions { margin-block-end: var(--space-2); }
+.tour-share-status { color: var(--muted); font-size: var(--text-small); margin: 0; }
+.tour-share-status:not(:empty) { margin-block-end: var(--space-2); }
 .product-tour summary { cursor: pointer; text-underline-offset: .2em; min-height: var(--control-touch-size); display: inline-flex; align-items: center; }
 .product-tour ol { max-inline-size: var(--measure-reading); margin: 0 0 var(--space-2); padding-inline-start: var(--space-5); }
 .product-tour li + li { margin-block-start: var(--space-1); }

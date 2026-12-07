@@ -79,6 +79,7 @@ From the repository root:
 .venv/bin/python scripts/make_screenshots.py
 .venv/bin/python scripts/make_screenshots.py --only dashboard-measurement-focus.png
 .venv/bin/python scripts/make_screenshots.py --outreach-package /tmp/lixity-outreach-package
+.venv/bin/python scripts/make_screenshots.py --outreach-package /tmp/lixity-outreach-de --locale de
 ```
 
 Normal capture selects this manifest and updates the catalog table and embedded
@@ -90,6 +91,7 @@ source demos.
 make examples
 .venv/bin/python scripts/make_screenshots.py --locale all
 .venv/bin/python scripts/make_screenshots.py --locale de --only dashboard-measurement-focus.png
+make share-cards
 make docs-sync
 ```
 
@@ -98,12 +100,11 @@ The manifest grants all six non-English variants for each home image and lists
 the additional German guide images. The website generator reads capture sizes
 from the outputs and Pages stages only reviewed variants.
 
-Package preparation copies the existing lead and support images and both
-reviewed social clips into a new directory.
-The handoff records questions, captions, text alternatives, destination URLs,
-source revision, working-tree status and byte hashes. Keep post drafts and
-publication records in the separate outreach workspace, with one current
-package referring to the reviewed assets here.
+Package preparation copies the reviewed images, matching social card and short
+clip into a new directory. The default English package includes both aspect
+ratios. Each handoff records captions, text alternatives, byte hashes, source
+revision, working-tree status, and direct links to the full tour and example.
+Keep post drafts and publication records in the separate outreach workspace.
 
 Use the development Python environment, Node.js and the pinned Chromium tools
 installed by `make browser-tools`. Capturing WebP images requires `cwebp` or

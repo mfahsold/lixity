@@ -13,27 +13,40 @@ const root = stagePages();
 const sceneStarts = timeline.scenes.map(scene => scene.start);
 const localizedStarts = localizedTimeline.scenes.map(scene => scene.start);
 const reviewTimes = localizedTimeline.scenes.flatMap(({start, end}) => [start + .12, (start + end) / 2, end - .12]);
+const routePages = context => context.route('https://tour.test/**', route => {
+  const name = new URL(route.request().url()).pathname.slice(1) || 'index.html';
+  const file = path.resolve(root, name);
+  assert.ok(file.startsWith(root + path.sep));
+  const bytes = fs.readFileSync(file);
+  const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '');
+  const start = range ? Number(range[1]) : 0;
+  const end = range && range[2] ? Math.min(Number(range[2]), bytes.length - 1) : bytes.length - 1;
+  return route.fulfill({status: range ? 206 : 200,
+    headers: {'Accept-Ranges': 'bytes', ...(range ? {'Content-Range': `bytes ${start}-${end}/${bytes.length}`} : {})},
+    body: bytes.subarray(start, end + 1), contentType: {
+    '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.png':'image/png',
+    '.mp4':'video/mp4', '.webm':'video/webm', '.webp':'image/webp', '.json':'application/json',
+    '.vtt':'text/vtt; charset=utf-8',
+  }[path.extname(file)] || 'application/octet-stream'});
+});
+
 (async () => {
   const browser = await launchChromium();
   try {
     for (const width of [1440, 390]) {
       const context = await browser.newContext({viewport: {width, height: 950}, reducedMotion: 'reduce'});
-      await context.route('https://tour.test/**', route => {
-        const name = new URL(route.request().url()).pathname.slice(1) || 'index.html';
-        const file = path.resolve(root, name);
-        assert.ok(file.startsWith(root + path.sep));
-        const bytes = fs.readFileSync(file);
-        const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '');
-        const start = range ? Number(range[1]) : 0;
-        const end = range && range[2] ? Math.min(Number(range[2]), bytes.length - 1) : bytes.length - 1;
-        return route.fulfill({status: range ? 206 : 200,
-          headers: {'Accept-Ranges': 'bytes', ...(range ? {'Content-Range': `bytes ${start}-${end}/${bytes.length}`} : {})},
-          body: bytes.subarray(start, end + 1), contentType: {
-          '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.png':'image/png',
-          '.mp4':'video/mp4', '.webm':'video/webm', '.webp':'image/webp', '.json':'application/json',
-          '.vtt':'text/vtt; charset=utf-8',
-        }[path.extname(file)] || 'application/octet-stream'});
+      await context.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', {value: {writeText: async url => {
+          if (window.denyTourClipboard) throw new DOMException('Denied', 'NotAllowedError');
+          window.copiedTour = url;
+        }}});
+        Object.defineProperty(navigator, 'share', {value: async data => {
+          if (window.cancelTourShare) throw new DOMException('Cancelled', 'AbortError');
+          window.sharedTour = data;
+        }});
+        Object.defineProperty(navigator, 'canShare', {value: () => true});
       });
+      await routePages(context);
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       if (width === 1440) {
@@ -60,9 +73,26 @@ const reviewTimes = localizedTimeline.scenes.flatMap(({start, end}) => [start + 
       await page.goto('https://tour.test/index-de.html');
       await expect(page.locator('#scene #examples')).toHaveAttribute('href', '#product-tour-preview');
       await expect(page.locator('.tour-explore')).toHaveAttribute('href', 'demo/de/report.html');
-      await page.locator('#tour-share summary').click();
-      await expect(page.locator('#tour-share a[download][hreflang="de"]')).toHaveCount(2);
-      await page.locator('#tour-share summary').click();
+      const sharePanel = page.locator('#tour-share');
+      await sharePanel.locator('summary').click();
+      const permalink = 'https://lixity.de/index-de.html#product-tour-preview';
+      await expect(sharePanel.locator('[data-share-link]')).toHaveAttribute('href', permalink);
+      await expect(sharePanel.locator('a[download][hreflang="de"]')).toHaveCount(4);
+      await expect(sharePanel.locator('a[href^="videos/social-hook-9x16-de.mp4?"]')).toBeVisible();
+      await expect(sharePanel.locator('a[href^="assets/brand/share-card-de.png?"]')).toBeVisible();
+      const shareStatus = sharePanel.getByRole('status');
+      await sharePanel.getByRole('button', {name: 'Link kopieren'}).press('Enter');
+      await expect(shareStatus).toHaveText('Link zum Rundgang kopiert.');
+      assert.equal(await page.evaluate(() => window.copiedTour), permalink);
+      await sharePanel.getByRole('button', {name: 'Link teilen'}).click();
+      assert.deepEqual(await page.evaluate(() => window.sharedTour), {title: await page.title(), url: permalink});
+      await page.evaluate(() => { window.cancelTourShare = true; window.denyTourClipboard = true; });
+      await sharePanel.getByRole('button', {name: 'Link teilen'}).click();
+      await expect(shareStatus).toBeEmpty();
+      await sharePanel.getByRole('button', {name: 'Link kopieren'}).click();
+      await expect(shareStatus).toHaveText('Den Link zum Rundgang öffnen und die Adresse aus dem Browser kopieren.');
+      await expect(sharePanel.locator('[data-share-link]')).toBeVisible();
+      await sharePanel.locator('summary').click();
       await expect(page.locator('#intro-title br')).toHaveCount(0);
       assert.equal(await page.locator('#intro-title').evaluate(node => getComputedStyle(node).hyphens), 'manual',
         'The headline keeps whole words when it wraps');
@@ -299,6 +329,19 @@ const reviewTimes = localizedTimeline.scenes.flatMap(({start, end}) => [start + 
       }
       await context.close();
     }
-    console.log(`Homepage tours: ${timeline.duration}s English and ${localizedTimeline.duration}s localized playback, aligned captions in seven languages, responsive controls and fallback passed. Screenshots: ${artifacts}`);
+    const noScripts = await browser.newContext({javaScriptEnabled: false, viewport: {width: 390, height: 844}});
+    await routePages(noScripts);
+    const plainPage = await noScripts.newPage();
+    await plainPage.goto('https://tour.test/index-de.html?utm_source=ignored#tour-share');
+    const plainShare = plainPage.locator('#tour-share');
+    await plainShare.locator('summary').press('Enter');
+    await expect(plainShare.locator('[data-share-link]')).toBeVisible();
+    await expect(plainShare.locator('[data-share-link]')).toHaveAttribute('href',
+      'https://lixity.de/index-de.html#product-tour-preview');
+    await expect(plainShare.locator('[data-share-copy]')).toBeHidden();
+    await expect(plainShare.locator('[data-share-native]')).toBeHidden();
+    await expect(plainShare.locator('a[download]').first()).toBeVisible();
+    await noScripts.close();
+    console.log(`Homepage tours: ${timeline.duration}s English and ${localizedTimeline.duration}s localized playback, aligned captions in seven languages, responsive sharing and fallback passed. Screenshots: ${artifacts}`);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode=1; });

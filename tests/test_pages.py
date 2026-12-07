@@ -838,6 +838,7 @@ class TestPagesStaging(unittest.TestCase):
                 stage(docs, root / "incomplete")
 
     def test_outreach_package_contains_reviewed_media_and_integrity_metadata(self):
+        from scripts.build_public_site import home_share_card_path, tour_share_url
         from scripts.make_screenshots import build_outreach_package
         from scripts.make_videos import SOCIAL_CLIPS
         with tempfile.TemporaryDirectory() as directory:
@@ -859,6 +860,18 @@ class TestPagesStaging(unittest.TestCase):
                 "schema_version": "lixity-screenshot-catalog/1", "images": entries,
             }))
             (shots / "private-note.txt").write_text("Not a publication input")
+            stage(root / "docs", root / "site")
+            self.assertTrue((root / "site/videos" / SOCIAL_CLIPS[0][0]).is_file())
+            self.assertFalse((root / "site/videos/unreviewed.mp4").exists())
+            locales = root / "docs/locales"
+            locales.mkdir()
+            (locales / "en.json").write_text(json.dumps({
+                "headline": "Revise a novel", "preview": "The Lixity workspace.",
+                "film_title": "A manuscript tour", "film_context": "Open one marked passage.",
+            }))
+            card = root / "docs" / home_share_card_path("en")
+            card.parent.mkdir(parents=True)
+            card.write_bytes(b"reviewed social card")
             output = root / "package"
             build_outreach_package(root / "docs", output)
             self.assertTrue((output / "images/lead.png").is_file())
@@ -866,15 +879,14 @@ class TestPagesStaging(unittest.TestCase):
             self.assertFalse((output / "private-note.txt").exists())
             data = json.loads((output / "manifest.json").read_text())
             self.assertEqual(data["state"], "draft-unpublished")
+            self.assertEqual(data["tour_url"], tour_share_url("en"))
             self.assertEqual(data["images"][0]["sha256"], hashlib.sha256(b"lead.png").hexdigest())
+            self.assertEqual((output / "images" / card.name).read_bytes(), card.read_bytes())
             self.assertEqual({item["file"] for item in data["clips"]}, {name for name, _, _, _ in SOCIAL_CLIPS})
             for item in data["clips"]:
                 clip = output / "videos" / item["file"]
                 self.assertEqual(item["sha256"], hashlib.sha256(clip.read_bytes()).hexdigest())
             self.assertFalse((output / "videos/unreviewed.mp4").exists())
-            stage(root / "docs", root / "site")
-            self.assertTrue((root / "site/videos" / SOCIAL_CLIPS[0][0]).is_file())
-            self.assertFalse((root / "site/videos/unreviewed.mp4").exists())
             self.assertIn("What was counted?", (output / "README.md").read_text())
             with self.assertRaises(FileExistsError):
                 build_outreach_package(root / "docs", output)
@@ -1196,7 +1208,7 @@ class TestPublicAnalyticsBoundary(unittest.TestCase):
 
 
 class TestPublicLanguages(unittest.TestCase):
-    def test_home_social_image_dimensions_follow_regenerated_screenshot_in_every_language(self):
+    def test_home_social_metadata_reads_the_card_and_keeps_the_hero_screenshot(self):
         from unittest.mock import patch
 
         from scripts.build_public_site import (
@@ -1204,10 +1216,12 @@ class TestPublicLanguages(unittest.TestCase):
             ROOT,
             TOUR_MEDIA,
             home_screenshot_paths,
+            home_share_card_path,
             page_path,
             render_pages,
             tour_timing_path,
         )
+        from scripts.public_demos import DEMOS
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -1221,7 +1235,8 @@ class TestPublicLanguages(unittest.TestCase):
                 target.write_bytes((ROOT / relative).read_bytes())
             localized = [f"videos/product-tour-{lang}.{suffix}" for lang in LANGUAGES if lang != "en"
                          for suffix in ("mp4", "webp")]
-            for relative in (*TOUR_MEDIA.values(), *localized):
+            portrait = [f"videos/{demo.portrait_social_filename}" for demo in DEMOS.values()]
+            for relative in (*TOUR_MEDIA.values(), *localized, *portrait):
                 # The generator only fingerprints these files.
                 (root / "docs" / relative).write_bytes(relative.encode())
             version = root / "src/lixity/_version.py"
@@ -1231,6 +1246,11 @@ class TestPublicLanguages(unittest.TestCase):
             shots.mkdir()
             # This generator reads PNG headers; decoding is covered by browser checks.
             for index, lang in enumerate(LANGUAGES):
+                share_card = root / "docs" / home_share_card_path(lang)
+                share_card.parent.mkdir(parents=True, exist_ok=True)
+                share_card.write_bytes(
+                    b"\x89PNG\r\n\x1a\n" + bytes(8) + struct.pack(">II", 1100 + index, 530)
+                )
                 for relative in home_screenshot_paths(lang).values():
                     (root / "docs" / relative).write_bytes(
                         b"\x89PNG\r\n\x1a\n" + bytes(8) + struct.pack(">II", 311 + index, 127)
@@ -1241,20 +1261,28 @@ class TestPublicLanguages(unittest.TestCase):
         for index, lang in enumerate(LANGUAGES):
             with self.subTest(language=lang):
                 head = PageHead()
-                head.feed(pages[page_path(lang)])
-                self.assertEqual(head.meta["og:image:width"], [str(311 + index)])
-                self.assertEqual(head.meta["og:image:height"], ["127"])
-                self.assertEqual(head.meta["og:image"], [SITE + home_screenshot_paths(lang)["hero_light"]])
+                rendered = pages[page_path(lang)]
+                head.feed(rendered)
+                self.assertEqual(head.meta["og:image:width"], [str(1100 + index)])
+                self.assertEqual(head.meta["og:image:height"], ["530"])
+                self.assertEqual(head.meta["og:image"], [SITE + home_share_card_path(lang)])
+                hero = home_screenshot_paths(lang)["hero_light"]
+                self.assertIn(f'<img class="site-media" src="{hero}"', rendered)
+                self.assertIn(f'width="{311 + index}" height="127" fetchpriority="high"', rendered)
+                structured = rendered.split('<script type="application/ld+json">', 1)[1].split('</script>', 1)[0]
+                self.assertEqual(json.loads(structured)['image'], SITE + hero)
 
     def test_home_tour_has_localized_transcript_and_explicit_playback(self):
         from scripts.build_public_site import (
             LANGUAGES,
             ROOT,
             home_screenshot_paths,
+            home_share_card_path,
             page_path,
             render_pages,
             tour_timing_path,
         )
+        from scripts.public_demos import DEMOS
 
         timing = json.loads((ROOT / "docs/videos/product-tour-timing.json").read_text())
         sitemap = ET.parse(ROOT / "docs/sitemap.xml")  # noqa: S314
@@ -1269,12 +1297,13 @@ class TestPublicLanguages(unittest.TestCase):
                 media = [
                     ('src', f'{video_name}.mp4'), ('poster', f'{video_name}.webp'),
                     ('href', f'{video_name}.webp'),
+                    ('href', DEMOS[language].portrait_social_filename),
                 ]
                 if language == 'en':
                     media.extend([
                         ('src', 'product-tour.webm'), ('src', 'product-tour-portrait.mp4'),
                         ('data-portrait-poster', 'product-tour-portrait.png'),
-                        ('href', 'social-hook-9x16.mp4'), ('href', 'social-hook-16x9.mp4'),
+                        ('href', 'social-hook-16x9.mp4'),
                     ])
                     self.assertIn('media="(orientation: portrait)"', text)
                     self.assertIn('rel="preload" as="image" href="videos/product-tour-portrait.png?v=', text)
@@ -1283,7 +1312,7 @@ class TestPublicLanguages(unittest.TestCase):
                     media.append(('href', f'{video_name}.mp4'))
                     self.assertNotIn('data-portrait-poster=', text)
                     self.assertNotIn('src="videos/product-tour.mp4', text)
-                    self.assertNotIn('href="videos/social-hook-', text)
+                    self.assertNotIn('href="videos/social-hook-16x9.mp4', text)
                 for attribute, filename in media:
                     relative = f'videos/{filename}'
                     digest = hashlib.sha256((ROOT / 'docs' / relative).read_bytes()).hexdigest()[:12]
@@ -1302,6 +1331,9 @@ class TestPublicLanguages(unittest.TestCase):
                 self.assertIn(f'srcset="{screenshots["hero_dark"]}"', text)
                 digest = hashlib.sha256((ROOT / 'docs' / screenshots["measurement"]).read_bytes()).hexdigest()[:12]
                 self.assertIn(f'href="{screenshots["measurement"]}?v={digest}" hreflang="{language}" download', text)
+                card = home_share_card_path(language)
+                digest = hashlib.sha256((ROOT / 'docs' / card).read_bytes()).hexdigest()[:12]
+                self.assertIn(f'href="{card}?v={digest}" hreflang="{language}" download', text)
                 timeline = json.loads((ROOT / 'docs' / tour_timing_path(language)).read_text())
                 for scene in timeline["scenes"]:
                     self.assertIn(f'<time class="tour-cue-time">{scene["start"] // 60}:{scene["start"] % 60:02d}</time>', text)
@@ -1475,6 +1507,7 @@ class TestPublicLanguages(unittest.TestCase):
             page_path,
             page_url,
             render_pages,
+            tour_share_url,
         )
         from scripts.public_demos import DEMOS
 
@@ -1499,13 +1532,16 @@ class TestPublicLanguages(unittest.TestCase):
                                       [locale for code, locale in OG_LOCALES.items() if code != language])
                 self.assertEqual(head.meta["robots"], ["max-image-preview:large"])
                 self.assertIn(f'href="{page_url(language)}"', text)
+                self.assertIn(f'href="{tour_share_url(language)}" hreflang="{language}" data-share-link', text)
                 demo_path = DEMOS[language].report_path
                 for link in ("example-cta", "nav-demo"):
                     self.assertIn(f'href="{demo_path}" hreflang="{language}" id="{link}"', text)
                 sandbox_language = "de" if language == "de" else "en"
                 self.assertIn(f'href="sandbox/index.html?lang={sandbox_language}" hreflang="{sandbox_language}"', text)
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
-                self.assertEqual(head.meta["og:image:alt"], [content["preview"]])
+                self.assertEqual(head.meta["og:image:alt"], head.meta["twitter:image:alt"])
+                self.assertIn(" ".join(content["headline"].splitlines()), head.meta["og:image:alt"][0])
+                self.assertIn(content["preview"], head.meta["og:image:alt"][0])
                 install = "installation-de.html" if language == "de" else "installation.html"
                 self.assertIn(f'href="guides/{install}#desktop"', text)
                 self.assertIn(

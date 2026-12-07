@@ -48,6 +48,39 @@ if (window.LixitySiteLanguage) {
   });
 }
 
+// Keep the public permalink available when browser sharing is unavailable.
+document.querySelectorAll('[data-share]').forEach(controls => {
+  const link = controls.querySelector('[data-share-link]');
+  const copy = controls.querySelector('[data-share-copy]');
+  const share = controls.querySelector('[data-share-native]');
+  const status = controls.querySelector('[data-share-status]');
+  const url = link.href;
+
+  if (navigator.clipboard?.writeText) {
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      status.textContent = '';
+      try {
+        await navigator.clipboard.writeText(url);
+        status.textContent = status.dataset.copied;
+      } catch {
+        status.textContent = status.dataset.failed;
+      }
+    });
+  }
+  if (navigator.share && (!navigator.canShare || navigator.canShare({url}))) {
+    share.hidden = false;
+    share.addEventListener('click', async () => {
+      status.textContent = '';
+      try {
+        await navigator.share({title: document.title, url});
+      } catch (error) {
+        if (error.name !== 'AbortError') status.textContent = status.dataset.failed;
+      }
+    });
+  }
+});
+
 const desktopTestExpiry = document.getElementById('desktop-test-expiry');
 if (desktopTestExpiry && Date.now() >= Date.parse(desktopTestExpiry.dateTime)) {
   document.getElementById('desktop-test-downloads').hidden = true;

@@ -31,7 +31,7 @@ if __package__:
         Edit,
         Take,
         png_size,
-        rebuild_project,
+        stage_project_review,
     )
     from .public_demos import DEMOS, LOCALIZED_TOUR_TIMING_PATH
 else:
@@ -54,7 +54,7 @@ else:
         Edit,
         Take,
         png_size,
-        rebuild_project,
+        stage_project_review,
     )
     from public_demos import DEMOS, LOCALIZED_TOUR_TIMING_PATH
 
@@ -86,45 +86,44 @@ def _build(language: str, *, node: str, ffmpeg: str, cwebp: str | None) -> None:
     first_hold = plan["scenes"][0]["end"]
     live_end = plan["scenes"][-1]["start"]
     duration = plan["duration"]
-    with rebuild_project(review, width, height) as project, tempfile.TemporaryDirectory(
-        prefix="frames-", dir=review,
-    ) as directory:
-        work = Path(directory)
-        edit = Edit(project, width, height, fps)
-        logo, source = edit.import_sources([brand, movie], [png_size(brand), (width, height)])
-        edit.heading(0, first_hold, "LIXITY", take["title"], serif=True)
-        edit.picture(source, Take(0, first_hold * fps, take["frame"]), (60, 260, 1320, 546))
-        edit.background(first_hold, live_end, INK)
-        edit.picture(source, Take(first_hold * fps, live_end * fps, take["frame"] + first_hold * fps),
-                     (32, 32, 1376, 836))
-        end_title = edit.heading(live_end, duration, "LIXITY", locale["example_cta"], serif=True, poster=True)
-        edit.text(live_end, duration, "lixity.de", edit.left, 400, 47, GOLD, clip=end_title)
-        for start, end in [(0, first_hold), (live_end, duration)]:
-            edit.picture(logo, Take(start * fps, end * fps), (edit.left, 65, 34, 34), track="V8")
-        edit.cut_frames.update(cue["start"] * fps for cue in plan["scenes"])
-        edit.add_chapters(plan)
-        edit.verify_fonts()
-        edit.verify_type_bounds()
-        edit.name_tracks()
-        edit.export_markers(review / "markers.csv", plan)
-        sequence = edit.render(work, duration=duration)
-        mp4 = work / f"{stem}.mp4"
-        run([ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(sequence),
-             "-vf", TOUR_VIDEO_FILTER, "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-threads", "3",
-             "-movflags", "+faststart", *_chapter_keyframe_args(plan), "-frames:v", str(duration * fps), str(mp4)])
-        _verify_export(mp4, width=width, height=height, fps=fps, frames=duration * fps)
-        poster = work / f"{stem}.webp"
-        _encode_webp(ffmpeg, cwebp, sequence.with_name(sequence.name % (2 * fps)), poster)
-        if poster.stat().st_size > 250_000:
-            raise SystemExit(f"Localized film poster exceeds 250 KB: {poster}")
-        receipt = {
-            "observed_at": utc_now(), "capture": take, "duration": duration, "fps": fps,
-            "files": {file.name: hashlib.sha256(file.read_bytes()).hexdigest() for file in (mp4, poster)},
-            "timeline_sha256": hashlib.sha256(TIMING.read_bytes()).hexdigest(),
-        }
+    with tempfile.TemporaryDirectory(prefix="frames-", dir=review) as directory:
+        with stage_project_review(review, width, height) as project:
+            work = Path(directory)
+            edit = Edit(project, width, height, fps)
+            logo, source = edit.import_sources([brand, movie], [png_size(brand), (width, height)])
+            edit.heading(0, first_hold, "LIXITY", take["title"], serif=True)
+            edit.picture(source, Take(0, first_hold * fps, take["frame"]), (60, 260, 1320, 546))
+            edit.background(first_hold, live_end, INK)
+            edit.picture(source, Take(first_hold * fps, live_end * fps, take["frame"] + first_hold * fps),
+                         (32, 32, 1376, 836))
+            end_title = edit.heading(live_end, duration, "LIXITY", locale["example_cta"], serif=True, poster=True)
+            edit.text(live_end, duration, "lixity.de", edit.left, 400, 47, GOLD, clip=end_title)
+            for start, end in [(0, first_hold), (live_end, duration)]:
+                edit.picture(logo, Take(start * fps, end * fps), (edit.left, 65, 34, 34), track="V8")
+            edit.cut_frames.update(cue["start"] * fps for cue in plan["scenes"])
+            edit.add_chapters(plan)
+            edit.verify_fonts()
+            edit.verify_type_bounds()
+            edit.name_tracks()
+            edit.export_markers(project.with_name("markers.csv"), plan)
+            sequence = edit.render(work, duration=duration)
+            mp4 = work / f"{stem}.mp4"
+            run([ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(sequence),
+                 "-vf", TOUR_VIDEO_FILTER, "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-threads", "3",
+                 "-movflags", "+faststart", *_chapter_keyframe_args(plan), "-frames:v", str(duration * fps), str(mp4)])
+            _verify_export(mp4, width=width, height=height, fps=fps, frames=duration * fps)
+            poster = work / f"{stem}.webp"
+            _encode_webp(ffmpeg, cwebp, sequence.with_name(sequence.name % (2 * fps)), poster)
+            if poster.stat().st_size > 250_000:
+                raise SystemExit(f"Localized film poster exceeds 250 KB: {poster}")
+            receipt = {
+                "observed_at": utc_now(), "capture": take, "duration": duration, "fps": fps,
+                "files": {file.name: hashlib.sha256(file.read_bytes()).hexdigest() for file in (mp4, poster)},
+                "timeline_sha256": hashlib.sha256(TIMING.read_bytes()).hexdigest(),
+            }
+            write_build_receipt(project.with_name("receipt.json"), receipt)
         shutil.move(mp4, OUT_DIR / mp4.name)
         shutil.move(poster, OUT_DIR / poster.name)
-        write_build_receipt(review / "receipt.json", receipt)
         print(f"Published {language}: {mp4.name} · {poster.name}", flush=True)
 
 

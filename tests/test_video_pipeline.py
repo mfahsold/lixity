@@ -25,7 +25,9 @@ from scripts.product_tour_edit import (
     prepare_project_path,
     prune_stale_tour_artifacts,
     rebuild_project,
+    stage_project_review,
 )
+from scripts.public_demos import DEMOS, LOCALIZED_SOCIAL_DURATION
 
 FFMPEG = shutil.which("ffmpeg")
 FFPROBE = shutil.which("ffprobe")
@@ -69,6 +71,21 @@ def test_localized_tours_follow_their_timing_and_budget(language: str) -> None:
     poster = PUBLISHED_VIDEOS / f"product-tour-{language}.webp"
     assert 0 < poster.stat().st_size <= 250_000
     assert poster.read_bytes()[8:12] == b"WEBP"
+
+
+@pytest.mark.skipif(not MEDIA_TOOLS, reason="ffmpeg and ffprobe are required for video validation")
+@pytest.mark.parametrize("language", make_videos.LOCALIZED_TOUR_LANGUAGES)
+def test_localized_social_download_is_a_streamable_portrait(language: str) -> None:
+    filename = DEMOS[language].portrait_social_filename
+    assert filename in make_videos.PUBLIC_VIDEO_FILES
+    path = PUBLISHED_VIDEOS / filename
+    plan = json.loads((PUBLISHED_VIDEOS / "product-tour-localized-timing.json").read_text(encoding="utf-8"))
+    make_videos._verify_export(path, fps=plan["fps"], frames=LOCALIZED_SOCIAL_DURATION * plan["fps"],
+                               width=1080, height=1920)
+    stream, _ = make_videos._video_info(path, count_frames=False)
+    assert (stream["codec_name"], stream["pix_fmt"]) == ("h264", "yuv420p")
+    data = path.read_bytes()
+    assert 0 < data.index(b"moov") < data.index(b"mdat")
 
 
 @pytest.fixture
@@ -344,6 +361,41 @@ def test_successful_project_rebuild_replaces_the_previous_project(tmp_path: Path
         pending.write_bytes(b"validated replacement")
     assert project.read_bytes() == b"validated replacement"
     assert not (tmp_path / ".warehouse-4-1440x900.fcproj.previous").exists()
+
+
+def test_localized_review_refresh_is_isolated_from_a_prior_cli_lock(tmp_path: Path) -> None:
+    review = tmp_path / "de"
+    review.mkdir()
+    project = review / "warehouse-4-1080x1920.fcproj"
+    project.write_bytes(b"prior review")
+    lock = project.with_name(f".{project.name}.lock")
+    lock.touch()
+
+    with stage_project_review(review, 1080, 1920) as pending:
+        assert pending.parent.parent == review.parent
+        assert project.read_bytes() == b"prior review"
+        pending.write_bytes(b"complete build")
+        pending.with_name("markers.csv").write_bytes(b"cut markers")
+        pending.with_name("receipt.json").write_bytes(b"build receipt")
+        cuts = pending.with_name(f"{pending.stem}-cuts")
+        cuts.mkdir()
+        (cuts / "frame-0000.png").write_bytes(VALID_PNG)
+
+    assert project.read_bytes() == b"complete build"
+    assert (review / "receipt.json").read_bytes() == b"build receipt"
+    assert (review / cuts.name / "frame-0000.png").exists()
+    assert lock.exists()
+
+
+def test_localized_review_refuses_to_replace_a_project_with_a_live_lock(tmp_path: Path) -> None:
+    lock = tmp_path / ".warehouse-4-1080x1920.fcproj.lock"
+    with (
+        product_tour_edit._review_project_lock(lock),
+        pytest.raises(SystemExit, match="FilmCraft is saving"),
+        product_tour_edit._review_project_lock(lock),
+    ):
+        pytest.fail("A concurrent FilmCraft save must retain the existing review")
+    assert lock.is_file()
 
 
 def test_inspect_cut_plan_enforces_2x_scale_cap_and_low_holds() -> None:

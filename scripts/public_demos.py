@@ -40,6 +40,11 @@ class PublicDemo:
     def tour_asset_stem(self) -> str:
         return 'product-tour' if self.language == 'en' else f'product-tour-{self.language}'
 
+    @property
+    def portrait_social_filename(self) -> str:
+        suffix = '' if self.language == 'en' else f'-{self.language}'
+        return f'social-hook-9x16{suffix}.mp4'
+
     def screenshot_filename(self, filename: str) -> str:
         if self.language == 'en':
             return filename
@@ -58,6 +63,7 @@ class PublicDemo:
 
 LEGACY_RESEARCH_PATH = 'demo/research.html'
 LOCALIZED_TOUR_TIMING_PATH = 'videos/product-tour-localized-timing.json'
+LOCALIZED_SOCIAL_DURATION = 26
 DEMO_ENTRY_CHAPTER = 2
 DEMO_REPORT_BUDGET = 7_500_000
 DEMO_PUBLICATION_BUDGET = 1_750_000

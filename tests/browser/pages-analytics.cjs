@@ -23,6 +23,8 @@ ${demoLinks.map(([id, report]) => `<a id="${id}" href="/lixity/${report}?private
 <a id="unknown-demo" href="/lixity/demo/zz/report.html">Unknown demo</a>
 <a id="sandbox" href="/lixity/sandbox/index.html?lang=de&amp;private=SECRET">Sandbox</a>
 <a id="clip" href="/lixity/videos/social-hook-9x16.mp4?private=SECRET">Share clip</a>
+<a id="clip-de" href="/lixity/videos/social-hook-9x16-de.mp4?private=SECRET">German share clip</a>
+<a id="clip-unknown" href="/lixity/videos/social-hook-9x16-zz.mp4">Unknown share clip</a>
 <a id="other-sandbox" href="/lixity/sandbox/other.html">Other sandbox path</a>
 <a id="install" href="/lixity/guides/installation.html">Install</a>
 <a id="install-de" href="/lixity/guides/installation-de.html#desktop">Installieren</a>
@@ -272,7 +274,8 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
       })));
       await settle(page);
       assert.equal(state.pixels.length, 1, 'The public demo completion event is ignored on other pages');
-      const clicks = [...demoLinks.map(([id]) => id), 'reader-de', 'unknown-demo', 'sandbox', 'clip', 'other-sandbox', 'install', 'install-de',
+      const clicks = [...demoLinks.map(([id]) => id), 'reader-de', 'unknown-demo', 'sandbox', 'clip', 'clip-de',
+        'clip-unknown', 'other-sandbox', 'install', 'install-de',
         'repository', 'download', 'checksums', 'pdf', 'untracked', 'spoof', 'demo',
         'install-reference', 'install-anchor', 'pdf-editor', 'pdf-sheet', 'pdf-report', 'pdf-document', 'other-pdf',
         'pypi', 'mastodon', 'bluesky', 'blog', 'outside-mount', 'other-origin'];
@@ -280,6 +283,7 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
       const expectedEvents = [
         ...demoLinks.map(() => ({p: 'demo-open', e: 'true', t: 'Open demo', r: ''})),
         {p: 'sandbox-open', e: 'true', t: 'Open sandbox', r: ''},
+        {p: 'social-clip-open', e: 'true', t: 'Open share clip', r: ''},
         {p: 'social-clip-open', e: 'true', t: 'Open share clip', r: ''},
         {p: 'install-open', e: 'true', t: 'Open installation', r: ''},
         {p: 'install-open', e: 'true', t: 'Open installation', r: ''},

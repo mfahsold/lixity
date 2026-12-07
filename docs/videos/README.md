@@ -95,9 +95,10 @@ make examples
 ## Localized homepage films
 
 The German, French, Spanish, Italian, Dutch and Portuguese homepages play a
-49-second tour of their own published Warehouse 4 edition. The English
-homepage has a 74-second tour of the editable browser workspace. Its social
-downloads use the same material as that English tour.
+49-second tour of their own published Warehouse 4 edition. Each has a
+26-second portrait download with local titles and actual workspace footage
+from the same tour. The English homepage has a 74-second tour of the editable
+browser workspace and its own landscape and portrait social cuts.
 
 Run the localized recording and FilmCraft composition from the repository root.
 It uses the built demo reports, pinned Playwright and Chromium, FilmCraft CLI,
@@ -108,6 +109,7 @@ manuscripts, dossiers or demo interface have changed.
 ```sh
 .venv/bin/python scripts/make_videos.py --localized-tour
 .venv/bin/python scripts/make_videos.py --localized-tour --locale de
+.venv/bin/python scripts/make_videos.py --localized-social --locale de
 make docs-sync
 ```
 
@@ -124,8 +126,19 @@ Each MP4 contains 25 fps at 1440 × 900 with a silent H.264 stream of at most
 to the FilmCraft sequence, WebVTT and text walkthrough. The site preloads
 only the matching poster. Encodes load when requested by the viewer.
 
+Use `--localized-social` to reframe approved tour masters without recording
+them again. The portrait download is `social-hook-9x16-<language>.mp4`,
+a silent 1080 × 1920 H.264 file encoded for progressive playback at 25 fps
+with a 4 MB limit. One FilmCraft recipe selects the sentence explanation,
+chapter comparison and dossier evidence and reads their copy from the
+homepage locale. The film ends with the address of that language's demo.
+On a phone, check the text at feed size and check both sides of each cut
+before using the file for a native upload.
+
 The editable `.fcproj`, checked chapter markers, sample frames and SHA-256
 receipts stay under `.artifacts/filmcraft/localized-product-tour/<language>/`.
+The equivalent portrait review files are in
+`.artifacts/filmcraft/localized-social/<language>/`.
 Review around each cue, seek through every real interaction and verify that the
 site's text alternative matches the sequence. Use the linked public example to
 repeat the steps independently.
@@ -415,7 +428,7 @@ budgets for the canonical assets. [FilmCraft social presets](https://github.com/
 
 ## Social video downloads
 
-`social-hook-16x9.mp4` and `social-hook-9x16.mp4` show a short cut of
+The English `social-hook-16x9.mp4` and `social-hook-9x16.mp4` show a short cut of
 the marked sentence, the revised text, the return to the manuscript and
 the invitation to try the demo. The shared timing plan records the selected
 ranges. The portrait website and social outputs share one FilmCraft composition
@@ -423,6 +436,7 @@ but have independent encodes. `--only portrait` rebuilds the portrait pair.
 `--only social` also rebuilds the horizontal social cut.
 Run `make docs-sync` after either partial build.
 The [reviewed asset handoff](../screenshots/README.md#maintain-the-one-package)
-packages both formats with stills, text alternatives and byte hashes.
+packages the available formats with stills, text alternatives and byte hashes.
+For other languages, see [localized homepage films](#localized-homepage-films).
 Publish reviewed site media through the
 [Pages procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#publish-and-verify-pages).

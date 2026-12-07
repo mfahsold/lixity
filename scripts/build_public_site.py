@@ -12,13 +12,20 @@ from pathlib import Path
 from string import Template
 
 try:
-    from public_demos import DEMO_LAYOUT_PDFS, DEMOS, DOSSIER_PDF, LOCALIZED_TOUR_TIMING_PATH
+    from public_demos import (
+        DEMO_LAYOUT_PDFS,
+        DEMOS,
+        DOSSIER_PDF,
+        LOCALIZED_SOCIAL_DURATION,
+        LOCALIZED_TOUR_TIMING_PATH,
+    )
     from public_documents import iter_public_documents
 except ModuleNotFoundError:
     from scripts.public_demos import (
         DEMO_LAYOUT_PDFS,
         DEMOS,
         DOSSIER_PDF,
+        LOCALIZED_SOCIAL_DURATION,
         LOCALIZED_TOUR_TIMING_PATH,
     )
     from scripts.public_documents import iter_public_documents
@@ -27,6 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LANGUAGES = {code: demo.language_name for code, demo in DEMOS.items()}
 OG_LOCALES = {code: demo.open_graph_locale for code, demo in DEMOS.items()}
 BASE = 'https://lixity.de/'
+TOUR_ANCHOR = 'product-tour-preview'
 TOUR_MEDIA = {
     'tour_landscape_mp4': 'videos/product-tour.mp4',
     'tour_landscape_webm': 'videos/product-tour.webm',
@@ -34,7 +42,6 @@ TOUR_MEDIA = {
     'tour_portrait_mp4': 'videos/product-tour-portrait.mp4',
     'tour_portrait_poster': 'videos/product-tour-portrait.png',
     'tour_social_horizontal': 'videos/social-hook-16x9.mp4',
-    'tour_social_vertical': 'videos/social-hook-9x16.mp4',
 }
 HOME_SCREENSHOTS = {
     'hero_light': 'dashboard-light',
@@ -52,6 +59,10 @@ def page_path(language: str) -> str:
 
 def page_url(language: str) -> str:
     return BASE if language == 'en' else BASE + page_path(language)
+
+
+def tour_share_url(language: str) -> str:
+    return f'{page_url(language)}#{TOUR_ANCHOR}'
 
 
 def _read_locales(base: Path) -> dict[str, dict[str, str]]:
@@ -209,20 +220,32 @@ def tour_timing_path(language: str) -> str:
 
 
 def tour_copy_keys(language: str, timing: dict) -> set[str]:
-    downloads = {'tour_share_horizontal', 'tour_share_vertical'} if language == 'en' else {'tour_share_video'}
+    downloads = {'tour_share_horizontal'} if language == 'en' else {'tour_share_video'}
     return downloads | {'tour_' + scene['id'] for scene in timing['scenes']}
+
+
+def _png_fields(base: Path, role: str, path: str) -> dict[str, str]:
+    with (base / 'docs' / path).open('rb') as image:
+        header = image.read(24)
+    if not header.startswith(b'\x89PNG\r\n\x1a\n') or len(header) != 24:
+        raise ValueError(f'Invalid public-site PNG: {path}')
+    width, height = struct.unpack('>II', header[16:24])
+    return {role + '_image': path, role + '_width': str(width), role + '_height': str(height)}
+
+
+def home_share_card_path(language: str) -> str:
+    return f'assets/brand/share-card-{language}.png'
+
+
+def home_share_card_alt(locale_fields: dict[str, str]) -> str:
+    headline = ' '.join(locale_fields['headline'].splitlines()).rstrip('.')
+    return f'{headline}. {locale_fields["preview"]}'
 
 
 def _home_screenshots(base: Path, language: str) -> dict[str, str]:
     fields = {}
     for role, path in home_screenshot_paths(language).items():
-        source = base / 'docs' / path
-        with source.open('rb') as image:
-            header = image.read(24)
-        if not header.startswith(b'\x89PNG\r\n\x1a\n') or len(header) != 24:
-            raise ValueError(f'Invalid homepage screenshot: {path}')
-        width, height = struct.unpack('>II', header[16:24])
-        fields.update({role + '_image': path, role + '_width': str(width), role + '_height': str(height)})
+        fields.update(_png_fields(base, role, path))
     return fields
 
 
@@ -242,6 +265,8 @@ def _home_tour(base: Path, language: str, fields: dict[str, str]) -> dict[str, s
     sources = [f'<source src="{landscape}" type="video/mp4"/>']
     preload = f'<link rel="preload" as="image" href="{poster}"'
     portrait_attribute = ''
+    portrait_share = f'videos/{DEMOS[language].portrait_social_filename}'
+    downloads = [(_tour_media_url(base, portrait_share), fields['tour_share_vertical'])]
     if language == 'en':
         portrait = '(orientation: portrait)'
         portrait_poster = urls['tour_portrait_poster']
@@ -250,14 +275,14 @@ def _home_tour(base: Path, language: str, fields: dict[str, str]) -> dict[str, s
         preloads = (f'{preload} media="(orientation: landscape)"/>\n'
                     f'<link rel="preload" as="image" href="{portrait_poster}" media="{portrait}"/>')
         portrait_attribute = f' data-portrait-poster="{portrait_poster}"'
-        downloads = [(urls[f'tour_social_{orientation}'], fields[f'tour_share_{orientation}'])
-                     for orientation in ('vertical', 'horizontal')]
+        downloads.append((urls['tour_social_horizontal'], fields['tour_share_horizontal']))
     else:
         preloads = f'{preload}/>'
-        downloads = [(landscape, fields['tour_share_video'])]
+        downloads.append((landscape, fields['tour_share_video']))
     downloads.append((_tour_media_url(base, fields['measurement_image']), fields['tour_share_image']))
+    downloads.append((_tour_media_url(base, home_share_card_path(language)), fields['tour_share_card']))
     return {
-        'tour_video': media['tour_landscape_mp4'],
+        'tour_video_url': BASE + media['tour_landscape_mp4'],
         'tour_landscape_poster': poster,
         'tour_preloads': preloads,
         'tour_portrait_attribute': portrait_attribute,
@@ -284,17 +309,21 @@ def _refresh_article_tour(base: Path, relative: Path, text: str) -> str:
     return text
 
 
-def _sync_demo_discovery(base: Path, *, check_only: bool) -> list[str]:
-    """Keep the analytics allowlist and the localized sitemap block in sync."""
+def _sync_public_discovery(base: Path, *, check_only: bool) -> list[str]:
+    """Keep the analytics allowlists and the localized sitemap block in sync."""
     report_paths = ', '.join(f"'/{demo.report_path}'" for demo in DEMOS.values())
     english_demo = DEMOS['en']
     pdf_paths = ', '.join(f"'/{english_demo.directory}/{name}'" for name in DEMO_LAYOUT_PDFS)
+    social_paths = ', '.join([f"'/{TOUR_MEDIA['tour_social_horizontal']}'"] +
+                             [f"'/videos/{demo.portrait_social_filename}'" for demo in DEMOS.values()])
     sitemap_entries = '\n'.join(
         f'  <url>\n    <loc>{BASE}{demo.report_path}</loc>\n    <lastmod>{demo.last_reviewed}</lastmod>\n  </url>'
         for demo in DEMOS.values() if not demo.publication_modes
     )
     sections = (
-        ('assets/analytics.js', '  // Public demo paths (generated)', '  // End public demo paths',
+        ('assets/analytics.js',
+         '  // Public media and demo paths (generated)', '  // End public media and demo paths',
+         f'  const socialClipPaths = new Set([{social_paths}]);\n'
          f'  const demoPaths = new Set([{report_paths}]);\n'
          f"  const demoPdfOrigin = '/{english_demo.report_path}';\n"
          f'  const demoPdfPaths = new Set([{pdf_paths}]);'),
@@ -341,11 +370,12 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
     timelines = {relative: json.loads((base / 'docs' / relative).read_text(encoding='utf-8'))
                  for relative in dict.fromkeys(map(tour_timing_path, LANGUAGES))}
     english_tour = timelines[tour_timing_path('en')]
-    social_duration = sum(end - start for start, end in english_tour['social_ranges'])
+    english_social_duration = sum(end - start for start, end in english_tour['social_ranges'])
     shared_keys = set(dictionaries['en']) - tour_copy_keys('en', english_tour)
     results = {}
     for lang, content in dictionaries.items():
         tour = timelines[tour_timing_path(lang)]
+        social_duration = english_social_duration if lang == 'en' else LOCALIZED_SOCIAL_DURATION
         if set(content) != shared_keys | tour_copy_keys(lang, tour):
             raise ValueError(f'Incomplete public translation: {lang}')
         if any(not isinstance(value, str) or not value.strip() for value in content.values()):
@@ -357,6 +387,7 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
             for key, value in content.items()
         }
         fields.update(_home_screenshots(base, lang))
+        fields.update(_png_fields(base, 'share', home_share_card_path(lang)))
         fields.update(_home_tour(base, lang, fields))
         fields['tour_cues'] = ''.join(
             f'<li data-start="{scene["start"]}"><time class="tour-cue-time">'
@@ -365,11 +396,16 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
             for scene in tour['scenes']
         )
         fields['tour_first_cue'] = fields['tour_' + tour['scenes'][0]['id']]
-        fields['headline'] = html.escape(' '.join(content['headline'].splitlines()))
+        headline = ' '.join(content['headline'].splitlines())
+        fields['headline'] = html.escape(headline)
         fields['lang'] = lang
         fields['language_name'] = LANGUAGES[lang]
         fields['version'] = version
         fields['canonical'] = page_url(lang)
+        fields['share_image_url'] = BASE + fields['share_image']
+        fields['share_image_alt'] = html.escape(home_share_card_alt(content), quote=True)
+        fields['tour_anchor'] = TOUR_ANCHOR
+        fields['tour_share_url'] = tour_share_url(lang)
         fields['home_path'] = _home_path(lang)
         fields['site_header'] = _render_header(header, dictionaries, lang)
         fields['back_top'] = _render_back_top(back_top, dictionaries, lang)
@@ -462,7 +498,7 @@ def build(*, check_only: bool = False, root: Path | None = None) -> list[str]:
             if not check_only:
                 target.write_text(text, encoding="utf-8")
     stale.extend(_sync_site_components(base, locales, check_only=check_only))
-    stale.extend(_sync_demo_discovery(base, check_only=check_only))
+    stale.extend(_sync_public_discovery(base, check_only=check_only))
     stale.extend(build_downloads(check_only=check_only, root=base))
     return stale
 

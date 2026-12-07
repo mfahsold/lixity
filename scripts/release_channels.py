@@ -24,7 +24,7 @@ import zipfile
 from pathlib import Path
 
 import check_release
-from build_public_site import LANGUAGES, page_path
+from build_public_site import LANGUAGES, home_share_card_path, page_path
 from dependency_inventory import file_component
 from make_videos import PUBLIC_VIDEO_FILES
 from public_demos import DEMOS
@@ -53,6 +53,7 @@ RC_ARTIFACT = "verified-release-candidate"
 DEFAULT_PAGES_URL = CUSTOM_PAGES_BASE_URL
 PAGES_VERIFY_FILES = (
     *(page_path(language) for language in LANGUAGES),
+    *(home_share_card_path(language) for language in LANGUAGES),
     *(f"guides/metrics/{language}.html" for language in LANGUAGES),
     "guides/first-look.html",
     "guides/first-look-de.html",

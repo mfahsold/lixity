@@ -808,7 +808,7 @@ user exports operate outside this measurement path.
 | `passage-arrival-{bluesky,mastodon}`, `passage-start-{bluesky,mastodon}` | Count a tagged first-look guide arrival and an exercise link activation on that guide for the December passage pilot. Only fixed event names leave the browser. |
 | `exercise-completion` | After viewing both preset versions, the reader may explicitly confirm and return to the guide. The guide consumes a tab-session flag once. The sandbox sends no measurement request. Completion totals include untagged readers. |
 | `sandbox-open` | Follow a link to the browser exercise |
-| `social-clip-open`, `pdf-download` | Open a named social clip or activate one of the five prepared manuscript PDF links |
+| `social-clip-open`, `pdf-download` | Open a reviewed localized social clip or activate one of the five prepared manuscript PDF links |
 | `repository-open`, `pypi-open`, `mastodon-open`, `bluesky-open` | Follow a recognized repository, package or profile link |
 
 Same-path jumps inside the demo, an article or the installation guide stay

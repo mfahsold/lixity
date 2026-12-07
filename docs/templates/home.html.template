@@ -31,23 +31,23 @@ $og_locales
 <meta property="og:title" content="$title"/>
 <meta property="og:description" content="$description"/>
 <meta property="og:url" content="$canonical"/>
-<meta property="og:image" content="https://lixity.de/$hero_light_image"/>
-<meta property="og:image:secure_url" content="https://lixity.de/$hero_light_image"/>
+<meta property="og:image" content="$share_image_url"/>
+<meta property="og:image:secure_url" content="$share_image_url"/>
 <meta property="og:image:type" content="image/png"/>
-<meta property="og:image:width" content="$hero_light_width"/>
-<meta property="og:image:height" content="$hero_light_height"/>
-<meta property="og:video" content="https://lixity.de/$tour_video"/>
-<meta property="og:video:secure_url" content="https://lixity.de/$tour_video"/>
+<meta property="og:image:width" content="$share_width"/>
+<meta property="og:image:height" content="$share_height"/>
+<meta property="og:video" content="$tour_video_url"/>
+<meta property="og:video:secure_url" content="$tour_video_url"/>
 <meta property="og:video:type" content="video/mp4"/>
 <meta property="og:video:width" content="1440"/>
 <meta property="og:video:height" content="900"/>
 <meta property="og:video:alt" content="$tour_title"/>
-<meta property="og:image:alt" content="$preview"/>
-<meta name="twitter:image:alt" content="$preview"/>
+<meta property="og:image:alt" content="$share_image_alt"/>
+<meta name="twitter:image:alt" content="$share_image_alt"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="$title"/>
 <meta name="twitter:description" content="$description"/>
-<meta name="twitter:image" content="https://lixity.de/$hero_light_image"/>
+<meta name="twitter:image" content="$share_image_url"/>
 <script type="application/ld+json">$structured</script>
 </head>
 <body id="top" tabindex="-1" class="site-page public-home">
@@ -69,14 +69,14 @@ $site_header
 <source srcset="$hero_dark_image" media="(prefers-color-scheme: dark)" data-theme-source="dark" width="$hero_dark_width" height="$hero_dark_height"/>
 <img class="site-media" src="$hero_light_image" alt="$preview" width="$hero_light_width" height="$hero_light_height" fetchpriority="high"/>
 </picture>
-<figcaption><a href="#product-tour-preview">$discover</a></figcaption>
+<figcaption><a href="#$tour_anchor">$discover</a></figcaption>
 </figure>
 </section>
 <section class="home-editorial site-split site-panel ui-surface-frame" id="scene" aria-labelledby="scene-title">
 <div>
 <h2 id="scene-title">$scene_title</h2>
 <p>$scene_text</p>
-<div class="site-actions"><a href="$scene_path" hreflang="$lang" id="scene-cta">$scene_cta</a><a href="#product-tour-preview" id="examples">$discover</a></div>
+<div class="site-actions"><a href="$scene_path" hreflang="$lang" id="scene-cta">$scene_cta</a><a href="#$tour_anchor" id="examples">$discover</a></div>
 <p class="section-note">$scene_note</p>
 </div>
 <a class="site-media-link" href="$measurement_image">
@@ -85,7 +85,7 @@ $site_header
 </section>
 <section class="site-section home-film" aria-labelledby="film-title">
 <div class="film-intro"><h2 id="film-title">$film_title</h2><p>$film_context</p><a href="$evidence_clip_path" hreflang="$evidence_clip_lang">$evidence_clip_link</a></div>
-<figure id="product-tour-preview" tabindex="-1" class="product-preview product-tour">
+<figure id="$tour_anchor" tabindex="-1" class="product-preview product-tour">
 <div class="tour-screen">
 <video id="product-tour" width="1440" height="900" poster="$tour_landscape_poster"$tour_portrait_attribute preload="none" muted playsinline controls aria-label="$tour_title" aria-describedby="tour-note tour-transcript">
 $tour_sources
@@ -100,7 +100,14 @@ $tour_sources
 <details id="tour-transcript"><summary>$tour_transcript</summary><ol>
 $tour_cues
 </ol></details>
-<details id="tour-share"><summary>$tour_share</summary><div class="site-actions">
+<details id="tour-share" data-share><summary>$tour_share</summary>
+<div class="site-actions tour-share-actions">
+<button type="button" class="ctl" data-share-copy hidden>$tour_share_copy</button>
+<button type="button" class="ctl" data-share-native hidden>$tour_share_native</button>
+<a href="$tour_share_url" hreflang="$lang" data-share-link>$tour_share_link</a>
+</div>
+<p class="tour-share-status" role="status" data-share-status data-copied="$tour_share_copied" data-failed="$tour_share_failed"></p>
+<div class="site-actions">
 $tour_downloads
 </div></details>
 </figcaption>

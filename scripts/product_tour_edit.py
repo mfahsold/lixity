@@ -5,10 +5,12 @@ from __future__ import annotations
 import csv
 import json
 import math
+import os
 import re
 import shutil
 import struct
 import subprocess
+import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -151,6 +153,51 @@ def rebuild_project(review_dir: Path, width: int, height: int) -> Iterator[Path]
     else:
         if had_previous:
             backup.unlink()
+
+
+@contextmanager
+def stage_project_review(review: Path, width: int, height: int) -> Iterator[Path]:
+    """Keep the previous localized review available during a FilmCraft render."""
+    review.mkdir(parents=True, exist_ok=True)
+    # Keep the new project at the same depth so FilmCraft's relative media paths
+    # still resolve after moving it. Its command lock stays in the temp directory.
+    with tempfile.TemporaryDirectory(prefix=f".{review.name}-edit-", dir=review.parent) as directory:
+        with rebuild_project(Path(directory), width, height) as project:
+            yield project
+        evidence = [project.with_name(file) for file in ("markers.csv", "receipt.json")]
+        cuts = project.with_name(f"{project.stem}-cuts")
+        frames = sorted(cuts.glob("frame-*.png"))
+        if not frames or not all(file.is_file() for file in evidence):
+            raise SystemExit(f"FilmCraft did not produce the complete review for {review.name}")
+        with _review_project_lock(review / f".{project.name}.lock"):
+            project.replace(review / project.name)
+            for file in evidence:
+                file.replace(review / file.name)
+            previous_cuts = review / cuts.name
+            previous_cuts.mkdir(exist_ok=True)
+            for stale in previous_cuts.glob("frame-*.png"):
+                stale.unlink()
+            for frame in frames:
+                frame.replace(previous_cuts / frame.name)
+
+
+@contextmanager
+def _review_project_lock(path: Path) -> Iterator[None]:
+    """Keep FilmCraft's advisory sidecar locked while replacing review files."""
+    with path.open("a+b") as stream:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            raise SystemExit(f"FilmCraft is saving the existing review: {path.name}") from error
+        yield
 
 
 def prune_stale_tour_artifacts(

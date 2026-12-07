@@ -1,4 +1,4 @@
-.PHONY: help install install-dev test browser-tools browser browser-changed browser-full lint typecheck workflow-check check fast-check audit build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready screenshots videos website-media video-review mcp-check examples brand-assets media clean-caches clean docs-check docs-generated-check docs-sync pages-preview pages-deploy pages-verify macos-desktop-rollout macos-desktop-verify desktop-native-check run start serve stop restart status doctor
+.PHONY: help install install-dev test browser-tools browser browser-changed browser-full lint typecheck workflow-check check fast-check audit build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready screenshots videos website-media share-cards video-review mcp-check examples brand-assets media clean-caches clean docs-check docs-generated-check docs-sync pages-preview pages-deploy pages-verify macos-desktop-rollout macos-desktop-verify desktop-native-check run start serve stop restart status doctor
 
 PYTHON ?= python3
 VENV ?= .venv
@@ -118,10 +118,14 @@ videos: ## Regenerate public walkthrough media locally (needs Chromium, FilmCraf
 	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --video
 	PYTHONPATH=src $(VPY) scripts/make_videos.py
 
-website-media: ## Record localized site screenshots and tours from the built demos
+website-media: ## Refresh localized screenshots, share cards and tours from the built demos
 	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --locale all
+	$(MAKE) share-cards
 	PYTHONPATH=src $(VPY) scripts/make_videos.py --localized-tour
 	$(MAKE) docs-sync
+
+share-cards: ## Render localized link previews from the current homepage copy and screenshots
+	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --share-cards
 
 video-review: ## Decode receipt-matched product tour samples into local contact sheets
 	$(SCRIPT_PYTHON) scripts/review_product_tour.py

@@ -723,8 +723,9 @@ verification in Webmaster Tools.
 | Change | Generation order |
 | --- | --- |
 | Website layout, homepage copy, templates or Markdown manuals | `make docs-sync` |
+| Homepage headline, brand mark or workspace still used in link previews | Refresh the underlying asset if needed, run `make share-cards`, then `make docs-sync`. |
 | Packaged UI assets or edits that change captured guide examples | `make screenshots`, `make examples`, then `make docs-sync` |
-| Demo editions or localized capture inputs | Build the updated reports with `make examples`, then run `make website-media` to capture matching images and tours and synchronize the pages. Follow the screenshot-first order above when also changing shared UI assets. |
+| Demo editions or localized capture inputs | Build the updated reports with `make examples`, then run `make website-media` to refresh localized images, link previews, full and short tours, and generated pages. Follow the screenshot-first order above when also changing shared UI assets. |
 | Selected image or film | Use the scoped commands and inspect the outputs. [Screenshots](docs/screenshots/README.md) · [Videos](docs/videos/README.md) |
 
 `make docs-sync` updates version pins, generated pages, Markdown alternates,

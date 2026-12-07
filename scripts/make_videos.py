@@ -56,7 +56,7 @@ RAW_DIR = BASE_DIR / ".artifacts" / "screenshots" / "videos"
 OUT_DIR = BASE_DIR / "docs" / "videos"
 TOUR_TIMING_PATH = OUT_DIR / "product-tour-timing.json"
 LANDSCAPE_SOCIAL = "social-hook-16x9.mp4"
-PORTRAIT_SOCIAL = "social-hook-9x16.mp4"
+PORTRAIT_SOCIAL = DEMOS["en"].portrait_social_filename
 PORTRAIT_MASTER = "product-tour-portrait.mp4"
 PORTRAIT_POSTER = "product-tour-portrait.png"
 SOCIAL_CLIPS = (
@@ -98,10 +98,11 @@ LOCALIZED_TOUR_LANGUAGES = tuple(language for language in DEMOS if language != "
 PUBLIC_VIDEO_FILES = {
     "README.md", "product-tour.mp4", "product-tour.webm", "product-tour.webp",
     "editorial-loop-de.vtt", "warehouse-4-evidence-de.vtt",
-    PORTRAIT_MASTER, PORTRAIT_POSTER, LANDSCAPE_SOCIAL, PORTRAIT_SOCIAL,
+    PORTRAIT_MASTER, PORTRAIT_POSTER, LANDSCAPE_SOCIAL,
     *(f"{name}.{suffix}" for name, _, _, _ in WALKTHROUGHS for suffix in ("mp4", "gif", "png")),
     *(f"{DEMOS[language].tour_asset_stem}.{suffix}"
       for language in LOCALIZED_TOUR_LANGUAGES for suffix in ("mp4", "webp")),
+    *(demo.portrait_social_filename for demo in DEMOS.values()),
 }
 
 
@@ -632,8 +633,12 @@ def convert_product_tour(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", choices=["product-tour", "portrait", "social", *(item[0] for item in WALKTHROUGHS)])
-    parser.add_argument("--localized-tour", action="store_true", help="Record and build localized homepage tours.")
-    parser.add_argument("--locale", choices=LOCALIZED_TOUR_LANGUAGES, help="Build only this localized homepage tour.")
+    localized = parser.add_mutually_exclusive_group()
+    localized.add_argument("--localized-tour", action="store_true",
+                           help="Record and build localized homepage tours and their portrait shorts.")
+    localized.add_argument("--localized-social", action="store_true",
+                           help="Build localized portrait shorts from the existing homepage tours.")
+    parser.add_argument("--locale", choices=LOCALIZED_TOUR_LANGUAGES, help="Build only this localized video.")
     parser.add_argument(
         "--variant",
         choices=TOUR_VARIANTS,
@@ -652,17 +657,22 @@ def main() -> int:
     )
     parser.add_argument("--review-dir", type=Path, help="Separate directory for the tour's editable FilmCraft projects and review files.")
     args = parser.parse_args()
-    if args.locale and not args.localized_tour:
-        parser.error("--locale requires --localized-tour")
-    if args.localized_tour:
+    if args.locale and not (args.localized_tour or args.localized_social):
+        parser.error("--locale requires --localized-tour or --localized-social")
+    if args.localized_tour or args.localized_social:
         if args.only or args.variant or args.inspect_cuts or args.review_dir:
-            parser.error("--localized-tour builds the separate localized website cut")
+            parser.error("Localized edits use --localized-tour or --localized-social, with an optional --locale")
         if __package__:
+            from .localized_social import build_localized_social
             from .localized_tour import build_localized_tours
         else:
+            from localized_social import build_localized_social
             from localized_tour import build_localized_tours
 
-        build_localized_tours((args.locale,) if args.locale else LOCALIZED_TOUR_LANGUAGES)
+        languages = (args.locale,) if args.locale else LOCALIZED_TOUR_LANGUAGES
+        if args.localized_tour:
+            build_localized_tours(languages)
+        build_localized_social(languages)
         return 0
     walkthrough_names = {item[0] for item in WALKTHROUGHS}
     if (args.variant or args.inspect_cuts or args.review_dir) and args.only in walkthrough_names:

@@ -7,6 +7,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Share the localized product tour with a direct link, a language-matched
+  preview card and downloadable media. Add short portrait clips and reusable
+  outreach packages for all seven website languages.
+
 - Share resource footers and return links across the public site. Give long
   screenshots compact previews with links to their full size. Use
   `make pages-preview` to review the same public tree that Pages will stage.

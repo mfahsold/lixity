@@ -7,8 +7,9 @@ defines how to regenerate and review the output.
 
 | Area | Authoritative source | Generated or staged outputs | Runbook |
 | --- | --- | --- | --- |
-| Brand mark and icons | `docs/assets/brand/mark.svg` | `docs/assets/brand/mark-{adaptive,dark,mono}.svg`, `icon-*.png`, `icon-512.webp`, `apple-touch-icon.png`, `docs/favicon.ico` | [Brand assets](#brand-assets) |
+| Brand mark and icons | `docs/assets/mark.svg` | `docs/assets/brand/mark-{adaptive,dark,mono}.svg`, `icon-*.png`, `icon-512.webp`, `apple-touch-icon.png`, `docs/favicon.ico` | [Brand assets](#brand-assets) |
 | Social and header artwork | `docs/assets/brand/*.svg` banners | Matching `.png` files, website preloads | [Backgrounds and banners](#backgrounds-and-banners) |
+| Homepage link previews | Homepage headlines, canonical brand mark and localized light workspace captures | `docs/assets/brand/share-card-*.png`, Open Graph and Twitter metadata | [Sharing media](#sharing-media) |
 | Public site layout and controls | Packaged `design-tokens.css` and `components.css`, `docs/assets/site.css`, `docs/assets/home.css`, `docs/templates/` and `docs/locales/` | Shared components, seven localized homepages, standard guide and article controls | [Public site](#public-site) |
 | Public demo editions | [Demo catalog](https://github.com/mfahsold/lixity/blob/main/scripts/public_demos.py) and [sample manuscripts](https://github.com/mfahsold/lixity/blob/main/samples/README.md) | Localized workspace reports and their configured reading assets via `make examples` | [Demo build](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#rebuild-the-public-examples) |
 | Screenshots | `docs/screenshots/manifest.json` | `docs/screenshots/*.png` / `.webp`, catalog table, outreach package | [Product screenshots](screenshots/README.md) |
@@ -16,7 +17,7 @@ defines how to regenerate and review the output.
 
 ## Brand assets
 
-`docs/assets/brand/mark.svg` is the single master geometry. Keep its `32 × 32`
+`docs/assets/mark.svg` is the single master geometry. Keep its `32 × 32`
 viewBox so the current deterministic rasterization stays exact. Derived marks:
 
 - `mark-adaptive.svg` — light/dark favicon used by the public pages.
@@ -57,6 +58,20 @@ The four social banners are maintained as editable SVGs in
 
 `build_brand_assets.py` renders matching PNGs. Reuse the same palette and
 geometry ratios; a banner is not a new logo lockup.
+
+## Sharing media
+
+Copy the permalink in the homepage tour's share panel, or send it through the
+browser's share sheet where supported. The link opens the large player in the
+selected language without campaign parameters. The panel groups the available
+landscape video, short portrait clip, sentence explanation and social card for
+that language. Use the image or MP4 when uploading media directly.
+
+`make share-cards` composes seven 1200 × 630 PNGs from the current homepage
+headlines, the master mark and the actual light workspace screenshots. The
+cards are the homepages' social link previews. Article cards keep their own
+images. Run `make docs-sync` after regenerating a card, then check the link and
+preview using `make pages-preview`. Some social platforms cache preview images.
 
 ## Public site
 
