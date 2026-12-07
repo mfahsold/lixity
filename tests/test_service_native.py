@@ -180,6 +180,39 @@ def test_native_start_status_restart_and_stop_preserve_explicit_project_and_thre
         app.control("stop", {})
 
 
+def test_restart_checks_project_paths_before_stopping_owned_listener(tmp_path, monkeypatch, capsys):
+    from lixity.cli import main
+
+    project = tmp_path / "synthetic-project"
+    project.mkdir()
+    (project / "manuscript.md").write_text("# Synthetic title\n\nA bird crossed the garden.\n", encoding="utf-8")
+    invalid = tmp_path / "invalid-project"
+    invalid.mkdir()
+    (invalid / "lixity.toml").write_text('manuscript = "missing.md"\n', encoding="utf-8")
+    missing = tmp_path / "missing-project"
+    app, started = start_disposable(tmp_path, {"project": str(project)})
+    try:
+        assert started["ok"] and started["state"] == "running", startup_diagnostics(app, started)
+        monkeypatch.setenv("LIXITY_SERVICE_STATE_DIR", str(app.state_dir))
+        monkeypatch.setenv("LIXITY_SERVICE_RUNTIME_DIR", str(app.runtime_dir))
+        saved = app.settings_file.read_bytes()
+        common = ["service", "restart", "--port", str(app.port), "--json"]
+        for options, message in (
+            ([str(missing)], "Explicit startup project path does not exist"),
+            ([str(invalid)], "Configured manuscript not found"),
+            (["--research-project", str(missing)], "Explicit startup research project path does not exist"),
+        ):
+            assert main([*common, *options]) == 1
+            assert message in json.loads(capsys.readouterr().out)["message"]
+            status = app.control("status", {})
+            assert status["state"] == "running" and status["pid"] == started["pid"]
+            assert app.settings_file.read_bytes() == saved
+        with urllib.request.urlopen(f"http://127.0.0.1:{app.port}/api", timeout=10) as response:
+            assert json.load(response)["project"]["manuscript_loaded"]
+    finally:
+        app.control("stop", {})
+
+
 def test_start_rotates_an_oversized_service_log(tmp_path):
     app, started = start_disposable(tmp_path, {})
     try:

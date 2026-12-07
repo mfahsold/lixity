@@ -100,7 +100,7 @@ def test_storage_migration_appears_in_the_existing_archive_group():
     [
         ["schema", "--json"],
         ["dashboard", "--format", "html"],
-        ["search", "--query", "room", "--format", "text"],
+        ["search", "--query", "room", "--format", "table"],
         ["matrix", "--format", "text"],
         ["restore", "--from", "backup.tar.gz", "--project", "novel"],
         ["find-anchor", "draft.md", "--manuscript", "other.md", "--quote", "room"],

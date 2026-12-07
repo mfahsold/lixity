@@ -834,25 +834,29 @@ lixity diff draft-1.md draft-2.md --language de --json
 
 For matched chapters, the two-text comparison uses unchanged lines to locate distant word edits. When detailed comparison exceeds its work limit, JSON reports `word_changes_limited: true` and the CLI explains the missing detail.
 
-Both files use the analysis settings resolved for the target. Use `--language` to
-override the project language. English is the default when neither is set.
+Both files use the analysis settings resolved for the target, including its
+registered edition if it has one. Use `--language` to override the selected
+language. English is the default when neither is set.
 `--language auto` detects the language from the target and applies it to
 both files. JSON uses the `lixity-diff/1` schema.
 
-Pass one file to compare it with its recorded editing history.
+Pass one file to compare it with its recorded editing history, or omit it to
+use the configured manuscript in the current folder or `--project` root.
 
 ```sh
 lixity diff manuscript.md --json
 lixity diff drafts/manuscript.md --project ./novel --json
+lixity diff --project ./novel --json
 ```
 
-Without `--project`, this mode reads the editing history in the manuscript's
-directory. Select the same root as the editor with `--project PATH`, especially
-for manuscripts in subdirectories. With this option, relative manuscript paths
-start at the selected root and its local analysis settings apply.
+With an explicit file and no `--project`, this mode reads the history in the
+manuscript's own directory. Select the same root as the editor with
+`--project PATH`, especially for manuscripts in subdirectories. Relative paths
+then start at the selected root and its local analysis settings apply.
 
 This mode emits `lixity-timeline/1` JSON. To select specific recorded versions,
 use their full revision SHA-256 values with `--base-rev` and `--target-rev`.
+These options apply to history comparisons.
 The default target is the current file. If no comparable baseline is available,
 the JSON has `"has_baseline": false` and `"deltas": null`.
 
@@ -1032,7 +1036,10 @@ lixity doctor --port 8765 --json
 For an owned instance, `start` takes fresh settings and `restart` reuses saved
 settings with explicit overrides. Set the startup project with the positional
 path or `LIXITY_DIR`. Launch environment values are inherited on each run and
-explicit launch overrides apply to the startup view.
+explicit launch overrides apply to the startup view. Before stopping a listener,
+`restart` checks the startup project, its manuscript selection, and whether an
+explicit research path exists. A failed path check leaves the listener and saved
+settings in place.
 Set `--min-chapters N` for the minimum available style reference chapters
 (default 2, at least 2). The [installation guide](INSTALLATION.md#running-the-server)
 covers the service backends, ports, startup and logs.

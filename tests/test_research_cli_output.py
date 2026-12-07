@@ -429,6 +429,50 @@ class TestResearchCliOutput(unittest.TestCase):
                         self.assertNotIn("Der Hafen lag still", output)
                         self.assertIn("Passages", output)
 
+    def test_search_text_reports_a_bounded_preview_with_the_matching_record_id(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            api.init(root, title="Synthetic archive")
+            source = root / "ledger.txt"
+            source.write_text(
+                "Older entries in the ledger. " * 20 + "The inspector \x1b[2J arrived at noon. "
+                + "Later entries in the ledger. " * 20 + "End of the source.",
+                encoding="utf-8",
+            )
+            api.ingest(root, source, title="[Archive] Ledger", allow_retention=True)
+            dossier = api.create_dossier(root, "Working notes \u202e", "The inspector may return.")
+            search = ("search", "--project", str(root))
+
+            status, output, errors = self.capture(*search, "--query", "unknown", "--format", "text", "--strict")
+            self.assertEqual((status, output), (1, ""))
+            self.assertIn("run research reindex", errors)
+            status, output, errors = self.capture(*search, "--query", "unknown", "--format", "text")
+            self.assertEqual(status, 0)
+            self.assertIn("No matches.", output)
+            self.assertIn("try --scope all", output)
+            self.assertNotIn("refreshed", output)
+            self.assertIn("Search index was refreshed", errors)
+
+            search += ("--query", "inspector")
+            status, output, errors = self.capture(*search, "--scope", "all", "--format", "text")
+            self.assertEqual((status, errors), (0, ""))
+            found = api.search(root, "inspector", scope="all")
+            passage = next(hit for hit in found["hits"] if hit["kind"] == "passage")
+            self.assertIn(f"Passage ID: {passage['passage_id']}", output)
+            self.assertIn(f"Record ID: {dossier['dossier_id']} · revision 1", output)
+            self.assertIn("Source passage · [Archive] Ledger", output)
+            self.assertIn(r"Dossier · Working notes \u202e", output)
+            self.assertIn(r"The inspector \x1b[2J arrived at noon.", output)
+            self.assertNotIn("End of the source", output)
+            self.assertNotIn("\x1b", output)
+            self.assertNotIn("\u202e", output)
+
+            for scope in ("sources", "all"):
+                with self.subTest(scope=scope):
+                    status, machine, errors = self.capture(*search, "--scope", scope)
+                    self.assertEqual((status, errors), (0, ""))
+                    self.assertEqual(json.loads(machine), api.search(root, "inspector", scope=scope))
+
     def test_hostile_titles_tags_and_controls_remain_inert(self):
         listing = self.listing()
         title = '[red]Title[/red] | <script>alert(1)</script>\x1b[31m\x1b]52;c;secret\x07\u202e'

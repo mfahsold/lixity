@@ -159,12 +159,12 @@ def test_enriched_revision_diff_store_cli_and_mcp(tmp_path: Path, capsys):
     assert mcp_payload["deltas"]["length_entropy"] == diff["deltas"]["length_entropy"]
 
 
-def test_cli_diff_uses_selected_project_editing_history_for_nested_manuscript(tmp_path, capsys):
+def test_cli_diff_uses_selected_project_editing_history_for_nested_manuscript(tmp_path, monkeypatch, capsys):
     project = tmp_path / "project"
     source = project / "drafts" / "book.md"
     source.parent.mkdir(parents=True)
     source.write_text("## Kapitel\n\nDie Bahn kommt.\n", encoding="utf-8")
-    (project / "lixity.toml").write_text('language = "de"\n', encoding="utf-8")
+    (project / "lixity.toml").write_text('language = "de"\nmanuscript = "drafts/book.md"\n', encoding="utf-8")
 
     editor = ManuscriptStore(project, source, language="de", project_config={"language": "de"})
     opened = editor.open()
@@ -186,6 +186,12 @@ def test_cli_diff_uses_selected_project_editing_history_for_nested_manuscript(tm
     assert payload["deltas"]["words"] == 4
     assert not (source.parent / ".lixity").exists()
 
+    assert cli.main(["diff", "--project", str(project), "--json"]) == cli.EXIT_OK
+    assert json.loads(capsys.readouterr().out) == editor.delta()
+    monkeypatch.chdir(project)
+    assert cli.main(["diff", "--json"]) == cli.EXIT_OK
+    assert json.loads(capsys.readouterr().out) == editor.delta()
+
     other_project = tmp_path / "other"
     other_project.mkdir()
     assert cli.main(["diff", str(source), "--project", str(other_project), "--json"]) == cli.EXIT_ERROR
@@ -196,3 +202,37 @@ def test_cli_diff_uses_selected_project_editing_history_for_nested_manuscript(tm
         cli.main(["diff", str(source), str(source), "--project", str(project)])
     assert stopped.value.code == 2
     assert "requires a single manuscript file" in capsys.readouterr().err
+
+
+def test_cli_diff_uses_registered_edition_language_for_file_and_history_comparisons(tmp_path, capsys):
+    earlier = tmp_path / "earlier.md"
+    earlier.write_text("## Kapitel\n\nDer Regen zog auf.\n", encoding="utf-8")
+    target = tmp_path / "editions" / "german.md"
+    target.parent.mkdir()
+    target.write_text("## Kapitel\n\nMara sagte, dass der Regen aufzog.\n", encoding="utf-8")
+    (tmp_path / "lixity.toml").write_text(
+        'language = "en"\n[manuscript_editions.de]\n'
+        'path = "editions/german.md"\ntitle = "Deutsch"\nlanguage = "de"\n',
+        encoding="utf-8",
+    )
+
+    for operands in ([str(earlier), str(target)], ["--project", str(tmp_path), "editions/german.md"]):
+        assert cli.main(["diff", *operands, "--json"]) == cli.EXIT_OK
+        current = json.loads(capsys.readouterr().out)["current"]
+        assert current["indirect_speech_per_1000"] > 0
+
+        assert cli.main(["diff", *operands, "--language", "en", "--json"]) == cli.EXIT_OK
+        overridden = json.loads(capsys.readouterr().out)["current"]
+        assert overridden["indirect_speech_per_1000"] == 0
+
+
+@pytest.mark.parametrize("revision_flag", ["--base-rev", "--target-rev"])
+def test_cli_diff_rejects_revision_selectors_in_two_file_mode(tmp_path, capsys, revision_flag):
+    manuscript = tmp_path / "draft.md"
+    manuscript.write_text("## Kapitel\n\nRegen fiel.\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as stopped:
+        cli.main(["diff", str(manuscript), str(manuscript), revision_flag, "a" * 64, "--json"])
+    assert stopped.value.code == 2
+    output = capsys.readouterr()
+    assert not output.out
+    assert "revision options require a single manuscript" in output.err

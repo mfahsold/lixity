@@ -238,6 +238,34 @@ def source_report(result: dict[str, Any], *, markdown: bool, limit: int, offset:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def search_report(hits: list[dict[str, Any]], *, query: str, scope: str, warnings: list[str]) -> str:
+    """Show compact search matches with the identifier appropriate to each kind."""
+    from .catalogue import excerpt, query_terms
+
+    lines = [f'Search for "{safe_text(query)}" · {safe_text(scope)}', ""]
+    terms = query_terms(query)
+    for index, hit in enumerate(hits, 1):
+        if "passage_id" in hit:
+            heading = f"Source passage · {safe_text(hit['source_title'])}"
+            identifier = f"Passage ID: {safe_text(hit['passage_id'])}"
+            snippet = excerpt(hit["verbatim"], terms)
+        else:
+            heading = f"{safe_text(hit['kind']).capitalize()} · {safe_text(hit['title'])}"
+            identifier = f"Record ID: {safe_text(hit['record_id'])} · revision {safe_text(hit['revision'])}"
+            snippet = hit["excerpt"]
+        lines.extend([f"{index}. {heading}", f"   {identifier}"])
+        preview = " ".join(snippet.split())
+        if len(preview) > 240:
+            preview = preview[:239].rstrip() + "…"
+        if preview:
+            lines.append(f"   {safe_text(preview)}")
+        lines.append("")
+    if not hits:
+        lines.append("No matches.")
+    lines.extend(f"Warning: {safe_text(warning)}" for warning in warnings)
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def audit_report(result: dict[str, Any], *, markdown: bool) -> str:
     """Show audit scope, capacity and bounded findings without changing status."""
     status = "PASSED" if result["ok"] else "FAILED"

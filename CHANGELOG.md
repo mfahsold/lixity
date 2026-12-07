@@ -7,6 +7,15 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Compare the editing history of a configured manuscript with `lixity diff`
+  or `lixity diff --project PATH`. Comparisons honor registered edition
+  languages and reject history selectors in two-file mode.
+- Check startup project paths before `service restart` stops the current
+  listener or changes saved settings.
+- Preserve spaces and shell metacharacters in Bash path completion.
+- Use `lixity research search --format text` for terminal previews with
+  copyable passage and record IDs. The default JSON output stays compatible.
+
 - Use one local MLX-Audio worker binding for synthesis, tempo, caching and
   controls. Equivalent forms of the default speech URL now select model speed
   without requiring FFmpeg. Transcription shares the existing service default.

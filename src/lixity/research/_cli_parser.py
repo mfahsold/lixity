@@ -11,6 +11,7 @@ from ._cli_input import REVISION_FIELDS
 OUTPUT_FORMATS: dict[str, tuple[tuple[str, ...], str]] = {
     "check-dossiers": (("json", "text"), "json"),
     "sources": (("text", "md", "json"), "json"),
+    "search": (("json", "text"), "json"),
     "audit": (("text", "md", "json"), "json"),
     "decision-impact": (("text", "md", "json"), "text"),
     "review": (("text", "md", "json"), "text"),
@@ -566,7 +567,7 @@ _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
         "The disposable search index may refresh automatically. With --strict, rebuild it with\n"
         "research reindex if it is missing, stale or unreadable.\n"
         "Results are candidates for review, not semantic matches or accepted claims.",
-        ('search --project ./novel --query "reading room" --scope all',),
+        ('search --project ./novel --query "reading room" --scope all --format text',),
     ),
     "cite": (
         "Read an immutable passage by ID, or find a source paragraph by literal query words.\n"

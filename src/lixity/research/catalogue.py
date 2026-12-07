@@ -24,6 +24,11 @@ from .repository import Repository, ResearchError, Snapshot, sync_directory
 SEARCH_SCOPES = {"sources": "passage", "dossiers": "dossier", "claims": "claim", "decisions": "decision", "all": None}
 
 
+def query_terms(query: str) -> list[str]:
+    """Split a literal search query into the words used for matching and previews."""
+    return re.findall(r"[^\W_]+", query, re.UNICODE)
+
+
 def authored_text(record: Dossier | Claim | Decision) -> str:
     """Search only current authored content, not revision reasons or old references."""
     if isinstance(record, Dossier):
@@ -250,7 +255,7 @@ def search(
     else:
         snapshot = repository.snapshot()
 
-    terms = re.findall(r"[^\W_]+", query, re.UNICODE)
+    terms = query_terms(query)
     expression = " AND ".join('"' + term + '"' for term in terms)
     # Retry once after a rebuild. A second mismatch belongs to the caller.
     while True:

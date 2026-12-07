@@ -1508,7 +1508,8 @@ def _build_parser(
         epilog=(
             "Open the local app:  lixity service start --open\n"
             "Read one file:      lixity analyze manuscript.md --language en\n"
-            "Use a project:      lixity analyze manuscript.md --project ./novel\n"
+            "Use a project:      lixity analyze --project ./novel\n"
+            "Review saved edits: lixity diff --project ./novel\n"
             f"Desktop and browser installs: {docs_url('guides/installation.html')}\n"
             "Inspect commands:   lixity COMMAND --help  |  lixity about --json\n"
             f"Manuals: {docs_url('README.md')}\n"
@@ -1775,7 +1776,8 @@ def _build_parser(
             p.add_argument("-o", "--output", help="Write .canvas file to a path instead of stdout")
             continue
         if name == "diff":
-            p.add_argument("base", help="Base manuscript file (or single manuscript for recorded revisions)")
+            p.add_argument("base", nargs="?",
+                           help="Base file, or manuscript for revision history (default: project manuscript)")
             p.add_argument("target", nargs="?", help="Target manuscript file (omit to diff recorded revisions)")
             p.add_argument("--base-rev", default=None, help="Base revision SHA-256 when diffing recorded revisions")
             p.add_argument("--target-rev", default=None, help="Target revision SHA-256 when diffing recorded revisions")
@@ -2152,14 +2154,17 @@ def _main(argv: list[str] | None = None) -> int:
         from pathlib import Path
 
         from .manuscript_editing import ManuscriptStore, compare_texts
+        from .manuscript_editions import edition_settings
 
-        if args.project is not None and args.target is not None:
-            parser.error("diff --project requires a single manuscript file")
-        try:
-            base_path = Path(args.base)
-            target_path = Path(args.target) if args.target is not None else base_path
-            history_root = None
+        if args.target is not None:
             if args.project is not None:
+                parser.error("diff --project requires a single manuscript file or its configured default")
+            if args.base_rev is not None or args.target_rev is not None:
+                parser.error("diff revision options require a single manuscript or its configured default")
+        try:
+            target_path = Path(args.target) if args.target is not None else None
+            history_root = None
+            if args.project is not None or args.base is None:
                 from .workspace import resolve_manuscript_target
 
                 history_workspace = resolve_manuscript_target(args.base, project=args.project)
@@ -2167,9 +2172,11 @@ def _main(argv: list[str] | None = None) -> int:
                 base_path = Path(history_workspace.manuscript)
                 proj_cfg = read_explicit_project_config(history_root)
             else:
-                proj_cfg = load_project_config(target_path)
+                base_path = Path(args.base)
+                proj_cfg = load_project_config(target_path or base_path)
+            proj_cfg = edition_settings(target_path or base_path, proj_cfg, root=history_root)
             lang = str(args.language or proj_cfg.get("language") or "en")
-            if args.target is not None:
+            if target_path is not None:
                 base_text = FileUtils.read_file(str(base_path))
                 target_text = FileUtils.read_file(str(target_path))
                 payload = compare_texts(

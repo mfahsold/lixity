@@ -162,6 +162,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
         "  use restart to apply changes or load an upgraded installation.\n"
         "  restart reuses saved startup settings, even after stop, plus explicit\n"
         "  overrides. --no-project clears the saved startup project on restart.\n"
+        "  Restart checks startup project paths before stopping the listener.\n"
         "  A browser project selection does not change the saved startup project.\n"
         "  stop retains launch settings and logs. Login startup is separate.\n\n"
         "Logs and diagnostics:\n"
@@ -262,6 +263,20 @@ def _workspace_scope(selector: str | None) -> Path | None:
     from .workspace import resolve_project_target
 
     return Path(resolve_project_target(path, empty="allow").root)
+
+
+def _validate_startup_selection(settings: Mapping[str, Any]) -> None:
+    """Check project selection without reading manuscript text or starting a worker."""
+    project = settings.get("project")
+    if project:
+        from .workspace import resolve_project_target
+
+        if not Path(project).exists():
+            raise ServiceError("Explicit startup project path does not exist")
+        resolve_project_target(project, empty="allow")
+    research_project = settings.get("research_project")
+    if research_project and not Path(research_project).exists():
+        raise ServiceError("Explicit startup research project path does not exist")
 
 
 def resolve_settings(
@@ -1154,9 +1169,6 @@ class ServiceManager:
         )
 
     def _start(self, settings: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
-        for key in ("project", "research_project"):
-            if settings.get(key) and not Path(settings[key]).exists():
-                raise ServiceError("Explicit startup project path does not exist")
         status = self._status(self._settings() or settings)
         if status["state"] in ("running", "starting", "busy"):
             running_version = status.get("running_version")
@@ -1347,6 +1359,7 @@ class ServiceManager:
                 )
                 if action == "stop":
                     return self._stop(saved or settings)
+                _validate_startup_selection(settings)
                 if action == "restart":
                     stopped = self._stop(saved or settings)
                     if not stopped["ok"]:

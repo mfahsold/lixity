@@ -2050,9 +2050,13 @@ The default CLI, Python and HTTP search covers source passages and returns
 
 ```sh
 lixity research reindex --project ./novel
-lixity research search --project ./novel --query "inspector" --scope all
+lixity research search --project ./novel --query "inspector" --scope all --format text
 lixity research search --project ./novel --query "inspector" --scope decisions
 ```
+
+Use `--format text` to review previews and copy passage or record IDs in the
+terminal. Open the full source passage with `research cite --passage PASSAGE_ID`
+in the same project. JSON remains the default CLI output.
 
 Python: `api.search("./novel", "inspector", scope="all")`.
 HTTP: `POST /api/research-search` with `{"query":"inspector","scope":"all"}`.
@@ -2080,10 +2084,11 @@ when numerous source hits obscure authored records.
 The browser and CLI can rebuild a missing, stale or unreadable catalogue. Use
 `--strict` to require an existing, readable and current index in the CLI. Python
 defaults to strict behavior and accepts `ensure_fresh=True` to allow a rebuild.
-The `warnings` field reports a successful refresh. It also suggests `--scope all`
-when the default `sources` search returns no passage hits. The
-[data model](DATA_MODEL.md#search-database-and-deletion) describes the snapshot
-and transaction checks that back these results.
+The JSON `warnings` field reports a successful refresh and suggests `--scope all`
+when the default `sources` search returns no passage hits. In text output, the
+suggestion accompanies the empty result and the refresh appears on stderr.
+The [data model](DATA_MODEL.md#search-database-and-deletion) describes the
+snapshot and transaction checks that back these results.
 
 ### Batch ingestion and non-interactive progress
 

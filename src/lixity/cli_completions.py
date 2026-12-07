@@ -5,9 +5,36 @@ from collections.abc import Sequence
 
 from .status import LAYER_FEATURES
 
-_BASH_COMPLETION = """# bash completion for lixity – source this file or add it to bash_completion.d/
+_BASH_COMPLETION = r"""# bash completion for lixity – source this file or add it to bash_completion.d/
 #   lixity completion bash > /etc/bash_completion.d/lixity   # system
 #   lixity completion bash > ~/.local/share/bash-completion/completions/lixity
+_lixity_complete_paths() {
+    local path prefix="$2" quote_legacy=0
+    if [[ -n ${COMP_LINE-} ]]; then
+        if type compopt >/dev/null 2>&1; then
+            compopt -o filenames
+        else
+            # Bash 3 cannot select Readline's filename handling per completion.
+            quote_legacy=1
+        fi
+    fi
+    while IFS= read -r path; do
+        if [[ $quote_legacy -eq 1 ]]; then
+            case "$prefix" in
+                \"*)
+                    [[ $- != *H* || $path != *'!'* ]] || continue
+                    path="${path//\\/\\\\}"
+                    path="${path//\"/\\\"}"
+                    path="${path//\$/\\\$}"
+                    path="${path//\`/\\\`}"
+                    ;;
+                \'*) [[ $path != *"'"* ]] || continue ;;
+                *) printf -v path '%q' "$path" ;;
+            esac
+        fi
+        COMPREPLY+=("$path")
+    done < <(compgen "$1" -- "$prefix")
+}
 _lixity_complete() {
     local cur prev
     COMPREPLY=()
@@ -23,15 +50,15 @@ _lixity_complete() {
     case "${COMP_WORDS[1]}" in
         project-backup)
             case "$prev" in
-                --project|--output) COMPREPLY=( $(compgen -d -- "$cur") ) ;;
-                --manuscript|--settings|--attachment) COMPREPLY=( $(compgen -f -- "$cur") ) ;;
+                --project|--output) _lixity_complete_paths -d "$cur" ;;
+                --manuscript|--settings|--attachment) _lixity_complete_paths -f "$cur" ;;
                 *) COMPREPLY=( $(compgen -W "--help --project --manuscript --settings --attachment --output" -- "$cur") ) ;;
             esac
             return 0
             ;;
         project-restore)
             case "$prev" in
-                --from|--to) COMPREPLY=( $(compgen -d -- "$cur") ) ;;
+                --from|--to) _lixity_complete_paths -d "$cur" ;;
                 *) COMPREPLY=( $(compgen -W "--help --from --to" -- "$cur") ) ;;
             esac
             return 0
@@ -42,43 +69,43 @@ _lixity_complete() {
                 --speech-target) COMPREPLY=( $(compgen -W "local jetson" -- "$cur") ) ;;
                 --voice) COMPREPLY=( $(compgen -W "Vivian Serena Uncle_Fu Dylan Eric Ryan Aiden Ono_Anna Sohee design reference thorsten" -- "$cur") ) ;;
                 --engine) COMPREPLY=( $(compgen -W "qwen3 qwen3-design qwen3-base coqui coqui-reference f5-tts ims-toucan openai-compatible mlx-audio" -- "$cur") ) ;;
-                --project) COMPREPLY=( $(compgen -d -- "$cur") ) ;;
-                -o|--output) COMPREPLY=( $(compgen -f -- "$cur") ) ;;
+                --project) _lixity_complete_paths -d "$cur" ;;
+                -o|--output) _lixity_complete_paths -f "$cur" ;;
                 --profile|--instructions|--voice-description|--reference-id|--chapter|--preview-line|--speed|--base-url|--model|--api-key-env) ;;
                 *)
                     COMPREPLY=( $(compgen -W "--help --project -o --output --chapter --language --profile --engine --instructions --voice --voice-description --reference-id --speed --speech-target --no-audio-cache --fresh-audio --keep-markers --plan-only --ssml --timeline --base-url --model --api-key-env --supports-instructions --no-direction --preview --preview-line --progress" -- "$cur") )
-                    COMPREPLY+=( $(compgen -f -- "$cur") )
+                    _lixity_complete_paths -f "$cur"
                     ;;
             esac
             return 0
             ;;
         audio-inspect|audio-verify)
             case "$prev" in
-                --plan|--transcript) COMPREPLY=( $(compgen -f -- "$cur") ) ;;
+                --plan|--transcript) _lixity_complete_paths -f "$cur" ;;
                 --language) COMPREPLY=( $(compgen -W "en de fr es it pt nl generic" -- "$cur") ) ;;
-                *) COMPREPLY=( $(compgen -W "--help --plan --transcript --language --json" -- "$cur") ); COMPREPLY+=( $(compgen -f -- "$cur") ) ;;
+                *) COMPREPLY=( $(compgen -W "--help --plan --transcript --language --json" -- "$cur") ); _lixity_complete_paths -f "$cur" ;;
             esac
             return 0
             ;;
         audio-transcribe)
             case "$prev" in
-                -o|--output) COMPREPLY=( $(compgen -f -- "$cur") ) ;;
+                -o|--output) _lixity_complete_paths -f "$cur" ;;
                 --base-url|--model|--language) ;;
-                *) COMPREPLY=( $(compgen -W "--help -o --output --base-url --model --language" -- "$cur") ); COMPREPLY+=( $(compgen -f -- "$cur") ) ;;
+                *) COMPREPLY=( $(compgen -W "--help -o --output --base-url --model --language" -- "$cur") ); _lixity_complete_paths -f "$cur" ;;
             esac
             return 0
             ;;
         audio-import-transcript)
             case "$prev" in
-                -o|--output) COMPREPLY=( $(compgen -f -- "$cur") ) ;;
+                -o|--output) _lixity_complete_paths -f "$cur" ;;
                 --language) COMPREPLY=( $(compgen -W "en de fr es it pt nl generic" -- "$cur") ) ;;
-                *) COMPREPLY=( $(compgen -W "--help -o --output --model --language" -- "$cur") ); COMPREPLY+=( $(compgen -f -- "$cur") ) ;;
+                *) COMPREPLY=( $(compgen -W "--help -o --output --model --language" -- "$cur") ); _lixity_complete_paths -f "$cur" ;;
             esac
             return 0
             ;;
         audio-status)
             case "$prev" in
-                --project) COMPREPLY=( $(compgen -d -- "$cur") ) ;;
+                --project) _lixity_complete_paths -d "$cur" ;;
                 --engine) COMPREPLY=( $(compgen -W "qwen3 qwen3-design qwen3-base coqui coqui-reference f5-tts ims-toucan openai-compatible mlx-audio" -- "$cur") ) ;;
                 *) COMPREPLY=( $(compgen -W "--help --project --engine --json" -- "$cur") ) ;;
             esac
@@ -100,8 +127,8 @@ _lixity_complete() {
             ;;
         audio-reference)
             case "$prev" in
-                --project) COMPREPLY=( $(compgen -d -- "$cur") ) ;;
-                --audio|--transcript-file|-o|--output) COMPREPLY=( $(compgen -f -- "$cur") ) ;;
+                --project) _lixity_complete_paths -d "$cur" ;;
+                --audio|--transcript-file|-o|--output) _lixity_complete_paths -f "$cur" ;;
                 --language) COMPREPLY=( $(compgen -W "de en" -- "$cur") ) ;;
                 --variant) COMPREPLY=( $(compgen -W "phonetic short" -- "$cur") ) ;;
                 --gain|--duration|--device|--transcript|--reference-id|--voice-description|--target-seconds) ;;
@@ -111,8 +138,8 @@ _lixity_complete() {
             ;;
         audio-direction)
             case "$prev" in
-                --project) COMPREPLY=( $(compgen -d -- "$cur") ) ;;
-                --input|--manuscript) COMPREPLY=( $(compgen -f -- "$cur") ) ;;
+                --project) _lixity_complete_paths -d "$cur" ;;
+                --input|--manuscript) _lixity_complete_paths -f "$cur" ;;
                 --id|--replace-id|--expected-source|--expected-settings|--expected-direction|--chapter|--line|--instruction|--profile-id|--pause-before|--pause-after|--start|--end) ;;
                 *) COMPREPLY=( $(compgen -W "inspect add save remove --help --project --manuscript --input --id --replace-id --expected-source --expected-settings --expected-direction --chapter --line --instruction --profile-id --pause-before --pause-after --start --end" -- "$cur") ) ;;
             esac
@@ -120,8 +147,8 @@ _lixity_complete() {
             ;;
         audio-migrate)
             case "$prev" in
-                --project) COMPREPLY=( $(compgen -d -- "$cur") ) ;;
-                --backup) COMPREPLY=( $(compgen -f -- "$cur") ) ;;
+                --project) _lixity_complete_paths -d "$cur" ;;
+                --backup) _lixity_complete_paths -f "$cur" ;;
                 --replace)
                     if [[ $cur == *=* ]]; then
                         local candidate replacement="${cur%%=*}="
@@ -146,11 +173,11 @@ _lixity_complete() {
             return 0
             ;;
         --project|--research-project|--research-dir)
-            COMPREPLY=( $(compgen -d -- "$cur") )
+            _lixity_complete_paths -d "$cur"
             return 0
             ;;
         --file|--manuscript)
-            COMPREPLY=( $(compgen -f -- "$cur") )
+            _lixity_complete_paths -f "$cur"
             return 0
             ;;
         --language)
@@ -182,7 +209,7 @@ _lixity_complete() {
             return 0
             ;;
         -o|--output)
-            COMPREPLY=( $(compgen -f -- "$cur") )
+            _lixity_complete_paths -f "$cur"
             return 0
             ;;
         completion)
@@ -204,7 +231,7 @@ _lixity_complete() {
     fi
     if [[ ${COMP_WORDS[1]} == project ]]; then
         COMPREPLY=( $(compgen -W "--help --project --json" -- "$cur") )
-        COMPREPLY+=( $(compgen -d -- "$cur") )
+        _lixity_complete_paths -d "$cur"
         return 0
     fi
     if [[ ${COMP_WORDS[1]} == analysis-review ]]; then
@@ -213,22 +240,22 @@ _lixity_complete() {
     fi
     if [[ ${COMP_WORDS[1]} == scenes ]]; then
         COMPREPLY=( $(compgen -W "--help --project --language --json --chapter --scene --latest" -- "$cur") )
-        COMPREPLY+=( $(compgen -f -- "$cur") )
+        _lixity_complete_paths -f "$cur"
         return 0
     fi
     if [[ ${COMP_WORDS[1]} == export-site ]]; then
         if [[ $prev == --analysis ]]; then COMPREPLY=( $(compgen -W "chapters language full all" -- "$cur") ); return 0; fi
         COMPREPLY=( $(compgen -W "--help --project --language --json -o --output --include-research --include-source-files --mode --publication-profile --max-chapter --analysis --include-audio" -- "$cur") )
-        COMPREPLY+=( $(compgen -f -- "$cur") )
+        _lixity_complete_paths -f "$cur"
         return 0
     fi
     if [[ ${COMP_WORDS[1]} == profile ]]; then
         COMPREPLY=( $(compgen -W "$opts $style_opts --layer --only-notable --evidence" -- "$cur") )
-        COMPREPLY+=( $(compgen -f -- "$cur") )
+        _lixity_complete_paths -f "$cur"
         return 0
     fi
     COMPREPLY=( $(compgen -W "$opts $style_opts" -- "$cur") )
-    COMPREPLY+=( $(compgen -f -- "$cur") )
+    _lixity_complete_paths -f "$cur"
 }
 complete -F _lixity_complete lixity
 """

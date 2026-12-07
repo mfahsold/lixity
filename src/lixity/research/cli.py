@@ -946,11 +946,19 @@ def run(args: argparse.Namespace) -> int:
                 scope=args.scope,
                 ensure_fresh=not args.strict,
             )
-            if not args.strict and any("refreshed" in w for w in result.get("warnings", [])):
+            warnings = result["warnings"]
+            refresh = next((warning for warning in warnings if "refreshed" in warning), None)
+            if not args.strict and refresh is not None:
                 print(
                     "[search] Search index was refreshed to current snapshot (use --strict to require manual reindexing)",
                     file=sys.stderr,
                 )
+            if getattr(args, "format", "json") == "text":
+                from .presentation import search_report
+
+                notices = [warning for warning in warnings if warning != refresh]
+                print(search_report(result["hits"], query=args.query, scope=args.scope, warnings=notices), end="")
+                return 0
         elif command == "cite":
             if args.passage:
                 if args.pick is not None or args.expected_snapshot is not None:
