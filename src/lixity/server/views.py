@@ -28,7 +28,7 @@ from ..dossier_draft_settings import AUTOMATIC_LOCATION_NAMES, DOSSIER_DRAFT_SET
 from ..io import FileSizeLimitError, FileUtils
 from ..language import get_language_profile
 from ..log import get_logger, log_event
-from ..manuscript_editions import parse_editions
+from ..manuscript_editions import edition_settings, parse_editions
 from ..markdown_parser import reuse_chapter_spans
 from ..markers import list_markers
 from ..models import CORPUS_DETAIL_KEYS
@@ -170,6 +170,7 @@ def build_server_dashboard(
     settings = load_selected_project_config(
         source_input,
         project_root=project_root,
+        include_edition=False,
     )
     identity_settings = settings
     if project_root is None and source_input and not source_is_file:
@@ -187,13 +188,16 @@ def build_server_dashboard(
         override_keys = {"preserve_line_breaks", "register_profiles", "chapter_registers", "characters", *CORPUS_DETAIL_KEYS} | ANALYSIS_OVERRIDE_KEYS
         settings = {**settings, **{key: value for key, value in identity_settings_override.items()
                                   if key in override_keys}}
-    config, resolved = resolve_document_config(text, language, project_config=settings)
-    interface_language = settings.get("language", "en") if controls and settings.get("manuscript_editions") else None
+    editions = identity_settings.get("manuscript_editions", {})
+    interface_language = settings.get("language", "en") if controls and editions else None
     if interface_language in ("auto", "generic"):
         interface_language = None
+    if source_is_file and source_input and (project_root is None or editions):
+        settings = edition_settings(source_input, {**settings, "manuscript_editions": editions}, root=project_root)
+    config, resolved = resolve_document_config(text, language, project_config=settings)
     edition_position_key = ""
     if controls and project_root and source_input:
-        for edition_id, entry in parse_editions(identity_settings.get("manuscript_editions", {})).items():
+        for edition_id, entry in parse_editions(editions).items():
             if Path(project_root) / entry["path"] == Path(source_input):
                 edition_position_key = sha256(f"{project_root}\0{edition_id}".encode()).hexdigest()
                 break

@@ -816,6 +816,8 @@
   "project_structure_state_unsafe": "Revisar la ruta",
   "project_structure_technical": "Carpetas y estructura",
   "edition_review_compare": "Comparar capítulos",
+  "edition_review_compare_passage": "Comparar párrafos vinculados",
+  "edition_review_no_passage_link": "Este párrafo no tiene ningún vínculo resuelto con otra edición.",
   "edition_review_source": "Capítulo original",
   "edition_review_translation": "Capítulo traducido",
   "edition_review_paragraph": "Párrafo",

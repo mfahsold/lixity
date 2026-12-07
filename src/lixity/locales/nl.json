@@ -816,6 +816,8 @@
   "project_structure_state_unsafe": "Pad controleren",
   "project_structure_technical": "Mappen en structuur",
   "edition_review_compare": "Hoofdstukken vergelijken",
+  "edition_review_compare_passage": "Gekoppelde alinea’s vergelijken",
+  "edition_review_no_passage_link": "Voor deze alinea is geen koppeling aan een andere editie gevonden.",
   "edition_review_source": "Bronhoofdstuk",
   "edition_review_translation": "Vertaald hoofdstuk",
   "edition_review_paragraph": "Alinea",

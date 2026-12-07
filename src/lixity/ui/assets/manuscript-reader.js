@@ -984,6 +984,8 @@
       related.textContent = uiLabel("passage_research"); tools.appendChild(related);
     }
     context.appendChild(tools);
+    var editionReview = window.LixityEditionReview?.readerPassageDetails(panel);
+    if (editionReview) context.appendChild(editionReview);
     renderPassageBacklinks(panel, context);
     inspectorBody.replaceChildren(context, copy); inspectorTarget = panel;
     panel.classList.add("reader-inspector-target");
@@ -1594,6 +1596,13 @@
       retain(function() {
         workbench.dispatch({type: "analysis", value: true});
         inspectValues(panel, point, trigger || null, options?.keepVisible);
+        if (options?.editionReview) {
+          var comparison = inspectorBody.querySelector(".edition-reader-passage");
+          if (comparison) {
+            comparison.open = true;
+            comparison.querySelector("summary").focus({preventScroll:true});
+          }
+        }
       });
     }};
   document.body.classList.add("manuscript-reading");

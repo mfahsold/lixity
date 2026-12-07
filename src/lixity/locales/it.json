@@ -816,6 +816,8 @@
   "project_structure_state_unsafe": "Percorso da verificare",
   "project_structure_technical": "Cartelle e struttura",
   "edition_review_compare": "Confronta capitoli",
+  "edition_review_compare_passage": "Confronta i paragrafi collegati",
+  "edition_review_no_passage_link": "Questo paragrafo non ha un collegamento risolto a un’altra edizione.",
   "edition_review_source": "Capitolo originale",
   "edition_review_translation": "Capitolo tradotto",
   "edition_review_paragraph": "Paragrafo",

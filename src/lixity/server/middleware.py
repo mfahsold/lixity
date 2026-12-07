@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from ..config import load_project_config, read_explicit_project_config
 from ..manuscript_editing import ManuscriptStore
+from ..manuscript_editions import edition_settings
 from ..style_fingerprint import FingerprintThresholds
 
 ANALYSIS_OVERRIDE_KEYS: frozenset[str] = frozenset({"tense_model", "tense_scope"})
@@ -49,10 +50,11 @@ def load_selected_project_config(
     source_input: str | None,
     *,
     project_root: str | Path | None = None,
+    include_edition: bool = True,
     strict_warnings: bool = False,
     overrides: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Load explicit project configuration (or selected-source config) deterministically."""
+    """Load project settings and the active edition before applying session overrides."""
     guard = warnings.catch_warnings() if strict_warnings else contextlib.nullcontext()
     with guard:
         if strict_warnings:
@@ -63,6 +65,8 @@ def load_selected_project_config(
             settings = load_project_config(source_input)
         else:
             settings = {}
+        if include_edition and source_input and (project_root is None or "manuscript_editions" in settings):
+            settings = edition_settings(source_input, settings, root=project_root)
     extra = analysis_open_overrides(overrides)
     if extra:
         settings.update(extra)

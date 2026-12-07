@@ -20,6 +20,7 @@ from ..audio_editions import EditionChanged
 from ..config import load_project_config, read_explicit_project_config
 from ..io import FileUtils
 from ..log import get_logger, log_event
+from ..manuscript_editions import edition_settings
 from ..markdown_parser import split_chapters
 from ..pipeline import document_paragraph_texts, resolve_document_config
 from ..speech import MAX_SEGMENT_CHARS
@@ -513,12 +514,7 @@ class SpeechRoutesMixin(ResponseMixin):
             raise _SpeechStale("The manuscript changed; reload before using audio")
         with warnings.catch_warnings():
             warnings.simplefilter("error", UserWarning)
-            settings = load_project_config(root)
-        from ..manuscript_editions import selected_edition
-
-        edition = selected_edition(root, source, settings)
-        if edition:
-            settings["language"] = edition["language"]
+            settings = edition_settings(source, load_project_config(root), root=root)
         key = hashlib.sha256(
             (self.api_base + expected + digest + self.language + str(self._speech_generation)).encode()
         ).hexdigest()

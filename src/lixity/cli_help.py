@@ -84,11 +84,11 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
         'USAGE.md#lixity-analyze',
         (
             'Prints corpus measurements without editing the manuscript. English is the default unless '
-            'project settings choose another language; auto explicitly requests detection. Review '
+            'project or edition settings choose another language; auto explicitly requests detection. Review '
             'units, coverage and unavailable values. Shared style/tense threshold switches do not alter '
             'these corpus metrics; use style or profile for those comparisons.'
         ),
-        ('lixity analyze manuscript.md --language en',
+        ('lixity analyze manuscript.md --language en', 'lixity analyze --project ./novel --edition en --json',
          'lixity analyze --project ./novel --json -o analysis.json'),
     ),
     'profile': (

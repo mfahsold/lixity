@@ -7,6 +7,13 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Select registered manuscript editions in analysis commands with `--edition`.
+  An edition can set its own appendix marker. Corpus analysis reports the
+  selected edition and source digest, and warns if a configured marker is absent.
+- Local phrase echo reports disclose results omitted by the display limit.
+- Open the complete linked translation from a manuscript paragraph's details,
+  including reviewed links and pairs with different paragraph boundaries.
+
 - Compare the editing history of a configured manuscript with `lixity diff`
   or `lixity diff --project PATH`. Comparisons honor registered edition
   languages and reject history selectors in two-file mode.

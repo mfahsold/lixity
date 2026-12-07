@@ -153,6 +153,7 @@ class MotifReport:
     repeated_phrases: list[RepeatedPhrase] = field(default_factory=list)
     echoes: list[Echo] = field(default_factory=list)
     _locations: dict[str, list[_OccurrenceLocations]] = field(default_factory=dict, repr=False, compare=False)
+    echoes_omitted: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -167,6 +168,8 @@ class MotifReport:
     def to_display_dict(self) -> dict[str, Any]:
         """Supply verified reader locations while leaving the public report stable."""
         report = self.to_dict()
+        if self.echoes_omitted:
+            report["echoes_omitted"] = self.echoes_omitted
         for key, locations in self._locations.items():
             for row, location in zip(report[key], locations, strict=True):
                 row["occurrences"] = location.items
@@ -430,6 +433,7 @@ def motif_report(
 
     # Keep the most frequent echoes, capped.
     echo_items.sort(key=lambda e: (-e.count, e.chapter, e.term))
+    echo_total = len(echo_items)
     echo_items = echo_items[:top_echoes]
 
     def add_ngram_locations(locations: _OccurrenceLocations, chapter: int, positions: Sequence[int]) -> None:
@@ -469,6 +473,7 @@ def motif_report(
         repeated_phrases=repeated,
         echoes=echo_items,
         _locations=display_locations,
+        echoes_omitted=echo_total - len(echo_items),
     )
 
 

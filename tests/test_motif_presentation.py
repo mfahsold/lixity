@@ -6,10 +6,11 @@ from xml.etree import ElementTree
 
 import pytest
 
+from lixity import api
 from lixity.cli import main
 from lixity.language import get_language_profile
 from lixity.models import CorpusConfig
-from lixity.motifs import motif_report
+from lixity.motifs import DEFAULT_TOP_ECHOES, motif_report
 from lixity.ui.narration import render_motifs_panel
 from tests.locales import LOCALES
 
@@ -80,6 +81,43 @@ def test_cli_distinguishes_global_three_from_local_two_and_keeps_echo_json(tmp_p
     data = json.loads(capsys.readouterr().out)
     assert set(data) == {"meta", "language", "chapters", "motifs", "top_words", "repeated_phrases", "echoes"}
     assert data["echoes"] == [{"term": "silver lantern shines", "chapter": 1, "count": 2, "first_word": 1, "last_word": 9}]
+    assert "echoes_omitted" not in data["meta"]
+
+
+@pytest.mark.parametrize("extra", (0, 2))
+def test_echo_limit_discloses_only_omitted_results(tmp_path, monkeypatch, capsys, extra):
+    monkeypatch.setenv("LIXITY_LANG", "en")
+    monkeypatch.setenv("COLUMNS", "160")
+    text = "\n".join(LOCAL.replace("First chapter", f"Chapter {index}")
+                     for index in range(DEFAULT_TOP_ECHOES + extra))
+    path = tmp_path / "synthetic.md"
+    path.write_text(text, encoding="utf-8")
+    report = motif_report(text, config=CorpusConfig(language="en"))
+    assert len(report.echoes) == DEFAULT_TOP_ECHOES
+    assert report.echoes_omitted == extra
+    rendered = render_motifs_panel(report.to_display_dict())
+    message = get_language_profile("en").labels["mot_echo_shown"].format(
+        shown=DEFAULT_TOP_ECHOES, total=DEFAULT_TOP_ECHOES + extra,
+    )
+    assert (message in rendered) == bool(extra)
+
+    assert main(["motifs", str(path)]) == 0
+    assert (message in capsys.readouterr().out) == bool(extra)
+    assert main(["motifs", str(path), "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    api_result = api.motifs(text)
+    assert result["echoes"] == api_result["echoes"] == report.to_dict()["echoes"]
+    assert result["meta"].get("echoes_omitted") == api_result["meta"].get("echoes_omitted") == (extra or None)
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_zero_echo_limit_still_discloses_omitted_results(locale):
+    labels = get_language_profile(locale).labels
+    report = motif_report(LOCAL, config=CorpusConfig(language="en"), top_echoes=0)
+    rendered = render_motifs_panel(report.to_display_dict(), labels)
+    assert labels["mot_echo_shown"].format(shown=0, total=1) in rendered
+    assert labels["motifs_no_findings"] not in rendered
+    assert "<table" not in rendered
 
 
 @pytest.mark.parametrize("text", ("", "## One\n\nsilver lantern shines.\n\n## Two\n\nsilver lantern shines."))

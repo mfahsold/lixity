@@ -12,9 +12,18 @@
 
 A project can register named files in its root-local `manuscript_editions`
 settings table. Each key identifies a record with `path`, `title` and
-`language`. The project overview lists these records. POST `project-open`
+`language`. Optional `appendix_marker` overrides the root-local prose boundary.
+Use an empty string to include all text. The project overview lists the
+registered editions. POST `project-open`
 with `path` set to the project folder and `edition` set to the record key.
 Use the returned workspace URL for subsequent requests.
+
+The analysis CLI accepts `--edition ID` in place of a manuscript path on
+the supported analysis commands. When `analyze --json` reads a registered
+edition, `meta.manuscript` contains `edition`, project-relative `path` and
+`sha256` for the source bytes read in that run. `meta.language` remains the
+effective analysis profile. A missing configured appendix marker is reported
+on stderr. [CLI edition selection](USAGE.md#analysis-of-registered-language-editions)
 
 POST `edition-review` in the open translation workspace with its current
 `project_token`, source and target edition keys (`source`, `target`) and
@@ -32,6 +41,12 @@ follow a move. A revised passage can be located between unchanged neighbours.
 Ambiguous assignments require explicit reassignment. The comparison presents
 source and translation side by side when space permits and highlights source
 edits against the confirmed baseline. Translation accuracy is an author decision.
+
+Action `reader_passage` takes the current Reader paragraph's `chapter`,
+`start_line`, `end_line` and `paragraph_sha256` with the project token. It
+returns resolved passage associations and their review states in
+`comparisons`, including already reviewed pairs. The ranges may cover
+different numbers of paragraphs in each edition.
 
 Both participating workspaces accept `list`, `compare` and `sample` for the same ordered pair.
 The list's `coverage` rows identify unassigned or deliberately omitted paragraphs on either side.
@@ -867,7 +882,9 @@ deterministic proxies, with the following scope and availability rules.
   a short text span, default 300 words). Additive `echoes` records introduced in v0.5.0
   contain `term`, `chapter`, local `count` and 1-based inclusive chapter-prose
   `first_word`/`last_word`. One densest cluster per term/chapter is retained;
-  earliest ties win. `echo_window`, `echo_min_count` and `top_echoes` are
+  earliest ties win. CLI JSON and the Python API include `meta.echoes_omitted`
+  only when the default 20-row list omits eligible rows. `echo_window`,
+  `echo_min_count` and `top_echoes` are
   lower-level `lixity.motifs.motif_report` arguments, not CLI/config options.
   Repetition is a **signal**, not a verdict.
 

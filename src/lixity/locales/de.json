@@ -816,6 +816,8 @@
   "project_structure_state_unsafe": "Pfad prüfen",
   "project_structure_technical": "Ordner und Struktur",
   "edition_review_compare": "Kapitel vergleichen",
+  "edition_review_compare_passage": "Verknüpfte Absätze vergleichen",
+  "edition_review_no_passage_link": "Für diesen Absatz ist keine aufgelöste Editionszuordnung vorhanden.",
   "edition_review_source": "Ausgangskapitel",
   "edition_review_translation": "Übersetztes Kapitel",
   "edition_review_paragraph": "Absatz",

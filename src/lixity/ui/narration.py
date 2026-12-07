@@ -1156,8 +1156,10 @@ def render_motifs_panel(
         return ""
 
     L = panel_label(labels)
-    findings = (motifs.get("motifs"), motifs.get("repeated_phrases"), motifs.get("echoes"))
-    if not any(findings):
+    echoes = motifs.get("echoes")
+    echoes_omitted = int(motifs.get("echoes_omitted", 0))
+    findings = (motifs.get("motifs"), motifs.get("repeated_phrases"), echoes)
+    if not any(findings) and not echoes_omitted:
         if None in findings or not motifs.get("chapters"):
             return ""
         return (
@@ -1220,15 +1222,19 @@ def render_motifs_panel(
         parts.append(_render_motif_occurrences(motifs["repeated_phrases"], group_type="phrase", label_field="phrase",
                                                count_field="count", L=L, labels=labels))
 
-    if motifs.get("echoes"):
+    if echoes or echoes_omitted:
         parts.extend((f'<h3>{L("mot_echoes")}</h3>', panel_guide(L("mot_echo_note"))))
+        if echoes_omitted:
+            shown = len(echoes or ())
+            parts.append(panel_guide(L("mot_echo_shown").format(shown=shown, total=shown + echoes_omitted)))
+    if echoes:
         parts.append(table_wrap_start(label(labels, "mot_echoes"), extra_class="motif-echoes") + "<thead><tr>")
         parts.extend(
             (f'<th scope="col">{L(key)}</th>' if key == "mot_phrase" else f'<th scope="col" class="num">{L(key)}</th>')
             for key in ("mot_phrase", "mot_echo_chapter", "mot_echo_count", "mot_echo_words")
         )
         parts.append("</tr></thead><tbody>")
-        for echo in motifs["echoes"]:
+        for echo in echoes:
             chapter = int(echo["chapter"])
             parts.append(
                 f'<tr><td class="name">{esc(echo["term"])}</td>'
@@ -1237,7 +1243,7 @@ def render_motifs_panel(
                 f'<td class="num">{int(echo["first_word"])}–{int(echo["last_word"])}</td></tr>'
             )
         parts.append('</tbody></table></div>')
-        parts.append(_render_motif_occurrences(motifs["echoes"], group_type="echo", label_field="term",
+        parts.append(_render_motif_occurrences(echoes, group_type="echo", label_field="term",
                                                count_field="count", L=L, labels=labels))
         parts.append(details_start(L("mot_echo_method"), extra_class="motif-echo-method")
                      + f'<p>{L("mot_echo_limits")}</p></details>')

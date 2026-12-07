@@ -1,7 +1,7 @@
 """Shell completion script templates and builder for Bash and Zsh."""
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from .status import LAYER_FEATURES
 
@@ -36,7 +36,7 @@ _lixity_complete_paths() {
     done < <(compgen "$1" -- "$prefix")
 }
 _lixity_complete() {
-    local cur prev
+    local cur prev edition_opt=""
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
@@ -47,6 +47,13 @@ _lixity_complete() {
         COMPREPLY=( $(compgen -W "$cmds --help --version" -- "$cur") )
         return 0
     fi
+    case "${COMP_WORDS[1]}" in
+        __LIXITY_EDITION_COMMANDS__)
+            [[ $prev == --edition ]] && return 0
+            edition_opt="--edition"
+            opts="$opts $edition_opt"
+            ;;
+    esac
     case "${COMP_WORDS[1]}" in
         project-backup)
             case "$prev" in
@@ -239,7 +246,7 @@ _lixity_complete() {
         return 0
     fi
     if [[ ${COMP_WORDS[1]} == scenes ]]; then
-        COMPREPLY=( $(compgen -W "--help --project --language --json --chapter --scene --latest" -- "$cur") )
+        COMPREPLY=( $(compgen -W "--help --project $edition_opt --language --json --chapter --scene --latest" -- "$cur") )
         _lixity_complete_paths -f "$cur"
         return 0
     fi
@@ -273,7 +280,7 @@ _lixity_style_flags=(
   '--flag-min-severity[Minimum severity]:severity:(1 2 3)'
 )
 _lixity() {
-  local -a cmds
+  local -a cmds edition_flags
   cmds=(
 __LIXITY_ZSH_COMMANDS__
   )
@@ -286,6 +293,9 @@ __LIXITY_ZSH_COMMANDS__
       _describe -t commands 'lixity command' cmds
       ;;
     args)
+      case $words[1] in
+        __LIXITY_EDITION_COMMANDS__) edition_flags=('--edition[Named manuscript edition]:id:') ;;
+      esac
       case $words[1] in
         read-aloud|audio-export-plan)
           _arguments \
@@ -485,6 +495,7 @@ __LIXITY_ZSH_COMMANDS__
         scenes)
           _arguments \
             '1:manuscript:_files' \
+            "${edition_flags[@]}" \
             '--project[Explicit project root]:directory:_files -/' \
             '--help[Help]' \
             '--language[Language profile]:profile:(auto de en fr es it pt nl generic)' \
@@ -496,6 +507,7 @@ __LIXITY_ZSH_COMMANDS__
         profile)
           _arguments \
             '1:manuscript:_files' \
+            "${edition_flags[@]}" \
             '--project[Explicit project root]:directory:_files -/' \
             '--help[Help]' \
             '--language[Language profile]:profile:(auto de en fr es it pt nl generic)' \
@@ -563,6 +575,7 @@ __LIXITY_ZSH_COMMANDS__
         motifs)
           _arguments \
             '1:file:_files' \
+            "${edition_flags[@]}" \
             '--project[Explicit project root]:directory:_files -/' \
             '--motif[NAME=REGEX]' \
             '--phrases[Phrase size]:n:' \
@@ -591,6 +604,7 @@ __LIXITY_ZSH_COMMANDS__
         *)
           _arguments \
             '1:file:_files' \
+            "${edition_flags[@]}" \
             '--project[Explicit project root]:directory:_files -/' \
             '--language[language profile]:profile:(auto de en fr es it pt nl generic)' \
             '--json[JSON output]' \
@@ -609,6 +623,8 @@ _lixity "$@"
 def build_completion_scripts(
     commands: Sequence[tuple[str, str]],
     about_sections: Sequence[str],
+    *,
+    edition_commands: Collection[str] = (),
 ) -> tuple[str, str]:
     """Build Bash and Zsh completion scripts from live command metadata."""
     from .research._cli_parser import COMMAND_DEFINITIONS
@@ -621,16 +637,19 @@ def build_completion_scripts(
     descriptors = "\n".join(f"    '{name}:{help_text}'" for name, help_text in commands)
     sections = " ".join(about_sections)
     layers = " ".join(LAYER_FEATURES)
+    edition_pattern = "|".join(sorted(edition_commands)) or "__no_edition_commands__"
     bash = (
         _BASH_COMPLETION.replace("__LIXITY_COMMANDS__", names)
         .replace("__LIXITY_RESEARCH_COMMANDS__", research_actions)
         .replace("__LIXITY_ABOUT_SECTIONS__", sections)
         .replace("__LIXITY_PARAGRAPH_LAYERS__", layers)
+        .replace("__LIXITY_EDITION_COMMANDS__", edition_pattern)
     )
     zsh = (
         _ZSH_COMPLETION.replace("__LIXITY_ZSH_COMMANDS__", descriptors)
         .replace("__LIXITY_RESEARCH_COMMANDS__", research_actions)
         .replace("__LIXITY_ABOUT_SECTIONS__", sections)
         .replace("__LIXITY_PARAGRAPH_LAYERS__", layers)
+        .replace("__LIXITY_EDITION_COMMANDS__", edition_pattern)
     )
     return bash, zsh

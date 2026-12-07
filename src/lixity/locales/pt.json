@@ -816,6 +816,8 @@
   "project_structure_state_unsafe": "Revisar caminho",
   "project_structure_technical": "Pastas e estrutura",
   "edition_review_compare": "Comparar capítulos",
+  "edition_review_compare_passage": "Comparar parágrafos vinculados",
+  "edition_review_no_passage_link": "Este parágrafo não tem uma ligação resolvida a outra edição.",
   "edition_review_source": "Capítulo original",
   "edition_review_translation": "Capítulo traduzido",
   "edition_review_paragraph": "Parágrafo",

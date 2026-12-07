@@ -38,6 +38,7 @@ if TYPE_CHECKING:
 SCHEMA_VERSION = SCHEMA_VERSION_ANALYZE
 EXIT_OK = 0
 EXIT_ERROR = 1
+_EDITION_ANALYSIS_COMMANDS = {"analyze", "profile", "style", "dialogue", "pacing", "scenes", "motifs", "showing"}
 
 
 def load_project_config(*args: Any, **kwargs: Any) -> dict[str, Any]:
@@ -128,7 +129,7 @@ def _completion_scripts() -> tuple[str, str]:
     """Bash and Zsh scripts with live command and research-action lists."""
     from .cli_completions import build_completion_scripts
 
-    return build_completion_scripts(_COMMANDS, ABOUT_SECTIONS)
+    return build_completion_scripts(_COMMANDS, ABOUT_SECTIONS, edition_commands=_EDITION_ANALYSIS_COMMANDS)
 
 
 #: Top-level commands: name and help text drive the parser and both emitted
@@ -618,7 +619,10 @@ def _cmd_motifs(args: argparse.Namespace) -> int:
         return EXIT_ERROR
 
     if args.json:
-        print(_json(_meta_payload(resolved.key, **report.to_dict()), indent=True))
+        payload = _meta_payload(resolved.key, **report.to_dict())
+        if report.echoes_omitted:
+            payload["meta"]["echoes_omitted"] = report.echoes_omitted
+        print(_json(payload, indent=True))
         return EXIT_OK
 
     from rich import box
@@ -663,6 +667,9 @@ def _cmd_motifs(args: argparse.Namespace) -> int:
     if report.echoes:
         con.print(f"[bold]{labels['mot_echoes']}[/bold]")
         con.print(labels["mot_echo_note"])
+        if report.echoes_omitted:
+            shown = len(report.echoes)
+            con.print(labels["mot_echo_shown"].format(shown=shown, total=shown + report.echoes_omitted))
         table = Table(box=box.SIMPLE, header_style="bold green")
         table.add_column(_m("mot_phrase"))
         table.add_column(labels["mot_echo_chapter"], justify="right")
@@ -1437,10 +1444,23 @@ def _cmd_analysis_report(
 
     if args.command == "analyze":
         metrics = CorpusAnalyzer(config, sample_text=text).analyze_text(text)
+        manuscript = getattr(args, "_analysis_manuscript", None)
+        if "appendix_marker" in args._project_config and config.appendix_marker:
+            from .markdown_parser import before_appendix
+
+            if len(before_appendix(text, config)) == len(text):
+                print("Warning: configured appendix_marker was not found. The analysis includes text through the end of the file.",
+                      file=sys.stderr)
         if args.json:
             payload = _meta_payload(resolved.key, metrics=metrics.model_dump())
+            if manuscript is not None:
+                payload["meta"]["manuscript"] = manuscript
             print(_json(payload))
         else:
+            if manuscript is not None:
+                from .format import safe_text
+
+                print(safe_text(f"Edition {manuscript['edition']} · {manuscript['path']} · SHA-256 {manuscript['sha256']}"))
             ReportFormatter.print_rich_report(metrics, language_key=resolved.key)
         return EXIT_OK
 
@@ -1713,6 +1733,8 @@ def _build_parser(
         if name not in ("serve", "completion", "about", "schema"):
             p.add_argument("--project", metavar="PATH",
                            help="Select an explicit project root; relative manuscript files resolve inside it; settings are root-local (no user or ancestor configuration)")
+        if name in _EDITION_ANALYSIS_COMMANDS:
+            p.add_argument("--edition", metavar="ID", help="Select a named edition in the project instead of passing a manuscript file")
         if name in ("analyze", "profile", "style", "dashboard", "serve", "build", "scenes"):
             p.add_argument("--tense-model", default=None,
                            help="Explicit installed local syntax model for grammatical verb groups (no download/fallback)")
@@ -2698,8 +2720,24 @@ def _main(argv: list[str] | None = None) -> int:
     else:
         explicit_file = args.file
         try:
+            from .manuscript_editions import edition_file, parse_editions, resolve_edition_settings
             from .workspace import resolve_manuscript_target
 
+            root_settings = None
+            if (edition_id := getattr(args, "edition", None)) is not None:
+                from pathlib import Path
+
+                if explicit_file is not None:
+                    parser.error("--edition replaces the manuscript file argument")
+                root = Path(args.project or os.getcwd()).expanduser().resolve()
+                if not root.is_dir():
+                    raise ValueError("Project path must be a folder")
+                root_settings = read_explicit_project_config(root)
+                editions = parse_editions(root_settings.get("manuscript_editions", {}))
+                if edition_id not in editions:
+                    raise ValueError("Unknown edition ID in the selected project's manuscript_editions")
+                explicit_file = str(edition_file(root, editions[edition_id]))
+                args.project = str(root)
             workspace = resolve_manuscript_target(
                 explicit_file, project=args.project,
                 allow_discovery=args.command in ("scenes", "build", "read-aloud"),
@@ -2708,7 +2746,8 @@ def _main(argv: list[str] | None = None) -> int:
             # Keep the legacy spelling for explicit files without --project.
             if explicit_file is None or args.project is not None:
                 args.file = workspace.manuscript
-                project_config = read_explicit_project_config(workspace.root)
+                project_config = (read_explicit_project_config(workspace.root) if root_settings is None
+                                  else root_settings)
                 speech_config_selection = (True, workspace.root)
                 if (args.project is None and args.command in ("scenes", "build", "read-aloud")
                         and "manuscript" not in project_config):
@@ -2719,10 +2758,9 @@ def _main(argv: list[str] | None = None) -> int:
             else:
                 project_config = load_project_config(explicit_file)
                 speech_config_selection = (False, explicit_file)
-            if workspace.manuscript:
-                from .manuscript_editions import edition_settings
-                project_config = edition_settings(workspace.manuscript, project_config,
-                                                  root=workspace.root if args.project else None)
+            project_config, args._edition = resolve_edition_settings(
+                workspace.manuscript, project_config, root=workspace.root if args.project else None,
+            )
             if args.command == "read-aloud":
                 args._speech_config_selection = speech_config_selection
         except (OSError, ValueError) as exc:
@@ -2817,7 +2855,12 @@ def _main(argv: list[str] | None = None) -> int:
         return _run_text_report(args, lambda: _cmd_showing(args))
 
     try:
-        text = FileUtils.read_file(args.file)
+        if args.command == "analyze" and args._edition is not None:
+            text, source_sha = FileUtils.read_source_snapshot(args.file)
+            edition_id, edition = args._edition
+            args._analysis_manuscript = {"edition": edition_id, "path": edition["path"], "sha256": source_sha}
+        else:
+            text = FileUtils.read_file(args.file)
     except OSError as exc:
         print(f"{_m('err_prefix')} {_m('err_file', file=args.file, exc=exc)}", file=sys.stderr)
         return EXIT_ERROR

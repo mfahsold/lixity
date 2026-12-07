@@ -186,6 +186,7 @@ coverage and project-supplied report text.
 
 ```bash
 lixity analyze manuscript.md --language en
+lixity analyze --project ./novel --edition en --json
 lixity dashboard manuscript.md --language en -o dashboard.html
 ```
 
@@ -417,6 +418,8 @@ same configured `word_regex`, including chapter `dialog_pct`. Regenerate both
 sides of a comparison with the same analysis version. See
 [metric definitions](#understanding-the-metrics) and
 [JSON contracts](AGENTS.md#3-json-contracts).
+The [language edition workflow](#analysis-of-registered-language-editions)
+describes the edition settings and source identity recorded by this command.
 
 <a id="grammatical-german-tense"></a>
 
@@ -1707,6 +1710,11 @@ including the final token of the last occurrence. Shifted n-grams are deduplicat
 when their recorded occurrences overlap by at least two tokens in the same
 repeated passage; independent phrases sharing words remain separate.
 
+The default list shows up to 20 echoes. When eligible rows are omitted, the
+terminal and analysis overview show how many results are displayed out of the
+total. CLI JSON and the Python API report the exact omitted count in
+`meta.echoes_omitted` only when the list is incomplete.
+
 These are lexical review hints: punctuation is discarded during tokenization,
 and deliberate repetition is not an error. `echo_window`, `echo_min_count` and
 `top_echoes` are keyword arguments of `lixity.motifs.motif_report`; they are not
@@ -1955,10 +1963,35 @@ for supported bundle versions, inventory boundaries and failure behavior.
 
 ### Analysis of registered language editions
 
-When an input file matches a named edition, CLI analysis uses the edition's language.
-An explicit `--language` takes precedence. Give a shared motif a language-specific
-search pattern in the project configuration. Names without an override retain the
-shared pattern. The motif report includes the expression actually used.
+Choose a registered edition in `analyze`, `profile`, `style`, `motifs`,
+`dialogue`, `pacing`, `scenes` or `showing` with `--edition ID` in place of
+the file argument. Use the root selected by `--project` or the current directory.
+The same settings apply when the input file matches the registered path.
+An explicit `--language` overrides the language for that invocation.
+
+```toml
+language = "de"
+appendix_marker = "## Anmerkungen und Literaturverzeichnis"
+
+[manuscript_editions.en]
+path = "translations/en.md"
+title = "English edition"
+language = "en"
+appendix_marker = "## Notes and Bibliography"
+```
+
+Omit the edition's `appendix_marker` to inherit the project setting. Set it
+to `""` to include content through the end of that edition. `analyze` warns
+on stderr when an explicitly configured marker has no match. The reported
+measurements then include text through the end. For a registered edition,
+`analyze --json` records the edition ID, project-relative path and SHA-256 of
+the input file bytes under `meta.manuscript`. `meta.language` records the
+effective analysis language. The `--edition` flag requires a build that lists
+it in `lixity analyze --help`.
+
+Give a shared motif a language-specific search pattern in project settings.
+Names without an override retain the shared pattern. The motif report includes
+the expression actually used.
 
 ```toml
 [motif_regexes]
@@ -2381,6 +2414,12 @@ analysis, choose a measurement or open a counted passage near your reading
 position. **Paragraph details** remains available from the help and the
 paragraph menu. Close the measurement card or paragraph details to return to
 the visible help control when you started there.
+
+In a registered edition, open **Compare linked paragraphs** from the passage
+details or from a verified analysis or echo result. The preview shows the
+complete associated text, paragraph boundaries in each edition and changes
+since review. Measure sentence rhythm in each language's own analysis and
+use the surrounding passage to interpret the difference.
 
 In the overview, read the reason beside the first suggested passage. The
 button identifies whether it opens a tense flag or the manuscript start.
@@ -11548,9 +11587,18 @@ Source: https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md
 
 A project can register named files in its root-local `manuscript_editions`
 settings table. Each key identifies a record with `path`, `title` and
-`language`. The project overview lists these records. POST `project-open`
+`language`. Optional `appendix_marker` overrides the root-local prose boundary.
+Use an empty string to include all text. The project overview lists the
+registered editions. POST `project-open`
 with `path` set to the project folder and `edition` set to the record key.
 Use the returned workspace URL for subsequent requests.
+
+The analysis CLI accepts `--edition ID` in place of a manuscript path on
+the supported analysis commands. When `analyze --json` reads a registered
+edition, `meta.manuscript` contains `edition`, project-relative `path` and
+`sha256` for the source bytes read in that run. `meta.language` remains the
+effective analysis profile. A missing configured appendix marker is reported
+on stderr. [CLI edition selection](USAGE.md#analysis-of-registered-language-editions)
 
 POST `edition-review` in the open translation workspace with its current
 `project_token`, source and target edition keys (`source`, `target`) and
@@ -11568,6 +11616,12 @@ follow a move. A revised passage can be located between unchanged neighbours.
 Ambiguous assignments require explicit reassignment. The comparison presents
 source and translation side by side when space permits and highlights source
 edits against the confirmed baseline. Translation accuracy is an author decision.
+
+Action `reader_passage` takes the current Reader paragraph's `chapter`,
+`start_line`, `end_line` and `paragraph_sha256` with the project token. It
+returns resolved passage associations and their review states in
+`comparisons`, including already reviewed pairs. The ranges may cover
+different numbers of paragraphs in each edition.
 
 Both participating workspaces accept `list`, `compare` and `sample` for the same ordered pair.
 The list's `coverage` rows identify unassigned or deliberately omitted paragraphs on either side.
@@ -12403,7 +12457,9 @@ deterministic proxies, with the following scope and availability rules.
   a short text span, default 300 words). Additive `echoes` records introduced in v0.5.0
   contain `term`, `chapter`, local `count` and 1-based inclusive chapter-prose
   `first_word`/`last_word`. One densest cluster per term/chapter is retained;
-  earliest ties win. `echo_window`, `echo_min_count` and `top_echoes` are
+  earliest ties win. CLI JSON and the Python API include `meta.echoes_omitted`
+  only when the default 20-row list omits eligible rows. `echo_window`,
+  `echo_min_count` and `top_echoes` are
   lower-level `lixity.motifs.motif_report` arguments, not CLI/config options.
   Repetition is a **signal**, not a verdict.
 

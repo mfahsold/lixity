@@ -8,9 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from .io import FileUtils
-from .manuscript_editions import edition_file, parse_editions
-from .markdown_parser import split_chapters
-from .pipeline import resolve_document_config
+from .manuscript_editions import edition_file, edition_overrides, parse_editions
+from .markdown_parser import chapter_body_line_offsets, split_chapters
+from .models import CorpusConfig
+from .pipeline import document_paragraph_texts, paragraph_identity, resolve_document_config
 from .research.repository import Repository, ResearchConflictError
 
 _LIMIT = 16 * 1024 * 1024
@@ -73,11 +74,45 @@ def _pair_path(root: Path, source: str, target: str) -> Path:
     return Repository(root).safe(root / "edition-reviews" / (pair + ".json"))
 
 
-def _chapters(root: Path, edition: dict[str, str], settings: dict[str, Any]) -> list[dict[str, Any]]:
+def _read_edition(root: Path, edition: dict[str, str], settings: dict[str, Any]) -> tuple[str, CorpusConfig]:
     text, _ = FileUtils.read_source_snapshot(str(edition_file(root, edition)), maximum=_LIMIT)
-    config, _ = resolve_document_config(text, edition["language"], project_config=settings)
+    config, _ = resolve_document_config(text, edition["language"], project_config={**settings, **edition_overrides(edition)})
+    return text, config
+
+
+def _chapters(text: str, config: CorpusConfig) -> list[dict[str, Any]]:
     return [{"number": number, "title": title, "body": body, "digest": _digest(body), "passages": _passages(body)}
             for number, title, body in split_chapters(text, config)]
+
+
+def _reader_position(text: str, config: CorpusConfig, request: dict[str, Any]) -> tuple[int, int] | None:
+    """Map a verified Reader paragraph to its containing edition review block."""
+    chapter, start, end = (request.get(key) for key in ("chapter", "start_line", "end_line"))
+    digest = request.get("paragraph_sha256")
+    if (type(chapter) is not int or chapter < 1 or type(start) is not int or start < 1
+            or type(end) is not int or end < start or not isinstance(digest, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", digest)):
+        raise ValueError("Choose a current Reader paragraph")
+    if not any(paragraph.chapter_num == chapter and paragraph.start_line == start and paragraph.end_line == end
+               and paragraph_identity(paragraph)["paragraph_sha256"] == digest
+               for paragraph in document_paragraph_texts(text, config)):
+        raise ResearchConflictError("Reader paragraph changed; reopen the manuscript")
+    body_offset = chapter_body_line_offsets(text, config).get(chapter)
+    body = next((body for number, _, body in split_chapters(text, config) if number == chapter), None)
+    if body_offset is None or body is None:
+        return None
+    # Review blocks retain Markdown while the Reader displays projected prose.
+    # Compare source line spans so formatting and repeated text do not misroute a lookup.
+    offset, line = 0, body_offset + 1
+    for passage in _passages(body):
+        prose = passage["body"]
+        position = body.index(prose, offset)
+        line += body.count("\n", offset, position)
+        last_line = line + prose.count("\n")
+        if line <= start <= end <= last_line:
+            return chapter, passage["number"]
+        offset, line = position + len(prose), last_line
+    return None
 
 
 def _locate(chapters: list[dict[str, Any]], anchor: dict[str, Any]) -> dict[str, Any] | None:
@@ -95,19 +130,40 @@ def _locate(chapters: list[dict[str, Any]], anchor: dict[str, Any]) -> dict[str,
 
 def review(root: Path, manuscript: str, settings: dict[str, Any], request: dict[str, Any]) -> dict[str, Any]:
     editions = parse_editions(settings.get("manuscript_editions", {}))
-    if request.get("action") == "reader":
-        hints: list[dict[str, Any]] = []
+    action = request.get("action")
+    if action in ("reader", "reader_passage"):
+        rows: list[dict[str, Any]] = []
+        key = "hints" if action == "reader" else "comparisons"
         current = next((key for key, entry in editions.items() if root / entry["path"] == Path(manuscript)), None)
-        if current:
-            for other in editions.keys() - {current}:
-                for source_key, target_key in ((current, other), (other, current)):
-                    path = _pair_path(root, source_key, target_key)
-                    if path.exists():
-                        result = _review(root, path, editions[source_key], editions[target_key], settings,
-                                         {"action": "reader_links", "side": "source" if current == source_key else "target"})
-                        hints.extend({**hint, "source": source_key, "target": target_key, "edition": editions[other]["title"]}
-                                     for hint in result["hints"])
-        return {"hints": hints}
+        if current is None:
+            return {key: rows}
+        snapshot = None
+        position = None
+        if action == "reader_passage":
+            snapshot = _read_edition(root, editions[current], settings)
+            position = _reader_position(*snapshot, request)
+            if position is None:
+                return {key: rows}
+        size = 0
+        pairs = ((source, target) for other in editions if other != current
+                 for source, target in ((current, other), (other, current)))
+        for source_key, target_key in pairs:
+            path = _pair_path(root, source_key, target_key)
+            if not path.exists():
+                continue
+            side = "source" if current == source_key else "target"
+            other_key = target_key if side == "source" else source_key
+            result = _review(root, path, editions[source_key], editions[target_key], settings,
+                             {"action": "reader_passage_links" if position else "reader_links", "side": side, "position": position},
+                             source_snapshot=snapshot if side == "source" else None,
+                             target_snapshot=snapshot if side == "target" else None)
+            for row in result[key]:
+                if key == "comparisons":
+                    size += sum(len(row[name].encode()) for name in ("previous", "original", "translation"))
+                    if size > _LIMIT:
+                        raise ValueError("Linked passages exceed the comparison size limit")
+                rows.append({**row, "source": source_key, "target": target_key, "edition": editions[other_key]["title"]})
+        return {key: rows}
     source_id, target_id = request.get("source"), request.get("target")
     source = editions.get(source_id) if isinstance(source_id, str) else None
     target = editions.get(target_id) if isinstance(target_id, str) else None
@@ -116,7 +172,6 @@ def review(root: Path, manuscript: str, settings: dict[str, Any], request: dict[
         raise ValueError("Choose a source edition and the currently open translation")
     repo = Repository(root)
     path = _pair_path(root, source_id, target_id)
-    action = request.get("action")
     if action not in ("list", "compare", "reader_compare", "confirm", "omit", "restore", "sample"):
         raise ValueError("Unknown edition review action")
     if action in ("confirm", "omit", "restore"):
@@ -126,9 +181,11 @@ def review(root: Path, manuscript: str, settings: dict[str, Any], request: dict[
 
 
 def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, str],
-            settings: dict[str, Any], request: dict[str, Any]) -> dict[str, Any]:
-    originals = _chapters(root, source, settings)
-    translations = _chapters(root, target, settings)
+            settings: dict[str, Any], request: dict[str, Any], *,
+            source_snapshot: tuple[str, CorpusConfig] | None = None,
+            target_snapshot: tuple[str, CorpusConfig] | None = None) -> dict[str, Any]:
+    originals = _chapters(*(source_snapshot or _read_edition(root, source, settings)))
+    translations = _chapters(*(target_snapshot or _read_edition(root, target, settings)))
     rows: list[dict[str, Any]] = []
     omissions: list[dict[str, Any]] = []
     if path.exists():
@@ -140,6 +197,7 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
         omissions = record.get("omissions", [])
     links = []
     hints = []
+    comparisons = []
     for index, row in enumerate(rows):
         original = _locate(originals, row["source"])
         translation = _locate(translations, row["target"])
@@ -164,6 +222,17 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
                     break
         links.append({"id": index, "source": original and original["number"], "target": translation and translation["number"],
                       "source_title": row["source"]["title"], "target_title": row["target"]["title"], "state": state, **scopes})
+        if request["action"] == "reader_passage_links" and state != "unresolved":
+            side = request["side"]
+            chapter, paragraph = request["position"]
+            here = original if side == "source" else translation
+            first = scopes.get(side + "_paragraph")
+            last = scopes.get(side + "_end") or first
+            source_passage, target_passage = resolved
+            if (here and here["number"] == chapter and first is not None and last is not None
+                    and first <= paragraph <= last and source_passage and target_passage):
+                comparisons.append({"id": index, "state": state, "previous": row["body"],
+                                    "original": source_passage["body"], "translation": target_passage["body"], **scopes})
         if request["action"] == "reader_links" and state in ("source_changed", "target_changed"):
             side = request["side"]
             chapter = original if side == "source" else translation
@@ -176,6 +245,8 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
                             break
                 hints.append({"id": index, "chapter": chapter["number"], "state": state,
                               "digest": chapter["passages"][number - 1]["digest"]})
+    if request["action"] == "reader_passage_links":
+        return {"comparisons": comparisons}
     if request["action"] in ("list", "reader_links", "omit", "restore"):
         coverage = []
         for side, chapters in (("source", originals), ("target", translations)):

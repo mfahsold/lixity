@@ -275,17 +275,24 @@ def test_workspace_shell_eviction_restores_or_reports_missing_source(tmp_path):
 
 
 def test_registered_translation_opens_under_shared_project(tmp_path):
+    import pytest
+
     from lixity.config import prepare_project_settings
     from lixity.project_structure import inspect_project
+    from lixity.speech import generate_silence_wav
+    from lixity.speech_artifacts import retain_chapter_audio
     from tests.support import make_handler
 
-    (tmp_path / "lixity.toml").write_text('language = "de"\nmanuscript = "roman.md"\n')
+    (tmp_path / "lixity.toml").write_text(
+        'language = "de"\nmanuscript = "roman.md"\nappendix_marker = "## Anmerkungen"\n'
+    )
     original = tmp_path / "roman.md"
-    original.write_text("## Beginn\n\nDer Anfang.\n")
+    original.write_text("## Beginn\n\nDer Anfang.\n\n## Anmerkungen\n\nEin Quellenverweis.\n")
     translation = tmp_path / "translations" / "en.md"
     translation.parent.mkdir()
-    translation.write_text("## Beginning\n\nThe beginning.\n")
-    row = {"path": "translations/en.md", "language": "en", "title": "English edition"}
+    translation.write_text("## Beginning\n\nThe beginning.\n\n## Notes and Bibliography\n\nA reference.\n")
+    row = {"path": "translations/en.md", "language": "en", "title": "English edition",
+           "appendix_marker": "## Notes and Bibliography"}
     prepare_project_settings(tmp_path, {"manuscript_editions": {"english": row}}).commit()
     handler = make_handler(tmp_path, source_input=original)
     with LoopbackServer(handler) as server:
@@ -294,6 +301,8 @@ def test_registered_translation_opens_under_shared_project(tmp_path):
         assert opened.json["language"] == "en"
         assert opened.json["workspace_root"] == str(tmp_path)
         assert opened.json["manuscript"] == str(translation)
+        assert handler.dashboard_info["chapters"] == 1
+        assert b'<html lang="de">' in server.request("/").body
         import hashlib
         import io
         import zipfile
@@ -304,7 +313,11 @@ def test_registered_translation_opens_under_shared_project(tmp_path):
         audio = server.request("/api/audio-editions", payload={
             "project_token": project_settings_token(tmp_path, str(translation)), "source_sha256": digest,
             "action": "create", "name": "English reading", "language": "en", "import_current": False})
-        assert audio.status == 200 and audio.json["chapters"][0]["title"] == "Beginning"
+        assert audio.status == 200, audio.json
+        assert [chapter["title"] for chapter in audio.json["chapters"]] == ["Beginning"]
+        with pytest.raises(ValueError, match="Unknown chapter for this manuscript"):
+            retain_chapter_audio(tmp_path, generate_silence_wav(0.1), source_sha256=digest, chapter=2,
+                                 origin="imported", manuscript=translation)
         package = server.request("/api/site-export", payload={
             "project_token": manuscript_pdf_token(str(translation), project_root=str(tmp_path), language="en",
                                                   title="English edition", thresholds=handler.thresholds),
@@ -313,11 +326,23 @@ def test_registered_translation_opens_under_shared_project(tmp_path):
         assert package.headers["content-disposition"].endswith('-en-reading-website.zip"')
         with zipfile.ZipFile(io.BytesIO(package.body)) as archive:
             manifest = json.loads(archive.read("manifest.json"))
+            reader = archive.read("index.html")
         assert manifest["manuscript"]["source_sha256"] == digest
+        assert b'id="ch-1"' in reader and b'id="ch-2"' not in reader
+        assert b"Notes and Bibliography" in reader
         missing = server.request("/api/project-open", payload={"path": str(tmp_path), "edition": "unknown"})
         assert missing.status == 400
+        saved = server.request("/api/settings", payload={
+            "project_token": project_settings_token(tmp_path, str(translation)),
+            "manuscript_editions": {"english": {**row, "appendix_marker": ""}},
+        })
+        assert saved.status == 200, saved.json
+        assert handler.dashboard_info["chapters"] == 2
+        assert b'<html lang="de">' in server.request("/").body
+        assert server.request("/api/project-open", payload={"path": str(tmp_path)}).status == 200
+        assert handler.dashboard_info["chapters"] == 1
     report = inspect_project(tmp_path, selected_manuscript=translation)
-    assert report["manuscript_editions"] == {"english": row}
+    assert report["manuscript_editions"] == {"english": {**row, "appendix_marker": ""}}
     assert "manuscript-selection-mismatch" not in [issue["code"] for issue in report["issues"]]
     moved = translation.rename(tmp_path / "moved.md")
     missing_report = inspect_project(tmp_path, selected_manuscript=original)
@@ -457,3 +482,56 @@ def test_new_paragraph_coverage_omission_and_selected_sample(tmp_path):
     assert call("list")["coverage"][0]["state"] == "omitted"
     call("restore", **fields)
     assert call("list")["coverage"] == [gap]
+
+
+def test_edition_reader_passage_finds_reviewed_range_by_verified_source_lines(tmp_path):
+    import pytest
+
+    from lixity.edition_review import review
+    from lixity.pipeline import (
+        document_paragraph_texts,
+        paragraph_identity,
+        resolve_document_config,
+    )
+    from lixity.research.repository import ResearchConflictError
+
+    original, translation = tmp_path / "de.md", tmp_path / "en.md"
+    original.write_text("## Hafen\n\nDer *Hafen*.\nMit einer Kaimauer.\n\nDie Lampe.\n\nDer Mond.\n\n## Anhang\n\nQuellen.")
+    translation.write_text("## Port\n\nThe harbour has a quay and a light.\n\n## Notes and Bibliography\n\nReferences.")
+    settings = {"appendix_marker": "## Anhang", "manuscript_editions": {
+        "de": {"path": "de.md", "title": "Deutsch", "language": "de"},
+        "en": {"path": "en.md", "title": "English", "language": "en", "appendix_marker": "## Notes and Bibliography"},
+    }}
+    pair = {"source": "de", "target": "en", "source_chapter": 1, "target_chapter": 1,
+            "source_paragraph": 1, "source_end": 2, "target_paragraph": 1}
+    previews = review(tmp_path, str(translation), settings, {**pair, "action": "list"})
+    assert [chapter["title"] for chapter in previews["sources"]] == ["Hafen"]
+    assert [chapter["title"] for chapter in previews["targets"]] == ["Port"]
+    comparison = review(tmp_path, str(translation), settings, {**pair, "action": "compare"})
+    review(tmp_path, str(translation), settings, {**pair, "action": "confirm", "token": comparison["token"]})
+
+    def request(file, index):
+        language = file.stem
+        content = file.read_text()
+        config, _ = resolve_document_config(content, language, project_config={
+            **settings, **settings["manuscript_editions"][language],
+        })
+        paragraph = document_paragraph_texts(content, config)[index]
+        return {"action": "reader_passage", "chapter": paragraph.chapter_num, **paragraph_identity(paragraph)}
+
+    for file, index in ((original, 0), (original, 1), (translation, 0)):
+        match, = review(tmp_path, str(file), settings, request(file, index))["comparisons"]
+        assert match["state"] == "reviewed"
+        assert match["original"] == "Der *Hafen*.\nMit einer Kaimauer.\n\nDie Lampe."
+        assert match["translation"] == "The harbour has a quay and a light."
+        assert match["source_end"] == 2 and "target_end" not in match
+    assert review(tmp_path, str(original), settings, request(original, 2)) == {"comparisons": []}
+
+    old = request(original, 1)
+    original.write_text(original.read_text().replace("Die Lampe.", "Die rote Lampe."))
+    with pytest.raises(ResearchConflictError, match="Reader paragraph changed"):
+        review(tmp_path, str(original), settings, old)
+    changed, = review(tmp_path, str(translation), settings, request(translation, 0))["comparisons"]
+    assert changed["state"] == "source_changed"
+    assert changed["previous"].endswith("Die Lampe.")
+    assert changed["original"].endswith("Die rote Lampe.")

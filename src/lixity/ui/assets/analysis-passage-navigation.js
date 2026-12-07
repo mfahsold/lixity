@@ -36,6 +36,22 @@
     origin.focus({preventScroll:true});
   }
 
+  function addEditionShortcut(bar, paragraphId) {
+    if (!document.body.dataset.editionPosition || !window.LixityEditionReview) return;
+    var button = bar.querySelector("[data-compare-edition]");
+    if (!button) {
+      button = el("button", {type:"button", className:"ctl ctl-sm", dataset:{compareEdition:""}},
+        L("edition_review_compare_passage"));
+      bar.appendChild(button);
+    }
+    button.onclick = function () {
+      var paragraph = document.getElementById(paragraphId);
+      if (paragraph && chapters.contains(paragraph)) {
+        window.LixityReader?.inspectPassage(paragraph, null, button, {keepVisible:true, editionReview:true});
+      }
+    };
+  }
+
   function clearCraftJump(restore) {
     var previous = activeJump;
     craftRequest++;
@@ -63,6 +79,7 @@
       onNext: function () { stepCraftJump(1); },
       onClose: function () { clearCraftJump(true); }
     } : null);
+    if (activeJump?.items.length) addEditionShortcut(craftBar, activeJump.items[activeJump.index].paragraphId);
   }
 
   async function openCraftItem(item, preserveFocus) {
@@ -317,6 +334,7 @@
       onNext: function () { stepMotifOccurrence(1); },
       onClose: function () { clearMotifSelection(true); }
     });
+    addEditionShortcut(motifBar, activeMotif.occurrences[activeMotif.index].paragraph_id);
     var status = motifBar.querySelector("[role='status']");
     status.id = "motif-selection-status";
     motifBar.querySelectorAll("button").forEach(function (control) {

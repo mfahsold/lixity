@@ -384,6 +384,12 @@ position. **Paragraph details** remains available from the help and the
 paragraph menu. Close the measurement card or paragraph details to return to
 the visible help control when you started there.
 
+In a registered edition, open **Compare linked paragraphs** from the passage
+details or from a verified analysis or echo result. The preview shows the
+complete associated text, paragraph boundaries in each edition and changes
+since review. Measure sentence rhythm in each language's own analysis and
+use the surrounding passage to interpret the difference.
+
 In the overview, read the reason beside the first suggested passage. The
 button identifies whether it opens a tense flag or the manuscript start.
 Choose a question to reach its available reports and their measurement guides.

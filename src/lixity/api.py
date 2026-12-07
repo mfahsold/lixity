@@ -296,7 +296,8 @@ def motifs(
     ``motif_regexes`` and compatible legacy ``motifs`` project tables.
     Returns ``{"meta", "motifs", "top_words",
     "repeated_phrases", "echoes", "chapters"}``. Echoes use the default local
-    window; configurable echo controls belong to ``motifs.motif_report``.
+    window. When the result limit omits eligible rows, ``meta.echoes_omitted``
+    reports how many. Configurable echo controls belong to ``motifs.motif_report``.
     """
     if motifs is not None:
         config_overrides = {**config_overrides, "motif_regexes": motifs}
@@ -304,7 +305,10 @@ def motifs(
     from .motifs import motif_report
 
     report = motif_report(text, motifs, config, phrase_size=phrase_size)
-    return {"meta": _meta(resolved.key), **report.to_dict()}
+    meta = _meta(resolved.key)
+    if report.echoes_omitted:
+        meta["echoes_omitted"] = report.echoes_omitted
+    return {"meta": meta, **report.to_dict()}
 
 
 def showing(text: str, language: str = "en", **config_overrides: Any) -> dict[str, Any]:

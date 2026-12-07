@@ -7,6 +7,7 @@ const {assertControlSpacing} = require('./support/control-spacing.cjs');
 const {launchChromium} = require('../../scripts/browser_tools.cjs');
 const {pythonFixture} = require('./support/python-fixture.cjs');
 const {startNativeServer} = require('./support/native-server.cjs');
+const {openAnalysisSection} = require('./support/analysis-workflow.cjs');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-project-structure-'));
 const token = 'a'.repeat(64), nextToken = 'b'.repeat(64);
 const fixtures = pythonFixture(String.raw`
@@ -207,7 +208,7 @@ for name in ('Alpha', 'Beta'):
     manuscript = project / 'drafts' / 'manuscript.md'; manuscript.parent.mkdir()
     manuscript.write_text('## Synthetic chapter\n\nThe keeper watches the quiet river.\n', encoding='utf-8')
     (project / 'lixity.toml').write_text('title = "' + name + '"\nlanguage = "en"\nmanuscript = "drafts/manuscript.md"\n', encoding='utf-8')
-    (manuscript.parent / 'de.md').write_text('## Beginn\n\nDer Fluss ist still.\n', encoding='utf-8')
+    (manuscript.parent / 'de.md').write_text('## Beginn\n\nDer Fluss ist still. Der Fluss ist still.\n', encoding='utf-8')
     with (project / 'lixity.toml').open('a') as config:
         config.write('[manuscript_editions]\noriginal = {title="Source", path="drafts/manuscript.md", language="en"}\n')
     exports = project / 'exports'; (exports / 'archive').mkdir(parents=True)
@@ -384,6 +385,28 @@ server.serve_forever()
       await review.getByRole('button', {name:'Compare chapters', exact:true}).click();
       await review.getByRole('button', {name:'Confirm and continue'}).click();
       await editionPage.waitForFunction(() => document.activeElement?.closest('#project-overview') !== null);
+      await editionPage.locator('#tab-view-analysis').click();
+      await editionPage.locator('#workbench-overview-open').click();
+      await openAnalysisSection(editionPage, 'motifs');
+      const echo = editionPage.locator('#motifs details.motif-occurrence-group').filter({has: editionPage.locator('[data-motif-group^="echo-"]')}).first();
+      await echo.locator('summary').click();
+      await echo.locator('[data-motif-jump]').first().click();
+      await editionPage.locator('#motif-selection-bar').getByRole('button', {name:'Compare linked paragraphs'}).click();
+      const readerReview = editionPage.locator('#reader-inspector .edition-reader-passage');
+      await readerReview.locator('.edition-review-text').filter({hasText:'Der Fluss ist still.'}).waitFor();
+      assert.match(await readerReview.textContent(), /Source · Reviewed/);
+      assert.match(await readerReview.textContent(), /The keeper watches the quiet river\./);
+      for (const width of [1440, 390, 320]) {
+        await editionPage.setViewportSize({width, height: 900});
+        for (const colorScheme of ['light', 'dark']) {
+          await editionPage.emulateMedia({colorScheme});
+          assert.equal(await readerReview.evaluate(node => node.scrollWidth <= node.clientWidth + 1), true);
+          await readerReview.screenshot({path: path.join(artifacts, `reader-edition-${width}-${colorScheme}.png`)});
+        }
+      }
+      await editionPage.setViewportSize({width: 1280, height: 900});
+      await readerReview.getByRole('button', {name:'Compare chapters'}).click();
+      await review.locator('.edition-review-text').filter({hasText:'Der Fluss ist still.'}).waitFor();
       const sourceFile = server.fixture.projects.Beta.manuscript;
       const sourceBytes = fs.readFileSync(sourceFile);
       try {

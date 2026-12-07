@@ -109,18 +109,19 @@ def remember_take(repo: Repository, manuscript: Path, entry: ChapterAudioArtifac
     if not repo.safe(_folder(repo) / 'catalog.sqlite3').exists():
         return
     from .config import read_explicit_project_config
-    from .manuscript_editions import selected_edition
+    from .manuscript_editions import edition_overrides, selected_edition
 
-    source = manuscript.resolve().relative_to(repo.root).as_posix()
+    manuscript = manuscript.resolve()
+    source = manuscript.relative_to(repo.root).as_posix()
     with _catalog(repo) as db:
         if db.execute('SELECT 1 FROM edition WHERE source=?', (source,)).fetchone():
             text, digest = FileUtils.read_source_snapshot(str(manuscript))
             if digest != entry.source_sha256:
                 raise ValueError('Manuscript changed before take retention')
             settings = read_explicit_project_config(repo.root)
-            edition = selected_edition(repo.root, manuscript, settings)
-            language = edition['language'] if edition else settings.get('language', 'en')
-            slots = manuscript_slots(text, language, settings)
+            if edition := selected_edition(repo.root, manuscript, settings):
+                settings = {**settings, **edition_overrides(edition)}
+            slots = manuscript_slots(text, settings.get('language', 'en'), settings)
             slot = next((row for row in slots if row['chapter'] == entry.chapter), None)
             if slot is None:
                 raise ValueError('Unknown chapter for this manuscript')

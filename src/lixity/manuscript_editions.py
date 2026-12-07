@@ -6,6 +6,9 @@ from typing import Any
 from .config import load_project_config, validate_draft_notice, validate_project_title
 from .status import LANGUAGE_CODES
 
+_REQUIRED_FIELDS = {"title", "language", "path"}
+_OPTIONAL_FIELDS = {"draft_notice", "appendix_marker"}
+
 
 def parse_editions(raw: Any) -> dict[str, dict[str, str]]:
     if not isinstance(raw, dict):
@@ -14,7 +17,8 @@ def parse_editions(raw: Any) -> dict[str, dict[str, str]]:
         raise ValueError("A project supports up to 256 named manuscript editions")
     paths = set()
     for key, entry in raw.items():
-        if not isinstance(key, str) or not key.strip() or len(key) > 128 or not isinstance(entry, dict) or set(entry) - {"draft_notice"} != {"title", "language", "path"}:
+        if (not isinstance(key, str) or not key.strip() or len(key) > 128 or not isinstance(entry, dict)
+                or set(entry) - _OPTIONAL_FIELDS != _REQUIRED_FIELDS):
             raise ValueError("Each manuscript edition needs an identifier, title, language and path")
         title, path = entry["title"], entry["path"]
         if not isinstance(title, str) or not title.strip() or entry["language"] not in LANGUAGE_CODES:
@@ -22,6 +26,8 @@ def parse_editions(raw: Any) -> dict[str, dict[str, str]]:
         validate_project_title(title)
         if "draft_notice" in entry:
             validate_draft_notice(entry["draft_notice"])
+        if "appendix_marker" in entry and not isinstance(entry["appendix_marker"], str):
+            raise ValueError("Edition appendix_marker must be a string")
         if not isinstance(path, str) or not path or "\\" in path or ":" in path or "\x00" in path:
             raise ValueError("Use a project-relative manuscript path")
         file = Path(path)
@@ -42,14 +48,29 @@ def edition_file(root: Path, entry: dict[str, str]) -> Path:
     return path
 
 
-def selected_edition(root: Path, source: str | Path | None, settings: dict[str, Any]) -> dict[str, str] | None:
+def _selected_edition_item(
+    root: Path, source: str | Path | None, settings: dict[str, Any],
+) -> tuple[str, dict[str, str]] | None:
     if source is None:
         return None
-    return next((entry for entry in parse_editions(settings.get("manuscript_editions", {})).values()
+    return next(((key, entry) for key, entry in parse_editions(settings.get("manuscript_editions", {})).items()
                  if root / entry["path"] == Path(source)), None)
 
-def edition_settings(source: str | Path, settings: dict[str, Any], *, root: str | Path | None = None) -> dict[str, Any]:
-    """Apply metadata only for an exact registered file in its owning project."""
+
+def selected_edition(root: Path, source: str | Path | None, settings: dict[str, Any]) -> dict[str, str] | None:
+    edition = _selected_edition_item(root, source, settings)
+    return edition[1] if edition is not None else None
+
+
+def edition_overrides(edition: dict[str, str]) -> dict[str, str]:
+    """Return registered overrides without the manuscript path selector."""
+    return {key: value for key, value in edition.items() if key != "path"}
+
+
+def resolve_edition_settings(
+    source: str | Path, settings: dict[str, Any], *, root: str | Path | None = None,
+) -> tuple[dict[str, Any], tuple[str, dict[str, str]] | None]:
+    """Apply the exact registered edition and return its identity with the settings."""
     file = Path(source).resolve()
     for folder in ((Path(root).resolve(),) if root else file.parents):
         if not any((folder / name).is_file() for name in ("lixity.toml", "pyproject.toml")):
@@ -58,10 +79,14 @@ def edition_settings(source: str | Path, settings: dict[str, Any], *, root: str 
             project = settings
         else:
             project = load_project_config(folder)
-        edition = selected_edition(folder, file, project)
-        if edition:
-            return {**settings, **project, **{key: edition[key] for key in
-                                              ("language", "title", "draft_notice") if key in edition}}
+        selection = _selected_edition_item(folder, file, project)
+        if selection:
+            _, edition = selection
+            return {**settings, **project, **edition_overrides(edition)}, selection
         if project or (folder / "lixity.toml").exists():
             break
-    return settings
+    return settings, None
+
+
+def edition_settings(source: str | Path, settings: dict[str, Any], *, root: str | Path | None = None) -> dict[str, Any]:
+    return resolve_edition_settings(source, settings, root=root)[0]

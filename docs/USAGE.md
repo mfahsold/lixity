@@ -67,6 +67,7 @@ coverage and project-supplied report text.
 
 ```bash
 lixity analyze manuscript.md --language en
+lixity analyze --project ./novel --edition en --json
 lixity dashboard manuscript.md --language en -o dashboard.html
 ```
 
@@ -298,6 +299,8 @@ same configured `word_regex`, including chapter `dialog_pct`. Regenerate both
 sides of a comparison with the same analysis version. See
 [metric definitions](#understanding-the-metrics) and
 [JSON contracts](AGENTS.md#3-json-contracts).
+The [language edition workflow](#analysis-of-registered-language-editions)
+describes the edition settings and source identity recorded by this command.
 
 <a id="grammatical-german-tense"></a>
 
@@ -1588,6 +1591,11 @@ including the final token of the last occurrence. Shifted n-grams are deduplicat
 when their recorded occurrences overlap by at least two tokens in the same
 repeated passage; independent phrases sharing words remain separate.
 
+The default list shows up to 20 echoes. When eligible rows are omitted, the
+terminal and analysis overview show how many results are displayed out of the
+total. CLI JSON and the Python API report the exact omitted count in
+`meta.echoes_omitted` only when the list is incomplete.
+
 These are lexical review hints: punctuation is discarded during tokenization,
 and deliberate repetition is not an error. `echo_window`, `echo_min_count` and
 `top_echoes` are keyword arguments of `lixity.motifs.motif_report`; they are not
@@ -1836,10 +1844,35 @@ for supported bundle versions, inventory boundaries and failure behavior.
 
 ### Analysis of registered language editions
 
-When an input file matches a named edition, CLI analysis uses the edition's language.
-An explicit `--language` takes precedence. Give a shared motif a language-specific
-search pattern in the project configuration. Names without an override retain the
-shared pattern. The motif report includes the expression actually used.
+Choose a registered edition in `analyze`, `profile`, `style`, `motifs`,
+`dialogue`, `pacing`, `scenes` or `showing` with `--edition ID` in place of
+the file argument. Use the root selected by `--project` or the current directory.
+The same settings apply when the input file matches the registered path.
+An explicit `--language` overrides the language for that invocation.
+
+```toml
+language = "de"
+appendix_marker = "## Anmerkungen und Literaturverzeichnis"
+
+[manuscript_editions.en]
+path = "translations/en.md"
+title = "English edition"
+language = "en"
+appendix_marker = "## Notes and Bibliography"
+```
+
+Omit the edition's `appendix_marker` to inherit the project setting. Set it
+to `""` to include content through the end of that edition. `analyze` warns
+on stderr when an explicitly configured marker has no match. The reported
+measurements then include text through the end. For a registered edition,
+`analyze --json` records the edition ID, project-relative path and SHA-256 of
+the input file bytes under `meta.manuscript`. `meta.language` records the
+effective analysis language. The `--edition` flag requires a build that lists
+it in `lixity analyze --help`.
+
+Give a shared motif a language-specific search pattern in project settings.
+Names without an override retain the shared pattern. The motif report includes
+the expression actually used.
 
 ```toml
 [motif_regexes]

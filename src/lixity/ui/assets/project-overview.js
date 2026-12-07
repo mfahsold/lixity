@@ -188,10 +188,60 @@
           prose.append(part.added || part.removed ? node(part.added ? "ins" : "del", "", part.value) : part.value);
         });
       }
-      details.append(node("summary", "", text("edition_review_" + label)), prose);
+      var side = key === "original" ? "source" : key === "translation" ? "target" : null;
+      var first = side && result[side + "_paragraph"], last = side && result[side + "_end"];
+      var scope = first ? " · § " + first + (last ? "–" + last : "") : "";
+      details.append(node("summary", "", text("edition_review_" + label) + scope), prose);
       (key === "previous" ? comparison : columns).append(details);
     });
     comparison.prepend(columns);
+  }
+  function readerPassageDetails(panel) {
+    var form = document.getElementById("settings-form");
+    var chapter = panel.closest(".chapter");
+    if (!document.body.dataset.editionPosition || !form || !chapter?.id.startsWith("ch-")) return null;
+    var details = node("details", "edition-reader-passage panel-disclosure");
+    var body = node("div", "ctl-group");
+    details.append(node("summary", "", text("edition_review_compare_passage")), body);
+    var generation = 0;
+    details.ontoggle = async function () {
+      var current = ++generation;
+      if (!details.open) return;
+      var token = form.dataset.projectToken, digest = panel.dataset.paragraphSha256;
+      var source = document.body.dataset.manuscriptSourceSha256;
+      var status = node("p", "ctl-note", text("editor_loading"));
+      status.setAttribute("role", "status"); body.replaceChildren(status);
+      function currentPassage() {
+        return generation === current && details.open && details.isConnected && panel.isConnected && form.isConnected &&
+          token === form.dataset.projectToken && digest === panel.dataset.paragraphSha256 &&
+          source === document.body.dataset.manuscriptSourceSha256;
+      }
+      try {
+        var response = await fetch(API + "/edition-review", {method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({action:"reader_passage", project_token:token, chapter:Number(chapter.id.slice(3)),
+            start_line:Number(panel.dataset.start), end_line:Number(panel.dataset.end), paragraph_sha256:digest})});
+        var data = await response.json();
+        if (!currentPassage()) return;
+        if (!response.ok || !data.ok) throw new Error(data.message || response.statusText);
+        if (!data.comparisons.length) { status.textContent = text("edition_review_no_passage_link"); return; }
+        body.replaceChildren();
+        data.comparisons.forEach(function (pair) {
+          var entry = node("section", "ctl-group");
+          entry.append(node("p", "ctl-note", pair.edition + " · " + text("edition_review_" + pair.state)));
+          var panes = node("div", "ctl-group"); renderComparison(panes, pair); entry.append(panes);
+          var review = node("button", "ctl", text("edition_review_compare"));
+          review.type = "button";
+          review.onclick = function () {
+            readerSelection = pair;
+            document.getElementById("tab-view-project").click();
+          };
+          entry.append(review); body.append(entry);
+        });
+      } catch (error) {
+        if (currentPassage()) status.textContent = error.message;
+      }
+    };
+    return details;
   }
   function enableReaderReviews() {
     var chapters = document.getElementById("chapters"), form = document.getElementById("settings-form");
@@ -742,6 +792,7 @@
       }
     }
   }
+  window.LixityEditionReview = {readerPassageDetails: readerPassageDetails};
   enableReaderReviews();
   refresh.addEventListener("click", load);
   document.addEventListener("lixity:viewchange", function () { if (active()) load(); else invalidate(); });

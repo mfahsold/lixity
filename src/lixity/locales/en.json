@@ -816,6 +816,8 @@
   "project_structure_state_unsafe": "Path requires review",
   "project_structure_technical": "Folders and structure",
   "edition_review_compare": "Compare chapters",
+  "edition_review_compare_passage": "Compare linked paragraphs",
+  "edition_review_no_passage_link": "This paragraph has no resolved link to another edition.",
   "edition_review_source": "Source chapter",
   "edition_review_translation": "Translated chapter",
   "edition_review_paragraph": "Paragraph",

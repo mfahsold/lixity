@@ -816,6 +816,8 @@
   "project_structure_state_unsafe": "Chemin à vérifier",
   "project_structure_technical": "Dossiers et structure",
   "edition_review_compare": "Comparer les chapitres",
+  "edition_review_compare_passage": "Comparer les paragraphes liés",
+  "edition_review_no_passage_link": "Aucun lien résolu vers une autre édition pour ce paragraphe.",
   "edition_review_source": "Chapitre source",
   "edition_review_translation": "Chapitre traduit",
   "edition_review_paragraph": "Paragraphe",
