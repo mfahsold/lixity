@@ -14,6 +14,7 @@ from pydantic import Field
 from .config import read_explicit_project_config, resolve_thresholds
 from .io import FileUtils
 from .manuscript_editing import ManuscriptStore
+from .manuscript_editions import edition_settings
 from .pipeline import (
     document_paragraph_texts,
     document_passage_evidence,
@@ -106,7 +107,8 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
     source = Path(workspace.manuscript).resolve()
     relative = source.relative_to(root).as_posix()
     repository = Repository(root)
-    settings = read_explicit_project_config(root)
+    project_settings = read_explicit_project_config(root)
+    settings = edition_settings(source, project_settings, root=root)
     text, source_hash = FileUtils.read_source_snapshot(str(source))
     overrides = {key: value for key, value in (("tense_model", tense_model), ("tense_scope", tense_scope))
                  if value is not None}
@@ -175,7 +177,7 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
     return {"schema_version": "lixity-passage-review/1" if scope else "lixity-analysis-review/1", **deferred,
             "source_path": relative,
             "source_sha256": source_hash, "analysis_sha256": analysis_hash, "review_sha256": state_hash,
-            "project_settings_sha256": _hash(settings),
+            "project_settings_sha256": _hash(project_settings),
             "language": resolved.key, "observations": observations,
             "unmatched_decisions": len(unmatched), "unmatched": unmatched,
             "completed": sum(row["status"] in ("kept", "changed") for row in observations),

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .io import FileUtils
-from .manuscript_editions import edition_file, edition_overrides, parse_editions
+from .manuscript_editions import apply_edition_settings, edition_file, parse_editions
 from .markdown_parser import chapter_body_line_offsets, split_chapters
 from .models import CorpusConfig
 from .pipeline import document_paragraph_texts, paragraph_identity, resolve_document_config
@@ -76,7 +76,7 @@ def _pair_path(root: Path, source: str, target: str) -> Path:
 
 def _read_edition(root: Path, edition: dict[str, str], settings: dict[str, Any]) -> tuple[str, CorpusConfig]:
     text, _ = FileUtils.read_source_snapshot(str(edition_file(root, edition)), maximum=_LIMIT)
-    config, _ = resolve_document_config(text, edition["language"], project_config={**settings, **edition_overrides(edition)})
+    config, _ = resolve_document_config(text, edition["language"], project_config=apply_edition_settings(settings, edition))
     return text, config
 
 

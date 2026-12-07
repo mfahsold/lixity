@@ -638,8 +638,9 @@ lixity research dossier-from-manuscript --project ./novel ./novel/manuscript.md 
   --draft-id DRAFT_ID --preview-sha256 PREVIEW_SHA256 --actor local-author
 ```
 
-Both commands accept `--language` to override the project's configured analysis
-language. `--kind` accepts `all`, `character`, `scene` or `location`. Previewing
+If the manuscript is a registered edition, both commands use its language
+and appendix marker. Use `--language` to override the language for this run.
+`--kind` accepts `all`, `character`, `scene` or `location`. Previewing
 defaults to `all`. A creation without `--draft-id` selects the first new
 character by default. With `--draft-id`, pass that suggestion's `preview_sha256`
 to confirm the manuscript, settings and saved text you reviewed.

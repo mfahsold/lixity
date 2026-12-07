@@ -7,6 +7,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Scope thematic signal expressions to their analysis language with
+  `signal_keywords_by_language`. Legacy rules follow their owning project
+  language across edition selection. Empty expressions produce zero matches.
+- Apply registered edition settings to dossier draft analysis and persisted
+  analysis reviews.
+
 - Select registered manuscript editions in analysis commands with `--edition`.
   An edition can set its own appendix marker. Corpus analysis reports the
   selected edition and source digest, and warns if a configured marker is absent.

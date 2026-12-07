@@ -74,6 +74,38 @@ def test_valid_cues_keep_empty_capture_and_scoped_flag_semantics():
     assert result["passive_density"] == result["nominalization_density"] == 0.0
 
 
+def test_signal_rules_follow_detected_language_and_allow_explicit_overrides():
+    text = "## One\n\nThe door is open and there is a window in the house."
+    project = {
+        "language": "auto",
+        "signal_keywords": {"Unscoped": "door"},
+        "signal_keywords_by_language": {"en": {"Window": "window", "Disabled": ""}},
+    }
+    report = api.analyze(text, language="auto", project_config=project)
+    assert report["meta"]["language"] == "en"
+    assert report["metrics"]["signal_counts"] == {"Window": 1, "Disabled": 0}
+    explicit = api.analyze(text, language="auto", project_config=project, signal_keywords={"Door": "door"})
+    assert explicit["metrics"]["signal_counts"] == {"Door": 1}
+    assert api.analyze(text, language="auto", project_config={"language": "auto", "signal_keywords": {"Door": "door"}})[
+        "metrics"]["signal_counts"] == {"Door": 1}
+
+
+def test_empty_localized_signal_table_clears_legacy_rules_for_its_language():
+    text = "## One\n\nThe door is open."
+    legacy = {"language": "en", "signal_keywords": {"Door": "door"}}
+    assert api.analyze(text, project_config=legacy)["metrics"]["signal_counts"] == {"Door": 1}
+    settings = {**legacy, "signal_keywords_by_language": {"en": {}}}
+    assert api.analyze(text, project_config=settings)["metrics"]["signal_counts"] == {}
+
+
+@pytest.mark.parametrize("localized", [
+    {"unknown": {"Door": "door"}}, {"en": "door"}, {"en": {"Door": "("}},
+])
+def test_malformed_localized_signal_tables_fail_actionably(localized):
+    with pytest.raises(ValueError, match="signal_keywords_by_language"):
+        api.analyze("## One\n\nThe door is open.", project_config={"signal_keywords_by_language": localized})
+
+
 @pytest.mark.parametrize(
     "language,text",
     [

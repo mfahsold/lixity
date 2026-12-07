@@ -1379,8 +1379,9 @@ chapter numbering; a chapter without countable prose still retains its number.
   established gold-standard error rates here; cross-language comparisons need
   separate justification. Curated filter-verb counts differ from broader
   editorial definitions.
-- `signal_counts` is empty unless project `signal_keywords` supplies thematic
-  patterns. Vocabulary/JSD contrasts are in-corpus diagnostics, without external
+- `signal_counts` is empty when there are no active
+  [signal patterns for the analysis language](#signal-keywords-by-language).
+  Vocabulary/JSD contrasts are in-corpus diagnostics, without external
   Delta authorship attribution or automatic narrator-voice assessment.
 - Research source analysis is `source_internal`; explicit source–manuscript
   comparisons remain separate. Retained sources never become the manuscript's
@@ -1988,6 +1989,34 @@ measurements then include text through the end. For a registered edition,
 the input file bytes under `meta.manuscript`. `meta.language` records the
 effective analysis language. The `--edition` flag requires a build that lists
 it in `lixity analyze --help`.
+
+#### Signal keywords by language
+
+Define project-specific thematic patterns for each analysis language. The
+selected language's table replaces the flat signal rules in full.
+
+```toml
+[signal_keywords_by_language.de]
+Port = '\bHafen\b'
+
+[signal_keywords_by_language.en]
+Port = '\bharbour\b'
+```
+
+In a project with an explicit language, the older `[signal_keywords]` table
+applies to that language. When selecting a registered edition by ID or file path, Lixity retains
+the original project language for these rules, with English as the
+default if the root has no language setting. For named editions in an
+auto-detected project, use the language-keyed tables. A standalone analysis
+with unconstrained legacy patterns continues to use them on the supplied
+text. An explicit Python `signal_keywords` argument takes precedence.
+
+An empty result in `signal_counts` and the chapter's `signal_matches`
+means no rules were active. A named zero means an active expression had
+no matches. An explicitly empty language table disables the legacy rules
+for that language.
+
+#### Motifs across editions
 
 Give a shared motif a language-specific search pattern in project settings.
 Names without an override retain the shared pattern. The motif report includes
@@ -6515,8 +6544,9 @@ lixity research dossier-from-manuscript --project ./novel ./novel/manuscript.md 
   --draft-id DRAFT_ID --preview-sha256 PREVIEW_SHA256 --actor local-author
 ```
 
-Both commands accept `--language` to override the project's configured analysis
-language. `--kind` accepts `all`, `character`, `scene` or `location`. Previewing
+If the manuscript is a registered edition, both commands use its language
+and appendix marker. Use `--language` to override the language for this run.
+`--kind` accepts `all`, `character`, `scene` or `location`. Previewing
 defaults to `all`. A creation without `--draft-id` selects the first new
 character by default. With `--draft-id`, pass that suggestion's `preview_sha256`
 to confirm the manuscript, settings and saved text you reviewed.
@@ -12506,9 +12536,12 @@ precedence are specified in [Chapter register settings](USAGE.md#chapter-registe
 
 **Boundary note.** Structure modules are deterministic in-text proxies.
 Heuristics (hook score, filter/signal counts, n-gram repetition) measure
-observable patterns — they are **not** ground truth. `signal_counts` is
-`{}` unless the caller supplies `CorpusConfig.signal_keywords` (language
-profiles default empty); `filter_count` uses the language filter-verb lemma
+observable patterns — they are **not** ground truth. `signal_counts` and
+`chapters[].signal_matches` include active signal rules only. A missing
+language table may leave an empty map. A zero value records that an active
+expression found no matches. [Signal rules by language](USAGE.md#signal-keywords-by-language)
+
+`filter_count` uses the language filter-verb lemma
 list and can differ from broader editorial definitions; restate the active
 definition before comparing. There is **no external Delta stylometry** and
 no speaker attribution: chapter divergence is in-corpus JSD, dialogue turns

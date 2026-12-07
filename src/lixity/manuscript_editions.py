@@ -3,7 +3,12 @@
 from pathlib import Path
 from typing import Any
 
-from .config import load_project_config, validate_draft_notice, validate_project_title
+from .config import (
+    SIGNAL_KEYWORDS_ROOT_LANGUAGE,
+    load_project_config,
+    validate_draft_notice,
+    validate_project_title,
+)
 from .status import LANGUAGE_CODES
 
 _REQUIRED_FIELDS = {"title", "language", "path"}
@@ -62,9 +67,12 @@ def selected_edition(root: Path, source: str | Path | None, settings: dict[str, 
     return edition[1] if edition is not None else None
 
 
-def edition_overrides(edition: dict[str, str]) -> dict[str, str]:
-    """Return registered overrides without the manuscript path selector."""
-    return {key: value for key, value in edition.items() if key != "path"}
+def apply_edition_settings(settings: dict[str, Any], edition: dict[str, str]) -> dict[str, Any]:
+    """Overlay edition fields and preserve the language of root signal rules."""
+    effective = {**settings, **{key: value for key, value in edition.items() if key != "path"}}
+    if "signal_keywords" in settings:
+        effective.setdefault(SIGNAL_KEYWORDS_ROOT_LANGUAGE, settings.get("language", "en"))
+    return effective
 
 
 def resolve_edition_settings(
@@ -82,7 +90,7 @@ def resolve_edition_settings(
         selection = _selected_edition_item(folder, file, project)
         if selection:
             _, edition = selection
-            return {**settings, **project, **edition_overrides(edition)}, selection
+            return apply_edition_settings({**settings, **project}, edition), selection
         if project or (folder / "lixity.toml").exists():
             break
     return settings, None

@@ -243,6 +243,24 @@ def test_cli_read_and_guarded_write_share_the_same_state(project, capsys):
     assert "changed" in capsys.readouterr().err
 
 
+def test_registered_edition_review_respects_appendix_and_guarded_save(project, capsys):
+    source = project / "translations" / "en.md"
+    source.parent.mkdir()
+    source.write_text(TEXT + "\n## Notes and Bibliography\n\nHe walks. He waits. He watches. He walked. He waited. He watched.\n")
+    (project / "lixity.toml").write_text(
+        'manuscript = "manuscript.md"\nlanguage = "de"\nappendix_marker = "## Anmerkungen"\n'
+        '[manuscript_editions.translation]\npath = "translations/en.md"\n'
+        'title = "Translated novel"\nlanguage = "en"\nappendix_marker = "## Notes and Bibliography"\n',
+    )
+    assert main(["analysis-review", "--project", str(project), "--manuscript", "translations/en.md", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["language"] == "en"
+    assert {observation["chapter_title"] for observation in report["observations"]} == {"First", "Second"}
+    saved = save(project, report, manuscript="translations/en.md")
+    assert saved["completed"] == 1
+    assert review_analysis(project, manuscript="translations/en.md") == saved
+
+
 @pytest.mark.parametrize("count, wording", [(1, "1 previously saved decision for this manuscript no longer matches"),
                                            (2, "2 previously saved decisions for this manuscript no longer match")])
 def test_cli_reports_retained_unmatched_decisions_without_writing(project, capsys, count, wording):

@@ -37,7 +37,7 @@ from .config import (
 )
 from .io import FileUtils
 from .log import get_logger
-from .manuscript_editions import edition_overrides, selected_edition
+from .manuscript_editions import apply_edition_settings, selected_edition
 from .markdown_parser import _FN_REF_PATTERN, _without_comments, before_appendix, split_chapters
 from .markers import list_markers
 from .models import CorpusConfig
@@ -763,7 +763,7 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
     canonical_manuscript, _ = resolve_project_manuscript_path(repository, workspace.manuscript)
     source = repository.safe(canonical_manuscript)
     if edition := selected_edition(repository.root, source, settings):
-        settings = {**settings, **edition_overrides(edition)}
+        settings = apply_edition_settings(settings, edition)
     source_info = source.stat()
     if not stat.S_ISREG(source_info.st_mode):
         raise ResearchError("Website manuscript must be a regular file")

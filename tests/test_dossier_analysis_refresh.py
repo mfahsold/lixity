@@ -191,14 +191,19 @@ def test_cli_character_refresh_requires_exact_current_preview(tmp_path: Path) ->
     assert status == 0 and json.loads(output)["record"]["revision"] == accepted["revision"]
 
 
-def test_character_refresh_checks_settings_after_revision_validation(tmp_path: Path, monkeypatch) -> None:
+@pytest.mark.parametrize("registered_edition", [False, True])
+def test_character_refresh_checks_settings_after_revision_validation(tmp_path: Path, monkeypatch, registered_edition) -> None:
     from lixity.research import revisions
 
     api.init(tmp_path, title="Synthetic refresh boundary")
     source = tmp_path / "draft.md"
     source.write_text("## Gate\n\nMira turned the key.\n", encoding="utf-8")
     config = tmp_path / "lixity.toml"
-    config.write_text("[characters.Mira]\naliases = []\n", encoding="utf-8")
+    original = 'title = "Root draft"\n[characters.Mira]\naliases = []\n'
+    if registered_edition:
+        original += '[manuscript_editions.en]\npath = "draft.md"\n' \
+                    'title = "English draft"\nlanguage = "en"\n'
+    config.write_text(original, encoding="utf-8")
     draft, = api.manuscript_dossier_drafts(tmp_path, source, kind="character")["drafts"]
     identifier = api.create_dossier_from_manuscript(tmp_path, source, draft_id=draft["id"])["dossier_id"]
     source.write_text("## Gate\n\nMira turned the lock.\n", encoding="utf-8")
@@ -208,7 +213,9 @@ def test_character_refresh_checks_settings_after_revision_validation(tmp_path: P
 
     def change_config(*args, **kwargs):
         result = candidate(*args, **kwargs)
-        config.write_text('[characters.Mira]\naliases = ["Miriam"]\n', encoding="utf-8")
+        changed = (original.replace("Root draft", "Changed root draft") if registered_edition
+                   else original.replace("[]", '["Miriam"]'))
+        config.write_text(changed, encoding="utf-8")
         return result
 
     monkeypatch.setattr(revisions, "_revision_candidate", change_config)

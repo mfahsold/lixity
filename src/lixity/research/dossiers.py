@@ -5,13 +5,14 @@ import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 from unicodedata import normalize
 
 from pydantic import ValidationError
 
 from ..config import read_explicit_project_config
 from ..io import FileUtils
+from ..manuscript_editions import edition_settings
 from ..project_structure import MAX_CONFIG_BYTES
 from . import editorial
 from .character_evidence import character_dossier_text
@@ -814,26 +815,41 @@ def _covered_drafts(
     return covered
 
 
-def read_dossier_manuscript(
+class _DossierManuscript(NamedTuple):
+    text: str
+    source_sha256: str
+    project_settings: dict[str, Any]
+    analysis_settings: dict[str, Any]
+
+
+def _capture_dossier_manuscript(
     manuscript: str | Path, settings_root: str | Path,
-) -> tuple[str, str, dict[str, Any]]:
-    """Capture one manuscript source and the explicit project-local analysis settings."""
+) -> _DossierManuscript:
     root = Path(settings_root).expanduser().resolve()
     settings = read_explicit_project_config(root, maximum_bytes=MAX_CONFIG_BYTES) if root.is_dir() else {}
     text, source_sha256 = FileUtils.read_source_snapshot(str(manuscript))
-    return text, source_sha256, settings
+    return _DossierManuscript(text, source_sha256, settings, edition_settings(manuscript, settings, root=root))
+
+
+def read_dossier_manuscript(
+    manuscript: str | Path, settings_root: str | Path,
+) -> tuple[str, str, dict[str, Any]]:
+    """Capture a manuscript and its effective project-local edition settings."""
+    snapshot = _capture_dossier_manuscript(manuscript, settings_root)
+    return snapshot.text, snapshot.source_sha256, snapshot.analysis_settings
 
 
 def _draft_report(
     root: Path, manuscript: Path, *, language: str | None, kind: DraftKind, snapshot: Snapshot | None,
     settings_root: str | Path | None,
 ) -> dict[str, Any]:
-    text, source_sha256, settings = read_dossier_manuscript(manuscript, root if settings_root is None else settings_root)
+    captured = _capture_dossier_manuscript(manuscript, root if settings_root is None else settings_root)
+    settings = captured.analysis_settings
     requested = language or (str(settings.get("language")) if settings.get("language") else "en")
     language = "auto" if requested.strip().lower() == "auto" else supported_language(requested)
-    payload = extract_manuscript_dossier_drafts(text, language=language, settings=settings, kind=kind)
+    payload = extract_manuscript_dossier_drafts(captured.text, language=language, settings=settings, kind=kind)
     project_id = snapshot.project.id if snapshot is not None else None
-    analysis = _draft_digest([str(root), project_id, str(manuscript), source_sha256, settings, language])
+    analysis = _draft_digest([str(root), project_id, str(manuscript), captured.source_sha256, captured.project_settings, language])
     for item in payload["drafts"]:
         item["preview_sha256"] = _draft_digest([analysis, item])
     if project_id is not None:
@@ -899,7 +915,7 @@ def refresh_character_dossier(
     if binding is None:
         raise ResearchError("No generated character binding is available for this dossier")
     reference, name, record = binding
-    text, source_sha256, settings = read_dossier_manuscript(source, root)
+    text, source_sha256, project_settings, settings = _capture_dossier_manuscript(source, root)
     language = language or str(settings.get("language") or "en")
     proposal = character_dossier_text(text, source_sha256, character=name, language=language, settings=settings)
     if not proposal["passage_count"]:
@@ -908,7 +924,7 @@ def refresh_character_dossier(
     if len(body) > MAX_DOSSIER_BODY_CHARS:
         raise ResearchError("The complete character analysis exceeds the dossier text limit")
 
-    preview = _draft_digest([str(root), str(source), reference, source_sha256, settings, proposal["analysis_sha256"], body])
+    preview = _draft_digest([str(root), str(source), reference, source_sha256, project_settings, proposal["analysis_sha256"], body])
     if expected_preview_sha256 is None:
         return {
             "schema_version": "research-character-dossier-refresh-preview-local/1",
@@ -925,7 +941,10 @@ def refresh_character_dossier(
     def verify_source() -> None:
         current_alias, _ = resolve_project_manuscript_path(repository, manuscript)
         current = current_alias.resolve()
-        if current != source or read_dossier_manuscript(current, root)[1:] != (source_sha256, settings):
+        if current != source:
+            raise ResearchConflictError("Manuscript or project settings changed before saving")
+        observed = _capture_dossier_manuscript(current, root)
+        if observed.source_sha256 != source_sha256 or observed.project_settings != project_settings:
             raise ResearchConflictError("Manuscript or project settings changed before saving")
 
     return revise_record(

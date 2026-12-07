@@ -931,9 +931,12 @@ precedence are specified in [Chapter register settings](USAGE.md#chapter-registe
 
 **Boundary note.** Structure modules are deterministic in-text proxies.
 Heuristics (hook score, filter/signal counts, n-gram repetition) measure
-observable patterns — they are **not** ground truth. `signal_counts` is
-`{}` unless the caller supplies `CorpusConfig.signal_keywords` (language
-profiles default empty); `filter_count` uses the language filter-verb lemma
+observable patterns — they are **not** ground truth. `signal_counts` and
+`chapters[].signal_matches` include active signal rules only. A missing
+language table may leave an empty map. A zero value records that an active
+expression found no matches. [Signal rules by language](USAGE.md#signal-keywords-by-language)
+
+`filter_count` uses the language filter-verb lemma
 list and can differ from broader editorial definitions; restate the active
 definition before comparing. There is **no external Delta stylometry** and
 no speaker attribution: chapter divergence is in-corpus JSD, dialogue turns

@@ -421,6 +421,34 @@ def test_configured_place_drafts_use_counted_prose_and_exact_unicode_names(tmp_p
     assert proposals["Mühle"]["evidence_hints"]["first_hit"]["quote"].startswith("…")
 
 
+def test_dossier_drafts_follow_selected_edition_language_and_appendix(tmp_path: Path, capsys) -> None:
+    manuscript = tmp_path / "translations" / "en.md"
+    manuscript.parent.mkdir()
+    manuscript.write_text(
+        SAMPLE_MANUSCRIPT + "\n## Notes and Bibliography\n\nMatteo is listed in the notes.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "lixity.toml").write_text(
+        'language = "de"\nappendix_marker = "## Anmerkungen"\n'
+        '[manuscript_editions.translation]\npath = "translations/en.md"\n'
+        'title = "Translated novel"\nlanguage = "en"\nappendix_marker = "## Notes and Bibliography"\n',
+        encoding="utf-8",
+    )
+
+    report = research_api.manuscript_dossier_drafts(tmp_path, manuscript, kind="scene")
+    assert (report["language"], report["chapters"]) == ("en", 3)
+    command = [
+        "research", "dossier-drafts", "--project", str(tmp_path),
+        "--manuscript", str(manuscript), "--kind", "scene",
+    ]
+    assert lixity_cli_main(command) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert (result["language"], result["chapters"]) == ("en", 3)
+    assert lixity_cli_main([*command, "--language", "de"]) == 0
+    overridden = json.loads(capsys.readouterr().out)
+    assert (overridden["language"], overridden["chapters"]) == ("de", 3)
+
+
 def test_configured_place_matches_nfc_and_lists_chapters_with_mentions() -> None:
     manuscript = "## Arrival\n\nShe arrived in Mühle.\n\n## Pause\n\nShe rested at home."
     name = "Mu\u0308hle"

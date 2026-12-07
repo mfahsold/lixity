@@ -109,7 +109,7 @@ def remember_take(repo: Repository, manuscript: Path, entry: ChapterAudioArtifac
     if not repo.safe(_folder(repo) / 'catalog.sqlite3').exists():
         return
     from .config import read_explicit_project_config
-    from .manuscript_editions import edition_overrides, selected_edition
+    from .manuscript_editions import apply_edition_settings, selected_edition
 
     manuscript = manuscript.resolve()
     source = manuscript.relative_to(repo.root).as_posix()
@@ -120,7 +120,7 @@ def remember_take(repo: Repository, manuscript: Path, entry: ChapterAudioArtifac
                 raise ValueError('Manuscript changed before take retention')
             settings = read_explicit_project_config(repo.root)
             if edition := selected_edition(repo.root, manuscript, settings):
-                settings = {**settings, **edition_overrides(edition)}
+                settings = apply_edition_settings(settings, edition)
             slots = manuscript_slots(text, settings.get('language', 'en'), settings)
             slot = next((row for row in slots if row['chapter'] == entry.chapter), None)
             if slot is None:

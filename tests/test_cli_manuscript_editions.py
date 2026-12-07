@@ -73,3 +73,40 @@ def test_edition_selection_rejects_ambiguous_or_unknown_input_and_can_disable_cu
     captured = capsys.readouterr()
     assert captured.err == ""
     assert len(json.loads(captured.out)["metrics"]["chapters"]) == 2
+
+
+def test_edition_analysis_selects_signal_patterns_for_effective_language(edition_project, capsys):
+    settings = edition_project / "lixity.toml"
+    settings.write_text(
+        settings.read_text()
+        + 'appendix_marker = "## Notes and Bibliography"\n'
+        + '[signal_keywords]\nHafensignal = "Hafen"\n'
+        + '[motif_regexes]\nShared = "Hafen|harbour"\n',
+    )
+    arguments = ["analyze", "--project", str(edition_project), "--json"]
+
+    def analyze(*selector):
+        assert main([*arguments, *selector]) == 0
+        captured = capsys.readouterr()
+        assert not captured.err
+        return json.loads(captured.out)
+
+    for selector in (["--edition", "en"], ["translations/en.md"]):
+        report = analyze(*selector)
+        assert report["meta"]["language"] == "en"
+        assert report["metrics"]["signal_counts"] == {}
+        chapter, = report["metrics"]["chapters"]
+        assert chapter["signal_matches"] == {}
+        assert chapter["motif_counts"] == {"Shared": 1}
+    assert analyze()["metrics"]["signal_counts"] == {"Hafensignal": 1}
+
+    settings.write_text(
+        settings.read_text() + '[signal_keywords_by_language.en]\nPort = "harbour"\nStorm = "storm"\n',
+    )
+    for selector in (["--edition", "en"], ["translations/en.md"]):
+        metrics = analyze(*selector)["metrics"]
+        assert metrics["signal_counts"] == {"Port": 1, "Storm": 0}
+        assert metrics["chapters"][0]["signal_matches"] == {"Port": 1, "Storm": 0}
+    assert analyze("--edition", "en", "--language", "de")["metrics"]["signal_counts"] == {"Hafensignal": 0}
+    settings.write_text(settings.read_text().replace('language = "de"', 'language = "auto"', 1))
+    assert analyze("--edition", "en", "--language", "de")["metrics"]["signal_counts"] == {}

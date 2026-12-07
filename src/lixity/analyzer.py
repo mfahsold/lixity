@@ -126,7 +126,7 @@ class CorpusAnalyzer:
         self._starters = frozenset(w.lower() for w in self.lang.first_person_starters)
         self._content_blacklist = self.lang.function_words | self.lang.stopwords
         self._compiled_signals = {
-            name: re.compile(pat, re.IGNORECASE)
+            name: compile_pattern(pat)
             for name, pat in self.lang.signal_keywords.items()
         }
         self._compiled_motifs = {

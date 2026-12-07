@@ -1260,8 +1260,9 @@ chapter numbering; a chapter without countable prose still retains its number.
   established gold-standard error rates here; cross-language comparisons need
   separate justification. Curated filter-verb counts differ from broader
   editorial definitions.
-- `signal_counts` is empty unless project `signal_keywords` supplies thematic
-  patterns. Vocabulary/JSD contrasts are in-corpus diagnostics, without external
+- `signal_counts` is empty when there are no active
+  [signal patterns for the analysis language](#signal-keywords-by-language).
+  Vocabulary/JSD contrasts are in-corpus diagnostics, without external
   Delta authorship attribution or automatic narrator-voice assessment.
 - Research source analysis is `source_internal`; explicit source–manuscript
   comparisons remain separate. Retained sources never become the manuscript's
@@ -1869,6 +1870,34 @@ measurements then include text through the end. For a registered edition,
 the input file bytes under `meta.manuscript`. `meta.language` records the
 effective analysis language. The `--edition` flag requires a build that lists
 it in `lixity analyze --help`.
+
+#### Signal keywords by language
+
+Define project-specific thematic patterns for each analysis language. The
+selected language's table replaces the flat signal rules in full.
+
+```toml
+[signal_keywords_by_language.de]
+Port = '\bHafen\b'
+
+[signal_keywords_by_language.en]
+Port = '\bharbour\b'
+```
+
+In a project with an explicit language, the older `[signal_keywords]` table
+applies to that language. When selecting a registered edition by ID or file path, Lixity retains
+the original project language for these rules, with English as the
+default if the root has no language setting. For named editions in an
+auto-detected project, use the language-keyed tables. A standalone analysis
+with unconstrained legacy patterns continues to use them on the supplied
+text. An explicit Python `signal_keywords` argument takes precedence.
+
+An empty result in `signal_counts` and the chapter's `signal_matches`
+means no rules were active. A named zero means an active expression had
+no matches. An explicitly empty language table disables the legacy rules
+for that language.
+
+#### Motifs across editions
 
 Give a shared motif a language-specific search pattern in project settings.
 Names without an override retain the shared pattern. The motif report includes

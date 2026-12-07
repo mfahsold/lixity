@@ -48,11 +48,15 @@ if TYPE_CHECKING:
     from .style_fingerprint import FingerprintThresholds
 
 PROJECT_CONFIG_FILENAME = "lixity.toml"
+SIGNAL_KEYWORDS_BY_LANGUAGE = "signal_keywords_by_language"
+# Edition overlays carry the original language of the unscoped project rules.
+SIGNAL_KEYWORDS_ROOT_LANGUAGE = "_signal_keywords_root_language"
 UNINTERPRETED_KEYS = frozenset({"phrases", "capabilities"})
 PROJECT_ONLY_KEYS = (
     "motif_regexes_by_language", "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
     "terms", "register_profiles", "chapter_registers", "characters", "locations",
     DOSSIER_DRAFT_SETTINGS_KEY, "manuscript_editions", "manuscript", "audio", AUDIO_RECORDING_SETTINGS_KEY,
+    SIGNAL_KEYWORDS_BY_LANGUAGE,
 )
 PERSISTED_SETTINGS_KEYS = (
     "preserve_line_breaks",
@@ -70,6 +74,7 @@ TOOL_KEYS = frozenset(
         "author_name",
         "draft_notice",
         "motif_regexes_by_language",
+        SIGNAL_KEYWORDS_BY_LANGUAGE,
         "publication",
         "site_publications",
         "dossier_collections",
@@ -94,6 +99,35 @@ TOOL_KEYS = frozenset(
         "manuscript_editions",
     }
 ) | frozenset(CorpusConfig.model_fields) | UNINTERPRETED_KEYS
+
+
+def project_signal_keywords(
+    settings: Mapping[str, Any], language: str, legacy: dict[str, str] | None,
+) -> dict[str, str] | None:
+    """Resolve the selected language's table, with a matching legacy default."""
+    from .status import LANGUAGE_CODES
+
+    tables = settings.get(SIGNAL_KEYWORDS_BY_LANGUAGE, {})
+    if not isinstance(tables, Mapping):
+        raise ValueError(f"{SIGNAL_KEYWORDS_BY_LANGUAGE} must be a table keyed by language")
+    selected = None
+    for key, value in tables.items():
+        if key not in LANGUAGE_CODES or not isinstance(value, Mapping):
+            raise ValueError(f"{SIGNAL_KEYWORDS_BY_LANGUAGE} must map supported languages to pattern tables")
+        try:
+            patterns = CorpusConfig.model_validate({"signal_keywords": value}).signal_keywords
+        except ValueError as exc:
+            raise ValueError(f"Invalid {SIGNAL_KEYWORDS_BY_LANGUAGE}.{key}: {exc}") from exc
+        if key == language:
+            selected = patterns
+    if selected is not None:
+        return selected
+    owner = settings.get(SIGNAL_KEYWORDS_ROOT_LANGUAGE, settings.get("language"))
+    if isinstance(owner, str):
+        owner = owner.strip().lower()
+    if owner is None or owner == language or (owner == "auto" and SIGNAL_KEYWORDS_ROOT_LANGUAGE not in settings):
+        return legacy
+    return None
 
 
 MAX_AUTHOR_NAME_CHARS = 500
