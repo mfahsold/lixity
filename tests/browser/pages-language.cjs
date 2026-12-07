@@ -167,7 +167,7 @@ async function checkSupportContact(page) {
         const exerciseLanguage = language === 'de' ? 'de' : 'en';
         const firstLook = `guides/first-look${language === 'de' ? '-de' : ''}.html`;
         await expect(page.locator('#guides a[href="' + firstLook + '"]')).toHaveAttribute('hreflang', exerciseLanguage);
-        await expect(page.locator('#example-cta')).toHaveAttribute('href', 'demo/report.html');
+        await expect(page.locator('#example-cta')).toHaveAttribute('href', language === 'de' ? 'demo/de/report.html' : 'demo/report.html');
         if (width === 390) {
           await page.locator('#fontane-exercise').click();
           await expect(page).toHaveURL(`${origin}/lixity/sandbox/index.html?lang=${exerciseLanguage}&preset=effi-briest`);

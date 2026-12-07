@@ -23,6 +23,8 @@ const routes = htmlRoutes(root).filter(route => !['demo/research.html', 'de/inde
 const homeRoutes = new Set(['', ...['de', 'fr', 'es', 'it', 'pt', 'nl'].map(lang => `index-${lang}.html`)]);
 const publicationRoutes = new Set(['demo/reader/index.html', 'demo/companion/index.html']);
 const publicationAnalysisRoutes = new Set(['demo/reader/analysis.html']);
+const deDemoPublicationRoutes = new Set(['demo/de/reader/index.html', 'demo/de/companion/index.html']);
+const deDemoAnalysisRoutes = new Set(['demo/de/reader/analysis.html']);
 const metricReferenceRoutes = new Set(['de', 'en', 'es', 'fr', 'it', 'nl', 'pt']
   .map(locale => `guides/metrics/${locale}.html`));
 for (const route of publicationRoutes) assert.ok(routes.includes(route), `Missing curated public example: ${route}`);
@@ -191,18 +193,19 @@ async function returnToTop(page, route) {
 }
 
 async function checkReturnNavigation(page, route, exercise) {
-  if (route === 'demo/report.html') {
+  if (route === 'demo/report.html' || route === 'demo/de/report.html') {
     await expect(page.locator('body.lixity-workspace')).toHaveCount(1);
     await expect(page.locator('.site-return, .site-breadcrumbs, .site-back-top')).toHaveCount(0);
     return;
   }
-  if (publicationAnalysisRoutes.has(route)) {
-    const back = page.getByRole('link', {name: 'Back to reading copy'});
+  if (publicationAnalysisRoutes.has(route) || deDemoAnalysisRoutes.has(route)) {
+    const isDe = deDemoAnalysisRoutes.has(route);
+    const back = page.getByRole('link', {name: isDe ? 'Zurück zur Lesekopie' : 'Back to reading copy'});
     await expect(back).toBeVisible();
     await expect(back).toHaveAttribute('href', 'index.html');
     if (exercise) {
       await back.click();
-      await expect(page).toHaveURL(origin + '/lixity/demo/reader/index.html');
+      await expect(page).toHaveURL(origin + (isDe ? '/lixity/demo/de/reader/index.html' : '/lixity/demo/reader/index.html'));
       await page.goBack();
     }
     return;
@@ -216,10 +219,11 @@ async function checkReturnNavigation(page, route, exercise) {
     await expect(page.locator('.site-header .brand')).toHaveAttribute('aria-current', 'page');
     await expect(navigation.getByRole('link', {name: 'Home', exact: true})).toHaveCount(0);
     await expect(navigation.getByRole('link', {name: 'Demo', exact: true})).toHaveCount(0);
-  } else if (publicationRoutes.has(route)) {
+  } else if (publicationRoutes.has(route) || deDemoPublicationRoutes.has(route)) {
+    const isDe = deDemoPublicationRoutes.has(route);
     await expect(navigation.locator('a')).toHaveCount(5);
-    await expect(navigation.getByRole('link', {name:'Author workspace', exact:true})).toHaveAttribute('href', '../report.html');
-    await expect(navigation.getByRole('link', {name:'Short tour', exact:true})).toHaveAttribute('href', '../../guides/first-look.html');
+    await expect(navigation.getByRole('link', {name: isDe ? 'Arbeitsbereich' : 'Author workspace', exact: true})).toHaveAttribute('href', '../report.html');
+    await expect(navigation.getByRole('link', {name: isDe ? 'Rundgang' : 'Short tour', exact: true})).toHaveAttribute('href', isDe ? '../../../guides/first-look-de.html' : '../../guides/first-look.html');
     await expect(breadcrumbs).toHaveCount(0);
   } else {
     const german = await page.locator('html').getAttribute('lang') === 'de';
@@ -1437,8 +1441,9 @@ async function checkSandboxQuotationPairs(page) {
           assert.ok((await page.title()).length > 10);
           // Plain reports retain lazy paragraph payloads; the interactive demo
           // mounts continuous prose. Content pages need a readable article.
-          const dashboard = route === 'demo/report.html' || route.startsWith('examples/');
-          const publication = publicationRoutes.has(route) || publicationAnalysisRoutes.has(route);
+          const dashboard = route === 'demo/report.html' || route === 'demo/de/report.html' || route.startsWith('examples/');
+          const publication = publicationRoutes.has(route) || publicationAnalysisRoutes.has(route) ||
+            deDemoPublicationRoutes.has(route) || deDemoAnalysisRoutes.has(route);
           const metricReference = metricReferenceRoutes.has(route);
           if (route === 'guides/first-look-de.html' && width === 320) {
             const resized = await page.locator('.guide > p').first().evaluate(prose => {
@@ -1549,7 +1554,7 @@ async function checkSandboxQuotationPairs(page) {
           if (dashboard) {
             assert.ok(await page.locator('.chapter').count() > 0, `${route} renders chapters`);
             assert.ok(await page.locator('.chip').count() > 0, `${route} renders paragraph chips`);
-          } else if (publicationAnalysisRoutes.has(route)) {
+          } else if (publicationAnalysisRoutes.has(route) || deDemoAnalysisRoutes.has(route)) {
             await expect(page.locator('body')).toHaveAttribute('data-read-only', 'true');
             assert.ok(await page.locator('#analysis-section-chapters .reader-analysis-chapter').count() > 0,
               `${route} renders chapter analysis`);
@@ -1617,7 +1622,7 @@ async function checkSandboxQuotationPairs(page) {
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
             const sandboxLanguage = locale === 'de' ? 'de' : 'en';
             await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
-            await expect(page.locator('#example-cta')).toHaveAttribute('href', 'demo/report.html');
+            await expect(page.locator('#example-cta')).toHaveAttribute('href', locale === 'de' ? 'demo/de/report.html' : 'demo/report.html');
             await expect(page.locator('#fontane-exercise')).toHaveAttribute('href',
               `sandbox/index.html?lang=${sandboxLanguage}&preset=effi-briest`);
             assert.deepEqual(await page.locator('.hero-cta a, .home-nav a').evaluateAll(links =>

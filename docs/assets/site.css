@@ -1,7 +1,18 @@
 /* Lixity documentation site: presentation layer on the shared app components.
    The canonical design-tokens.css and components.css come from the packaged
    assets (scripts/stage_pages.py stages them); this file adds only the
-   site-specific layout and editorial styles. */
+   site-specific layout and editorial styles.
+
+   Centralized Layout System (for lixity.de and all future public pages):
+   - .site-container   Centered page container (--site-width, --site-gutter).
+   - .site-section     Consistent vertical rhythm (--site-section-space).
+   - .site-grid-2      Balanced 2-column grid (collapses to 1 column <= 48rem).
+   - .site-grid-3      Balanced 3-column grid (collapses to 1 column <= 48rem).
+   - .site-split       Copy + media split (--site-split-media, --site-split-gap;
+                       use .site-split--media-first to lead with media on desktop).
+   - .site-band        Compact full-width callout bar for copy + inline actions.
+   - .site-panel       Elevated editorial surface frame (pair with .ui-surface-frame).
+   Keep copy first in DOM order inside .site-split so mobile stacks naturally. */
 @import url("./design-tokens.css");
 @import url("./components.css");
 
@@ -208,6 +219,35 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
 /* --- Feature blocks --------------------------------------------------- */
 .feature { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 3rem; align-items: center; padding: 3rem 0; border-top: 1px solid var(--line); }
 
+/* --- Layout primitives ------------------------------------------------ */
+.site-container {
+  max-inline-size: calc(var(--site-width) + 2 * var(--site-gutter));
+  margin-inline: auto;
+  padding-inline: var(--site-gutter);
+}
+.site-section {
+  padding-block: var(--site-section-space, clamp(2rem, 4vw, 3.25rem));
+}
+.site-grid-2, .site-grid-3 {
+  display: grid;
+  gap: var(--site-grid-gap, clamp(var(--space-4), 3vw, 2rem));
+}
+.site-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.site-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.site-grid-2 > *, .site-grid-3 > * { min-inline-size: 0; }
+.site-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-5);
+  padding: clamp(var(--space-4), 2.5vw, 1.75rem) clamp(var(--space-4), 3vw, 2.25rem);
+  --ui-frame-background: var(--surface-alt);
+  --ui-frame-radius: var(--radius-lg);
+}
+.site-band > :first-child { flex: 1 1 26rem; min-inline-size: 0; }
+.site-band > :first-child > :last-child { margin-block-end: 0; }
+
 /* Shared picture-and-copy layouts. Keep copy first in document order. */
 .site-split {
   display: grid;
@@ -233,6 +273,7 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
   background: var(--surface-frame-background);
 }
 @media (max-width: 48rem) {
+  .site-grid-2, .site-grid-3 { grid-template-columns: minmax(0, 1fr); }
   .site-split { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "media"; }
 }
 
@@ -353,10 +394,11 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
 @media (max-width: 700px) {
   .analysis-mark-key { grid-template-columns: 1fr; gap: 1rem; }
 }
-.guide table { width: 100%; min-width: 44rem; table-layout: fixed; }
+.guide table { width: 100%; min-width: 48rem; table-layout: fixed; }
 .guide table td, .guide table th { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
 .guide img { width: 100%; height: auto; border-radius: var(--radius); }
 .feature-table-wrapper { overflow-x: auto; margin: 1.5rem 0; border: 1px solid var(--line); border-radius: var(--radius); }
+.feature-table-wrapper th:first-child { width: 9rem; }
 .feature-table-wrapper:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .editorial-table { border-collapse: collapse; font-size: var(--text-small); text-align: left; }
 .editorial-table th, .editorial-table td { padding: .9rem; border-bottom: 1px solid var(--line); }

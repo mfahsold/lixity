@@ -130,6 +130,14 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         fields['rhythm_guide_path'] = (
             'guides/first-look-de.html#vergleichen' if lang == 'de' else 'guides/first-look.html#contrast'
         )
+        fields['evidence_clip_lang'], fields['evidence_clip_path'] = (
+            ('de', 'blog/warehouse-4-dossier-pruefung-de.html#belegfilm') if lang == 'de'
+            else ('en', 'guides/first-look.html#decision')
+        )
+        fields['chapter_revision_lang'], fields['chapter_revision_path'] = (
+            ('de', 'blog/warehouse-4-dossier-pruefung-de.html#vorher-nachher') if lang == 'de'
+            else ('en', 'blog/lixity-093-manuscript-revision.html#try-the-swap')
+        )
         fields['alternates'] = '\n'.join(
             f'<link rel="alternate" hreflang="{code}" href="{page_url(code)}"/>'
             for code in LANGUAGES) + f'\n<link rel="alternate" hreflang="x-default" href="{BASE}"/>'
