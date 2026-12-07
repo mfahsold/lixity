@@ -6,6 +6,7 @@ const path = require('node:path');
 const {runInNewContext} = require('node:vm');
 const {launchChromium, playwrightModule} = require('../../scripts/browser_tools.cjs');
 const {expect} = require(path.join(playwrightModule, 'test'));
+const {publicDemoReports} = require('./support/staged-pages.cjs');
 const root = path.resolve(__dirname, '../..');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-pages-analytics-'));
 const runtime = fs.readFileSync(path.resolve(__dirname, '../../docs/assets/analytics.js'), 'utf8');
@@ -13,11 +14,13 @@ const publicOrigin = 'https://mfahsold.github.io';
 const customOrigin = 'https://lixity.de';
 const pixelOrigin = 'https://mfahsold.goatcounter.com';
 const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+const demoLinks = Object.entries(publicDemoReports()).map(([language, report]) =>
+  [language === 'en' ? 'demo' : `demo-${language}`, report]);
 const fixture = `<!doctype html><title>Lixity public guide</title>
 <main><h1>Public synthetic guide</h1><textarea>PRIVATE MANUSCRIPT DRAFT</textarea>
-<a id="demo" href="/lixity/demo/report.html?private=SECRET#selection">Demo</a>
-<a id="demo-de" href="/lixity/demo/de/report.html?private=SECRET">Deutsches Beispiel</a>
+${demoLinks.map(([id, report]) => `<a id="${id}" href="/lixity/${report}?private=SECRET#selection">${id}</a>`).join('\n')}
 <a id="reader-de" href="/lixity/demo/de/reader/index.html">Deutsche Lesefassung</a>
+<a id="unknown-demo" href="/lixity/demo/zz/report.html">Unknown demo</a>
 <a id="sandbox" href="/lixity/sandbox/index.html?lang=de&amp;private=SECRET">Sandbox</a>
 <a id="clip" href="/lixity/videos/social-hook-9x16.mp4?private=SECRET">Share clip</a>
 <a id="other-sandbox" href="/lixity/sandbox/other.html">Other sandbox path</a>
@@ -269,15 +272,13 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
       })));
       await settle(page);
       assert.equal(state.pixels.length, 1, 'The public demo completion event is ignored on other pages');
-      const clicks = ['demo', 'demo-de', 'reader-de', 'sandbox', 'clip', 'other-sandbox', 'install', 'install-de',
+      const clicks = [...demoLinks.map(([id]) => id), 'reader-de', 'unknown-demo', 'sandbox', 'clip', 'other-sandbox', 'install', 'install-de',
         'repository', 'download', 'checksums', 'pdf', 'untracked', 'spoof', 'demo',
         'install-reference', 'install-anchor', 'pdf-editor', 'pdf-sheet', 'pdf-report', 'pdf-document', 'other-pdf',
         'pypi', 'mastodon', 'bluesky', 'blog', 'outside-mount', 'other-origin'];
       for (const id of clicks) await page.locator('#' + id).click();
-      await expect.poll(() => state.pixels.length).toBe(21);
-      assert.deepEqual(payloads(state).slice(1), [
-        {p: 'demo-open', e: 'true', t: 'Open demo', r: ''},
-        {p: 'demo-open', e: 'true', t: 'Open demo', r: ''},
+      const expectedEvents = [
+        ...demoLinks.map(() => ({p: 'demo-open', e: 'true', t: 'Open demo', r: ''})),
         {p: 'sandbox-open', e: 'true', t: 'Open sandbox', r: ''},
         {p: 'social-clip-open', e: 'true', t: 'Open share clip', r: ''},
         {p: 'install-open', e: 'true', t: 'Open installation', r: ''},
@@ -293,11 +294,13 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
         {p: 'mastodon-open', e: 'true', t: 'Open Mastodon', r: ''},
         {p: 'bluesky-open', e: 'true', t: 'Open Bluesky', r: ''},
         {p: 'blog-open', e: 'true', t: 'Open blog article', r: ''},
-      ]);
+      ];
+      await expect.poll(() => state.pixels.length).toBe(expectedEvents.length + 1);
+      assert.deepEqual(payloads(state).slice(1), expectedEvents);
       assert.deepEqual(await page.evaluate(() => window.__navigationPrevented), Array(clicks.length).fill(false));
       await page.addScriptTag({url: origin + mount + '/assets/analytics.js'});
       await settle(page);
-      assert.equal(state.pixels.length, 21, 'Duplicate inclusion cannot add a pageview or event listener');
+      assert.equal(state.pixels.length, expectedEvents.length + 1, 'Duplicate inclusion cannot add a pageview or event listener');
       assert.deepEqual(state.unexpected, []);
       assert.deepEqual(state.warnings, []);
       assert.deepEqual(state.errors, []);

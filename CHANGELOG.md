@@ -7,6 +7,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Publish the Warehouse 4 manuscript demo in all seven website languages. One
+  catalog drives the report build, localized links, sitemap and Pages checks.
+  Each new edition includes a working draft and a linked fictional source.
+
 - Start the German and English public demos at a marked paragraph in the
   second chapter. Direct links still open their specific research view or passage.
 

@@ -577,7 +577,10 @@ class TestPagesStaging(unittest.TestCase):
             )
 
     def test_custom_domain_uses_published_urls_and_preserves_reviewed_demo_content(self):
-        docs = Path(__file__).resolve().parents[1] / "docs"
+        from scripts.public_demos import DEMOS
+
+        root = Path(__file__).resolve().parents[1]
+        docs = root / "docs"
         with tempfile.TemporaryDirectory() as directory:
             apex_site = Path(directory) / "apex"
             stage(docs, apex_site, base_url="https://lixity.de")
@@ -589,7 +592,8 @@ class TestPagesStaging(unittest.TestCase):
             sitemap = (apex_site / "sitemap.xml").read_bytes()
             self.assertEqual(sitemap, (apex_site / "sitemap-alt.xml").read_bytes())
             apex_urls = [(node.text or "") for node in ET.parse(apex_site / "sitemap.xml").findall("{*}url/{*}loc")]  # noqa: S314
-            self.assertIn(new_base + "demo/report.html", apex_urls)
+            demo_urls = {language: new_base + demo.report_path for language, demo in DEMOS.items()}
+            self.assertLessEqual(set(demo_urls.values()), set(apex_urls))
             self.assertEqual((apex_site / "robots.txt").read_text(encoding="utf-8").splitlines()[-1],
                              f"Sitemap: {new_base}sitemap.xml")
             self.assertNotIn("policy template", (apex_site / "robots.txt").read_text(encoding="utf-8"))
@@ -599,7 +603,7 @@ class TestPagesStaging(unittest.TestCase):
                 ("index-de.html", new_base + "index-de.html"),
                 ("guides/support.html", new_base + "guides/support.html"),
                 ("sandbox/index.html", new_base + "sandbox/index.html"),
-                ("demo/report.html", new_base + "demo/report.html"),
+                *((demo.report_path, demo_urls[language]) for language, demo in DEMOS.items()),
                 ("demo/research.html", new_base + "demo/report.html"),
             ):
                 head = PageHead()
@@ -611,7 +615,26 @@ class TestPagesStaging(unittest.TestCase):
                 if "og:url" in head.meta:
                     self.assertEqual(head.meta["og:url"], [canonical], relative)
 
-            for bundle in ("demo", "demo/reader", "demo/companion"):
+            for language, demo in DEMOS.items():
+                with self.subTest(demo=language):
+                    document = (apex_site / demo.report_path).read_text(encoding="utf-8")
+                    head = PageHead()
+                    head.feed(document.split("</head>", 1)[0])
+                    self.assertIn(f'<html lang="{language}"', document)
+                    self.assertEqual({link["hreflang"]: link["href"] for link in head.links
+                                      if link.get("rel") == "alternate" and "hreflang" in link},
+                                     {**demo_urls, "x-default": demo_urls["en"]})
+                    manifest = json.loads((apex_site / demo.manifest_path).read_bytes())
+                    self.assertEqual(manifest["analysis"]["language"], language)
+                    self.assertEqual(manifest["project"]["language"], language)
+                    self.assertEqual(manifest["manuscript"]["source_sha256"],
+                                     hashlib.sha256((root / demo.manuscript).read_bytes()).hexdigest())
+                    for capability in ("analysis", "research", "read_only"):
+                        self.assertTrue(manifest["capabilities"][capability], capability)
+
+            bundles = {demo.directory for demo in DEMOS.values()}
+            bundles.update(f"{demo.directory}/{mode}" for demo in DEMOS.values() for mode in demo.publication_modes)
+            for bundle in sorted(bundles):
                 staged_bundle = apex_site / bundle
                 manifest = json.loads((staged_bundle / "manifest.json").read_bytes())
                 for name, record in manifest["files"].items():
@@ -714,7 +737,7 @@ class TestPagesStaging(unittest.TestCase):
             private += ("assets/research/unreviewed.jpg", "demo/local-source.json", "demo/research-data.json")
             private += ("demo/unapproved.html", "demo/source.md", "demo/output.json",
                         "demo/archive.zip", "demo/helpers/input.html", "demo/private.pdf",
-                        "demo/warehouse-4-draft.pdf")
+                        "demo/warehouse-4-draft.pdf", "demo/zz/report.html", "demo/zz/manifest.json")
             for name in public + private:
                 path = docs / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -726,6 +749,17 @@ class TestPagesStaging(unittest.TestCase):
                             "destination": "guides/install.html"}],
             }))
             public += ("screenshots/manifest.json",)
+            demo_members = {
+                name.removeprefix("demo/"): (docs / name).read_bytes()
+                for name in public if name.startswith("demo/") and name != "demo/research.html"
+            }
+            (docs / "demo/manifest.json").write_text(json.dumps({
+                "schema_version": "lixity-read-only-site/1",
+                "entrypoint": "report.html",
+                "files": {name: {"sha256": hashlib.sha256(content).hexdigest(), "byte_length": len(content)}
+                          for name, content in demo_members.items()},
+            }))
+            public += ("demo/manifest.json",)
             output = root / "site"
             count = stage(docs, output)
             published = {str(path.relative_to(output)).replace("\\", "/")
@@ -1338,8 +1372,10 @@ class TestPublicLanguages(unittest.TestCase):
             page_url,
             render_pages,
         )
+        from scripts.public_demos import DEMOS
 
         pages = render_pages()
+        self.assertEqual(set(DEMOS), set(LANGUAGES))
         for language in LANGUAGES:
             with self.subTest(language=language):
                 text = pages[page_path(language)]
@@ -1359,9 +1395,9 @@ class TestPublicLanguages(unittest.TestCase):
                                       [locale for code, locale in OG_LOCALES.items() if code != language])
                 self.assertEqual(head.meta["robots"], ["max-image-preview:large"])
                 self.assertIn(f'href="{page_url(language)}"', text)
-                demo_path = "demo/de/report.html" if language == "de" else "demo/report.html"
-                demo_language = "de" if language == "de" else "en"
-                self.assertIn(f'href="{demo_path}" hreflang="{demo_language}"', text)
+                demo_path = DEMOS[language].report_path
+                for link in ("example-cta", "nav-demo"):
+                    self.assertIn(f'href="{demo_path}" hreflang="{language}" id="{link}"', text)
                 sandbox_language = "de" if language == "de" else "en"
                 self.assertIn(f'href="sandbox/index.html?lang={sandbox_language}" hreflang="{sandbox_language}"', text)
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))

@@ -1,0 +1,93 @@
+{
+  "analysis": {
+    "language": "it",
+    "thresholds": {
+      "dim_score_threshold": 2.5,
+      "fdr_method": "bh",
+      "fdr_q": 0.05,
+      "flag_min_severity": 2,
+      "min_chapters": 2,
+      "z_mild": 2.5,
+      "z_strong": 3.5
+    }
+  },
+  "capabilities": {
+    "analysis": true,
+    "automatic_external_requests": true,
+    "read_only": true,
+    "research": true,
+    "source_files": false
+  },
+  "created_at": "2026-12-07T10:39:27.623699+00:00",
+  "disclosures": [
+    "Contains manuscript prose, analysis and work-marker notes.",
+    "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
+    "A local reading snapshot, not a research backup or access-control system. No automatic publishing.",
+    "Saved prose and source URLs can contain personal information; review before sharing.",
+    "The public Pages wrapper adds language links and optional privacy-respecting analytics."
+  ],
+  "entrypoint": "report.html",
+  "files": {
+    "licenses/Lixity-LICENSE": {
+      "byte_length": 34523,
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    "licenses/codemirror.LICENSE": {
+      "byte_length": 26310,
+      "sha256": "ebd55898f02c8666131814ba713e965132e566fffb8c061be2a1271b7d362449"
+    },
+    "licenses/floating-ui-core.LICENSE": {
+      "byte_length": 1089,
+      "sha256": "0e4c9a9b6c71019cbbea3bdc20b01223110a9035700f9c960c8fcbf78c2325ce"
+    },
+    "licenses/floating-ui-dom.LICENSE": {
+      "byte_length": 1089,
+      "sha256": "0e4c9a9b6c71019cbbea3bdc20b01223110a9035700f9c960c8fcbf78c2325ce"
+    },
+    "licenses/htm.LICENSE": {
+      "byte_length": 11341,
+      "sha256": "740725f7252e750af735d0028cc534970772f513331e9f68150fede8fb3ce00f"
+    },
+    "licenses/jsdiff.LICENSE": {
+      "byte_length": 1546,
+      "sha256": "eda81a415869e67809f6a9f3fd6056062cb83a462118e07eec5e92b2e0c40ce9"
+    },
+    "licenses/leaflet.LICENSE": {
+      "byte_length": 1395,
+      "sha256": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb"
+    },
+    "licenses/mermaid.LICENSE": {
+      "byte_length": 1089,
+      "sha256": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80"
+    },
+    "licenses/photoswipe.LICENSE": {
+      "byte_length": 1129,
+      "sha256": "2c223af0b21d32240087ee189eb70fd315907b6ade8b561e24265baccd6a98e7"
+    },
+    "licenses/preact.LICENSE": {
+      "byte_length": 1087,
+      "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
+    },
+    "report.html": {
+      "byte_length": 5820639,
+      "sha256": "c9e70e3c0fa8ba56cf90185f4baac16c2d3633a82a9083976805bcd083d2ecfd"
+    }
+  },
+  "manuscript": {
+    "name": "first-look-it.md",
+    "source_sha256": "d3016616443c86b0c43a94fa9d2c528b1a05929f4c5c92ee651bce21229c5088"
+  },
+  "mode": "review",
+  "product_version": "0.9.4",
+  "project": {
+    "id": "urn:uuid:3b1a236f-72de-4722-849e-caf8fa29c030",
+    "language": "it",
+    "title": "La cassa del magazzino 4"
+  },
+  "research": {
+    "included": true,
+    "revision_count": 10,
+    "snapshot": "d71a6d0c40d1887c9b56320372028f1e1df36147e4268c1bfcb7aeecaa0b19a8"
+  },
+  "schema_version": "lixity-read-only-site/1"
+}

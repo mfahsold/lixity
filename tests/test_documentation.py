@@ -77,6 +77,8 @@ def test_document_anchors_handle_duplicate_headings_and_ignore_fenced_examples(t
 class TestDocumentation(unittest.TestCase):
     def test_published_reports_bundle_the_current_packaged_interface(self):
         """Published reports share current assets; live-only audio is capability-gated."""
+        from public_demos import DEMOS
+
         from lixity.ui.dashboard import (
             _CSS_FILES,
             _JS_FILES,
@@ -89,16 +91,23 @@ class TestDocumentation(unittest.TestCase):
 
         assets = ROOT / "src/lixity/ui/assets"
         reports = {
-            "demo/report.html": (_CSS_FILES, _JS_FILES),
-            "demo/reader/index.html": (
-                (*_PUBLICATION_CSS_FILES, "speech-player.css"),
-                (*_PUBLICATION_JS_FILES, "speech-player.js", "reader-audio.js"),
-            ),
-            "demo/reader/analysis.html": (_REPORT_CSS_FILES, ()),
-            "demo/companion/index.html": (_PUBLICATION_CSS_FILES, _PUBLICATION_JS_FILES),
+            **{demo.report_path: (_CSS_FILES, _JS_FILES) for demo in DEMOS.values()},
             "examples/effi-briest.html": (_REPORT_CSS_FILES, _REPORT_JS_FILES),
             "examples/pride-and-prejudice.html": (_REPORT_CSS_FILES, _REPORT_JS_FILES),
         }
+        for demo in DEMOS.values():
+            for mode in demo.publication_modes:
+                for relative in demo.publication_paths(mode):
+                    if relative.endswith("/analysis.html"):
+                        reports[relative] = (_REPORT_CSS_FILES, ())
+                    elif relative.endswith("/index.html"):
+                        if mode == "reader" and demo.reader_audio_chapters:
+                            reports[relative] = (
+                                (*_PUBLICATION_CSS_FILES, "speech-player.css"),
+                                (*_PUBLICATION_JS_FILES, "speech-player.js", "reader-audio.js"),
+                            )
+                        else:
+                            reports[relative] = (_PUBLICATION_CSS_FILES, _PUBLICATION_JS_FILES)
         for relative, (styles, scripts) in reports.items():
             report = (ROOT / "docs" / relative).read_text(encoding="utf-8")
             for name in (*styles, *scripts):
@@ -785,8 +794,11 @@ class TestDocumentation(unittest.TestCase):
         import tempfile
 
         from build_examples import DEMO_PAGE_BUDGETS, MAX_PAGE_BYTES, check_demo_budgets
+        from public_demos import DEMO_REPORT_BUDGET, DEMOS
 
         check_demo_budgets(ROOT)
+        for demo in DEMOS.values():
+            self.assertEqual(DEMO_PAGE_BUDGETS[f"docs/{demo.report_path}"], DEMO_REPORT_BUDGET)
         for slug in ("effi-briest", "pride-and-prejudice"):
             self.assertLessEqual((ROOT / f"docs/examples/{slug}.html").stat().st_size, MAX_PAGE_BYTES)
 

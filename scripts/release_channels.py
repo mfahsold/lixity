@@ -27,6 +27,7 @@ import check_release
 from build_public_site import LANGUAGES, page_path
 from dependency_inventory import file_component
 from make_videos import PUBLIC_VIDEO_FILES
+from public_demos import DEMOS
 
 # Direct script calls in Actions start with scripts/ on the import path.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -83,11 +84,9 @@ PAGES_VERIFY_FILES = (
     *(f"videos/{name}" for name in sorted(PUBLIC_VIDEO_FILES) if name != "README.md"),
     *(f"videos/product-tour-{language}.vtt" for language in LANGUAGES),
     "sandbox/index.html",
-    "demo/report.html",
-    "demo/manifest.json",
-    "demo/reader/manifest.json",
-    "demo/companion/index.html",
-    "demo/companion/manifest.json",
+    *(path for demo in DEMOS.values() for path in (demo.report_path, demo.manifest_path)),
+    *(path for demo in DEMOS.values() for mode in demo.publication_modes
+      for path in demo.publication_paths(mode)),
 )
 _ASKPASS_ENV_VARS = (
     "GIT_ASKPASS",

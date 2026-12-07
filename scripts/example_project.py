@@ -11,11 +11,17 @@ import sys
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import TypedDict
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE_DIR / "src"))
-DEMO_MANUSCRIPT = BASE_DIR / "samples/first-look.md"
-DEMO_MANUSCRIPT_DE = BASE_DIR / "samples/first-look-de.md"
+if __package__:
+    from .public_demos import DEMOS, PublicDemo
+else:
+    from public_demos import DEMOS, PublicDemo
+
+DEMO_MANUSCRIPT = BASE_DIR / DEMOS["en"].manuscript
+DEMO_MANUSCRIPT_DE = BASE_DIR / DEMOS["de"].manuscript
 RESEARCH_ASSETS = BASE_DIR / "docs/assets/research"
 WATCHMAN_STATEMENT = (
     "For the time being, all I can say is that there were two people by the gate. "
@@ -25,6 +31,29 @@ WATCHMAN_STATEMENT_DE = (
     "Im Augenblick kann ich nur sagen, dass zwei Personen am Tor standen. "
     "Als ich sie anrief, liefen sie hinüber zum Hafenbecken."
 )
+
+
+class LocalizedDemoCopy(TypedDict):
+    description: str
+    entry_hint: str
+    about: str
+    research_title: str
+    research_body: str
+    collection: str
+    source_title: str
+    source_body: str
+    claim: str
+    anchor: str
+
+
+def localized_demo_copy(language: str) -> LocalizedDemoCopy:
+    """Read the authored content for a public project's localized edition."""
+    catalog = json.loads((BASE_DIR / "samples/first-look-locales.json").read_text(encoding="utf-8"))
+    content = catalog[language]
+    if (set(content) != LocalizedDemoCopy.__required_keys__
+            or any(not isinstance(value, str) or not value.strip() for value in content.values())):
+        raise ValueError(f"Incomplete localized demo content: {language}")
+    return content
 
 
 def manuscript_title(text: str, fallback: str = "Manuscript") -> str:
@@ -68,7 +97,7 @@ def _populate(work_dir: Path) -> dict:
     research_api.init(research_proj, title=title, language="en")
     (research_proj / "lixity.toml").write_text(
         f"title = {json.dumps(title, ensure_ascii=False)}\n"
-        'manuscript = "harbour-manuscript.md"\nlanguage = "en"\n'
+        f'manuscript = "{DEMOS["en"].project_manuscript}"\nlanguage = "en"\n'
         'author_name = "Example Author"\n\n[characters.Mara]\n\n[characters.Ivo]\n\n[characters.Hansen]\n\n'
         '[motif_regexes]\n"For the time being" = \'\\bfor the time being\\b\'\n\n'
         '[audio]\nschema_version = "lixity-audio-settings/5"\nselected = "narrator"\n\n'
@@ -488,7 +517,7 @@ The watchman saw the two figures leave towards the basin. Mara saw a launch ligh
         research_proj, lid["claim_id"], inspection["claim_id"], relation="causes",
         rationale="Author interpretation for the scene: securing the damaged lid moves the inspection to the station. This link does not verify causality.",
     )
-    manuscript = research_proj / "harbour-manuscript.md"
+    manuscript = research_proj / DEMOS["en"].project_manuscript
     manuscript.write_bytes(manuscript_bytes)
     manuscript_hash = sha256(manuscript_bytes).hexdigest()
     direction = direction_state(research_proj, manuscript)
@@ -681,7 +710,7 @@ def _populate_de(work_dir: Path) -> dict:
     research_api.init(research_proj, title=title, language="de")
     (research_proj / "lixity.toml").write_text(
         f"title = {json.dumps(title, ensure_ascii=False)}\n"
-        'manuscript = "schuppen-4-manuskript.md"\nlanguage = "de"\n'
+        f'manuscript = "{DEMOS["de"].project_manuscript}"\nlanguage = "de"\n'
         'author_name = "Beispielautor:in"\n\n[characters.Mara]\n\n[characters.Ivo]\n\n[characters.Hansen]\n\n'
         '[motif_regexes]\n"Im Augenblick kann ich nur sagen" = \'\\bim augenblick kann ich nur sagen\\b\'\n\n'
         '[audio]\nschema_version = "lixity-audio-settings/5"\nselected = "narrator"\n\n'
@@ -920,7 +949,7 @@ def _populate_de(work_dir: Path) -> dict:
         relation="qualifies", rationale="Grenzt die Beobachtung gegen bloße Vermutungen ab.",
     )
 
-    manuscript = research_proj / "schuppen-4-manuskript.md"
+    manuscript = research_proj / DEMOS["de"].project_manuscript
     manuscript.write_bytes(manuscript_bytes)
     manuscript_hash = sha256(manuscript_bytes).hexdigest()
 
@@ -1044,17 +1073,69 @@ def _populate_de(work_dir: Path) -> dict:
     }
 
 
+def _populate_localized(work_dir: Path, demo: PublicDemo) -> dict:
+    """Build the same native manuscript, source and claim relationship for each edition."""
+    from lixity.research import api
+    from lixity.research.dossier_analysis import MANUAL_DOSSIER_TAG
+
+    content = localized_demo_copy(demo.language)
+    sample = BASE_DIR / demo.manuscript
+    project = work_dir / "warehouse-4"
+    manuscript = project / demo.project_manuscript
+    draft = sample.read_bytes()
+    title = manuscript_title(draft.decode("utf-8"))
+    api.init(project, title=title, language=demo.language)
+    manuscript.write_bytes(draft)
+    (project / "lixity.toml").write_text(
+        f"title = {json.dumps(title, ensure_ascii=False)}\n"
+        f"manuscript = {json.dumps(manuscript.name)}\n"
+        f"language = {json.dumps(demo.language)}\n"
+        "\n[characters.Mara]\n\n[characters.Ivo]\n\n[characters.Hansen]\n",
+        encoding="utf-8",
+    )
+
+    record = work_dir / "source.txt"
+    record.write_text(content["source_body"] + "\n", encoding="utf-8")
+    source = api.ingest(project, record, title=content["source_title"], allow_retention=True)
+    passages = api.get_source(project, source["source_id"])["passages"]
+    evidence = [passage["id"] for passage in passages]
+    if not evidence:
+        raise ValueError(f"The localized demo source has no retained evidence: {demo.language}")
+    dossier = api.create_dossier(
+        project, title=content["research_title"], body=content["research_body"],
+        tags=[MANUAL_DOSSIER_TAG], evidence_ids=evidence,
+    )
+    claim = api.create_claim(
+        project, title=content["claim"], statement=content["claim"],
+        confidence="evidenced", dossier_id=dossier["dossier_id"],
+    )
+    for passage_id in evidence:
+        api.link_evidence(project, claim_id=claim["claim_id"], passage_id=passage_id, relation="supports")
+    api.save_dossier_collection(project, "warehouse-4", name=content["collection"],
+                                dossier_ids=[dossier["dossier_id"]])
+    anchor = api.resolve_manuscript_anchor(project, manuscript, query=content["anchor"])
+    api.link_manuscript_claim(
+        project, manuscript, claim["claim_id"], claim_revision=1,
+        selection={key: anchor[key] for key in ("start_line", "end_line", "paragraph_sha256", "start", "end", "quote")},
+        expected_project_id=anchor["project_id"], expected_snapshot=anchor["snapshot"],
+        expected_source_sha256=sha256(draft).hexdigest(), allow_retention=True,
+    )
+    api.reindex(project)
+    return {"project": project, "primary_claim_id": claim["claim_id"]}
+
+
 def create_example_project(destination: Path, *, language: str = "en") -> dict:
     """Create a new ordinary project; never overwrite an existing destination."""
-    if language not in {"en", "de"}:
+    if language not in DEMOS:
         raise ValueError(f"Unsupported example language: {language}")
     destination = Path(destination)
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"Example destination already exists: {destination}")
     with TemporaryDirectory(prefix="lixity-example-project-") as directory:
         # Temporary roots may use macOS /var aliases or Windows short names.
-        builder = _populate_de if language == "de" else _populate
-        result = builder(Path(directory).resolve())
+        work_dir = Path(directory).resolve()
+        builder = {"en": _populate, "de": _populate_de}.get(language)
+        result = builder(work_dir) if builder else _populate_localized(work_dir, DEMOS[language])
         shutil.copytree(result["project"], destination)
     return {**result, "project": destination}
 
@@ -1066,7 +1147,7 @@ def save_example_character_dossier(project: Path, evidence_id: str, *, language:
     from lixity.research.dossier_analysis import prepare_character_analysis
     from lixity.research.dossiers import read_dossier_manuscript
 
-    manuscript_name = "schuppen-4-manuskript.md" if language == "de" else "harbour-manuscript.md"
+    manuscript_name = DEMOS[language].project_manuscript
     manuscript = project / manuscript_name
     drafts = api.manuscript_dossier_drafts(project, manuscript, kind="character")
     mara = next(draft for draft in drafts["drafts"] if draft["evidence_hints"]["character"] == "Mara")
@@ -1094,7 +1175,7 @@ def save_example_character_dossier(project: Path, evidence_id: str, *, language:
 def save_example_scene_dossier(project: Path, *, language: str = "en") -> None:
     from lixity.research import api
 
-    manuscript_name = "schuppen-4-manuskript.md" if language == "de" else "harbour-manuscript.md"
+    manuscript_name = DEMOS[language].project_manuscript
     manuscript = project / manuscript_name
     drafts = api.manuscript_dossier_drafts(project, manuscript, kind="scene")
     final_scene = next(draft for draft in drafts["drafts"] if draft["id"] == "scene:6:1")
@@ -1108,19 +1189,22 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True,
                         help="New project directory; existing destinations are refused")
-    parser.add_argument("--language", choices=("en", "de"), default="en",
-                        help="Example project language (en or de)")
+    parser.add_argument("--language", choices=tuple(DEMOS), default="en",
+                        help="Example project language")
     parser.add_argument("--backup", action="store_true", help="Build the packaged project backup")
     options = parser.parse_args()
-    manuscript_name = "schuppen-4-manuskript.md" if options.language == "de" else "harbour-manuscript.md"
+    language = options.language
+    demo = DEMOS[language]
+    manuscript_name = demo.project_manuscript
     if options.backup:
         from lixity.project_backup import backup
 
         with TemporaryDirectory(prefix="lixity-example-backup-") as directory:
-            example = create_example_project(Path(directory).resolve() / "project", language=options.language)
+            example = create_example_project(Path(directory).resolve() / "project", language=language)
             project = example["project"]
-            save_example_character_dossier(project, example["character_evidence_id"], language=options.language)
-            save_example_scene_dossier(project, language=options.language)
+            if demo.publication_modes:
+                save_example_character_dossier(project, example["character_evidence_id"], language=language)
+                save_example_scene_dossier(project, language=language)
             backup(project, options.output, manuscript=manuscript_name, settings=["lixity.toml"])
         return 0
     result = create_example_project(options.output, language=options.language)

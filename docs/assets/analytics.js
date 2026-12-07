@@ -3,6 +3,11 @@
   'use strict';
   const {origin, pathname} = location;
   const mount = origin === 'https://lixity.de' ? '' : origin === 'https://mfahsold.github.io' ? '/lixity' : null;
+  // Public demo paths (generated)
+  const demoPaths = new Set(['/demo/report.html', '/demo/de/report.html', '/demo/fr/report.html', '/demo/es/report.html', '/demo/it/report.html', '/demo/pt/report.html', '/demo/nl/report.html']);
+  const demoPdfOrigin = '/demo/report.html';
+  const demoPdfPaths = new Set(['/demo/warehouse-4-editor.pdf', '/demo/warehouse-4-book.pdf', '/demo/warehouse-4-sheet.pdf', '/demo/warehouse-4-report.pdf', '/demo/warehouse-4-document.pdf']);
+  // End public demo paths
   if (mount === null || !pathname.startsWith(mount + '/')) return;
   if (navigator.globalPrivacyControl === true ||
       [navigator.doNotTrack, window.doNotTrack].some(value => value === '1' || value === 'yes')) return;
@@ -95,7 +100,7 @@
         'bluesky-open': 'Open Bluesky',
         'blog-open': 'Open blog article',
       };
-      if (pathname === mount + '/demo/report.html') {
+      if (pathname === mount + demoPdfOrigin) {
         document.addEventListener('lixity:public-pdf-download', () => {
           count('pdf-download', labels['pdf-download'], '', true);
         });
@@ -109,13 +114,13 @@
         if (destination.origin === origin && destination.pathname.startsWith(mount + '/')) {
           const path = destination.pathname.slice(mount.length);
           const opensPage = destination.pathname !== pathname;
-          if (opensPage && ['/demo/report.html', '/demo/de/report.html'].includes(path)) name = 'demo-open';
+          if (opensPage && demoPaths.has(path)) name = 'demo-open';
           else if (['/sandbox/', '/sandbox/index.html'].includes(path)) name = 'sandbox-open';
           else if (/^\/videos\/social-hook-(9x16|16x9)\.mp4$/.test(path)) name = 'social-clip-open';
           else if ((opensPage && ['/INSTALLATION.md', '/guides/installation.html', '/guides/installation-de.html'].includes(path)) ||
                    ((path === '/' || /^\/index(?:-(?:de|es|fr|it|nl|pt))?\.html$/.test(path)) &&
                     ['#install', '#installation'].includes(destination.hash))) name = 'install-open';
-          else if (/^\/demo\/warehouse-4-(book|editor|sheet|report|document)\.pdf$/.test(path)) name = 'pdf-download';
+          else if (demoPdfPaths.has(path)) name = 'pdf-download';
           else if (opensPage && path.startsWith('/blog/') && path.endsWith('.html') && path !== '/blog/index.html') name = 'blog-open';
         } else if (destination.origin === 'https://github.com' &&
                    /^\/mfahsold\/lixity\/releases\/download\/[^/]+\/[^/]+\.(?:dmg|exe|msi|deb|appimage)$/i.test(destination.pathname)) name = 'download-click';

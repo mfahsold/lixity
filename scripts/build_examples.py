@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Regenerate the published read-only example reports.
 
-Five reading examples are published on the documentation site:
+The documentation site publishes the following examples:
 
-* ``demo/report.html`` - one synthetic six-chapter analysis/research project;
+* ``demo/report.html`` and localized reports - the Warehouse 4 manuscripts with analysis and research;
 * ``demo/reader/index.html`` - its curated manuscript/context reading website;
 * ``demo/companion/index.html`` - a standalone companion capped at chapter three;
 * ``examples/effi-briest.html`` - the opening chapters of a public-domain novel;
@@ -47,22 +47,26 @@ from scripts.example_publications import (  # noqa: E402
     _replace_title,
     _require,
     _site_navigation,
+    build_localized_research_demo,
     build_publication_examples,
     build_publication_examples_de,
     build_research_demo,
     build_research_demo_de,
+)
+from scripts.public_demos import (  # noqa: E402
+    DEMO_PUBLICATION_BUDGET,
+    DEMO_REPORT_BUDGET,
+    DEMOS,
+    PublicDemo,
 )
 
 # Each generated HTML page must fit its reviewed budget, including its inline
 # application assets. The richer Warehouse 4 exports have their own limits.
 MAX_PAGE_BYTES = 1_950_000
 DEMO_PAGE_BUDGETS: dict[str, int] = {
-    "docs/demo/report.html": 7_500_000,
-    "docs/demo/reader/index.html": 1_750_000,
-    "docs/demo/companion/index.html": 1_750_000,
-    "docs/demo/de/report.html": 7_500_000,
-    "docs/demo/de/reader/index.html": 1_750_000,
-    "docs/demo/de/companion/index.html": 1_750_000,
+    **{f"docs/{demo.report_path}": DEMO_REPORT_BUDGET for demo in DEMOS.values()},
+    **{f"docs/{demo.publication_paths(mode)[0]}": DEMO_PUBLICATION_BUDGET
+       for demo in DEMOS.values() for mode in demo.publication_modes},
 }
 
 
@@ -184,6 +188,21 @@ def build_demo_de(root: Path) -> Path:
         return demo
 
 
+def build_demo_edition(root: Path, demo: PublicDemo) -> Path:
+    """Keep the reviewed rich publications and share one builder for other editions."""
+    from tempfile import TemporaryDirectory
+
+    from scripts.example_project import create_example_project
+
+    legacy = {"en": build_demo, "de": build_demo_de}.get(demo.language)
+    if legacy is not None:
+        return legacy(root)
+    with TemporaryDirectory(prefix="lixity-public-demo-") as directory:
+        project = Path(directory).resolve() / "warehouse-4"
+        create_example_project(project, language=demo.language)
+        return build_localized_research_demo(root, project, demo)
+
+
 def excerpt(text: str, chapters: int) -> str:
     """Keep the front matter and the first chapters of a public-domain work."""
     parts = re.split(r"(?m)^(?=## )", text)
@@ -268,22 +287,12 @@ def build_classic(root: Path, example: ClassicExample) -> tuple[Path, Path]:
 
 
 def _task_build_demo(root: Path) -> list[tuple[Path, str]]:
-    demo = build_demo(root)
-    demo_de = build_demo_de(root)
+    reports = [build_demo_edition(root, demo) for demo in DEMOS.values()]
     check_demo_budgets(root)
-    items: list[tuple[Path, str]] = [
-        (demo, f"{demo.stat().st_size:,} bytes"),
-        (demo_de, f"{demo_de.stat().st_size:,} bytes"),
-        (root / "LICENSE", ""),
-    ]
-    dossier = demo.with_name(DEMO_DOSSIER_PDF)
-    items.append((dossier, f"{dossier.stat().st_size:,} bytes"))
-    for mode in ("reader", "companion"):
-        page = root / f"docs/demo/{mode}/index.html"
-        items.append((page, f"{page.stat().st_size:,} bytes"))
-        page_de = root / f"docs/demo/de/{mode}/index.html"
-        items.append((page_de, f"{page_de.stat().st_size:,} bytes"))
-    return items
+    pages = [root / "docs" / demo.publication_paths(mode)[0]
+             for demo in DEMOS.values() for mode in demo.publication_modes]
+    dossier = root / "docs" / DEMOS["en"].directory / DEMO_DOSSIER_PDF
+    return [(page, f"{page.stat().st_size:,} bytes") for page in (*reports, dossier, *pages)]
 
 
 def _task_build_classic(root: Path, example: ClassicExample) -> list[tuple[Path, str]]:

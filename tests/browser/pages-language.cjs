@@ -5,9 +5,10 @@ const path = require('node:path');
 const {launchChromium, playwrightModule} = require('../../scripts/browser_tools.cjs');
 const {expect} = require(path.join(playwrightModule, 'test'));
 const os = require('node:os');
-const {stagePages} = require('./support/staged-pages.cjs');
+const {publicDemoReports, stagePages} = require('./support/staged-pages.cjs');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-pages-language-'));
 const docs = stagePages();
+const demoReports = publicDemoReports();
 const origin = 'https://pages.example';
 const homeWidths = [
   {width: 320, height: 568, hasTouch: true},
@@ -203,7 +204,8 @@ async function checkHeroImage(page, theme) {
         const exercise = page.locator('.hero-cta .primary');
         await expect(exercise).toHaveAttribute('href', `sandbox/index.html?lang=${exerciseLanguage}`);
         if (language === 'de' && width === 320) await expect(exercise).toBeInViewport({ratio: 1});
-        await expect(heroActions.nth(1)).toHaveAttribute('href', language === 'de' ? 'demo/de/report.html' : 'demo/report.html');
+        await expect(heroActions.nth(1)).toHaveAttribute('href', demoReports[language]);
+        await expect(heroActions.nth(1)).toHaveAttribute('hreflang', language);
         await expect(heroActions.nth(2)).toHaveAttribute('href', language === 'de' ? 'guides/installation-de.html#desktop' : 'guides/installation.html#desktop');
         if (width === 390) {
           await page.locator('#fontane-exercise').click();

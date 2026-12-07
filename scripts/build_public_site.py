@@ -12,15 +12,15 @@ from pathlib import Path
 from string import Template
 
 try:
+    from public_demos import DEMO_LAYOUT_PDFS, DEMOS, DOSSIER_PDF
     from public_documents import iter_public_documents
 except ModuleNotFoundError:
+    from scripts.public_demos import DEMO_LAYOUT_PDFS, DEMOS, DOSSIER_PDF
     from scripts.public_documents import iter_public_documents
 
 ROOT = Path(__file__).resolve().parents[1]
-LANGUAGES = {'en': 'English', 'de': 'Deutsch', 'fr': 'Français', 'es': 'Español',
-             'it': 'Italiano', 'pt': 'Português', 'nl': 'Nederlands'}
-OG_LOCALES = {'en': 'en_US', 'de': 'de_DE', 'fr': 'fr_FR', 'es': 'es_ES',
-              'it': 'it_IT', 'pt': 'pt_PT', 'nl': 'nl_NL'}
+LANGUAGES = {code: demo.language_name for code, demo in DEMOS.items()}
+OG_LOCALES = {code: demo.open_graph_locale for code, demo in DEMOS.items()}
 BASE = 'https://lixity.de/'
 TOUR_MEDIA = {
     'tour_landscape_mp4': 'videos/product-tour.mp4',
@@ -53,14 +53,11 @@ def _home_path(lang: str, prefix: str = '') -> str:
     return (prefix or './') if lang == 'en' else prefix + page_path(lang)
 
 
-def _demo_path(lang: str) -> str:
-    return 'demo/de/report.html' if lang == 'de' else 'demo/report.html'
-
-
 def _navigation(lang: str, content: dict[str, str], prefix: str) -> dict[str, tuple[str, str, str]]:
     home = _home_path(lang, prefix) if prefix else ''
+    demo = DEMOS[lang]
     return {
-        'nav-demo': (prefix + _demo_path(lang), 'de' if lang == 'de' else 'en', content['product']),
+        'nav-demo': (prefix + demo.report_path, demo.language, content['product']),
         'nav-install': (f'{home}#installation', lang, content['install']),
         'nav-articles': (f'{prefix}blog/index.html', 'en', content['articles_link']),
         'nav-guides': (f'{home}#guides', lang, content['nav_docs']),
@@ -158,6 +155,41 @@ def _sync_article_tour(base: Path, *, check_only: bool) -> list[str]:
     return [relative]
 
 
+def _sync_demo_discovery(base: Path, *, check_only: bool) -> list[str]:
+    """Keep the analytics allowlist and the localized sitemap block in sync."""
+    report_paths = ', '.join(f"'/{demo.report_path}'" for demo in DEMOS.values())
+    english_demo = DEMOS['en']
+    pdf_paths = ', '.join(f"'/{english_demo.directory}/{name}'" for name in DEMO_LAYOUT_PDFS)
+    sitemap_entries = '\n'.join(
+        f'  <url>\n    <loc>{BASE}{demo.report_path}</loc>\n    <lastmod>{demo.last_reviewed}</lastmod>\n  </url>'
+        for demo in DEMOS.values() if not demo.publication_modes
+    )
+    sections = (
+        ('assets/analytics.js', '  // Public demo paths (generated)', '  // End public demo paths',
+         f'  const demoPaths = new Set([{report_paths}]);\n'
+         f"  const demoPdfOrigin = '/{english_demo.report_path}';\n"
+         f'  const demoPdfPaths = new Set([{pdf_paths}]);'),
+        ('sitemap.xml', '  <!-- Localized demo reports (generated) -->', '  <!-- End localized demo reports -->',
+         sitemap_entries),
+    )
+    stale = []
+    for relative, start, end, content in sections:
+        path = base / 'docs' / relative
+        if not path.is_file():
+            continue
+        original = path.read_text(encoding='utf-8')
+        before, _, suffix = original.partition(start)
+        _, _, after = suffix.partition(end)
+        if original.count(start) != 1 or original.count(end) != 1 or end not in suffix:
+            raise ValueError(f'Invalid public demo route section in {relative}')
+        updated = f'{before}{start}\n{content}\n{end}{after}'
+        if updated != original:
+            stale.append(relative)
+            if not check_only:
+                path.write_text(updated, encoding='utf-8')
+    return stale
+
+
 def render_pages(root: Path | None = None) -> dict[str, str]:
     """Require complete translations rather than silently shipping English fallback."""
 
@@ -214,8 +246,14 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
         fields['install_path'] = 'guides/installation-de.html' if lang == 'de' else 'guides/installation.html'
         fields['install_language'] = 'de' if lang == 'de' else 'en'
         fields['sandbox_language'] = 'de' if lang == 'de' else 'en'
-        fields['demo_path'] = _demo_path(lang)
-        fields['demo_language'] = 'de' if lang == 'de' else 'en'
+        demo = DEMOS[lang]
+        reading_copy = demo if 'reader' in demo.publication_modes else DEMOS['en']
+        fields['demo_path'] = demo.report_path
+        fields['demo_language'] = demo.language
+        fields['reading_copy_path'] = reading_copy.publication_paths('reader')[0]
+        fields['reading_copy_language'] = reading_copy.language
+        fields['audio_example_path'] = DEMOS['en'].publication_paths('reader')[0] + '#publication-audio-player'
+        fields['dossier_example_path'] = f'{DEMOS["en"].directory}/{DOSSIER_PDF}'
         fields['comparison_path'] = (
             'guides/manuskriptanalyse-werkzeuge.html' if lang == 'de'
             else 'guides/manuscript-analysis-tools.html'
@@ -292,6 +330,7 @@ def build(*, check_only: bool = False, root: Path | None = None) -> list[str]:
                 target.write_text(text, encoding="utf-8")
     stale.extend(_sync_site_headers(base, check_only=check_only))
     stale.extend(_sync_article_tour(base, check_only=check_only))
+    stale.extend(_sync_demo_discovery(base, check_only=check_only))
     stale.extend(build_downloads(check_only=check_only, root=base))
     return stale
 

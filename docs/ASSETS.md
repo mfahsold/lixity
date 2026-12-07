@@ -17,6 +17,7 @@ refresh does not create a second source of truth.
 | Brand mark and icons | `docs/assets/brand/mark.svg` | `docs/assets/brand/mark-{adaptive,dark,mono}.svg`, `icon-*.png`, `icon-512.webp`, `apple-touch-icon.png`, `docs/favicon.ico` | [Brand assets](#brand-assets) |
 | Social and header artwork | `docs/assets/brand/*.svg` banners | Matching `.png` files, website preloads | [Backgrounds and banners](#backgrounds-and-banners) |
 | Public site layout | `src/lixity/ui/assets/design-tokens.css`, `components.css`, `docs/assets/site.css`, `docs/assets/home.css` | Seven localized homepages, guides and blog pages via `make docs-sync` | [Public site](#public-site) |
+| Public demo editions | [Demo catalog](https://github.com/mfahsold/lixity/blob/main/scripts/public_demos.py) and [sample manuscripts](https://github.com/mfahsold/lixity/blob/main/samples/README.md) | Localized workspace reports and their configured reading assets via `make examples` | [Demo build](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#rebuild-the-public-examples) |
 | Screenshots | `docs/screenshots/manifest.json` | `docs/screenshots/*.png` / `.webp`, catalog table, outreach package | [Product screenshots](screenshots/README.md) |
 | Product film | `docs/videos/README.md`, `docs/videos/product-tour-timing.json`, seven locale files | `docs/videos/*.mp4`, `.webm`, posters, `.vtt`, guide clips | [Product videos](videos/README.md) |
 

@@ -6,17 +6,28 @@ const {spawnSync} = require('node:child_process');
 
 const repository = path.resolve(__dirname, '../../..');
 
+function runPagesPython(args, operation) {
+  const python = process.env.PYTHON_BIN || path.join(repository, '.venv/bin/python');
+  const result = spawnSync(python, args, {cwd: repository, encoding: 'utf8'});
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`${operation} exited ${result.status ?? result.signal}: ${result.stderr}`);
+  return result.stdout;
+}
+
 function stagePages({baseUrl} = {}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-staged-pages-'));
   const output = path.join(directory, 'site');
   process.once('exit', () => fs.rmSync(directory, {recursive: true, force: true}));
-  const python = process.env.PYTHON_BIN || path.join(repository, '.venv/bin/python');
   const args = ['scripts/stage_pages.py', '--output', output];
   if (baseUrl) args.push('--base-url', baseUrl);
-  const result = spawnSync(python, args, {cwd: repository, encoding: 'utf8'});
-  if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`Pages staging exited ${result.status ?? result.signal}: ${result.stderr}`);
+  runPagesPython(args, 'Pages staging');
   return output;
 }
 
-module.exports = {stagePages};
+function publicDemoReports() {
+  const source = 'import json\nfrom scripts.public_demos import DEMOS\n' +
+    'print(json.dumps({language: demo.report_path for language, demo in DEMOS.items()}))';
+  return JSON.parse(runPagesPython(['-c', source], 'Public demo inventory'));
+}
+
+module.exports = {publicDemoReports, stagePages};

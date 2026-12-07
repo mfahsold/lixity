@@ -7,11 +7,13 @@ const {expect} = require(path.join(playwrightModule, 'test'));
 const os = require('node:os');
 const http = require('node:http');
 const assert = require('node:assert/strict');
-const {stagePages} = require('./support/staged-pages.cjs');
+const {publicDemoReports, stagePages} = require('./support/staged-pages.cjs');
 const tourTiming = require('../../docs/videos/product-tour-timing.json');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-public-docs-'));
 const canonicalBase = 'https://lixity.de/';
 const root = stagePages({baseUrl: canonicalBase});
+const demoReports = publicDemoReports();
+const demoReportRoutes = new Set(Object.values(demoReports));
 function htmlRoutes(directory, prefix = '') {
   return fs.readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
     const relative = prefix + entry.name;
@@ -194,7 +196,8 @@ async function returnToTop(page, route) {
 
 async function checkSiteNavigation(page, route) {
   const homePage = homeRoutes.has(route);
-  const german = await page.locator('html').getAttribute('lang') === 'de';
+  const language = await page.locator('html').getAttribute('lang');
+  const german = language === 'de';
   const home = homePage ? route || './' : german ? '../index-de.html' : '../';
   const section = homePage ? '' : home;
   const prefix = homePage ? '' : '../';
@@ -204,11 +207,12 @@ async function checkSiteNavigation(page, route) {
   await expect(navigation).toBeVisible();
   const links = navigation.getByRole('link');
   assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))), [
-    `${prefix}demo/${german ? 'de/' : ''}report.html`,
+    prefix + demoReports[language],
     `${section}#installation`,
     `${prefix}blog/index.html`,
     `${section}#guides`,
   ]);
+  await expect(navigation.locator('#nav-demo')).toHaveAttribute('hreflang', language);
   await expect(navigation.locator('a[aria-current="page"]')).toHaveCount(route === 'blog/index.html' ? 1 : 0);
   assert.deepEqual(await links.evaluateAll(nodes => nodes.filter(node => {
     const box = node.getBoundingClientRect();
@@ -218,7 +222,7 @@ async function checkSiteNavigation(page, route) {
 }
 
 async function checkReturnNavigation(page, route, exercise) {
-  if (route === 'demo/report.html' || route === 'demo/de/report.html') {
+  if (demoReportRoutes.has(route)) {
     await expect(page.locator('body.lixity-workspace')).toHaveCount(1);
     await expect(page.locator('.site-return, .site-breadcrumbs, .site-back-top')).toHaveCount(0);
     return;
@@ -1261,10 +1265,14 @@ async function checkDemoLanding(page, url) {
 
 async function checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch) {
   const site = origin + '/lixity/';
-  for (const [locale, home, report] of [['en', '', 'demo/report.html'], ['de', 'index-de.html', 'demo/de/report.html']]) {
+  for (const [locale, report] of Object.entries(demoReports)) {
+    const establishedDemo = locale === 'en' || locale === 'de';
+    if (width === 320 && !establishedDemo) continue;
+    const home = locale === 'en' ? '' : `index-${locale}.html`;
     const url = site + report;
     await page.goto(url);
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
+    await expect(page.locator('body')).toHaveAttribute('data-read-only', 'true');
     if (!javaScriptEnabled) {
       await expect(page.locator('#chapters .ptext p').first()).toBeVisible();
       await expect(page.locator('#view-pane-research')).toBeHidden();
@@ -1276,6 +1284,12 @@ async function checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch) 
     await expect(page).toHaveURL(`${url}#research-manager`);
     await expect(page.locator('#tab-view-research')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#research-manager')).toBeVisible();
+    if (width === 1440 && !establishedDemo) {
+      const dossier = page.locator('#research-dossiers-list .research-card').first();
+      await dossier.locator('[data-research-detail=dossier]').click();
+      await expect(dossier.locator('.research-dossier-body-rendered')).toBeVisible();
+      await assertDemoReadOnly(page);
+    }
     await page.goto(site + home);
     const example = page.locator('#example-cta');
     if (hasTouch) await example.tap();
@@ -1294,7 +1308,7 @@ async function checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch) 
     await expect(analysis).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('#chapters .reader-comparison-value:visible')).toHaveCount(0);
 
-    if (width === 1440) {
+    if (width === 1440 && establishedDemo) {
       await page.goto(site + home);
       await page.goto(`${url}#ch-2`);
       await expect(page).toHaveURL(`${url}#ch-2`);
@@ -1527,7 +1541,7 @@ async function checkSandboxQuotationPairs(page) {
           assert.ok((await page.title()).length > 10);
           // Plain reports retain lazy paragraph payloads; the interactive demo
           // mounts continuous prose. Content pages need a readable article.
-          const dashboard = route === 'demo/report.html' || route === 'demo/de/report.html' || route.startsWith('examples/');
+          const dashboard = demoReportRoutes.has(route) || route.startsWith('examples/');
           const publication = publicationRoutes.has(route) || publicationAnalysisRoutes.has(route) ||
             deDemoPublicationRoutes.has(route) || deDemoAnalysisRoutes.has(route);
           const metricReference = metricReferenceRoutes.has(route);
@@ -1712,7 +1726,10 @@ async function checkSandboxQuotationPairs(page) {
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
             const sandboxLanguage = locale === 'de' ? 'de' : 'en';
             await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
-            await expect(page.locator('#example-cta')).toHaveAttribute('href', locale === 'de' ? 'demo/de/report.html' : 'demo/report.html');
+            await expect(page.locator('#example-cta')).toHaveAttribute('href', demoReports[locale]);
+            await expect(page.locator('#example-cta')).toHaveAttribute('hreflang', locale);
+            await expect(page.locator(`#research-workspace a[href="${demoReports[locale]}#research-manager"]`))
+              .toHaveAttribute('hreflang', locale);
             await expect(page.locator('#fontane-exercise')).toHaveAttribute('href',
               `sandbox/index.html?lang=${sandboxLanguage}&preset=effi-briest`);
             assert.deepEqual(await page.locator('.hero-cta a').evaluateAll(links =>

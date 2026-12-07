@@ -1,7 +1,8 @@
 # Sample corpus – provenance and licensing
 
-[`first-look.md`](first-look.md) is the canonical manuscript for the single
-Warehouse 4 demonstration: analysis, research and exports use these same bytes.
+Warehouse 4 has seven reviewed manuscript editions. The
+[public demo catalog](../scripts/public_demos.py) resolves each edition to its
+source file. Analysis, research and exports for that edition use the same bytes.
 The historical novels are separate case-study and validation inputs.
 Their public-domain text retains its source notices; original repository
 examples follow the repository [LICENSE](../LICENSE), as listed below.
@@ -16,6 +17,7 @@ header and license notice and must not be redistributed without it.
 | `pride-and-prejudice.md` | same work, Markdown conversion | derived from the PG file | public domain; 61 chapters, ~122k words |
 | `effi-briest-folge/` | *Annie* – original sequel draft (first chapter) | written by the repository author | see the source notice and repository LICENSE |
 | `first-look.md` | *The Crate at Warehouse 4* – six short English chapters | synthetic demonstration; people, dialogue and incident are invented | original repository example content under AGPL-3.0-or-later |
+| `first-look-*.md` | Localized Warehouse 4 working drafts with an unfinished seventh chapter | synthetic manuscripts and [localized research fixtures](first-look-locales.json) | original repository example content under AGPL-3.0-or-later |
 
 **Reproducible conversion** (Effi Briest): front matter, `## Erstes Kapitel` …
 headings, text otherwise unchanged from the PG file.
@@ -34,8 +36,7 @@ Generated analysis artifacts ordinarily stay in local output directories.
 exception for Warehouse 4. The [demo guide](../docs/demo/README.md) owns its
 artifact inventory, generation order and
 [editable local project setup](../docs/demo/README.md#open-the-synthetic-project-locally).
-The fixture supplies its own English settings, with the same manuscript bytes
-in the public copy.
+Each fixture supplies an explicit manuscript and analysis language.
 
 Two public-domain case studies remain available for their corresponding articles:
 [`docs/examples/effi-briest.html`](../docs/examples/effi-briest.html) and

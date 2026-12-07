@@ -86,6 +86,28 @@
     <loc>https://lixity.de/demo/de/companion/index.html</loc>
     <lastmod>2026-12-07</lastmod>
   </url>
+  <!-- Localized demo reports (generated) -->
+  <url>
+    <loc>https://lixity.de/demo/fr/report.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://lixity.de/demo/es/report.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://lixity.de/demo/it/report.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://lixity.de/demo/pt/report.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://lixity.de/demo/nl/report.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <!-- End localized demo reports -->
   <url>
     <loc>https://lixity.de/examples/effi-briest.html</loc>
     <lastmod>2026-11-29</lastmod>

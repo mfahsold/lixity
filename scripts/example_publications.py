@@ -10,24 +10,27 @@ import json
 import re
 import struct
 from hashlib import sha256
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from lixity import __version__
+from lixity.site_contracts import SiteManifest
+from lixity.site_export import SiteBundle, prepare_site
 from scripts.build_demo_audio import read_reviewed_recording
 from scripts.example_project import (
     DEMO_MANUSCRIPT,
     DEMO_MANUSCRIPT_DE,
+    localized_demo_copy,
     manuscript_title,
     reviewed_visual_sources,
 )
-from scripts.stage_pages import DEMO_READER_AUDIO_CHAPTERS
+from scripts.public_demos import DEMO_ENTRY_CHAPTER, DEMOS, DOSSIER_PDF, PublicDemo
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE_DIR = ROOT
 SITE = "https://lixity.de"
 OG_IMAGE_ALT = "Lixity continuous manuscript reader with chapter navigation and contextual tools"
 LICENSE_URL = "https://github.com/mfahsold/lixity/blob/main/LICENSE"
-DEMO_DOSSIER_PDF = "warehouse-4-dossier.pdf"
+DEMO_DOSSIER_PDF = DOSSIER_PDF
 
 
 def _finalize(report: str) -> str:
@@ -43,8 +46,9 @@ def _demo_entry(document: str) -> str:
     """Open the public example in its annotated manuscript on a bare URL."""
     body = '<body id="top" class="lixity-workspace has-reading"'
     _require(document.count(body) == 1, "the demo entry requires one manuscript workspace")
-    _require(document.count('id="ch-2"') == 1, "the demo entry requires the second chapter")
-    document = document.replace(body, body + ' data-demo-entry="ch-2"', 1)
+    chapter = f"ch-{DEMO_ENTRY_CHAPTER}"
+    _require(document.count(f'id="{chapter}"') == 1, f"the demo entry requires chapter {DEMO_ENTRY_CHAPTER}")
+    document = document.replace(body, body + f' data-demo-entry="{chapter}"', 1)
     # Keep the sticky toolbar stable when the counter switches between a
     # specific paragraph and the total number of marked paragraphs.
     styles = (
@@ -74,6 +78,67 @@ def _analytics_endpoint(root: Path) -> str | None:
     if not isinstance(code, str) or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", code):
         raise ValueError("Public analytics site_code must be a hosted GoatCounter subdomain")
     return f"https://{code}.goatcounter.com/count"
+
+
+def _review_report(
+    root: Path, demo: PublicDemo, bundle: SiteBundle, *, title: str, description: str,
+    entry_hint: str, preview_image: tuple[str, str],
+) -> tuple[str, bool]:
+    """Apply the shared entry, language metadata and public measurement policy."""
+    document = _demo_entry(bundle.files["index.html"].decode("utf-8"))
+    document = _replace_title(document, title)
+    language_name = html.escape(demo.language_name)
+    document = document.replace(f'<p class="sub">{language_name}</p>',
+                                f'<p class="sub">{html.escape(entry_hint)}</p>', 1)
+    head = _head_metadata(
+        canonical=f"{SITE}/{demo.report_path}", title=title, description=description,
+        language=demo.language, preview_image=preview_image, analytics=False,
+    )
+    alternates = "".join(
+        f'<link rel="alternate" hreflang="{key}" href="{SITE}/{edition.report_path}"/>\n'
+        for key, edition in (*DEMOS.items(), ("x-default", DEMOS["en"]))
+    )
+    counter = _analytics_endpoint(root)
+    counter_source = f" {counter}" if counter else ""
+    code = counter.removeprefix("https://").split(".", 1)[0] if counter else None
+    settings = html.escape(json.dumps(code), quote=True)
+    prefix = "../" * len(PurePosixPath(demo.directory).parts)
+    analytics = f'<script defer src="{prefix}assets/analytics.js" data-site-code="{settings}"></script>'
+    # Replace the private export policy so the public wrapper can count fixed
+    # page actions through the one reviewed image endpoint.
+    document = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", document, count=1)
+    restrictions = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+                    'script-src \'self\' \'unsafe-inline\'; style-src \'unsafe-inline\'; '
+                    f'img-src \'self\' data: blob:{counter_source}; '
+                    'media-src \'self\' blob:; '
+                    'connect-src \'none\'; font-src data:; base-uri \'none\'; form-action \'none\'"/>')
+    return document.replace("</head>", restrictions + head + alternates + analytics + "</head>", 1), bool(counter)
+
+
+def _review_files(bundle: SiteBundle) -> dict[str, bytes]:
+    return {name: content for name, content in bundle.files.items() if name not in ("index.html", "manifest.json")}
+
+
+def _write_review_report(
+    root: Path, demo: PublicDemo, bundle: SiteBundle, document: str, files: dict[str, bytes], *,
+    analytics: bool, additions: str,
+) -> Path:
+    destination = root / "docs" / demo.report_path
+    files[destination.name] = _finalize(document).encode("utf-8")
+    manifest = {
+        **bundle.manifest, "entrypoint": destination.name,
+        "disclosures": [*bundle.manifest["disclosures"], additions],
+        "capabilities": {**bundle.manifest["capabilities"], "automatic_external_requests": analytics},
+        "files": {name: {"sha256": sha256(content).hexdigest(), "byte_length": len(content)}
+                  for name, content in sorted(files.items())},
+    }
+    SiteManifest.model_validate(manifest)
+    files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
+    for name, content in files.items():
+        target = destination.parent / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
+    return destination
 
 
 def _head_metadata(
@@ -286,10 +351,8 @@ def _demo_quick_start(text: str, project: Path) -> str:
 def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None = None) -> Path:
     """Wrap the production website export of the reviewed synthetic project."""
     from lixity.pdf_export import PDF_LAYOUTS, compose_pdf
-    from lixity.site_contracts import SiteManifest
-    from lixity.site_export import prepare_site
 
-    manuscript = project / "harbour-manuscript.md"
+    manuscript = project / DEMOS["en"].project_manuscript
     manuscript_bytes = manuscript.read_bytes()
     if manuscript_bytes != DEMO_MANUSCRIPT.read_bytes():
         raise ValueError("The public demo must use the reviewed synthetic manuscript")
@@ -299,36 +362,18 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
     public_manuscript.parent.mkdir(parents=True, exist_ok=True)
     public_manuscript.write_bytes(manuscript_bytes)
 
-    bundle = prepare_site(project, manuscript=manuscript, include_research=True, include_source_files=True)
-    files = {name: content for name, content in bundle.files.items() if name not in ("index.html", "manifest.json")}
-    document = _demo_entry(bundle.files["index.html"].decode("utf-8"))
-    # The reviewed public wrapper has one additional, disclosed image endpoint.
-    # Replace the private export policy rather than intersecting two policies.
-    document = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", document, count=1)
-    page_title = "Explore " + title
-    document = _replace_title(document, page_title)
-    document = re.sub(
-        r'<p class="sub">English</p>',
-        '<p class="sub">Open a sentence-length mark in the manuscript to see what Lixity counted.</p>',
-        document,
-        count=1,
+    demo = DEMOS["en"]
+    bundle = prepare_site(
+        project, manuscript=manuscript, include_research=demo.research, include_source_files=demo.publish_sources,
     )
-    head = _head_metadata(canonical=f"{SITE}/demo/report.html", title=page_title,
-                          description="Explore the draft of The Crate at Warehouse 4. Start with the opening of chapter two and compare it with the harbour description in chapter one. Then open the research behind the scene. This example is read-only.",
-                          language="en", preview_image=("screenshots/dashboard-heatmap.png",
-                              "Chapter comparison map showing differences from the manuscript's own style"))
-    counter = _analytics_endpoint(root)
-    counter_source = f" {counter}" if counter else ""
-    site_code = counter.removeprefix("https://").split(".", 1)[0] if counter else None
-    head = head.replace('src="../assets/analytics.js"',
-                        'src="../assets/analytics.js" data-site-code="' +
-                        html.escape(json.dumps(site_code), quote=True) + '"', 1)
-    restrictions = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
-                    'script-src \'self\' \'unsafe-inline\'; style-src \'unsafe-inline\'; '
-                    f'img-src \'self\' data: blob:{counter_source}; '
-                    'media-src \'self\' blob:; '
-                    'connect-src \'none\'; font-src data:; base-uri \'none\'; form-action \'none\'"/>')
-    document = document.replace("</head>", restrictions + head + "</head>", 1)
+    files = _review_files(bundle)
+    document, analytics = _review_report(
+        root, demo, bundle, title="Explore " + title,
+        description="Explore the draft of The Crate at Warehouse 4. Start with the opening of chapter two and compare it with the harbour description in chapter one. Then open the research behind the scene. This example is read-only.",
+        entry_hint="Open a sentence-length mark in the manuscript to see what Lixity counted.",
+        preview_image=("screenshots/dashboard-heatmap.png",
+                       "Chapter comparison map showing differences from the manuscript's own style"),
+    )
     pdf_links = [(f"warehouse-4-{layout}.pdf", label) for layout, label in (
         ("editor", "Editorial manuscript PDF"), ("book", "Reading manuscript PDF"),
         ("sheet", "Submission manuscript PDF"), ("report", "Analysis report PDF"),
@@ -398,12 +443,9 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
                 '<details><summary>Read the complete LICENSE</summary><pre id="demo-license-text" '
                 'style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--text-note)">' + license_text + '</pre></details></section>')
     document = document.replace("<footer>", notice + downloads + "".join(credits) + appendix + "<footer>", 1)
-    destination = root / "docs/demo/report.html"
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    files["report.html"] = _finalize(document).encode("utf-8")
     for layout in PDF_LAYOUTS:
         files[f"warehouse-4-{layout}.pdf"] = compose_pdf(
-            text, manuscript="harbour-manuscript.md", layout=layout, language="en",
+            text, manuscript=manuscript.name, layout=layout, language="en",
             title=title, author="Example Author", project_config={},
         )
     files["research.html"] = (
@@ -415,19 +457,10 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
         '</head><body><p>Research is part of the same Warehouse 4 project. '
         '<a href="report.html#research-manager">Open the project research view</a>.</p></body></html>\n'
     ).encode()
-    manifest = {**bundle.manifest, "entrypoint": "report.html",
-                "disclosures": [*bundle.manifest["disclosures"],
-                    "The public Pages wrapper adds reviewed navigation, PDF downloads, source credits and optional privacy-respecting analytics."],
-                "capabilities": {**bundle.manifest["capabilities"], "automatic_external_requests": bool(counter)}, "files": {
-        name: {"sha256": sha256(content).hexdigest(), "byte_length": len(content)}
-        for name, content in sorted(files.items())
-    }}
-    SiteManifest.model_validate(manifest)
-    files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    for name, content in files.items():
-        target = destination.parent / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(content)
+    destination = _write_review_report(
+        root, demo, bundle, document, files, analytics=analytics,
+        additions="The public Pages wrapper adds reviewed navigation, PDF downloads, source credits and optional privacy-respecting analytics.",
+    )
     # This response map belonged to the former demo-only transport.
     destination.with_name("research-data.json").unlink(missing_ok=True)
     return destination
@@ -440,15 +473,13 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
     chapter three. The reviewed audio is imported into the disposable project
     before export. Neither reading website includes analytics.
     """
-    from lixity.site_contracts import SiteManifest
-    from lixity.site_export import prepare_site
     from lixity.speech_artifacts import retain_chapter_audio
 
-    manuscript = project / "harbour-manuscript.md"
+    manuscript = project / DEMOS["en"].project_manuscript
     source = manuscript.read_bytes()
     if source != DEMO_MANUSCRIPT.read_bytes():
         raise ValueError("Public publications require the reviewed synthetic manuscript")
-    for chapter in DEMO_READER_AUDIO_CHAPTERS:
+    for chapter in DEMOS["en"].reader_audio_chapters:
         audio = read_reviewed_recording(BASE_DIR / f"docs/assets/audio/warehouse-4-chapter-{chapter}.wav", source, chapter)
         retain_chapter_audio(project, audio, source_sha256=sha256(source).hexdigest(), chapter=chapter, origin="imported")
     outputs = {}
@@ -546,53 +577,29 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
 
 def build_research_demo_de(root: Path, project: Path) -> Path:
     """Wrap the production website export of the German WIP synthetic project."""
-    from lixity.site_contracts import SiteManifest
-    from lixity.site_export import prepare_site
 
-    manuscript = project / "schuppen-4-manuskript.md"
+    manuscript = project / DEMOS["de"].project_manuscript
     manuscript_bytes = manuscript.read_bytes()
     if manuscript_bytes != DEMO_MANUSCRIPT_DE.read_bytes():
         raise ValueError("The public German demo must use the reviewed synthetic German manuscript")
     text = manuscript_bytes.decode("utf-8")
     title = manuscript_title(text)
 
-    bundle = prepare_site(project, manuscript=manuscript, include_research=True, include_source_files=True)
-    files = {name: content for name, content in bundle.files.items() if name not in ("index.html", "manifest.json")}
-    document = _demo_entry(bundle.files["index.html"].decode("utf-8"))
-    document = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", document, count=1)
-    page_title = f"{title} – Deutsche WIP-Demo"
-    document = _replace_title(document, page_title)
-    document = document.replace(
-        '<p class="sub">Deutsch</p>',
-        '<p class="sub">Eine Markierung zur Satzlänge öffnet die Erklärung direkt an der Textstelle.</p>',
-        1,
+    demo = DEMOS["de"]
+    bundle = prepare_site(
+        project, manuscript=manuscript, include_research=demo.research, include_source_files=demo.publish_sources,
     )
-    head = _head_metadata(
-        canonical=f"{SITE}/demo/de/report.html",
-        title=page_title,
+    document, analytics = _review_report(
+        root, demo, bundle, title=f"{title} – Deutsche WIP-Demo",
         description=(
             "Erkunde das deutsche WIP-Buchprojekt Die Kiste an Schuppen 4: "
-            "Kapitelrhythmus, 13 Arbeitsmarker, unvollständiges Kapitel 7, "
+            "Kapitelrhythmus, Arbeitsmarker, ein unvollständiges Kapitel, "
             "Audio-Regieanweisungen und Recherche-Dossiers. Schreibgeschützt."
         ),
-        language="de",
-        preview_image=(
-            "screenshots/dashboard-heatmap.png",
-            "Kapitelvergleich mit Abweichungen vom eigenen Manuskriptstil",
-        ),
+        entry_hint="Eine Markierung zur Satzlänge öffnet die Erklärung direkt an der Textstelle.",
+        preview_image=("screenshots/dashboard-heatmap.png",
+                       "Kapitelvergleich mit Abweichungen vom eigenen Manuskriptstil"),
     )
-    counter = _analytics_endpoint(root)
-    counter_source = f" {counter}" if counter else ""
-    site_code = counter.removeprefix("https://").split(".", 1)[0] if counter else None
-    head = head.replace('src="../assets/analytics.js"',
-                        'src="../../assets/analytics.js" data-site-code="' +
-                        html.escape(json.dumps(site_code), quote=True) + '"', 1)
-    restrictions = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
-                    'script-src \'self\' \'unsafe-inline\'; style-src \'unsafe-inline\'; '
-                    f'img-src \'self\' data: blob:{counter_source}; '
-                    'media-src \'self\' blob:; '
-                    'connect-src \'none\'; font-src data:; base-uri \'none\'; form-action \'none\'"/>')
-    document = document.replace("</head>", restrictions + head + "</head>", 1)
     notice = (
         '<details class="panel" id="example-context" aria-labelledby="example-heading">'
         '<summary id="example-heading">Über diese schreibgeschützte deutsche WIP-Demo</summary>'
@@ -607,37 +614,40 @@ def build_research_demo_de(root: Path, project: Path) -> Path:
         '</details>'
     )
     document = document.replace("<footer>", notice + "<footer>", 1)
-    destination = root / "docs/demo/de/report.html"
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    files["report.html"] = _finalize(document).encode("utf-8")
-    manifest = {
-        **bundle.manifest,
-        "entrypoint": "report.html",
-        "disclosures": [
-            *bundle.manifest["disclosures"],
-            "The public Pages wrapper adds reviewed navigation and optional privacy-respecting analytics.",
-        ],
-        "capabilities": {**bundle.manifest["capabilities"], "automatic_external_requests": bool(counter)},
-        "files": {
-            name: {"sha256": sha256(content).hexdigest(), "byte_length": len(content)}
-            for name, content in sorted(files.items())
-        },
-    }
-    SiteManifest.model_validate(manifest)
-    files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    for name, content in files.items():
-        target = destination.parent / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(content)
-    return destination
+    return _write_review_report(
+        root, demo, bundle, document, _review_files(bundle), analytics=analytics,
+        additions="The public Pages wrapper adds reviewed navigation and optional privacy-respecting analytics.",
+    )
+
+
+def build_localized_research_demo(root: Path, project: Path, demo: PublicDemo) -> Path:
+    """Publish a localized working draft with its retained fictional evidence."""
+    manuscript = project / demo.project_manuscript
+    draft = manuscript.read_bytes()
+    if draft != (BASE_DIR / demo.manuscript).read_bytes():
+        raise ValueError(f"The public demo must use the reviewed synthetic manuscript: {demo.language}")
+    content = localized_demo_copy(demo.language)
+    site_copy = json.loads((BASE_DIR / f"docs/locales/{demo.language}.json").read_text(encoding="utf-8"))
+    bundle = prepare_site(
+        project, manuscript=manuscript, include_research=demo.research, include_source_files=demo.publish_sources,
+    )
+    document, analytics = _review_report(
+        root, demo, bundle, title=f"{manuscript_title(draft.decode('utf-8'))} – Lixity",
+        description=content["description"], entry_hint=content["entry_hint"],
+        preview_image=("screenshots/dashboard-light.png", site_copy["preview"]),
+    )
+    notice = f'<aside class="panel" id="example-context"><p>{html.escape(content["about"])}</p></aside>'
+    document = document.replace("<footer>", notice + "<footer>", 1)
+    return _write_review_report(
+        root, demo, bundle, document, _review_files(bundle), analytics=analytics,
+        additions="The public Pages wrapper adds language links and optional privacy-respecting analytics.",
+    )
 
 
 def build_publication_examples_de(root: Path, project: Path) -> dict[str, Path]:
     """Publish the German reader and companion websites for Die Kiste an Schuppen 4."""
-    from lixity.site_contracts import SiteManifest
-    from lixity.site_export import prepare_site
 
-    manuscript = project / "schuppen-4-manuskript.md"
+    manuscript = project / DEMOS["de"].project_manuscript
     if manuscript.read_bytes() != DEMO_MANUSCRIPT_DE.read_bytes():
         raise ValueError("Public German publications require the reviewed synthetic German manuscript")
     outputs: dict[str, Path] = {}

@@ -1,4 +1,13 @@
-# One project, three reading websites
+# Warehouse 4 demo editions
+
+The public workspace opens at a marked paragraph in chapter two. Choose a
+website language, then open its example project to read the manuscript and inspect
+the evidence behind a mark. Each edition has its own native analysis and research.
+The [demo catalog](../../scripts/public_demos.py) controls the report paths, available
+publication formats and shared build settings. The five latest editions use
+[localized manuscript and research fixtures](../../samples/README.md).
+
+## English walkthrough and reviewed publications
 
 [*The Crate at Warehouse 4*](report.html) is the shared product walkthrough.
 Its six synthetic English chapters come from
@@ -137,7 +146,8 @@ Create an editable copy from a source checkout with the demo fixture builder.
 .venv/bin/lixity project --project .artifacts/warehouse-4-project
 ```
 
-The destination must not exist; the command never replaces an existing project.
+Pass `--language` to create the corresponding editable edition. The destination
+must be a new directory.
 Open that folder through **Open Project** in the local app. It contains
 `lixity.toml`, the six-chapter manuscript, retained research, immutable revisions,
 manuscript associations and the `readers` publication profile. It uses the normal
@@ -168,8 +178,9 @@ projects you have permission to share.
 
 ### Rebuild the public examples
 
-From the checkout, use `make examples` to rebuild the three websites, their
-inventories and the PDF downloads. It also rebuilds the linked Fontane and
+From the checkout, use `make examples` to rebuild the public reports, the
+configured reading and companion websites, their inventories and the PDF
+downloads. It also rebuilds the linked Fontane and
 Austen [case studies](../../samples/README.md#generated-artifacts). When changes
 affect the embedded images, refresh the [screenshots](../screenshots/README.md)
 before rebuilding the examples. The [video guide](../videos/README.md)
@@ -191,7 +202,7 @@ eSpeak NG engine and writes a new WAV and provenance record.
 
 Follow the [generation and preview procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#generate-and-preview)
 for documentation tests and local review. `scripts/stage_pages.py` verifies
-the three approved website inventories, including the five manuscript PDF
+the registered website inventories, including the five manuscript PDF
 layouts, Mara’s dossier PDF and the reviewed resources. It also stages the
 compatibility entry. Keep source archives, private manuscripts, credentials
 and local build outputs outside the staged site.

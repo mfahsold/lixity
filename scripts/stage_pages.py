@@ -24,12 +24,14 @@ try:
     import desktop_downloads
     from build_public_site import LANGUAGES, page_path
     from make_videos import PUBLIC_VIDEO_FILES
+    from public_demos import DEMOS, LEGACY_RESEARCH_PATH, PublicDemo
     from public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES
     from public_documents import iter_public_paths
 except ModuleNotFoundError:
     from scripts import desktop_downloads
     from scripts.build_public_site import LANGUAGES, page_path
     from scripts.make_videos import PUBLIC_VIDEO_FILES
+    from scripts.public_demos import DEMOS, LEGACY_RESEARCH_PATH, PublicDemo
     from scripts.public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES
     from scripts.public_documents import iter_public_paths
 
@@ -79,20 +81,9 @@ DOCS_ROOT_FILES = {
     "ONBOARDING.md",
     "STABILITY.md",
     "USAGE.md",
-    # One project demo and its reviewed outputs; sibling build files stay unpublished.
-    "demo/report.html",
-    "demo/de/report.html",
     "sandbox/index.html",
-    # The former research page is a compatibility entry, not a second project.
-    "demo/research.html",
     # The former /de/ shortcut redirects to the canonical localized homepage.
     "de/index.html",
-    "demo/warehouse-4-editor.pdf",
-    "demo/warehouse-4-book.pdf",
-    "demo/warehouse-4-sheet.pdf",
-    "demo/warehouse-4-report.pdf",
-    "demo/warehouse-4-document.pdf",
-    "demo/warehouse-4-dossier.pdf",
     "assets/research/sources.json",
     "assets/analytics.json",
     "assets/research/hamburg-free-port-1900.jpg",
@@ -110,7 +101,7 @@ PUBLIC_TREES = {
     "examples": {".html", ".pdf", ".md"},
     "research": {".md", ".json", ".txt"},
 }
-DEMO_READER_AUDIO_CHAPTERS = (1, 2)
+DEMO_READER_AUDIO_CHAPTERS = DEMOS['en'].reader_audio_chapters
 
 
 def screenshot_manifest(source: Path) -> list[dict[str, str]]:
@@ -147,13 +138,16 @@ def screenshot_manifest(source: Path) -> list[dict[str, str]]:
     return data["images"]
 
 
-def _demo_bundle_files(source: Path, *, directory: str = "demo", entrypoint: str = "report.html",
-                       mode: str | None = None) -> set[str]:
+def _demo_bundle_files(source: Path, demo: PublicDemo, *, mode: str | None = None) -> set[str]:
     """Select the reviewed website inventory, never a whole demo subtree."""
+    directory = demo.directory if mode is None else f'{demo.directory}/{mode}'
+    entrypoint = 'report.html' if mode is None else 'index.html'
     manifest = source / directory / "manifest.json"
     if (source / directory).is_symlink() or manifest.is_symlink():
         raise ValueError("Symlink in public demo bundle")
     if not manifest.exists():
+        if (source / directory / entrypoint).exists():
+            raise ValueError(f'Missing reviewed manifest for {directory}/{entrypoint}')
         return set()
     data = json.loads(manifest.read_text(encoding="utf-8"))
     version = data.get("schema_version") if isinstance(data, dict) else None
@@ -169,13 +163,15 @@ def _demo_bundle_files(source: Path, *, directory: str = "demo", entrypoint: str
     audio_assets = set()
     if version == "lixity-read-only-site/3":
         audio = data.get("audio")
+        chapters = demo.reader_audio_chapters
         if (not approved_analysis or not isinstance(audio, dict)
+                or not chapters
                 or audio.get("schema_version") != "lixity-reader-audio/1"
                 or audio.get("source_sha256") != data.get("manuscript", {}).get("source_sha256")
                 or not isinstance(audio.get("tracks"), list)
-                or len(audio["tracks"]) != len(DEMO_READER_AUDIO_CHAPTERS)):
+                or len(audio["tracks"]) != len(chapters)):
             raise ValueError("The reader demo requires its reviewed chapter audio scope")
-        for chapter, track in zip(DEMO_READER_AUDIO_CHAPTERS, audio["tracks"], strict=True):
+        for chapter, track in zip(chapters, audio["tracks"], strict=True):
             if (not isinstance(track, dict) or type(track.get("chapter")) is not int
                     or track["chapter"] != chapter or track.get("origin") != "imported"
                     or not isinstance(track.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", track["sha256"])
@@ -192,11 +188,13 @@ def _demo_bundle_files(source: Path, *, directory: str = "demo", entrypoint: str
     selected = {directory + "/manifest.json"}
     for name, metadata in data["files"].items():
         approved = isinstance(name, str) and (
-            (directory in {"demo", "demo/de"} and directory + "/" + name in DOCS_ROOT_FILES)
-            or (mode is not None and name == "index.html")
+            name == entrypoint
+            or (mode is None and name in demo.report_downloads)
+            or (mode is None and f'{directory}/{name}' == LEGACY_RESEARCH_PATH)
             or (approved_analysis and name == "analysis.html")
             or name in audio_assets
-            or re.fullmatch(r"assets/sources/[0-9a-f]{64}\.(?:jpg|png|txt|pdf|mp4)", name)
+            or ((mode is not None or demo.publish_sources)
+                and re.fullmatch(r"assets/sources/[0-9a-f]{64}\.(?:jpg|png|txt|pdf|mp4)", name))
             or re.fullmatch(r"licenses/(?:Lixity-LICENSE|[A-Za-z0-9._-]+\.LICENSE)", name)
         )
         if not approved:
@@ -265,15 +263,13 @@ def stage(
     screenshot_paths = {"screenshots/" + item["file"] for item in screenshots}
     if screenshots:
         screenshot_paths.update({"screenshots/README.md", "screenshots/manifest.json"})
-    demo_files = _demo_bundle_files(source)
-    demo_files.update(_demo_bundle_files(source, directory="demo/de"))
     # Only these deliberately reviewed publication directories are added;
     # a sibling folder or even its own manifest never grants publication.
-    for mode in ("reader", "companion"):
-        demo_files.update(_demo_bundle_files(source, directory="demo/" + mode,
-                                            entrypoint="index.html", mode=mode))
-        demo_files.update(_demo_bundle_files(source, directory="demo/de/" + mode,
-                                            entrypoint="index.html", mode=mode))
+    demo_files = {LEGACY_RESEARCH_PATH}
+    for demo in DEMOS.values():
+        demo_files.update(_demo_bundle_files(source, demo))
+        for mode in demo.publication_modes:
+            demo_files.update(_demo_bundle_files(source, demo, mode=mode))
     selected: list[Path] = []
     resolved_root, assets = _canonical_assets_dir(source, checkout_root)
     tokens = assets / "design-tokens.css"
@@ -306,7 +302,7 @@ def stage(
         )
         if relative.parts[0] == "screenshots":
             approved = relative.as_posix() in screenshot_paths
-        if demo_files and relative.parts[0] == "demo":
+        if relative.parts[0] == "demo":
             approved = relative.as_posix() in demo_files
         if approved:
             selected.append(path)

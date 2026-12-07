@@ -1009,6 +1009,10 @@ def _setup_pages_stub(channels, monkeypatch, source, *, expected_base=None):
 
 
 def test_verify_pages_validates_deployment_sha_and_staged_bytes(channels, candidate, monkeypatch):
+    from scripts.public_demos import DEMOS
+
+    demo_files = {path for demo in DEMOS.values() for path in (demo.report_path, demo.manifest_path)}
+    assert demo_files <= set(channels.PAGES_VERIFY_FILES)
     source, _dist = candidate
     fake_git(monkeypatch, channels)
     pages = _setup_pages_stub(channels, monkeypatch, source)
@@ -1045,7 +1049,8 @@ def test_verify_pages_validates_deployment_sha_and_staged_bytes(channels, candid
 
     values[base + "guides/metrics/de.html"] = pages["guides/metrics/de.html"]
     for path in ("sitemap.xml", "assets/analytics.json", "screenshots/dashboard-light.png",
-                 "videos/social-hook-9x16.mp4", "demo/report.html"):
+                 "videos/social-hook-9x16.mp4", DEMOS["en"].report_path, DEMOS["fr"].report_path,
+                 DEMOS["nl"].manifest_path):
         values[base + path] = b"stale resource"
         with pytest.raises(ValueError, match=f"resource differs from staged build: {path}"):
             channels.verify_pages(source, TAG, SHA, client, base_url=base)
