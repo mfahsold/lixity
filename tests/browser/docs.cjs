@@ -1259,7 +1259,7 @@ async function checkDemoLanding(page, url) {
   return marker;
 }
 
-async function checkPublicDemoEntries(page, javaScriptEnabled, width) {
+async function checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch) {
   const site = origin + '/lixity/';
   for (const [locale, home, report] of [['en', '', 'demo/report.html'], ['de', 'index-de.html', 'demo/de/report.html']]) {
     const url = site + report;
@@ -1271,9 +1271,20 @@ async function checkPublicDemoEntries(page, javaScriptEnabled, width) {
       await expect(page.locator('#chapters .reader-comparison-value:visible')).toHaveCount(0);
       continue;
     }
+    await checkDemoLanding(page, url);
+    await page.goto(`${url}#research-manager`);
+    await expect(page).toHaveURL(`${url}#research-manager`);
+    await expect(page.locator('#tab-view-research')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#research-manager')).toBeVisible();
+    await page.goto(site + home);
+    const example = page.locator('#example-cta');
+    if (hasTouch) await example.tap();
+    else await example.click();
+
     const marker = await checkDemoLanding(page, url);
     await page.screenshot({path: path.join(artifacts, `demo-entry-${locale}-${width}.png`)});
-    await marker.click();
+    if (hasTouch) await marker.tap();
+    else await marker.click();
     await expect(page.locator('#analysis-evidence-card .analysis-evidence-scale')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#analysis-evidence-card')).toBeHidden();
@@ -1282,14 +1293,6 @@ async function checkPublicDemoEntries(page, javaScriptEnabled, width) {
     await analysis.click();
     await expect(analysis).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('#chapters .reader-comparison-value:visible')).toHaveCount(0);
-
-    await page.goto(`${url}#research-manager`);
-    await expect(page).toHaveURL(`${url}#research-manager`);
-    await expect(page.locator('#tab-view-research')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('#research-manager')).toBeVisible();
-    await page.goto(site + home);
-    await page.locator('#example-cta').click();
-    await checkDemoLanding(page, url);
 
     if (width === 1440) {
       await page.goto(site + home);
@@ -1467,8 +1470,15 @@ async function checkSandboxQuotationPairs(page) {
           await expect(page).toHaveURL(origin + '/lixity/index-de.html');
           await expect(page.locator('html')).toHaveAttribute('lang', 'de');
         }
+        if (hasTouch && width === 320) {
+          await page.emulateMedia({colorScheme: 'light'});
+          await page.setViewportSize({width: 390, height: 844});
+          await checkPublicDemoEntries(page, javaScriptEnabled, 390, hasTouch);
+          await page.emulateMedia({colorScheme});
+          await page.setViewportSize({width, height: 900});
+        }
         if ((colorScheme === 'light' && !hasTouch && width === 1440) || (hasTouch && width === 320)) {
-          await checkPublicDemoEntries(page, javaScriptEnabled, width);
+          await checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch);
         }
         for (const route of routes) {
           if (hasTouch && route !== 'demo/report.html') continue;

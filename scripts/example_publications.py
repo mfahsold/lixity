@@ -44,7 +44,20 @@ def _demo_entry(document: str) -> str:
     body = '<body id="top" class="lixity-workspace has-reading"'
     _require(document.count(body) == 1, "the demo entry requires one manuscript workspace")
     _require(document.count('id="ch-2"') == 1, "the demo entry requires the second chapter")
-    return document.replace(body, body + ' data-demo-entry="ch-2"', 1)
+    document = document.replace(body, body + ' data-demo-entry="ch-2"', 1)
+    # Keep the sticky toolbar stable when the counter switches between a
+    # specific paragraph and the total number of marked paragraphs.
+    styles = (
+        '<style>@media (max-width: 30rem) {\n'
+        '  [data-demo-entry] .reader-analysis-controls .reader-outlier-navigation {\n'
+        '    inline-size: min(100%, 17rem);\n'
+        '  }\n'
+        '  [data-demo-entry] .reader-outlier-navigation output {\n'
+        '    flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere;\n'
+        '  }\n'
+        '}</style>'
+    )
+    return document.replace("</head>", styles + "</head>", 1)
 
 
 def _analytics_endpoint(root: Path) -> str | None:
