@@ -1246,6 +1246,61 @@ async function checkDemoWorkspace(page, javaScriptEnabled, width, colorScheme) {
   await page.screenshot({path: path.join(artifacts, `demo-roundtrip-${width}.png`)});
 }
 
+async function checkDemoLanding(page, url) {
+  await expect(page).toHaveURL(url);
+  await expect(page.locator('#tab-view-analysis')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#view-pane-research')).toBeHidden();
+  await expect(page.locator('#manuscript-analysis-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#style-layer')).toHaveValue('asl');
+  await expect(page.locator('#analysis-evidence-card')).toBeHidden();
+  const marker = page.locator('#ch-2 .reader-comparison-value:visible').first();
+  await expect(marker).toBeInViewport({ratio: 1});
+  await expect(marker.locator('..').locator('.ptext-inner > p')).toBeInViewport();
+  return marker;
+}
+
+async function checkPublicDemoEntries(page, javaScriptEnabled, width) {
+  const site = origin + '/lixity/';
+  for (const [locale, home, report] of [['en', '', 'demo/report.html'], ['de', 'index-de.html', 'demo/de/report.html']]) {
+    const url = site + report;
+    await page.goto(url);
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+    if (!javaScriptEnabled) {
+      await expect(page.locator('#chapters .ptext p').first()).toBeVisible();
+      await expect(page.locator('#view-pane-research')).toBeHidden();
+      await expect(page.locator('#chapters .reader-comparison-value:visible')).toHaveCount(0);
+      continue;
+    }
+    const marker = await checkDemoLanding(page, url);
+    await page.screenshot({path: path.join(artifacts, `demo-entry-${locale}-${width}.png`)});
+    await marker.click();
+    await expect(page.locator('#analysis-evidence-card .analysis-evidence-scale')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#analysis-evidence-card')).toBeHidden();
+    await expect(marker).toBeFocused();
+    const analysis = page.locator('#manuscript-analysis-toggle');
+    await analysis.click();
+    await expect(analysis).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#chapters .reader-comparison-value:visible')).toHaveCount(0);
+
+    await page.goto(`${url}#research-manager`);
+    await expect(page).toHaveURL(`${url}#research-manager`);
+    await expect(page.locator('#tab-view-research')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#research-manager')).toBeVisible();
+    await page.goto(site + home);
+    await page.locator('#example-cta').click();
+    await checkDemoLanding(page, url);
+
+    if (width === 1440) {
+      await page.goto(site + home);
+      await page.goto(`${url}#ch-2`);
+      await expect(page).toHaveURL(`${url}#ch-2`);
+      await expect(page.locator('#ch-2 h2')).toBeInViewport();
+      await expect(page.locator('#manuscript-analysis-toggle')).toHaveAttribute('aria-pressed', 'false');
+    }
+  }
+}
+
 async function checkLegacyResearchURL(page, javaScriptEnabled) {
   await page.goto(origin + '/lixity/demo/research.html');
   await expect(page).toHaveURL(origin + '/lixity/demo/report.html#research-manager');
@@ -1412,17 +1467,19 @@ async function checkSandboxQuotationPairs(page) {
           await expect(page).toHaveURL(origin + '/lixity/index-de.html');
           await expect(page.locator('html')).toHaveAttribute('lang', 'de');
         }
+        if ((colorScheme === 'light' && !hasTouch && width === 1440) || (hasTouch && width === 320)) {
+          await checkPublicDemoEntries(page, javaScriptEnabled, width);
+        }
         for (const route of routes) {
           if (hasTouch && route !== 'demo/report.html') continue;
           if (!(javaScriptEnabled && colorScheme === 'light') && !fullMatrixRoutes.has(route)) continue;
           if (!route && javaScriptEnabled && colorScheme === 'light' && !hasTouch && width !== 390) {
             await checkLazyPreviewStability(page);
           }
-          if (route === 'demo/report.html' && javaScriptEnabled && page.url().startsWith(origin + '/')) {
-            // Measure the default manuscript layout independently of the previously saved view.
-            await page.evaluate(() => localStorage.removeItem('lixity_active_view'));
-          }
-          await page.goto(origin + '/lixity/' + route);
+          // The detailed workspace checks exercise the unannotated opening view.
+          // The bare, annotated entry is checked separately in both languages.
+          const entry = route === 'demo/report.html' ? route + '#view-analysis' : route;
+          await page.goto(origin + '/lixity/' + entry);
           assert.equal(await page.locator('h1').count(), 1);
           const headings = await page.locator('h1,h2,h3,h4,h5,h6').evaluateAll(nodes => nodes.map(node => Number(node.tagName[1])));
           headings.forEach((level, index) => {

@@ -17322,7 +17322,7 @@ window.addEventListener("hashchange", checkUrlHashView);
 
 if (window.location.hash) {
   checkUrlHashView();
-} else {
+} else if (!document.body.hasAttribute("data-demo-entry")) {
   try {
     var savedView = localStorage.getItem("lixity_active_view");
     if (savedView && document.querySelector('.view-pane[data-view-pane="' + savedView + '"]')) {

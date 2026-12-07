@@ -1599,7 +1599,18 @@
   document.body.classList.add("manuscript-reading");
   panels.forEach(enhanceText);
   document.dispatchEvent(new Event("lixity:reader-ready"));
-  workbench.dispatch({type: "analysis", value: false});
+  var demoChapter = !window.location.hash && document.getElementById(document.body.dataset.demoEntry || "");
+  if (demoChapter) {
+    defaultMetric(true);
+    workbench.dispatch({type: "analysis", value: true});
+    requestAnimationFrame(function() {
+      if (window.location.hash || workbench.state().view !== "analysis") return;
+      var firstMark = demoChapter.querySelector(".reader-comparison-value:not([hidden])");
+      scrollAndFlash(firstMark?.closest(".ptext") || demoChapter, {behavior: "instant"});
+    });
+  } else {
+    workbench.dispatch({type: "analysis", value: false});
+  }
   var hashId = window.location.hash.slice(1);
   var hash = hashId ? document.getElementById(hashId) : null;
   if (document.body.dataset.editionPosition) {

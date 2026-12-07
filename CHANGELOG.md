@@ -7,6 +7,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Start the German and English public demos at a marked paragraph in the
+  second chapter. Direct links still open their specific research view or passage.
+
 - Share navigation and card styling across the public website. Lead with the
   browser exercise, clarify how local manuscript analysis works, and match
   the homepage screenshot to the selected theme.

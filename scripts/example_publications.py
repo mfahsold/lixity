@@ -39,6 +39,14 @@ def _require(condition: bool, message: str) -> None:
         raise SystemExit(message)
 
 
+def _demo_entry(document: str) -> str:
+    """Open the public example in its annotated manuscript on a bare URL."""
+    body = '<body id="top" class="lixity-workspace has-reading"'
+    _require(document.count(body) == 1, "the demo entry requires one manuscript workspace")
+    _require(document.count('id="ch-2"') == 1, "the demo entry requires the second chapter")
+    return document.replace(body, body + ' data-demo-entry="ch-2"', 1)
+
+
 def _analytics_endpoint(root: Path) -> str | None:
     """Derive the demo's narrow image policy from its reviewed public config."""
     try:
@@ -280,7 +288,7 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
 
     bundle = prepare_site(project, manuscript=manuscript, include_research=True, include_source_files=True)
     files = {name: content for name, content in bundle.files.items() if name not in ("index.html", "manifest.json")}
-    document = bundle.files["index.html"].decode("utf-8")
+    document = _demo_entry(bundle.files["index.html"].decode("utf-8"))
     # The reviewed public wrapper has one additional, disclosed image endpoint.
     # Replace the private export policy rather than intersecting two policies.
     document = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", document, count=1)
@@ -288,7 +296,7 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
     document = _replace_title(document, page_title)
     document = re.sub(
         r'<p class="sub">English</p>',
-        '<p class="sub">Compare the tipping crate with the harbour description, then open the research behind the scene.</p>',
+        '<p class="sub">Open a sentence-length mark in the manuscript to see what Lixity counted.</p>',
         document,
         count=1,
     )
@@ -316,7 +324,7 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
         files[DEMO_DOSSIER_PDF] = dossier_pdf
         pdf_links.append((DEMO_DOSSIER_PDF, "Mara’s saved dossier (PDF)"))
     about_paragraphs = [
-        "Start in Research with Dossiers: Warehouse 4 case notes connects the customs log, an office discrepancy and exact manuscript quotations. "
+        "Under Research → Dossiers, Warehouse 4 case notes connects the customs log, an office discrepancy and exact manuscript quotations. "
         "The preliminary log and its correction disagree about where the crate was opened; claim versions preserve the earlier interpretation. "
         "Open the Warehouse 4 exhibit book to hear the watchman and inspect the dispatch and ledger. "
         "The claims timeline places these records alongside the inspection, and the case notes hold four authored journeys. "
@@ -537,10 +545,15 @@ def build_research_demo_de(root: Path, project: Path) -> Path:
 
     bundle = prepare_site(project, manuscript=manuscript, include_research=True, include_source_files=True)
     files = {name: content for name, content in bundle.files.items() if name not in ("index.html", "manifest.json")}
-    document = bundle.files["index.html"].decode("utf-8")
+    document = _demo_entry(bundle.files["index.html"].decode("utf-8"))
     document = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", document, count=1)
     page_title = f"{title} – Deutsche WIP-Demo"
     document = _replace_title(document, page_title)
+    document = document.replace(
+        '<p class="sub">Deutsch</p>',
+        '<p class="sub">Eine Markierung zur Satzlänge öffnet die Erklärung direkt an der Textstelle.</p>',
+        1,
+    )
     head = _head_metadata(
         canonical=f"{SITE}/demo/de/report.html",
         title=page_title,
