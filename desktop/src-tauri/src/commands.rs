@@ -19,7 +19,9 @@ use crate::security::{
 use crate::sidecar::{sidecar_log_dir, PythonSidecar};
 use crate::updater::{check_latest_release, UpdateCheckResult};
 use crate::window_chrome::{preferred_theme, workspace_title};
-use crate::window_state::{load_window_geometry, DEFAULT_HEIGHT, DEFAULT_WIDTH, MIN_HEIGHT, MIN_WIDTH};
+use crate::window_state::{
+    load_window_geometry, WorkArea, DEFAULT_HEIGHT, DEFAULT_WIDTH, MIN_HEIGHT, MIN_WIDTH,
+};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -191,7 +193,25 @@ pub fn spawn_desktop_window(
         let geom = load_window_geometry();
         builder = builder.inner_size(geom.width, geom.height);
         if let (Some(x), Some(y)) = (geom.x, geom.y) {
-            builder = builder.position(x, y);
+            let recenter = app.available_monitors().is_ok_and(|monitors| {
+                geom.should_recenter(monitors.iter().map(|monitor| {
+                    let work_area = monitor.work_area();
+                    let scale = monitor.scale_factor();
+                    let origin = work_area.position.to_logical::<f64>(scale);
+                    let size = work_area.size.to_logical::<f64>(scale);
+                    WorkArea {
+                        x: origin.x,
+                        y: origin.y,
+                        width: size.width,
+                        height: size.height,
+                    }
+                }))
+            });
+            builder = if recenter {
+                builder.center().prevent_overflow()
+            } else {
+                builder.position(x, y)
+            };
         }
         if geom.maximized {
             builder = builder.maximized(true);

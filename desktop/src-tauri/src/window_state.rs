@@ -12,6 +12,16 @@ pub const MIN_HEIGHT: f64 = 560.0;
 const MAX_WIDTH: f64 = 3840.0;
 const MAX_HEIGHT: f64 = 2160.0;
 const MAX_COORD: f64 = 10_000.0;
+const TITLE_BAR_HEIGHT: f64 = 32.0;
+const MIN_VISIBLE_TITLE_WIDTH: f64 = 96.0;
+const MIN_VISIBLE_TITLE_HEIGHT: f64 = 16.0;
+
+pub(crate) struct WorkArea {
+    pub(crate) x: f64,
+    pub(crate) y: f64,
+    pub(crate) width: f64,
+    pub(crate) height: f64,
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WindowGeometry {
@@ -65,6 +75,20 @@ impl WindowGeometry {
         }
         self
     }
+
+    pub(crate) fn should_recenter(&self, work_areas: impl IntoIterator<Item = WorkArea>) -> bool {
+        let (Some(x), Some(y)) = (self.x, self.y) else {
+            return false;
+        };
+        let mut work_areas = work_areas.into_iter().peekable();
+        // A missing monitor inventory cannot establish that the saved window is off-screen.
+        work_areas.peek().is_some()
+            && !work_areas.any(|area| {
+                let width = (x + self.width).min(area.x + area.width) - x.max(area.x);
+                let height = (y + TITLE_BAR_HEIGHT).min(area.y + area.height) - y.max(area.y);
+                width >= MIN_VISIBLE_TITLE_WIDTH && height >= MIN_VISIBLE_TITLE_HEIGHT
+            })
+    }
 }
 
 pub fn load_window_geometry() -> WindowGeometry {
@@ -78,6 +102,23 @@ pub fn save_window_geometry(geometry: WindowGeometry) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn primary_work_area() -> WorkArea {
+        WorkArea {
+            x: 0.0,
+            y: 33.0,
+            width: 1728.0,
+            height: 994.0,
+        }
+    }
+
+    fn saved_position(x: f64, y: f64) -> WindowGeometry {
+        WindowGeometry {
+            x: Some(x),
+            y: Some(y),
+            ..WindowGeometry::default()
+        }
+    }
 
     #[test]
     fn clamps_extreme_dimensions_and_invalid_coords() {
@@ -110,5 +151,30 @@ mod tests {
         let json = serde_json::to_string(&original).unwrap();
         let parsed: WindowGeometry = serde_json::from_str(&json).unwrap();
         assert_eq!(parsed.sanitized(), original);
+    }
+
+    #[test]
+    fn recenters_a_detached_window_or_one_with_a_hidden_title_bar() {
+        assert!(saved_position(3000.0, 100.0).should_recenter([primary_work_area()]));
+        assert!(saved_position(100.0, -200.0).should_recenter([primary_work_area()]));
+        assert!(saved_position(1720.0, 100.0).should_recenter([primary_work_area()]));
+    }
+
+    #[test]
+    fn keeps_reachable_windows_on_negative_coordinates_or_partially_in_view() {
+        let left = WorkArea {
+            x: -1440.0,
+            y: -100.0,
+            width: 1440.0,
+            height: 900.0,
+        };
+        assert!(!saved_position(-1200.0, -80.0).should_recenter([primary_work_area(), left]));
+        assert!(!saved_position(1500.0, 24.0).should_recenter([primary_work_area()]));
+    }
+
+    #[test]
+    fn leaves_placement_alone_without_saved_coordinates_or_a_monitor_inventory() {
+        assert!(!WindowGeometry::default().should_recenter([primary_work_area()]));
+        assert!(!saved_position(3000.0, 100.0).should_recenter([]));
     }
 }
