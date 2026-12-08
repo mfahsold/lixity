@@ -20,6 +20,7 @@ from .language import quotation_capture_group
 Range: TypeAlias = tuple[int, int]
 QuotationKind: TypeAlias = Literal["quotation", "marked_speech", "custom"]
 QuotationContext: TypeAlias = Literal["in_quotation", "outside_quotation", "overlaps_quotation"]
+_SPAN_SENTINEL = 2 ** 63
 
 
 @dataclass(frozen=True, order=True)
@@ -47,12 +48,20 @@ class QuotationAnalysis:
 def quotation_context(
     start: int, end: int, ranges: Sequence[Range], unclear: Sequence[Range],
 ) -> QuotationContext | None:
-    """Classify an exact span against known ranges and unresolved boundaries."""
-    if any(left <= start and end <= right for left, right in ranges):
+    """Classify an exact span against known ranges and unresolved boundaries.
+
+    ``ranges`` and ``unclear`` are sorted, non-overlapping spans as produced by
+    ``merge_quotation_spans``; the lookup uses their start order.
+    """
+    range_index = bisect_right(ranges, (start, _SPAN_SENTINEL)) - 1
+    if range_index >= 0 and end <= ranges[range_index][1]:
         return "in_quotation"
-    if any(start < right and end > left for left, right in unclear):
+    unclear_index = bisect_right(unclear, (start, _SPAN_SENTINEL)) - 1
+    if any(0 <= i < len(unclear) and start < unclear[i][1] and end > unclear[i][0]
+           for i in (unclear_index, unclear_index + 1)):
         return None
-    if any(start < right and end > left for left, right in ranges):
+    if any(0 <= i < len(ranges) and start < ranges[i][1] and end > ranges[i][0]
+           for i in (range_index, range_index + 1)):
         return "overlaps_quotation"
     return "outside_quotation"
 

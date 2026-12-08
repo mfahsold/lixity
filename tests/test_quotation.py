@@ -9,9 +9,24 @@ from lixity.quotation import (
     QuotationAnalysis,
     count_quoted_words,
     partition_quoted_words,
+    quotation_context,
     quoted_word_counts,
     scan_quotations,
 )
+
+
+@pytest.mark.parametrize(("start", "end", "ranges", "unclear", "expected"), [
+    (6, 9, ((5, 10), (20, 30)), (), "in_quotation"),
+    (5, 10, ((5, 10),), (), "in_quotation"),
+    (8, 12, ((5, 10),), (), "overlaps_quotation"),
+    (16, 24, ((5, 10), (20, 30)), (), "overlaps_quotation"),
+    (10, 11, ((5, 10), (20, 30)), (), "outside_quotation"),
+    (11, 13, ((5, 10),), ((12, 15),), None),
+    (16, 19, ((5, 10),), ((12, 15),), "outside_quotation"),
+    (0, 3, (), (), "outside_quotation"),
+])
+def test_quotation_context_uses_sorted_merged_ranges(start, end, ranges, unclear, expected):
+    assert quotation_context(start, end, ranges, unclear) == expected
 
 
 def sections(text, result):
