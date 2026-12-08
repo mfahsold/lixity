@@ -247,6 +247,11 @@ def _home_screenshots(base: Path, language: str) -> dict[str, str]:
     fields = {}
     for role, path in home_screenshot_paths(language).items():
         fields.update(_png_fields(base, role, path))
+        webp = Path(path).with_suffix('.webp').as_posix()
+        if (base / 'docs' / webp).is_file():
+            fields[role + '_source'] = f'<source srcset="{webp}" type="image/webp"/>'
+        else:
+            fields[role + '_source'] = ''
         if role not in ('hero_light', 'hero_dark'):
             continue
         candidates = []
@@ -254,7 +259,6 @@ def _home_screenshots(base: Path, language: str) -> dict[str, str]:
             variant = Path(path).with_name(f'{Path(path).stem}-{width}.webp').as_posix()
             if (base / 'docs' / variant).is_file():
                 candidates.append(f'{variant} {width}w')
-        webp = Path(path).with_suffix('.webp').as_posix()
         if (base / 'docs' / webp).is_file():
             candidates.append(f'{webp} {fields[role + "_width"]}w')
         fields[role + '_srcset'] = ', '.join(candidates)
@@ -298,8 +302,7 @@ def _home_tour(base: Path, language: str, fields: dict[str, str]) -> dict[str, s
         portrait_poster = urls['tour_portrait_poster']
         sources.insert(0, f'<source src="{urls["tour_portrait_mp4"]}" type="video/mp4" media="{portrait}"/>')
         sources.append(f'<source src="{urls["tour_landscape_webm"]}" type=\'video/webm; codecs="av01.0.08M.08"\'/>')
-        preloads = (f'{preload} media="(orientation: landscape)"/>\n'
-                    f'<link rel="preload" as="image" href="{portrait_poster}" media="{portrait}"/>')
+        preloads = f'{preload} media="(orientation: landscape)"/>'
         portrait_attribute = f' data-portrait-poster="{portrait_poster}"'
         downloads.append((urls['tour_social_horizontal'], fields['tour_share_horizontal']))
     else:

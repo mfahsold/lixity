@@ -853,7 +853,7 @@ def _encode_webp(source: Path, target: Path, *, width: int | None = None, qualit
 
 
 def encode_homepage_hero_webp() -> None:
-    """Encode reviewed homepage hero stills as WebP siblings and responsive widths.
+    """Encode reviewed homepage stills as WebP siblings, with responsive hero widths.
 
     The PNG stays canonical for social previews and metadata. A missing encoder
     leaves the PNG-only site complete, so this never becomes a hard dependency.
@@ -861,15 +861,17 @@ def encode_homepage_hero_webp() -> None:
     docs = BASE_DIR / "docs"
     for language in DEMOS:
         paths = home_screenshot_paths(language)
-        for role in ("hero_light", "hero_dark"):
-            source = docs / paths[role]
+        for role, path in paths.items():
+            source = docs / path
             if not source.is_file():
                 continue
-            targets = [(source.with_suffix(".webp"), None, 95)]
-            targets += [
-                (source.with_name(f"{source.stem}-{width}.webp"), width, 90)
-                for width in HERO_RESPONSIVE_WIDTHS
-            ]
+            hero = role in ("hero_light", "hero_dark")
+            targets = [(source.with_suffix(".webp"), None, 95 if hero else 90)]
+            if hero:
+                targets += [
+                    (source.with_name(f"{source.stem}-{width}.webp"), width, 90)
+                    for width in HERO_RESPONSIVE_WIDTHS
+                ]
             for target, width, quality in targets:
                 if _encode_webp(source, target, width=width, quality=quality):
                     print(f"Encoded {target.relative_to(docs)}")

@@ -74,9 +74,10 @@ images. Run `make docs-sync` after regenerating a card, then check the link and
 preview using `make pages-preview`. Some social platforms cache preview images.
 
 The homepage hero PNG stays canonical for metadata and social previews.
-`make screenshots` also encodes its WebP sibling and the 1440 px responsive
-variant; the page selects between them with `srcset` and `sizes`. Staging
-includes only these reviewed derivatives.
+`make screenshots` also encodes WebP siblings for every homepage still and the
+1440 px responsive hero variant; the page selects between them with `srcset`
+and `sizes`. The portrait tour poster is fetched only when the recording is
+near the viewport. Staging includes only these reviewed derivatives.
 
 ## Public site
 

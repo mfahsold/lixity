@@ -11,7 +11,10 @@
   const cues = [...figure.querySelectorAll('[data-start]')];
   const portrait = matchMedia('(orientation: portrait)');
   const landscapePoster = video.getAttribute('poster');
+  let nearViewport = !('IntersectionObserver' in window);
   const applyPoster = () => {
+    // Defer the large portrait still until the recording is close to the viewport.
+    if (portrait.matches && video.dataset.portraitPoster && !nearViewport) return;
     const target = portrait.matches && video.dataset.portraitPoster
       ? video.dataset.portraitPoster : landscapePoster;
     if (video.getAttribute('poster') !== target) video.setAttribute('poster', target);
@@ -104,6 +107,8 @@
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
+        nearViewport = entry.isIntersecting;
+        applyPoster();
         if (!entry.isIntersecting) video.pause();
         else if (entry.intersectionRatio >= .5 && !attempted && !reducedMotion &&
                  !navigator.connection?.saveData && !document.hidden) void play();

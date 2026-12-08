@@ -1329,7 +1329,8 @@ class TestPublicLanguages(unittest.TestCase):
                         ('href', 'social-hook-16x9.mp4'),
                     ])
                     self.assertIn('media="(orientation: portrait)"', text)
-                    self.assertIn('rel="preload" as="image" href="videos/product-tour-portrait.png?v=', text)
+                    self.assertIn('data-portrait-poster="videos/product-tour-portrait.png?v=', text)
+                    self.assertNotIn('rel="preload" as="image" href="videos/product-tour-portrait.png', text)
                     self.assertLess(text.index('videos/product-tour.mp4?v='), text.index('videos/product-tour.webm?v='))
                 else:
                     media.append(('href', f'{video_name}.mp4'))

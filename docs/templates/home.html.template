@@ -81,7 +81,9 @@ $hero_sources
 <p class="section-note">$scene_note</p>
 </div>
 <a class="site-media-link" href="$measurement_image">
+<picture>$measurement_source
 <img class="scene-image site-media site-media--fit" src="$measurement_image" alt="$tour_share_image_alt" width="$measurement_width" height="$measurement_height" loading="lazy" decoding="async"/>
+</picture>
 </a>
 </section>
 <section class="site-section home-film" aria-labelledby="film-title">
@@ -122,7 +124,9 @@ $tour_downloads
 <div class="site-actions"><a href="$demo_path#research-manager" hreflang="$demo_language">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div>
 </div>
 <a class="site-media-link" href="$research_image">
+<picture>$research_source
 <img class="site-media site-media--fit" src="$research_image" alt="$research_image_alt" width="$research_width" height="$research_height" loading="lazy" decoding="async"/>
+</picture>
 </a>
 </article>
 <article id="writing" class="site-card home-feature"><h3>$read_title</h3><p>$read_text</p><div class="site-actions"><a href="$chapter_revision_path" hreflang="$chapter_revision_lang">$chapter_revision_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">$editor_link</a></div></article>
