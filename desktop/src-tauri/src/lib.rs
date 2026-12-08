@@ -1,4 +1,5 @@
 //! Lixity cross-platform Rust desktop host (macOS, Windows, Linux).
+#![deny(clippy::undocumented_unsafe_blocks)]
 
 pub mod audio_capture;
 pub mod commands;

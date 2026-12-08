@@ -202,6 +202,8 @@ struct WindowsJobGuard {
 impl Drop for WindowsJobGuard {
     fn drop(&mut self) {
         if self.raw_handle != 0 {
+            // SAFETY: the handle was created by CreateJobObjectW and is owned by this
+            // guard. Drop closes it exactly once, and no copy of it outlives the guard.
             unsafe {
                 windows_sys::Win32::Foundation::CloseHandle(
                     self.raw_handle as windows_sys::Win32::Foundation::HANDLE,
@@ -636,6 +638,8 @@ fn attach_kill_on_close_job(child: &Child) -> Option<WindowsJobGuard> {
         JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     };
 
+    // SAFETY: both arguments are documented null defaults. A null return is
+    // checked below; `info` is zero-initialized and passed with its exact size.
     unsafe {
         let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
         if job.is_null() {
