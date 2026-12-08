@@ -6,20 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from lixity import log, speech_qwen
+from lixity import speech_qwen
 from lixity.speech import generate_silence_wav
 from lixity.speech_profiles import QWEN_MODEL
-
-
-@pytest.fixture
-def recorded():
-    stream = io.StringIO()
-    logger = log.get_logger()
-    previous_handlers, previous_level = list(logger.handlers), logger.level
-    log.configure(stream=stream, level="INFO", force=True)
-    yield stream
-    logger.handlers = previous_handlers
-    logger.setLevel(previous_level)
 
 
 def _fail_model_load(path):

@@ -1,10 +1,10 @@
 # Rust evaluation for the shared analysis engine
 
-The Rust/Tauri desktop host and the analysis engine have independent
-acceptance criteria. Desktop work owns native windows, OS integrations and
-installer verification. This evaluation applies to individual hot paths in
-the existing analysis engine and records which measured kernels qualify for
-production integration.
+The shared analysis engine runs in Python. The Rust/Tauri desktop host owns
+native windows, OS integration and installers. This record tracks experiments
+on measured analysis bottlenecks. The latest scanner evaluation still calls
+for a repeatable gain on the public novels and verified native packaging
+before production integration. [Evaluation log](#evaluation-log) ·
 [Desktop host boundary](ARCHITECTURE.md#desktop-host-boundary)
 
 The native desktop host uses Rust with Tauri. The Goose systems language can

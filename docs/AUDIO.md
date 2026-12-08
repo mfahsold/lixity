@@ -5,23 +5,19 @@ synthesis in the desktop app, local browser app or CLI. See
 [Workspace](WORKSPACE.md) for project work, [Usage](USAGE.md) for commands and
 [Installation](INSTALLATION.md#find-your-setup-task) for setup.
 
-> [!NOTE]
-> **Feature maturity:** **Local voice recording and the Teleprompter work
-> reliably today**—including microphone capture, take export/import, reference
-> preparation, and rehearsing aloud with direction cues, phonetics and dossier
-> context. **TTS audio generation is optional and capability-gated**: recommended
-> local adapters (ZONOS3 via MLX-Audio, IMS-Toucan), advanced adapters (official
-> ZONOS3 v2, OpenAI-compatible endpoints, Qwen, Coqui/OpenVoice) and retired
-> engines (`f5-tts`) each declare their supported controls explicitly and always
-> require human listening review.
+For a first read-through, open **Manuscript → Teleprompter** and rehearse a
+passage in your own voice. To keep a take, select your microphone, record,
+then replay it before downloading or saving an excerpt as a reference. This
+workflow uses the local workspace. [Teleprompter](#manuscript-teleprompter-direction-cues-phonetics-and-synchronized-dossier-images) ·
+[Record and review](#author-voice-recording-and-listening)
 
-The current published package includes recording, passage direction, the
-teleprompter, project voice probes and reference sets, and a shared pronunciation
-lexicon. Recording and rehearsal use the local workspace. Speech synthesis
-requires a configured engine or service with the relevant capabilities.
-Audio settings, direction, timeline and transcript schemas have independent
-versions. Check your installation with `lixity --version` and the relevant
-command's `--help`.
+If you want Lixity to generate speech, choose a compatible engine after you
+know which passage and controls you need. Start with one paragraph and listen
+before rendering a chapter. [Choose a synthesis route](#choose-a-synthesis-route)
+
+Check feature availability with `lixity --version` and the relevant command’s
+`--help`. Audio settings, direction, timeline and transcript schemas have
+independent versions.
 
 | I want to… | Open in the workspace | Commands and details |
 | --- | --- | --- |
@@ -43,19 +39,27 @@ Native JSON plan previews include a run summary with the saved-direction setting
 
 ## Getting started
 
-1. Open a writable project. To narrate in your own voice, first [record or import
-   a reference](#author-voice-recording-and-listening). In **Voice profiles**,
-   choose the model, language and voice or reference, then select **Save profiles**.
-2. In the manuscript, open **Listen and direct** with the headphones control.
-   Choose a passage. Use **Export direction → Preview export** to check what the
-   plan carries. For generated sound, configure the selected runtime or provider
-   and choose **Preview paragraph**. Listen to the result before saving direction
-   or rendering a chapter. [Speech setup](#choose-a-synthesis-route) ·
-   [Baseline comparison](#check-narration-continuity-before-a-chapter-render) ·
-   [Add timing, delivery and pronunciation](#choose-the-right-direction-control)
-3. Switch to **Chapter audio**, choose the chapter and select **Render chapter**.
-   Listen and download the WAV from the player. Open **Chapter recording** to
-   check whether the project has a recording ready for reader export. [Chapter recordings](#retain-or-import-chapter-audio)
+### Read a passage in your own voice
+
+1. Open a writable project and select the passage in **Manuscript**.
+2. Open **Teleprompter**. Read the passage with its cues, then record and replay
+   a take when you are ready.
+3. Download the take to keep it. Use **Author's voice** if you want to review
+   an excerpt and its transcript as a saved voice reference. [Take review](#author-voice-recording-and-listening)
+
+### Hear a generated reading
+
+1. Choose an engine, language and voice in **Voice profiles**, then select
+   **Save profiles**. For a compatible model, you can choose a
+   [recorded or imported reference](#author-voice-recording-and-listening).
+2. In **Manuscript → Listen and direct**, choose a passage and select
+   **Preview paragraph**. Use **Export direction → Preview export** if you
+   want to inspect the plan before sending it to the engine. [Direction controls](#choose-the-right-direction-control)
+3. Listen for pronunciation, pacing and changes in voice. If the paragraph
+   holds up, open **Chapter audio**, select the chapter and render it. Open
+   **Chapter recording** to review the retained WAV before including it in a
+   reader export. [Listening checks](#check-narration-continuity-before-a-chapter-render) ·
+   [Chapter recordings](#retain-or-import-chapter-audio)
 
 ### Which recording to use
 

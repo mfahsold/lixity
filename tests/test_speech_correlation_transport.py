@@ -19,17 +19,6 @@ from lixity.speech_references import save_reference
 from lixity.speech_worker import MAX_REQUEST_BYTES, synthesize_native
 
 
-@pytest.fixture
-def recorded():
-    stream = io.StringIO()
-    logger = log.get_logger()
-    previous_handlers, previous_level = list(logger.handlers), logger.level
-    log.configure(stream=stream, level="INFO", force=True)
-    yield stream
-    logger.handlers = previous_handlers
-    logger.setLevel(previous_level)
-
-
 def test_client_sends_correlation_only_with_render_scope():
     requests = []
     headers = Message()
