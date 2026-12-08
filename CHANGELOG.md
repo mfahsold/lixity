@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Serve the homepage hero through responsive WebP widths and stage only those
+  reviewed derivatives.
 - Keep the project settings action bar visible while scrolling and trim the
   project ribbon to six destinations with clearer names. German interface copy
   addresses the reader consistently.

@@ -49,6 +49,7 @@ HOME_SCREENSHOTS = {
     'measurement': 'dashboard-measurement-focus',
     'research': 'dashboard-research-dossiers',
 }
+HERO_RESPONSIVE_WIDTHS = (1440,)
 SANDBOX_PAGE = Path('sandbox/index.html')
 BLOG_INDEX = Path('blog/index.html')
 
@@ -246,18 +247,29 @@ def _home_screenshots(base: Path, language: str) -> dict[str, str]:
     fields = {}
     for role, path in home_screenshot_paths(language).items():
         fields.update(_png_fields(base, role, path))
+        if role not in ('hero_light', 'hero_dark'):
+            continue
+        candidates = []
+        for width in HERO_RESPONSIVE_WIDTHS:
+            variant = Path(path).with_name(f'{Path(path).stem}-{width}.webp').as_posix()
+            if (base / 'docs' / variant).is_file():
+                candidates.append(f'{variant} {width}w')
         webp = Path(path).with_suffix('.webp').as_posix()
         if (base / 'docs' / webp).is_file():
-            fields[role + '_webp'] = webp
+            candidates.append(f'{webp} {fields[role + "_width"]}w')
+        fields[role + '_srcset'] = ', '.join(candidates)
+    sizes = '(max-width: 58rem) 100vw, 44rem'
+    fields['hero_sizes'] = sizes
     sources = []
     for role, media in (('hero_dark', '(prefers-color-scheme: dark)'), ('hero_light', None)):
-        webp = fields.get(role + '_webp')
-        if not webp:
+        srcset = fields.get(role + '_srcset')
+        if not srcset:
             continue
         media_attribute = f' media="{media}"' if media else ''
         width, height = fields[role + '_width'], fields[role + '_height']
         sources.append(
-            f'<source srcset="{webp}" type="image/webp"{media_attribute} width="{width}" height="{height}"/>'
+            f'<source srcset="{srcset}" type="image/webp"{media_attribute} sizes="{sizes}" '
+            f'width="{width}" height="{height}"/>'
         )
     fields['hero_sources'] = '\n'.join(sources)
     return fields

@@ -50,6 +50,7 @@ from lixity.ui.manuscript_document import reader_blocks  # noqa: E402
 from lixity.ui.render_contracts import DashboardContent, DashboardOptions  # noqa: E402
 from scripts.build_public_site import (  # noqa: E402
     BASE,
+    HERO_RESPONSIVE_WIDTHS,
     home_screenshot_paths,
     home_share_card_alt,
     home_share_card_path,
@@ -829,16 +830,34 @@ def _capture_localized_screenshots(args: argparse.Namespace, parser: argparse.Ar
     return 0
 
 
+def _encode_webp(source: Path, target: Path, *, width: int | None = None, quality: int = 95) -> bool:
+    """Encode one reviewed still and report whether the target was written."""
+    cwebp = shutil.which("cwebp")
+    ffmpeg = shutil.which("ffmpeg")
+    if cwebp is None and ffmpeg is None:
+        return False
+    if target.is_file() and target.stat().st_mtime >= source.stat().st_mtime:
+        return False
+    if cwebp is not None:
+        command = [cwebp, "-quiet", "-q", str(quality)]
+        if width is not None:
+            command += ["-resize", str(width), "0"]
+        command += [str(source), "-o", str(target)]
+    else:
+        command = [ffmpeg, "-v", "error", "-y", "-i", str(source)]
+        if width is not None:
+            command += ["-vf", f"scale={width}:-1"]
+        command += ["-c:v", "libwebp", "-quality", str(quality), str(target)]
+    subprocess.run(command, check=True)  # noqa: S603 -- fixed encoder and reviewed local source
+    return True
+
+
 def encode_homepage_hero_webp() -> None:
-    """Encode reviewed homepage hero stills as WebP siblings for the <picture> sources.
+    """Encode reviewed homepage hero stills as WebP siblings and responsive widths.
 
     The PNG stays canonical for social previews and metadata. A missing encoder
     leaves the PNG-only site complete, so this never becomes a hard dependency.
     """
-    cwebp = shutil.which("cwebp")
-    ffmpeg = shutil.which("ffmpeg")
-    if cwebp is None and ffmpeg is None:
-        return
     docs = BASE_DIR / "docs"
     for language in DEMOS:
         paths = home_screenshot_paths(language)
@@ -846,14 +865,14 @@ def encode_homepage_hero_webp() -> None:
             source = docs / paths[role]
             if not source.is_file():
                 continue
-            target = source.with_suffix(".webp")
-            if target.is_file() and target.stat().st_mtime >= source.stat().st_mtime:
-                continue
-            command = ([cwebp, "-quiet", "-q", "95", str(source), "-o", str(target)] if cwebp is not None
-                       else [ffmpeg, "-v", "error", "-y", "-i", str(source),
-                             "-c:v", "libwebp", "-quality", "95", str(target)])
-            subprocess.run(command, check=True)  # noqa: S603 -- fixed encoder and reviewed local source
-            print(f"Encoded {target.relative_to(docs)}")
+            targets = [(source.with_suffix(".webp"), None, 95)]
+            targets += [
+                (source.with_name(f"{source.stem}-{width}.webp"), width, 90)
+                for width in HERO_RESPONSIVE_WIDTHS
+            ]
+            for target, width, quality in targets:
+                if _encode_webp(source, target, width=width, quality=quality):
+                    print(f"Encoded {target.relative_to(docs)}")
 
 
 def main() -> int:

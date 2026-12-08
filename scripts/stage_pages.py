@@ -25,14 +25,14 @@ from tempfile import TemporaryDirectory
 
 try:
     import desktop_downloads
-    from build_public_site import LANGUAGES, page_path, tour_timing_path
+    from build_public_site import HERO_RESPONSIVE_WIDTHS, LANGUAGES, page_path, tour_timing_path
     from make_videos import PUBLIC_VIDEO_FILES
     from public_demos import DEMOS, LEGACY_RESEARCH_PATH, PublicDemo
     from public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES
     from public_documents import iter_public_paths
 except ModuleNotFoundError:
     from scripts import desktop_downloads
-    from scripts.build_public_site import LANGUAGES, page_path, tour_timing_path
+    from scripts.build_public_site import HERO_RESPONSIVE_WIDTHS, LANGUAGES, page_path, tour_timing_path
     from scripts.make_videos import PUBLIC_VIDEO_FILES
     from scripts.public_demos import DEMOS, LEGACY_RESEARCH_PATH, PublicDemo
     from scripts.public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES
@@ -289,12 +289,18 @@ def stage(
     for reviewed in sorted(screenshot_paths):
         if Path(reviewed).suffix != ".png":
             continue
-        companion = Path(reviewed).with_suffix(".webp").as_posix()
-        candidate = source / companion
-        if candidate.is_symlink():
-            raise ValueError(f"Symlink in screenshot derivative: {companion}")
-        if candidate.is_file():
-            screenshot_paths.add(companion)
+        companions = [Path(reviewed).with_suffix(".webp")]
+        companions += [
+            Path(reviewed).with_name(f"{Path(reviewed).stem}-{width}.webp")
+            for width in HERO_RESPONSIVE_WIDTHS
+        ]
+        for companion_file in companions:
+            companion = companion_file.as_posix()
+            candidate = source / companion
+            if candidate.is_symlink():
+                raise ValueError(f"Symlink in screenshot derivative: {companion}")
+            if candidate.is_file():
+                screenshot_paths.add(companion)
     if screenshots:
         screenshot_paths.update({"screenshots/README.md", "screenshots/manifest.json"})
     # Only these deliberately reviewed publication directories are added;

@@ -73,6 +73,11 @@ cards are the homepages' social link previews. Article cards keep their own
 images. Run `make docs-sync` after regenerating a card, then check the link and
 preview using `make pages-preview`. Some social platforms cache preview images.
 
+The homepage hero PNG stays canonical for metadata and social previews.
+`make screenshots` also encodes its WebP sibling and the 1440 px responsive
+variant; the page selects between them with `srcset` and `sizes`. Staging
+includes only these reviewed derivatives.
+
 ## Public site
 
 Homepage templates and locale dictionaries are the source for all seven
