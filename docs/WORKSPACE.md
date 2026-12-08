@@ -157,8 +157,10 @@ of the text currently in the editor.
 
 Recovery lives in `.lixity/editing/recovery.sqlite3`, with up to 20 previous source
 versions and eight unresolved drafts per document. Unresolved drafts are not
-silently evicted; remove a reviewed copy explicitly to free a slot. This directory
-contains manuscript text and must remain private and excluded from version control.
+silently evicted; remove a reviewed copy explicitly to free a slot. The
+**Versions** panel shows the retained counts and the size of the project-wide
+recovery store. This directory contains manuscript text and must remain private
+and excluded from version control.
 It is not included in public reading exports. Use [project backup and restore](PROJECT_BACKUP.md) for an explicit
 verified inventory of saved manuscript, selected settings, research and attachments.
 Add [the recovery option](PROJECT_BACKUP.md#include-editor-recovery-copies)

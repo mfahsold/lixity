@@ -1,6 +1,7 @@
 """Installation diagnostics distinguish source, distribution and live service."""
 
 import json
+import sqlite3
 from importlib import metadata
 from pathlib import Path
 from types import SimpleNamespace
@@ -40,7 +41,34 @@ def test_consistent_installation_and_stopped_service_are_healthy(installed):
 def test_explicit_project_inspection(installed, tmp_path):
     report = installed.doctor(project=str(tmp_path))
     assert report["project"]["root"] == str(tmp_path.resolve())
+    assert report["recovery"]["state"] == "absent"
     assert report["service"]["state"] == "stopped"
+
+    database = tmp_path / ".lixity/editing/recovery.sqlite3"
+    database.parent.mkdir(parents=True)
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "CREATE TABLE recovery (document TEXT, id TEXT, kind TEXT, content BLOB, "
+            "created REAL, base_revision TEXT, PRIMARY KEY(document,id))"
+        )
+        db.executemany("INSERT INTO recovery VALUES (?,?,?,?,?,?)", [
+            ("doc-a", "a" * 32, "draft", b"x", 1.0, None),
+            ("doc-a", "b" * 32, "version", b"y", 2.0, None),
+            ("doc-b", "c" * 32, "draft", b"z", 3.0, None),
+        ])
+    before = database.read_bytes()
+    report = installed.doctor(project=str(tmp_path))
+    assert report["recovery"] == {
+        "state": "available", "bytes": len(before),
+        "documents": 2, "drafts": 2, "versions": 1,
+    }
+    assert database.read_bytes() == before
+
+    database.write_bytes(b"not a recovery journal")
+    report = installed.doctor(project=str(tmp_path))
+    assert report["recovery"]["state"] == "unreadable"
+    assert report["recovery"]["drafts"] is None
+
     missing = installed.doctor(project=str(tmp_path / "missing"))
     assert not missing["ok"]
     assert missing["issues"] == [{"code": "project-unavailable", "severity": "error"}]

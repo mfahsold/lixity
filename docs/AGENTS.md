@@ -85,7 +85,8 @@ explicit manuscript setting resolves. The flag form remains accepted.
 Available in 0.8.1.
 
 `GET /api/manuscript-edit` returns `lixity-editor/1`, selected `document`, original
-byte `revision`, normalized editable `text` and recovery metadata. Native
+byte `revision`, normalized editable `text`, `recovery` metadata and a bounded
+`recovery_store` summary (state, bytes, documents, drafts, versions). Native
 workspace URLs prefix these routes with `/w/<id>`. `POST /api/manuscript-edit`
 requires exactly `document`, `revision`, `operation` and `text` strings. Use a
 unique hexadecimal operation identifier (UUID without hyphens); reuse it only
@@ -400,7 +401,7 @@ observations exit 1. The diagnostic uses `--port`, then `LIXITY_PORT`, then 8765
 For equal reported versions, it compares `installation.package_sha256` with
 `service.running_package_sha256`. A mismatch or missing identity is an explicit
 issue. The running digest is available only when the owned service records it
-at readiness. The optional service field `startup_project` is true for a project startup, false for a project-free startup, and null without a compatible readiness observation. With explicit `--project PATH`, doctor includes the metadata report from `project --json` and propagates structural errors. This root and separately opened browser views are independent of the startup observation.
+at readiness. The optional service field `startup_project` is true for a project startup, false for a project-free startup, and null without a compatible readiness observation. With explicit `--project PATH`, doctor includes the metadata report from `project --json` and propagates structural errors. It also summarises the project's editor recovery journal (`recovery`: state, bytes, documents, drafts and versions) with a read-only open that neither migrates nor writes the database. This root and separately opened browser views are independent of the startup observation.
 Out-of-range numeric ports or invalid `LIXITY_PORT` return
 the same schema with `ok: false` and `error.code: "invalid-service-port"`;
 non-integer explicit `--port` values remain usage errors (exit 2).

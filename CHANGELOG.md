@@ -5,6 +5,14 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep the project settings action bar visible while scrolling and trim the
+  project ribbon to six destinations with clearer names. German interface copy
+  addresses the reader consistently.
+- Report the selected project's editor recovery journal in
+  `doctor --project` and in the editor's Versions panel without migrating or
+  writing it.
+- Resolve quotation context with sorted span lookups instead of rescanning
+  every range for each counted word.
 - Scope thematic signal expressions to their analysis language with
   `signal_keywords_by_language`. Legacy rules follow their owning project
   language across edition selection. Empty expressions produce zero matches.

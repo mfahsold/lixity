@@ -43,6 +43,22 @@ def test_conflict_keeps_external_source_and_recovers_draft_after_restart(tmp_pat
     assert restarted.recover(recovery[0]["id"])["text"] == "My draft"
 
 
+def test_open_reports_the_recovery_store_summary(tmp_path):
+    editor, source = store(tmp_path)
+    assert editor.open()["recovery_store"] == {
+        "state": "absent", "bytes": None, "documents": None, "drafts": None, "versions": None,
+    }
+    opened = editor.open()
+    source.write_text("External version", encoding="utf-8")
+    with pytest.raises(EditConflict):
+        save(editor, opened, "My draft")
+    summary = editor.open()["recovery_store"]
+    assert summary["state"] == "available"
+    assert summary["documents"] == 1
+    assert summary["drafts"] == 1
+    assert summary["bytes"] > 0
+
+
 def test_lost_ack_retry_and_reused_operation(tmp_path):
     editor, source = store(tmp_path)
     opened = editor.open()

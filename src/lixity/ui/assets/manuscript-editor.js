@@ -168,11 +168,14 @@
     if (!versions.open) {
       pulse.open = false;
       cancelPulse();
+    } else if (snapshot) {
+      refreshRecovery().catch(error => show('error', error.message));
     }
   });
   const recovery = document.createElement('select'); recovery.className = 'ctl ctl-sm'; recovery.id = 'manuscript-recovery'; recovery.setAttribute('aria-label', text(8));
   const recoveryNote = document.createElement('p'); recoveryNote.id = 'manuscript-recovery-note'; recoveryNote.className = 'ctl-note';
   recoveryNote.textContent = L('editor_recovery_unsaved');
+  const recoverySummary = document.createElement('p'); recoverySummary.id = 'manuscript-recovery-summary'; recoverySummary.className = 'ctl-note';
   const retry = button(text(11), 'manuscript-save', saveDraft, null, {icon: 'save', shortcut: editorShortcut('S'), className: 'ctl ctl-sm primary'});
   const undoBtn = writingCommandButton('undo', 'manuscript-undo', null, {icon: 'undo', iconOnly: true});
   const redoBtn = writingCommandButton('redo', 'manuscript-redo', null, {icon: 'redo', iconOnly: true});
@@ -501,7 +504,7 @@
   const compareBtn = button(comparisonWords[1], 'manuscript-compare', () => compareVersions(),
     L('editor_compare_versions_help'), {icon: 'git-compare'});
   versionActions.append(recoverBtn, discardBtn, compareBtn, downloadBtn);
-  versionsGroup.append(recovery, recoveryNote, versionActions, pulse);
+  versionsGroup.append(recovery, recoveryNote, recoverySummary, versionActions, pulse);
   document.addEventListener('click', event => {
     if (versions.open && !versions.contains(event.target) && !comparison.contains(event.target)) versions.open = false;
   });
@@ -684,6 +687,7 @@
     .editor-versions-panel {position:absolute;inset-block-start:calc(100% + var(--space-1));inset-inline-end:0;width:min(27rem,100%);margin:0;display:grid;gap:var(--space-2);max-height:60dvh;overflow:auto;}
     .manuscript-editor-toolbar .editor-versions-panel button.ctl {white-space:normal;text-align:start;line-height:var(--line-control);}
     #manuscript-recovery-note {margin:0;}
+    #manuscript-recovery-summary {margin:0;font-variant-numeric:tabular-nums;}
     .editor-group-status {margin-inline-start:auto;padding-inline-start:6px;gap:6px;}
     .editor-group-status > button {flex-shrink:0;}
     .manuscript-editor-toolbar .reader-controls {display:inline-flex;align-items:center;flex-basis:auto;gap:4px;}
@@ -1098,6 +1102,25 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'manuscript-draft.md'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function recoverySize(bytes) {
+    if (typeof bytes !== 'number') return '';
+    const unit = bytes < 1e6 ? 'kilobyte' : 'megabyte';
+    return new Intl.NumberFormat(language, {
+      style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: 1,
+    }).format(bytes / (unit === 'kilobyte' ? 1e3 : 1e6));
+  }
+  function renderRecoverySummary(summary) {
+    if (!summary || summary.state !== 'available') {
+      recoverySummary.hidden = true; recoverySummary.textContent = '';
+      return;
+    }
+    recoverySummary.textContent = L('editor_recovery_store')
+      .replace('{drafts}', String(summary.drafts))
+      .replace('{versions}', String(summary.versions))
+      .replace('{documents}', String(summary.documents))
+      .replace('{size}', recoverySize(summary.bytes));
+    recoverySummary.hidden = false;
+  }
   function showRecovery(current) {
     const selected = recovery.value;
     recovery.replaceChildren(new Option(text(16), ''));
@@ -1108,6 +1131,7 @@
       recovery.append(option);
       if (row.id === selected) recovery.value = selected;
     });
+    renderRecoverySummary(current.recovery_store);
     syncRecoveryActions();
   }
   let recoveryRefresh = null;

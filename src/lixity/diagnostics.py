@@ -54,11 +54,15 @@ def doctor(*, port: int = DEFAULT_PORT, project: str | None = None) -> dict[str,
 
     project_fields = {}
     if project is not None:
+        from .manuscript_editing import recovery_store_summary
         from .project_structure import inspect_project
 
         try:
             inspection = inspect_project(project)
             project_fields["project"] = inspection
+            project_fields["recovery"] = recovery_store_summary(
+                Path(inspection["root"]) / ".lixity" / "editing" / "recovery.sqlite3"
+            )
             from .research.catalogue import index_status
             from .research.repository import Repository
 

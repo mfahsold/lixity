@@ -87,6 +87,50 @@ _RECOVERY_BUSY_TIMEOUT = 5.0
 _SELECT_RECOVERY_CONTENT = "SELECT CASE WHEN typeof(content) = 'blob' AND length(content) <= ? THEN content END AS content"
 
 
+def _recovery_summary(db: sqlite3.Connection, database: Path) -> dict[str, Any]:
+    """Count retained copies on an already opened recovery connection."""
+    summary: dict[str, Any] = {"state": "unreadable", "bytes": None, "documents": None,
+                              "drafts": None, "versions": None}
+    try:
+        info = database.lstat()
+    except OSError:
+        return summary
+    if not stat.S_ISREG(info.st_mode):
+        return summary
+    summary["bytes"] = info.st_size
+    db.execute("PRAGMA trusted_schema=OFF")
+    tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if "recovery" not in tables:
+        return summary
+    counts = dict(db.execute("SELECT kind, count(*) FROM recovery GROUP BY kind"))
+    documents = int(db.execute("SELECT count(DISTINCT document) FROM recovery").fetchone()[0])
+    return summary | {"state": "available", "documents": documents,
+                      "drafts": int(counts.get("draft", 0)), "versions": int(counts.get("version", 0))}
+
+
+def recovery_store_summary(database: str | Path) -> dict[str, Any]:
+    """Describe one recovery journal without migrating or writing it.
+
+    Counts cover retained drafts, source versions and distinct documents. An
+    absent or unreadable journal is reported explicitly, never as zero copies.
+    """
+    path = Path(database)
+    unknown: dict[str, Any] = {"state": "absent", "bytes": None, "documents": None,
+                              "drafts": None, "versions": None}
+    try:
+        info = path.lstat()
+    except OSError:
+        return unknown
+    if not stat.S_ISREG(info.st_mode):
+        return unknown | {"state": "unreadable"}
+    try:
+        db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=_RECOVERY_BUSY_TIMEOUT)
+        with closing(db):
+            return _recovery_summary(db, path)
+    except (OSError, sqlite3.Error, ValueError):
+        return unknown | {"state": "unreadable", "bytes": info.st_size}
+
+
 class EditConflict(ValueError):
     """The caller's base no longer identifies the selected source."""
 
@@ -422,13 +466,17 @@ class ManuscriptStore:
             data = self._read()
             text, _, _ = _decode(data)
             recovery: list[dict[str, Any]] = []
+            recovery_store: dict[str, Any] = {"state": "absent", "bytes": None, "documents": None,
+                                              "drafts": None, "versions": None}
             if self._database_exists():
                 with closing(self._database(readonly=True)) as db:
                     recovery = [{"id": row["id"], "kind": row["kind"], "created": row["created"]}
                                 for row in db.execute("SELECT id,kind,created FROM recovery WHERE document=? ORDER BY created DESC", (self.document,))]
+                    recovery_store = _recovery_summary(db, self._database_path)
             log_event(logger, "manuscript_open", level=logging.DEBUG, bytes=len(data), recovery=len(recovery))
             return {"schema_version": "lixity-editor/1", "document": self.document,
-                    "revision": _digest(data), "text": text, "recovery": recovery}
+                    "revision": _digest(data), "text": text, "recovery": recovery,
+                    "recovery_store": recovery_store}
 
     def recover(self, identifier: str) -> dict[str, str]:
         if not RECOVERY_ID.fullmatch(identifier):
