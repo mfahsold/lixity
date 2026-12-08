@@ -469,6 +469,17 @@ class TestPagesStaging(unittest.TestCase):
             self.assertIn('href="installation-de.html#restart"', german)
             self.assertTrue((output / "guides/first-look-de.html.md").is_file())
 
+    def test_research_preview_pairs_the_claim_view_only_where_captured(self):
+        from scripts.build_public_site import page_path, render_pages
+
+        pages = render_pages()
+        english = pages[page_path("en")]
+        german = pages[page_path("de")]
+        self.assertIn('href="screenshots/dashboard-research-dossiers.png"', english)
+        self.assertIn('href="screenshots/dashboard-research-claims.png"', english)
+        self.assertIn('href="screenshots/dashboard-research-dossiers-de.png"', german)
+        self.assertNotIn("dashboard-research-claims", german)
+
     def test_demo_uses_the_native_rail_for_guidance(self):
         docs = Path(__file__).resolve().parents[1] / "docs"
         document = (docs / "demo/report.html").read_text(encoding="utf-8")

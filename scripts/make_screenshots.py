@@ -51,6 +51,7 @@ from lixity.ui.render_contracts import DashboardContent, DashboardOptions  # noq
 from scripts.build_public_site import (  # noqa: E402
     BASE,
     HERO_RESPONSIVE_WIDTHS,
+    HOME_SUPPORTING_SCREENSHOTS,
     home_screenshot_paths,
     home_share_card_alt,
     home_share_card_path,
@@ -875,6 +876,11 @@ def encode_homepage_hero_webp() -> None:
             for target, width, quality in targets:
                 if _encode_webp(source, target, width=width, quality=quality):
                     print(f"Encoded {target.relative_to(docs)}")
+    for name in HOME_SUPPORTING_SCREENSHOTS:
+        source = docs / "screenshots" / f"{name}.png"
+        target = source.with_suffix(".webp")
+        if source.is_file() and _encode_webp(source, target, quality=90):
+            print(f"Encoded {target.relative_to(docs)}")
 
 
 def main() -> int:

@@ -77,7 +77,9 @@ The homepage hero PNG stays canonical for metadata and social previews.
 `make screenshots` also encodes WebP siblings for every homepage still and the
 1440 px responsive hero variant; the page selects between them with `srcset`
 and `sizes`. The portrait tour poster is fetched only when the recording is
-near the viewport. Staging includes only these reviewed derivatives.
+near the viewport. Staging includes only these reviewed derivatives. The
+English homepage pairs the dossier view with the claim view; the other
+languages keep the localized dossier still until their claim captures exist.
 
 ## Public site
 

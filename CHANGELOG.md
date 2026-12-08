@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Pair the research dossier view with the claim view on the English homepage;
+  localized editions keep their single reviewed still.
 - Serve the homepage hero through responsive WebP widths, use WebP for the
   remaining homepage stills and defer the portrait tour poster until it is near
   the viewport.

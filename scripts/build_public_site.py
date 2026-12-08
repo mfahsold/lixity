@@ -49,6 +49,8 @@ HOME_SCREENSHOTS = {
     'measurement': 'dashboard-measurement-focus',
     'research': 'dashboard-research-dossiers',
 }
+# English-only supporting stills; their localized UI variants do not exist yet.
+HOME_SUPPORTING_SCREENSHOTS = ('dashboard-research-claims',)
 HERO_RESPONSIVE_WIDTHS = (1440,)
 SANDBOX_PAGE = Path('sandbox/index.html')
 BLOG_INDEX = Path('blog/index.html')
@@ -276,6 +278,23 @@ def _home_screenshots(base: Path, language: str) -> dict[str, str]:
             f'width="{width}" height="{height}"/>'
         )
     fields['hero_sources'] = '\n'.join(sources)
+    fields['research_detail'] = ''
+    if language == 'en':
+        detail = f'screenshots/{HOME_SUPPORTING_SCREENSHOTS[0]}.png'
+        if (base / 'docs' / detail).is_file():
+            fields.update(_png_fields(base, 'research_detail', detail))
+            webp = Path(detail).with_suffix('.webp').as_posix()
+            webp_source = (f'<source srcset="{webp}" type="image/webp"/>'
+                           if (base / 'docs' / webp).is_file() else '')
+            fields['research_detail'] = (
+                f'<a class="site-media-link" href="{detail}">'
+                f'<picture>{webp_source}'
+                f'<img class="site-media site-media--fit" src="{detail}" '
+                f'alt="Lixity shows one authored claim with the evidence linked to it." '
+                f'width="{fields["research_detail_width"]}" height="{fields["research_detail_height"]}" '
+                'loading="lazy" decoding="async"/>'
+                '</picture></a>'
+            )
     return fields
 
 
