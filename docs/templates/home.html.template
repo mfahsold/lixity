@@ -66,6 +66,7 @@ $site_header
 </div>
 <figure class="hero-film">
 <picture>
+$hero_sources
 <source srcset="$hero_dark_image" media="(prefers-color-scheme: dark)" data-theme-source="dark" width="$hero_dark_width" height="$hero_dark_height"/>
 <img class="site-media" src="$hero_light_image" alt="$preview" width="$hero_light_width" height="$hero_light_height" fetchpriority="high"/>
 </picture>

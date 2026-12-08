@@ -821,6 +821,9 @@ class TestPagesStaging(unittest.TestCase):
             (shots / "selected-de.png").write_bytes(b"reviewed German variant")
             (shots / "selected-fr.png").write_bytes(b"unreviewed French variant")
             (shots / "unused.png").write_bytes(b"unreviewed synthetic image")
+            (shots / "selected.webp").write_bytes(b"derived hero WebP")
+            (shots / "selected-de.webp").write_bytes(b"derived German WebP")
+            (shots / "unused.webp").write_bytes(b"unreviewed derivative")
             (shots / "manifest.json").write_text(json.dumps({
                 "schema_version": "lixity-screenshot-catalog/1",
                 "images": [{"file": "selected.png", "locales": "de", "role": "lead", "question": "What was counted?",
@@ -830,8 +833,11 @@ class TestPagesStaging(unittest.TestCase):
             stage(docs, root / "site")
             self.assertTrue((root / "site/screenshots/selected.png").exists())
             self.assertTrue((root / "site/screenshots/selected-de.png").exists())
+            self.assertTrue((root / "site/screenshots/selected.webp").exists())
+            self.assertTrue((root / "site/screenshots/selected-de.webp").exists())
             self.assertFalse((root / "site/screenshots/selected-fr.png").exists())
             self.assertFalse((root / "site/screenshots/unused.png").exists())
+            self.assertFalse((root / "site/screenshots/unused.webp").exists())
             self.assertTrue((root / "site/screenshots/manifest.json").exists())
             (shots / "selected-de.png").unlink()
             with self.assertRaisesRegex(ValueError, "reviewed localized screenshot"):

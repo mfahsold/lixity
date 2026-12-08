@@ -821,11 +821,39 @@ def _capture_localized_screenshots(args: argparse.Namespace, parser: argparse.Ar
         )
         for _, _, name in selected:
             (work / name).replace(OUT_DIR / name)
+    encode_homepage_hero_webp()
     corrected = sync_embedded_image_sizes()
     print(f"Done – {len(selected)} localized screenshots in {OUT_DIR}")
     if corrected:
         print(f"Synced {corrected} embedded image sizes")
     return 0
+
+
+def encode_homepage_hero_webp() -> None:
+    """Encode reviewed homepage hero stills as WebP siblings for the <picture> sources.
+
+    The PNG stays canonical for social previews and metadata. A missing encoder
+    leaves the PNG-only site complete, so this never becomes a hard dependency.
+    """
+    cwebp = shutil.which("cwebp")
+    ffmpeg = shutil.which("ffmpeg")
+    if cwebp is None and ffmpeg is None:
+        return
+    docs = BASE_DIR / "docs"
+    for language in DEMOS:
+        paths = home_screenshot_paths(language)
+        for role in ("hero_light", "hero_dark"):
+            source = docs / paths[role]
+            if not source.is_file():
+                continue
+            target = source.with_suffix(".webp")
+            if target.is_file() and target.stat().st_mtime >= source.stat().st_mtime:
+                continue
+            command = ([cwebp, "-quiet", "-q", "95", str(source), "-o", str(target)] if cwebp is not None
+                       else [ffmpeg, "-v", "error", "-y", "-i", str(source),
+                             "-c:v", "libwebp", "-quality", "95", str(target)])
+            subprocess.run(command, check=True)  # noqa: S603 -- fixed encoder and reviewed local source
+            print(f"Encoded {target.relative_to(docs)}")
 
 
 def main() -> int:
@@ -915,6 +943,7 @@ def main() -> int:
             for future in futures:
                 future.result()
 
+    encode_homepage_hero_webp()
     sync_screenshot_catalog()
     corrected = sync_embedded_image_sizes()
     print(

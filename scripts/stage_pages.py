@@ -285,6 +285,15 @@ def stage(
         if relative in screenshot_paths or candidate.is_symlink() or not candidate.is_file():
             raise ValueError(f"Missing or duplicate reviewed localized screenshot: {image}")
         screenshot_paths.add(relative)
+    for reviewed in sorted(screenshot_paths):
+        if Path(reviewed).suffix != ".png":
+            continue
+        companion = Path(reviewed).with_suffix(".webp").as_posix()
+        candidate = source / companion
+        if candidate.is_symlink():
+            raise ValueError(f"Symlink in screenshot derivative: {companion}")
+        if candidate.is_file():
+            screenshot_paths.add(companion)
     if screenshots:
         screenshot_paths.update({"screenshots/README.md", "screenshots/manifest.json"})
     # Only these deliberately reviewed publication directories are added;

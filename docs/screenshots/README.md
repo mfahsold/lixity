@@ -108,6 +108,8 @@ Keep post drafts and publication records in the separate outreach workspace.
 
 Use the development Python environment, Node.js and the pinned Chromium tools
 installed by `make browser-tools`. Capturing WebP images requires `cwebp` or
-FFmpeg with `libwebp`. Browser fixtures and diagnostics stay in ignored
+FFmpeg with `libwebp`. The homepage hero also gets a WebP sibling for its
+`<picture>` source; the PNG stays canonical for social previews and metadata,
+and Pages stages a WebP sibling only when its reviewed PNG is published. Browser fixtures and diagnostics stay in ignored
 `.artifacts/screenshots/`. Use synthetic or reviewed public-domain material
 only. Pages stages the reviewed images named in the manifest.
