@@ -128,6 +128,13 @@ def _write_public_bundle(directory: Path, files: dict[str, bytes], *, include_no
         target.write_bytes(content)
 
 
+def _write_shared_notices(demo_root: Path, files: dict[str, bytes]) -> None:
+    """Materialize the bundle's license notices once beside all demo editions."""
+    notices = {name: content for name, content in files.items() if name.startswith("licenses/")}
+    if notices:
+        _write_public_bundle(demo_root, notices, include_notices=True)
+
+
 def _write_review_report(
     root: Path, demo: PublicDemo, bundle: SiteBundle, document: str, files: dict[str, bytes], *,
     analytics: bool, additions: str,
@@ -572,6 +579,7 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
         SiteManifest.model_validate(manifest)
         files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
         directory = root / "docs/demo" / mode
+        _write_shared_notices(root / "docs/demo", files)
         _write_public_bundle(directory, files)
         outputs[mode] = directory / "index.html"
     return outputs
@@ -708,6 +716,7 @@ def build_publication_examples_de(root: Path, project: Path) -> dict[str, Path]:
         SiteManifest.model_validate(manifest)
         files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
         directory = root / "docs/demo/de" / mode
+        _write_shared_notices(root / "docs/demo", files)
         _write_public_bundle(directory, files)
         outputs[mode] = directory / "index.html"
     return outputs

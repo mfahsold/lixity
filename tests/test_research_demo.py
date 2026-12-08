@@ -577,7 +577,9 @@ def test_public_reader_and_companion_use_the_production_scope_and_assets(public_
             assert 'rel="canonical"' not in native.files['analysis.html'].decode()
         assert manifest['research']['included'] is False
         for name, item in manifest['files'].items():
-            content = (target.parent / name).read_bytes()
+            # License notices live once beside all demo editions; other files belong to the bundle.
+            base = target.parent.parent if name.startswith('licenses/') else target.parent
+            content = (base / name).read_bytes()
             assert item == {'sha256': hashlib.sha256(content).hexdigest(), 'byte_length': len(content)}
 
 
