@@ -5,36 +5,28 @@ accepted under the same license. A separate written commercial license exists
 for closed-source integrations that cannot meet the AGPL.
 See [licensing](docs/LICENSING.md).
 
-## Ground rules
+<a id="ground-rules"></a>
 
-- Write documentation, code comments and docstrings in English. Localized
-  resources, quoted source material and linguistic test fixtures are exceptions.
-- English is the default language. Automatic manuscript-language detection is
-  explicit (`--language auto`); never silently use German as a default.
-- Localization includes linguistic profiles and scientific explanations, not
-  just labels. Prioritize German, then English, then the other supported languages;
-  see the [language contract](docs/LOCALIZATION.md). This does not change the
-  default analysis language or establish equal accuracy.
-- Keep language-independent mathematics and machine-readable identifiers stable.
-  Language-specific coefficients need documented sources and numerical tests;
-  heuristics must be labeled as such, not presented as validated measurements.
-- Keep the analysis engine offline, deterministic and compatible with Python
-  3.10+. Discuss new required dependencies. The current runtime uses
-  `pydantic`, `rich`, `orjson` and `tomli` on Python 3.10.
-- Statistical code stays stdlib-only (no numpy/scipy) so wheels stay tiny
-  and installs stay predictable.
-- Prefer small, reviewable PRs with tests.
-- Follow the storage rules below for private projects and their outputs. Use
-  [`.gitignore`](.gitignore) and [the security policy](SECURITY.md) for the
-  repository and deployment boundaries.
-- **AI-assisted development and reproducibility disclosure:** When AI coding
-  assistants or language models materially assist code, documentation or
-  evaluation work, record the exact tool name, version/build and exact model
-  identifier (never vague labels such as "an LLM" or "latest") in the PR
-  description or reproducibility note. Maintain the software paper's
-  corresponding tool-and-model disclosure separately in `paper/paper.md` when
-  updating the paper. AI-assisted changes follow the same human review,
-  deterministic test gates and licensing requirements as human-authored work.
+## Start a contribution
+
+Run `make install-dev` from the checkout. For a first change, start with the
+[checks for the affected surface](#select-the-checks-for-your-change) and the
+[pull request checklist](#pull-requests). The [repository rules](AGENTS.md)
+cover dependencies, language defaults, data boundaries and compatibility.
+For language-dependent analysis and UI text, see the
+[language contract](docs/LOCALIZATION.md).
+
+For maintainer work, go to [release preparation](#preparing-a-release),
+[documentation and Pages](#updating-documentation-and-pages) or
+[local rollout](#change-closeout-and-local-rollout).
+
+### AI-assisted development
+
+When AI coding assistants or language models materially assist code,
+documentation or evaluation, record the exact tool name, version or build,
+and model ID in the PR description or reproducibility note. When updating
+the software paper, maintain its separate disclosure in `paper/paper.md`.
+Apply the same human review, deterministic checks and licensing requirements.
 
 ## Where work belongs
 
@@ -407,6 +399,12 @@ do not extend its lifetime as a shortcut. Profile remaining work before adding
 threads, dependencies, a database service or a native extension.
 
 ### Preparing a release
+
+Keep Unreleased and the latest published release in the [changelog](CHANGELOG.md)
+so preparation can resolve the comparison base. Move older entries and their
+comparison references to the [archive](CHANGELOG-ARCHIVE.md) when the active
+file gets hard to scan. Record changes that matter to users and integrators,
+including migrations and changes in behavior. Git records internal maintenance.
 
 Use Python 3.10 or newer for release tooling. In a fresh worktree, run
 `make install-dev` with a supported `PYTHON`, or select an existing environment

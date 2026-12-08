@@ -8,7 +8,9 @@
 Lixity is an open-source workspace for revising a novel. Compare chapters or
 drafts, open the text behind a measurement, and decide what to change. When a
 scene depends on research, reopen the source version linked to that passage.
-Built-in analysis runs locally.
+Built-in analysis runs locally. The CLI and local browser workspace are
+the core of the project. The desktop preview includes that same engine, and
+optional speech engines support reading and rehearsal.
 
 [Try a revision in three minutes](https://lixity.de/sandbox/index.html?lang=en) ·
 [Open the marked passage](https://lixity.de/demo/report.html) ·
@@ -87,8 +89,8 @@ and local HTTP APIs and the read-only MCP server.
 [Automation contracts](https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md) ·
 [Agent skill](https://github.com/mfahsold/lixity/blob/main/skills/lixity/SKILL.md)
 
-Try the same repeated word in four tools and trace the result to the passage. [Compare manuscript analysis tools](https://lixity.de/guides/manuscript-analysis-tools.html)
-first, then try the same passage in each tool before committing to a workflow.
+Try the same repeated word in four tools and trace the result to the passage.
+[Compare manuscript analysis tools](https://lixity.de/guides/manuscript-analysis-tools.html)
 
 ## How the project is built
 
@@ -119,7 +121,8 @@ make check
 ## Release, citation and license
 
 > **Version line:** The documentation source version is **v0.9.4**, in the pre-1.0 **0.x** line.
-> Historical 1.x and 3.x tags predate the numbering reset.
+> Historical 1.x and 3.x tags predate the numbering reset. For the current
+> published release, use the GitHub release link below.
 
 GitHub and PyPI distribute the package from the verified release tag. The desktop
 preview and the website identify their own source commits. Use **Tools → System
@@ -127,10 +130,13 @@ Status & Extensions** on desktop or `lixity doctor` for the local browser servic
 to check which build is running.
 [Latest GitHub release](https://github.com/mfahsold/lixity/releases/latest) ·
 [v0.9.4 release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.4.md) ·
-[Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md)
+[Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) ·
+[Earlier releases](https://github.com/mfahsold/lixity/blob/main/CHANGELOG-ARCHIVE.md)
 
 Lixity is licensed under **AGPL-3.0-or-later**. You can write and sell your
-books with it, including through self-publishing. A separate commercial license is available for closed-source integrations.
+books with it, including through self-publishing. The former non-commercial
+license belongs to historical releases. A separate commercial license is
+available for closed-source integrations.
 [Licensing guide](https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md) ·
 [Funding information](https://lixity.de/guides/support.html) ·
 [Legal notice and contact](https://lixity.de/#impressum)
