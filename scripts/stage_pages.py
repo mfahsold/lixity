@@ -156,7 +156,7 @@ def localized_screenshot_jobs(screenshots: list[dict[str, str]]) -> list[tuple[s
     return jobs
 
 
-def _demo_bundle_files(source: Path, demo: PublicDemo, *, mode: str | None = None) -> set[str]:
+def _demo_bundle_files(source: Path, demo: PublicDemo, *, mode: str | None = None) -> dict[str, Path]:
     """Select the reviewed website inventory, never a whole demo subtree."""
     directory = demo.directory if mode is None else f'{demo.directory}/{mode}'
     entrypoint = 'report.html' if mode is None else 'index.html'
@@ -166,7 +166,7 @@ def _demo_bundle_files(source: Path, demo: PublicDemo, *, mode: str | None = Non
     if not manifest.exists():
         if (source / directory / entrypoint).exists():
             raise ValueError(f'Missing reviewed manifest for {directory}/{entrypoint}')
-        return set()
+        return {}
     data = json.loads(manifest.read_text(encoding="utf-8"))
     version = data.get("schema_version") if isinstance(data, dict) else None
     approved_analysis = (mode == "reader" and version in {"lixity-read-only-site/2", "lixity-read-only-site/3"}
@@ -203,8 +203,9 @@ def _demo_bundle_files(source: Path, demo: PublicDemo, *, mode: str | None = Non
             or data["capabilities"].get("research") is not False
             or data["capabilities"].get("automatic_external_requests") is not False):
         raise ValueError("Reader examples require their reviewed publication mode and analysis scope")
-    selected = {directory + "/manifest.json"}
+    selected = {directory + "/manifest.json": manifest}
     for name, metadata in data["files"].items():
+        notice = isinstance(name, str) and re.fullmatch(r"licenses/(?:Lixity-LICENSE|[A-Za-z0-9._-]+\.LICENSE)", name)
         approved = isinstance(name, str) and (
             name == entrypoint
             or (mode is None and name in demo.report_downloads)
@@ -213,11 +214,11 @@ def _demo_bundle_files(source: Path, demo: PublicDemo, *, mode: str | None = Non
             or name in audio_assets
             or ((mode is not None or demo.publish_sources)
                 and re.fullmatch(r"assets/sources/[0-9a-f]{64}\.(?:jpg|png|txt|pdf|mp4)", name))
-            or re.fullmatch(r"licenses/(?:Lixity-LICENSE|[A-Za-z0-9._-]+\.LICENSE)", name)
+            or notice
         )
         if not approved:
             raise ValueError("Unapproved public demo bundle member")
-        path = source / directory / name
+        path = source / ("demo" if notice else directory) / name
         if any(parent.is_symlink() for parent in (path, *path.parents)
                if parent != source and parent.is_relative_to(source)):
             raise ValueError("Symlink in public demo bundle")
@@ -227,7 +228,7 @@ def _demo_bundle_files(source: Path, demo: PublicDemo, *, mode: str | None = Non
         content = path.read_bytes()
         if len(content) != metadata["byte_length"] or hashlib.sha256(content).hexdigest() != metadata["sha256"]:
             raise ValueError("Public demo bundle member changed; regenerate its checksum inventory")
-        selected.add(directory + "/" + name)
+        selected[directory + "/" + name] = path
     return selected
 
 
@@ -298,12 +299,12 @@ def stage(
         screenshot_paths.update({"screenshots/README.md", "screenshots/manifest.json"})
     # Only these deliberately reviewed publication directories are added;
     # a sibling folder or even its own manifest never grants publication.
-    demo_files = {LEGACY_RESEARCH_PATH}
+    demo_files: dict[str, Path] = {}
     for demo in DEMOS.values():
         demo_files.update(_demo_bundle_files(source, demo))
         for mode in demo.publication_modes:
             demo_files.update(_demo_bundle_files(source, demo, mode=mode))
-    selected: list[Path] = []
+    selected: dict[str, Path] = {}
     resolved_root, assets = _canonical_assets_dir(source, checkout_root)
     tokens = assets / "design-tokens.css"
     components = assets / "components.css"
@@ -336,12 +337,13 @@ def stage(
         if relative.parts[0] == "screenshots":
             approved = relative.as_posix() in screenshot_paths
         if relative.parts[0] == "demo":
-            approved = relative.as_posix() in demo_files
+            approved = relative.as_posix() == LEGACY_RESEARCH_PATH
         if approved:
-            selected.append(path)
+            selected[relative.as_posix()] = path
+    selected.update(demo_files)
     output.mkdir(parents=True, exist_ok=False)
-    for path in selected:
-        target = output / path.relative_to(source)
+    for relative_name, path in selected.items():
+        target = output / relative_name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
     for canonical in (tokens, components):

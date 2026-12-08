@@ -119,6 +119,15 @@ def _review_files(bundle: SiteBundle) -> dict[str, bytes]:
     return {name: content for name, content in bundle.files.items() if name not in ("index.html", "manifest.json")}
 
 
+def _write_public_bundle(directory: Path, files: dict[str, bytes], *, include_notices: bool = False) -> None:
+    for name, content in files.items():
+        if not include_notices and name.startswith("licenses/"):
+            continue
+        target = directory / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
+
+
 def _write_review_report(
     root: Path, demo: PublicDemo, bundle: SiteBundle, document: str, files: dict[str, bytes], *,
     analytics: bool, additions: str,
@@ -134,10 +143,7 @@ def _write_review_report(
     }
     SiteManifest.model_validate(manifest)
     files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
-    for name, content in files.items():
-        target = destination.parent / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(content)
+    _write_public_bundle(destination.parent, files, include_notices=demo.language == "en")
     return destination
 
 
@@ -566,11 +572,7 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
         SiteManifest.model_validate(manifest)
         files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
         directory = root / "docs/demo" / mode
-        directory.mkdir(parents=True, exist_ok=True)
-        for name, content in files.items():
-            target = directory / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(content)
+        _write_public_bundle(directory, files)
         outputs[mode] = directory / "index.html"
     return outputs
 
@@ -706,10 +708,6 @@ def build_publication_examples_de(root: Path, project: Path) -> dict[str, Path]:
         SiteManifest.model_validate(manifest)
         files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
         directory = root / "docs/demo/de" / mode
-        directory.mkdir(parents=True, exist_ok=True)
-        for name, content in files.items():
-            target = directory / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(content)
+        _write_public_bundle(directory, files)
         outputs[mode] = directory / "index.html"
     return outputs

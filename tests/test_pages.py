@@ -641,7 +641,8 @@ class TestPagesStaging(unittest.TestCase):
                 manifest = json.loads((staged_bundle / "manifest.json").read_bytes())
                 for name, record in manifest["files"].items():
                     staged = (staged_bundle / name).read_bytes()
-                    self.assertEqual(staged, (docs / bundle / name).read_bytes(), name)
+                    source_bundle = "demo" if name.startswith("licenses/") else bundle
+                    self.assertEqual(staged, (docs / source_bundle / name).read_bytes(), name)
                     self.assertEqual(record, {"sha256": hashlib.sha256(staged).hexdigest(),
                                               "byte_length": len(staged)}, name)
 
@@ -915,11 +916,27 @@ class TestPagesStaging(unittest.TestCase):
                 name: {"sha256": hashlib.sha256(content).hexdigest(), "byte_length": len(content)}
                 for name, content in members.items()}}
             (docs / "demo/manifest.json").write_text(json.dumps(manifest))
+            localized = docs / "demo/de"
+            localized.mkdir()
+            (localized / "report.html").write_bytes(members["report.html"])
+            localized_manifest = {**manifest, "files": {
+                name: manifest["files"][name] for name in ("report.html", "licenses/Lixity-LICENSE")}}
+            localized_manifest_path = localized / "manifest.json"
+            reviewed_manifest = json.dumps(localized_manifest)
+            localized_manifest_path.write_text(reviewed_manifest)
             output = root / "published"
             stage(docs, output)
             published = {path.relative_to(output / "demo").as_posix()
                          for path in (output / "demo").rglob("*") if path.is_file()}
-            self.assertEqual(published, {*members, "manifest.json"})
+            self.assertEqual(published, {
+                *members, "manifest.json", "de/report.html", "de/manifest.json", "de/licenses/Lixity-LICENSE"})
+            self.assertEqual(
+                (output / "demo/de/licenses/Lixity-LICENSE").read_bytes(), members["licenses/Lixity-LICENSE"])
+            localized_manifest["files"]["licenses/Lixity-LICENSE"] = {"byte_length": 0, "sha256": "0" * 64}
+            localized_manifest_path.write_text(json.dumps(localized_manifest))
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                stage(docs, root / "invalid-license")
+            localized_manifest_path.write_text(reviewed_manifest)
             excluded.rename(excluded.with_suffix(".png"))
             (docs / "demo" / next(name for name in members if name.endswith(".jpg"))).write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "checksum|changed"):

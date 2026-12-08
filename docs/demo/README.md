@@ -178,6 +178,11 @@ projects you have permission to share.
 
 ### Rebuild the public examples
 
+The public demos share the generated software notices in [`licenses/`](licenses/).
+Pages staging checks the shared bytes against each reviewed bundle manifest
+and writes the notices at that bundle’s existing URLs. User-created website
+exports still include their own software notices.
+
 From the checkout, use `make examples` to rebuild the public reports, the
 configured reading and companion websites, their inventories and the PDF
 downloads. It also rebuilds the linked Fontane and
