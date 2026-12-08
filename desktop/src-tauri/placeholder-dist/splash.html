@@ -132,6 +132,7 @@
         var lang = String(navigator.language || "en").toLowerCase().split("-")[0];
         var el = document.getElementById("status");
         if (el && labels[lang]) {
+          document.documentElement.lang = lang;
           el.textContent = labels[lang];
         }
       })();

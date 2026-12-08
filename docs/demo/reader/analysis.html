@@ -1266,7 +1266,16 @@ margin: 0;
 }
 .settings-section .settings-advanced { background: var(--surface-raised, var(--surface)); border-color: color-mix(in srgb, var(--line) 80%, transparent); margin: 0; }
 .matrix-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem var(--space-4); margin-top: .8rem; }
-.settings-form > .settings-actions { margin-top: .5rem; padding-top: 1rem; border-top: 1px solid var(--line); justify-content: flex-start; }
+.settings-form > .settings-actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 5;
+  margin-top: .5rem;
+  padding-block: .7rem;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  justify-content: flex-start;
+}
 .settings-form > .ctl-status { margin: 0; }
 .speech-export-section, .speech-render-section {
 display: grid; gap: var(--space-3);

@@ -139,15 +139,12 @@ _bundle = bundle_assets
 
 
 _PROJECT_RIBBON_SPEC: tuple[tuple[str, str, str, str | None], ...] = (
-    ("project-overview", "project_nav_structure", "archive", "overview"),
     ("settings-project-details", "project_nav_details", "pen-line", None),
     ("settings-analysis", "project_nav_analysis", "sliders", None),
     ("settings-registers", "project_nav_registers", "list-ordered", None),
-    ("settings-publication", "project_nav_publication", "book-open", None),
     ("settings-site-publications", "project_nav_site", "share-2", None),
     ("project-audio-settings", "project_nav_audio", "mic", "writable"),
     ("project-results", "project_nav_results", "download", "results"),
-    ("nda-draft", "project_nav_nda", "file-text", "nda"),
 )
 
 
@@ -812,10 +809,8 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
         results_available = adapter_export or bool(result_actions)
         ribbon_gates = {
             None: True,
-            "overview": show_project_overview,
             "writable": not read_only,
             "results": results_available,
-            "nda": allowed_actions is not None and "nda-draft" in allowed_actions,
         }
         parts.append(pane_ribbon(labels, "project_panel_navigation", [
             (target, key, icon)
