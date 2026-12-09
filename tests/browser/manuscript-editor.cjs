@@ -122,11 +122,13 @@ async function holdVersionRead(page, urlPattern) {
       assert.equal(fs.readFileSync(source, 'utf8'), original, 'Undo restores the exact manuscript');
       await cdp.detach();
     }
-    // Closing without edits returns to reading and cancels a pending comparison.
+    // Dismiss the pending comparison before returning to reading without edits.
     await versions.click();
     const compareRead = await holdVersionRead(page, '**/manuscript-edit');
     await page.locator('#manuscript-compare').click();
     await compareRead.requested;
+    await page.locator('#manuscript-comparison-cancel').click();
+    await page.locator('#manuscript-comparison').waitFor({state: 'hidden'});
     await page.locator('#manuscript-close').click();
     await page.waitForFunction(() => !document.body.classList.contains('manuscript-writing'));
     assert.equal(await page.locator('#manuscript-editor').isHidden(), true, 'Close writing hides the editor section');
