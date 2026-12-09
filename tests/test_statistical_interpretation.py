@@ -128,7 +128,7 @@ def test_unavailable_features_do_not_receive_attainability_claims() -> None:
     fp = StyleFingerprint.from_metrics(metrics([1.0, 1.0]))
     assert fp.interpretation()["two_chapter_features"] == []
     assert fp.measured_cells == 0
-    assert fp.passport()["consistency"] == 1.0  # Preserve documented sentinel.
+    assert fp.passport()["consistency"] is None
 
 
 def test_float_midpoint_rounding_cannot_make_an_actual_flag_unreachable() -> None:

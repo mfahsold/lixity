@@ -248,7 +248,7 @@ def render_heatmap_panel(
     consistency = (
         f'{P(fingerprint.consistency * 100, 0)}'
         f' · {N(round(fingerprint.consistency * fingerprint.measured_cells), 0)} / {N(fingerprint.measured_cells, 0)}'
-        if fingerprint.measured_cells else '–'
+        if fingerprint.consistency is not None and fingerprint.measured_cells else '–'
     )
     fdr_total = sum(len(results) for results in fingerprint.fdr_flagged.values())
     parts.append(

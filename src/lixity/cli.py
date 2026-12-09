@@ -172,7 +172,6 @@ _COMMANDS: tuple[tuple[str, str], ...] = (
     ("build", "Idempotent workspace build of analysis exports and artifact archive"),
     ("doctor", "Inspect installed versions, module location and local service without changing them"),
     ("about", "Installed metadata: commands, configuration, languages, features and heuristics"),
-    ("schema", "Compatibility alias for 'about' (defaults to --json)"),
     ("mcp", "Run read-only Model Context Protocol (MCP) server on stdio for AI assistants"),
     ("completion", "Shell completion script (bash or zsh)"),
 )
@@ -1730,7 +1729,7 @@ def _build_parser(
                 "Exporting does not publish, upload or change the source project."
             )
             continue
-        if name not in ("serve", "completion", "about", "schema"):
+        if name not in ("serve", "completion", "about"):
             p.add_argument("--project", metavar="PATH",
                            help="Select an explicit project root; relative manuscript files resolve inside it; settings are root-local (no user or ancestor configuration)")
         if name in _EDITION_ANALYSIS_COMMANDS:
@@ -1756,10 +1755,10 @@ def _build_parser(
                 help="Target shell (default: bash)",
             )
             continue
-        if name in ("about", "schema"):
+        if name == "about":
             p.add_argument(
                 "--json", action="store_true",
-                help="JSON output" if name == "about" else "Tool metadata as JSON (default; same as about --json)",
+                help="JSON output",
             )
             p.add_argument(
                 "--section", choices=ABOUT_SECTIONS,
@@ -2165,9 +2164,6 @@ def _main(argv: list[str] | None = None) -> int:
         return EXIT_OK if result["ok"] else EXIT_ERROR
     if args.command == "about":
         _print_about_json(args.section) if args.json or args.section else _print_about_text()
-        return EXIT_OK
-    if args.command == "schema":
-        _print_about_json(args.section)
         return EXIT_OK
     if args.command == "mcp":
         from .mcp import main as mcp_main

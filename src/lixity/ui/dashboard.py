@@ -1744,9 +1744,9 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
             )
         style_details.append(
             kpi(
-                P(fingerprint.consistency * 100, 0) if fingerprint.measured_cells else "–",
+                P(fingerprint.consistency * 100, 0) if fingerprint.consistency is not None else "–",
                 help_term(labels, "consistency", L("consistency")),
-                bar=fingerprint.consistency * 100 if fingerprint.measured_cells else None,
+                bar=fingerprint.consistency * 100 if fingerprint.consistency is not None else None,
                 jump=heatmap_jump,
             )
         )

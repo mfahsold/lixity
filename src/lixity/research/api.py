@@ -130,9 +130,6 @@ from .manuscript import (
     review_manuscript_terms as review_manuscript_terms,
 )
 from .matrix import (
-    _FORMAT_SENTINEL as _FORMAT_SENTINEL,
-)
-from .matrix import (
     MATRIX_FORMATS as MATRIX_FORMATS,
 )
 from .matrix import (

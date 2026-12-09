@@ -77,8 +77,6 @@ parsers. Research subcommands with manuscript input may carry
 `allows_external_path`. Omission is supported when the selected project's
 explicit manuscript setting resolves. The flag form remains accepted.
 
-<!-- Preserve the anchor used by historical documentation links. -->
-<a id="native-manuscript-editing-unreleased"></a>
 <a id="native-manuscript-editing"></a>
 
 ## Native manuscript editing
@@ -139,7 +137,6 @@ The `loss_report` retains `element`, `location`, and `detail`. The optional
 body paragraph number for `drawing` and `footnote`. These positions identify
 the Word source, before conversion to Markdown.
 
-<a id="project-backups-unreleased"></a>
 <a id="project-backups"></a>
 
 ## Project backups
@@ -274,8 +271,8 @@ The archive audit reads the project explicitly named in its request.
   Unavailable cells are omitted. `value`, `median` and `mad` use the feature's
   original units. The dimensionless score uses the shared robust reference.
   Read `measured_cells` before interpreting `consistency`, the share of scored
-  cells below the cutoff. An empty series retains the reference's `1.0`
-  convention. This selection is a threshold filter.
+  cells below the cutoff. An empty series returns `consistency: null`
+  (unavailable). This selection is a threshold filter.
 - `lixity_check_dossiers`: Supply an explicit `project`, a `collection` key and a `files` object mapping canonical dossier URNs to project-relative Markdown paths. Read `ok` and each row of the read-only `research-dossier-check/1` report.
 - `lixity_research_gaps`: Read-only audit of the explicitly selected local research `project`, reporting unsupported, disputed, unanchored and unplaced claims and pending decision reviews (`research-gaps-local/1`). A claim counts as anchored only when the latest snapshot revision of at least one `ManuscriptClaimLink` referencing it has `state: "active"` and is neither withdrawn nor purged (retracted links do not anchor a claim).
 
@@ -311,13 +308,13 @@ Structured editorial prompts include `manuscript_pacing_audit`,
 `manuscript_dialogue_review` and `manuscript_showing_triage`. Discover them with
 `prompts/list` on the installed server.
 
-`about` (also `schema --json`) reports installed command metadata, languages,
+`about` reports installed command metadata, languages,
 feature identifiers/units and default heuristics; it is not a complete JSON
 Schema for analysis results. Research entity schemas are available separately
 through `research schema`. Output formats differ by command: request JSON
 explicitly where supported and inspect the installed default before parsing.
 
-**Since v0.6.0:** `about`/`schema --section` selects `languages`,
+**Since v0.6.0:** `about --section` selects `languages`,
 `features`, `heuristics`, `commands` or `configuration`, returning `meta` plus that
 section as JSON. The additive `configuration` object has independent schema
 `lixity-configuration/1`: accepted/project-only/uninterpreted keys, corpus,
@@ -466,9 +463,7 @@ and [methods](METHODS.md) explain these changes. Current contracts include:
 - `median_sl` retains the legacy integer upper median; `median_sl_exact` averages
   the middle pair for even counts.
 - `hd_d` is exact expected TTR of a 42-token draw without replacement, with a
-  100-token floor. New Python calls can omit `seed` and `min_samples`. Passing
-  either legacy argument emits `DeprecationWarning` and leaves the result
-  unchanged. `about().heuristics` identifies the method and retains
+  100-token floor. `about().heuristics` identifies the method and retains
   `hd_d_samples=0` for existing consumers.
 - Short-text diversity results may be `null`. Floors are local policies, not
   reliability guarantees. Flesch values are unclipped, language-calibrated and
@@ -589,11 +584,10 @@ FDR entry and do not enter consistency. `cliffs_delta` separately retains
 available chapter-level ordinal contrasts; it is not an FDR verdict.
 
 Integer `measured_cells` reports the number of chapter–feature cells
-supporting the consistency ratio. Empty chapters do not count. At zero, the
-legacy numeric `consistency: 1.0` is a compatibility sentinel, not a measurement;
-render it as unavailable. Dashboard and CLI text use “–”. Older payloads without
-the count do not establish availability from `consistency` alone. A measured
-ratio counts cells with `abs(z*) < z_mild`, not chapters and not literary quality.
+supporting the consistency ratio. Empty chapters do not count. At zero,
+`consistency` is `null` (unavailable); render it as unavailable. Dashboard and
+CLI text use “–”. A measured ratio counts cells with `abs(z*) < z_mild`, not
+chapters and not literary quality.
 
 For the Python API, inspect the fingerprint explicitly:
 
@@ -602,7 +596,7 @@ from lixity import api
 
 result = api.fingerprint("", language="de")
 assert result["measured_cells"] == 0
-assert result["consistency"] == 1.0  # Legacy sentinel, not null or a measurement.
+assert result["consistency"] is None
 ```
 
 `api.profile("")` instead returns empty chapters and paragraphs, not a fingerprint.
@@ -632,7 +626,7 @@ The single two-chapter bound is an exact-arithmetic reference (see
 `two_chapter_bound_assumption`). Use the per-feature numerical
 `two_chapter_abs_z_star_upper_bounds` for implemented reachability; material
 midpoint rounding is disclosed by `two_chapter_rounding_sensitive_features`.
-Existing schema-5 fields and sentinels retain their meanings; these diagnostics
+Existing schema-5 fields retain their meanings; these diagnostics
 add interpretation rather than a new calibrated test.
 
 `dimension_diagnostics` explains support and availability. Use `dimensions[].flagged`,
@@ -1118,9 +1112,8 @@ with `format="md"`. The implementation helper
 `lixity.research.analysis.compare_source_to_manuscript()` is data-only and
 always returns a dictionary.
 Use `claim_matrix(project)` or `claim_matrix_data(project)` for structured
-results and `render_claim_matrix(data, format=...)` for Markdown or CSV.
-Passing `format=` directly to `claim_matrix` still works and emits
-`DeprecationWarning`.
+results and `render_claim_matrix(data, format=...)` for Markdown or CSV, or
+`claim_matrix_format(project, format=...)` for both in one call.
 
 `research-ingest-local/1` adds `warnings: list[str]` to new, dry-run and
 unchanged responses. Successful local and Zotero batch items preserve these
@@ -1504,8 +1497,6 @@ source/revision bytes, and supports interrupted-cleanup retry. Normal old-layout
 access fails with a migration requirement. Portable exports remain canonical
 `.json` transport and restore converts staging before publication.
 
-<a id="external-audio-exchange-and-inspection-unreleased"></a>
-
 ## External audio exchange and inspection
 
 [Timeline, SSML, transcript and inspection contracts](AGENT_AUDIO.md#external-audio-exchange-and-inspection)
@@ -1514,7 +1505,6 @@ access fails with a migration requirement. Portable exports remain canonical
 
 [Native speech, provider, job and rendering contracts](AGENT_AUDIO.md#native-speech)
 
-<a id="project-voice-probes-and-reference-sets-unreleased"></a>
 <a id="project-voice-probes-and-reference-sets"></a>
 
 [Project voice probes and reference sets](AGENT_AUDIO.md#project-voice-probes-and-reference-sets)

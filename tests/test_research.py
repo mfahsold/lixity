@@ -753,16 +753,13 @@ class TestResearch(unittest.TestCase):
         self.assertEqual(api.claim_matrix_format(self.project, format="md"), empty_md)
         self.assertEqual(api.claim_matrix_format(self.project, format="csv"), empty_csv)
 
-    def test_claim_matrix_format_argument_is_deprecated(self):
-        """The deprecated format wrapper still warns and retains its output contract."""
-        # The default call must stay warning-free: the suite runs under -W error.
+    def test_claim_matrix_returns_data_and_rejects_format_argument(self):
+        """claim_matrix() returns plain data and no longer accepts format=."""
         self.assertEqual(api.claim_matrix(self.project), api.claim_matrix_data(self.project))
 
         for fmt in ("json", "md", "csv"):
-            with self.assertWarns(DeprecationWarning) as caught:
-                legacy = api.claim_matrix(self.project, format=fmt)
-            self.assertIn("future release", str(caught.warning))
-            self.assertEqual(legacy, api.claim_matrix_format(self.project, format=fmt))
+            with self.assertRaises(TypeError):
+                api.claim_matrix(self.project, format=fmt)  # type: ignore[call-arg]
 
     def test_claim_matrix_data_and_renderer_agree(self):
         data = api.claim_matrix_data(self.project)

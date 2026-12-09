@@ -51,7 +51,7 @@ def command_group(name: str) -> str:
         return "Audio"
     if name in {"dashboard", "export-site", "pdf", "build"}:
         return "Reports and sharing"
-    if name in {"serve", "doctor", "about", "schema", "completion", "mcp"}:
+    if name in {"serve", "doctor", "about", "completion", "mcp"}:
         return "Setup and automation"
     return "Manuscript analysis"
 
@@ -251,14 +251,6 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
             'registered commands and output formats. --section implies JSON.'
         ),
         ('lixity about --json', 'lixity about --section commands'),
-    ),
-    'schema': (
-        'AGENTS.md#choose-the-interface',
-        (
-            'Same metadata as about --json. For research entity JSON Schema, use lixity research '
-            'schema.'
-        ),
-        ('lixity schema', 'lixity schema --section configuration'),
     ),
     'mcp': (
         'AGENTS.md#model-context-protocol-mcp-server',

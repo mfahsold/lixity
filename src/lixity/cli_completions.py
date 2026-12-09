@@ -198,7 +198,7 @@ _lixity_complete() {
             fi
             ;;
         --section)
-            if [[ ${COMP_WORDS[1]} == about || ${COMP_WORDS[1]} == schema ]]; then
+            if [[ ${COMP_WORDS[1]} == about ]]; then
                 COMPREPLY=( $(compgen -W "__LIXITY_ABOUT_SECTIONS__" -- "$cur") )
                 return 0
             fi
@@ -224,7 +224,7 @@ _lixity_complete() {
             return 0
             ;;
     esac
-    if [[ ${COMP_WORDS[1]} == about || ${COMP_WORDS[1]} == schema ]]; then
+    if [[ ${COMP_WORDS[1]} == about ]]; then
         COMPREPLY=( $(compgen -W "--json --section --help" -- "$cur") )
         return 0
     fi
@@ -488,7 +488,7 @@ __LIXITY_ZSH_COMMANDS__
         doctor)
           _arguments '--json[JSON diagnostics]' '--port[Service port]:port:' '--help[Help]'
           ;;
-        about|schema)
+        about)
           _arguments '--json[JSON output]' '--help[Help]' \
             '--section[One metadata section as JSON]:section:(__LIXITY_ABOUT_SECTIONS__)'
           ;;

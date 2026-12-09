@@ -2,7 +2,6 @@
 
 import csv
 import io
-import warnings
 from pathlib import Path
 from typing import Any, Literal, get_args
 
@@ -23,7 +22,6 @@ from .timeline import timeline_data
 
 MatrixFormat = Literal["json", "md", "csv"]
 MATRIX_FORMATS: tuple[MatrixFormat, ...] = get_args(MatrixFormat)
-_FORMAT_SENTINEL = object()
 
 
 def matrix_format(value: object) -> MatrixFormat:
@@ -35,28 +33,12 @@ def matrix_format(value: object) -> MatrixFormat:
     raise ResearchError(f"Unsupported claim matrix format: {value!r}")
 
 
-def claim_matrix(
-    project: str | Path,
-    *,
-    format: MatrixFormat | object = _FORMAT_SENTINEL,
-) -> dict[str, Any] | str:
-    """Return the claim-evidence-decision matrix.
+def claim_matrix(project: str | Path) -> dict[str, Any]:
+    """Return the claim-evidence-decision matrix as plain data.
 
-    Returns plain data. For rendered output call `render_claim_matrix`, or
-    `claim_matrix_format` to get data and rendering in one call.
-
-    Deprecated: passing ``format=``. The compatibility wrapper remains accepted
-    until a future release; use `render_claim_matrix` instead.
+    For rendered output call `render_claim_matrix`, or `claim_matrix_format`
+    to get data and rendering in one call.
     """
-    if format is not _FORMAT_SENTINEL:
-        warnings.warn(
-            "claim_matrix(format=...) is deprecated and will be removed in a future release; "
-            "call claim_matrix() for data and render_claim_matrix(data, format=...) "
-            "for rendered output",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return claim_matrix_format(project, format=matrix_format(format))
     return claim_matrix_data(project)
 
 

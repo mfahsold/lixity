@@ -688,7 +688,7 @@ def _call_tool(name: str, arguments: Any) -> dict[str, Any]:
             payload = {
                 "schema_version": "lixity-outlier-matrix/1",
                 "z_threshold": z_threshold,
-                "consistency": round(fingerprint.consistency, 4),
+                "consistency": round(fingerprint.consistency, 4) if fingerprint.consistency is not None else None,
                 "measured_cells": fingerprint.measured_cells,
                 "outlier_count": len(cells),
                 "outliers_by_chapter": by_chapter,

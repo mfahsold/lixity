@@ -636,10 +636,6 @@ def about(*, section: str | None = None) -> dict[str, Any]:
                 "output": "text|json",
             },
             {
-                "name": "schema", "purpose": "installed metadata (languages, features, thresholds, commands, configuration)",
-                "output": "json",
-            },
-            {
                 "name": "mcp", "purpose": "read-only JSON-RPC tools on stdio for analysis, research and managed service status",
                 "output": "stdio",
             },

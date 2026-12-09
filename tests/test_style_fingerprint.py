@@ -174,17 +174,20 @@ class TestRobustStatistics(unittest.TestCase):
             with self.subTest(text=text):
                 fp = StyleFingerprint.from_metrics(CorpusAnalyzer(CorpusConfig(language="en", chapter_regex=r"(?m)^##\s+")).analyze_text(text))
                 self.assertEqual(fp.measured_cells, 0)
+                self.assertIsNone(fp.consistency)
                 self.assertEqual(fp.passport()["measured_cells"], 0)
-                self.assertIsInstance(fp.passport()["consistency"], float)
+                self.assertIsNone(fp.passport()["consistency"])
                 self.assertIn("Comparisons within the limit: –", fp.passport_text())
 
     def test_measured_consistency_and_custom_minimum(self):
         metrics = CorpusAnalyzer(CorpusConfig(language="de", chapter_regex=r"(?m)^##\s+")).analyze_text(SAMPLE)
         fp = StyleFingerprint.from_metrics(metrics)
         self.assertGreater(fp.measured_cells, 0)
+        self.assertIsNotNone(fp.consistency)
         self.assertNotIn("Comparisons within the limit: –", fp.passport_text())
         below = StyleFingerprint.from_metrics(metrics, FingerprintThresholds(min_chapters=3))
         self.assertEqual(below.measured_cells, 0)
+        self.assertIsNone(below.consistency)
 
     def test_z_color_is_deterministic_and_clamped(self):
         self.assertEqual(z_color(0.0), z_color(0.0))
@@ -354,6 +357,8 @@ class TestStyleFingerprint(unittest.TestCase):
         self.assertLess(z2, 0.0)
 
     def test_consistency_between_zero_and_one(self):
+        self.assertIsNotNone(self.fp.consistency)
+        assert self.fp.consistency is not None
         self.assertGreaterEqual(self.fp.consistency, 0.0)
         self.assertLessEqual(self.fp.consistency, 1.0)
 

@@ -59,19 +59,19 @@ class HypergeometricHDDTests(unittest.TestCase):
                     self.assertAlmostEqual(value, expected, places=14)
                     self.assertEqual(se, 0.0)
 
-    def test_each_legacy_sampling_argument_warns_for_both_entrypoints(self) -> None:
+    def test_removed_sampling_arguments_raise_type_error(self) -> None:
         tokens = ["a"] * 100
         arguments = (
             {"seed": 0}, {"seed": None}, {"min_samples": 0}, {"min_samples": None},
             {"seed": 123, "min_samples": 99},
         )
-        for function, expected in ((hd_d, 1 / 42), (hd_d_stats, (1 / 42, 0.0))):
+        for function in (hd_d, hd_d_stats):
             for kwargs in arguments:
                 with (
                     self.subTest(function=function.__name__, arguments=kwargs),
-                    self.assertWarnsRegex(DeprecationWarning, "accepted but ignored"),
+                    self.assertRaises(TypeError),
                 ):
-                    self.assertEqual(function(tokens, **kwargs), expected)
+                    function(tokens, **kwargs)  # type: ignore[call-arg]
 
     def test_short_text_guard_is_shared_lexical_diversity_floor(self) -> None:
         self.assertEqual(hd_d_stats(["a"] * 99), (None, 0.0))

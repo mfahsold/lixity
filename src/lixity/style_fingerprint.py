@@ -1381,7 +1381,7 @@ class StyleFingerprint:
     - effect_sizes: chapter -> {feature: z}   (deviation in house-style sigma)
     - deviations:   chapter -> {feature: z*}  (only |z*| >= z_mild)
     - fdr_flagged:  chapter -> [feature]      (nominal BH/BY selection)
-    - consistency:  share of measurable cells below the z* cutoff [0, 1]
+    - consistency:  share of measurable cells below the z* cutoff [0, 1], or None when unmeasured
     - dimensions:   exploratory rank-space axes (loadings/scores)
     - redundant_features: feature pairs with |Spearman rho| >= 0.8
     """
@@ -1394,7 +1394,7 @@ class StyleFingerprint:
     deviations: dict[int, dict[str, float]] = field(default_factory=dict)
     fdr_flagged: dict[int, list[str]] = field(default_factory=dict)
     expected_false_positives: float = 0.0
-    consistency: float = 1.0
+    consistency: float | None = None
     n_chapters: int = 0
     chapter_registers: dict[int, str] = field(default_factory=dict)
     register_profiles: dict[str, dict[str, list[float | None]]] = field(default_factory=dict)
@@ -1632,7 +1632,7 @@ class StyleFingerprint:
         expected_fp = (
             measured_cells * normal_tail_probability(thresholds.z_mild) if measured_cells else 0.0
         )
-        consistency = (in_band / measured_cells) if measured_cells else 1.0
+        consistency = (in_band / measured_cells) if measured_cells else None
         register_targets: dict[int, dict[str, dict[str, Any]]] = {}
         for chapter_num, name in chapter_registers.items():
             comparisons: dict[str, dict[str, Any]] = {}
@@ -2056,7 +2056,7 @@ class StyleFingerprint:
                 "expected_false_positives": round(self.expected_false_positives, 2),
                 "interpretation": self.interpretation(),
             },
-            "consistency": round(self.consistency, 4),
+            "consistency": round(self.consistency, 4) if self.consistency is not None else None,
             "measured_cells": self.measured_cells,
             "baseline_diagnostics": self.baseline_diagnostics,
             STRUCTURAL_DIAGNOSTICS_KEY: self.structural_diagnostics,
@@ -2141,7 +2141,7 @@ class StyleFingerprint:
         lines.append("=" * 72)
         consistency_text = (
             f"{format_num(self.consistency * 100, language_key, 1)} %"
-            if self.measured_cells else "–"
+            if self.consistency is not None else "–"
         )
         lines.append(
             f"{t('consistency')}: {consistency_text} "

@@ -148,9 +148,9 @@ def test_about_reports_research_formats_from_the_command_parser():
     assert commands["sources"]["default_output"] == "json"
 
 
-def test_about_reports_research_manuscript_paths_and_schema_output():
+def test_about_reports_research_manuscript_paths():
     installed = {command["name"]: command for command in api.about(section="commands")["commands"]}
-    assert installed["schema"]["output"] == "json"
+    assert "schema" not in installed
     commands = {command["name"]: command for command in installed["research"]["subcommands"]}
     shared = {"positional": "PATH", "flag": "--manuscript", "configuration_key": "manuscript"}
     for name in ("dossier-drafts", "dossier-from-manuscript", "compare"):
@@ -172,7 +172,7 @@ def test_about_reports_supported_research_record_and_manifest_versions():
     assert "research-manifest-local/5" in research_command["manifest_schema_versions"]
 
 
-@pytest.mark.parametrize("arguments", [["about", "--json"], ["schema"], ["completion", "bash"]])
+@pytest.mark.parametrize("arguments", [["about", "--json"], ["completion", "bash"]])
 def test_installed_discovery_does_not_load_configuration(arguments, monkeypatch, capsys):
     def forbidden(*args, **kwargs):
         raise AssertionError("Installed discovery must not read project or user configuration")
@@ -182,7 +182,7 @@ def test_installed_discovery_does_not_load_configuration(arguments, monkeypatch,
     assert capsys.readouterr().out
 
 
-@pytest.mark.parametrize("arguments", [["about", "--json"], ["schema"], ["completion", "bash"]])
+@pytest.mark.parametrize("arguments", [["about", "--json"], ["completion", "bash"]])
 def test_installed_discovery_works_beside_malformed_configuration(arguments, tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("HOME", str(tmp_path / "synthetic-home"))
@@ -193,10 +193,9 @@ def test_installed_discovery_works_beside_malformed_configuration(arguments, tmp
     assert "Synthetic unclosed title" not in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("command", ["about", "schema"])
 @pytest.mark.parametrize("section", ["languages", "features", "heuristics", "commands", "configuration"])
-def test_installed_discovery_can_select_one_versioned_section(command, section, capsys):
-    assert main([command, "--section", section]) == 0
+def test_installed_discovery_can_select_one_versioned_section(section, capsys):
+    assert main(["about", "--section", section]) == 0
     data = json.loads(capsys.readouterr().out)
     assert set(data) == {"meta", section}
     assert data["meta"]["version"] == __version__
