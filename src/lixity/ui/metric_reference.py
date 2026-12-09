@@ -398,6 +398,7 @@ def _render(language: str, config: CorpusConfig | None = None, min_chapters: int
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,follow">
+<meta name="description" content="{title}. {labels['defaults']}">
 <link rel="canonical" href="{canonical}">
 <title>{title}</title>
 <style>
