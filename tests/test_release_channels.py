@@ -54,6 +54,7 @@ def candidate(tmp_path):
     fixtures = {
         "tests/fixtures/german_verb_groups.json": b'{"synthetic": true}\n',
         "tests/fixtures/literary_reference.json": b'{"synthetic": true}\n',
+        "tests/fixtures/literary_reference_extended.json": b'{"synthetic": true}\n',
         "tests/fixtures/multilingual_verb_groups.json": b'{"synthetic": true}\n',
     }
     for name, contents in {**support, **fixtures}.items():
