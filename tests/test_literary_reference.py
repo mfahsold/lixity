@@ -13,9 +13,11 @@ from pathlib import Path
 import pytest
 
 from lixity.cli import main
-from lixity.language import compile_word_pattern, resolve_language
+from lixity.dialogue import find_indirect_speech_spans
+from lixity.language import compile_pattern, compile_word_pattern, resolve_language
 from lixity.models import CorpusConfig
 from lixity.pipeline import analyze_document
+from lixity.quotation import scan_quotations
 from lixity.sentences import split_sentences
 from lixity.style_fingerprint import FingerprintThresholds
 
@@ -23,6 +25,10 @@ REFERENCE = json.loads(
     (Path(__file__).parent / "fixtures" / "literary_reference.json").read_text(encoding="utf-8")
 )
 CASES = REFERENCE["fixtures"]
+EXTENDED_REFERENCE = json.loads(
+    (Path(__file__).parent / "fixtures" / "literary_reference_extended.json").read_text(encoding="utf-8")
+)
+EXTENDED_CASES = EXTENDED_REFERENCE["fixtures"]
 
 
 def paragraph_text(paragraph):
@@ -139,3 +145,58 @@ def test_cli_reports_the_manual_literary_counts_and_sentence_evidence(case, tmp_
         assert [paragraph[s["start"]:s["end"]] for s in spans] == [s["text"] for s in expected["sentences"]]
         assert [s["words"] for s in spans] == [len(s["tokens"]) for s in expected["sentences"]]
     assert path.read_bytes() == original
+
+
+def test_extended_reference_metadata_and_minimum_coverage():
+    assert EXTENDED_REFERENCE["schema_version"] == "literary-reference-extended/1"
+    assert {case["language"] for case in EXTENDED_CASES} == {"de", "en", "fr", "es", "it", "pt", "nl"}
+    assert len(EXTENDED_CASES) == 7
+    total_sentences = sum(
+        sum(len(p["sentences"]) for p in case["paragraphs"]) for case in EXTENDED_CASES
+    )
+    total_tokens = sum(
+        sum(paragraph_words(p) for p in case["paragraphs"]) for case in EXTENDED_CASES
+    )
+    assert total_sentences == EXTENDED_REFERENCE["summary"]["sentences"] >= 70
+    assert total_tokens == EXTENDED_REFERENCE["summary"]["tokens"] >= 1000
+    for case in EXTENDED_CASES:
+        assert case["provenance"] in {"public_domain", "calibrated_synthetic_literary"}
+        assert case["source_label"]
+        assert case["checked_on"]
+        assert case["features_exercised"]
+        assert sum(len(p["sentences"]) for p in case["paragraphs"]) >= 10
+
+
+@pytest.mark.parametrize("case", EXTENDED_CASES, ids=lambda case: case["language"])
+def test_extended_reference_sentences_tokens_and_cues(case):
+    lang = case["language"]
+    config = CorpusConfig(language=lang)
+    profile = resolve_language(config)
+    word_pattern = compile_word_pattern(profile.word_regex)
+    passive_pattern = compile_pattern(profile.passive_regex)
+    filter_pattern = compile_pattern(profile.filter_verbs_regex)
+
+    paragraphs = case["paragraphs"]
+    for paragraph in paragraphs:
+        sentences = paragraph["sentences"]
+        assert split_sentences(paragraph_text(paragraph), lang) == [s["text"] for s in sentences]
+        for sentence in sentences:
+            assert word_pattern.findall(sentence["text"]) == sentence["tokens"]
+
+    body = "\n\n".join(map(paragraph_text, paragraphs))
+    text = "## Reference\n\n" + body + "\n"
+    result = analyze_document(text, config, FingerprintThresholds(), include_evidence=True)
+    expected_tokens = sum(map(paragraph_words, paragraphs))
+    expected_sentences = sum(len(p["sentences"]) for p in paragraphs)
+    assert result.metrics.tokens == expected_tokens
+    assert result.metrics.total_sentences == expected_sentences
+    assert result.metrics.total_paragraphs == len(paragraphs)
+    assert result.metrics.asl == pytest.approx(expected_tokens / expected_sentences, abs=0.01)
+
+    cues = case["expected_cues"]
+    quotations = scan_quotations(body, lang)
+    assert len(quotations.unclear) == cues["unclear_quotes"]
+    assert len(quotations.spans) >= cues["min_dialogue_turns"]
+    assert len(passive_pattern.findall(body)) >= cues["min_passive_hits"]
+    assert len(filter_pattern.findall(body)) >= cues["min_filter_hits"]
+    assert len(find_indirect_speech_spans(body, quotations.quote_ranges, lang)) >= cues["min_indirect_speech"]

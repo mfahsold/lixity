@@ -14,13 +14,14 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::fs::{self, OpenOptions};
 use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::path::{Component, Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::{mpsc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use zeroize::Zeroizing;
 
 const MAX_LOG_BYTES: u64 = 2 * 1024 * 1024;
+const MAX_LOG_BACKUPS: usize = 3;
 const MAX_READY_BYTES: usize = 4096;
 const MAX_NONCE_BYTES: usize = 4096;
 const MAX_RUNTIME_STATUS_BYTES: usize = 1024 * 1024;
@@ -72,9 +73,12 @@ struct BootstrapPayload<'a> {
     parent_pid: u32,
 }
 
-fn stop_child(child: &mut Child) -> bool {
+fn stop_child(child: &mut Child) -> Option<ExitStatus> {
+    if let Ok(Some(status)) = child.try_wait() {
+        return Some(status);
+    }
     let _ = child.kill();
-    child.wait().is_ok()
+    child.wait().ok()
 }
 
 fn read_ready_envelope(stdout: impl Read) -> Result<ReadyEnvelope, String> {
@@ -145,6 +149,7 @@ fn bootstrap_child(
     }
 }
 
+#[cfg(test)]
 fn bootstrap_or_stop(
     child: &mut Child,
     payload: &BootstrapPayload<'_>,
@@ -237,10 +242,24 @@ fn sidecar_log_path() -> Option<PathBuf> {
     Some(sidecar_log_dir()?.join("desktop-sidecar.log"))
 }
 
+fn rotated_log_path(path: &Path, index: usize) -> PathBuf {
+    let mut os = path.as_os_str().to_os_string();
+    os.push(format!(".{index}"));
+    PathBuf::from(os)
+}
+
 fn rotate_sidecar_log(path: &Path) {
-    if fs::metadata(path).is_ok_and(|meta| meta.len() > MAX_LOG_BYTES) {
-        let _ = fs::rename(path, path.with_extension("log.1"));
+    if !fs::metadata(path).is_ok_and(|meta| meta.len() > MAX_LOG_BYTES) {
+        return;
     }
+    for index in (1..MAX_LOG_BACKUPS).rev() {
+        let older = rotated_log_path(path, index);
+        let target = rotated_log_path(path, index + 1);
+        if older.exists() {
+            let _ = fs::rename(&older, &target);
+        }
+    }
+    let _ = fs::rename(path, rotated_log_path(path, 1));
 }
 
 fn open_sidecar_log(path: &Path) -> std::io::Result<fs::File> {
@@ -253,6 +272,35 @@ fn open_sidecar_log(path: &Path) -> std::io::Result<fs::File> {
         options.mode(0o600);
     }
     options.open(path)
+}
+
+/// Format Unix epoch seconds as `YYYY-MM-DD HH:MM:SS UTC` using Howard Hinnant's
+/// civil-from-days algorithm (pure stdlib, zero external dependencies).
+fn format_utc_timestamp(unix_secs: u64) -> String {
+    let days = (unix_secs / 86_400) as i64;
+    let secs_of_day = unix_secs % 86_400;
+    let hour = secs_of_day / 3_600;
+    let minute = (secs_of_day % 3_600) / 60;
+    let second = secs_of_day % 60;
+
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097) as u64;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let mut year = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    if month <= 2 {
+        year += 1;
+    }
+    format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02} UTC")
+}
+
+fn format_desktop_event(unix_secs: u64, level: &str, message: &str) -> String {
+    let ts = format_utc_timestamp(unix_secs);
+    format!("{ts} {level} desktop {message}\n")
 }
 
 /// Append a host diagnostic line to `desktop-sidecar.log` (never records manuscript data).
@@ -268,7 +316,7 @@ fn append_desktop_event(path: &Path, level: &str, message: &str) {
         .map(|d| d.as_secs())
         .unwrap_or(0);
     if let Ok(mut file) = open_sidecar_log(path) {
-        let line = format!("[{ts}] [{level}] {message}\n");
+        let line = format_desktop_event(ts, level, message);
         let _ = file.write_all(line.as_bytes());
     }
 }
@@ -477,6 +525,7 @@ impl PythonSidecar {
             cmd.creation_flags(CREATE_NO_WINDOW);
         }
 
+        let boot_started = Instant::now();
         // Python watches the parent process identified in the bootstrap frame.
         // Linux PR_SET_PDEATHSIG would also fire when this startup thread returns.
         let mut child = cmd
@@ -491,15 +540,32 @@ impl PythonSidecar {
             handshake_nonce: &initial_nonce,
             parent_pid: std::process::id(),
         };
-        let ready = bootstrap_or_stop(&mut child, &payload, STARTUP_TIMEOUT)
-            .map_err(|_| StartupFailure::RuntimeReadiness)?;
+        let ready = match bootstrap_child(&mut child, &payload, STARTUP_TIMEOUT) {
+            Ok(ready) => ready,
+            Err(_) => {
+                let exit_code = stop_child(&mut child)
+                    .and_then(|status| status.code())
+                    .map_or_else(|| "unknown".to_string(), |code| code.to_string());
+                log_desktop_event(
+                    "ERROR",
+                    &format!(
+                        "event=desktop_engine_boot_failed host_pid={} engine_pid={} startup_ms={} exit_code={exit_code}",
+                        payload.parent_pid,
+                        child.id(),
+                        boot_started.elapsed().as_millis(),
+                    ),
+                );
+                return Err(StartupFailure::RuntimeReadiness);
+            }
+        };
+        let startup_ms = boot_started.elapsed().as_millis();
         let revision = option_env!("LIXITY_DESKTOP_BUILD_REVISION")
             .filter(|sha| sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit()))
             .unwrap_or("unknown");
         log_desktop_event(
             "INFO",
             &format!(
-                "event=desktop_engine_ready host_pid={} engine_pid={} app_version={} engine_version={} source_revision={revision}",
+                "event=desktop_engine_ready host_pid={} engine_pid={} app_version={} engine_version={} source_revision={revision} startup_ms={startup_ms}",
                 payload.parent_pid,
                 child.id(),
                 env!("CARGO_PKG_VERSION"),
@@ -604,19 +670,31 @@ impl PythonSidecar {
     pub fn shutdown(&self) {
         if let Ok(mut guard) = self.child.lock() {
             if let Some(mut child) = guard.take() {
-                let (level, event) = if stop_child(&mut child) {
-                    ("INFO", "desktop_engine_stopped")
-                } else {
-                    ("WARN", "desktop_engine_wait_failed")
-                };
-                log_desktop_event(
-                    level,
-                    &format!(
-                        "event={event} host_pid={} engine_pid={}",
-                        std::process::id(),
-                        child.id(),
-                    ),
-                );
+                match stop_child(&mut child) {
+                    Some(status) => {
+                        let exit_code = status
+                            .code()
+                            .map_or_else(|| "signal".to_string(), |code| code.to_string());
+                        log_desktop_event(
+                            "INFO",
+                            &format!(
+                                "event=desktop_engine_stopped host_pid={} engine_pid={} exit_code={exit_code}",
+                                std::process::id(),
+                                child.id(),
+                            ),
+                        );
+                    }
+                    None => {
+                        log_desktop_event(
+                            "WARN",
+                            &format!(
+                                "event=desktop_engine_wait_failed host_pid={} engine_pid={}",
+                                std::process::id(),
+                                child.id(),
+                            ),
+                        );
+                    }
+                }
             }
         }
     }
@@ -749,6 +827,45 @@ mod tests {
         assert!(fs::read(&path)
             .unwrap()
             .ends_with(b"event=fixture_next_launch\n"));
+    }
+
+    #[test]
+    fn formats_utc_timestamps_for_epoch_leap_years_and_recent_dates() {
+        assert_eq!(format_utc_timestamp(0), "1970-01-01 00:00:00 UTC");
+        assert_eq!(format_utc_timestamp(951_868_799), "2000-02-29 23:59:59 UTC");
+        assert_eq!(format_utc_timestamp(1_709_210_096), "2024-02-29 12:34:56 UTC");
+        assert_eq!(format_utc_timestamp(4_107_542_400), "2100-03-01 00:00:00 UTC");
+        assert_eq!(
+            format_desktop_event(1_709_210_096, "INFO", "event=desktop_engine_ready startup_ms=42"),
+            "2024-02-29 12:34:56 UTC INFO desktop event=desktop_engine_ready startup_ms=42\n"
+        );
+    }
+
+    #[test]
+    fn rotates_sidecar_log_up_to_three_backups() {
+        let fixture = RuntimeFixture(std::env::temp_dir().join(random_token_hex()));
+        create_sidecar_log_dir(&fixture.0).unwrap();
+        let path = fixture.0.join("desktop-sidecar.log");
+
+        for gen in 1..=4 {
+            let file = fs::File::create(&path).unwrap();
+            file.set_len(MAX_LOG_BYTES + 1).unwrap();
+            drop(file);
+            append_desktop_event(&path, "INFO", &format!("event=gen_{gen}"));
+            rotate_sidecar_log(&path);
+        }
+
+        assert!(!path.exists());
+        assert!(fs::read(rotated_log_path(&path, 1))
+            .unwrap()
+            .ends_with(b"event=gen_4\n"));
+        assert!(fs::read(rotated_log_path(&path, 2))
+            .unwrap()
+            .ends_with(b"event=gen_3\n"));
+        assert!(fs::read(rotated_log_path(&path, 3))
+            .unwrap()
+            .ends_with(b"event=gen_2\n"));
+        assert!(!rotated_log_path(&path, 4).exists());
     }
 
     #[test]

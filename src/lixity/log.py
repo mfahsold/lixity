@@ -153,8 +153,13 @@ class _JsonFormatter(logging.Formatter):
         diag_id = getattr(record, "diagnostic_id", None) or diagnostic_id()
         if diag_id:
             entry.setdefault("id", diag_id)
-        if record.exc_info and record.exc_text:
-            entry["exception"] = record.exc_text
+        if record.exc_info:
+            if not record.exc_text:
+                record.exc_text = self.formatException(record.exc_info)
+            if record.exc_text:
+                entry["exception"] = record.exc_text
+        if record.stack_info:
+            entry["stack_info"] = self.formatStack(record.stack_info)
         return orjson.dumps(entry).decode("utf-8")
 
 

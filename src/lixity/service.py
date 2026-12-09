@@ -65,6 +65,10 @@ _OPTIONS = (
 )
 _CHILDREN: dict[int, subprocess.Popen[bytes]] = {}
 STATUS_SCHEMA = "lixity-service-status/1"
+LOGS_SCHEMA = "lixity-service-logs/1"
+_DEFAULT_LOG_LINES = 100
+_MAX_LOG_LINES = 2000
+_MAX_LOG_TAIL_BYTES = 256 * 1024
 _READY_SCHEMA = "lixity-service-ready/1"
 _STATUS_MESSAGES = {
     "running": "Lixity is running",
@@ -177,8 +181,8 @@ def configure(parser: argparse.ArgumentParser) -> None:
         "  For a foreground server in this terminal: lixity serve --help."
     )
     parser.add_argument(
-        "action", choices=("start", "stop", "restart", "status"),
-        help="start fresh; stop the owned instance; restart with saved settings; status inspects it",
+        "action", choices=("start", "stop", "restart", "status", "logs"),
+        help="start fresh; stop the owned instance; restart with saved settings; status inspects it; logs tails its log",
     )
     parser.add_argument(
         "project", nargs="?", help="Project folder or manuscript file (start/restart only)"
@@ -219,6 +223,10 @@ def configure(parser: argparse.ArgumentParser) -> None:
         choices=("auto", "process", "systemd"),
         default="auto",
         help="Launch backend (start/restart; default: auto); auto uses Linux user systemd if available, else process; not saved",
+    )
+    instance.add_argument(
+        "--lines", type=int, default=100,
+        help="Trailing log lines to display for 'logs' (1-2000, default: 100)",
     )
     instance.add_argument(
         "--json", action="store_true",
@@ -1344,13 +1352,66 @@ class ServiceManager:
         log_event(logger, "service_lifecycle", stage="start", port=self.port, backend=record.get("backend", "process"), pid=pid)
         return self._result("starting", settings, record, message="Lixity is starting"), token
 
+    def log_backups(self) -> int:
+        """Count rotated backup files beside the active service log."""
+        return sum(
+            1 for index in range(1, 4) if self.log_file.with_name(f"{self.log_file.name}.{index}").is_file()
+        )
+
+    def read_logs(self, *, lines: int = _DEFAULT_LOG_LINES) -> dict[str, Any]:
+        """Read a bounded tail of the service log without mutating storage."""
+        if type(lines) is not int or lines < 1:
+            raise ValueError("--lines must be a positive integer")
+        limit = min(lines, _MAX_LOG_LINES)
+        backups = self.log_backups()
+        try:
+            stat = self.log_file.stat()
+        except FileNotFoundError:
+            return {
+                "schema_version": LOGS_SCHEMA,
+                "ok": True,
+                "port": self.port,
+                "exists": False,
+                "bytes": 0,
+                "backups": backups,
+                "lines": [],
+                "truncated": False,
+                "message": "No service log found for this port yet",
+            }
+        size = stat.st_size
+        byte_truncated = size > _MAX_LOG_TAIL_BYTES
+        with self.log_file.open("rb") as handle:
+            if byte_truncated:
+                handle.seek(size - _MAX_LOG_TAIL_BYTES)
+            chunk = handle.read(_MAX_LOG_TAIL_BYTES)
+        text = chunk.decode("utf-8", errors="replace")
+        all_lines = text.splitlines()
+        if byte_truncated and all_lines:
+            all_lines = all_lines[1:]
+        truncated = byte_truncated or len(all_lines) > limit
+        tail = all_lines[-limit:] if all_lines else []
+        return {
+            "schema_version": LOGS_SCHEMA,
+            "ok": True,
+            "port": self.port,
+            "exists": True,
+            "bytes": size,
+            "backups": backups,
+            "lines": tail,
+            "truncated": truncated,
+            "message": f"Showing {len(tail)} log line(s)",
+        }
+
     def control(self, action: str, overrides: Mapping[str, Any]) -> dict[str, Any]:
         settings: dict[str, Any] = {"port": self.port, "host": "127.0.0.1", "project": None}
         try:
-            if action not in ("start", "stop", "restart", "status"):
+            if action not in ("start", "stop", "restart", "status", "logs"):
                 raise ServiceError("Unknown lifecycle action")
             if action == "status":
                 return self._inspect_status(overrides)
+            if action == "logs":
+                raw_lines = overrides.get("lines", _DEFAULT_LOG_LINES)
+                return self.read_logs(lines=_DEFAULT_LOG_LINES if raw_lines is None else int(raw_lines))
             self._prepare_storage()
             with self._locked():
                 saved = self._settings()
@@ -1496,6 +1557,22 @@ def _status_data(
     return status
 
 
+def service_log_summary(port: int) -> dict[str, int | None]:
+    """Return non-PII size and rotated backup count for the port's service log."""
+    if not valid_service_port(port):
+        return {"log_bytes": None, "log_backups": 0}
+    try:
+        manager = ServiceManager(port)
+        backups = manager.log_backups()
+        try:
+            log_bytes: int | None = manager.log_file.stat().st_size
+        except OSError:
+            log_bytes = None
+        return {"log_bytes": log_bytes, "log_backups": backups}
+    except (ServiceError, OSError, ValueError):
+        return {"log_bytes": None, "log_backups": 0}
+
+
 def service_status(port: int, *, include_package: bool = False) -> dict[str, Any]:
     """Inspect the owned instance once, without creating storage or reading projects.
 
@@ -1518,17 +1595,29 @@ def run(args: argparse.Namespace) -> int:
             else parse_port_env()
         )
         manager = ServiceManager(port, backend=args.backend)
-        choices = {
-            key: getattr(args, key, None) for key in ("host", "project", "no_project", *_OPTIONS)
-        }
-        result = manager.control(args.action, choices)
+        if args.action == "logs":
+            result = manager.read_logs(lines=getattr(args, "lines", _DEFAULT_LOG_LINES))
+        else:
+            choices = {
+                key: getattr(args, key, None) for key in ("host", "project", "no_project", *_OPTIONS)
+            }
+            result = manager.control(args.action, choices)
     except (ServiceError, OSError, ValueError, RuntimeError) as exc:
         result = {
-            "schema_version": "lixity-service-local/1",
+            "schema_version": LOGS_SCHEMA if args.action == "logs" else "lixity-service-local/1",
             "ok": False,
             "state": "unknown",
             "message": str(exc),
         }
+    if args.action == "logs":
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False))
+        elif not result["ok"] or not result.get("exists") or not result.get("lines"):
+            print(f"[--] {result['message']}")
+        else:
+            for line in result["lines"]:
+                print(line)
+        return 0 if result["ok"] else 1
     if args.json and args.action == "status":
         result = _status_data(result, port)
         print(json.dumps(result, ensure_ascii=False))

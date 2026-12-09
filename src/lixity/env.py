@@ -68,6 +68,21 @@ def json_logging_enabled() -> bool:
     return fmt == "json" or parse_bool_env("LIXITY_LOG_JSON")
 
 
+DEFAULT_SLOW_REQUEST_MS = 2000
+
+
+def slow_request_ms(*, default: int = DEFAULT_SLOW_REQUEST_MS) -> int:
+    """Return ``LIXITY_SLOW_REQUEST_MS`` threshold in ms (0 disables slow-request warnings)."""
+    raw = os.environ.get("LIXITY_SLOW_REQUEST_MS", "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        return default
+    return value if value >= 0 else default
+
+
 def service_host(default: str = DEFAULT_HOST) -> str:
     """Return ``LIXITY_HOST`` or ``default``."""
     return os.environ.get("LIXITY_HOST") or default

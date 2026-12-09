@@ -87,19 +87,20 @@ GUIDE_VIDEO_FILTER = (
     "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=iec61966-2-1,setsar=1"
 )
 
-#: name, poster timestamp, max MP4 bytes, max GIF bytes
-WALKTHROUGHS: tuple[tuple[str, str, int, int], ...] = (
+#: name, poster timestamp, max MP4 bytes, max GIF bytes (None skips GIF output)
+WALKTHROUGHS: tuple[tuple[str, str, int, int | None], ...] = (
     ("research-timeline", "6.0", 2_000_000, 4_000_000),
-    ("warehouse-4-evidence", "4.0", 2_000_000, 4_000_000),
-    ("analysis-review", "7.6", 2_000_000, 4_000_000),
-    ("editorial-loop", "13.4", 2_000_000, 4_000_000),
+    ("warehouse-4-evidence", "4.0", 2_000_000, None),
+    ("analysis-review", "7.6", 2_000_000, None),
+    ("editorial-loop", "13.4", 2_000_000, None),
 )
 LOCALIZED_TOUR_LANGUAGES = tuple(language for language in DEMOS if language != "en")
 PUBLIC_VIDEO_FILES = {
     "README.md", "product-tour.mp4", "product-tour.webm", "product-tour.webp",
     "editorial-loop-de.vtt", "warehouse-4-evidence-de.vtt",
     PORTRAIT_MASTER, PORTRAIT_POSTER, LANDSCAPE_SOCIAL,
-    *(f"{name}.{suffix}" for name, _, _, _ in WALKTHROUGHS for suffix in ("mp4", "gif", "png")),
+    *(f"{name}.{suffix}" for name, _, _, max_gif in WALKTHROUGHS
+      for suffix in (("mp4", "gif", "png") if max_gif is not None else ("mp4", "png"))),
     *(f"{DEMOS[language].tour_asset_stem}.{suffix}"
       for language in LOCALIZED_TOUR_LANGUAGES for suffix in ("mp4", "webp")),
     *(demo.portrait_social_filename for demo in DEMOS.values()),
@@ -143,7 +144,7 @@ def _verify_guide_outputs(mp4: Path, poster: Path, *, fps: int) -> None:
         raise SystemExit(f"{poster.name} is not a valid PNG poster: {error}") from error
 
 
-def convert(name: str, poster_at: str, max_mp4: int, max_gif: int) -> None:
+def convert(name: str, poster_at: str, max_mp4: int, max_gif: int | None) -> None:
     source = RAW_DIR / f"{name}.webm"
     sidecar = source.with_suffix(".json")
     if not source.is_file() or not sidecar.is_file():
@@ -176,19 +177,22 @@ def convert(name: str, poster_at: str, max_mp4: int, max_gif: int) -> None:
         run([*command, "-vf", f"{trim},{GUIDE_VIDEO_FILTER}", "-an", "-map_metadata", "-1",
              "-r", "25", "-fps_mode", "cfr", "-c:v", "libx264", "-preset", "slow", "-crf", "19",
              "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(mp4)])
-        gif_input = f"{trim},fps=10,scale=800:-1:flags=lanczos,split[s0][s1];"
-        for palette, dither in (("", "bayer"), (":max_colors=192", "none:diff_mode=rectangle")):
-            run([*command, "-an", "-vf", f"{gif_input}[s0]palettegen=stats_mode=diff{palette}[p];"
-                 f"[s1][p]paletteuse=dither={dither}", "-loop", "0", str(gif)])
-            if gif.stat().st_size <= max_gif:
-                break
+        if max_gif is not None:
+            gif_input = f"{trim},fps=10,scale=800:-1:flags=lanczos,split[s0][s1];"
+            for palette, dither in (("", "bayer"), (":max_colors=192", "none:diff_mode=rectangle")):
+                run([*command, "-an", "-vf", f"{gif_input}[s0]palettegen=stats_mode=diff{palette}[p];"
+                     f"[s1][p]paletteuse=dither={dither}", "-loop", "0", str(gif)])
+                if gif.stat().st_size <= max_gif:
+                    break
         run([*command, "-vf", f"trim=start_frame={poster_frame}", "-frames:v", "1", "-update", "1", str(poster)])
         _verify_guide_outputs(mp4, poster, fps=25)
-        for path, limit in ((mp4, max_mp4), (gif, max_gif)):
+        limits = [(mp4, max_mp4)] + ([(gif, max_gif)] if max_gif is not None else [])
+        for path, limit in limits:
             size = path.stat().st_size
             if size > limit:
                 raise SystemExit(f"{path.name} is {size:,} bytes; the limit is {limit:,}.")
-        for path in (mp4, gif, poster):
+        outputs = (mp4, gif, poster) if max_gif is not None else (mp4, poster)
+        for path in outputs:
             target = path.replace(OUT_DIR / path.name)
             print(f"{target.relative_to(BASE_DIR)} {target.stat().st_size:,} bytes")
 

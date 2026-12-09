@@ -236,7 +236,8 @@ def test_unexpected_route_failure_returns_one_generic_response(tmp_path, caplog)
         assert failed.status == 500
         assert failed.json["message"] == "Unexpected server error"
         assert server.request("/").status == 200
-    assert "HTTP handler failed method=GET" in caplog.text
+    assert "event=http_handler_failed" in caplog.text
+    assert "method=GET" in caplog.text
     assert "error=KeyError" in caplog.text
     assert "private response details" not in caplog.text
 

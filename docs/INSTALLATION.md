@@ -16,9 +16,12 @@
    The app starts its bundled Python runtime. [First session](ONBOARDING.md)
 
 The checker confirms file integrity against the list. Publisher trust depends
-on the platform's signing checks. The download page shows the current desktop
-availability. Use the [published browser app and CLI](#cli-current-release) as
-an alternative.
+on the platform's signing checks. The download page reads two machine-readable
+catalogs: `docs/desktop-test-build.json` lists the active `v0.9.4` preview
+installers (ad hoc signed on macOS, unsigned on Windows), while
+`docs/desktop-downloads.json` is reserved for signed/notarized stable releases
+and intentionally stays empty until those builds ship. Use the
+[published browser app and CLI](#cli-current-release) as an alternative.
 
 <a id="macos-desktop-dmg"></a>
 

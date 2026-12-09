@@ -172,7 +172,7 @@ _lixity_complete() {
     esac
     case "$prev" in
         service)
-            COMPREPLY=( $(compgen -W "start stop restart status" -- "$cur") )
+            COMPREPLY=( $(compgen -W "start stop restart status logs" -- "$cur") )
             return 0
             ;;
         research)
@@ -550,7 +550,7 @@ __LIXITY_ZSH_COMMANDS__
           ;;
         service)
           _arguments \
-            '1:action:(start stop restart status)' \
+            '1:action:(start stop restart status logs)' \
             '2:project:_files' \
             '--port[Port]:port:' \
             '--host[Loopback host]:host:(127.0.0.1 localhost)' \

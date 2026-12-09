@@ -5,6 +5,18 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Improve logging and diagnostics across CLI, HTTP server, desktop host and
+  browser UI: include tracebacks and `stack_info` in JSON log output, correlate
+  HTTP requests via `diagnostic_scope()` with `LIXITY_SLOW_REQUEST_MS` slow-request
+  logging, add `lixity service logs` and logging/service-log checks in
+  `lixity doctor`, align UTC timestamps and 3-backup log rotation in the Rust
+  desktop host, and expose a client-side `window.LixityLog.recent()` ring buffer.
+- Speed up local build, verification and release-rehearsal workflows: faster
+  `sync_docs.py` drift checks, parallel 7-language `build_examples.py`,
+  concurrent `run_release_rehearsal.py`, hardlink staging fast-path,
+  `MACOS_DMG ?= 0` default, anchor/staging caching in `test_documentation.py`
+  and `test_pages.py`, and shared staging with concurrent contexts in Playwright
+  browser suites.
 - Pair the research dossier view with the claim view on the English homepage;
   localized editions keep their single reviewed still.
 - Serve the homepage hero through responsive WebP widths, use WebP for the

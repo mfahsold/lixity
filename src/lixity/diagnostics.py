@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import sys
 from importlib import metadata
 from pathlib import Path
@@ -9,8 +10,17 @@ from typing import Any
 
 from . import __version__
 from .build_identity import package_sha256
-from .env import INVALID_SERVICE_PORT, InvalidServicePort, valid_service_port
-from .service import service_status
+from .env import (
+    INVALID_SERVICE_PORT,
+    InvalidServicePort,
+    debug_enabled,
+    json_logging_enabled,
+    slow_request_ms,
+    speech_log_level_name,
+    valid_service_port,
+)
+from .log import resolve_level
+from .service import service_log_summary, service_status
 from .status import DEFAULT_PORT
 
 DOCTOR_SCHEMA = "lixity-doctor/1"
@@ -76,6 +86,7 @@ def doctor(*, port: int = DEFAULT_PORT, project: str | None = None) -> dict[str,
 
     installed = about()
     commands = {command["name"]: command for command in installed["commands"]}
+    log_summary = service_log_summary(port)
     return {
         "schema_version": DOCTOR_SCHEMA, "ok": not issues,
         "installation": {
@@ -85,6 +96,15 @@ def doctor(*, port: int = DEFAULT_PORT, project: str | None = None) -> dict[str,
             "interpreter": str(Path(sys.executable).absolute()),
         },
         "service": observed,
+        "logging": {
+            "level": logging.getLevelName(resolve_level()),
+            "json_format": json_logging_enabled(),
+            "debug": debug_enabled(),
+            "speech_level": speech_log_level_name() or None,
+            "slow_request_ms": slow_request_ms(),
+            "service_log_bytes": log_summary["log_bytes"],
+            "service_log_backups": log_summary["log_backups"],
+        },
         **project_fields,
         "schemas": {
             "analysis": installed["meta"]["schema_version"],

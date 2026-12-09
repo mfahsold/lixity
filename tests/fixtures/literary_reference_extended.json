@@ -1,0 +1,1998 @@
+{
+  "schema_version": "literary-reference-extended/1",
+  "purpose": "Extended 7-language manually verified sentence, token, quotation, and lexical-cue regression set complementing tests/fixtures/literary_reference.json. Exercises abbreviations, native quotation marks, passive voice, 3rd-person filter verbs, indirect speech, and tense across 15 sentences per language. Not a representative corpus or reader-response (L4) validation.",
+  "annotation_convention": "Sentence boundaries and orthographic tokens manually verified against docs/METHODS.md and docs/LOCALIZATION.md: punctuation excluded; internal apostrophes retained; hyphens retained in de/en and split in fr/es/it/pt/nl.",
+  "summary": {
+    "languages": 7,
+    "sentences": 105,
+    "tokens": 1162
+  },
+  "fixtures": [
+    {
+      "language": "de",
+      "provenance": "calibrated_synthetic_literary",
+      "source_label": "Calibrated German literary scene (Schuppen 4 / Flur)",
+      "checked_on": "2026-12-09",
+      "features_exercised": [
+        "abbreviations (z. B., Nr., bzw.)",
+        "German low-high quotes („…“)",
+        "staccato and long sentences",
+        "werden-passive",
+        "3rd-person filter verbs (bemerkte, hörte, dachte)",
+        "indirect speech (sagte, dass)"
+      ],
+      "expected_cues": {
+        "min_dialogue_turns": 2,
+        "unclear_quotes": 0,
+        "min_passive_hits": 1,
+        "min_filter_hits": 2,
+        "min_indirect_speech": 1
+      },
+      "paragraphs": [
+        {
+          "sentences": [
+            {
+              "text": "Mara hatte den Schlüssel in die Manteltasche gesteckt, bevor sie durch den langen Flur ging, doch als sie vor der Tür zu Nr. 4 stand, bemerkte sie einen schmalen Spalt zwischen Holz und Rahmen.",
+              "tokens": [
+                "Mara",
+                "hatte",
+                "den",
+                "Schlüssel",
+                "in",
+                "die",
+                "Manteltasche",
+                "gesteckt",
+                "bevor",
+                "sie",
+                "durch",
+                "den",
+                "langen",
+                "Flur",
+                "ging",
+                "doch",
+                "als",
+                "sie",
+                "vor",
+                "der",
+                "Tür",
+                "zu",
+                "Nr",
+                "4",
+                "stand",
+                "bemerkte",
+                "sie",
+                "einen",
+                "schmalen",
+                "Spalt",
+                "zwischen",
+                "Holz",
+                "und",
+                "Rahmen"
+              ]
+            },
+            {
+              "text": "Sie blieb im Flur stehen.",
+              "tokens": [
+                "Sie",
+                "blieb",
+                "im",
+                "Flur",
+                "stehen"
+              ]
+            },
+            {
+              "text": "Es war still.",
+              "tokens": [
+                "Es",
+                "war",
+                "still"
+              ]
+            },
+            {
+              "text": "Hinter der Tür hörte sie ein leises Scharren, das wie Papier auf Stein klang, z. B. wie eine gelöste Liste.",
+              "tokens": [
+                "Hinter",
+                "der",
+                "Tür",
+                "hörte",
+                "sie",
+                "ein",
+                "leises",
+                "Scharren",
+                "das",
+                "wie",
+                "Papier",
+                "auf",
+                "Stein",
+                "klang",
+                "z",
+                "B",
+                "wie",
+                "eine",
+                "gelöste",
+                "Liste"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "„Hast du die Tür wirklich abgeschlossen?“, fragte Jonas leise.",
+              "tokens": [
+                "Hast",
+                "du",
+                "die",
+                "Tür",
+                "wirklich",
+                "abgeschlossen",
+                "fragte",
+                "Jonas",
+                "leise"
+              ]
+            },
+            {
+              "text": "„Ich habe den Schlüssel zweimal gedreht.“",
+              "tokens": [
+                "Ich",
+                "habe",
+                "den",
+                "Schlüssel",
+                "zweimal",
+                "gedreht"
+              ]
+            },
+            {
+              "text": "Mara blickte den dunklen Flur hinunter.",
+              "tokens": [
+                "Mara",
+                "blickte",
+                "den",
+                "dunklen",
+                "Flur",
+                "hinunter"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "Die Meldung wurde erst am nächsten Morgen vom Hafenamt notiert, weil niemand die rasche Erklärung verstand.",
+              "tokens": [
+                "Die",
+                "Meldung",
+                "wurde",
+                "erst",
+                "am",
+                "nächsten",
+                "Morgen",
+                "vom",
+                "Hafenamt",
+                "notiert",
+                "weil",
+                "niemand",
+                "die",
+                "rasche",
+                "Erklärung",
+                "verstand"
+              ]
+            },
+            {
+              "text": "Er sagte, dass er das Klicken deutlich gehört hatte.",
+              "tokens": [
+                "Er",
+                "sagte",
+                "dass",
+                "er",
+                "das",
+                "Klicken",
+                "deutlich",
+                "gehört",
+                "hatte"
+              ]
+            },
+            {
+              "text": "Trotzdem blieb die letzte Zeile im Buch leer.",
+              "tokens": [
+                "Trotzdem",
+                "blieb",
+                "die",
+                "letzte",
+                "Zeile",
+                "im",
+                "Buch",
+                "leer"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "Sie dachte an die alten Kisten, die im Lager bzw. an der Kaimauer gestapelt lagen, und prüfte die schmale Kante des Schlosses mit den Fingern.",
+              "tokens": [
+                "Sie",
+                "dachte",
+                "an",
+                "die",
+                "alten",
+                "Kisten",
+                "die",
+                "im",
+                "Lager",
+                "bzw",
+                "an",
+                "der",
+                "Kaimauer",
+                "gestapelt",
+                "lagen",
+                "und",
+                "prüfte",
+                "die",
+                "schmale",
+                "Kante",
+                "des",
+                "Schlosses",
+                "mit",
+                "den",
+                "Fingern"
+              ]
+            },
+            {
+              "text": "Kein Kratzer war im kalten Messing zu sehen.",
+              "tokens": [
+                "Kein",
+                "Kratzer",
+                "war",
+                "im",
+                "kalten",
+                "Messing",
+                "zu",
+                "sehen"
+              ]
+            },
+            {
+              "text": "Nur feiner Staub lag auf der Schwelle.",
+              "tokens": [
+                "Nur",
+                "feiner",
+                "Staub",
+                "lag",
+                "auf",
+                "der",
+                "Schwelle"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "Der Wind drückte gegen das schmale Fenster am Treppenabsatz.",
+              "tokens": [
+                "Der",
+                "Wind",
+                "drückte",
+                "gegen",
+                "das",
+                "schmale",
+                "Fenster",
+                "am",
+                "Treppenabsatz"
+              ]
+            },
+            {
+              "text": "Jetzt steht sie wieder vor dem kalten Schloss.",
+              "tokens": [
+                "Jetzt",
+                "steht",
+                "sie",
+                "wieder",
+                "vor",
+                "dem",
+                "kalten",
+                "Schloss"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "language": "en",
+      "provenance": "calibrated_synthetic_literary",
+      "source_label": "Calibrated English literary scene (Warehouse 4 / Hall)",
+      "checked_on": "2026-12-09",
+      "features_exercised": [
+        "abbreviations (Mr., Mrs., Dr.)",
+        "English curly quotes (“…”)",
+        "staccato and long sentences",
+        "be-passive",
+        "3rd-person filter verbs (noticed, felt, thought)",
+        "indirect speech (said that)"
+      ],
+      "expected_cues": {
+        "min_dialogue_turns": 2,
+        "unclear_quotes": 0,
+        "min_passive_hits": 1,
+        "min_filter_hits": 2,
+        "min_indirect_speech": 1
+      },
+      "paragraphs": [
+        {
+          "sentences": [
+            {
+              "text": "Mara had put the brass key in her coat before she crossed the narrow hall, yet when she reached the door beside Mr. Hale’s office she noticed a thin gap between the wood and the frame.",
+              "tokens": [
+                "Mara",
+                "had",
+                "put",
+                "the",
+                "brass",
+                "key",
+                "in",
+                "her",
+                "coat",
+                "before",
+                "she",
+                "crossed",
+                "the",
+                "narrow",
+                "hall",
+                "yet",
+                "when",
+                "she",
+                "reached",
+                "the",
+                "door",
+                "beside",
+                "Mr",
+                "Hale’s",
+                "office",
+                "she",
+                "noticed",
+                "a",
+                "thin",
+                "gap",
+                "between",
+                "the",
+                "wood",
+                "and",
+                "the",
+                "frame"
+              ]
+            },
+            {
+              "text": "She stopped in the hall.",
+              "tokens": [
+                "She",
+                "stopped",
+                "in",
+                "the",
+                "hall"
+              ]
+            },
+            {
+              "text": "All was still.",
+              "tokens": [
+                "All",
+                "was",
+                "still"
+              ]
+            },
+            {
+              "text": "She felt a cold draft moving across the floor while Mrs. Lind waited near the lower stair.",
+              "tokens": [
+                "She",
+                "felt",
+                "a",
+                "cold",
+                "draft",
+                "moving",
+                "across",
+                "the",
+                "floor",
+                "while",
+                "Mrs",
+                "Lind",
+                "waited",
+                "near",
+                "the",
+                "lower",
+                "stair"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "“Did you lock the latch?”",
+              "tokens": [
+                "Did",
+                "you",
+                "lock",
+                "the",
+                "latch"
+              ]
+            },
+            {
+              "text": "Jonas waited in the shadow.",
+              "tokens": [
+                "Jonas",
+                "waited",
+                "in",
+                "the",
+                "shadow"
+              ]
+            },
+            {
+              "text": "“I turned the key twice.”",
+              "tokens": [
+                "I",
+                "turned",
+                "the",
+                "key",
+                "twice"
+              ]
+            },
+            {
+              "text": "Mara looked back down the quiet hall.",
+              "tokens": [
+                "Mara",
+                "looked",
+                "back",
+                "down",
+                "the",
+                "quiet",
+                "hall"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "The report was written later that evening because nobody understood the brief explanation.",
+              "tokens": [
+                "The",
+                "report",
+                "was",
+                "written",
+                "later",
+                "that",
+                "evening",
+                "because",
+                "nobody",
+                "understood",
+                "the",
+                "brief",
+                "explanation"
+              ]
+            },
+            {
+              "text": "He said that he had heard the latch click before dusk.",
+              "tokens": [
+                "He",
+                "said",
+                "that",
+                "he",
+                "had",
+                "heard",
+                "the",
+                "latch",
+                "click",
+                "before",
+                "dusk"
+              ]
+            },
+            {
+              "text": "Even so, the final line on the ledger remained blank.",
+              "tokens": [
+                "Even",
+                "so",
+                "the",
+                "final",
+                "line",
+                "on",
+                "the",
+                "ledger",
+                "remained",
+                "blank"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "She thought about the cedar crates stacked near Dr. Reid’s pier and ran her thumb along the cold iron edge of the frame.",
+              "tokens": [
+                "She",
+                "thought",
+                "about",
+                "the",
+                "cedar",
+                "crates",
+                "stacked",
+                "near",
+                "Dr",
+                "Reid’s",
+                "pier",
+                "and",
+                "ran",
+                "her",
+                "thumb",
+                "along",
+                "the",
+                "cold",
+                "iron",
+                "edge",
+                "of",
+                "the",
+                "frame"
+              ]
+            },
+            {
+              "text": "No fresh scratch marked the paint.",
+              "tokens": [
+                "No",
+                "fresh",
+                "scratch",
+                "marked",
+                "the",
+                "paint"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "Rain tapped softly against the high window above the landing.",
+              "tokens": [
+                "Rain",
+                "tapped",
+                "softly",
+                "against",
+                "the",
+                "high",
+                "window",
+                "above",
+                "the",
+                "landing"
+              ]
+            },
+            {
+              "text": "Now she stands beside the wooden door again.",
+              "tokens": [
+                "Now",
+                "she",
+                "stands",
+                "beside",
+                "the",
+                "wooden",
+                "door",
+                "again"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "provenance": "calibrated_synthetic_literary",
+      "source_label": "Calibrated Spanish literary scene (Pasillo / Puerta)",
+      "checked_on": "2026-12-09",
+      "features_exercised": [
+        "abbreviations (Sr., D., núm.)",
+        "Spanish guillemets («…»)",
+        "contractions (al, del)",
+        "irregular passive (fue escrita)",
+        "3rd-person filter verbs (notó, sintió, pensó)",
+        "indirect speech (dijo que)"
+      ],
+      "expected_cues": {
+        "min_dialogue_turns": 2,
+        "unclear_quotes": 0,
+        "min_passive_hits": 1,
+        "min_filter_hits": 2,
+        "min_indirect_speech": 1
+      },
+      "paragraphs": [
+        {
+          "sentences": [
+            {
+              "text": "Mara había guardado la llave en el abrigo antes de cruzar el largo pasillo, pero cuando llegó ante la puerta del despacho del Sr. López notó una rendija estrecha entre la madera y el marco.",
+              "tokens": [
+                "Mara",
+                "había",
+                "guardado",
+                "la",
+                "llave",
+                "en",
+                "el",
+                "abrigo",
+                "antes",
+                "de",
+                "cruzar",
+                "el",
+                "largo",
+                "pasillo",
+                "pero",
+                "cuando",
+                "llegó",
+                "ante",
+                "la",
+                "puerta",
+                "del",
+                "despacho",
+                "del",
+                "Sr",
+                "López",
+                "notó",
+                "una",
+                "rendija",
+                "estrecha",
+                "entre",
+                "la",
+                "madera",
+                "y",
+                "el",
+                "marco"
+              ]
+            },
+            {
+              "text": "Se detuvo en el pasillo.",
+              "tokens": [
+                "Se",
+                "detuvo",
+                "en",
+                "el",
+                "pasillo"
+              ]
+            },
+            {
+              "text": "Todo calló.",
+              "tokens": [
+                "Todo",
+                "calló"
+              ]
+            },
+            {
+              "text": "Al inclinarse hacia el umbral sintió una corriente fría que subía desde la escalera de D. Carlos.",
+              "tokens": [
+                "Al",
+                "inclinarse",
+                "hacia",
+                "el",
+                "umbral",
+                "sintió",
+                "una",
+                "corriente",
+                "fría",
+                "que",
+                "subía",
+                "desde",
+                "la",
+                "escalera",
+                "de",
+                "D",
+                "Carlos"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "«¿Cerraste la puerta con llave?», preguntó Jonas.",
+              "tokens": [
+                "Cerraste",
+                "la",
+                "puerta",
+                "con",
+                "llave",
+                "preguntó",
+                "Jonas"
+              ]
+            },
+            {
+              "text": "«Giré la llave dos veces.»",
+              "tokens": [
+                "Giré",
+                "la",
+                "llave",
+                "dos",
+                "veces"
+              ]
+            },
+            {
+              "text": "Mara miró hacia el fondo oscuro del pasillo.",
+              "tokens": [
+                "Mara",
+                "miró",
+                "hacia",
+                "el",
+                "fondo",
+                "oscuro",
+                "del",
+                "pasillo"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "La nota fue escrita más tarde, pues nadie comprendió la breve explicación.",
+              "tokens": [
+                "La",
+                "nota",
+                "fue",
+                "escrita",
+                "más",
+                "tarde",
+                "pues",
+                "nadie",
+                "comprendió",
+                "la",
+                "breve",
+                "explicación"
+              ]
+            },
+            {
+              "text": "Él dijo que había oído el pestillo antes del anochecer.",
+              "tokens": [
+                "Él",
+                "dijo",
+                "que",
+                "había",
+                "oído",
+                "el",
+                "pestillo",
+                "antes",
+                "del",
+                "anochecer"
+              ]
+            },
+            {
+              "text": "Aun así, la última línea del registro quedó en blanco.",
+              "tokens": [
+                "Aun",
+                "así",
+                "la",
+                "última",
+                "línea",
+                "del",
+                "registro",
+                "quedó",
+                "en",
+                "blanco"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "Ella pensó en las cajas apiladas en el almacén núm. cuatro y recorrió con los dedos el borde frío de la cerradura.",
+              "tokens": [
+                "Ella",
+                "pensó",
+                "en",
+                "las",
+                "cajas",
+                "apiladas",
+                "en",
+                "el",
+                "almacén",
+                "núm",
+                "cuatro",
+                "y",
+                "recorrió",
+                "con",
+                "los",
+                "dedos",
+                "el",
+                "borde",
+                "frío",
+                "de",
+                "la",
+                "cerradura"
+              ]
+            },
+            {
+              "text": "No había ninguna marca nueva en el metal oscuro.",
+              "tokens": [
+                "No",
+                "había",
+                "ninguna",
+                "marca",
+                "nueva",
+                "en",
+                "el",
+                "metal",
+                "oscuro"
+              ]
+            },
+            {
+              "text": "Solo un polvo fino cubría el umbral de piedra.",
+              "tokens": [
+                "Solo",
+                "un",
+                "polvo",
+                "fino",
+                "cubría",
+                "el",
+                "umbral",
+                "de",
+                "piedra"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "La lluvia golpeaba despacio contra el cristal del descansillo.",
+              "tokens": [
+                "La",
+                "lluvia",
+                "golpeaba",
+                "despacio",
+                "contra",
+                "el",
+                "cristal",
+                "del",
+                "descansillo"
+              ]
+            },
+            {
+              "text": "Ahora ella espera de nuevo junto a la cerradura.",
+              "tokens": [
+                "Ahora",
+                "ella",
+                "espera",
+                "de",
+                "nuevo",
+                "junto",
+                "a",
+                "la",
+                "cerradura"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "language": "fr",
+      "provenance": "calibrated_synthetic_literary",
+      "source_label": "Calibrated French literary scene (Couloir / Porte)",
+      "checked_on": "2026-12-09",
+      "features_exercised": [
+        "abbreviations (M., éd., c.-à-d.)",
+        "French guillemets (« … »)",
+        "irregular passive (fut écrite)",
+        "3rd-person filter verbs (remarqua, sentit, pensa)",
+        "elided indirect speech (dit qu’il)"
+      ],
+      "expected_cues": {
+        "min_dialogue_turns": 2,
+        "unclear_quotes": 0,
+        "min_passive_hits": 1,
+        "min_filter_hits": 2,
+        "min_indirect_speech": 1
+      },
+      "paragraphs": [
+        {
+          "sentences": [
+            {
+              "text": "Mara avait glissé la clef dans son manteau avant de traverser le long couloir, mais lorsqu’elle atteignit la porte du bureau de M. Valois elle remarqua une fente étroite entre le bois et le cadre.",
+              "tokens": [
+                "Mara",
+                "avait",
+                "glissé",
+                "la",
+                "clef",
+                "dans",
+                "son",
+                "manteau",
+                "avant",
+                "de",
+                "traverser",
+                "le",
+                "long",
+                "couloir",
+                "mais",
+                "lorsqu’elle",
+                "atteignit",
+                "la",
+                "porte",
+                "du",
+                "bureau",
+                "de",
+                "M",
+                "Valois",
+                "elle",
+                "remarqua",
+                "une",
+                "fente",
+                "étroite",
+                "entre",
+                "le",
+                "bois",
+                "et",
+                "le",
+                "cadre"
+              ]
+            },
+            {
+              "text": "Elle s’arrêta dans le couloir.",
+              "tokens": [
+                "Elle",
+                "s’arrêta",
+                "dans",
+                "le",
+                "couloir"
+              ]
+            },
+            {
+              "text": "Tout se tut.",
+              "tokens": [
+                "Tout",
+                "se",
+                "tut"
+              ]
+            },
+            {
+              "text": "Elle sentit un souffle froid glisser près du seuil où reposait la dernière éd. du registre.",
+              "tokens": [
+                "Elle",
+                "sentit",
+                "un",
+                "souffle",
+                "froid",
+                "glisser",
+                "près",
+                "du",
+                "seuil",
+                "où",
+                "reposait",
+                "la",
+                "dernière",
+                "éd",
+                "du",
+                "registre"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "« As-tu fermé la porte à clef ? »",
+              "tokens": [
+                "As",
+                "tu",
+                "fermé",
+                "la",
+                "porte",
+                "à",
+                "clef"
+              ]
+            },
+            {
+              "text": "Jonas attendit sa réponse dans l’ombre.",
+              "tokens": [
+                "Jonas",
+                "attendit",
+                "sa",
+                "réponse",
+                "dans",
+                "l’ombre"
+              ]
+            },
+            {
+              "text": "« J’ai tourné la clef deux fois. »",
+              "tokens": [
+                "J’ai",
+                "tourné",
+                "la",
+                "clef",
+                "deux",
+                "fois"
+              ]
+            },
+            {
+              "text": "Mara regarda au bout sombre du couloir.",
+              "tokens": [
+                "Mara",
+                "regarda",
+                "au",
+                "bout",
+                "sombre",
+                "du",
+                "couloir"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "La note fut écrite plus tard, car personne ne comprit l’explication.",
+              "tokens": [
+                "La",
+                "note",
+                "fut",
+                "écrite",
+                "plus",
+                "tard",
+                "car",
+                "personne",
+                "ne",
+                "comprit",
+                "l’explication"
+              ]
+            },
+            {
+              "text": "Il dit qu’il avait entendu le loquet avant la tombée du soir.",
+              "tokens": [
+                "Il",
+                "dit",
+                "qu’il",
+                "avait",
+                "entendu",
+                "le",
+                "loquet",
+                "avant",
+                "la",
+                "tombée",
+                "du",
+                "soir"
+              ]
+            },
+            {
+              "text": "Pourtant la dernière ligne du cahier resta vide.",
+              "tokens": [
+                "Pourtant",
+                "la",
+                "dernière",
+                "ligne",
+                "du",
+                "cahier",
+                "resta",
+                "vide"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "Elle pensa aux caisses empilées près du quai, c.-à-d. derrière la grille du dépôt, et effleura le bord froid de la serrure.",
+              "tokens": [
+                "Elle",
+                "pensa",
+                "aux",
+                "caisses",
+                "empilées",
+                "près",
+                "du",
+                "quai",
+                "c",
+                "à",
+                "d",
+                "derrière",
+                "la",
+                "grille",
+                "du",
+                "dépôt",
+                "et",
+                "effleura",
+                "le",
+                "bord",
+                "froid",
+                "de",
+                "la",
+                "serrure"
+              ]
+            },
+            {
+              "text": "Aucune rayure neuve ne marquait le métal sombre.",
+              "tokens": [
+                "Aucune",
+                "rayure",
+                "neuve",
+                "ne",
+                "marquait",
+                "le",
+                "métal",
+                "sombre"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "La pluie frappait doucement contre la vitre étroite du palier.",
+              "tokens": [
+                "La",
+                "pluie",
+                "frappait",
+                "doucement",
+                "contre",
+                "la",
+                "vitre",
+                "étroite",
+                "du",
+                "palier"
+              ]
+            },
+            {
+              "text": "Maintenant elle reste encore devant la serrure froide.",
+              "tokens": [
+                "Maintenant",
+                "elle",
+                "reste",
+                "encore",
+                "devant",
+                "la",
+                "serrure",
+                "froide"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "language": "it",
+      "provenance": "calibrated_synthetic_literary",
+      "source_label": "Calibrated Italian literary scene (Corridoio / Porta)",
+      "checked_on": "2026-12-09",
+      "features_exercised": [
+        "abbreviations (dott., ecc., sig.)",
+        "Italian guillemets («…»)",
+        "articulated prepositions (nel, alla, del, dalle)",
+        "irregular passive (fu scritta)",
+        "3rd-person filter verbs (notò, sentì, pensò)",
+        "noun-homograph tense guard (alla porta, dietro la porta)"
+      ],
+      "expected_cues": {
+        "min_dialogue_turns": 2,
+        "unclear_quotes": 0,
+        "min_passive_hits": 1,
+        "min_filter_hits": 2,
+        "min_indirect_speech": 1
+      },
+      "paragraphs": [
+        {
+          "sentences": [
+            {
+              "text": "Mara aveva messo la chiave nel cappotto prima di attraversare il lungo corridoio, ma quando arrivò davanti alla porta del dott. Rossi notò una fessura stretta tra il legno e lo stipite.",
+              "tokens": [
+                "Mara",
+                "aveva",
+                "messo",
+                "la",
+                "chiave",
+                "nel",
+                "cappotto",
+                "prima",
+                "di",
+                "attraversare",
+                "il",
+                "lungo",
+                "corridoio",
+                "ma",
+                "quando",
+                "arrivò",
+                "davanti",
+                "alla",
+                "porta",
+                "del",
+                "dott",
+                "Rossi",
+                "notò",
+                "una",
+                "fessura",
+                "stretta",
+                "tra",
+                "il",
+                "legno",
+                "e",
+                "lo",
+                "stipite"
+              ]
+            },
+            {
+              "text": "Si fermò nel corridoio.",
+              "tokens": [
+                "Si",
+                "fermò",
+                "nel",
+                "corridoio"
+              ]
+            },
+            {
+              "text": "Tutto tacque.",
+              "tokens": [
+                "Tutto",
+                "tacque"
+              ]
+            },
+            {
+              "text": "Sentì un soffio freddo salire dalle scale vuote mentre raccoglieva carte, ricevute, ecc. senza rumore.",
+              "tokens": [
+                "Sentì",
+                "un",
+                "soffio",
+                "freddo",
+                "salire",
+                "dalle",
+                "scale",
+                "vuote",
+                "mentre",
+                "raccoglieva",
+                "carte",
+                "ricevute",
+                "ecc",
+                "senza",
+                "rumore"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "«Hai chiuso la porta a chiave?», chiese Jonas.",
+              "tokens": [
+                "Hai",
+                "chiuso",
+                "la",
+                "porta",
+                "a",
+                "chiave",
+                "chiese",
+                "Jonas"
+              ]
+            },
+            {
+              "text": "«Ho girato la chiave due volte.»",
+              "tokens": [
+                "Ho",
+                "girato",
+                "la",
+                "chiave",
+                "due",
+                "volte"
+              ]
+            },
+            {
+              "text": "Mara guardò verso il fondo buio del corridoio.",
+              "tokens": [
+                "Mara",
+                "guardò",
+                "verso",
+                "il",
+                "fondo",
+                "buio",
+                "del",
+                "corridoio"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "La nota fu scritta più tardi, perché nessuno capì la spiegazione.",
+              "tokens": [
+                "La",
+                "nota",
+                "fu",
+                "scritta",
+                "più",
+                "tardi",
+                "perché",
+                "nessuno",
+                "capì",
+                "la",
+                "spiegazione"
+              ]
+            },
+            {
+              "text": "Egli disse che aveva udito lo scatto dietro la porta prima di sera.",
+              "tokens": [
+                "Egli",
+                "disse",
+                "che",
+                "aveva",
+                "udito",
+                "lo",
+                "scatto",
+                "dietro",
+                "la",
+                "porta",
+                "prima",
+                "di",
+                "sera"
+              ]
+            },
+            {
+              "text": "Eppure l’ultima riga del registro rimase vuota.",
+              "tokens": [
+                "Eppure",
+                "l’ultima",
+                "riga",
+                "del",
+                "registro",
+                "rimase",
+                "vuota"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "Lei pensò alle casse rimaste nel magazzino del sig. Conti e sfiorò con le dita il bordo freddo del metallo.",
+              "tokens": [
+                "Lei",
+                "pensò",
+                "alle",
+                "casse",
+                "rimaste",
+                "nel",
+                "magazzino",
+                "del",
+                "sig",
+                "Conti",
+                "e",
+                "sfiorò",
+                "con",
+                "le",
+                "dita",
+                "il",
+                "bordo",
+                "freddo",
+                "del",
+                "metallo"
+              ]
+            },
+            {
+              "text": "Nessun graffio recente segnava la cornice scura.",
+              "tokens": [
+                "Nessun",
+                "graffio",
+                "recente",
+                "segnava",
+                "la",
+                "cornice",
+                "scura"
+              ]
+            },
+            {
+              "text": "Solo una polvere sottile copriva la soglia di pietra.",
+              "tokens": [
+                "Solo",
+                "una",
+                "polvere",
+                "sottile",
+                "copriva",
+                "la",
+                "soglia",
+                "di",
+                "pietra"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "La pioggia batteva piano contro il vetro stretto del pianerottolo.",
+              "tokens": [
+                "La",
+                "pioggia",
+                "batteva",
+                "piano",
+                "contro",
+                "il",
+                "vetro",
+                "stretto",
+                "del",
+                "pianerottolo"
+              ]
+            },
+            {
+              "text": "Adesso lei resta di nuovo davanti alla serratura.",
+              "tokens": [
+                "Adesso",
+                "lei",
+                "resta",
+                "di",
+                "nuovo",
+                "davanti",
+                "alla",
+                "serratura"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "language": "nl",
+      "provenance": "calibrated_synthetic_literary",
+      "source_label": "Calibrated Dutch literary scene (Gang / Deur)",
+      "checked_on": "2026-12-09",
+      "features_exercised": [
+        "abbreviations (dhr., enz., nr.)",
+        "Dutch curly quotes (“…”)",
+        "worden-passive",
+        "3rd-person filter verbs (merkte, hoorde, dacht)",
+        "indirect speech (zei dat)"
+      ],
+      "expected_cues": {
+        "min_dialogue_turns": 2,
+        "unclear_quotes": 0,
+        "min_passive_hits": 1,
+        "min_filter_hits": 2,
+        "min_indirect_speech": 1
+      },
+      "paragraphs": [
+        {
+          "sentences": [
+            {
+              "text": "Mara had de sleutel in haar jas gestoken voordat ze door de lange gang liep, maar toen ze bij de deur van dhr. Bakker aankwam merkte ze een smalle kier tussen het hout en het kozijn.",
+              "tokens": [
+                "Mara",
+                "had",
+                "de",
+                "sleutel",
+                "in",
+                "haar",
+                "jas",
+                "gestoken",
+                "voordat",
+                "ze",
+                "door",
+                "de",
+                "lange",
+                "gang",
+                "liep",
+                "maar",
+                "toen",
+                "ze",
+                "bij",
+                "de",
+                "deur",
+                "van",
+                "dhr",
+                "Bakker",
+                "aankwam",
+                "merkte",
+                "ze",
+                "een",
+                "smalle",
+                "kier",
+                "tussen",
+                "het",
+                "hout",
+                "en",
+                "het",
+                "kozijn"
+              ]
+            },
+            {
+              "text": "Ze bleef in de gang staan.",
+              "tokens": [
+                "Ze",
+                "bleef",
+                "in",
+                "de",
+                "gang",
+                "staan"
+              ]
+            },
+            {
+              "text": "Het was stil.",
+              "tokens": [
+                "Het",
+                "was",
+                "stil"
+              ]
+            },
+            {
+              "text": "Achter de deur hoorde ze een zacht gekras tussen oude brieven, lijsten, enz. op de vloer.",
+              "tokens": [
+                "Achter",
+                "de",
+                "deur",
+                "hoorde",
+                "ze",
+                "een",
+                "zacht",
+                "gekras",
+                "tussen",
+                "oude",
+                "brieven",
+                "lijsten",
+                "enz",
+                "op",
+                "de",
+                "vloer"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "“Heb je de deur op slot gedraaid?”, vroeg Jonas.",
+              "tokens": [
+                "Heb",
+                "je",
+                "de",
+                "deur",
+                "op",
+                "slot",
+                "gedraaid",
+                "vroeg",
+                "Jonas"
+              ]
+            },
+            {
+              "text": "“Ik heb de sleutel twee keer omgedraaid.”",
+              "tokens": [
+                "Ik",
+                "heb",
+                "de",
+                "sleutel",
+                "twee",
+                "keer",
+                "omgedraaid"
+              ]
+            },
+            {
+              "text": "Mara keek de donkere gang in.",
+              "tokens": [
+                "Mara",
+                "keek",
+                "de",
+                "donkere",
+                "gang",
+                "in"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "De melding werd later genoteerd, want niemand begreep de korte verklaring.",
+              "tokens": [
+                "De",
+                "melding",
+                "werd",
+                "later",
+                "genoteerd",
+                "want",
+                "niemand",
+                "begreep",
+                "de",
+                "korte",
+                "verklaring"
+              ]
+            },
+            {
+              "text": "Hij zei dat hij het slot voor de avond had horen klikken.",
+              "tokens": [
+                "Hij",
+                "zei",
+                "dat",
+                "hij",
+                "het",
+                "slot",
+                "voor",
+                "de",
+                "avond",
+                "had",
+                "horen",
+                "klikken"
+              ]
+            },
+            {
+              "text": "Toch bleef de laatste regel in het boek leeg.",
+              "tokens": [
+                "Toch",
+                "bleef",
+                "de",
+                "laatste",
+                "regel",
+                "in",
+                "het",
+                "boek",
+                "leeg"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "Ze dacht aan de houten kisten bij loods nr. vier en streek met haar vingers langs de koude rand van het ijzer.",
+              "tokens": [
+                "Ze",
+                "dacht",
+                "aan",
+                "de",
+                "houten",
+                "kisten",
+                "bij",
+                "loods",
+                "nr",
+                "vier",
+                "en",
+                "streek",
+                "met",
+                "haar",
+                "vingers",
+                "langs",
+                "de",
+                "koude",
+                "rand",
+                "van",
+                "het",
+                "ijzer"
+              ]
+            },
+            {
+              "text": "Er zat geen enkele verse kras op het donkere metaal.",
+              "tokens": [
+                "Er",
+                "zat",
+                "geen",
+                "enkele",
+                "verse",
+                "kras",
+                "op",
+                "het",
+                "donkere",
+                "metaal"
+              ]
+            },
+            {
+              "text": "Alleen fijn stof lag nog op de drempel.",
+              "tokens": [
+                "Alleen",
+                "fijn",
+                "stof",
+                "lag",
+                "nog",
+                "op",
+                "de",
+                "drempel"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "De regen tikte zachtjes tegen het hoge raam op de overloop.",
+              "tokens": [
+                "De",
+                "regen",
+                "tikte",
+                "zachtjes",
+                "tegen",
+                "het",
+                "hoge",
+                "raam",
+                "op",
+                "de",
+                "overloop"
+              ]
+            },
+            {
+              "text": "Nu staat ze weer voor het koude slot.",
+              "tokens": [
+                "Nu",
+                "staat",
+                "ze",
+                "weer",
+                "voor",
+                "het",
+                "koude",
+                "slot"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "language": "pt",
+      "provenance": "calibrated_synthetic_literary",
+      "source_label": "Calibrated Portuguese literary scene (Corredor / Porta)",
+      "checked_on": "2026-12-09",
+      "features_exercised": [
+        "abbreviations (Sr., p.ex., núm.)",
+        "Portuguese guillemets («…»)",
+        "contractions (no, do, da, na, pelo)",
+        "irregular passive (foi escrita)",
+        "3rd-person filter verbs (notou, sentiu, pensou)",
+        "indirect speech (disse que)"
+      ],
+      "expected_cues": {
+        "min_dialogue_turns": 2,
+        "unclear_quotes": 0,
+        "min_passive_hits": 1,
+        "min_filter_hits": 2,
+        "min_indirect_speech": 1
+      },
+      "paragraphs": [
+        {
+          "sentences": [
+            {
+              "text": "Mara tinha guardado a chave no casaco antes de atravessar o longo corredor, mas quando chegou diante da porta do Sr. Silva notou uma fresta estreita entre a madeira e o batente.",
+              "tokens": [
+                "Mara",
+                "tinha",
+                "guardado",
+                "a",
+                "chave",
+                "no",
+                "casaco",
+                "antes",
+                "de",
+                "atravessar",
+                "o",
+                "longo",
+                "corredor",
+                "mas",
+                "quando",
+                "chegou",
+                "diante",
+                "da",
+                "porta",
+                "do",
+                "Sr",
+                "Silva",
+                "notou",
+                "uma",
+                "fresta",
+                "estreita",
+                "entre",
+                "a",
+                "madeira",
+                "e",
+                "o",
+                "batente"
+              ]
+            },
+            {
+              "text": "Parou no corredor.",
+              "tokens": [
+                "Parou",
+                "no",
+                "corredor"
+              ]
+            },
+            {
+              "text": "Tudo calou.",
+              "tokens": [
+                "Tudo",
+                "calou"
+              ]
+            },
+            {
+              "text": "Sentiu uma corrente fria subir pela escada vazia, p.ex. como se uma janela tivesse cedido.",
+              "tokens": [
+                "Sentiu",
+                "uma",
+                "corrente",
+                "fria",
+                "subir",
+                "pela",
+                "escada",
+                "vazia",
+                "p",
+                "ex",
+                "como",
+                "se",
+                "uma",
+                "janela",
+                "tivesse",
+                "cedido"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "«Trancaste a porta com chave?», perguntou Jonas.",
+              "tokens": [
+                "Trancaste",
+                "a",
+                "porta",
+                "com",
+                "chave",
+                "perguntou",
+                "Jonas"
+              ]
+            },
+            {
+              "text": "«Girei a chave duas vezes.»",
+              "tokens": [
+                "Girei",
+                "a",
+                "chave",
+                "duas",
+                "vezes"
+              ]
+            },
+            {
+              "text": "Mara olhou para o fundo escuro do corredor.",
+              "tokens": [
+                "Mara",
+                "olhou",
+                "para",
+                "o",
+                "fundo",
+                "escuro",
+                "do",
+                "corredor"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "A nota foi escrita mais tarde, pois ninguém compreendeu a explicação.",
+              "tokens": [
+                "A",
+                "nota",
+                "foi",
+                "escrita",
+                "mais",
+                "tarde",
+                "pois",
+                "ninguém",
+                "compreendeu",
+                "a",
+                "explicação"
+              ]
+            },
+            {
+              "text": "Ele disse que tinha ouvido o trinco antes do anoitecer.",
+              "tokens": [
+                "Ele",
+                "disse",
+                "que",
+                "tinha",
+                "ouvido",
+                "o",
+                "trinco",
+                "antes",
+                "do",
+                "anoitecer"
+              ]
+            },
+            {
+              "text": "Mesmo assim, a última linha no registo ficou vazia.",
+              "tokens": [
+                "Mesmo",
+                "assim",
+                "a",
+                "última",
+                "linha",
+                "no",
+                "registo",
+                "ficou",
+                "vazia"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "Ela pensou nas caixas empilhadas no armazém núm. quatro e passou os dedos pela borda fria da fechadura.",
+              "tokens": [
+                "Ela",
+                "pensou",
+                "nas",
+                "caixas",
+                "empilhadas",
+                "no",
+                "armazém",
+                "núm",
+                "quatro",
+                "e",
+                "passou",
+                "os",
+                "dedos",
+                "pela",
+                "borda",
+                "fria",
+                "da",
+                "fechadura"
+              ]
+            },
+            {
+              "text": "Não havia qualquer risco novo no metal escuro.",
+              "tokens": [
+                "Não",
+                "havia",
+                "qualquer",
+                "risco",
+                "novo",
+                "no",
+                "metal",
+                "escuro"
+              ]
+            },
+            {
+              "text": "Apenas um pó fino cobria a soleira de pedra.",
+              "tokens": [
+                "Apenas",
+                "um",
+                "pó",
+                "fino",
+                "cobria",
+                "a",
+                "soleira",
+                "de",
+                "pedra"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "A chuva batia devagar contra o vidro alto do patamar.",
+              "tokens": [
+                "A",
+                "chuva",
+                "batia",
+                "devagar",
+                "contra",
+                "o",
+                "vidro",
+                "alto",
+                "do",
+                "patamar"
+              ]
+            },
+            {
+              "text": "Agora ela espera de novo diante da fechadura.",
+              "tokens": [
+                "Agora",
+                "ela",
+                "espera",
+                "de",
+                "novo",
+                "diante",
+                "da",
+                "fechadura"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

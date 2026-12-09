@@ -50,12 +50,12 @@ new dialog and the reader copy it produces.
 
 | File | Purpose |
 | --- | --- |
-| `warehouse-4-evidence.mp4` / `.gif` / `.png` | Read-only finale walkthrough: generated and authored dossier origins, the route claim and its two qualifying sources |
+| `warehouse-4-evidence.mp4` / `.png` | Read-only finale walkthrough: generated and authored dossier origins, the route claim and its two qualifying sources |
 | `research-timeline.mp4` | H.264 video embedded in the research guide |
 | `research-timeline.gif` | Loop for the README and chat previews |
 | `research-timeline.png` | Poster frame and video thumbnail |
-| `analysis-review.mp4` / `.gif` / `.png` | Chapter cell, paragraph Values and style dimensions walkthrough |
-| `editorial-loop.mp4` / `.gif` / `.png` | Flagged passages, an opened paragraph and a marker note written on the passage |
+| `analysis-review.mp4` / `.png` | Chapter cell, paragraph Values and style dimensions walkthrough |
+| `editorial-loop.mp4` / `.png` | Flagged passages, an opened paragraph and a marker note written on the passage |
 
 The recorder overlays short step captions in the three guide walkthroughs.
 The raw take includes a capture marker after the first guide view is ready.

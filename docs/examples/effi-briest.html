@@ -7194,7 +7194,25 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
     return Boolean(meta && meta.content === 'true');
   })();
 
+  var MAX_BUFFER = 100;
+  var buffer = [];
+
+  function sanitizeArg(arg) {
+    if (typeof arg === 'string') return arg.replace(/[?#][^\s]*/g, '');
+    if (arg && typeof arg === 'object') {
+      try { return JSON.stringify(arg).slice(0, 300); } catch (_) { return '[object]'; }
+    }
+    return String(arg);
+  }
+
+  function record(level, args) {
+    if (buffer.length >= MAX_BUFFER) buffer.shift();
+    var text = args.filter(function (a) { return a !== undefined; }).map(sanitizeArg).join(' ').slice(0, 500);
+    buffer.push({ts: new Date().toISOString(), level: level, message: text});
+  }
+
   function write(level, args) {
+    record(level, args);
     if (typeof console[level] === 'function') console[level]('[Lixity:' + level + ']', ...args);
   }
 
@@ -7255,6 +7273,15 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
       var route = String(url).split(/[?#]/, 1)[0];
       var message = method + ' ' + route + ' -> ' + status + ' (' + Number(durationMs).toFixed(1) + 'ms)';
       write(status >= 400 ? 'error' : 'debug', ['API', message]);
+    },
+    recent: function (limit) {
+      if (typeof limit === 'number' && limit >= 0) {
+        return limit === 0 ? [] : buffer.slice(-limit);
+      }
+      return buffer.slice();
+    },
+    clearRecent: function () {
+      buffer.length = 0;
     }
   };
   window.setLixityDebug = window.LixityLog.setDebug;

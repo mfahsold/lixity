@@ -17,6 +17,7 @@ from secrets import token_hex
 from typing import Any, ClassVar
 from urllib.parse import parse_qs, unquote, urlparse
 
+from ..env import slow_request_ms
 from ..io import FileSizeLimitError, FileUtils
 from ..log import diagnostic_scope, log_event
 from ..project_structure import MAX_CONFIG_BYTES, project_artifact_path
@@ -222,31 +223,49 @@ class LixityServerHandler(
         self._response_bytes = 0
         self._workspace_wait_ms = 0
         self._request_error_id: str | None = None
-        try:
-            dispatch()
-        except FileSizeLimitError as exc:
-            if self._response_status is None:
-                self._error(str(exc), 413)
-            else:
-                self.close_connection = True
-        except Exception as exc:  # noqa: BLE001 - catch unexpected errors at the HTTP boundary
-            stack = " → ".join(f"{Path(frame.f_code.co_filename).name}:{line}:{frame.f_code.co_name}"
-                               for frame, line in traceback.walk_tb(exc.__traceback__))
-            self._request_error_id = self._request_error_id or token_hex(8)
-            self._log.error("HTTP handler failed method=%s route=%s error=%s stack=%s request_id=%s",
-                            self._safe_debug_method(self.command), self._safe_debug_route(self.path),
-                            type(exc).__name__, stack, self._request_error_id)
-            if self._response_status is None:
-                self._error("Unexpected server error", 500)
-            else:
-                self.close_connection = True
-        finally:
-            if self.debug and not self._workspace_dispatched:
-                log_event(self._log, "http_request", logging.DEBUG,
-                          method=self._safe_debug_method(self.command), route=self._safe_debug_route(self.path),
-                          status=self._response_status, response_bytes=self._response_bytes,
-                          duration_ms=round((time.monotonic() - started) * 1000),
-                          workspace_wait_ms=self._workspace_wait_ms)
+        with diagnostic_scope() as request_id:
+            self._request_id: str | None = request_id
+            try:
+                dispatch()
+            except FileSizeLimitError as exc:
+                if self._response_status is None:
+                    self._error(str(exc), 413)
+                else:
+                    self.close_connection = True
+            except Exception as exc:  # noqa: BLE001 - catch unexpected errors at the HTTP boundary
+                stack = " → ".join(f"{Path(frame.f_code.co_filename).name}:{line}:{frame.f_code.co_name}"
+                                   for frame, line in traceback.walk_tb(exc.__traceback__))
+                self._request_error_id = self._request_error_id or request_id
+                log_event(
+                    self._log, "http_handler_failed", logging.ERROR,
+                    method=self._safe_debug_method(self.command),
+                    route=self._safe_debug_route(self.path),
+                    error=type(exc).__name__,
+                    stack=stack,
+                    request_id=self._request_error_id,
+                )
+                if self._response_status is None:
+                    self._error("Unexpected server error", 500)
+                else:
+                    self.close_connection = True
+            finally:
+                if not self._workspace_dispatched:
+                    duration_ms = round((time.monotonic() - started) * 1000)
+                    method = self._safe_debug_method(self.command)
+                    route = self._safe_debug_route(self.path)
+                    if self.debug:
+                        log_event(self._log, "http_request", logging.DEBUG,
+                                  method=method, route=route,
+                                  status=self._response_status, response_bytes=self._response_bytes,
+                                  duration_ms=duration_ms,
+                                  workspace_wait_ms=self._workspace_wait_ms)
+                    threshold = slow_request_ms()
+                    if threshold > 0 and duration_ms >= threshold:
+                        log_event(self._log, "http_slow_request", logging.WARNING,
+                                  method=method, route=route,
+                                  status=self._response_status, response_bytes=self._response_bytes,
+                                  duration_ms=duration_ms,
+                                  workspace_wait_ms=self._workspace_wait_ms)
 
     def do_GET(self) -> None:
         self._run_request(self._dispatch_get)
@@ -686,13 +705,16 @@ class LixityServerHandler(
     def send_response(self, code: int, message: str | None = None) -> None:
         self._response_status = code
         super().send_response(code, message)
+        request_id = getattr(self, "_request_id", None)
         if 500 <= code < 600:
-            identifier = getattr(self, "_request_error_id", None) or token_hex(8)
+            identifier = getattr(self, "_request_error_id", None) or request_id or token_hex(8)
             self._request_error_id = identifier
             self.send_header("X-Lixity-Request-Id", identifier)
             log_event(self._log, "http_server_error", logging.WARNING, request_id=identifier,
                       method=self._safe_debug_method(self.command or ""),
                       route=self._safe_debug_route(getattr(self, "path", "")), status=code)
+        elif self.debug and request_id:
+            self.send_header("X-Lixity-Request-Id", request_id)
         if self._audio_request is None:
             return
         identifier, route, started = self._audio_request
