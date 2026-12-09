@@ -18,7 +18,7 @@
     "research": true,
     "source_files": false
   },
-  "created_at": "2026-12-09T11:08:13.033344+00:00",
+  "created_at": "2026-12-09T11:37:10.226364+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -28,6 +28,10 @@
   ],
   "entrypoint": "report.html",
   "files": {
+    "assets/leaflet.js": {
+      "byte_length": 147517,
+      "sha256": "dc71f8a6880bc3ca1bd9fa8dc5f1af48c702dc510b0a78240a07c5feed7ce935"
+    },
     "assets/mermaid.js": {
       "byte_length": 2852578,
       "sha256": "c41f5236091b83f524c4940f97a16b2b14a76f21ff84aea4fd6b66421d8a2a9a"
@@ -37,8 +41,12 @@
       "sha256": "30a1c4acdb87060b02ce21b8d9c362cd51df8b128e777928b9a0ccde77dfec74"
     },
     "assets/report.js": {
-      "byte_length": 1583505,
-      "sha256": "92a4aedd3723c19ca7502ba2184c01c78366b68b203e73a68d3ed461065dc749"
+      "byte_length": 1391793,
+      "sha256": "85bb927808352f6a1503dff91ab6ec371304618efcf73d17aae148f295d35ecd"
+    },
+    "assets/teleprompter.js": {
+      "byte_length": 55057,
+      "sha256": "17411e88528494ee189a0b9a1f35a63cdb00cbef0b5d5e7357bca71d7d11297b"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -81,8 +89,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 841498,
-      "sha256": "3a7be5c0748dc6c4dc4783485d9e71d46ce7c2d74e467dbf5fc7f9c791e537f2"
+      "byte_length": 841710,
+      "sha256": "c003bac0cebef89887925d87d902a6f046ad582c26b44e4326c29be210405eb0"
     }
   },
   "manuscript": {
@@ -92,14 +100,14 @@
   "mode": "review",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:650cdd32-154a-4de5-99a9-9ea4e48310f8",
+    "id": "urn:uuid:ba196e09-712a-4416-82dd-ecc64f1d5583",
     "language": "pt",
     "title": "A caixa do armazém 4"
   },
   "research": {
     "included": true,
     "revision_count": 10,
-    "snapshot": "998f5985bf4799bd563fea2cedd520f6527eb7004f4a30f6bc118d404283c9e7"
+    "snapshot": "2e5b0913efd592f63edbc2229da1d2105bafabb946788ec10111cb86f2d727e9"
   },
   "schema_version": "lixity-read-only-site/1"
 }

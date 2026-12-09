@@ -28,6 +28,8 @@
 
   var _cachedLabelsRaw = null;
   var _cachedLabelsMap = {};
+  var scriptNonce = typeof document !== "undefined" && document.currentScript ? document.currentScript.nonce : "";
+  var optionalScriptPromises = Object.create(null);
   var jumpBarParts = new WeakMap();
   var pendingButtonFocus = new WeakSet();
   function notifySavedExport(outcome) {
@@ -81,6 +83,7 @@
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
   }
+  if (typeof window.escapeHtml !== "function") window.escapeHtml = escapeHtml;
 
   function applyTheme(theme) {
     if (theme !== "dark" && theme !== "light") return;
@@ -246,10 +249,35 @@
       if ((await blob.slice(0, 5).text()) !== "%PDF-") throw new Error("PDF unavailable");
       return blob;
     },
+    request: function (url, options) {
+      var opts = options ? Object.assign({}, options) : {};
+      var silentLog = Boolean(opts.silentLog);
+      var timeoutMs = typeof opts.timeoutMs === "number" && opts.timeoutMs > 0 ? opts.timeoutMs : 0;
+      delete opts.silentLog;
+      delete opts.timeoutMs;
+      var controller = null;
+      var timer = null;
+      if (timeoutMs && !opts.signal && typeof AbortController === "function") {
+        controller = new AbortController();
+        opts.signal = controller.signal;
+        timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+      }
+      var t0 = typeof performance !== "undefined" ? performance.now() : 0;
+      return fetch(url, opts).then(function (response) {
+        if (timer) clearTimeout(timer);
+        if (!silentLog && window.LixityLog && typeof window.LixityLog.api === "function") {
+          var elapsed = typeof performance !== "undefined" ? performance.now() - t0 : 0;
+          window.LixityLog.api((opts && opts.method) || "GET", url, elapsed, response.status);
+        }
+        return response;
+      }, function (error) {
+        if (timer) clearTimeout(timer);
+        throw error;
+      });
+    },
     jsonApi: async function (url, options, responseType) {
-      var t0 = performance.now();
       try {
-        var response = await fetch(url, options);
+        var response = await this.request(url, options);
         var data;
         if (response.ok && responseType === "markdown") {
           if (!/^text\/(markdown|plain)\b/i.test(response.headers.get("Content-Type") || "")) {
@@ -262,9 +290,6 @@
         if (!data || typeof data !== "object" || Array.isArray(data)) data = { ok: false };
         if (!response.ok) data.ok = false;
         data.http_status = response.status;
-        if (window.LixityLog && typeof window.LixityLog.api === "function") {
-          window.LixityLog.api((options && options.method) || "GET", url, performance.now() - t0, response.status);
-        }
         return data;
       } catch (error) {
         return { ok: false, message: String(error), http_status: 0 };
@@ -275,6 +300,36 @@
       opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
       opts.body = JSON.stringify(payload == null ? {} : payload);
       return this.jsonApi(url, opts);
+    },
+    loadOptionalScript: function (elementId) {
+      if (optionalScriptPromises[elementId]) return optionalScriptPromises[elementId];
+      var promise = (async function () {
+        var bundled = document.getElementById(elementId);
+        if (!bundled) throw new Error("Optional script unavailable: " + elementId);
+        var script = document.createElement("script");
+        if (scriptNonce) script.nonce = scriptNonce;
+        try {
+          if (bundled.dataset.src) {
+            script.src = bundled.dataset.src;
+            await new Promise(function (resolve, reject) {
+              script.onload = resolve;
+              script.onerror = function () { reject(new Error("Optional script unavailable: " + elementId)); };
+              document.head.appendChild(script);
+            });
+          } else {
+            script.textContent = JSON.parse(bundled.textContent);
+            document.head.appendChild(script);
+          }
+        } finally {
+          script.remove();
+        }
+        bundled.remove();
+      })().catch(function (error) {
+        delete optionalScriptPromises[elementId];
+        throw error;
+      });
+      optionalScriptPromises[elementId] = promise;
+      return promise;
     },
     el: function (tag, props) {
       var node = document.createElement(tag);

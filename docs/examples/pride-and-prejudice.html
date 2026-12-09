@@ -5918,6 +5918,9 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 </div>
 <footer><span>Lixity</span> · <span>Pride and Prejudice: Compare sentence lengths and quotations</span></footer>
 
+
+
+
 <script>// A prepared website has no server: every API read belongs to its inline snapshot.
 (function () {
   "use strict";
@@ -6235,6 +6238,8 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 
   var _cachedLabelsRaw = null;
   var _cachedLabelsMap = {};
+  var scriptNonce = typeof document !== "undefined" && document.currentScript ? document.currentScript.nonce : "";
+  var optionalScriptPromises = Object.create(null);
   var jumpBarParts = new WeakMap();
   var pendingButtonFocus = new WeakSet();
   function notifySavedExport(outcome) {
@@ -6288,6 +6293,7 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
   }
+  if (typeof window.escapeHtml !== "function") window.escapeHtml = escapeHtml;
 
   function applyTheme(theme) {
     if (theme !== "dark" && theme !== "light") return;
@@ -6453,10 +6459,35 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
       if ((await blob.slice(0, 5).text()) !== "%PDF-") throw new Error("PDF unavailable");
       return blob;
     },
+    request: function (url, options) {
+      var opts = options ? Object.assign({}, options) : {};
+      var silentLog = Boolean(opts.silentLog);
+      var timeoutMs = typeof opts.timeoutMs === "number" && opts.timeoutMs > 0 ? opts.timeoutMs : 0;
+      delete opts.silentLog;
+      delete opts.timeoutMs;
+      var controller = null;
+      var timer = null;
+      if (timeoutMs && !opts.signal && typeof AbortController === "function") {
+        controller = new AbortController();
+        opts.signal = controller.signal;
+        timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+      }
+      var t0 = typeof performance !== "undefined" ? performance.now() : 0;
+      return fetch(url, opts).then(function (response) {
+        if (timer) clearTimeout(timer);
+        if (!silentLog && window.LixityLog && typeof window.LixityLog.api === "function") {
+          var elapsed = typeof performance !== "undefined" ? performance.now() - t0 : 0;
+          window.LixityLog.api((opts && opts.method) || "GET", url, elapsed, response.status);
+        }
+        return response;
+      }, function (error) {
+        if (timer) clearTimeout(timer);
+        throw error;
+      });
+    },
     jsonApi: async function (url, options, responseType) {
-      var t0 = performance.now();
       try {
-        var response = await fetch(url, options);
+        var response = await this.request(url, options);
         var data;
         if (response.ok && responseType === "markdown") {
           if (!/^text\/(markdown|plain)\b/i.test(response.headers.get("Content-Type") || "")) {
@@ -6469,9 +6500,6 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
         if (!data || typeof data !== "object" || Array.isArray(data)) data = { ok: false };
         if (!response.ok) data.ok = false;
         data.http_status = response.status;
-        if (window.LixityLog && typeof window.LixityLog.api === "function") {
-          window.LixityLog.api((options && options.method) || "GET", url, performance.now() - t0, response.status);
-        }
         return data;
       } catch (error) {
         return { ok: false, message: String(error), http_status: 0 };
@@ -6482,6 +6510,36 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
       opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
       opts.body = JSON.stringify(payload == null ? {} : payload);
       return this.jsonApi(url, opts);
+    },
+    loadOptionalScript: function (elementId) {
+      if (optionalScriptPromises[elementId]) return optionalScriptPromises[elementId];
+      var promise = (async function () {
+        var bundled = document.getElementById(elementId);
+        if (!bundled) throw new Error("Optional script unavailable: " + elementId);
+        var script = document.createElement("script");
+        if (scriptNonce) script.nonce = scriptNonce;
+        try {
+          if (bundled.dataset.src) {
+            script.src = bundled.dataset.src;
+            await new Promise(function (resolve, reject) {
+              script.onload = resolve;
+              script.onerror = function () { reject(new Error("Optional script unavailable: " + elementId)); };
+              document.head.appendChild(script);
+            });
+          } else {
+            script.textContent = JSON.parse(bundled.textContent);
+            document.head.appendChild(script);
+          }
+        } finally {
+          script.remove();
+        }
+        bundled.remove();
+      })().catch(function (error) {
+        delete optionalScriptPromises[elementId];
+        throw error;
+      });
+      optionalScriptPromises[elementId] = promise;
+      return promise;
     },
     el: function (tag, props) {
       var node = document.createElement(tag);
@@ -7229,8 +7287,8 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
       var endpoint = new URL(workspace.api + '/audio-client-diagnostic', location.origin);
       // WebKit sends Origin: null on a no-referrer POST in same-origin mode.
       // Pin the URL to this origin and use normal CORS mode to preserve Origin.
-      void fetch(endpoint, {
-        method: 'POST', mode: 'cors', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', keepalive: true,
+      void window.LixityComponents.request(endpoint, {
+        method: 'POST', mode: 'cors', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', keepalive: true, silentLog: true,
         headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
       }).catch(function () {});
     },
@@ -10240,7 +10298,7 @@ function reportSiteExport(stage, details) {
   if (details.profile_count != null) receipt.profile_count = details.profile_count;
   if (details.http_status != null) receipt.http_status = details.http_status;
   if (receipt.error_name && window.LixityLog) window.LixityLog.error("Website export", receipt);
-  fetch(API + "/site-export-report", {
+  window.LixityComponents.request(API + "/site-export-report", {
     method:"POST", headers:{"Content-Type":"application/json"},
     body:JSON.stringify(receipt), keepalive:true,
   }).then(function(response) {
@@ -10362,7 +10420,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         else components.setStatus(status, "", "");
         return;
       }
-      var response = await fetch(path, {
+      var response = await window.LixityComponents.request(path, {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(payload)
       });
@@ -10600,7 +10658,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         }
         return;
       }
-      var response = await fetch(API + (checking ? "/site-preflight" : "/site-export"), {
+      var response = await window.LixityComponents.request(API + (checking ? "/site-preflight" : "/site-export"), {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(payload),
       });
@@ -10735,7 +10793,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     message("nda_draft_working", false);
     var reason = "";
     try {
-      var response = await fetch(API + "/nda-draft", {
+      var response = await window.LixityComponents.request(API + "/nda-draft", {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(payload)
       });
@@ -10853,17 +10911,15 @@ async function runAction(action, payload, button, canReload, acceptResponse, wor
   var {setStatus, setButtonPending} = window.LixityComponents;
   setStatus(status, uiLabel(savingSettings ? "settings_applying" : "editor_loading"), "loading");
   setButtonPending(button, true);
-  var t0 = performance.now();
   var url = API + "/" + action;
   try {
-    var res = await fetch(url, {
+    var res = await window.LixityComponents.request(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload || {})
     });
     var data = await res.json();
     if (!res.ok) data.ok = false;
-    LixityLog.api("POST", url, performance.now() - t0, res.status);
     if (acceptResponse && !acceptResponse()) return data;
     var message = data.message;
     if (savingSettings) {
@@ -11602,18 +11658,6 @@ function researchBoundPayload(payload) {
   return token ? Object.assign({research_token: token}, payload || {}) : payload || {};
 }
 
-function escapeHtml(str) {
-  if (typeof window !== "undefined" && window.LixityComponents && typeof window.LixityComponents.escapeHtml === "function") {
-    return window.LixityComponents.escapeHtml(str);
-  }
-  return String(str == null ? "" : str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 
 // Research workspace: markdown, mermaid and dossier rendering.
 // Split of the former research.js; _JS_FILES concatenates the parts in
@@ -12336,7 +12380,7 @@ document.addEventListener("click", async function(event) {
       if (isCurrent()) components.setStatus(status, outcome.saved ? uiLabel("manuscript_pdf_success") : "", outcome.saved ? "ok" : "");
       return;
     }
-    var response = await fetch(path);
+    var response = await window.LixityComponents.request(path);
     var blob = await components.readPdfBlob(response);
     if (!isCurrent()) return;
     var disposition = response.headers.get("Content-Disposition") || "";
@@ -14685,7 +14729,7 @@ async function readResearchProjectInfo(freshRead) {
   var diagnostics = document.getElementById("setup-diagnostics");
   async function metadata(path) {
     try {
-      var response = await fetch(API + "/research/" + path);
+      var response = await window.LixityComponents.request(API + "/research/" + path);
       if (!response.ok) return {ok: false};
       return await response.json();
     } catch (_) { return {ok: false}; }
@@ -16410,7 +16454,7 @@ function processImportedFiles(files) {
       var base64Content = dataUrl.indexOf(",") !== -1 ? dataUrl.split(",")[1] : dataUrl;
       try {
         var apiUrl = (typeof API !== "undefined" ? API : (document.body.dataset.api || "")) + "/manuscript-import-preview";
-        var res = await fetch(apiUrl, {
+        var res = await window.LixityComponents.request(apiUrl, {
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({filename: file.name, content_base64: base64Content})
@@ -17089,12 +17133,10 @@ if (openChooser) {
     chooseList.setAttribute("aria-busy", "true");
     chooseFolder.disabled = true;
     chooseMessage(uiLabel("wizard_choose_loading"), false);
-    var t0 = performance.now();
     var url = API + "/project-paths" + (path ? "?path=" + encodeURIComponent(path) : "");
     try {
-      var response = await fetch(url);
+      var response = await window.LixityComponents.request(url);
       var data = await response.json();
-      LixityLog.api("GET", url, performance.now() - t0, response.status);
       if (request !== chooseRequest || openChooser.hidden) return;
       if (!response.ok || !data.ok || typeof data.path !== "string" || !Array.isArray(data.entries)) {
         chooseMessage(projectPathMessage(data) || uiLabel("wizard_choose_unavailable"), true);
@@ -17499,7 +17541,7 @@ window.LixityManuscriptLinks = {
   async function refresh() {
     var serial = ++revision; status.dataset.state = "loading"; status.textContent = "…";
     try {
-      var response = await fetch(API + "/runtime"), data = await response.json();
+      var response = await window.LixityComponents.request(API + "/runtime"), data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.message || uiLabel("runtime_unavailable"));
       if (serial !== revision || !modal.open) return;
       content.replaceChildren(); status.dataset.state = "ready"; status.textContent = uiLabel("runtime_status_updated");
@@ -17561,7 +17603,7 @@ window.LixityManuscriptLinks = {
           close.addEventListener("click", async function() {
             close.disabled = true;
             try {
-              var result = await fetch(API + "/workspace-close", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id:project.id})});
+              var result = await window.LixityComponents.request(API + "/workspace-close", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id:project.id})});
               var value = await result.json(); if (!result.ok || !value.ok) throw new Error(value.message);
               if (location.pathname === project.url) location.assign("/"); else refresh();
             } catch (error) {status.dataset.state = "error"; status.textContent = error.message; close.disabled = false;}

@@ -18,7 +18,7 @@
     "research": true,
     "source_files": false
   },
-  "created_at": "2026-12-09T11:08:13.032330+00:00",
+  "created_at": "2026-12-09T11:37:10.199019+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -28,6 +28,10 @@
   ],
   "entrypoint": "report.html",
   "files": {
+    "assets/leaflet.js": {
+      "byte_length": 147517,
+      "sha256": "dc71f8a6880bc3ca1bd9fa8dc5f1af48c702dc510b0a78240a07c5feed7ce935"
+    },
     "assets/mermaid.js": {
       "byte_length": 2852578,
       "sha256": "c41f5236091b83f524c4940f97a16b2b14a76f21ff84aea4fd6b66421d8a2a9a"
@@ -37,8 +41,12 @@
       "sha256": "30a1c4acdb87060b02ce21b8d9c362cd51df8b128e777928b9a0ccde77dfec74"
     },
     "assets/report.js": {
-      "byte_length": 1583505,
-      "sha256": "92a4aedd3723c19ca7502ba2184c01c78366b68b203e73a68d3ed461065dc749"
+      "byte_length": 1391793,
+      "sha256": "85bb927808352f6a1503dff91ab6ec371304618efcf73d17aae148f295d35ecd"
+    },
+    "assets/teleprompter.js": {
+      "byte_length": 55057,
+      "sha256": "17411e88528494ee189a0b9a1f35a63cdb00cbef0b5d5e7357bca71d7d11297b"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -81,8 +89,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 868351,
-      "sha256": "b16caa7f18ef2ebf5530999fa7876144aa2e11d0ec9ba83d2ec7dde7684cb0c3"
+      "byte_length": 868563,
+      "sha256": "3e3b54c723969ee46e8143d34f4908e11524cdd4d8650df9c30e02834890003f"
     }
   },
   "manuscript": {
@@ -92,14 +100,14 @@
   "mode": "review",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:839b4dc4-b1ea-4540-b2ee-2d8dee93bb1c",
+    "id": "urn:uuid:6062a5fe-1c92-41cf-9a4c-e3d941b282ed",
     "language": "nl",
     "title": "De kist bij loods 4"
   },
   "research": {
     "included": true,
     "revision_count": 10,
-    "snapshot": "b4a90750244719c1bc9b9ed45eeef8c4b5035c02474c37f165a24c5be093e6c7"
+    "snapshot": "4e969145c8db86b5f6b0b18b37b5dd821874736b937435061aba303fff5a65db"
   },
   "schema_version": "lixity-read-only-site/1"
 }

@@ -217,7 +217,7 @@
           source === document.body.dataset.manuscriptSourceSha256;
       }
       try {
-        var response = await fetch(API + "/edition-review", {method:"POST", headers:{"Content-Type":"application/json"},
+        var response = await window.LixityComponents.request(API + "/edition-review", {method:"POST", headers:{"Content-Type":"application/json"},
           body:JSON.stringify({action:"reader_passage", project_token:token, chapter:Number(chapter.id.slice(3)),
             start_line:Number(panel.dataset.start), end_line:Number(panel.dataset.end), paragraph_sha256:digest})});
         var data = await response.json();
@@ -248,7 +248,7 @@
     if (!document.body.dataset.editionPosition || !chapters || !form) return;
     var revision = 0;
     async function read(args) {
-      var response = await fetch(API + "/edition-review", {method:"POST", headers:{"Content-Type":"application/json"},
+      var response = await window.LixityComponents.request(API + "/edition-review", {method:"POST", headers:{"Content-Type":"application/json"},
         body: JSON.stringify(Object.assign({project_token:form.dataset.projectToken}, args))});
       var data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.message || response.statusText);
@@ -344,7 +344,7 @@
       var current = ++generation;
       feedback.textContent = "";
       try {
-        var res = await fetch(API + "/edition-review", {
+        var res = await window.LixityComponents.request(API + "/edition-review", {
           method: "POST", headers: {"Content-Type": "application/json"},
           body: JSON.stringify(Object.assign({project_token: token, source: reverse() ? target : source.value, target: reverse() ? source.value : target, action: action}, args))
         });
@@ -777,7 +777,7 @@
     message("project_structure_loading", "loading");
     try {
       var api = (document.body.dataset.api || "/api").replace(/\/$/, "");
-      var response = await fetch(api + "/project-structure?project_token=" + encodeURIComponent(token),
+      var response = await window.LixityComponents.request(api + "/project-structure?project_token=" + encodeURIComponent(token),
         {method: "GET", credentials: "same-origin", cache: "no-store", signal: controller.signal});
       var data = await response.json();
       if (request !== revision || !sameContext(form, token)) return;

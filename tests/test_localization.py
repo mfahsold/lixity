@@ -382,3 +382,117 @@ def test_style_layer_groups_are_localized_across_all_locales():
         assert f'<optgroup label="{escape(rhythm)}">' in rendered, f"Missing {rhythm} in {language}"
         assert f'<optgroup label="{escape(voice)}">' in rendered, f"Missing {voice} in {language}"
         assert f'<optgroup label="{escape(grammar)}">' in rendered, f"Missing {grammar} in {language}"
+
+
+# Dynamic key families populated from runtime/document data (e.g. GFM/Obsidian callouts).
+_DYNAMIC_RUNTIME_KEY_PREFIXES = ("alert_title_",)
+
+# Retained legacy keys kept for compatibility/test coverage; do not add new entries here.
+_RETAINED_LEGACY_LABEL_KEYS = frozenset({
+    "editor_bullet_list",
+    "editor_numbered_list",
+    "editor_task_list",
+    "evidence_interaction",
+    "evidence_pattern",
+    "evidence_pattern_one",
+    "evidence_show",
+    "evidence_word",
+    "evidence_word_one",
+    "passage_research_decisions",
+    "project_nav_nda",
+    "project_nav_nda_help",
+    "project_nav_publication",
+    "project_nav_publication_help",
+    "project_nav_structure",
+    "project_nav_structure_help",
+    "reading_passage_values",
+    "reading_text_analysis",
+    "research_claim_list",
+    "research_claim_views",
+    "research_comparison_limit",
+    "research_draft_tag_manuscript",
+    "research_evidence_current",
+    "research_evidence_ids",
+    "research_filter_claims_help",
+    "research_filter_decisions_help",
+    "research_filter_review_help",
+    "research_ingest_heading",
+    "review_intro",
+    "review_passage_action",
+    "review_passage_flagged",
+    "selection_identifier",
+    "speech_banner_desc",
+    "speech_coqui_clear_instructions",
+    "speech_coqui_runtime_hint",
+    "speech_engine_reset",
+    "speech_microphone_calib_done",
+    "speech_microphone_calib_running",
+    "speech_microphone_calib_snr",
+    "speech_pronunciation_find",
+    "speech_record_cta",
+    "speech_record_ready",
+    "speech_record_saved_success",
+    "status_analysis_counts",
+    "status_none_loaded",
+    "welcome_fdr",
+    "welcome_fdr_desc",
+})
+
+
+def test_no_orphaned_workspace_label_keys():
+    """Every workspace label key must be referenced in src/lixity/ (including scoped/plural keys)."""
+    src_root = Path(__file__).resolve().parent.parent / "src" / "lixity"
+    corpus = "\n".join(
+        path.read_text(encoding="utf-8", errors="ignore")
+        for ext in ("*.py", "*.js")
+        for path in sorted(src_root.rglob(ext))
+        if "locales" not in path.parts and "vendor" not in path.parts
+    )
+
+    prefixes: set[str] = set()
+    for pattern in (
+        r'["\']([a-z][a-z0-9_]*_)["\']\s*\+',
+        r'f["\']([a-z][a-z0-9_]*_)\{',
+        r'`([a-z][a-z0-9_]*_)\$\{',
+        r'scopedLabel\(\s*["\']([a-z][a-z0-9_]*_)["\']',
+    ):
+        prefixes.update(re.findall(pattern, corpus))
+
+    suffixes: set[str] = set()
+    for pattern in (
+        r'\+\s*["\'](_[a-z][a-z0-9_]*)["\']',
+        r'\}(_[a-z][a-z0-9_]*)["\']',
+    ):
+        suffixes.update(re.findall(pattern, corpus))
+
+    def is_referenced(key: str) -> bool:
+        if key in corpus or (key.endswith("_one") and key[:-4] in corpus):
+            return True
+        if key.startswith(_DYNAMIC_RUNTIME_KEY_PREFIXES):
+            return True
+        candidates = {key}
+        for _ in range(2):
+            candidates |= {
+                candidate[len(prefix):]
+                for candidate in candidates
+                for prefix in prefixes
+                if candidate.startswith(prefix) and len(candidate) > len(prefix)
+            }
+        expanded = set(candidates)
+        for candidate in candidates:
+            if candidate.endswith("_one"):
+                expanded.add(candidate[:-4])
+            for suffix in suffixes:
+                if candidate.endswith(suffix) and len(candidate) > len(suffix):
+                    expanded.add(candidate[: -len(suffix)])
+        return any(candidate in corpus for candidate in expanded)
+
+    all_keys = set(WORKSPACE_LABELS["en"])
+    stale_allowlist = _RETAINED_LEGACY_LABEL_KEYS - all_keys
+    assert not stale_allowlist, f"Remove deleted keys from _RETAINED_LEGACY_LABEL_KEYS: {sorted(stale_allowlist)}"
+
+    orphaned = sorted(
+        key for key in all_keys
+        if key not in _RETAINED_LEGACY_LABEL_KEYS and not is_referenced(key)
+    )
+    assert not orphaned, f"Orphaned workspace label keys not referenced in src/lixity/: {orphaned}"

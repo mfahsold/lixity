@@ -843,7 +843,7 @@ if (researchRevisionDialog) {
     var session = revisionState.session;
     var reviewedCurrent = applying && revisionState.merge ? revisionState.merge.preview.current : null;
     var baseRevision = revisionState.merge ? revisionState.merge.baseRevision : revisionState.current.record.revision;
-    var response = await fetch(API + "/research-record-prepare", {
+    var response = await window.LixityComponents.request(API + "/research-record-prepare", {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify(researchBoundPayload(Object.assign({kind: revisionState.kind, id: revisionState.id,
         base_revision: baseRevision, changes: changes, resolutions: resolutions || {}},
@@ -1097,7 +1097,7 @@ if (researchRevisionDialog) {
     revisionBatch.preview = null;
     revisionBatchPending(true);
     try {
-      var response = await fetch(API + "/research-revision-batch-apply", {
+      var response = await window.LixityComponents.request(API + "/research-revision-batch-apply", {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(researchBoundPayload({operations: preview.operations, expected_snapshot: preview.snapshot}))
       });
@@ -1298,12 +1298,11 @@ if (researchRevisionDialog) {
         operation.expected_revision = sectionPreview.current.record.revision;
         expectedSnapshot = sectionPreview.current.snapshot;
       }
-      var response = await fetch(reviseUrl, {
+      var response = await window.LixityComponents.request(reviseUrl, {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(researchBoundPayload(Object.assign({}, operation, {expected_snapshot: expectedSnapshot})))
       });
       var data = await response.json();
-      LixityLog.api("POST", reviseUrl, performance.now() - t0, response.status);
       if (session !== revisionState.session) return;
       if (response.status === 409) {
         revisionStatus(uiLabel("research_revision_conflict"), true);

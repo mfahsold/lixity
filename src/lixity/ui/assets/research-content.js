@@ -719,7 +719,7 @@ document.addEventListener("click", async function(event) {
       if (isCurrent()) components.setStatus(status, outcome.saved ? uiLabel("manuscript_pdf_success") : "", outcome.saved ? "ok" : "");
       return;
     }
-    var response = await fetch(path);
+    var response = await window.LixityComponents.request(path);
     var blob = await components.readPdfBlob(response);
     if (!isCurrent()) return;
     var disposition = response.headers.get("Content-Disposition") || "";

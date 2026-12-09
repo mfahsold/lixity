@@ -114,7 +114,7 @@ async function readResearchProjectInfo(freshRead) {
   var diagnostics = document.getElementById("setup-diagnostics");
   async function metadata(path) {
     try {
-      var response = await fetch(API + "/research/" + path);
+      var response = await window.LixityComponents.request(API + "/research/" + path);
       if (!response.ok) return {ok: false};
       return await response.json();
     } catch (_) { return {ok: false}; }

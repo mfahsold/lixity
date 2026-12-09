@@ -253,6 +253,7 @@ async function dossierContext(browser, width, artifacts) {
         anchor:{start_line:3,end_line:3,paragraph_sha256:'paragraph'},phonemes:[{start:12,end:17,ipa:'vɔɪs'}]}]}}});
     });
     await page.goto('http://localhost:41739/');
+    await page.addScriptTag({content: fs.readFileSync(path.join(__dirname, '../../src/lixity/ui/assets/component-layer.js'), 'utf8')});
     await page.addScriptTag({content: fs.readFileSync(path.join(__dirname, '../../src/lixity/ui/assets/audio-take.js'), 'utf8')});
     await page.addScriptTag({content: fs.readFileSync(path.join(__dirname, '../../src/lixity/ui/assets/speech-presentation.js'), 'utf8')});
     await page.addScriptTag({content: fs.readFileSync(path.join(__dirname, '../../src/lixity/ui/assets/interactions.js'), 'utf8')});

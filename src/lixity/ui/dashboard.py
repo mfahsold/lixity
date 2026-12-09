@@ -41,12 +41,17 @@ from .asset_bundle import (
     ASSET_DIR,
     DIAGRAM_LIBRARY_FILE,
     DIAGRAM_LIBRARY_ROUTE,
+    MAP_LIBRARY_FILE,
+    MAP_LIBRARY_ROUTE,
     NATIVE_AUDIO_SCRIPTS,
     PASSAGE_NAVIGATION_SCRIPT,
     PUBLICATION_SCRIPTS,
     PUBLICATION_STYLES,
     REPORT_SCRIPTS,
     REPORT_STYLES,
+    SPEECH_BUNDLE_ROUTE,
+    TELEPROMPTER_BUNDLE_ROUTE,
+    TELEPROMPTER_SCRIPTS,
     WORKSPACE_SCRIPTS,
     WORKSPACE_STYLES,
     bundle_assets,
@@ -2084,20 +2089,41 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     if not controls and (motifs_panel or (paragraph_evidence and (has_pacing or showing))):
         scripts += (_PASSAGE_NAVIGATION_SCRIPT,)
     diagram_library = ""
+    map_library = ""
+    teleprompter_library = ""
+    speech_library = ""
     if controls:
         if options.external_diagram_library:
             diagram_library = ('<script type="application/json" id="research-diagram-library" '
                                f'data-src="{DIAGRAM_LIBRARY_ROUTE}"></script>')
+            map_library = ('<script type="application/json" id="dossier-map-library" '
+                           f'data-src="{MAP_LIBRARY_ROUTE}"></script>')
+            teleprompter_library = ('<script type="application/json" id="lixity-teleprompter-library" '
+                                    f'data-src="{TELEPROMPTER_BUNDLE_ROUTE}"></script>')
         else:
             diagram_library = ('<script type="application/json" id="research-diagram-library">'
                                + _script_json(_bundle((DIAGRAM_LIBRARY_FILE,))) + "</script>")
+            map_library = ('<script type="application/json" id="dossier-map-library">'
+                           + _script_json(_bundle((MAP_LIBRARY_FILE,))) + "</script>")
+            teleprompter_library = ('<script type="application/json" id="lixity-teleprompter-library">'
+                                    + _script_json(_bundle(TELEPROMPTER_SCRIPTS)) + "</script>")
+    if speech_enabled:
+        if options.external_diagram_library:
+            speech_library = ('<script type="application/json" id="lixity-speech-library" '
+                              f'data-src="{SPEECH_BUNDLE_ROUTE}"></script>')
+        else:
+            speech_library = ('<script type="application/json" id="lixity-speech-library">'
+                              + _script_json(_bundle(NATIVE_AUDIO_SCRIPTS)) + "</script>")
     parts.extend(
         [
             "</div>",
             ("<footer></footer>" if controls else
              f"<footer><span>{esc(engine_name)}</span> · <span>{esc(title)}</span></footer>"),
             diagram_library,
-            f"<script>{_bundle(scripts + (('desktop-bridge.js',) if can_edit else ()) + (NATIVE_AUDIO_SCRIPTS if speech_enabled else ()))}</script>",
+            map_library,
+            teleprompter_library,
+            speech_library,
+            f"<script>{_bundle(scripts + (('desktop-bridge.js',) if can_edit else ()))}</script>",
             "</body>",
             "</html>",
         ]

@@ -195,7 +195,9 @@ class TestJsDomContract(unittest.TestCase):
         self.assertNotIn('id="research-diagram-library"', plain_report)
 
     def test_voice_probe_reuses_the_existing_take_studio(self):
-        script = (UI_DIR / "assets" / "speech.js").read_text(encoding="utf-8")
+        from lixity.ui.asset_bundle import NATIVE_AUDIO_SCRIPTS, bundle_assets
+
+        script = bundle_assets(NATIVE_AUDIO_SCRIPTS)
         for hook in (
             "btn-project-voice-probe", "voice-calibration-probe", "speech-probe-generate",
             "speech-probe-parts", "speech-probe-script",
@@ -1161,7 +1163,9 @@ class TestShowDontTellComponents(unittest.TestCase):
         for filename in ("dashboard.py", "modals.py", "manuscript_reader.py"):
             source = (UI_DIR / filename).read_text(encoding="utf-8")
             self.assertNotIn("<svg", source, f"{filename} should use ui_icon() instead of inline <svg>")
-        speech_js = (UI_DIR / "assets" / "speech.js").read_text(encoding="utf-8")
+        from lixity.ui.asset_bundle import NATIVE_AUDIO_SCRIPTS, bundle_assets
+
+        speech_js = bundle_assets(NATIVE_AUDIO_SCRIPTS)
         self.assertNotIn("<svg", speech_js)
         self.assertNotIn("optionalLabel", speech_js)
         nav_css = (UI_DIR / "assets" / "research-navigation.css").read_text(encoding="utf-8")
@@ -1216,17 +1220,66 @@ class TestUiConsolidationAndSecurityContracts(unittest.TestCase):
         dossier_geography = (assets / "dossier-geography.js").read_text(encoding="utf-8")
         interactions = (assets / "interactions.js").read_text(encoding="utf-8")
 
-        # Component layer exports shared escaping, status, label, download, and JSON helpers.
-        for symbol in ("escapeHtml", "escapeAttr", "setStatus", "scopedLabel", "downloadBlob", "jsonApi"):
+        # Component layer exports shared escaping, status, label, download, and HTTP helpers.
+        for symbol in ("escapeHtml", "escapeAttr", "setStatus", "scopedLabel", "downloadBlob", "request", "jsonApi", "postJson"):
             self.assertIn(f"{symbol}:", component_layer)
         self.assertIn("window.LixityLabels", component_layer)
+        self.assertIn("window.escapeHtml", component_layer)
 
-        # Pure string escaping in research-core.js (no DOM allocation, escapes quotes).
-        escape_fn = re.search(r"function escapeHtml\(str\)\s*\{(.*?)\n\}", research_core, re.S)
+        # Pure string escaping lives solely in component-layer.js (no DOM allocation, escapes quotes).
+        escape_fn = re.search(r"function escapeHtml\(value\)\s*\{(.*?)\n  \}", component_layer, re.S)
         self.assertIsNotNone(escape_fn)
         self.assertNotIn("createElement", escape_fn[1])
         self.assertIn("&quot;", component_layer)
         self.assertIn("&#39;", component_layer)
+        desktop_bridge = (assets / "desktop-bridge.js").read_text(encoding="utf-8")
+        self.assertNotIn("function escapeHtml", research_core)
+        self.assertNotIn("function escapeHtml", desktop_bridge)
+
+        # All first-party HTTP requests go through component-layer.js.
+        for js_file in sorted(assets.glob("*.js")):
+            if js_file.name == "component-layer.js":
+                continue
+            self.assertNotIn("fetch(", js_file.read_text(encoding="utf-8"), f"Raw fetch() in {js_file.name}")
+
+        # Speech studio modules stay below the 800 LOC maintainability threshold.
+        for speech_file in sorted(assets.glob("speech*.js")):
+            loc = len(speech_file.read_text(encoding="utf-8").splitlines())
+            self.assertLess(loc, 800, f"{speech_file.name} exceeds 800 LOC ({loc})")
+
+        # Heavy optional bundles (Leaflet, teleprompter, speech) stay out of eager initial scripts.
+        from lixity.style_fingerprint import prepare_paragraph_layers
+        from lixity.ui.asset_bundle import (
+            MAP_LIBRARY_FILE,
+            MAP_LIBRARY_ROUTE,
+            SPEECH_BUNDLE_ROUTE,
+            TELEPROMPTER_BUNDLE_ROUTE,
+            WORKSPACE_SCRIPTS,
+        )
+        from lixity.ui.dashboard import render_prepared_dashboard
+        from lixity.ui.render_contracts import (
+            DashboardContent,
+            DashboardOptions,
+            DashboardRenderInput,
+        )
+
+        self.assertNotIn(MAP_LIBRARY_FILE, WORKSPACE_SCRIPTS)
+        self.assertNotIn("teleprompter.js", WORKSPACE_SCRIPTS)
+        live_html = render_prepared_dashboard(
+            DashboardRenderInput(
+                chapters=[],
+                paragraphs=[],
+                paragraph_layers=prepare_paragraph_layers([]),
+                content=DashboardContent(),
+            ),
+            DashboardOptions(
+                controls=True, enabled_actions=("speech-plan",), external_diagram_library=True,
+                labels=WORKSPACE_LABELS["en"], language_key="en",
+            ),
+        )
+        self.assertIn(f'id="dossier-map-library" data-src="{MAP_LIBRARY_ROUTE}"', live_html)
+        self.assertIn(f'id="lixity-teleprompter-library" data-src="{TELEPROMPTER_BUNDLE_ROUTE}"', live_html)
+        self.assertIn(f'id="lixity-speech-library" data-src="{SPEECH_BUNDLE_ROUTE}"', live_html)
 
         # dossier-images.js uses replacement functions so $$/$& never corrupt figure HTML.
         restore_fn = re.search(r"function restoreMarkdown\([^)]*\)\s*\{(.*?)\n  \}", dossier_images, re.S)

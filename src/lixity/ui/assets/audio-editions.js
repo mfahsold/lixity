@@ -258,7 +258,7 @@ window.LixityAudioEditions = function(parent, host) {
       var bound = selection(), expected = ++revision;
       try {
         var state = await call(bound,"status");
-        var response = await fetch(url("chapter-recording"),{method:"POST",headers:{"Content-Type":"application/json"},
+        var response = await window.LixityComponents.request(url("chapter-recording"),{method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify(Object.assign({},bound,{action:"preview",offset:state.bytes}))});
         if (!response.ok) throw Error((await response.json()).message);
         var blob = await response.blob();

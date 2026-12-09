@@ -11,16 +11,20 @@ import pytest
 
 from lixity.workspace_labels import WORKSPACE_LABELS
 
-SOURCE = Path(__file__).resolve().parents[1] / "src/lixity/ui/assets/speech.js"
+SPEECH_CORE_SOURCE = Path(__file__).resolve().parents[1] / "src/lixity/ui/assets/speech.js"
+SPEECH_PROFILES_SOURCE = Path(__file__).resolve().parents[1] / "src/lixity/ui/assets/speech-profiles.js"
 
 
 def _status(worker: dict[str, object], *, engine: str = "qwen3", language: str = "en") -> str:
     node = shutil.which("node")
     if node is None:
         pytest.skip("Node is required to exercise speech status JavaScript")
-    source = SOURCE.read_text(encoding="utf-8")
-    worker_status = source[source.index("  function workerFor("):source.index("  function updateRuntimeHint()")]
-    provider_fields = next(line for line in source.splitlines() if line.startswith("  function providerFields("))
+    core_source = SPEECH_CORE_SOURCE.read_text(encoding="utf-8")
+    profiles_source = SPEECH_PROFILES_SOURCE.read_text(encoding="utf-8")
+    worker_status = profiles_source[
+        profiles_source.index("  function workerFor("):profiles_source.index("  function updateRuntimeHint()")
+    ]
+    provider_fields = next(line for line in core_source.splitlines() if line.startswith("  function providerFields("))
     script = r"""
 const worker = WORKER, engine = ENGINE;
 const labels = LABELS;
@@ -33,11 +37,13 @@ const capabilities = {
     "mlx-audio": {model: "zonos", name: "ZONOS3", configurable_model: true, provider_fields: false},
     "openai-compatible": {configurable_model: true}
 };
-const workers = [worker];
+const S = {capabilities, workers: [worker]};
 function profileCapability() { return capabilities[engine] || {}; }
 function label(key) { return labels["speech_" + key] || key; }
 function uiFormat(key, args) { return (labels[key] || key).replace(/\{(\w+)\}/g, (_, name) => args[name]); }
 FUNCTIONS
+S.workerFor = workerFor;
+S.workerGuide = workerGuide;
 updateWorkerStatus();
 process.stdout.write(fields.worker_status.textContent);
 """

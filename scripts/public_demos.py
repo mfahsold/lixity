@@ -11,6 +11,8 @@ SHARED_DEMO_ASSETS = frozenset({
     "assets/report.css",
     "assets/report.js",
     "assets/mermaid.js",
+    "assets/leaflet.js",
+    "assets/teleprompter.js",
     "assets/publication.css",
     "assets/publication.js",
     "assets/speech-player.css",

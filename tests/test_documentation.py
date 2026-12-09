@@ -114,6 +114,7 @@ class TestDocumentation(unittest.TestCase):
         """Published reports share current assets; demos reference deduplicated bundles."""
         from public_demos import DEMOS
 
+        from lixity.ui.asset_bundle import MAP_LIBRARY_FILE, TELEPROMPTER_SCRIPTS
         from lixity.ui.dashboard import (
             _CSS_FILES,
             _JS_FILES,
@@ -131,6 +132,8 @@ class TestDocumentation(unittest.TestCase):
             "report.css": _CSS_FILES,
             "report.js": _JS_FILES,
             "mermaid.js": (DIAGRAM_LIBRARY_FILE,),
+            "leaflet.js": (MAP_LIBRARY_FILE,),
+            "teleprompter.js": TELEPROMPTER_SCRIPTS,
             "publication.css": _PUBLICATION_CSS_FILES,
             "publication.js": _PUBLICATION_JS_FILES,
             "speech-player.css": ("speech-player.css",),
@@ -151,6 +154,8 @@ class TestDocumentation(unittest.TestCase):
                 self.assertIn(f'<link rel="stylesheet" href="{prefix}report.css"/>', report)
                 self.assertIn(f'<script src="{prefix}report.js"></script>', report)
                 self.assertIn(f'id="research-diagram-library" data-src="{prefix}mermaid.js"', report)
+                self.assertIn(f'id="dossier-map-library" data-src="{prefix}leaflet.js"', report)
+                self.assertIn(f'id="lixity-teleprompter-library" data-src="{prefix}teleprompter.js"', report)
             for mode in demo.publication_modes:
                 pub_prefix = "../assets/" if demo.directory == "demo" else "../../assets/"
                 for relative in demo.publication_paths(mode):

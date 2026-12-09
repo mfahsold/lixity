@@ -834,7 +834,7 @@ function reportSiteExport(stage, details) {
   if (details.profile_count != null) receipt.profile_count = details.profile_count;
   if (details.http_status != null) receipt.http_status = details.http_status;
   if (receipt.error_name && window.LixityLog) window.LixityLog.error("Website export", receipt);
-  fetch(API + "/site-export-report", {
+  window.LixityComponents.request(API + "/site-export-report", {
     method:"POST", headers:{"Content-Type":"application/json"},
     body:JSON.stringify(receipt), keepalive:true,
   }).then(function(response) {
@@ -956,7 +956,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         else components.setStatus(status, "", "");
         return;
       }
-      var response = await fetch(path, {
+      var response = await window.LixityComponents.request(path, {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(payload)
       });
@@ -1194,7 +1194,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         }
         return;
       }
-      var response = await fetch(API + (checking ? "/site-preflight" : "/site-export"), {
+      var response = await window.LixityComponents.request(API + (checking ? "/site-preflight" : "/site-export"), {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(payload),
       });
@@ -1329,7 +1329,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     message("nda_draft_working", false);
     var reason = "";
     try {
-      var response = await fetch(API + "/nda-draft", {
+      var response = await window.LixityComponents.request(API + "/nda-draft", {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(payload)
       });
@@ -1447,17 +1447,15 @@ async function runAction(action, payload, button, canReload, acceptResponse, wor
   var {setStatus, setButtonPending} = window.LixityComponents;
   setStatus(status, uiLabel(savingSettings ? "settings_applying" : "editor_loading"), "loading");
   setButtonPending(button, true);
-  var t0 = performance.now();
   var url = API + "/" + action;
   try {
-    var res = await fetch(url, {
+    var res = await window.LixityComponents.request(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload || {})
     });
     var data = await res.json();
     if (!res.ok) data.ok = false;
-    LixityLog.api("POST", url, performance.now() - t0, res.status);
     if (acceptResponse && !acceptResponse()) return data;
     var message = data.message;
     if (savingSettings) {

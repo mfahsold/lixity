@@ -180,15 +180,3 @@ function researchBoundPayload(payload) {
   return token ? Object.assign({research_token: token}, payload || {}) : payload || {};
 }
 
-function escapeHtml(str) {
-  if (typeof window !== "undefined" && window.LixityComponents && typeof window.LixityComponents.escapeHtml === "function") {
-    return window.LixityComponents.escapeHtml(str);
-  }
-  return String(str == null ? "" : str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-

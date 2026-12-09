@@ -1038,7 +1038,7 @@
   }
   async function request(path, payload, {signal} = {}) {
     const options = payload ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)} : {};
-    const response = await fetch(api + path, {...options, signal});
+    const response = await window.LixityComponents.request(api + path, {...options, signal});
     const data = await response.json(); if (!response.ok || !data.ok) {const error = new Error(data.message || text(6)); error.conflict = response.status === 409; throw error;} return data;
   }
   function changes() {

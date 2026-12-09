@@ -7,6 +7,7 @@ from ..site_contracts import SiteAudio
 from ..workspace_labels import workspace_labels_for
 from .asset_bundle import (
     DIAGRAM_LIBRARY_FILE,
+    MAP_LIBRARY_FILE,
     PUBLICATION_SCRIPTS,
     PUBLICATION_STYLES,
     bundle_assets,
@@ -74,6 +75,7 @@ def render_publication(
         publication.get("introduction", ""),
         *(entry["body"] for entry in publication.get("entries", ())),
     ))
+    has_geography = any(entry.get("geography") is not None for entry in publication.get("entries", ()))
     styles = PUBLICATION_STYLES + (("speech-player.css",) if audio else ())
     progress = [
         '<section class="publication-progress-controls" aria-labelledby="publication-progress-title">',
@@ -190,6 +192,9 @@ def render_publication(
         *(('<script type="application/json" id="research-diagram-library">' +
            script_json(bundle_assets((DIAGRAM_LIBRARY_FILE,))) + '</script>',)
           if has_diagrams else ()),
+        *(('<script type="application/json" id="dossier-map-library">' +
+           script_json(bundle_assets((MAP_LIBRARY_FILE,))) + '</script>',)
+          if has_geography else ()),
         '<script>' + bundle_assets(PUBLICATION_SCRIPTS + (("speech-player.js", "reader-audio.js") if audio else ())) + '</script></body></html>',
     ])
     return '\n'.join(parts) + '\n'

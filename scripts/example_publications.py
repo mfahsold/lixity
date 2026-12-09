@@ -22,9 +22,11 @@ from lixity.site_contracts import SiteManifest
 from lixity.site_export import SiteBundle, prepare_site
 from lixity.ui.asset_bundle import (
     DIAGRAM_LIBRARY_FILE,
+    MAP_LIBRARY_FILE,
     PUBLICATION_SCRIPTS,
     PUBLICATION_STYLES,
     REPORT_STYLES,
+    TELEPROMPTER_SCRIPTS,
     WORKSPACE_SCRIPTS,
     WORKSPACE_STYLES,
     bundle_assets,
@@ -128,11 +130,13 @@ def _allow_external_styles(document: str) -> str:
 
 
 def _externalize_report_assets(document: str, demo: PublicDemo) -> tuple[str, dict[str, bytes]]:
-    """Replace duplicated workspace CSS, JS and Mermaid payloads with shared relative links."""
+    """Replace duplicated workspace CSS, JS and optional library payloads with shared relative links."""
     prefix = _demo_asset_prefix(demo.directory)
     css_text = bundle_assets(WORKSPACE_STYLES)
     js_text = bundle_assets(WORKSPACE_SCRIPTS)
     mermaid_text = bundle_assets((DIAGRAM_LIBRARY_FILE,))
+    leaflet_text = bundle_assets((MAP_LIBRARY_FILE,))
+    teleprompter_text = bundle_assets(TELEPROMPTER_SCRIPTS)
     document = _replace_once(
         document,
         f"<style>{css_text}</style>",
@@ -148,6 +152,20 @@ def _externalize_report_assets(document: str, demo: PublicDemo) -> tuple[str, di
     )
     document = _replace_once(
         document,
+        '<script type="application/json" id="dossier-map-library">'
+        + script_json(leaflet_text) + "</script>",
+        f'<script type="application/json" id="dossier-map-library" data-src="{prefix}leaflet.js"></script>',
+        "inline map library",
+    )
+    document = _replace_once(
+        document,
+        '<script type="application/json" id="lixity-teleprompter-library">'
+        + script_json(teleprompter_text) + "</script>",
+        f'<script type="application/json" id="lixity-teleprompter-library" data-src="{prefix}teleprompter.js"></script>',
+        "inline teleprompter library",
+    )
+    document = _replace_once(
+        document,
         f"<script>{js_text}</script>",
         f'<script src="{prefix}report.js"></script>',
         "workspace script bundle",
@@ -155,6 +173,8 @@ def _externalize_report_assets(document: str, demo: PublicDemo) -> tuple[str, di
     return document, {
         "assets/report.css": (css_text.rstrip("\n") + "\n").encode("utf-8"),
         "assets/mermaid.js": (mermaid_text.rstrip("\n") + "\n").encode("utf-8"),
+        "assets/leaflet.js": (leaflet_text.rstrip("\n") + "\n").encode("utf-8"),
+        "assets/teleprompter.js": (teleprompter_text.rstrip("\n") + "\n").encode("utf-8"),
         "assets/report.js": (js_text.rstrip("\n") + "\n").encode("utf-8"),
     }
 
@@ -179,6 +199,15 @@ def _externalize_publication_assets(
         shared["assets/reader-audio.js"] = _asset_bytes(("speech-player.js", "reader-audio.js"))
     document = _allow_external_styles(document)
     document = _replace_once(document, f"<style>{bundle_assets(css_files)}</style>", style_links, "publication stylesheet")
+    map_tag = '<script type="application/json" id="dossier-map-library">' + script_json(bundle_assets((MAP_LIBRARY_FILE,))) + "</script>"
+    if map_tag in document:
+        document = _replace_once(
+            document,
+            map_tag,
+            f'<script type="application/json" id="dossier-map-library" data-src="{prefix}leaflet.js"></script>',
+            "inline publication map library",
+        )
+        shared["assets/leaflet.js"] = _asset_bytes((MAP_LIBRARY_FILE,))
     document = _replace_once(document, f"<script>{bundle_assets(js_files)}</script>", script_tags, "publication script")
     return document, shared
 

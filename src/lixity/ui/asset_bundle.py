@@ -6,6 +6,11 @@ from pathlib import Path
 ASSET_DIR = Path(__file__).with_name("assets")
 DIAGRAM_LIBRARY_FILE = "vendor/mermaid-tiny-12.3.0.min.js"
 DIAGRAM_LIBRARY_ROUTE = "/api/" + DIAGRAM_LIBRARY_FILE
+MAP_LIBRARY_FILE = "vendor/leaflet-1.9.4.min.js"
+MAP_LIBRARY_ROUTE = "/api/" + MAP_LIBRARY_FILE
+TELEPROMPTER_SCRIPTS = ("teleprompter.js",)
+TELEPROMPTER_BUNDLE_ROUTE = "/api/optional/teleprompter.js"
+SPEECH_BUNDLE_ROUTE = "/api/optional/speech.js"
 PASSAGE_NAVIGATION_SCRIPT = "analysis-passage-navigation.js"
 _DOSSIER_CHARACTER_SCRIPT = "research-dossier-character.js"
 _DOSSIER_CHARACTER_STYLE = "research-dossier-character.css"
@@ -38,7 +43,6 @@ WORKSPACE_SCRIPTS = (
     "read-only-site.js",
     "vendor/preact-10.29.8.min.js",
     "vendor/htm-3.1.1.umd.js",
-    "vendor/leaflet-1.9.4.min.js",
     "vendor/photoswipe-5.4.4.umd.min.js",
     "research-media.js",
     "icons.js",
@@ -87,15 +91,26 @@ WORKSPACE_SCRIPTS = (
     "reader-publication.js",
     "audio-take.js",
     "speech-presentation.js",
-    "teleprompter.js",
+    "optional-bundles.js",
 )
-NATIVE_AUDIO_SCRIPTS = ("speech-direction.js", "speech-player.js", "audio-editions.js", "speech.js",)
+NATIVE_AUDIO_SCRIPTS = (
+    "speech-direction.js",
+    "speech-player.js",
+    "audio-editions.js",
+    "speech-recording.js",
+    "speech-jobs.js",
+    "speech-profiles.js",
+    "speech-references.js",
+    "speech-dialog-voice.js",
+    "speech-dialog-studio.js",
+    "speech.js",
+)
 # Standalone analysis reports have no workspace research or map controls.
 REPORT_SCRIPTS = tuple(name for name in WORKSPACE_SCRIPTS if name not in (
-    "manuscript-reader.js", "teleprompter.js", "speech-presentation.js",
+    "manuscript-reader.js", "optional-bundles.js", "speech-presentation.js",
     "audio-take.js", "register-settings.js", "site-publication-settings.js", "research-collections.js", "research-tools.js", "analysis-navigation.js",
     "research-dossier-drafts.js", "research-revisions.js", "project-overview.js",
-    "vendor/leaflet-1.9.4.min.js", "dossier-geography.js",
+    "dossier-geography.js",
     PASSAGE_NAVIGATION_SCRIPT, _DOSSIER_CHARACTER_SCRIPT, "vendor/jsdiff-9.0.0.min.js",
 ))
 REPORT_STYLES = tuple(
@@ -113,7 +128,7 @@ PUBLICATION_SCRIPTS = tuple(
         "project-overview.js", "style-space.js", "metric-context.js", "workspace-reader.js",
         "manuscript-reader.js", "manuscript-links.js", "analysis-evidence.js", "analysis-review.js",
         "vendor/floating-ui-core-1.8.0.min.js", "vendor/floating-ui-dom-1.8.0.min.js",
-        "teleprompter.js", "speech-presentation.js", "audio-take.js",
+        "optional-bundles.js", "speech-presentation.js", "audio-take.js",
         "research-collections.js", "research-dossier-drafts.js", "research-tools.js",
         PASSAGE_NAVIGATION_SCRIPT, _DOSSIER_CHARACTER_SCRIPT, "vendor/jsdiff-9.0.0.min.js",
     }

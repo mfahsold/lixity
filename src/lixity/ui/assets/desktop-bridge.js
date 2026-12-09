@@ -10,17 +10,9 @@
     return fallback || key;
   }
 
-  function escapeHtml(value) {
-    if (window.LixityComponents && typeof window.LixityComponents.escapeHtml === "function") {
-      return window.LixityComponents.escapeHtml(value);
-    }
-    return String(value == null ? "" : value)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
+  var escapeHtml = function (value) {
+    return window.LixityComponents.escapeHtml(value);
+  };
 
   function apiBase() {
     return (document.body && document.body.dataset && document.body.dataset.api) || "/api";
@@ -51,7 +43,7 @@
     var body = dialog.querySelector(".modal-body");
     body.textContent = "…";
     try {
-      var response = await fetch(base.href);
+      var response = await window.LixityComponents.request(base.href);
       if (!response.ok) throw new Error(String(response.status));
       var doc = new DOMParser().parseFromString(await response.text(), "text/html");
       var section = doc.getElementById(url.hash.slice(1));
@@ -146,7 +138,7 @@
       if (typeof desktop?.getRuntimeEnvironment === "function") {
         res = await desktop.getRuntimeEnvironment();
       } else {
-        var response = await fetch(apiBase() + "/desktop/environment?probe_zotero=1");
+        var response = await window.LixityComponents.request(apiBase() + "/desktop/environment?probe_zotero=1");
         res = await response.json();
       }
     } catch (_) {
@@ -259,7 +251,7 @@
 
   async function openPath(targetPath) {
     if (!targetPath || typeof targetPath !== "string") return;
-    var response = await fetch(apiBase() + "/project-open", {
+    var response = await window.LixityComponents.request(apiBase() + "/project-open", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(projectOpenPayload(targetPath))

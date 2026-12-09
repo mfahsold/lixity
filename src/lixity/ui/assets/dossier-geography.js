@@ -338,9 +338,23 @@
       }
     });
   }
+  var loadingMaps = new WeakSet();
   function startMap(root) {
     var status = root.querySelector(".geography-map-status"), host = root.querySelector(".geography-map");
     var state;
+    if (!window.L && visible(root) && document.getElementById("dossier-map-library") &&
+        window.LixityComponents && typeof window.LixityComponents.loadOptionalScript === "function") {
+      if (loadingMaps.has(root)) return;
+      loadingMaps.add(root);
+      window.LixityComponents.loadOptionalScript("dossier-map-library").then(function() {
+        loadingMaps.delete(root);
+        if (root.isConnected && visible(root) && !maps.has(root) && preference(root).map) startMap(root);
+      }, function() {
+        loadingMaps.delete(root);
+        if (root.isConnected && status) { status.hidden = false; status.textContent = label("map_failed"); }
+      });
+      return;
+    }
     try {
       if (!window.L || !visible(root)) throw invalid();
       var value = validate({type: "FeatureCollection", features: JSON.parse(root.dataset.geoGeometries).map(function(geometry, index) {

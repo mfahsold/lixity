@@ -55,7 +55,7 @@
 
   function fetchApi(path, options) {
     var prefix = document.body.dataset.api || "/api";
-    return fetch(prefix.replace(/\/api$/, "") + path, options).then(function(res) {
+    return window.LixityComponents.request(prefix.replace(/\/api$/, "") + path, options).then(function(res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.json();
     });

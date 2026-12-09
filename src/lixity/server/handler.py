@@ -25,7 +25,17 @@ from ..research import api as research_api
 from ..speech_status import native_worker_inventory
 from ..speech_trim import MAX_TRIM_REQUEST_BYTES
 from ..status import LANGUAGE_CODES
-from ..ui.asset_bundle import DIAGRAM_LIBRARY_FILE, DIAGRAM_LIBRARY_ROUTE, bundle_assets
+from ..ui.asset_bundle import (
+    DIAGRAM_LIBRARY_FILE,
+    DIAGRAM_LIBRARY_ROUTE,
+    MAP_LIBRARY_FILE,
+    MAP_LIBRARY_ROUTE,
+    NATIVE_AUDIO_SCRIPTS,
+    SPEECH_BUNDLE_ROUTE,
+    TELEPROMPTER_BUNDLE_ROUTE,
+    TELEPROMPTER_SCRIPTS,
+    bundle_assets,
+)
 from ..ui.metric_reference import METRIC_REFERENCE_PATH, metric_reference_document
 from ..workspace_labels import workspace_labels_for
 from ._state import RefreshOutcome
@@ -91,6 +101,9 @@ class LixityServerHandler(
         "/api/editor-bootstrap.js": "_handle_editor_asset",
         "/api/editor-bundle.js": "_handle_editor_asset",
         DIAGRAM_LIBRARY_ROUTE: "_handle_diagram_library",
+        MAP_LIBRARY_ROUTE: "_handle_map_library",
+        TELEPROMPTER_BUNDLE_ROUTE: "_handle_teleprompter_bundle",
+        SPEECH_BUNDLE_ROUTE: "_handle_speech_bundle",
         AUDIO_CAPTURE_ROUTE: "_handle_audio_capture_asset",
         "/api": "_handle_api_index",
         "/api/": "_handle_api_index",
@@ -354,6 +367,15 @@ class LixityServerHandler(
 
     def _handle_diagram_library(self) -> None:
         self._send_packaged_script((DIAGRAM_LIBRARY_FILE,))
+
+    def _handle_map_library(self) -> None:
+        self._send_packaged_script((MAP_LIBRARY_FILE,))
+
+    def _handle_teleprompter_bundle(self) -> None:
+        self._send_packaged_script(TELEPROMPTER_SCRIPTS)
+
+    def _handle_speech_bundle(self) -> None:
+        self._send_packaged_script(NATIVE_AUDIO_SCRIPTS)
 
     def _handle_paragraph_evidence(self) -> None:
         query = self._parse_query(

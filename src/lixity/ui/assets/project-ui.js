@@ -131,7 +131,7 @@ function processImportedFiles(files) {
       var base64Content = dataUrl.indexOf(",") !== -1 ? dataUrl.split(",")[1] : dataUrl;
       try {
         var apiUrl = (typeof API !== "undefined" ? API : (document.body.dataset.api || "")) + "/manuscript-import-preview";
-        var res = await fetch(apiUrl, {
+        var res = await window.LixityComponents.request(apiUrl, {
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({filename: file.name, content_base64: base64Content})
@@ -810,12 +810,10 @@ if (openChooser) {
     chooseList.setAttribute("aria-busy", "true");
     chooseFolder.disabled = true;
     chooseMessage(uiLabel("wizard_choose_loading"), false);
-    var t0 = performance.now();
     var url = API + "/project-paths" + (path ? "?path=" + encodeURIComponent(path) : "");
     try {
-      var response = await fetch(url);
+      var response = await window.LixityComponents.request(url);
       var data = await response.json();
-      LixityLog.api("GET", url, performance.now() - t0, response.status);
       if (request !== chooseRequest || openChooser.hidden) return;
       if (!response.ok || !data.ok || typeof data.path !== "string" || !Array.isArray(data.entries)) {
         chooseMessage(projectPathMessage(data) || uiLabel("wizard_choose_unavailable"), true);
@@ -1220,7 +1218,7 @@ window.LixityManuscriptLinks = {
   async function refresh() {
     var serial = ++revision; status.dataset.state = "loading"; status.textContent = "…";
     try {
-      var response = await fetch(API + "/runtime"), data = await response.json();
+      var response = await window.LixityComponents.request(API + "/runtime"), data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.message || uiLabel("runtime_unavailable"));
       if (serial !== revision || !modal.open) return;
       content.replaceChildren(); status.dataset.state = "ready"; status.textContent = uiLabel("runtime_status_updated");
@@ -1282,7 +1280,7 @@ window.LixityManuscriptLinks = {
           close.addEventListener("click", async function() {
             close.disabled = true;
             try {
-              var result = await fetch(API + "/workspace-close", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id:project.id})});
+              var result = await window.LixityComponents.request(API + "/workspace-close", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id:project.id})});
               var value = await result.json(); if (!result.ok || !value.ok) throw new Error(value.message);
               if (location.pathname === project.url) location.assign("/"); else refresh();
             } catch (error) {status.dataset.state = "error"; status.textContent = error.message; close.disabled = false;}

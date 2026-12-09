@@ -72,8 +72,8 @@
       var endpoint = new URL(workspace.api + '/audio-client-diagnostic', location.origin);
       // WebKit sends Origin: null on a no-referrer POST in same-origin mode.
       // Pin the URL to this origin and use normal CORS mode to preserve Origin.
-      void fetch(endpoint, {
-        method: 'POST', mode: 'cors', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', keepalive: true,
+      void window.LixityComponents.request(endpoint, {
+        method: 'POST', mode: 'cors', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', keepalive: true, silentLog: true,
         headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
       }).catch(function () {});
     },
