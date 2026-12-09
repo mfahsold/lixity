@@ -11714,6 +11714,7 @@ parsers. Research subcommands with manuscript input may carry
 `allows_external_path`. Omission is supported when the selected project's
 explicit manuscript setting resolves. The flag form remains accepted.
 
+<!-- Preserve the anchor used by historical documentation links. -->
 <a id="native-manuscript-editing-unreleased"></a>
 <a id="native-manuscript-editing"></a>
 
@@ -12102,9 +12103,10 @@ and [methods](METHODS.md) explain these changes. Current contracts include:
 - `median_sl` retains the legacy integer upper median; `median_sl_exact` averages
   the middle pair for even counts.
 - `hd_d` is exact expected TTR of a 42-token draw without replacement, with a
-  100-token floor. Its old `seed`/`min_samples` Python parameters are ignored and
-  emit `DeprecationWarning`; removal is deferred. `about().heuristics` identifies
-  the method and retains `hd_d_samples=0`.
+  100-token floor. New Python calls can omit `seed` and `min_samples`. Passing
+  either legacy argument emits `DeprecationWarning` and leaves the result
+  unchanged. `about().heuristics` identifies the method and retains
+  `hd_d_samples=0` for existing consumers.
 - Short-text diversity results may be `null`. Floors are local policies, not
   reliability guarantees. Flesch values are unclipped, language-calibrated and
   named by `flesch_variant`; `flesch_de` is the legacy cross-language field name.
@@ -12752,10 +12754,10 @@ contract with `research_token`, `dossier_id`, `expected_revision`,
 with `format="md"`. The implementation helper
 `lixity.research.analysis.compare_source_to_manuscript()` is data-only and
 always returns a dictionary.
-`claim_matrix(project, format=...)` is **deprecated**, warns on
-use, and remains available. Removal is deferred to a future release;
-call `claim_matrix_data()` and `render_claim_matrix()` instead. The JSON payload and the
-`lixity research matrix` CLI output are unchanged.
+Use `claim_matrix(project)` or `claim_matrix_data(project)` for structured
+results and `render_claim_matrix(data, format=...)` for Markdown or CSV.
+Passing `format=` directly to `claim_matrix` still works and emits
+`DeprecationWarning`.
 
 `research-ingest-local/1` adds `warnings: list[str]` to new, dry-run and
 unchanged responses. Successful local and Zotero batch items preserve these

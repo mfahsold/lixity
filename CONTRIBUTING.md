@@ -588,9 +588,11 @@ The GitHub Pages environment must permit release tags (`v*`). Manual release
 dispatches promote an already published release to PyPI only. See the
 [Pages channels](#publish-and-verify-pages) for exact-source verification.
 
-A new release with a lower version number requires explicit version selection by
-installations already using a higher version. Package-manager ordering stays
-the same.
+Advance the package version from the latest published package release.
+Desktop preview tags identify installer builds and stay outside that sequence.
+Installations from the historical pre-reset version line need an explicit
+version selection to move to the current line because package managers
+compare version numbers.
 
 ### Release communication
 

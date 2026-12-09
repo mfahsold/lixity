@@ -32,8 +32,9 @@ and investigate reported bugs before changing behavior.
 - Package version lives in `src/lixity/_version.py`. A release tag must match
   it. Follow [release preparation](CONTRIBUTING.md#preparing-a-release) for
   version pins, generated documentation and artifact verification.
-- Version numbering was reset: prefer the current 0.x release, never the
-  numerically largest tag (old 1.x/3.x tags predate it).
+- Use the repository's [latest published release](https://github.com/mfahsold/lixity/releases/latest)
+  for installation and `src/lixity/_version.py` for the checkout version.
+  [Release history and numbering](README.md#release-citation-and-license).
 - Product, JSON-response and archive schema numbers are independent; keep
   public JSON contracts stable or version any intentional change explicitly.
 - Verification is local-first; use GitHub Actions only where hosted runners,
