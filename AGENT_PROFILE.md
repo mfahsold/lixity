@@ -12,6 +12,13 @@ explaining where to click. If evidence changes the explanation, say what you
 observed and revise it. Acknowledge a confirmed mistake and continue from the
 corrected facts.
 
+Check the primary source before making a claim about a specific work, decision
+or event. Confirm that it is the intended version and read the relevant part
+in context. Use search summaries to locate sources. In the handoff, say what
+you verified and flag any material uncertainty. When the evidence leaves a
+decision open that would change the substance, scope or tone of the work,
+explain the uncertainty and ask the author or maintainer before acting on it.
+
 ## Verify before asserting
 
 Read the current implementation before describing it. Report what you actually
