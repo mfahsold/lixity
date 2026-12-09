@@ -145,7 +145,7 @@ async function checkSplitReturns(browser) {
     const beforeWriting = await readerOffset();
     assert.ok(await page.evaluate(() => scrollY > 0), 'The return begins below the first reader viewport');
 
-    // Opening focuses the content and uses the recovery records in the opening response.
+    // Opening focuses the content; Versions refreshes the recovery journal once.
     let editorReads = 0;
     page.on('request', request => {
       if (request.method() === 'GET' && request.url().endsWith('/manuscript-edit')) editorReads++;
@@ -154,9 +154,13 @@ async function checkSplitReturns(browser) {
     await editor.waitFor();
     await page.waitForFunction(() => document.activeElement.matches('.cm-content'));
     assert.equal(await openError.isHidden(), true);
-    await page.locator('#manuscript-versions > summary').press('Enter');
-    await page.locator('#manuscript-recovery option').first().waitFor({state: 'attached'});
     assert.equal(editorReads, 1);
+    const refresh = page.waitForResponse(response => response.request().method() === 'GET'
+      && response.url().endsWith('/manuscript-edit'));
+    await page.locator('#manuscript-versions > summary').press('Enter');
+    assert.equal((await refresh).ok(), true);
+    await page.locator('#manuscript-recovery option').first().waitFor({state: 'attached'});
+    assert.equal(editorReads, 2);
     assert.equal(await page.locator('#manuscript-versions > summary').evaluate(node => document.activeElement === node), true);
     await page.locator('#manuscript-compare').click();
     const candidate = page.locator('#manuscript-comparison-draft');
