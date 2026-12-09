@@ -349,7 +349,7 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
   min-inline-size: 0;
   inline-size: 100%;
 }
-.site-media-link > img.site-media--fit {
+.site-media-link img.site-media--fit {
   max-block-size: min(var(--site-media-height, 32rem), 68svh);
   object-fit: contain;
   border: 0;

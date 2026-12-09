@@ -32,7 +32,12 @@ try:
     from public_documents import iter_public_paths
 except ModuleNotFoundError:
     from scripts import desktop_downloads
-    from scripts.build_public_site import HERO_RESPONSIVE_WIDTHS, LANGUAGES, page_path, tour_timing_path
+    from scripts.build_public_site import (
+        HERO_RESPONSIVE_WIDTHS,
+        LANGUAGES,
+        page_path,
+        tour_timing_path,
+    )
     from scripts.make_videos import PUBLIC_VIDEO_FILES
     from scripts.public_demos import DEMOS, LEGACY_RESEARCH_PATH, PublicDemo
     from scripts.public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES

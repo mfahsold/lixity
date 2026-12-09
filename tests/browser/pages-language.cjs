@@ -80,10 +80,12 @@ async function checkSupportContact(page) {
 
 async function checkHeroImage(page, theme, language = 'en') {
   const image = page.locator('.hero-film img');
+  const locale = language === 'en' ? '' : '-' + language;
+  const expected = new RegExp(`^/lixity/screenshots/dashboard-${theme}${locale}(?:-\\d+)?\\.(?:webp|png)$`);
   await expect.poll(() => image.evaluate(node => {
     if (!node.complete || !node.naturalWidth) return '';
     return new URL(node.currentSrc).pathname;
-  })).toBe(`/lixity/screenshots/dashboard-${theme}${language === 'en' ? '' : '-' + language}.png`);
+  })).toMatch(expected);
 }
 
 (async () => {

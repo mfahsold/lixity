@@ -11,7 +11,9 @@ if (!document.currentScript.hasAttribute('data-no-analytics') &&
 // Share the chosen theme between the overview and reading guides.
 const root = document.documentElement;
 const themeButton = document.getElementById('themeToggle');
-const darkThemeSources = document.querySelectorAll('source[data-theme-source="dark"]');
+const darkThemeSources = document.querySelectorAll(
+  'source[data-theme-source="dark"], picture > source[media="(prefers-color-scheme: dark)"]',
+);
 const themes = ['auto', 'light', 'dark'];
 let theme = 'auto';
 try { theme = localStorage.getItem('lixity-theme') || 'auto'; } catch { /* Use system preference. */ }

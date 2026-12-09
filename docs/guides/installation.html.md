@@ -1,4 +1,4 @@
-![](../assets/mark.svg)
+![Lixity logo](../assets/mark.svg)
 
 # Install Lixity on your computer
 

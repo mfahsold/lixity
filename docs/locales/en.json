@@ -73,7 +73,7 @@
   "editor_link": "Open the writing mode",
   "questions_title": "Questions before you start",
   "question_marks": "What does a mark tell me?",
-  "answer_marks": "It shows which words or sentences contributed to a measurement. Read the passage to decide whether a repetition distracts or a long sentence carries the scene.",
+  "answer_marks": "It shows which words or sentences contributed to a measurement — never a quality score or generative rewrite. Read the passage to decide whether a repetition distracts or a long sentence carries the scene.",
   "question_local": "What stays on my computer?",
   "answer_local": "Your manuscript and research archive stay on your computer while you revise. Built-in analysis runs offline, without cloud AI or generative suggestions. If you choose an external speech service to render audio, it receives the text it needs to read.",
   "question_demo": "What can I try in the browser?",

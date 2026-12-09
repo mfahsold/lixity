@@ -64,7 +64,7 @@
   "editor_link": "Zum Schreibmodus (Englisch)",
   "questions_title": "Fragen vor dem Einstieg",
   "question_marks": "Was zeigt eine Markierung?",
-  "answer_marks": "Sie zeigt, welche Wörter oder Sätze in einen Messwert eingegangen sind. Ob eine Wiederholung stört oder ein langer Satz die Szene trägt, lässt sich an der Textstelle beurteilen.",
+  "answer_marks": "Sie zeigt, welche Wörter oder Sätze in einen Messwert eingegangen sind – keine Note und kein automatisches Umschreiben. Ob eine Wiederholung stört oder ein langer Satz die Szene trägt, lässt sich an der Textstelle beurteilen.",
   "question_local": "Was bleibt auf dem eigenen Rechner?",
   "answer_local": "Manuskript und Recherche-Dossiers bleiben bei der Textarbeit auf dem eigenen Rechner. Die eingebaute Analyse läuft offline, ohne Cloud-KI oder generative Textvorschläge. Wird für eine Vertonung ein externer Sprachdienst gewählt, erhält er den Text, den er sprechen soll.",
   "question_demo": "Was lässt sich im Browser ausprobieren?",
