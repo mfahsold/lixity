@@ -68,13 +68,13 @@ sparse_text = '\\n\\n'.join((
     'Die Laterne flackert am alten Bahnsteig. Regen fällt.',
     'Im Treppenhaus hallen die Schritte über mehrere Stockwerke.',
     'Kalter Wind fegt durch die Fenster. Die hohe Tür fällt zu.',
-    'Ich spüre den kalten Wind. Ich sehe den roten Wagen.',
+    'Ich spüre den kalten Wind. Ich bringe den roten Wagen.',
     '## Verteilte Treffer',
     'Der rote Wagen steht vor der Tür.',
-    'Ich sehe den roten Wagen.',
+    'Ich bringe den roten Wagen.',
     'Ich spüre den Wind und höre den Regen.',
-    'Ich sehe den roten Wagen. Ich höre den Regen. Ich spüre den Wind.',
-    'Ich sehe den Wagen, höre den Regen, spüre den Wind und merke den Frost.',
+    'Ich bringe den roten Wagen. Ich höre den Regen. Ich spüre den Wind.',
+    'Ich bringe den Wagen, höre den Regen, spüre den Wind und merke den Frost.',
 ))
 sparse_config = CorpusConfig(language='de')
 sparse_thresholds = FingerprintThresholds()

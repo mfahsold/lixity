@@ -65,7 +65,7 @@ async function assertPaneRibbon(page, context, width, verifyCompactTooltip) {
   const ribbon = page.locator('#view-pane-project .pane-ribbon');
   await expect(ribbon).toBeVisible();
   const shortMobileViewport = width === 320 && page.viewportSize().height === 480;
-  for (const id of ['settings-project-details', 'settings-analysis', 'settings-registers', 'settings-publication']) {
+  for (const id of ['settings-project-details', 'settings-analysis', 'settings-registers', 'settings-site-publications']) {
     await expect(page.locator('#' + id)).toHaveAttribute('data-ribbon-section', '');
   }
   if (width === 320) {
@@ -111,10 +111,10 @@ async function assertPaneRibbon(page, context, width, verifyCompactTooltip) {
   }));
   assert.deepEqual(overflow, {ribbonOverflow: false, pageOverflow: false},
     `${context}: .pane-ribbon has zero horizontal overflow`);
-  const publication = page.locator('#settings-publication');
+  const publication = page.locator('#settings-site-publications');
   assert.equal(await publication.evaluate(el => el.open), false,
-    `${context}: publication <details> starts collapsed before ribbon jump`);
-  const pubTrigger = ribbon.locator('[data-ribbon-target="#settings-publication"]');
+    `${context}: site publications <details> starts collapsed before ribbon jump`);
+  const pubTrigger = ribbon.locator('[data-ribbon-target="#settings-site-publications"]');
   if (shortMobileViewport) await pubTrigger.press('Enter');
   else await pubTrigger.click();
   await expect(publication).toHaveAttribute('open', '');
@@ -126,7 +126,7 @@ async function assertPaneRibbon(page, context, width, verifyCompactTooltip) {
       const top = node.getBoundingClientRect().top;
       const ribbonBottom = document.querySelector('#view-pane-project .pane-ribbon').getBoundingClientRect().bottom;
       return top >= ribbonBottom - 1 && top < innerHeight;
-    }), `${context}: the focused publication heading stays in view below the ribbon at 200% text`);
+    }), `${context}: the focused site publications heading stays in view below the ribbon at 200% text`);
   }
 }
 
