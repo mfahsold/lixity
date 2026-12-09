@@ -140,7 +140,7 @@ def test_upload_dry_run_lists_all_release_urls() -> None:
     expected = media_assets.offloaded_video_names()
     assert len(urls) == len(expected)
     assert all(
-        url.startswith("https://github.com/mfahsold/lixity/releases/download/media-assets/")
+        url.startswith(f"https://github.com/mfahsold/lixity/releases/download/{media_assets.DEFAULT_RELEASE_TAG}/")
         for url in urls
     )
 

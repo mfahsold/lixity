@@ -1,7 +1,7 @@
 {
   "schema_version": "lixity-video-assets/1",
   "repository": "mfahsold/lixity",
-  "release_tag": "media-assets",
+  "release_tag": "media-assets-v1",
   "assets": {
     "analysis-review.mp4": {
       "sha256": "94efc61428923d1f9f5a0b48588f1848f8af3285817df8e565a9142a23718ea9",

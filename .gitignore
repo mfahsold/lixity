@@ -33,9 +33,9 @@ uv.lock
 # Uncomment these three lines in the same commit that runs
 # `make videos-upload && git rm --cached docs/videos/*.mp4 docs/videos/*.webm docs/videos/*.gif`
 # so `tests/test_repo_hygiene.py::test_no_ignored_paths_are_tracked` stays green.
-# /docs/videos/*.mp4
-# /docs/videos/*.webm
-# /docs/videos/*.gif
+/docs/videos/*.mp4
+/docs/videos/*.webm
+/docs/videos/*.gif
 
 # Test, coverage, and lint outputs
 .pytest_cache/

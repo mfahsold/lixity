@@ -4,7 +4,7 @@
 Lightweight metadata (``README.md``, ``.vtt`` captions, ``.json`` timing plans,
 still posters and ``docs/videos/manifest.json``) stay in Git. Heavy rendered
 video binaries (``.mp4``, ``.webm``, ``.gif``) are stored as assets on a
-dedicated GitHub Release tag (default: ``media-assets``) and verified by
+dedicated GitHub Release tag (default: ``media-assets-v1``) and verified by
 SHA-256 and byte length against ``docs/videos/manifest.json``.
 """
 
@@ -32,7 +32,7 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_SCHEMA_VERSION = "lixity-video-assets/1"
 DEFAULT_REPOSITORY = "mfahsold/lixity"
-DEFAULT_RELEASE_TAG = "media-assets"
+DEFAULT_RELEASE_TAG = "media-assets-v1"
 OFFLOADED_VIDEO_SUFFIXES = frozenset({".mp4", ".webm", ".gif"})
 MANIFEST_RELATIVE_PATH = Path("docs/videos/manifest.json")
 
@@ -387,7 +387,7 @@ def upload_assets(
         return urls
 
     env = _gh_env()
-    view_cmd = _gh_command(["release", "view", tag, "--repo", repo])
+    view_cmd = _gh_command(["release", "view", tag, "--repo", repo, "--json", "isDraft"])
     view = subprocess.run(view_cmd, env=env, capture_output=True, text=True, check=False)  # noqa: S603
     if view.returncode != 0:
         create_cmd = _gh_command(
@@ -395,19 +395,31 @@ def upload_assets(
                 "release",
                 "create",
                 tag,
+                *files,
                 "--repo",
                 repo,
                 "--title",
-                "Public Website Media Assets",
+                f"Public Website Media Assets ({tag})",
                 "--notes",
                 "Rendered website and guide video binaries referenced by docs/videos/manifest.json.",
+                "--draft",
                 "--latest=false",
             ]
         )
         subprocess.run(create_cmd, env=env, check=True)  # noqa: S603
-
-    upload_cmd = _gh_command(["release", "upload", tag, "--repo", repo, "--clobber", *files])
-    subprocess.run(upload_cmd, env=env, check=True)  # noqa: S603
+        publish_cmd = _gh_command(["release", "edit", tag, "--repo", repo, "--draft=false", "--latest=false"])
+        subprocess.run(publish_cmd, env=env, check=True)  # noqa: S603
+    else:
+        release_info = json.loads(view.stdout or "{}")
+        if not release_info.get("isDraft", False):
+            raise ValueError(
+                f"Release {tag!r} in {repo} is already published (immutable). "
+                "Bump DEFAULT_RELEASE_TAG / docs/videos/manifest.json (e.g. media-assets-v2) for new video binaries."
+            )
+        upload_cmd = _gh_command(["release", "upload", tag, "--repo", repo, "--clobber", *files])
+        subprocess.run(upload_cmd, env=env, check=True)  # noqa: S603
+        publish_cmd = _gh_command(["release", "edit", tag, "--repo", repo, "--draft=false", "--latest=false"])
+        subprocess.run(publish_cmd, env=env, check=True)  # noqa: S603
 
     if verify:
         url_errors = verify_urls(root)
