@@ -5,6 +5,17 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Reduce `docs/` repository footprint while preserving all seven localized
+  editions and live Pages URLs: deduplicate shared workspace/publication CSS,
+  JS, and Mermaid bundles into `docs/demo/assets/` across all 7 demo languages
+  (-32.6 MiB), remove redundant screenshot PNGs in favor of WebP while keeping
+  the 12 `og:image`/`twitter:image` social cards (-9.7 MiB), transcode reviewed
+  demo chapter audio from WAV to 96 kbps AAC `.m4a` (-7.1 MiB), generate
+  `docs/llms-full.txt` and the 29 `docs/{blog,guides}/*.html.md` alternates at
+  Pages staging time (-1.2 MiB / -162k generated words from Git), and wire
+  manifest-verified GitHub Release (`media-assets`) video staging via
+  `scripts/media_assets.py` and `docs/videos/manifest.json` (`make videos-upload`
+  / `make videos-fetch`).
 - Remove 0.x compatibility wrappers and aliases: `hd_d`/`hd_d_stats` no longer
   accept ignored `seed`/`min_samples` arguments, `research.api.claim_matrix()`
   no longer accepts `format=` (use `render_claim_matrix()` or

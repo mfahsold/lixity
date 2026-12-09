@@ -655,8 +655,11 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
     source = manuscript.read_bytes()
     if source != DEMO_MANUSCRIPT.read_bytes():
         raise ValueError("Public publications require the reviewed synthetic manuscript")
+    reviewed_audio: dict[int, bytes] = {}
     for chapter in DEMOS["en"].reader_audio_chapters:
-        audio = _decode_reviewed_audio_to_wav(BASE_DIR / f"docs/assets/audio/warehouse-4-chapter-{chapter}.m4a", source, chapter)
+        m4a_path = BASE_DIR / f"docs/assets/audio/warehouse-4-chapter-{chapter}.m4a"
+        reviewed_audio[chapter] = read_reviewed_recording(m4a_path, source, chapter)
+        audio = _decode_reviewed_audio_to_wav(m4a_path, source, chapter)
         retain_chapter_audio(project, audio, source_sha256=sha256(source).hexdigest(), chapter=chapter, origin="imported")
     outputs = {}
     for mode, cap in (("reader", None), ("companion", 3)):
@@ -664,6 +667,33 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
             publication_profile="readers", max_chapter=cap, include_source_files=True,
             analysis_sections=["chapters"] if mode == "reader" else [], include_audio=mode == "reader")
         document = bundle.files["index.html"].decode("utf-8")
+        bundle_files = dict(bundle.files)
+        bundle_manifest = json.loads(json.dumps(bundle.manifest))
+        if mode == "reader" and bundle_manifest.get("audio"):
+            for track in bundle_manifest["audio"]["tracks"]:
+                chapter = int(track["chapter"])
+                m4a_bytes = reviewed_audio.get(chapter)
+                if m4a_bytes is None:
+                    continue
+                old_file = track["file"]
+                old_sha = track["sha256"]
+                old_len = track["byte_length"]
+                m4a_sha = sha256(m4a_bytes).hexdigest()
+                new_file = f"assets/audio/{m4a_sha}.m4a"
+                new_len = len(m4a_bytes)
+                bundle_files.pop(old_file, None)
+                bundle_files[new_file] = m4a_bytes
+                track["file"] = new_file
+                track["sha256"] = m4a_sha
+                track["byte_length"] = new_len
+                old_fragment = f'"file":"{old_file}","sha256":"{old_sha}","byte_length":{old_len}'
+                new_fragment = f'"file":"{new_file}","sha256":"{m4a_sha}","byte_length":{new_len}'
+                document = _replace_once(document, old_fragment, new_fragment, f"chapter {chapter} audio track")
+                document = document.replace(old_file, new_file)
+                document = document.replace(
+                    f'download="chapter-{chapter}.wav"',
+                    f'download="chapter-{chapter}.m4a"',
+                )
         document, shared_assets = _externalize_publication_assets(
             document, f"demo/{mode}", include_audio=mode == "reader",
         )
@@ -712,7 +742,7 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
             'To export your own manuscript with private offline reading websites, '
             '<a href="../../guides/installation.html">install the local Lixity workspace</a>.</p></details>')
         document = document.replace("<footer>", introduction + reader_notes + setting_note + "<footer>", 1)
-        files = {**bundle.files, "index.html": _finalize(document).encode("utf-8")}
+        files = {**bundle_files, "index.html": _finalize(document).encode("utf-8")}
         if mode == "reader":
             analysis = files["analysis.html"].decode("utf-8")
             analysis, analysis_assets = _externalize_analysis_assets(analysis, f"demo/{mode}")
@@ -740,8 +770,8 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
             files["analysis.html"] = _finalize(analysis).encode("utf-8")
         files.pop("manifest.json")
         files.update(shared_assets)
-        manifest = {**bundle.manifest,
-            "disclosures": [*bundle.manifest["disclosures"],
+        manifest = {**bundle_manifest,
+            "disclosures": [*bundle_manifest["disclosures"],
                 "The reviewed public wrapper adds navigation, canonical metadata and visual credits; no analytics."],
             "files": {name: {"sha256": sha256(content).hexdigest(), "byte_length": len(content)}
                       for name, content in sorted(files.items())}}

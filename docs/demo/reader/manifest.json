@@ -16,21 +16,21 @@
     "source_sha256": "000069b09ba591a8c0ade86b2c2d10d585f141e8bf0ec712ff48664f4ceb3521",
     "tracks": [
       {
-        "byte_length": 4228364,
+        "byte_length": 993374,
         "chapter": 1,
         "duration_seconds": 88.09,
-        "file": "assets/audio/3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4.wav",
+        "file": "assets/audio/3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468.m4a",
         "origin": "imported",
-        "sha256": "3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4",
+        "sha256": "3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468",
         "title": "The Eastern Gate"
       },
       {
-        "byte_length": 5400524,
+        "byte_length": 1228426,
         "chapter": 2,
         "duration_seconds": 112.51,
-        "file": "assets/audio/2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5.wav",
+        "file": "assets/audio/145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5.m4a",
         "origin": "imported",
-        "sha256": "2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5",
+        "sha256": "145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5",
         "title": "The Loose Board"
       }
     ]
@@ -42,7 +42,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-09T11:00:19.333139+00:00",
+  "created_at": "2026-12-09T11:08:14.780485+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -65,13 +65,13 @@
       "byte_length": 302025,
       "sha256": "a11eb35641f4cfc47bf2b57da5fbb4e9c449332f00e54fe0cb91bce414872245"
     },
-    "assets/audio/2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5.wav": {
-      "byte_length": 5400524,
-      "sha256": "2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5"
+    "assets/audio/145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5.m4a": {
+      "byte_length": 1228426,
+      "sha256": "145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5"
     },
-    "assets/audio/3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4.wav": {
-      "byte_length": 4228364,
-      "sha256": "3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4"
+    "assets/audio/3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468.m4a": {
+      "byte_length": 993374,
+      "sha256": "3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468"
     },
     "assets/publication.css": {
       "byte_length": 291744,
@@ -82,8 +82,8 @@
       "sha256": "4dad1137ac435d52af3f97686f877018ac65259f1c0724590e9904c0d521a5f3"
     },
     "assets/reader-audio.js": {
-      "byte_length": 12422,
-      "sha256": "abab1ab91c348b3565c066d243d0216a6c44b2d23421993839ff4ee3e14ec1ed"
+      "byte_length": 12471,
+      "sha256": "7ddfef2de616116fbc0af5e2e4aadd6658b39555da7bbac8b9739aea3a86cb7f"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -110,8 +110,8 @@
       "sha256": "02275d641340296d920390b2f0af0d3eddf539daa32fdb7b9148c18e3639d22d"
     },
     "index.html": {
-      "byte_length": 286491,
-      "sha256": "183aafeb93d1c46d2a83edd93d3a8c9a170aa2d52cbcb595ad5d0c39b5de19aa"
+      "byte_length": 286490,
+      "sha256": "76e7da77d804ebba962cea3a8af60a96a6d72c82aec7bc5065f328eca440aa61"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -160,7 +160,7 @@
   "mode": "reader",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:aff696e7-d257-4b35-b1bf-b3b80cf34815",
+    "id": "urn:uuid:3653b468-d070-4a4a-b27f-78e1fed46b80",
     "language": "en",
     "title": "Warehouse 4 — a reader's companion"
   },
@@ -169,7 +169,7 @@
       "chapters"
     ],
     "entry_count": 11,
-    "identity": "96f92001fd7bc01dfe9ce9f0c54d287870321b4ee95858e0f6bb594a6466b688",
+    "identity": "450aa232e723c6577a6bd458f1d77b06cbcf5ef681f392c71a14b12d40340041",
     "max_chapter": 6,
     "profile": "readers"
   },

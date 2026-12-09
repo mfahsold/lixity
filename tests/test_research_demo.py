@@ -557,7 +557,21 @@ def test_public_reader_and_companion_use_the_production_scope_and_assets(public_
         native = prepare_site(project, manuscript='harbour-manuscript.md', mode=mode,
             publication_profile='readers', max_chapter=cap, include_source_files=True,
             analysis_sections=['chapters'] if mode == 'reader' else [], include_audio=mode == 'reader')
-        assert site_data(page) == site_data(native.files['index.html'].decode())
+        page_data = site_data(page)
+        native_data = site_data(native.files['index.html'].decode())
+        if mode == 'reader':
+            # The public web demo serves reviewed .m4a audio instead of raw PCM WAV;
+            # every other site-data field must match the native export exactly.
+            page_tracks = page_data['publication']['audio']['tracks']
+            native_tracks = native_data['publication']['audio']['tracks']
+            assert len(page_tracks) == len(native_tracks) == 2
+            for pt, nt in zip(page_tracks, native_tracks, strict=True):
+                assert pt['file'].endswith('.m4a')
+                assert nt['file'].endswith('.wav')
+                for key in ('chapter', 'title', 'duration_seconds', 'origin'):
+                    assert pt[key] == nt[key]
+            page_data['publication']['audio'] = {**page_data['publication']['audio'], 'tracks': native_tracks}
+        assert page_data == native_data
         assert 'src="../assets/analytics.js"' not in page
         assert 'src="../../assets/analytics.js"' not in page
         assert f'rel="canonical" href="https://lixity.de/demo/{mode}/index.html"' in page
