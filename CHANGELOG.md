@@ -5,6 +5,34 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Remove 0.x compatibility wrappers and aliases: `hd_d`/`hd_d_stats` no longer
+  accept ignored `seed`/`min_samples` arguments, `research.api.claim_matrix()`
+  no longer accepts `format=` (use `render_claim_matrix()` or
+  `claim_matrix_format()`), and the top-level `lixity schema` alias for
+  `lixity about` is removed. Style fingerprint `consistency` now returns `None`
+  (`null` in JSON) instead of `1.0` when `measured_cells == 0`, and fossil
+  `-unreleased` anchors were removed from `docs/AGENTS.md`.
+- Streamline built-in NDA templates across all seven locales into a single
+  parameterized one-page plain-language draft with an explicit non-legal-advice
+  disclaimer, remove unused legacy `new_nda`/`status_nda` locale keys, and
+  tighten NDA documentation while keeping the stateless five-field generator
+  and PDF/text downloads intact.
+- Ground optional genre reference corridors (`src/lixity/corridors.py`) in
+  peer-reviewed corpus-linguistics provenance (`provenance`,
+  `metric_provenance`, `CORRIDOR_CITATIONS`, `gamma_staccato_tail_pct`) with
+  explicit epistemic stratification and language/period caveats in
+  `docs/METHODS.md` and `docs/STABILITY.md`, and add reproducible empirical
+  quantile derivation (`derive_empirical_corridor`,
+  `evaluate_custom_corridor`) reporting `insufficient_samples` below the sample
+  floor.
+- Add `docs/FRONTEND_SIMPLIFICATION_RFC.md` documenting the frontend JS/i18n
+  baseline and phased consolidation plan, remove 31 unused UI localization keys
+  across all seven languages (217 entries) and unreferenced
+  `docs/assets/translation-review/compare.png`, remove
+  marketing/outreach/custom-domain ops from `CONTRIBUTING.md`, and trim unused
+  AI-tool entries and redundant prose from `.gitignore`, `AGENTS.md`, and
+  `AGENT_PROFILE.md`.
+
 - Ship the two offline examples with a shared compressed research file. Each
   example still restores with its own verified snapshot and source inventory.
 
