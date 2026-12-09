@@ -5,6 +5,18 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Fix pre-freeze modal click-flow blockers and wire genre reference corridors into
+  HTML views: guard `modal.showModal()` in `openExistingProject()` against
+  `InvalidStateError` when selecting a recent project inside `#modal-project-open`,
+  route `.lixity-modal` backdrop clicks through `requestClose()` / cancelable
+  `cancel` events so dirty-edit and in-flight modal guards cannot be bypassed, and
+  wire `reports["genre_corridor"]` through `DashboardContent`, `server/views.py`,
+  and `site_export.py` into `render_pacing_panel()` with localized `Metric`
+  headers, explicit `%`/word units, and grounded provenance/caveat notes.
+- Consolidate frontend `escapeHtml` and HTTP `fetch()` helpers in
+  `component-layer.js`, decompose `speech.js` (3,470 LOC) into 7 modules under
+  700 LOC each, lazy-load Leaflet, teleprompter, and speech bundles on demand,
+  and add automated dead i18n key enforcement (`test_no_orphaned_workspace_label_keys`).
 - Reduce `docs/` repository footprint while preserving all seven localized
   editions and live Pages URLs: deduplicate shared workspace/publication CSS,
   JS, and Mermaid bundles into `docs/demo/assets/` across all 7 demo languages

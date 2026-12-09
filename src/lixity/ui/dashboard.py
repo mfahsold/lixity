@@ -404,6 +404,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     dialogue = data.content.dialogue
     characters = data.content.characters
     pacing = data.content.pacing
+    genre_corridor = data.content.genre_corridor
     motifs = data.content.motifs
     showing = data.content.showing
     title = options.title
@@ -1906,7 +1907,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     # --- Narrative panels (ordered by editorial workflow relevance:
     #     pacing & scenes -> dialogue, sentence craft & signal groups ->
     #     character presence & local echoes) -------------------------------
-    parts.append(render_pacing_panel(pacing, labels, language_key, metrics=metrics))
+    parts.append(render_pacing_panel(pacing, labels, language_key, metrics=metrics, genre_corridor=genre_corridor))
     parts.append(scenes_panel)
     parts.append(render_dialogue_panel(dialogue, labels, language_key,
                                        counted_text_available=bool(controls and has_reading and has_paragraph_evidence)))

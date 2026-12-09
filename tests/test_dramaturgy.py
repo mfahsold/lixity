@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -341,3 +342,60 @@ def test_derive_and_evaluate_empirical_corridor() -> None:
         derive_empirical_corridor(observations, lower_quantile=0.8, upper_quantile=0.2)
     with pytest.raises(ValueError):
         derive_empirical_corridor(observations, min_samples=1)
+
+
+def test_genre_corridor_ui_wiring_units_and_provenance(tmp_path: Path) -> None:
+    from lixity.language import get_language_profile
+    from lixity.site_export import prepare_site
+    from lixity.ui.dashboard import render_analysis
+    from lixity.ui.render_contracts import DashboardContent
+
+    cfg = CorpusConfig(language="en", genre_corridor="crime_thriller")
+    analysis = analyze_document(MANUSCRIPT, cfg, resolve_thresholds())
+    reports = supplementary_reports(MANUSCRIPT, cfg, analysis)
+    pacing_before = dict(reports["pacing"])
+    assert "genre_corridor" not in pacing_before
+    assert reports["genre_corridor"]["genre"] == "crime_thriller"
+
+    html_en = render_analysis(
+        analysis,
+        get_language_profile("en"),
+        title="Corridor Test",
+        flag_min_severity=1,
+        content=DashboardContent(
+            pacing=reports["pacing"],
+            genre_corridor=reports["genre_corridor"],
+        ),
+    )
+    assert reports["pacing"] == pacing_before
+    assert '<details class="genre-corridor" open>' in html_en
+    assert '<th scope="col">Metric</th>' in html_en
+    assert '<th scope="col">Genre reference corridor</th>' not in html_en
+    assert " words</td>" in html_en
+    assert "%</td>" in html_en
+    assert "modern_20c_21c_fiction" in html_en
+
+    html_de = render_analysis(
+        analysis,
+        get_language_profile("de"),
+        title="Korridor-Test",
+        flag_min_severity=1,
+        content=DashboardContent(
+            pacing=reports["pacing"],
+            genre_corridor=reports["genre_corridor"],
+        ),
+    )
+    assert '<th scope="col">Kennzahl</th>' in html_de
+    assert " Wörter</td>" in html_de
+
+    # Verify static site export wires reports["genre_corridor"] end-to-end.
+    manuscript = tmp_path / "manuscript.md"
+    manuscript.write_text(MANUSCRIPT, encoding="utf-8")
+    (tmp_path / "lixity.toml").write_text(
+        'language = "en"\nmanuscript = "manuscript.md"\ngenre_corridor = "crime_thriller"\n',
+        encoding="utf-8",
+    )
+    bundle = prepare_site(tmp_path, manuscript=manuscript, language="en")
+    exported_html = (bundle.files.get("report.html") or bundle.files["index.html"]).decode("utf-8")
+    assert '<details class="genre-corridor" open>' in exported_html
+    assert '<th scope="col">Metric</th>' in exported_html

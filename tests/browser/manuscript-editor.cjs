@@ -252,6 +252,20 @@ async function holdVersionRead(page, urlPattern) {
       assert.equal(await scrollPage.locator('.manuscript-editor-toolbar').evaluate(node => getComputedStyle(node).opacity), '1');
       await scrollPage.locator('#manuscript-versions > summary').click();
       assert.equal(await scrollPage.locator('#manuscript-compare').isVisible(), true);
+      // Regression: backdrop click on dirty #manuscript-comparison must trigger cancel/confirm guard.
+      await scrollPage.locator('#manuscript-compare').click();
+      await scrollPage.locator('#manuscript-comparison').waitFor({state: 'visible'});
+      const compareEditable = scrollPage.locator('#manuscript-comparison textarea:not([readonly])');
+      await compareEditable.fill(await compareEditable.inputValue() + '\nUnsaved backdrop edit.');
+      let backdropConfirmFired = false;
+      scrollPage.once('dialog', dialog => { backdropConfirmFired = true; dialog.dismiss(); });
+      await scrollPage.mouse.click(4, 4);
+      assert.equal(backdropConfirmFired, true, 'Backdrop click on dirty comparison dialog must prompt before discarding edits');
+      assert.equal(await scrollPage.locator('#manuscript-comparison').evaluate(node => node.open), true, 'Dismissing discard prompt keeps comparison dialog open');
+      assert.match(await compareEditable.inputValue(), /Unsaved backdrop edit\./);
+      scrollPage.once('dialog', dialog => dialog.accept());
+      await scrollPage.mouse.click(4, 4);
+      assert.equal(await scrollPage.locator('#manuscript-comparison').evaluate(node => node.open), false, 'Accepting discard prompt closes comparison dialog');
     } finally {
       await scrollPage.close();
     }

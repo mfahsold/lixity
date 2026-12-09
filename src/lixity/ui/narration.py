@@ -799,6 +799,7 @@ def render_pacing_panel(
     language_key: str = "generic",
     *,
     metrics: CorpusMetrics | None = None,
+    genre_corridor: Mapping[str, Any] | None = None,
 ) -> str:
     """Renders the unified pacing, rhythm and sentence-length panel."""
     if not (pacing and pacing.get("chapter_list")):
@@ -1006,7 +1007,7 @@ def render_pacing_panel(
         if shown:
             parts.append("</ul>")
         parts.append("</details>")
-    corridor = pacing.get("genre_corridor")
+    corridor = genre_corridor if genre_corridor is not None else pacing.get("genre_corridor")
     if isinstance(corridor, Mapping) and corridor.get("metrics"):
         genre_label = esc(str(corridor.get("label") or corridor.get("genre") or ""))
         corridor_metric_labels = {
@@ -1015,12 +1016,13 @@ def render_pacing_panel(
             "staccato_pct": L("feat_staccato"),
             "avg_scene_words": L("pac_avg_scene"),
         }
+        words_unit = L("words")
         parts.append(
             f'<details class="genre-corridor" open><summary>{L("genre_corridor_title")}: {genre_label}</summary>'
             f'<p class="hint">{L("genre_corridor_note")}</p>'
             + table_wrap_start(label(labels, "genre_corridor_title"))
             + "<thead><tr>"
-            f'<th scope="col">{L("genre_corridor_title")}</th>'
+            f'<th scope="col">{L("genre_corridor_metric")}</th>'
             f'<th scope="col" class="num">{L("genre_corridor_observed")}</th>'
             f'<th scope="col" class="num">{L("genre_corridor_range")}</th>'
             f'<th scope="col">{L("genre_corridor_position")}</th>'
@@ -1033,18 +1035,57 @@ def render_pacing_panel(
             obs = m_val.get("observed")
             low = m_val.get("low")
             high = m_val.get("high")
+            if m_key in {"dialogue_pct", "staccato_pct"}:
+                obs_text = P(float(obs)) if obs is not None else "–"
+                low_text = P(float(low)) if low is not None else "…"
+                high_text = P(float(high)) if high is not None else "…"
+                range_text = f"{low_text} – {high_text}"
+            elif m_key == "avg_scene_words":
+                obs_text = f"{N(float(obs), 0)} {words_unit}" if obs is not None else "–"
+                low_text = N(float(low), 0) if low is not None else "…"
+                high_text = N(float(high), 0) if high is not None else "…"
+                range_text = f"{low_text} – {high_text} {words_unit}"
+            elif m_key == "asl":
+                obs_text = f"{N(float(obs), 1)} {words_unit}" if obs is not None else "–"
+                low_text = N(float(low), 1) if low is not None else "…"
+                high_text = N(float(high), 1) if high is not None else "…"
+                range_text = f"{low_text} – {high_text} {words_unit}"
+            else:
+                obs_text = N(float(obs), 1) if obs is not None else "–"
+                low_text = N(float(low), 1) if low is not None else "…"
+                high_text = N(float(high), 1) if high is not None else "…"
+                range_text = f"{low_text} – {high_text}"
             pos = str(m_val.get("position") or "")
             pos_key = f"scene_{pos}" if pos in {"below", "within", "above", "unavailable"} else ""
             pos_raw = label(labels, pos_key) if pos_key else (pos or "–")
             parts.append(
                 f"<tr>"
                 f'<th scope="row">{m_name}</th>'
-                f'<td class="num">{N(obs, 1) if obs is not None else "–"}</td>'
-                f'<td class="num">{N(low, 1) if low is not None else "…"} – {N(high, 1) if high is not None else "…"}</td>'
+                f'<td class="num">{obs_text}</td>'
+                f'<td class="num">{range_text}</td>'
                 f'<td>{badge(pos_raw)}</td>'
                 f"</tr>"
             )
-        parts.append("</tbody></table></div></details>")
+        parts.append("</tbody></table></div>")
+        provenance = corridor.get("provenance")
+        if isinstance(provenance, Mapping):
+            prov_bits: list[str] = []
+            corpus_scope = provenance.get("corpus_scope")
+            period_scope = provenance.get("period_scope")
+            if isinstance(corpus_scope, str) and corpus_scope.strip():
+                prov_bits.append(esc(corpus_scope.strip()))
+            if isinstance(period_scope, str) and period_scope.strip():
+                prov_bits.append(esc(period_scope.strip()))
+            caveats = provenance.get("caveats")
+            if isinstance(caveats, Sequence) and not isinstance(caveats, str):
+                prov_bits.extend(
+                    esc(caveat.strip())
+                    for caveat in caveats[:2]
+                    if isinstance(caveat, str) and caveat.strip()
+                )
+            if prov_bits:
+                parts.append(f'<p class="ctl-note">{" · ".join(prov_bits)}</p>')
+        parts.append("</details>")
     parts.append("</section>")
     return "".join(parts)
 

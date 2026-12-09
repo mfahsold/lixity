@@ -373,8 +373,15 @@ document.addEventListener("click", function (event) {
     var rect = event.target.getBoundingClientRect();
     var isInDialog = (rect.top <= event.clientY && event.clientY <= rect.top + rect.height
       && rect.left <= event.clientX && event.clientX <= rect.left + rect.width);
-    if (!isInDialog && typeof event.target.close === "function") {
-      event.target.close();
+    if (!isInDialog) {
+      if (typeof event.target.requestClose === "function") {
+        event.target.requestClose();
+      } else {
+        var cancelEvent = new Event("cancel", { cancelable: true });
+        if (event.target.dispatchEvent(cancelEvent) && typeof event.target.close === "function") {
+          event.target.close();
+        }
+      }
     }
   }
 });
@@ -647,7 +654,7 @@ function openExistingProject(path, browse) {
   var input = document.getElementById("open-proj-path");
   if (!modal || typeof modal.showModal !== "function") return;
   if (typeof path === "string" && input) input.value = path;
-  modal.showModal();
+  if (!modal.open) modal.showModal();
   if (browse) document.getElementById("open-proj-choose").click();
   else if (typeof path === "string" && input) input.focus();
   else document.getElementById("open-proj-choose").focus();

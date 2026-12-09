@@ -317,6 +317,7 @@ def build_server_dashboard(
             characters=character_report,
             dialogue=reports.get("dialogue"),
             pacing=reports.get("pacing"),
+            genre_corridor=reports.get("genre_corridor"),
             motifs=reports.get("motifs"),
             showing=reports.get("showing"),
             scenes=reports.get("scenes"),

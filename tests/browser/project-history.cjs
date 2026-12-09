@@ -176,6 +176,13 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
       await page.locator('#welcome-project-recent-list [data-recent-project-path]').nth(1).click();
       assert.equal(await page.locator('#open-proj-path').inputValue(), hostile);
       assert.equal(opens.length, before, 'Selecting history does not open a project');
+      // Regression: clicking a recent project inside the already-open modal must not throw InvalidStateError.
+      const firstModalRecent = page.locator('#open-project-recent-list [data-recent-project-path]').first();
+      const firstModalPath = await firstModalRecent.getAttribute('data-recent-project-path');
+      await firstModalRecent.click();
+      assert.equal(await page.locator('#open-proj-path').inputValue(), firstModalPath);
+      assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'open-proj-path');
+      assert.deepEqual(errors, [], 'Clicking a recent project inside an already-open modal must not throw');
       await page.locator('#modal-project-open [data-close-modal]').first().click();
       await page.locator('#hero-btn-open-project').click();
       assert.ok(await page.locator('#open-project-chooser').isVisible());

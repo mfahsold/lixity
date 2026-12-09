@@ -50,6 +50,7 @@ class DashboardContent:
     dialogue: Mapping[str, Any] | None = None
     characters: Mapping[str, Any] | None = None
     pacing: Mapping[str, Any] | None = None
+    genre_corridor: Mapping[str, Any] | None = None
     motifs: Mapping[str, Any] | None = None
     showing: Mapping[str, Any] | None = None
     scenes: Mapping[str, Any] | None = None
