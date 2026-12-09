@@ -23,6 +23,11 @@ uv.lock
 /desktop/target/
 /desktop/src-tauri/gen/
 
+# Generated Pages-only documentation mirrors (built by scripts/stage_pages.py)
+/docs/llms-full.txt
+/docs/blog/*.html.md
+/docs/guides/*.html.md
+
 # Test, coverage, and lint outputs
 .pytest_cache/
 /.pytest_cache_*/

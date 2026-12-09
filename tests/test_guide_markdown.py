@@ -12,26 +12,31 @@ BLOG = ROOT / "docs" / "blog"
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from build_guide_markdown import guide_markdown  # noqa: E402
+from stage_pages import stage  # noqa: E402
 
 
-def test_markdown_alternates_match_their_pages() -> None:
+def test_markdown_alternates_match_their_pages(tmp_path) -> None:
     pages = sorted([*GUIDES.glob("*.html"), *BLOG.glob("*.html")])
     assert pages, "guide and blog pages"
+    output = tmp_path / "site"
+    stage(ROOT / "docs", output)
     for page in pages:
-        target = page.with_suffix(page.suffix + ".md")
-        assert target.is_file(), f"missing Markdown alternate for {page.name}"
-        assert target.read_text(encoding="utf-8") == guide_markdown(page), (
-            f"{target.name} is outdated; run 'python scripts/build_guide_markdown.py'"
-        )
+        rel = page.relative_to(ROOT / "docs")
+        target = output / rel.with_suffix(rel.suffix + ".md")
+        assert target.is_file(), f"missing staged Markdown alternate for {rel.as_posix()}"
+        assert target.read_text(encoding="utf-8") == guide_markdown(page)
 
 
-def test_every_page_links_its_markdown_alternate() -> None:
+def test_every_page_links_its_markdown_alternate(tmp_path) -> None:
+    output = tmp_path / "site"
+    stage(ROOT / "docs", output)
     for page in sorted([*GUIDES.glob("*.html"), *BLOG.glob("*.html")]):
         text = page.read_text(encoding="utf-8")
         match = re.search(r'rel="alternate" type="text/markdown" href="([^"]+)"', text)
         assert match, f"{page.name} does not link a Markdown alternate"
         assert match.group(1) == page.name + ".md"
-        assert (page.parent / match.group(1)).is_file()
+        staged_dir = output / page.parent.relative_to(ROOT / "docs")
+        assert (staged_dir / match.group(1)).is_file()
 
 
 def test_article_markdown_preserves_table_sections_and_figure_images(tmp_path) -> None:

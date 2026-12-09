@@ -140,8 +140,6 @@ def test_run_sync_invokes_all_doc_generators_for_root(prepare_script, monkeypatc
     monkeypatch.setattr(sync_docs, "check_or_sync_files", make_module("sync_docs", "check_or_sync_files").check_or_sync_files)
     monkeypatch.setitem(sys.modules, "build_blog_feed", make_module("build_blog_feed", "build"))
     monkeypatch.setitem(sys.modules, "build_public_site", make_module("build_public_site", "build"))
-    monkeypatch.setitem(sys.modules, "build_llms_full", make_module("build_llms_full", "build"))
-    monkeypatch.setitem(sys.modules, "build_guide_markdown", make_module("build_guide_markdown", "build"))
     monkeypatch.setitem(sys.modules, "build_metric_reference", make_module("build_metric_reference", "build"))
 
     prepare_script.run_sync()
@@ -150,14 +148,10 @@ def test_run_sync_invokes_all_doc_generators_for_root(prepare_script, monkeypatc
         ("sync_docs", False, root),
         ("build_blog_feed", False, root),
         ("build_public_site", False, root),
-        ("build_llms_full", False, root),
-        ("build_guide_markdown", False, root),
         ("build_metric_reference", False, root),
         ("sync_docs", True, root),
         ("build_blog_feed", True, root),
         ("build_public_site", True, root),
-        ("build_llms_full", True, root),
-        ("build_guide_markdown", True, root),
         ("build_metric_reference", True, root),
     ]
 

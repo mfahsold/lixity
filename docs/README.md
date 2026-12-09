@@ -56,13 +56,13 @@ and Dutch. The technical manuals are maintained in English.
 | Surface | Where to make the change |
 | --- | --- |
 | Homepages, shared controls and visual assets | Use `templates/` and `locales/` for the homepages. Use the [asset source map](ASSETS.md) for shared layout, branding, screenshots and films. |
-| Guides and articles | Edit the HTML under `guides/` or `blog/`. `make docs-sync` generates Markdown alternates and the blog feed. |
+| Guides and articles | Edit the HTML under `guides/` or `blog/`. `make docs-sync` updates the blog feed; `scripts/stage_pages.py` generates the `<page>.html.md` alternates at staging time. |
 | Demo editions and media | Use the [demo maintenance guide](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md) for fixture changes. Follow the [screenshot](screenshots/README.md) and [video](videos/README.md) runbooks for captures. |
 | Installer cards | Use the [desktop download procedure](https://github.com/mfahsold/lixity/blob/main/desktop/README.md#public-desktop-downloads) to update the [release catalog](desktop-downloads.json) or [preview record](https://github.com/mfahsold/lixity/blob/main/docs/desktop-test-build.json). `make docs-sync` generates the cards and checksums. |
 | First session and recurring tasks | [Onboarding](ONBOARDING.md) covers the first session. [Workspace](WORKSPACE.md) covers reading, writing, research and sharing. |
 | Commands, machine contracts and agent setup | [Usage](USAGE.md) covers commands and settings. [Automation](AGENTS.md) covers interfaces and response contracts. [Agent setup](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#agent-setup-and-verification) covers discovery and verification. |
 | Analysis, research and audio | Use [Methods](METHODS.md) for formulas, [Stability](STABILITY.md) for limits, [Research usage](research/USAGE.md) for archives and [Audio](AUDIO.md) for recording, direction and synthesis. The app and site share the [localized metric renderer](https://github.com/mfahsold/lixity/blob/main/src/lixity/ui/metric_reference.py). |
-| Wiki and reference bundle | Maintain the [Wiki](https://github.com/mfahsold/lixity/wiki) sources under `docs/wiki/` and the manuals they reference. `make docs-sync` generates `llms-full.txt`. |
+| Wiki and reference bundle | Maintain the [Wiki](https://github.com/mfahsold/lixity/wiki) sources under `docs/wiki/` and the manuals they reference. `scripts/stage_pages.py` generates `llms-full.txt` at staging time (or run `python scripts/build_llms_full.py` locally). |
 
 Check the audience, promise and evidence in [Product direction](PRODUCT.md)
 before revising public copy. Keep the canonical URL of a syndicated article.

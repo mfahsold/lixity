@@ -630,9 +630,10 @@ proofs staged verbatim by Pages, not account credentials.
 | Demo editions or localized capture inputs | Build the updated reports with `make examples`, then run `make website-media` to refresh localized images, link previews, full and short tours, and generated pages. Follow the screenshot-first order above when also changing shared UI assets. |
 | Selected image or film | Use the scoped commands and inspect the outputs. [Screenshots](docs/screenshots/README.md) · [Videos](docs/videos/README.md) |
 
-`make docs-sync` updates version pins, generated pages, Markdown alternates,
-the blog feed, `llms-full.txt` and localized metric references. Review the
-generated diff with the source edits.
+`make docs-sync` updates version pins, generated pages, the blog feed and
+localized metric references. Review the generated diff with the source edits.
+`llms-full.txt` and `<page>.html.md` alternates are generated directly at
+GitHub Pages staging time by `scripts/stage_pages.py`.
 
 Start `make pages-preview`, then open the printed loopback URL. The command
 checks the generated sources and serves the staged Pages inventory from a

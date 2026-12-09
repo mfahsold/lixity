@@ -469,7 +469,6 @@ jobs:
           path: |
             docs/desktop-test-build.json
             docs/guides/installation.html
-            docs/guides/installation.html.md
             docs/index.html
             docs/index-*.html
           if-no-files-found: error

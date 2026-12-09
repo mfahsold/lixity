@@ -26,6 +26,9 @@ from tempfile import TemporaryDirectory
 
 try:
     import desktop_downloads
+    from build_guide_markdown import guide_markdown
+    from build_llms_full import SOURCES as LLMS_FULL_SOURCES
+    from build_llms_full import build_bundle as build_llms_full_bundle
     from build_public_site import HERO_RESPONSIVE_WIDTHS, LANGUAGES, page_path, tour_timing_path
     from make_videos import PUBLIC_VIDEO_FILES
     from public_demos import DEMOS, LEGACY_RESEARCH_PATH, SHARED_DEMO_MEDIA, PublicDemo
@@ -33,6 +36,9 @@ try:
     from public_documents import iter_public_paths
 except ModuleNotFoundError:
     from scripts import desktop_downloads
+    from scripts.build_guide_markdown import guide_markdown
+    from scripts.build_llms_full import SOURCES as LLMS_FULL_SOURCES
+    from scripts.build_llms_full import build_bundle as build_llms_full_bundle
     from scripts.build_public_site import (
         HERO_RESPONSIVE_WIDTHS,
         LANGUAGES,
@@ -65,7 +71,6 @@ DOCS_ROOT_FILES = {
     "favicon.ico",
     "manifest.webmanifest",
     "llms.txt",
-    "llms-full.txt",
     desktop_downloads.CATALOG.name,
     "README.md",
     "ASSETS.md",
@@ -360,8 +365,8 @@ def stage(
         approved = relative.as_posix() in DOCS_ROOT_FILES or (
             len(relative.parts) > 1
             and not any(part.startswith(".") for part in relative.parts)
-            and (path.suffix in PUBLIC_TREES.get(relative.parts[0], set())
-                 or (relative.parts[0] == "blog" and path.name.endswith(".html.md")))
+            and path.suffix in PUBLIC_TREES.get(relative.parts[0], set())
+            and not (relative.parts[0] in {"blog", "guides"} and path.name.endswith(".html.md"))
         )
         if relative.parts[0] == "screenshots":
             approved = relative.as_posix() in screenshot_paths
@@ -387,7 +392,50 @@ def stage(
         _stage_file(sitemap, output / "sitemap-alt.xml", link_mode=link_mode)
         extra += 1
     extra += _stage_tour_vtt_tracks(source, output)
+    extra += _stage_llms_full(source, output, resolved_root)
+    extra += _stage_guide_markdown(source, output)
     return len(selected) + extra
+
+
+def _stage_llms_full(source: Path, output: Path, resolved_root: Path) -> int:
+    """Generate ``llms-full.txt`` directly into the staged site when ``llms.txt`` is present."""
+    index_path = source / "llms.txt"
+    if index_path.is_symlink():
+        raise ValueError("Symlink in llms-full source: llms.txt")
+    if not index_path.is_file():
+        return 0
+    for relative in LLMS_FULL_SOURCES:
+        member = source / relative.relative_to("docs")
+        if member.is_symlink():
+            raise ValueError(f"Symlink in llms-full source: {relative.as_posix()}")
+        if not member.is_file():
+            raise ValueError(f"Missing llms-full source: {relative.as_posix()}")
+    (output / "llms-full.txt").write_text(
+        build_llms_full_bundle(root=resolved_root, docs_dir=source),
+        encoding="utf-8",
+    )
+    return 1
+
+
+def _stage_guide_markdown(source: Path, output: Path) -> int:
+    """Generate ``<page>.html.md`` alternates for staged guide and blog HTML pages."""
+    written = 0
+    for section in ("guides", "blog"):
+        directory = source / section
+        if directory.is_symlink():
+            raise ValueError(f"Symlink in {section} directory")
+        if not directory.is_dir():
+            continue
+        for path in sorted(directory.glob("*.html")):
+            if path.is_symlink():
+                raise ValueError(f"Symlink in {section} source: {path.name}")
+            if not path.is_file():
+                continue
+            target = output / section / f"{path.name}.md"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(guide_markdown(path), encoding="utf-8")
+            written += 1
+    return written
 
 
 def _vtt_timestamp(seconds: int | float) -> str:

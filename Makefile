@@ -146,13 +146,13 @@ media: ## Regenerate all brand assets, screenshots, videos and published example
 	$(MAKE) videos
 	$(MAKE) website-media
 
-docs-generated-check: ## Check generated version pins, documentation bundle and guide alternatives
+docs-generated-check: ## Check generated version pins, public pages, blog feed and metric references
 	PYTHONPATH=src $(SCRIPT_PYTHON) scripts/sync_docs.py --all --check
 
 docs-check: docs-generated-check ## Standalone documentation checks, including staged-site links and generated content
 	PYTHONPATH=src "$(VPY)" -m pytest $(PYTEST_FLAGS) tests/test_pages.py tests/test_guide_markdown.py tests/test_documentation.py $(PYTEST_ARGS)
 
-docs-sync: ## Regenerate public pages, Markdown alternatives and version references
+docs-sync: ## Regenerate committed public pages, blog feed, metric references and version pins
 	PYTHONPATH=src $(SCRIPT_PYTHON) scripts/sync_docs.py --all
 
 MACOS_DMG ?= 0

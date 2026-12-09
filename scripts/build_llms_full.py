@@ -1,12 +1,13 @@
-"""Build the agent-facing full-text bundle ``docs/llms-full.txt``.
+"""Build the agent-facing full-text bundle ``llms-full.txt``.
 
 The bundle concatenates current operational references in reading order for
 AI agents and offline readers. ``llms.txt`` indexes the complete documentation;
 setup, architecture, storage internals and history stay linked rather than
 duplicated here. Keep full reference text so contracts and caveats remain intact.
 
-Run this script after changing any bundled document; ``make docs-check`` and
-``tests/test_documentation.py`` fail while the committed bundle is outdated.
+``scripts/stage_pages.py`` generates ``llms-full.txt`` directly into the staged
+GitHub Pages output; running this script writes a local gitignored copy at
+``docs/llms-full.txt`` for offline reading.
 """
 
 from __future__ import annotations
@@ -46,9 +47,10 @@ def get_version(root: Path | None = None) -> str:
     return source_version(ROOT if root is None else root)
 
 
-def build_bundle(root: Path | None = None) -> str:
+def build_bundle(root: Path | None = None, *, docs_dir: Path | None = None) -> str:
     """Return the deterministic bundle text for the current source tree."""
     base = ROOT if root is None else root
+    docs_base = base / "docs" if docs_dir is None else docs_dir
     header = (
         "# Lixity - operational reference bundle\n"
         "\n"
@@ -65,7 +67,7 @@ def build_bundle(root: Path | None = None) -> str:
     )
     sections: list[str] = []
     for relative in SOURCES:
-        path = base / relative
+        path = docs_base / relative.relative_to("docs")
         text = path.read_text(encoding="utf-8").rstrip("\n")
         source_url = f"https://github.com/mfahsold/lixity/blob/main/{relative.as_posix()}"
         sections.append(f"## {relative.as_posix()}\n\nSource: {source_url}\n\n{text}\n")

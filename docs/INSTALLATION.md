@@ -1065,7 +1065,7 @@ that installation; they do not require the workspace service.
 
 For longer guides, retain a matching source checkout and start at `docs/README.md`.
 The workspace, CLI, audio and research manuals are separate Markdown files.
-Open these or the generated `docs/llms-full.txt` in a local text or Markdown reader. The bundle combines the references; it is not a rendered
+Open these in a local text or Markdown reader (or generate a local `docs/llms-full.txt` bundle with `python scripts/build_llms_full.py`). The bundle combines the references; it is not a rendered
 documentation website. Package installations do not include these guides, and
 there is no `lixity docs --serve` command. Contributors can preview the approved
 Pages tree using the existing

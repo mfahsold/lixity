@@ -226,8 +226,7 @@ class TestPagesWorkflow(unittest.TestCase):
                 target = root / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(checkout / relative, target)
-            builders = ("build_blog_feed", "build_public_site", "build_llms_full",
-                    "build_guide_markdown", "build_metric_reference")
+            builders = ("build_blog_feed", "build_public_site", "build_metric_reference")
             for name in builders:
                 stale = ["docs/guides/metrics/de.html"] if name == "build_metric_reference" else []
                 (root / "scripts" / f"{name}.py").write_text(
@@ -762,7 +761,7 @@ class TestPagesStaging(unittest.TestCase):
             root = Path(directory)
             docs = root / "docs"
             public = ("index.html", "index-de.html", "USAGE.md", "guides/install.html", "assets/site.css",
-                      "blog/article.html", "blog/article.html.md",
+                      "blog/article.html",
                       "assets/research/hamburg-free-port-1900.jpg",
                       "assets/research/hamburg-harbour-1890-1900.jpg", "assets/research/sources.json",
                       "demo/report.html", "demo/research.html",
@@ -784,7 +783,10 @@ class TestPagesStaging(unittest.TestCase):
             for name in public + private:
                 path = docs / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(b"synthetic fixture")
+                if name in {"guides/install.html", "blog/article.html"}:
+                    path.write_text("<main><h1>Synthetic</h1></main>", encoding="utf-8")
+                else:
+                    path.write_bytes(b"synthetic fixture")
             (docs / "screenshots/manifest.json").write_text(json.dumps({
                 "schema_version": "lixity-screenshot-catalog/1",
                 "images": [{"file": "public.png", "role": "reference", "question": "How?",
@@ -809,7 +811,13 @@ class TestPagesStaging(unittest.TestCase):
                          for path in output.rglob("*") if path.is_file()}
             self.assertEqual(
                 published,
-                set(public) | {"assets/design-tokens.css", "assets/components.css", "sitemap-alt.xml"},
+                set(public) | {
+                    "assets/design-tokens.css",
+                    "assets/components.css",
+                    "sitemap-alt.xml",
+                    "guides/install.html.md",
+                    "blog/article.html.md",
+                },
             )
             self.assertEqual(count, len(published))
             with self.assertRaises(FileExistsError):
@@ -986,13 +994,20 @@ class TestPagesStaging(unittest.TestCase):
             for name in (*private, *public):
                 path = docs / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(b"synthetic fixture")
+                content = b"<main><h1>Synthetic</h1></main>" if name.endswith(".html") else b"synthetic fixture"
+                path.write_bytes(content)
             output = root / "site"
             stage(docs, output)
             for name in private:
                 self.assertFalse((output / name).exists(), name)
+            self.assertFalse((output / "guides/private/notes.html.md").exists())
             for name in public:
-                self.assertEqual((output / name).read_bytes(), b"synthetic fixture")
+                expected = b"<main><h1>Synthetic</h1></main>" if name.endswith(".html") else b"synthetic fixture"
+                self.assertEqual((output / name).read_bytes(), expected)
+            self.assertEqual(
+                (output / "guides/private-writing.html.md").read_text(encoding="utf-8"),
+                "# Synthetic\n",
+            )
 
     def test_symlink_cannot_publish_external_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1401,9 +1416,7 @@ class TestPublicLanguages(unittest.TestCase):
         for relative in (
             "docs/sitemap.xml",
             "docs/llms.txt",
-            "docs/llms-full.txt",
             "docs/blog/lixity-093-manuscript-revision.html",
-            "docs/blog/lixity-093-manuscript-revision.html.md",
             "docs/videos/README.md",
         ):
             text = (ROOT / relative).read_text(encoding="utf-8")
@@ -1424,6 +1437,9 @@ class TestPublicLanguages(unittest.TestCase):
         self.assertIn(f"{last['start']} to {last['end']} s", readme)
 
         output = _staged_docs_site()
+        for staged_rel in ("llms-full.txt", "blog/lixity-093-manuscript-revision.html.md"):
+            staged_text = (output / staged_rel).read_text(encoding="utf-8")
+            self.assertNotIn("65-second", staged_text, staged_rel)
         for language in LANGUAGES:
             vtt_path = output / f"videos/product-tour-{language}.vtt"
             self.assertTrue(vtt_path.is_file(), vtt_path.name)

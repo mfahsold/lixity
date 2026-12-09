@@ -4,8 +4,9 @@ The linked ``<page>.html.md`` alternates provide the same maintained content
 for readers and tools that consume Markdown. Convert the main content of each
 guide or blog page deterministically and without new dependencies.
 
-Run it after changing a page; ``tests/test_guide_markdown.py`` fails while the
-committed files are outdated.
+``scripts/stage_pages.py`` generates these alternates directly into the staged
+GitHub Pages output; running this script writes local gitignored copies next to
+their HTML sources.
 """
 
 from __future__ import annotations
