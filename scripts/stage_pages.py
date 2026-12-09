@@ -28,7 +28,7 @@ try:
     import desktop_downloads
     from build_public_site import HERO_RESPONSIVE_WIDTHS, LANGUAGES, page_path, tour_timing_path
     from make_videos import PUBLIC_VIDEO_FILES
-    from public_demos import DEMOS, LEGACY_RESEARCH_PATH, PublicDemo
+    from public_demos import DEMOS, LEGACY_RESEARCH_PATH, SHARED_DEMO_MEDIA, PublicDemo
     from public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES
     from public_documents import iter_public_paths
 except ModuleNotFoundError:
@@ -40,7 +40,7 @@ except ModuleNotFoundError:
         tour_timing_path,
     )
     from scripts.make_videos import PUBLIC_VIDEO_FILES
-    from scripts.public_demos import DEMOS, LEGACY_RESEARCH_PATH, PublicDemo
+    from scripts.public_demos import DEMOS, LEGACY_RESEARCH_PATH, SHARED_DEMO_MEDIA, PublicDemo
     from scripts.public_documents import LOCAL_ONLY_DIRECTORIES as LOCAL_ONLY_DIRECTORIES
     from scripts.public_documents import iter_public_paths
 
@@ -225,6 +225,9 @@ def _demo_bundle_files(source: Path, demo: PublicDemo, *, mode: str | None = Non
         if not approved:
             raise ValueError("Unapproved public demo bundle member")
         path = source / ("demo" if notice else directory) / name
+        canonical = SHARED_DEMO_MEDIA.get(name)
+        if canonical is not None and not path.exists() and not path.is_symlink():
+            path = source / canonical
         if any(parent.is_symlink() for parent in (path, *path.parents)
                if parent != source and parent.is_relative_to(source)):
             raise ValueError("Symlink in public demo bundle")

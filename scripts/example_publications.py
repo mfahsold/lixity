@@ -23,7 +23,13 @@ from scripts.example_project import (
     manuscript_title,
     reviewed_visual_sources,
 )
-from scripts.public_demos import DEMO_ENTRY_CHAPTER, DEMOS, DOSSIER_PDF, PublicDemo
+from scripts.public_demos import (
+    DEMO_ENTRY_CHAPTER,
+    DEMOS,
+    DOSSIER_PDF,
+    SHARED_DEMO_MEDIA,
+    PublicDemo,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE_DIR = ROOT
@@ -119,11 +125,18 @@ def _review_files(bundle: SiteBundle) -> dict[str, bytes]:
     return {name: content for name, content in bundle.files.items() if name not in ("index.html", "manifest.json")}
 
 
-def _write_public_bundle(directory: Path, files: dict[str, bytes], *, include_notices: bool = False) -> None:
+def _write_public_bundle(
+    directory: Path, files: dict[str, bytes], *, docs_root: Path, include_notices: bool = False,
+) -> None:
     for name, content in files.items():
         if not include_notices and name.startswith("licenses/"):
             continue
         target = directory / name
+        canonical = SHARED_DEMO_MEDIA.get(name)
+        if canonical is not None and (docs_root / canonical).is_file():
+            _require((docs_root / canonical).read_bytes() == content, f"Shared demo media changed: {canonical}")
+            target.unlink(missing_ok=True)
+            continue
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(content)
 
@@ -132,7 +145,7 @@ def _write_shared_notices(demo_root: Path, files: dict[str, bytes]) -> None:
     """Materialize the bundle's license notices once beside all demo editions."""
     notices = {name: content for name, content in files.items() if name.startswith("licenses/")}
     if notices:
-        _write_public_bundle(demo_root, notices, include_notices=True)
+        _write_public_bundle(demo_root, notices, docs_root=demo_root.parent, include_notices=True)
 
 
 def _write_review_report(
@@ -150,7 +163,7 @@ def _write_review_report(
     }
     SiteManifest.model_validate(manifest)
     files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
-    _write_public_bundle(destination.parent, files, include_notices=demo.language == "en")
+    _write_public_bundle(destination.parent, files, docs_root=root / "docs", include_notices=demo.language == "en")
     return destination
 
 
@@ -580,7 +593,7 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
         files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
         directory = root / "docs/demo" / mode
         _write_shared_notices(root / "docs/demo", files)
-        _write_public_bundle(directory, files)
+        _write_public_bundle(directory, files, docs_root=root / "docs")
         outputs[mode] = directory / "index.html"
     return outputs
 
@@ -717,6 +730,6 @@ def build_publication_examples_de(root: Path, project: Path) -> dict[str, Path]:
         files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
         directory = root / "docs/demo/de" / mode
         _write_shared_notices(root / "docs/demo", files)
-        _write_public_bundle(directory, files)
+        _write_public_bundle(directory, files, docs_root=root / "docs")
         outputs[mode] = directory / "index.html"
     return outputs

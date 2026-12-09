@@ -597,7 +597,7 @@ class TestPagesStaging(unittest.TestCase):
         )
 
     def test_custom_domain_uses_published_urls_and_preserves_reviewed_demo_content(self):
-        from scripts.public_demos import DEMOS
+        from scripts.public_demos import DEMOS, SHARED_DEMO_MEDIA
 
         root = Path(__file__).resolve().parents[1]
         docs = root / "docs"
@@ -658,7 +658,10 @@ class TestPagesStaging(unittest.TestCase):
             for name, record in manifest["files"].items():
                 staged = (staged_bundle / name).read_bytes()
                 source_bundle = "demo" if name.startswith("licenses/") else bundle
-                self.assertEqual(staged, (docs / source_bundle / name).read_bytes(), name)
+                source_path = docs / SHARED_DEMO_MEDIA.get(name, f"{source_bundle}/{name}")
+                if name in SHARED_DEMO_MEDIA:
+                    self.assertFalse((docs / bundle / name).exists(), name)
+                self.assertEqual(staged, source_path.read_bytes(), name)
                 self.assertEqual(record, {"sha256": hashlib.sha256(staged).hexdigest(),
                                           "byte_length": len(staged)}, name)
 
@@ -922,6 +925,15 @@ class TestPagesStaging(unittest.TestCase):
                 target = docs / "demo" / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(content)
+            from scripts.public_demos import SHARED_DEMO_MEDIA
+
+            alias, canonical = next(
+                (name, path) for name, path in SHARED_DEMO_MEDIA.items() if name.endswith(".jpg")
+            )
+            shared_image = docs / canonical
+            shared_image.parent.mkdir(parents=True, exist_ok=True)
+            shared_image.write_bytes(b"shared reviewed image")
+            members[alias] = shared_image.read_bytes()
             excluded = docs / "demo/assets/sources" / ("b" * 64 + ".jpg")
             excluded.write_bytes(b"unlisted local image")
             (docs / "demo/warehouse-4-book.pdf").write_bytes(b"stale unlisted PDF")
@@ -950,6 +962,11 @@ class TestPagesStaging(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "checksum"):
                 stage(docs, root / "invalid-license")
             localized_manifest_path.write_text(reviewed_manifest)
+            self.assertEqual((output / "demo" / alias).read_bytes(), members[alias])
+            shared_image.write_bytes(b"changed canonical image")
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                stage(docs, root / "changed-canonical")
+            shared_image.write_bytes(members[alias])
             excluded.rename(excluded.with_suffix(".png"))
             (docs / "demo" / next(name for name in members if name.endswith(".jpg"))).write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "checksum|changed"):

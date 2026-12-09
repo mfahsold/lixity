@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Store reviewed demo images, audio and video once in the checkout. Pages
+  staging verifies and publishes the existing demo URLs from those files.
+
 - Avoid German past-tense false positives for selected adjectives after an
   auxiliary, including `habe gelben`. Identify `lixity schema` as a compatibility
   alias in CLI help.

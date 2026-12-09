@@ -5,6 +5,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
+# Reviewed bundle paths are served from these canonical files by Pages staging.
+SHARED_DEMO_MEDIA = {
+    "assets/audio/2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5.wav":
+        "assets/audio/warehouse-4-chapter-2.wav",
+    "assets/audio/3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4.wav":
+        "assets/audio/warehouse-4-chapter-1.wav",
+    "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg":
+        "assets/research/hamburg-harbour-1890-1900.jpg",
+    "assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg":
+        "assets/research/hamburg-free-port-1900.jpg",
+    "assets/sources/290bff73d4844591b1f63f53a2857cd20eddc9f0cb0f62d4fce12a0f2ed1cbd4.mp4":
+        "assets/research/warehouse-4-watchman.mp4",
+}
+
 
 @dataclass(frozen=True)
 class PublicDemo:
