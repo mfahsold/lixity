@@ -5,26 +5,14 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](https://github.com/mfahsold/lixity/blob/main/LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23390297.svg)](https://doi.org/10.5281/zenodo.23390297)
 
-Lixity is an open-source workspace for revising a novel. Compare chapters or
-drafts, open the text behind a measurement, and decide what to change. When a
-scene depends on research, reopen the source version linked to that passage.
-Built-in analysis runs locally. The CLI and local browser workspace are
-the core of the project. The desktop preview includes that same engine, and
-optional speech engines support reading and rehearsal.
+Open the passage behind the measurement. Lixity is an open-source workspace
+for revising novels. Compare chapters or saved drafts, then open the exact
+words behind a finding and decide whether to revise. Built-in analysis runs
+locally.
 
 [Try a revision in three minutes](https://lixity.de/sandbox/index.html?lang=en) ·
 [Open the marked passage](https://lixity.de/demo/report.html) ·
 [Download the desktop preview](https://lixity.de/guides/installation.html#desktop)
-
-## What Lixity counts — and what it cannot prove
-
-| What Lixity counts (L0/L1) | What Lixity cannot prove (L3–L5) |
-| --- | --- |
-| **Surface text counts:** words, sentences, recognized quotation spans, local phrase echoes, and language-profile lexical cues (such as verb-form patterns, noun endings and perception words). | **Literary quality or error verdicts:** no number is a prose grade, quality score or instruction to rewrite. A deviation is a question to the text. |
-| **Within-manuscript comparisons:** how chapters or saved revisions differ from your draft's own baseline (robust medians, MAD corridors, exploratory `z*` / FDR shortlists). | **Calibrated significance or reader response:** chapter baselines are internal to your draft, not a population norm, and exploratory shortlists are not calibrated p-values or predictions of reader impact. |
-| **Traceable links:** exact passages behind each count and immutable version pins to retained research sources. | **Grammar, speaker attribution or semantic truth:** default cues are lexical heuristics; quotation marks do not identify speakers; word overlap does not resolve pronouns or synonyms; optional grammar models remain bounded by known parser errors. |
-
-See [Validation and limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md) for measured boundaries and [Methods](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) for full formulas.
 
 <a id="start-here"></a>
 
@@ -79,6 +67,12 @@ deepest for German and English.
 [Language coverage](https://github.com/mfahsold/lixity/blob/main/docs/LOCALIZATION.md) ·
 [Methods](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) ·
 [Manuals by task](https://github.com/mfahsold/lixity/blob/main/docs/README.md)
+
+Sentence lengths, quotation spans and repeated phrases can help you choose
+which passage to reread. Use the surrounding text to make the editorial
+decision. The [methods](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md)
+and [validation notes](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
+explain how the measurements work and where they can fail.
 
 ## Use the analysis engine
 

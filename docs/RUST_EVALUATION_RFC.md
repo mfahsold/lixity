@@ -1,19 +1,12 @@
 # Rust evaluation for the shared analysis engine
 
 The shared analysis engine runs in Python. The Rust/Tauri desktop host owns
-native windows, OS integration and installers. This record tracks experiments
-on measured analysis bottlenecks. The latest scanner evaluation still calls
-for a repeatable gain on the public novels and verified native packaging
-before production integration. [Evaluation log](#evaluation-log) ·
+native windows, OS integration and installers. This record preserves the
+results of past Rust and Goose experiments. Native analysis work is on hold.
+Reopen the evaluation when a reproducible author workflow shows a meaningful
+delay and profiling identifies analysis as its cause.
+[Evaluation log](#evaluation-log) ·
 [Desktop host boundary](ARCHITECTURE.md#desktop-host-boundary)
-
-The native desktop host uses Rust with Tauri. The Goose systems language can
-also be evaluated for a small, measured analysis bottleneck. Goose generates C
-and can export functions to another host. Evaluate an isolated quotation-span
-kernel with the same fixtures as the Rust prototype. Include input conversion,
-runtime initialization, Python-to-native calls and cross-platform bundle costs
-when comparing both candidates with the current Python implementation.
-[Goose language and compiler](https://aardappel.github.io/goose/docs/command_line.html#8-writing-the-c-yourself)
 
 The shared Python distribution supports Python 3.10 and later. Its runtime
 dependencies are `pydantic`, `rich`, `orjson` and `tomli` on Python 3.10.
@@ -24,26 +17,11 @@ the published CLI, JSON and archive contracts.
 
 ## Next experiment
 
-Run the existing pipeline benchmark and profile a book-scale analysis on the
-same revision. Use the bundled public-domain books and synthetic chapters.
-Record the source revision, input size, language, machine and individual
-runs. Identify the stage that costs authors the most time and check for
-algorithmic repetition, cache misses and I/O before choosing a Rust boundary.
-Keep profiles and scratch results in `.artifacts/`.
-[Performance procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#investigating-performance)
-
-The November 24 baseline on Apple Silicon with Python 3.12.16 used three runs
-per input. Median whole-pipeline time was 3.12 s for *Pride and Prejudice*,
-2.62 s for *Effi Briest* and 2.22 s for the 120-chapter synthetic manuscript.
-The analyzer and paragraph/chapter profiling were the two largest stages on
-all three inputs. Measure the cost of quotation extraction within those stages
-before choosing a boundary.
-
-Profile again after the request-local reuse described below. Use equivalent
-text, token patterns and quote ranges when comparing any remaining duplicate
-work across the analyzer and supplementary reports. Include memory and the
-cost of looking up or building keys. Compare exact reporting and evidence
-before profiling a different native boundary.
+The evaluation is closed. The November 24 baseline on Apple Silicon with
+Python 3.12.16 used three runs per input. Median whole-pipeline times were
+3.12 s for *Pride and Prejudice*, 2.62 s for *Effi Briest* and 2.22 s for the
+120-chapter synthetic manuscript. See the [evaluation log](#evaluation-log)
+for the later measurements and the reasons the engine stayed in Python.
 
 ### Desktop and large-project priorities
 

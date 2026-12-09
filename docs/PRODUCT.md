@@ -9,6 +9,19 @@ it counted. When a scene depends on research, the writer can reopen the
 source version linked to that passage. The same record can support later
 editorial feedback.
 
+## Current priority
+
+Run the [task-based user study](https://github.com/mfahsold/lixity/blob/main/docs/USER_STUDY_PROTOCOL.md) with 5–8 authors and
+editors outside the project. Start with a novelist and the current desktop
+preview. Observe whether they can open the passage behind a measurement,
+return to their place, and save and reopen an edit without coaching. Use
+the observed obstacles to decide what to fix next.
+
+Until the sessions are complete and the findings have been reviewed, limit
+development to maintenance and fixes for the passage-to-revision workflow.
+Defer mobile ports, new speech and publishing capabilities, native analysis
+kernels, and new promotional formats.
+
 ## First revision
 
 1. Load two versions of a Warehouse 4 sentence in the [browser exercise](sandbox/index.html?lang=en).
