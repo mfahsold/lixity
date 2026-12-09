@@ -2,7 +2,7 @@
   "schema_version": "lixity-screenshot-catalog/1",
   "images": [
     {
-      "file": "dashboard-measurement-focus.png",
+      "file": "dashboard-measurement-focus.webp",
       "locales": "all",
       "role": "lead",
       "question": "Why does this passage feel faster?",
@@ -20,7 +20,7 @@
       "destination": "guides/first-look.html"
     },
     {
-      "file": "dashboard-research-search.png",
+      "file": "dashboard-research-search.webp",
       "role": "support",
       "question": "What does the saved source say?",
       "alt": "A retained customs-log passage matching the research search.",
@@ -28,7 +28,7 @@
       "destination": "guides/first-look.html#decision"
     },
     {
-      "file": "dashboard-research-decisions.png",
+      "file": "dashboard-research-decisions.webp",
       "role": "support",
       "question": "What did the author decide?",
       "alt": "An explicit decision to leave the receiving signature blank.",
@@ -45,7 +45,7 @@
       "destination": "demo/report.html"
     },
     {
-      "file": "dashboard-light.png",
+      "file": "dashboard-light.webp",
       "locales": "all",
       "role": "reference",
       "question": "Where are the workspace tools?",
@@ -54,7 +54,7 @@
       "destination": "demo/report.html"
     },
     {
-      "file": "dashboard-dark.png",
+      "file": "dashboard-dark.webp",
       "locales": "all",
       "role": "reference",
       "question": "Can I read with a dark theme?",
@@ -63,7 +63,7 @@
       "destination": "blog/manuscript-reading-workbench.html"
     },
     {
-      "file": "dashboard-mobile.png",
+      "file": "dashboard-mobile.webp",
       "role": "reference",
       "question": "Can I read on a narrow screen?",
       "alt": "Warehouse 4 manuscript in the mobile workspace.",
@@ -79,7 +79,7 @@
       "destination": "guides/interpretation.html"
     },
     {
-      "file": "dashboard-project-import.png",
+      "file": "dashboard-project-import.webp",
       "role": "guide",
       "question": "How do I start with a manuscript?",
       "alt": "Synthetic manuscript import preview with an explicit confirmation button.",
@@ -95,7 +95,7 @@
       "destination": "blog/intentional-registers.html"
     },
     {
-      "file": "dashboard-research-dossiers.png",
+      "file": "dashboard-research-dossiers.webp",
       "locales": "all",
       "role": "guide",
       "question": "Where does a scene keep its research?",
@@ -104,7 +104,7 @@
       "destination": "guides/research-pdf.html"
     },
     {
-      "file": "dashboard-research-claims.png",
+      "file": "dashboard-research-claims.webp",
       "role": "guide",
       "question": "How is a claim linked to evidence?",
       "alt": "Warehouse 4 claim with retained source and manuscript context.",
@@ -112,7 +112,7 @@
       "destination": "guides/research-pdf.html"
     },
     {
-      "file": "dashboard-research-review.png",
+      "file": "dashboard-research-review.webp",
       "role": "reference",
       "question": "What changed after an edit?",
       "alt": "Research review showing a saved manuscript quote and revision context.",
@@ -120,7 +120,7 @@
       "destination": "guides/research-pdf.html"
     },
     {
-      "file": "dashboard-research-timeline.png",
+      "file": "dashboard-research-timeline.webp",
       "role": "reference",
       "question": "When are the recorded events placed?",
       "alt": "Claim chronology with a shared axis and placement hints.",
@@ -128,7 +128,7 @@
       "destination": "guides/research-pdf.html"
     },
     {
-      "file": "dashboard-dossier-image.png",
+      "file": "dashboard-dossier-image.webp",
       "role": "guide",
       "question": "Which visual source was retained?",
       "alt": "Historical Hamburg map with retained-source context and credits.",
@@ -168,7 +168,7 @@
       "destination": "guides/research-pdf.html"
     },
     {
-      "file": "dashboard-dossier-geography.png",
+      "file": "dashboard-dossier-geography.webp",
       "role": "guide",
       "question": "How do I inspect declared places and journeys?",
       "alt": "Map with authored fictional harbour positions, journey and attribution.",

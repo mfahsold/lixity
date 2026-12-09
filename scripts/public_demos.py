@@ -7,10 +7,10 @@ from pathlib import PurePosixPath
 
 # Reviewed bundle paths are served from these canonical files by Pages staging.
 SHARED_DEMO_MEDIA = {
-    "assets/audio/2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5.wav":
-        "assets/audio/warehouse-4-chapter-2.wav",
-    "assets/audio/3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4.wav":
-        "assets/audio/warehouse-4-chapter-1.wav",
+    "assets/audio/145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5.m4a":
+        "assets/audio/warehouse-4-chapter-2.m4a",
+    "assets/audio/3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468.m4a":
+        "assets/audio/warehouse-4-chapter-1.m4a",
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg":
         "assets/research/hamburg-harbour-1890-1900.jpg",
     "assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg":

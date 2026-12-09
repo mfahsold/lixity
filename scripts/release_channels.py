@@ -82,7 +82,7 @@ PAGES_VERIFY_FILES = (
     "assets/site.js",
     "assets/product-tour.js",
     "screenshots/dashboard-light.png",
-    "screenshots/dashboard-measurement-focus.png",
+    "screenshots/dashboard-measurement-focus.webp",
     *(f"videos/{name}" for name in sorted(PUBLIC_VIDEO_FILES) if name != "README.md"),
     *(f"videos/product-tour-{language}.vtt" for language in LANGUAGES),
     "sandbox/index.html",

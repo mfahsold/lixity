@@ -205,7 +205,10 @@ def _demo_bundle_files(source: Path, demo: PublicDemo, *, mode: str | None = Non
             if (not isinstance(track, dict) or type(track.get("chapter")) is not int
                     or track["chapter"] != chapter or track.get("origin") != "imported"
                     or not isinstance(track.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", track["sha256"])
-                    or track.get("file") != f"assets/audio/{track['sha256']}.wav"
+                    or track.get("file") not in {
+                        f"assets/audio/{track['sha256']}.wav",
+                        f"assets/audio/{track['sha256']}.m4a",
+                    }
                     or data["files"].get(track["file"]) != {"sha256": track["sha256"], "byte_length": track.get("byte_length")}):
                 raise ValueError("The reader demo audio does not match its reviewed file inventory")
             audio_assets.add(track["file"])
@@ -315,9 +318,11 @@ def stage(
             raise ValueError(f"Missing or duplicate reviewed localized screenshot: {image}")
         screenshot_paths.add(relative)
     for reviewed in sorted(screenshot_paths):
-        if Path(reviewed).suffix != ".png":
+        suffix = Path(reviewed).suffix
+        if suffix not in {".png", ".webp"}:
             continue
-        companions = [Path(reviewed).with_suffix(".webp")]
+        alternate = ".webp" if suffix == ".png" else ".png"
+        companions = [Path(reviewed).with_suffix(alternate)]
         companions += [
             Path(reviewed).with_name(f"{Path(reviewed).stem}-{width}.webp")
             for width in HERO_RESPONSIVE_WIDTHS

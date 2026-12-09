@@ -473,7 +473,7 @@ class TestPagesStaging(unittest.TestCase):
         self.assertIn('hreflang="en" href="' + SITE + 'guides/first-look.html"', german)
         self.assertIn('href="../demo/de/report.html"', german)
         self.assertIn('href="../demo/report.html" hreflang="en"', german)
-        self.assertIn('src="../screenshots/dashboard-research-dossiers-de.png"', german)
+        self.assertIn('src="../screenshots/dashboard-research-dossiers-de.webp"', german)
         self.assertIn("<code>lixity service start --open</code>", german)
         self.assertIn('href="installation-de.html#restart"', german)
         self.assertTrue((output / "guides/first-look-de.html.md").is_file())
@@ -484,9 +484,9 @@ class TestPagesStaging(unittest.TestCase):
         pages = render_pages()
         english = pages[page_path("en")]
         german = pages[page_path("de")]
-        self.assertIn('href="screenshots/dashboard-research-dossiers.png"', english)
-        self.assertIn('href="screenshots/dashboard-research-claims.png"', english)
-        self.assertIn('href="screenshots/dashboard-research-dossiers-de.png"', german)
+        self.assertIn('href="screenshots/dashboard-research-dossiers.webp"', english)
+        self.assertIn('href="screenshots/dashboard-research-claims.webp"', english)
+        self.assertIn('href="screenshots/dashboard-research-dossiers-de.webp"', german)
         self.assertNotIn("dashboard-research-claims", german)
 
     def test_demo_uses_the_native_rail_for_guidance(self):
@@ -1580,8 +1580,8 @@ class TestPublicLanguages(unittest.TestCase):
     def test_origin_article_uses_editorial_media(self):
         root = Path(__file__).resolve().parents[1]
         for slug, track, transcript, screenshot in (
-            ("from-counting-to-finding-again.html", "product-tour-en.vtt", "../#tour-transcript", "dashboard-measurement-focus.png"),
-            ("vom-zaehlen-zum-wiederfinden-de.html", "product-tour-de.vtt", "../index-de.html#tour-transcript", "dashboard-measurement-focus-de.png"),
+            ("from-counting-to-finding-again.html", "product-tour-en.vtt", "../#tour-transcript", "dashboard-measurement-focus.webp"),
+            ("vom-zaehlen-zum-wiederfinden-de.html", "product-tour-de.vtt", "../index-de.html#tour-transcript", "dashboard-measurement-focus-de.webp"),
         ):
             with self.subTest(slug=slug):
                 article = (root / "docs" / "blog" / slug).read_text(encoding="utf-8")

@@ -17,9 +17,9 @@
   function select() {
     var track = tracks.find(function(item) { return String(item.chapter) === choice.value; });
     if (!track || !Number.isInteger(track.chapter) || track.chapter < 1 || track.chapter > publication.max_chapter ||
-        !/^assets\/audio\/[0-9a-f]{64}\.wav$/.test(track.file)) return;
+        !/^assets\/audio\/[0-9a-f]{64}\.(?:wav|m4a)$/.test(track.file)) return;
     audio.pause(); audio.src = track.file; audio.load(); player.refresh();
-    download.href = track.file; download.download = "chapter-" + track.chapter + ".wav";
+    download.href = track.file; download.download = "chapter-" + track.chapter + (track.file.endsWith(".m4a") ? ".m4a" : ".wav");
     textLink.href = "#publication-chapter-" + track.chapter;
     status.textContent = uiLabel(track.origin === "imported" ? "publication_audio_imported" : "publication_audio_generated");
   }

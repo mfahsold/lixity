@@ -669,9 +669,9 @@ def _prepare_static_captures(args: argparse.Namespace, parser: argparse.Argument
     )
     dashboard_path = _write_html("dashboard.html", dashboard)
     _queue_capture(dashboard_path, OUT_DIR / "dashboard-light.png", 1480, 945)
-    for name in ("dashboard-reader-focus.png", "dashboard-measurement-focus.png"):
+    for name in ("dashboard-reader-focus.png", "dashboard-measurement-focus.webp"):
         _queue_capture(dashboard_path, OUT_DIR / name, 760, 820)
-    _queue_capture(dashboard_path, OUT_DIR / "dashboard-mobile.png", 390, 1028)
+    _queue_capture(dashboard_path, OUT_DIR / "dashboard-mobile.webp", 390, 1028)
     for view in ("project-settings", "project-import"):
         _queue_capture(dashboard_path, OUT_DIR / f"dashboard-{view}.png", 1480, 1050)
     _queue_capture(dashboard_path, OUT_DIR / "dashboard-dark.png", 1480, 945)
@@ -754,7 +754,7 @@ def _prepare_static_captures(args: argparse.Namespace, parser: argparse.Argument
             },
             {
                 "source": str(research_workspace),
-                "target": str(OUT_DIR / "dashboard-research-timeline.png"),
+                "target": str(OUT_DIR / "dashboard-research-timeline.webp"),
                 "width": 1280, "height": 800, "video": True,
                 "videoTarget": str(video_dir / "research-timeline.webm"),
             },

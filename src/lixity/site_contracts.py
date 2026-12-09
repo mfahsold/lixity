@@ -146,7 +146,7 @@ class SiteAudioTrack(_SiteModel):
 
     chapter: Annotated[int, Field(ge=1)]
     title: str
-    file: Annotated[str, Field(pattern=r"^assets/audio/[0-9a-f]{64}\.wav$")]
+    file: Annotated[str, Field(pattern=r"^assets/audio/[0-9a-f]{64}\.(?:wav|m4a)$")]
     sha256: Digest
     byte_length: Annotated[int, Field(gt=44)]
     duration_seconds: Annotated[float, Field(gt=0, allow_inf_nan=False)]
@@ -214,7 +214,10 @@ class SiteManifest(_SiteModel):
                 stored = self.files.get(track.file)
                 if (track.chapter > cap or stored is None or stored.sha256 != track.sha256
                         or stored.byte_length != track.byte_length
-                        or track.file != f"assets/audio/{track.sha256}.wav"):
+                        or track.file not in (
+                            f"assets/audio/{track.sha256}.wav",
+                            f"assets/audio/{track.sha256}.m4a",
+                        )):
                     raise ValueError("Reader audio exceeds its chapter cap or file inventory")
         return self
 

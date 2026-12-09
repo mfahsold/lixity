@@ -155,12 +155,12 @@ async function checkHomepageTourPlayback(page, portrait) {
 async function checkLazyPreviewStability(page) {
   let release;
   const held = new Promise(resolve => { release = resolve; });
-  const imagePath = '**/screenshots/dashboard-dossier-image.png';
+  const imagePath = '**/screenshots/dashboard-dossier-image.webp';
   const holdImage = async route => { await held; await route.fallback(); };
   await page.route(imagePath, holdImage);
   try {
     await page.goto(origin + '/lixity/guides/research-pdf.html', {waitUntil: 'domcontentloaded'});
-    const image = page.locator('img[src="../screenshots/dashboard-dossier-image.png"]');
+    const image = page.locator('img[src="../screenshots/dashboard-dossier-image.webp"]');
     await image.scrollIntoViewIfNeeded();
     const before = await image.boundingBox();
     assert.ok(before.height > 100, 'A lazy screenshot reserves its bounded preview before its bytes arrive');

@@ -350,7 +350,7 @@ async function main() {
         assert.deepEqual(errors, [], 'Screenshots must be free of runtime and console errors');
         const bytes = fs.readFileSync(capture.target);
         results.push({file:name,width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20)});
-      } else if (name === 'dashboard-mobile.png') {
+      } else if (name === 'dashboard-mobile.webp' || name === 'dashboard-mobile.png') {
         // Finish after the first complete paragraph instead of cutting a line
         // of the next paragraph at an arbitrary viewport height.
         const paragraphs = page.locator('#ch-1 .ptext');

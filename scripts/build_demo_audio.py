@@ -25,7 +25,7 @@ from lixity.speech_jobs import prepare_speech_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "samples/first-look.md"
-TARGET = ROOT / "docs/assets/audio/warehouse-4-chapter-1.wav"
+TARGET = ROOT / "docs/assets/audio/warehouse-4-chapter-1.m4a"
 SCHEMA_VERSION = "lixity-demo-audio/1"
 CHAPTER = 1
 REVIEWED_GENERATORS = ("eSpeak NG", "Lixity Qwen")
@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--reuse-recording", action="store_true",
                         help="Refresh the manuscript hash after checking the exact spoken text and existing WAV")
     args = parser.parse_args(argv)
-    target = TARGET if args.chapter == CHAPTER else TARGET.with_name(f"warehouse-4-chapter-{args.chapter}.wav")
+    target = TARGET if args.chapter == CHAPTER else TARGET.with_name(f"warehouse-4-chapter-{args.chapter}.m4a")
     source = SOURCE.read_bytes()
     spoken_bytes = demo_spoken_text(source, args.chapter)
     source_sha256 = hashlib.sha256(source).hexdigest()

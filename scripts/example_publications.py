@@ -8,7 +8,10 @@ from __future__ import annotations
 import html
 import json
 import re
+import shutil
 import struct
+import subprocess
+import tempfile
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 
@@ -492,6 +495,23 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
     return destination
 
 
+def _decode_reviewed_audio_to_wav(path: Path, source: bytes, chapter: int) -> bytes:
+    """Verify a reviewed demo recording and decode compressed web audio to PCM WAV for project retention."""
+    audio = read_reviewed_recording(path, source, chapter)
+    if path.suffix.lower() == ".wav":
+        return audio
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise RuntimeError(f"ffmpeg is required to decode reviewed {path.suffix} audio for publication builds")
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp:
+        subprocess.run(  # noqa: S603
+            [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(path),
+             "-c:a", "pcm_s16le", "-ar", "24000", "-ac", "1", tmp.name],
+            check=True,
+        )
+        return Path(tmp.name).read_bytes()
+
+
 def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
     """Publish two reviewed synthetic profiles through the production exporter.
 
@@ -506,7 +526,7 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
     if source != DEMO_MANUSCRIPT.read_bytes():
         raise ValueError("Public publications require the reviewed synthetic manuscript")
     for chapter in DEMOS["en"].reader_audio_chapters:
-        audio = read_reviewed_recording(BASE_DIR / f"docs/assets/audio/warehouse-4-chapter-{chapter}.wav", source, chapter)
+        audio = _decode_reviewed_audio_to_wav(BASE_DIR / f"docs/assets/audio/warehouse-4-chapter-{chapter}.m4a", source, chapter)
         retain_chapter_audio(project, audio, source_sha256=sha256(source).hexdigest(), chapter=chapter, origin="imported")
     outputs = {}
     for mode, cap in (("reader", None), ("companion", 3)):

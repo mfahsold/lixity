@@ -3,7 +3,7 @@
   "chapter": 2,
   "source_sha256": "000069b09ba591a8c0ade86b2c2d10d585f141e8bf0ec712ff48664f4ceb3521",
   "spoken_text_sha256": "1b7e6da63c2168642bfda0c8117df506c66d883015034209a429ae99e8c8752d",
-  "audio_sha256": "2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5",
+  "audio_sha256": "145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5",
   "duration_seconds": 112.51,
   "generator": {
     "name": "Lixity Qwen",

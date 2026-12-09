@@ -214,7 +214,7 @@ def _tour_media_url(base: Path, path: str) -> str:
 
 def home_screenshot_paths(language: str) -> dict[str, str]:
     demo = DEMOS[language]
-    return {role: 'screenshots/' + demo.screenshot_filename(f'{name}.png')
+    return {role: 'screenshots/' + demo.screenshot_filename(f'{name}.webp')
             for role, name in HOME_SCREENSHOTS.items()}
 
 
@@ -227,12 +227,31 @@ def tour_copy_keys(language: str, timing: dict) -> set[str]:
     return downloads | {'tour_' + scene['id'] for scene in timing['scenes']}
 
 
+def _image_dimensions(header: bytes, path: str) -> tuple[int, int]:
+    if header.startswith(b'\x89PNG\r\n\x1a\n') and len(header) >= 24:
+        return struct.unpack('>II', header[16:24])
+    if len(header) >= 30 and header[:4] == b'RIFF' and header[8:12] == b'WEBP':
+        chunk = header[12:16]
+        if chunk == b'VP8X':
+            return (
+                1 + int.from_bytes(header[24:27], 'little'),
+                1 + int.from_bytes(header[27:30], 'little'),
+            )
+        if chunk == b'VP8 ' and header[23:26] == b'\x9d\x01\x2a':
+            return (
+                int.from_bytes(header[26:28], 'little') & 0x3FFF,
+                int.from_bytes(header[28:30], 'little') & 0x3FFF,
+            )
+        if chunk == b'VP8L' and header[20] == 0x2F:
+            bits = int.from_bytes(header[21:25], 'little')
+            return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    raise ValueError(f'Invalid public-site image: {path}')
+
+
 def _png_fields(base: Path, role: str, path: str) -> dict[str, str]:
     with (base / 'docs' / path).open('rb') as image:
-        header = image.read(24)
-    if not header.startswith(b'\x89PNG\r\n\x1a\n') or len(header) != 24:
-        raise ValueError(f'Invalid public-site PNG: {path}')
-    width, height = struct.unpack('>II', header[16:24])
+        header = image.read(30)
+    width, height = _image_dimensions(header, path)
     return {role + '_image': path, role + '_width': str(width), role + '_height': str(height)}
 
 
@@ -250,7 +269,7 @@ def _home_screenshots(base: Path, language: str) -> dict[str, str]:
     for role, path in home_screenshot_paths(language).items():
         fields.update(_png_fields(base, role, path))
         webp = Path(path).with_suffix('.webp').as_posix()
-        if (base / 'docs' / webp).is_file():
+        if Path(path).suffix != '.webp' and (base / 'docs' / webp).is_file():
             fields[role + '_source'] = f'<source srcset="{webp}" type="image/webp"/>'
         else:
             fields[role + '_source'] = ''
@@ -280,15 +299,12 @@ def _home_screenshots(base: Path, language: str) -> dict[str, str]:
     fields['hero_sources'] = '\n'.join(sources)
     fields['research_detail'] = ''
     if language == 'en':
-        detail = f'screenshots/{HOME_SUPPORTING_SCREENSHOTS[0]}.png'
+        detail = f'screenshots/{HOME_SUPPORTING_SCREENSHOTS[0]}.webp'
         if (base / 'docs' / detail).is_file():
             fields.update(_png_fields(base, 'research_detail', detail))
-            webp = Path(detail).with_suffix('.webp').as_posix()
-            webp_source = (f'<source srcset="{webp}" type="image/webp"/>'
-                           if (base / 'docs' / webp).is_file() else '')
             fields['research_detail'] = (
                 f'<a class="site-media-link" href="{detail}">'
-                f'<picture>{webp_source}'
+                f'<picture>'
                 f'<img class="site-media site-media--fit" src="{detail}" '
                 f'alt="Lixity shows one authored claim with the evidence linked to it." '
                 f'width="{fields["research_detail_width"]}" height="{fields["research_detail_height"]}" '
