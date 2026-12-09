@@ -9,7 +9,7 @@ and Dutch. The technical manuals are maintained in English.
 
 1. [Read the passage behind a mark](guides/first-look.html#passage) in the
    Warehouse 4 example.
-2. [Try revising and saving a sentence](sandbox/index.html) in the browser.
+2. [Compare two versions of a sentence](sandbox/index.html) in the browser.
 3. [Install the desktop preview](guides/installation.html#desktop) and follow
    the [first session in your project](ONBOARDING.md).
 
