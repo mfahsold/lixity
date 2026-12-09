@@ -29,6 +29,7 @@ WHEEL_METADATA_FILES = frozenset({
 SDIST_TEST_FIXTURES = (
     "tests/fixtures/german_verb_groups.json",
     "tests/fixtures/literary_reference.json",
+    "tests/fixtures/literary_reference_extended.json",
     "tests/fixtures/multilingual_verb_groups.json",
 )
 SDIST_SOURCE_SUPPORT_FILES = (

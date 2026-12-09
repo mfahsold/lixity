@@ -21,6 +21,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check_release.py"
 TEST_FIXTURES = (
     "tests/fixtures/german_verb_groups.json",
     "tests/fixtures/literary_reference.json",
+    "tests/fixtures/literary_reference_extended.json",
     "tests/fixtures/multilingual_verb_groups.json",
 )
 SOURCE_SUPPORT_FILES = (
