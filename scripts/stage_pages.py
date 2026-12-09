@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 from functools import partial
@@ -263,14 +264,27 @@ def _canonical_assets_dir(source: Path, checkout_root: Path | None) -> tuple[Pat
     return fallback_root, fallback_root / "src/lixity/ui/assets"
 
 
+def _stage_file(src: Path, dst: Path, *, link_mode: str = "copy") -> None:
+    if link_mode == "hardlink":
+        try:
+            os.link(src, dst)
+            return
+        except OSError:
+            pass
+    shutil.copyfile(src, dst)
+
+
 def stage(
     source: Path,
     output: Path,
     *,
     base_url: str = CUSTOM_PAGES_BASE_URL,
     checkout_root: Path | None = None,
+    link_mode: str = "copy",
 ) -> int:
     """Stage approved public paths and metadata for the selected deployment base."""
+    if link_mode not in {"copy", "hardlink"}:
+        raise ValueError(f"Unsupported link_mode: {link_mode}")
     normalize_pages_base_url(base_url)
     if source.is_symlink():
         raise ValueError("Symlink in documentation source root")
@@ -356,17 +370,17 @@ def stage(
     for relative_name, path in selected.items():
         target = output / relative_name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, target)
+        _stage_file(path, target, link_mode=link_mode)
     for canonical in (tokens, components):
         target = output / "assets" / canonical.name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(canonical, target)
+        _stage_file(canonical, target, link_mode=link_mode)
     extra = 2
     # Byte-identical fallback for a Search Console entry whose canonical path
     # stays stuck on a fetch failure; generated here so it cannot drift.
     sitemap = output / "sitemap.xml"
     if sitemap.is_file():
-        shutil.copyfile(sitemap, output / "sitemap-alt.xml")
+        _stage_file(sitemap, output / "sitemap-alt.xml", link_mode=link_mode)
         extra += 1
     extra += _stage_tour_vtt_tracks(source, output)
     return len(selected) + extra
@@ -424,10 +438,13 @@ def _stage_tour_vtt_tracks(source: Path, output: Path) -> int:
     return written
 
 
-def _serve_preview(checkout_root: Path, base_url: str, port: int) -> None:
+def _serve_preview(checkout_root: Path, base_url: str, port: int, *, link_mode: str = "hardlink") -> None:
     with TemporaryDirectory(prefix="lixity-pages-") as temporary:
         output = Path(temporary) / "site"
-        count = stage(checkout_root / "docs", output, base_url=base_url, checkout_root=checkout_root)
+        count = stage(
+            checkout_root / "docs", output,
+            base_url=base_url, checkout_root=checkout_root, link_mode=link_mode,
+        )
         handler = partial(SimpleHTTPRequestHandler, directory=str(output))
         with ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
             print(f"Preview of {count} staged files at http://127.0.0.1:{server.server_port}/", flush=True)
@@ -447,18 +464,21 @@ def main() -> None:
                       help="Stage in a temporary directory and serve on loopback. Defaults to a free port.")
     parser.add_argument("--base-url", default=CUSTOM_PAGES_BASE_URL,
                         help="Public HTTPS base for the staged site.")
+    parser.add_argument("--link-mode", choices=("copy", "hardlink"), default="copy",
+                        help="File staging mode: copy (default, safe for upload/CI) or hardlink (fast local preview).")
     args = parser.parse_args()
     checkout_root = args.root.resolve()
     if args.serve is not None:
         if not 0 <= args.serve <= 65535:
             parser.error("--serve expects a port between 0 and 65535")
-        _serve_preview(checkout_root, args.base_url, args.serve)
+        _serve_preview(checkout_root, args.base_url, args.serve, link_mode="hardlink")
         return
     count = stage(
         checkout_root / "docs",
         args.output,
         base_url=args.base_url,
         checkout_root=checkout_root,
+        link_mode=args.link_mode,
     )
     print(f"Staged {count} public documentation files in {args.output}")
 

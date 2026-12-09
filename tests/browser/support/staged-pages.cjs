@@ -14,7 +14,14 @@ function runPagesPython(args, operation) {
   return result.stdout;
 }
 
+const DEFAULT_BASE_URL = 'https://lixity.de/';
+let cachedDemoReports = null;
+
 function stagePages({baseUrl} = {}) {
+  const shared = process.env.LIXITY_STAGED_PAGES_DIR;
+  if (shared && (!baseUrl || baseUrl === DEFAULT_BASE_URL) && fs.existsSync(shared)) {
+    return shared;
+  }
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-staged-pages-'));
   const output = path.join(directory, 'site');
   process.once('exit', () => fs.rmSync(directory, {recursive: true, force: true}));
@@ -25,9 +32,15 @@ function stagePages({baseUrl} = {}) {
 }
 
 function publicDemoReports() {
+  if (cachedDemoReports) return cachedDemoReports;
+  if (process.env.LIXITY_PUBLIC_DEMO_REPORTS) {
+    cachedDemoReports = JSON.parse(process.env.LIXITY_PUBLIC_DEMO_REPORTS);
+    return cachedDemoReports;
+  }
   const source = 'import json\nfrom scripts.public_demos import DEMOS\n' +
     'print(json.dumps({language: demo.report_path for language, demo in DEMOS.items()}))';
-  return JSON.parse(runPagesPython(['-c', source], 'Public demo inventory'));
+  cachedDemoReports = JSON.parse(runPagesPython(['-c', source], 'Public demo inventory'));
+  return cachedDemoReports;
 }
 
 module.exports = {publicDemoReports, stagePages};

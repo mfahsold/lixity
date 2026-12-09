@@ -17,6 +17,7 @@ local and CI runs stay aligned.
 
 import argparse
 import concurrent.futures
+import contextlib
 import fnmatch
 import json
 import math
@@ -710,21 +711,68 @@ def diagnostic_summary(directory: Path) -> str:
         return "Browser result manifest unavailable or invalid; inspect the job logs. Results are unknown."
 
 
-_SLOW_SUITES_ORDER = (
-    "settings.cjs",
-    "visual-consistency.cjs",
-    "scroll-regions.cjs",
-    "research.cjs",
-    "analysis-overview.cjs",
-    "reader-toolbar.cjs",
-    "analysis-navigation.cjs",
-    "project-controls.cjs",
-    "scenes.cjs",
+_STAGED_PAGES_SUITES = frozenset({
     "docs.cjs",
-    "manuscript-reader.cjs",
-    "manuscript-links.cjs",
-    "analysis-evidence.cjs",
-)
+    "home-tour.cjs",
+    "pages-analytics.cjs",
+    "pages-language.cjs",
+    "visual-consistency.cjs",
+})
+
+
+@contextlib.contextmanager
+def _shared_staged_pages(names: list[str]):
+    """Stage docs/ once for all selected Pages suites in this runner invocation."""
+    needs_pages = any(name in _STAGED_PAGES_SUITES for name in names)
+    if (
+        not needs_pages
+        or os.environ.get("LIXITY_STAGED_PAGES_DIR")
+        or not (ROOT / "docs").is_dir()
+        or not (ROOT / "scripts" / "stage_pages.py").is_file()
+    ):
+        yield
+        return
+    with tempfile.TemporaryDirectory(prefix="lixity-shared-staged-pages-") as directory:
+        output = Path(directory) / "site"
+        result = subprocess.run(  # noqa: S603 - fixed local staging script
+            [sys.executable, str(ROOT / "scripts" / "stage_pages.py"), "--output", str(output)],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            yield
+            return
+        previous_dir = os.environ.get("LIXITY_STAGED_PAGES_DIR")
+        previous_demos = os.environ.get("LIXITY_PUBLIC_DEMO_REPORTS")
+        os.environ["LIXITY_STAGED_PAGES_DIR"] = str(output)
+        if not previous_demos and (ROOT / "scripts" / "public_demos.py").is_file():
+            demo_result = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    "import json; from scripts.public_demos import DEMOS; "
+                    "print(json.dumps({k: d.report_path for k, d in DEMOS.items()}))",
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if demo_result.returncode == 0 and demo_result.stdout.strip():
+                os.environ["LIXITY_PUBLIC_DEMO_REPORTS"] = demo_result.stdout.strip()
+        try:
+            yield
+        finally:
+            if previous_dir is None:
+                os.environ.pop("LIXITY_STAGED_PAGES_DIR", None)
+            else:
+                os.environ["LIXITY_STAGED_PAGES_DIR"] = previous_dir
+            if previous_demos is None:
+                os.environ.pop("LIXITY_PUBLIC_DEMO_REPORTS", None)
+            else:
+                os.environ["LIXITY_PUBLIC_DEMO_REPORTS"] = previous_demos
 
 
 # Full-matrix wall times from GitHub release runs 43936636750, 43955134184
@@ -843,8 +891,7 @@ _UNMEASURED_SUITE_SECONDS = 49
 
 def ordered_suites(names: list[str]) -> list[str]:
     """Order slowest known suites first to avoid tail-latency bottlenecks."""
-    priority = {suite: idx for idx, suite in enumerate(_SLOW_SUITES_ORDER)}
-    return sorted(names, key=lambda n: (priority.get(n, len(_SLOW_SUITES_ORDER)), n))
+    return sorted(names, key=lambda name: (-estimate_suite_seconds(name), name))
 
 
 def estimate_suite_seconds(name: str) -> int:
@@ -1040,38 +1087,39 @@ def main() -> int:
     elif evidence:
         evidence.no_preflight()
 
-    if arguments.jobs > 1:
-        jobs = min(arguments.jobs, len(names))
-        if jobs > 1:
-            parallel_names = names if arguments.shard else ordered_suites(names)
-            code = run_parallel(node, parallel_names, jobs, arguments.durations, evidence)
-            if evidence:
-                evidence.finish(code)
-            return code
+    with _shared_staged_pages(names):
+        if arguments.jobs > 1:
+            jobs = min(arguments.jobs, len(names))
+            if jobs > 1:
+                parallel_names = names if arguments.shard else ordered_suites(names)
+                code = run_parallel(node, parallel_names, jobs, arguments.durations, evidence)
+                if evidence:
+                    evidence.finish(code)
+                return code
 
-    started = time.monotonic()
-    timings: list[tuple[str, float]] = []
-    for index, name in enumerate(names, start=1):
-        print(f"[{index}/{len(names)}] {name}", flush=True)
-        execute = evidence.run_suite if evidence else run_suite
-        _name, seconds, code, output = execute(node, name, False)
-        if output.strip():
-            print(output.rstrip(), flush=True)
-        timings.append((name, seconds))
-        if code:
-            print(f"Failed: {name} (exit {code}, {seconds:.1f}s)", file=sys.stderr)
-            report_durations(timings, arguments.durations)
-            report_summary(names, index, [(name, code)], time.monotonic() - started)
-            print(f"Resume after the fix with: --start {name}", file=sys.stderr)
-            if evidence:
-                evidence.finish(code)
-            return code
-        print(f"Passed: {name} ({seconds:.1f}s)", flush=True)
-    report_durations(timings, arguments.durations)
-    report_summary(names, len(names), [], time.monotonic() - started)
-    if evidence:
-        evidence.finish(0)
-    return 0
+        started = time.monotonic()
+        timings: list[tuple[str, float]] = []
+        for index, name in enumerate(names, start=1):
+            print(f"[{index}/{len(names)}] {name}", flush=True)
+            execute = evidence.run_suite if evidence else run_suite
+            _name, seconds, code, output = execute(node, name, False)
+            if output.strip():
+                print(output.rstrip(), flush=True)
+            timings.append((name, seconds))
+            if code:
+                print(f"Failed: {name} (exit {code}, {seconds:.1f}s)", file=sys.stderr)
+                report_durations(timings, arguments.durations)
+                report_summary(names, index, [(name, code)], time.monotonic() - started)
+                print(f"Resume after the fix with: --start {name}", file=sys.stderr)
+                if evidence:
+                    evidence.finish(code)
+                return code
+            print(f"Passed: {name} ({seconds:.1f}s)", flush=True)
+        report_durations(timings, arguments.durations)
+        report_summary(names, len(names), [], time.monotonic() - started)
+        if evidence:
+            evidence.finish(0)
+        return 0
 
 
 if __name__ == "__main__":

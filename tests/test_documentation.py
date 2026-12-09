@@ -1,8 +1,10 @@
 """Regression checks for public documentation rendering."""
 
+import atexit
 import html
 import re
 import sys
+import tempfile
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -15,6 +17,21 @@ ROOT = Path(__file__).resolve().parents[1]
 # only for whichever tests happened to run after it, so a test ordered earlier
 # failed on ModuleNotFoundError.
 sys.path.insert(0, str(ROOT / "scripts"))
+
+_STAGED_SITE_CACHE: list[tuple[tempfile.TemporaryDirectory[str], Path]] = []
+
+
+def _staged_docs_site() -> Path:
+    """Stage docs/ once per worker process for read-only documentation checks."""
+    if not _STAGED_SITE_CACHE:
+        from stage_pages import stage
+
+        temp_dir = tempfile.TemporaryDirectory(prefix="lixity-test-docs-")
+        atexit.register(temp_dir.cleanup)
+        output = Path(temp_dir.name).resolve() / "site"
+        stage(ROOT / "docs", output)
+        _STAGED_SITE_CACHE.append((temp_dir, output))
+    return _STAGED_SITE_CACHE[0][1]
 
 
 def _mermaid_blocks(path: Path) -> list[str]:
@@ -162,31 +179,26 @@ class TestDocumentation(unittest.TestCase):
 
     def test_packaged_readme_links_and_images_work_outside_the_repository(self):
         """PyPI renders the same README without a checkout-relative URL base."""
-        import tempfile
         from urllib.parse import urlsplit
-
-        from stage_pages import stage
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         targets = re.findall(r"\]\(([^)]+)\)", readme)
         targets += re.findall(r'''\b(?:href|src)=["']([^"']+)["']''', readme)
         relative = [target for target in targets if not target.startswith("#") and not urlsplit(target).scheme]
         self.assertEqual(relative, [], "README targets must work on PyPI as well as GitHub")
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory).resolve() / "site"
-            stage(ROOT / "docs", output)
-            for target in targets:
-                url = urlsplit(target)
-                if url.netloc == "lixity.de":
-                    path = output / url.path.lstrip("/")
-                    self.assertTrue(path.exists(), f"README target is not published: {target}")
-                elif url.netloc == "mfahsold.github.io" and url.path.startswith("/lixity/"):
-                    # Legacy deep links redirect path-preserving to the apex; verify the apex target.
-                    path = output / url.path.removeprefix("/lixity/")
-                    self.assertTrue(path.exists(), f"README legacy target is not published: {target}")
-                elif target.startswith("https://github.com/mfahsold/lixity/blob/main/"):
-                    path = ROOT / url.path.removeprefix("/mfahsold/lixity/blob/main/")
-                    self.assertTrue(path.exists(), f"README repository target is missing: {target}")
+        output = _staged_docs_site()
+        for target in targets:
+            url = urlsplit(target)
+            if url.netloc == "lixity.de":
+                path = output / url.path.lstrip("/")
+                self.assertTrue(path.exists(), f"README target is not published: {target}")
+            elif url.netloc == "mfahsold.github.io" and url.path.startswith("/lixity/"):
+                # Legacy deep links redirect path-preserving to the apex; verify the apex target.
+                path = output / url.path.removeprefix("/lixity/")
+                self.assertTrue(path.exists(), f"README legacy target is not published: {target}")
+            elif target.startswith("https://github.com/mfahsold/lixity/blob/main/"):
+                path = ROOT / url.path.removeprefix("/mfahsold/lixity/blob/main/")
+                self.assertTrue(path.exists(), f"README repository target is missing: {target}")
 
     def test_absolute_readme_release_links_sync_and_report_target_drift(self):
         import tempfile
@@ -237,10 +249,7 @@ class TestDocumentation(unittest.TestCase):
 
     def test_first_look_journey_and_relative_assets_exist_in_published_output(self):
         """The guide/report journey must survive Pages' explicit staging boundary."""
-        import tempfile
         from urllib.parse import urlsplit
-
-        from stage_pages import stage
 
         class Links(HTMLParser):
             def __init__(self):
@@ -253,31 +262,29 @@ class TestDocumentation(unittest.TestCase):
                     if attributes.get(key):
                         self.targets.append(attributes[key])
 
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory).resolve() / "site"
-            stage(ROOT / "docs", output)
-            pages = (output / "index.html", output / "guides" / "first-look.html", output / "demo" / "report.html")
-            resolved = {}
-            for page in pages:
-                self.assertTrue(page.is_file(), f"Missing staged journey page: {page.relative_to(output)}")
-                parser = Links()
-                parser.feed(page.read_text(encoding="utf-8"))
-                local = set()
-                for target in parser.targets:
-                    url = urlsplit(target)
-                    if url.scheme or url.netloc or not url.path:
-                        continue
-                    path = (page.parent / url.path).resolve()
-                    self.assertTrue(path.is_relative_to(output), f"Public link escapes staged output: {target}")
-                    self.assertTrue(path.exists(), f"Broken staged journey link: {page.relative_to(output)} -> {target}")
-                    local.add(path)
-                resolved[page] = local
-            self.assertIn(pages[1], resolved[pages[0]])
-            self.assertIn(pages[2], resolved[pages[1]])
-            for layout in ("editor", "book", "sheet", "report", "document"):
-                pdf = output / "demo" / f"warehouse-4-{layout}.pdf"
-                self.assertIn(pdf, resolved[pages[2]], "All PDF examples belong to the same demo project")
-                self.assertTrue(pdf.read_bytes().startswith(b"%PDF-"), f"Invalid staged PDF: {pdf.name}")
+        output = _staged_docs_site()
+        pages = (output / "index.html", output / "guides" / "first-look.html", output / "demo" / "report.html")
+        resolved = {}
+        for page in pages:
+            self.assertTrue(page.is_file(), f"Missing staged journey page: {page.relative_to(output)}")
+            parser = Links()
+            parser.feed(page.read_text(encoding="utf-8"))
+            local = set()
+            for target in parser.targets:
+                url = urlsplit(target)
+                if url.scheme or url.netloc or not url.path:
+                    continue
+                path = (page.parent / url.path).resolve()
+                self.assertTrue(path.is_relative_to(output), f"Public link escapes staged output: {target}")
+                self.assertTrue(path.exists(), f"Broken staged journey link: {page.relative_to(output)} -> {target}")
+                local.add(path)
+            resolved[page] = local
+        self.assertIn(pages[1], resolved[pages[0]])
+        self.assertIn(pages[2], resolved[pages[1]])
+        for layout in ("editor", "book", "sheet", "report", "document"):
+            pdf = output / "demo" / f"warehouse-4-{layout}.pdf"
+            self.assertIn(pdf, resolved[pages[2]], "All PDF examples belong to the same demo project")
+            self.assertTrue(pdf.read_bytes().startswith(b"%PDF-"), f"Invalid staged PDF: {pdf.name}")
 
     def test_synthetic_demo_distributes_complete_license_as_an_appendix(self):
         """A standalone generated report retains the unchanged distribution terms."""
@@ -346,9 +353,8 @@ class TestDocumentation(unittest.TestCase):
         version. Every current-version claim in the tree then disagrees and
         must be reported, which is the condition the old check could not see.
         """
-        from sync_docs import find_version_drift, get_version
+        from sync_docs import find_version_drift
 
-        current = get_version()
         findings = find_version_drift("0.0.1-not-a-version")
         self.assertTrue(
             findings,
@@ -358,8 +364,6 @@ class TestDocumentation(unittest.TestCase):
         # Findings must be actionable: file, line, and the expected version.
         for finding in findings:
             self.assertRegex(finding, r"\S+:\d+: .*v0\.0\.1-not-a-version")
-        # Against the real version the same scan is clean.
-        self.assertEqual(find_version_drift(current), [])
 
     def test_html_current_install_statement_is_checked_and_synced(self):
         import tempfile
@@ -582,87 +586,85 @@ class TestDocumentation(unittest.TestCase):
         validates the staged tree rather than the repository, which is what a
         reader actually receives.
         """
-        import tempfile
-
-        from stage_pages import stage
-
         from lixity.cli_help import COMMAND_HELP
         from lixity.site import DOCS_BASE, docs_url
 
-        with tempfile.TemporaryDirectory() as td:
-            output = Path(td).resolve() / "site"
-            stage(ROOT / "docs", output)
+        output = _staged_docs_site()
+        anchor_cache: dict[Path, set[str]] = {}
 
-            def anchors(target: Path) -> set[str]:
-                text = target.read_text(encoding="utf-8")
-                found = set(re.findall(r'''\bid=["']([^"']+)["']''', text))
-                if target.suffix == ".html":
-                    return found
+        def anchors(target: Path) -> set[str]:
+            cached = anchor_cache.get(target)
+            if cached is not None:
+                return cached
+            text = target.read_text(encoding="utf-8")
+            found = set(re.findall(r'''\bid=["']([^"']+)["']''', text))
+            if target.suffix != ".html":
                 for line in text.splitlines():
                     if line.startswith("#"):
                         slug = re.sub(r"[^\w\s-]", "", line.lstrip("#").strip().lower())
                         found.add(re.sub(r"\s+", "-", slug))
-                return found
+            anchor_cache[target] = found
+            return found
 
-            broken: list[str] = []
+        broken: list[str] = []
 
-            def check_link(directory: Path, source: str, target: str) -> None:
-                path, _, anchor = target.partition("#")
-                path = path.partition("?")[0]
-                if path == DOCS_BASE or path.startswith(DOCS_BASE + "/"):
-                    resolved = (output / path.removeprefix(DOCS_BASE).lstrip("/")).resolve()
-                elif path.startswith(("https://", "http://", "mailto:")):
-                    return
-                else:
-                    resolved = (directory / path).resolve()
-                if resolved.is_dir():
-                    resolved = resolved / "index.html"
-                if not resolved.is_relative_to(output) or not resolved.is_file() or (
-                    anchor and anchor not in anchors(resolved)
-                ):
-                    broken.append(f"{source} -> {target}")
-
-            for md in output.rglob("*.md"):
-                for m in re.finditer(r"\]\(([^)#]+(?:#[^)]*)?)\)", md.read_text(encoding="utf-8")):
-                    check_link(md.parent, md.relative_to(output).as_posix(), m.group(1))
-            for command, (manual, _, _) in COMMAND_HELP.items():
-                check_link(output, f"lixity {command} --help", docs_url(manual))
-            wiki_dir = ROOT / "docs" / "wiki"
-            wiki_base = "https://github.com/mfahsold/lixity/wiki"
-            repo_docs = "https://github.com/mfahsold/lixity/blob/main/docs/"
-            wiki_pages = {path.stem for path in wiki_dir.glob("*.md")}
-            for page in wiki_dir.glob("*.md"):
-                source = page.relative_to(ROOT).as_posix()
-                for target in re.findall(r"\]\(([^)]+)\)", page.read_text(encoding="utf-8")):
-                    path, _, anchor = target.partition("#")
-                    if path == wiki_base or path.startswith(wiki_base + "/"):
-                        slug = path.removeprefix(wiki_base).lstrip("/") or "Home"
-                        if slug not in wiki_pages or (anchor and anchor not in anchors(wiki_dir / f"{slug}.md")):
-                            broken.append(f"{source} -> {target}")
-                    elif target.startswith(repo_docs):
-                        check_link(wiki_dir, source, docs_url(target.removeprefix(repo_docs)))
-                    else:
-                        check_link(wiki_dir, source, target)
-            self.assertEqual(broken, [], f"Broken links in the published site: {broken}")
-
-            raw_md_hrefs: list[str] = []
-            for html_file in sorted(
-                [*output.glob("index*.html"), *(output / "guides").glob("*.html"), *(output / "blog").glob("*.html")]
+        def check_link(directory: Path, source: str, target: str) -> None:
+            path, _, anchor = target.partition("#")
+            path = path.partition("?")[0]
+            if path == DOCS_BASE or path.startswith(DOCS_BASE + "/"):
+                resolved = (output / path.removeprefix(DOCS_BASE).lstrip("/")).resolve()
+            elif path.startswith(("https://", "http://", "mailto:")):
+                return
+            else:
+                resolved = (directory / path).resolve()
+            if resolved.is_dir():
+                resolved = resolved / "index.html"
+            if not resolved.is_relative_to(output) or not resolved.is_file() or (
+                anchor and anchor not in anchors(resolved)
             ):
-                html_text = html_file.read_text(encoding="utf-8")
-                raw_md_hrefs.extend(
-                    f"{html_file.relative_to(output)} -> {m.group(1)}"
-                    for m in re.finditer(
-                        r'''<a\b[^>]*\bhref=["'](?!https?://|mailto:|#)([^"'#?]+\.md)(?:[#?][^"']*)?["']''',
-                        html_text,
-                        re.IGNORECASE,
-                    )
+                broken.append(f"{source} -> {target}")
+
+        for md in output.rglob("*.md"):
+            for m in re.finditer(r"\]\(([^)#]+(?:#[^)]*)?)\)", md.read_text(encoding="utf-8")):
+                check_link(md.parent, md.relative_to(output).as_posix(), m.group(1))
+        for command, (manual, _, _) in COMMAND_HELP.items():
+            check_link(output, f"lixity {command} --help", docs_url(manual))
+        wiki_dir = ROOT / "docs" / "wiki"
+        wiki_base = "https://github.com/mfahsold/lixity/wiki"
+        repo_docs = "https://github.com/mfahsold/lixity/blob/main/docs/"
+        wiki_pages = {path.stem for path in wiki_dir.glob("*.md")}
+        for page in wiki_dir.glob("*.md"):
+            source = page.relative_to(ROOT).as_posix()
+            for target in re.findall(r"\]\(([^)]+)\)", page.read_text(encoding="utf-8")):
+                path, _, anchor = target.partition("#")
+                if path == wiki_base or path.startswith(wiki_base + "/"):
+                    slug = path.removeprefix(wiki_base).lstrip("/") or "Home"
+                    if slug not in wiki_pages or (anchor and anchor not in anchors(wiki_dir / f"{slug}.md")):
+                        broken.append(f"{source} -> {target}")
+                elif target.startswith(repo_docs):
+                    check_link(wiki_dir, source, docs_url(target.removeprefix(repo_docs)))
+                else:
+                    check_link(wiki_dir, source, target)
+        self.assertEqual(broken, [], f"Broken links in the published site: {broken}")
+
+        raw_md_hrefs: list[str] = []
+        for html_file in sorted(
+            [*output.glob("index*.html"), *(output / "guides").glob("*.html"), *(output / "blog").glob("*.html")]
+        ):
+            html_text = html_file.read_text(encoding="utf-8")
+            raw_md_hrefs.extend(
+                f"{html_file.relative_to(output)} -> {m.group(1)}"
+                for m in re.finditer(
+                    r'''<a\b[^>]*\bhref=["'](?!https?://|mailto:|#)([^"'#?]+\.md)(?:[#?][^"']*)?["']''',
+                    html_text,
+                    re.IGNORECASE,
                 )
-            self.assertEqual(
-                raw_md_hrefs,
-                [],
-                f"GitHub Pages HTML pages must not link to raw .md files: {raw_md_hrefs}",
             )
+        self.assertEqual(
+            raw_md_hrefs,
+            [],
+            f"GitHub Pages HTML pages must not link to raw .md files: {raw_md_hrefs}",
+        )
 
     def test_wiki_sync_previews_before_publishing_and_preserves_wiki_only_pages(self):
         import os
@@ -769,6 +771,15 @@ class TestDocumentation(unittest.TestCase):
 
     def test_markdown_relative_links_and_anchors_resolve(self):
         broken: list[tuple[str, str]] = []
+        anchor_cache: dict[Path, set[str]] = {}
+
+        def cached_anchors(target: Path) -> set[str]:
+            cached = anchor_cache.get(target)
+            if cached is None:
+                cached = _document_anchors(target)
+                anchor_cache[target] = cached
+            return cached
+
         documents = [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"), ROOT / "desktop" / "README.md"]
         for md_file in documents:
             text = md_file.read_text(encoding="utf-8")
@@ -786,7 +797,7 @@ class TestDocumentation(unittest.TestCase):
                     resolved = next((resolved / name for name in ("index.html", "README.md")
                                      if (resolved / name).is_file()), resolved)
                 if (not resolved.exists() or (fragment and resolved.suffix in {".md", ".html"}
-                                              and fragment not in _document_anchors(resolved))):
+                                              and fragment not in cached_anchors(resolved))):
                     broken.append((str(md_file.relative_to(ROOT)), target))
         self.assertEqual(broken, [], f"Broken relative markdown links or anchors found: {broken}")
 

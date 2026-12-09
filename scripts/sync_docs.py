@@ -293,21 +293,78 @@ CURRENT_NOTE_CLAIMS: dict[Path, tuple[tuple[str, re.Pattern[str]], ...]] = {
 }
 
 
+_SCRIPT_STYLE_RE = re.compile(r"<(?:script|style)\b[^>]*>.*?</(?:script|style)>", re.IGNORECASE | re.DOTALL)
+_LARGE_HTML_BYTES = 200_000
+
+
+def _compile_drift_rules(
+    rules: tuple[tuple[str, re.Pattern[str]], ...],
+) -> tuple[tuple[str, re.Pattern[str], bool], ...]:
+    """Compile whole-file ASCII patterns; lowercase case-insensitive patterns for Boyer-Moore speed."""
+    compiled: list[tuple[str, re.Pattern[str], bool]] = []
+    for label, pattern in rules:
+        ignore_case = bool(pattern.flags & re.IGNORECASE)
+        base_flags = (pattern.flags & ~(re.IGNORECASE | re.UNICODE)) | re.ASCII
+        if ignore_case:
+            # Lowercase literal characters while preserving regex escapes (\d, \s, \b, etc.).
+            lowered = re.sub(r"\\.|[^\\]+", lambda m: m.group(0) if m.group(0).startswith("\\") else m.group(0).lower(), pattern.pattern)
+            compiled.append((label, re.compile(lowered, base_flags), True))
+        else:
+            compiled.append((label, re.compile(pattern.pattern, base_flags), False))
+    return tuple(compiled)
+
+
+def _strip_script_style_preserve_lines(text: str) -> str:
+    """Blank out inline <script>/<style> blocks while keeping exact 1-based line numbers."""
+    return _SCRIPT_STYLE_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+
+
+_COMPILED_CLAIMS = _compile_drift_rules(CURRENT_CLAIMS)
+_COMPILED_NOTE_CLAIMS: dict[Path, tuple[tuple[str, re.Pattern[str], bool], ...]] = {
+    rel: _compile_drift_rules(rules) for rel, rules in CURRENT_NOTE_CLAIMS.items()
+}
+
+
 def find_version_drift(version: str, *, root: Path | None = None) -> list[str]:
     """Report current-version claims that do not match the SSOT version."""
     base = ROOT if root is None else root
     findings: list[str] = []
     for file_path in current_doc_files(base):
         text = file_path.read_text(encoding="utf-8", errors="replace")
+        if file_path.suffix.casefold() == ".html" and len(text) > _LARGE_HTML_BYTES:
+            text = _strip_script_style_preserve_lines(text)
+        lower_text = text.lower()
         rel = file_path.relative_to(base)
-        patterns = CURRENT_CLAIMS + CURRENT_NOTE_CLAIMS.get(rel, ())
-        for lineno, line in enumerate(text.splitlines(), 1):
-            for label, pattern in patterns:
-                findings.extend(
-                    f"{rel}:{lineno}: {label} names v{match.group(1)}, "
-                    f"but the current release is v{version}"
-                    for match in pattern.finditer(line) if match.group(1) != version
-                )
+        file_findings: list[tuple[int, int, str]] = []
+        note_rules = _COMPILED_NOTE_CLAIMS.get(rel, ())
+        for label, pattern, use_lower in _COMPILED_CLAIMS:
+            haystack = lower_text if use_lower else text
+            for match in pattern.finditer(haystack):
+                if match.group(1) != version:
+                    lineno = text.count("\n", 0, match.start()) + 1
+                    file_findings.append((
+                        lineno,
+                        match.start(),
+                        f"{rel}:{lineno}: {label} names v{match.group(1)}, "
+                        f"but the current release is v{version}",
+                    ))
+        if note_rules:
+            for lineno, line in enumerate(text.splitlines(), 1):
+                lower_line = line.lower()
+                for label, pattern, use_lower in note_rules:
+                    haystack = lower_line if use_lower else line
+                    file_findings.extend(
+                        (
+                            lineno,
+                            match.start(),
+                            f"{rel}:{lineno}: {label} names v{match.group(1)}, "
+                            f"but the current release is v{version}",
+                        )
+                        for match in pattern.finditer(haystack)
+                        if match.group(1) != version
+                    )
+        file_findings.sort(key=lambda item: (item[0], item[1]))
+        findings.extend(msg for _, _, msg in file_findings)
     return findings
 
 

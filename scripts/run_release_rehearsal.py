@@ -10,7 +10,9 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 if __package__:
@@ -35,34 +37,43 @@ def write_receipt(directory: Path, receipt: dict) -> None:
 
 
 def run_stage(directory: Path, receipt: dict, name: str, command: list[str], *,
-              json_output: Path | None = None) -> bool:
-    stage = receipt["stages"][name]
-    stage["status"] = "running"
-    write_receipt(directory, receipt)
+              json_output: Path | None = None,
+              lock: threading.Lock | None = None) -> bool:
+    def _update_receipt(**updates: object) -> None:
+        if lock is not None:
+            with lock:
+                receipt["stages"][name].update(updates)
+                write_receipt(directory, receipt)
+        else:
+            receipt["stages"][name].update(updates)
+            write_receipt(directory, receipt)
+
+    _update_receipt(status="running")
     print(f"Running {name} checks", flush=True)
     started = time.monotonic()
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "PYTHON_BIN": sys.executable}
     env.pop("LIXITY_BROWSER_FULL", None)
+    status = "failed"
+    extra: dict[str, object] = {}
     try:
         outcome = subprocess.run(  # noqa: S603 - fixed checked-in tools, no shell
             [sys.executable, *command], cwd=ROOT, env=env, check=False,
             text=True, stdout=subprocess.PIPE if json_output else None,
         )
-        stage.update(status="passed" if not outcome.returncode else "failed",
-                     exit_code=outcome.returncode)
+        status = "passed" if not outcome.returncode else "failed"
+        extra["exit_code"] = outcome.returncode
         if json_output is not None and not outcome.returncode:
             data = json.loads(outcome.stdout)
             if [(item["file"], item["language"]) for item in data["results"]] != list(DEFAULT_CORPUS):
                 raise ValueError("The benchmark did not measure every reviewed manuscript")
             json_output.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-            stage["evidence"] = json_output.name
+            extra["evidence"] = json_output.name
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"{name}: {exc}", file=sys.stderr)
-        stage["status"] = "failed"
+        status = "failed"
     finally:
-        stage["seconds"] = round(time.monotonic() - started, 3)
-        write_receipt(directory, receipt)
-    return stage["status"] == "passed"
+        _update_receipt(status=status, seconds=round(time.monotonic() - started, 3), **extra)
+    return status == "passed"
 
 
 def rehearse(*, jobs: int, tag: str | None, dist: Path | None, skip_wheel: bool,
@@ -91,14 +102,22 @@ def rehearse(*, jobs: int, tag: str | None, dist: Path | None, skip_wheel: bool,
     write_receipt(directory, receipt)
     print(f"Rehearsal evidence: {directory}", flush=True)
     try:
-        ui_ok = run_stage(directory, receipt, "browser", [
-            "scripts/run_browser_suites.py", "--only", *JOURNEYS, "--jobs", str(jobs),
-            "--diagnostics", str(directory / "browser"),
-        ])
-        corpus_ok = run_stage(directory, receipt, "corpus", [
-            "scripts/benchmark_pipeline.py", "--workspace", "--json",
-            "--iterations", "3", "--synthetic-chapters", "0",
-        ], json_output=directory / "corpus.json")
+        receipt_lock = threading.Lock()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            ui_future = pool.submit(
+                run_stage, directory, receipt, "browser", [
+                    "scripts/run_browser_suites.py", "--only", *JOURNEYS, "--jobs", str(jobs),
+                    "--diagnostics", str(directory / "browser"),
+                ], lock=receipt_lock,
+            )
+            corpus_future = pool.submit(
+                run_stage, directory, receipt, "corpus", [
+                    "scripts/benchmark_pipeline.py", "--workspace", "--json",
+                    "--iterations", "3", "--synthetic-chapters", "0",
+                ], json_output=directory / "corpus.json", lock=receipt_lock,
+            )
+            ui_ok = ui_future.result()
+            corpus_ok = corpus_future.result()
         same_state = source_state(ROOT) == before
         wheel_ok = skip_wheel
         if skip_wheel:

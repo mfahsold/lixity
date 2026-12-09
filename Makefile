@@ -155,8 +155,10 @@ docs-check: docs-generated-check ## Standalone documentation checks, including s
 docs-sync: ## Regenerate public pages, Markdown alternatives and version references
 	PYTHONPATH=src $(SCRIPT_PYTHON) scripts/sync_docs.py --all
 
-macos-desktop-rollout: ## Build, verify and install the local macOS desktop app
-	$(SCRIPT_PYTHON) desktop/scripts/build_macos_app.py --offline --dmg --update-installed
+MACOS_DMG ?= 0
+
+macos-desktop-rollout: ## Build, verify and install the local macOS desktop app (set MACOS_DMG=1 to also build DMG)
+	$(SCRIPT_PYTHON) desktop/scripts/build_macos_app.py --offline $(if $(filter 1,$(MACOS_DMG)),--dmg) --update-installed
 
 macos-desktop-verify: ## Verify the installed macOS app signature and bundled runtime
 	codesign --verify --deep --strict /Applications/Lixity.app

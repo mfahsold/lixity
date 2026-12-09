@@ -7,6 +7,26 @@ const {expect} = require(path.join(playwrightModule, 'test'));
 const os = require('node:os');
 const {publicDemoReports, stagePages} = require('./support/staged-pages.cjs');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-pages-language-'));
+const captureScreenshots = process.env.LIXITY_BROWSER_CAPTURE === '1';
+const assetCache = new Map();
+const UNCACHED_EXTENSIONS = new Set(['.mp4', '.webm', '.wav']);
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+  '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm',
+  '.wav': 'audio/wav', '.vtt': 'text/vtt; charset=utf-8', '.pdf': 'application/pdf',
+};
+function readCachedAsset(file) {
+  const ext = path.extname(file);
+  if (UNCACHED_EXTENSIONS.has(ext)) return fs.readFileSync(file);
+  let bytes = assetCache.get(file);
+  if (!bytes) {
+    bytes = fs.readFileSync(file);
+    assetCache.set(file, bytes);
+  }
+  return bytes;
+}
 const docs = stagePages();
 const demoReports = publicDemoReports();
 const origin = 'https://pages.example';
@@ -101,7 +121,8 @@ async function checkHeroImage(page, theme, language = 'en') {
       const url = new URL(intercepted.request().url());
       assert.equal(url.origin, origin, 'Language selection makes no external requests');
       const file = path.join(docs, url.pathname.replace(/^\/lixity\//, '') || 'index.html');
-      await intercepted.fulfill({path: file});
+      const contentType = MIME_TYPES[path.extname(file)] || 'application/octet-stream';
+      await intercepted.fulfill({contentType, body: readCachedAsset(file)});
     });
     const page = await context.newPage();
     const errors = [];
@@ -185,115 +206,125 @@ async function checkHeroImage(page, theme, language = 'en') {
       assert.deepEqual(state.errors, []);
       await state.context.close();
     }
-    for (const language of ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl']) {
+    const runLanguage = async language => {
       const reviewLocale = language === 'en' || language === 'de';
       const widths = reviewLocale ? [...homeWidths, ...extraHomeWidths] : homeWidths;
       for (const viewport of widths) {
-        const {width, height, hasTouch} = viewport;
-        state = await open({route: language === 'en' ? 'index.html' : `index-${language}.html`,
+        const {width, height} = viewport;
+        const langState = await open({route: language === 'en' ? 'index.html' : `index-${language}.html`,
           languages: [language], ...viewport});
-        const {page} = state;
+        const {page} = langState;
         const description = `${language} at ${width}×${height}`;
-        await checkHomeGeometry(page, description);
-        await checkHeroImage(page, 'light', language);
-        await expect(page.locator('.language-picker a[aria-current="page"]')).toHaveAttribute('lang', language);
-        if (width === 320) {
-          const preference = page.locator('.language-picker summary');
-          await page.locator('.header-inner .brand').press('Tab');
-          await expect(page.locator('.site-nav a').first()).toBeFocused();
-          await page.locator('.site-nav a').last().press('Tab');
-          await expect(preference).toBeFocused();
-          await preference.press('Tab');
-          await expect(page.locator('#themeToggle')).toBeFocused();
-        }
-        if (reviewLocale && (width === 320 || width === 1440)) {
-          await page.screenshot({path: path.join(artifacts, `${language}-${width}.png`), fullPage: true});
-        }
-        await expect(page.locator('.home-footer a[href="guides/support.html"]')).toHaveCount(0);
-        const exerciseLanguage = language === 'de' ? 'de' : 'en';
-        const firstLook = `guides/first-look${language === 'de' ? '-de' : ''}.html`;
-        await expect(page.locator('#guides a[href="' + firstLook + '"]')).toHaveAttribute('hreflang', exerciseLanguage);
-        const heroActions = page.locator('.hero-cta > a');
-        assert.deepEqual(await heroActions.evaluateAll(links => links.map(link => link.id)),
-          ['exercise-cta', 'example-cta', 'download-cta']);
-        const exercise = page.locator('.hero-cta .primary');
-        await expect(exercise).toHaveAttribute('href', `sandbox/index.html?lang=${exerciseLanguage}`);
-        if (language === 'de' && width === 320) await expect(exercise).toBeInViewport({ratio: 1});
-        await expect(heroActions.nth(1)).toHaveAttribute('href', demoReports[language]);
-        await expect(heroActions.nth(1)).toHaveAttribute('hreflang', language);
-        await expect(heroActions.nth(2)).toHaveAttribute('href', language === 'de' ? 'guides/installation-de.html#desktop' : 'guides/installation.html#desktop');
-        if (width === 390) {
-          await page.locator('#fontane-exercise').click();
-          await expect(page).toHaveURL(`${origin}/lixity/sandbox/index.html?lang=${exerciseLanguage}&preset=effi-briest`);
-          await expect(page.locator('#input')).toHaveValue(/Pfarr- und Kantorhause/);
-          await page.goBack();
-        }
-        if (width === 390 || width === 768) {
-          await page.locator('.language-picker summary').click();
-          await checkHomeGeometry(page, `${description} with the language menu open`);
-          await page.locator('.language-picker summary').click();
-        }
-        if (width === 390) {
-          await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-          await checkHomeGeometry(page, `${description} at 200% text size`);
-          await page.locator('.language-picker summary').click();
-          await checkHomeGeometry(page, `${description} with the language menu open at 200% text size`);
-          await page.locator('.language-picker summary').click();
-          await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
-        }
-        const filmGuide = page.locator('#product-tour-preview .tour-explore');
-        await filmGuide.focus();
-        await expect(filmGuide).toBeFocused();
-        const casePath = language === 'en' ? 'guides/first-look.html#passage' : demoReports[language];
-        await expect(filmGuide).toHaveAttribute('href', casePath);
-        if (homeWidths.includes(viewport)) {
-          await filmGuide.press('Enter');
-          await expect(page).toHaveURL(`${origin}/lixity/${casePath}`);
-          if (language === 'en') await expect(page.locator('h2#passage')).toBeVisible();
-          else await expect(page.locator('html')).toHaveAttribute('lang', language);
-          await page.goBack();
-          const audio = page.locator('#reading-copies a[href="demo/reader/index.html#publication-audio-player"]');
-          await expect(audio).toHaveAttribute('hreflang', 'en');
-          if (reviewLocale && width === 390) {
-            await audio.click();
-            await expect(page.locator('#publication-audio-player')).toBeVisible();
-            assert.equal(await page.locator('#publication-audio-player').evaluate(player => player.paused), true);
+        try {
+          await checkHomeGeometry(page, description);
+          await checkHeroImage(page, 'light', language);
+          await expect(page.locator('.language-picker a[aria-current="page"]')).toHaveAttribute('lang', language);
+          if (width === 320) {
+            const preference = page.locator('.language-picker summary');
+            await page.locator('.header-inner .brand').press('Tab');
+            await expect(page.locator('.site-nav a').first()).toBeFocused();
+            await page.locator('.site-nav a').last().press('Tab');
+            await expect(preference).toBeFocused();
+            await preference.press('Tab');
+            await expect(page.locator('#themeToggle')).toBeFocused();
+          }
+          if (captureScreenshots && reviewLocale && (width === 320 || width === 1440)) {
+            await page.screenshot({path: path.join(artifacts, `${language}-${width}.png`), fullPage: true});
+          }
+          await expect(page.locator('.home-footer a[href="guides/support.html"]')).toHaveCount(0);
+          const exerciseLanguage = language === 'de' ? 'de' : 'en';
+          const firstLook = `guides/first-look${language === 'de' ? '-de' : ''}.html`;
+          await expect(page.locator('#guides a[href="' + firstLook + '"]')).toHaveAttribute('hreflang', exerciseLanguage);
+          const heroActions = page.locator('.hero-cta > a');
+          assert.deepEqual(await heroActions.evaluateAll(links => links.map(link => link.id)),
+            ['exercise-cta', 'example-cta', 'download-cta']);
+          const exercise = page.locator('.hero-cta .primary');
+          await expect(exercise).toHaveAttribute('href', `sandbox/index.html?lang=${exerciseLanguage}`);
+          if (language === 'de' && width === 320) await expect(exercise).toBeInViewport({ratio: 1});
+          await expect(heroActions.nth(1)).toHaveAttribute('href', demoReports[language]);
+          await expect(heroActions.nth(1)).toHaveAttribute('hreflang', language);
+          await expect(heroActions.nth(2)).toHaveAttribute('href', language === 'de' ? 'guides/installation-de.html#desktop' : 'guides/installation.html#desktop');
+          if (width === 390) {
+            await page.locator('#fontane-exercise').click();
+            await expect(page).toHaveURL(`${origin}/lixity/sandbox/index.html?lang=${exerciseLanguage}&preset=effi-briest`);
+            await expect(page.locator('#input')).toHaveValue(/Pfarr- und Kantorhause/);
             await page.goBack();
           }
+          if (width === 390 || width === 768) {
+            await page.locator('.language-picker summary').click();
+            await checkHomeGeometry(page, `${description} with the language menu open`);
+            await page.locator('.language-picker summary').click();
+          }
+          if (width === 390) {
+            await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+            await checkHomeGeometry(page, `${description} at 200% text size`);
+            await page.locator('.language-picker summary').click();
+            await checkHomeGeometry(page, `${description} with the language menu open at 200% text size`);
+            await page.locator('.language-picker summary').click();
+            await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+          }
+          const filmGuide = page.locator('#product-tour-preview .tour-explore');
+          await filmGuide.focus();
+          await expect(filmGuide).toBeFocused();
+          const casePath = language === 'en' ? 'guides/first-look.html#passage' : demoReports[language];
+          await expect(filmGuide).toHaveAttribute('href', casePath);
+          if (homeWidths.includes(viewport)) {
+            await filmGuide.press('Enter');
+            await expect(page).toHaveURL(`${origin}/lixity/${casePath}`);
+            if (language === 'en') await expect(page.locator('h2#passage')).toBeVisible();
+            else await expect(page.locator('html')).toHaveAttribute('lang', language);
+            await page.goBack();
+            const audio = page.locator('#reading-copies a[href="demo/reader/index.html#publication-audio-player"]');
+            await expect(audio).toHaveAttribute('hreflang', 'en');
+            if (reviewLocale && width === 390) {
+              await audio.click();
+              await expect(page.locator('#publication-audio-player')).toBeVisible();
+              assert.equal(await page.locator('#publication-audio-player').evaluate(player => player.paused), true);
+              await page.goBack();
+            }
+          }
+          if (homeWidths.includes(viewport)) {
+            const sandboxLanguage = language === 'de' ? 'de' : 'en';
+            const anchor = language === 'de' ? 'vergleichen' : 'contrast';
+            const chapterCase = reviewLocale ? `${firstLook}#${anchor}` : `${demoReports[language]}#heatmap`;
+            const chapterLink = page.locator('#scene-cta');
+            await expect(chapterLink).toHaveAttribute('hreflang', language);
+            await chapterLink.click();
+            await expect(page).toHaveURL(`${origin}/lixity/${chapterCase}`);
+            await expect(page.locator(reviewLocale ? `h2#${anchor}` : '#heatmap')).toBeVisible();
+            await page.goBack();
+            await expect(page.locator('#scene')).toBeVisible();
+            await expect(page.locator('.home-example-finding')).toHaveCount(0);
+            const film = await page.locator('.home-film').boundingBox();
+            const features = await page.locator('#features').boundingBox();
+            const sandboxBox = await page.locator('#sandbox').boundingBox();
+            assert.ok(features.y >= film.y + film.height && sandboxBox.y >= features.y + features.height,
+              `The evidence and revision workflows follow the film and precede the exercise in ${description}`);
+            const question = page.locator('.home-answers details').first();
+            await expect(question.locator('p')).toBeHidden();
+            await question.locator('summary').press('Enter');
+            await expect(question.locator('p')).toBeVisible();
+            const link = page.locator('#sandbox #try-passage');
+            await expect(link).toHaveAttribute('hreflang', sandboxLanguage);
+            await expect(page.locator('.tour-explore')).toHaveAttribute('hreflang', language);
+            await link.click();
+            await expect(page).toHaveURL(`${origin}/lixity/${sandbox}?lang=${sandboxLanguage}`);
+            await expect(page.locator('html')).toHaveAttribute('lang', sandboxLanguage);
+            await expect(page.locator('#nav-demo')).toHaveAttribute('hreflang', sandboxLanguage);
+          }
+          assert.deepEqual(langState.errors, []);
+        } catch (error) {
+          await page.screenshot({path: path.join(artifacts, `failure-${language}-${width}.png`)}).catch(() => {});
+          throw error;
+        } finally {
+          await langState.context.close();
         }
-        if (homeWidths.includes(viewport)) {
-          const sandboxLanguage = language === 'de' ? 'de' : 'en';
-          const anchor = language === 'de' ? 'vergleichen' : 'contrast';
-          const chapterCase = reviewLocale ? `${firstLook}#${anchor}` : `${demoReports[language]}#heatmap`;
-          const chapterLink = page.locator('#scene-cta');
-          await expect(chapterLink).toHaveAttribute('hreflang', language);
-          await chapterLink.click();
-          await expect(page).toHaveURL(`${origin}/lixity/${chapterCase}`);
-          await expect(page.locator(reviewLocale ? `h2#${anchor}` : '#heatmap')).toBeVisible();
-          await page.goBack();
-          await expect(page.locator('#scene')).toBeVisible();
-          await expect(page.locator('.home-example-finding')).toHaveCount(0);
-          const film = await page.locator('.home-film').boundingBox();
-          const features = await page.locator('#features').boundingBox();
-          const sandboxBox = await page.locator('#sandbox').boundingBox();
-          assert.ok(features.y >= film.y + film.height && sandboxBox.y >= features.y + features.height,
-            `The evidence and revision workflows follow the film and precede the exercise in ${description}`);
-          const question = page.locator('.home-answers details').first();
-          await expect(question.locator('p')).toBeHidden();
-          await question.locator('summary').press('Enter');
-          await expect(question.locator('p')).toBeVisible();
-          const link = page.locator('#sandbox #try-passage');
-          await expect(link).toHaveAttribute('hreflang', sandboxLanguage);
-          await expect(page.locator('.tour-explore')).toHaveAttribute('hreflang', language);
-          await link.click();
-          await expect(page).toHaveURL(`${origin}/lixity/${sandbox}?lang=${sandboxLanguage}`);
-          await expect(page.locator('html')).toHaveAttribute('lang', sandboxLanguage);
-          await expect(page.locator('#nav-demo')).toHaveAttribute('hreflang', sandboxLanguage);
-        }
-        assert.deepEqual(state.errors, []);
-        await state.context.close();
       }
-    }
+    };
+    const languageQueue = ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl'];
+    await Promise.all(Array.from({length: 3}, async () => {
+      while (languageQueue.length) await runLanguage(languageQueue.shift());
+    }));
     state = await open({route: 'blog/index.html', width: 768, height: 1024});
     await state.page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     const featuredArticle = state.page.locator('.blog-featured');

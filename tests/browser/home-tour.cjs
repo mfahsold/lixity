@@ -9,6 +9,19 @@ const {stagePages} = require('./support/staged-pages.cjs');
 const timeline = require('../../docs/videos/product-tour-timing.json');
 const localizedTimeline = require('../../docs/videos/product-tour-localized-timing.json');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-home-tour-'));
+const captureScreenshots = process.env.LIXITY_BROWSER_CAPTURE === '1';
+const assetCache = new Map();
+const UNCACHED_EXTENSIONS = new Set(['.mp4', '.webm']);
+function readCachedAsset(file) {
+  const ext = path.extname(file);
+  if (UNCACHED_EXTENSIONS.has(ext)) return fs.readFileSync(file);
+  let bytes = assetCache.get(file);
+  if (!bytes) {
+    bytes = fs.readFileSync(file);
+    assetCache.set(file, bytes);
+  }
+  return bytes;
+}
 const root = stagePages();
 const sceneStarts = timeline.scenes.map(scene => scene.start);
 const localizedStarts = localizedTimeline.scenes.map(scene => scene.start);
@@ -17,7 +30,7 @@ const routePages = context => context.route('https://tour.test/**', route => {
   const name = new URL(route.request().url()).pathname.slice(1) || 'index.html';
   const file = path.resolve(root, name);
   assert.ok(file.startsWith(root + path.sep));
-  const bytes = fs.readFileSync(file);
+  const bytes = readCachedAsset(file);
   const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '');
   const start = range ? Number(range[1]) : 0;
   const end = range && range[2] ? Math.min(Number(range[2]), bytes.length - 1) : bytes.length - 1;
@@ -33,7 +46,7 @@ const routePages = context => context.route('https://tour.test/**', route => {
 (async () => {
   const browser = await launchChromium();
   try {
-    for (const width of [1440, 390]) {
+    const runWidth = async width => {
       const context = await browser.newContext({viewport: {width, height: 950}, reducedMotion: 'reduce'});
       await context.addInitScript(() => {
         Object.defineProperty(navigator, 'clipboard', {value: {writeText: async url => {
@@ -49,6 +62,7 @@ const routePages = context => context.route('https://tour.test/**', route => {
       await routePages(context);
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
+      try {
       if (width === 1440) {
         for (const [viewportWidth, height] of [[320, 480], [390, 844], [768, 1024], [844, 390], [1024, 768], [1440, 900], [2560, 1440]]) {
           await page.setViewportSize({width: viewportWidth, height});
@@ -118,7 +132,9 @@ const routePages = context => context.route('https://tour.test/**', route => {
       await page.locator('#tour-transcript summary').click();
       await expect(page.locator('#tour-transcript li')).toHaveCount(localizedStarts.length);
       await page.locator('#tour-transcript summary').click();
-      await page.locator('.product-tour').screenshot({path: path.join(artifacts, `tour-${width}.png`)});
+      if (captureScreenshots) {
+        await page.locator('.product-tour').screenshot({path: path.join(artifacts, `tour-${width}.png`)});
+      }
       const caption = await page.locator('.tour-caption').boundingBox();
       const frame = await video.boundingBox();
       assert.ok(caption.x >= frame.x && caption.x + caption.width <= frame.x + frame.width + 1 &&
@@ -327,21 +343,35 @@ const routePages = context => context.route('https://tour.test/**', route => {
           }
         }
       }
-      await context.close();
-    }
-    const noScripts = await browser.newContext({javaScriptEnabled: false, viewport: {width: 390, height: 844}});
-    await routePages(noScripts);
-    const plainPage = await noScripts.newPage();
-    await plainPage.goto('https://tour.test/index-de.html?utm_source=ignored#tour-share');
-    const plainShare = plainPage.locator('#tour-share');
-    await plainShare.locator('summary').press('Enter');
-    await expect(plainShare.locator('[data-share-link]')).toBeVisible();
-    await expect(plainShare.locator('[data-share-link]')).toHaveAttribute('href',
-      'https://lixity.de/index-de.html#product-tour-preview');
-    await expect(plainShare.locator('[data-share-copy]')).toBeHidden();
-    await expect(plainShare.locator('[data-share-native]')).toBeHidden();
-    await expect(plainShare.locator('a[download]').first()).toBeVisible();
-    await noScripts.close();
+      } catch (error) {
+        await page.screenshot({path: path.join(artifacts, `failure-tour-${width}.png`)}).catch(() => {});
+        throw error;
+      } finally {
+        await context.close();
+      }
+    };
+    const runNoScripts = async () => {
+      const noScripts = await browser.newContext({javaScriptEnabled: false, viewport: {width: 390, height: 844}});
+      await routePages(noScripts);
+      const plainPage = await noScripts.newPage();
+      try {
+        await plainPage.goto('https://tour.test/index-de.html?utm_source=ignored#tour-share');
+        const plainShare = plainPage.locator('#tour-share');
+        await plainShare.locator('summary').press('Enter');
+        await expect(plainShare.locator('[data-share-link]')).toBeVisible();
+        await expect(plainShare.locator('[data-share-link]')).toHaveAttribute('href',
+          'https://lixity.de/index-de.html#product-tour-preview');
+        await expect(plainShare.locator('[data-share-copy]')).toBeHidden();
+        await expect(plainShare.locator('[data-share-native]')).toBeHidden();
+        await expect(plainShare.locator('a[download]').first()).toBeVisible();
+      } catch (error) {
+        await plainPage.screenshot({path: path.join(artifacts, 'failure-noscripts.png')}).catch(() => {});
+        throw error;
+      } finally {
+        await noScripts.close();
+      }
+    };
+    await Promise.all([runWidth(1440), runWidth(390), runNoScripts()]);
     console.log(`Homepage tours: ${timeline.duration}s English and ${localizedTimeline.duration}s localized playback, aligned captions in seven languages, responsive sharing and fallback passed. Screenshots: ${artifacts}`);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode=1; });

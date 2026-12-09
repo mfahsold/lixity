@@ -11,6 +11,22 @@ const {publicDemoReports, stagePages} = require('./support/staged-pages.cjs');
 const tourTiming = require('../../docs/videos/product-tour-timing.json');
 const localizedTourTiming = require('../../docs/videos/product-tour-localized-timing.json');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-public-docs-'));
+const captureScreenshots = process.env.LIXITY_BROWSER_CAPTURE === '1';
+const staticAssetCache = new Map();
+const UNCACHED_EXTENSIONS = new Set(['.mp4', '.webm', '.wav']);
+function readCachedAsset(file) {
+  const ext = path.extname(file);
+  if (UNCACHED_EXTENSIONS.has(ext)) return fs.readFileSync(file);
+  let bytes = staticAssetCache.get(file);
+  if (!bytes) {
+    bytes = fs.readFileSync(file);
+    staticAssetCache.set(file, bytes);
+  }
+  return bytes;
+}
+async function maybeScreenshot(target, options) {
+  if (captureScreenshots) await target.screenshot(options);
+}
 const canonicalBase = 'https://lixity.de/';
 const root = stagePages({baseUrl: canonicalBase});
 const demoReports = publicDemoReports();
@@ -415,7 +431,7 @@ async function checkPublicationExample(page, route, javaScriptEnabled, width, co
   await page.locator('#publication-progress-reset').click();
   await page.locator('#publication-context').evaluate(context => context.scrollTo({top:0, behavior:'instant'}));
   await page.evaluate(() => window.scrollTo({top:0, behavior:'instant'}));
-  await page.screenshot({path:path.join(artifacts, `publication-${reader?'reader':'companion'}-${width}-${colorScheme}.png`)});
+  await maybeScreenshot(page, {path:path.join(artifacts, `publication-${reader?'reader':'companion'}-${width}-${colorScheme}.png`)});
 }
 
 async function checkGeographyInsights(page, geography) {
@@ -572,7 +588,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
     await expect(enlarged.locator('.pswp__counter')).toHaveText(`${imageIndex + 1} / 2`);
     await enlarged.locator('.pswp__button--zoom').click();
     await expect(enlarged.locator('.pswp')).toHaveClass(/pswp--zoomed-in/);
-    await page.screenshot({path: path.join(artifacts, `research-image-viewer-${imageIndex}-${width}-${colorScheme}.png`)});
+    await maybeScreenshot(page, {path: path.join(artifacts, `research-image-viewer-${imageIndex}-${width}-${colorScheme}.png`)});
     await page.keyboard.press('Escape');
     await expect(enlarged).not.toBeVisible();
     imageIndex++;
@@ -598,7 +614,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   await page.keyboard.press('Escape');
   await assertReadOnly();
   await geography.scrollIntoViewIfNeeded();
-  await page.screenshot({path: path.join(artifacts, `research-geography-${width}-${colorScheme}.png`)});
+  await maybeScreenshot(page, {path: path.join(artifacts, `research-geography-${width}-${colorScheme}.png`)});
   await dossier.locator('[data-research-history=dossier]').click();
   const history = page.locator('#research-revision-history-detail');
   await expect(history.locator('.dossier-image img')).toHaveCount(2);
@@ -640,7 +656,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   await expect(emptyClaim.locator('.claim-evidence-subpanel')).toContainText('No evidence linked to this claim.');
   await expect(emptyClaim.locator('[data-link-claim-evidence]')).toHaveCount(0);
   await expect(page.locator('#r-link-composer')).toBeHidden();
-  await emptyClaim.screenshot({path: path.join(artifacts, `research-empty-evidence-${width}-${colorScheme}.png`)});
+  await maybeScreenshot(emptyClaim, {path: path.join(artifacts, `research-empty-evidence-${width}-${colorScheme}.png`)});
   await page.locator('#r-open-timeline').click();
   await expect(page.locator('#research-claims-timeline .research-timeline-strip-row')).toHaveCount(8);
   await expect(page.locator('#research-claims-timeline .research-timeline-unplaced > li')).toHaveCount(2);
@@ -704,7 +720,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   await expect(history).not.toContainText('the implement, people and launch connection remain unconfirmed');
   await page.keyboard.press('Escape');
   await manuscriptReview.scrollIntoViewIfNeeded();
-  await page.screenshot({path: path.join(artifacts, `research-manuscript-review-${width}-${colorScheme}.png`)});
+  await maybeScreenshot(page, {path: path.join(artifacts, `research-manuscript-review-${width}-${colorScheme}.png`)});
   await assertReadOnly();
 }
 
@@ -753,7 +769,7 @@ async function checkStyleInsights(page, javaScriptEnabled, width, colorScheme) {
       'The public planar control changes the rendered chapter plot');
     await page.mouse.move(0, 0);
     await expect(selected).toHaveAttribute('data-chapter', '2');
-    await dimensions.screenshot({path: path.join(artifacts, `report-style-selected-${width}-${colorScheme}.png`)});
+    await maybeScreenshot(dimensions, {path: path.join(artifacts, `report-style-selected-${width}-${colorScheme}.png`)});
     await projection.selectOption('3d');
   });
 }
@@ -809,7 +825,7 @@ async function checkReport(page, javaScriptEnabled, width, colorScheme) {
   assert.ok((await page.locator('#reader-inspector .anchor').innerText()).length > 5,
     'Passage values include the selected source lines');
   await passage.locator('.ptext-inner > p').click();
-  await page.screenshot({path: path.join(artifacts, `report-passage-${width}-${colorScheme}.png`)});
+  await maybeScreenshot(page, {path: path.join(artifacts, `report-passage-${width}-${colorScheme}.png`)});
   await page.locator('#reader-inspector-close').click();
   await chip.focus();
   await page.keyboard.press('Space');
@@ -856,7 +872,7 @@ async function checkReport(page, javaScriptEnabled, width, colorScheme) {
   assert.equal(reset, initial, 'Reset restores the chapter chart');
   await page.mouse.move(0, 0);
   await page.keyboard.press('Escape');
-  await page.locator('#dimensions').screenshot({path: path.join(artifacts, `report-style-${width}-${colorScheme}.png`)});
+  await maybeScreenshot(page.locator('#dimensions'), {path: path.join(artifacts, `report-style-${width}-${colorScheme}.png`)});
 }
 
 async function checkSavedPassageContext(page, width) {
@@ -898,7 +914,7 @@ async function checkSavedPassageContext(page, width) {
   await expect(page.locator('#research-revision-history-detail')).toContainText('The customs log describes an attempted entry');
   await page.keyboard.press('Escape');
   await expect(context).toBeVisible();
-  await page.locator('#workspace-context-panel').screenshot({path: path.join(artifacts, `demo-passage-research-${width}.png`)});
+  await maybeScreenshot(page.locator('#workspace-context-panel'), {path: path.join(artifacts, `demo-passage-research-${width}.png`)});
   await context.locator('[data-passage-research-close]').click();
   await expect(context).toBeHidden();
   const back = page.locator('#workbench-return');
@@ -1004,7 +1020,7 @@ async function checkDemoCapabilities(page, width) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     `The native companion reader stays within ${width}px`);
   await page.locator('#workspace-reader').scrollIntoViewIfNeeded();
-  await page.screenshot({path: path.join(artifacts, `demo-companion-${width}.png`)});
+  await maybeScreenshot(page, {path: path.join(artifacts, `demo-companion-${width}.png`)});
   await page.locator('#workspace-reader-close').click();
   await expect(page.locator('#workspace-reader-panel')).not.toBeVisible();
   await expect(toggle).toBeFocused();
@@ -1165,7 +1181,7 @@ async function checkDemoWorkspace(page, javaScriptEnabled, width, colorScheme) {
     assert.ok(await page.locator('#analysis-metric-context .table-wrap').evaluate(node =>
       node.scrollWidth > node.clientWidth), 'The demo retains readable horizontally scrolling measurement columns');
   }
-  await page.screenshot({path: path.join(artifacts, `demo-metric-context-${width}-${colorScheme}.png`)});
+  await maybeScreenshot(page, {path: path.join(artifacts, `demo-metric-context-${width}-${colorScheme}.png`)});
   await page.locator('#metric-context-read').click();
   await expect(page.locator('#chapters')).toBeVisible();
   await expect(page.locator('#style-layer')).toHaveValue('');
@@ -1181,7 +1197,7 @@ async function checkDemoWorkspace(page, javaScriptEnabled, width, colorScheme) {
     await Promise.all((await detail.locator('.dossier-image img').all()).map(ensureImageDecoded));
     await checkGeographyInsights(page, detail.locator('.dossier-geography'));
     await assertDemoReadOnly(page);
-    await detail.locator('.dossier-geography').screenshot({path: path.join(artifacts, `research-geography-${width}-${colorScheme}.png`)});
+    await maybeScreenshot(detail.locator('.dossier-geography'), {path: path.join(artifacts, `research-geography-${width}-${colorScheme}.png`)});
     return;
   }
   await checkDemoCapabilities(page, width);
@@ -1248,7 +1264,7 @@ async function checkDemoWorkspace(page, javaScriptEnabled, width, colorScheme) {
   await expect(page.locator('#tab-view-research')).toBeEnabled();
   await page.locator('#' + passageId + ' p').first().scrollIntoViewIfNeeded();
   await expect(page.locator('#' + passageId + ' p').first()).toBeInViewport();
-  await page.screenshot({path: path.join(artifacts, `demo-roundtrip-${width}.png`)});
+  await maybeScreenshot(page, {path: path.join(artifacts, `demo-roundtrip-${width}.png`)});
 }
 
 async function checkDemoLanding(page, url) {
@@ -1297,7 +1313,7 @@ async function checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch) 
     else await example.click();
 
     const marker = await checkDemoLanding(page, url);
-    await page.screenshot({path: path.join(artifacts, `demo-entry-${locale}-${width}.png`)});
+    await maybeScreenshot(page, {path: path.join(artifacts, `demo-entry-${locale}-${width}.png`)});
     if (hasTouch) await marker.tap();
     else await marker.click();
     await expect(page.locator('#analysis-evidence-card .analysis-evidence-scale')).toBeVisible();
@@ -1458,7 +1474,7 @@ async function checkSandboxQuotationPairs(page) {
     const modes = fullMatrix
       ? [[true, 'light'], [false, 'light'], [true, 'dark'], [false, 'dark'], [true, 'light', true]]
       : [[true, 'light'], [false, 'light'], [true, 'dark', true]];
-    for (const [javaScriptEnabled, colorScheme, hasTouch = false] of modes) {
+    const runMode = async ([javaScriptEnabled, colorScheme, hasTouch = false]) => {
       const context = await browser.newContext({javaScriptEnabled, colorScheme, hasTouch});
       const page = await context.newPage();
       const errors = [];
@@ -1476,8 +1492,9 @@ async function checkSandboxQuotationPairs(page) {
         assert.ok(file.startsWith(root + path.sep));
         assert.ok(fs.existsSync(file), `Missing public asset ${relative}`);
         const contentType = {'.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.webm': 'video/webm', '.webp': 'image/webp'}[path.extname(file)];
-        await route.fulfill({contentType, body: fs.readFileSync(file)});
+        await route.fulfill({contentType, body: readCachedAsset(file)});
       });
+      try {
       for (const width of hasTouch ? [320] : [1440, 390, 320]) {
         await page.setViewportSize({width, height: 900});
         if (!hasTouch && width === 1440 && javaScriptEnabled && colorScheme === 'light') {
@@ -1700,7 +1717,7 @@ async function checkSandboxQuotationPairs(page) {
           }
           if (javaScriptEnabled && colorScheme === 'light' && width !== 390 &&
               (route === '' || route === 'guides/first-look.html' || route === 'guides/first-look-de.html' || (route === 'demo/report.html' && width === 320))) {
-            await page.screenshot({path: path.join(artifacts, `navigation-${route ? path.basename(route, '.html') : 'home'}-${width}-light.png`)});
+            await maybeScreenshot(page, {path: path.join(artifacts, `navigation-${route ? path.basename(route, '.html') : 'home'}-${width}-light.png`)});
           }
           if (width === 320 && ['guides/interpretation.html', 'guides/research-pdf.html', 'guides/manuscript-analysis-tools.html'].includes(route)) {
             for (const table of await page.locator('.feature-table-wrapper').all()) {
@@ -1757,11 +1774,13 @@ async function checkSandboxQuotationPairs(page) {
             await page.goto(origin + '/lixity/' + route);
             const video = page.locator('.product-preview video');
             const portrait = locale === 'en' && width <= page.viewportSize().height;
+            if (portrait && javaScriptEnabled) await video.scrollIntoViewIfNeeded();
             const posterStem = locale !== 'en' ? `product-tour-${locale}.webp`
               : javaScriptEnabled && portrait ? 'product-tour-portrait.png' : 'product-tour.webp';
-            const poster = await video.getAttribute('poster');
-            assert.equal(poster.split('?')[0], `videos/${posterStem}`);
-            assert.match(poster, /\?v=[0-9a-f]{12}$/);
+            await expect(video).toHaveAttribute(
+              'poster',
+              new RegExp(`^videos/${posterStem.replace(/\./g, '\\.')}\\?v=[0-9a-f]{12}$`),
+            );
             await expect(video).toHaveAttribute('preload', 'none');
             await expect.poll(() => video.evaluate(el => el.clientWidth / el.clientHeight))
               .toBeCloseTo(portrait ? 9 / 16 : 8 / 5, 2);
@@ -1775,7 +1794,7 @@ async function checkSandboxQuotationPairs(page) {
             await page.locator('#impressum > summary').click();
             await page.locator('h1').scrollIntoViewIfNeeded();
           }
-          await page.screenshot({path: path.join(artifacts, `${route ? path.basename(route, '.html') : 'home'}-${width}-${colorScheme}${javaScriptEnabled ? '' : '-js-off'}.png`), fullPage: route === '' || route === 'guides/first-look.html'});
+          await maybeScreenshot(page, {path: path.join(artifacts, `${route ? path.basename(route, '.html') : 'home'}-${width}-${colorScheme}${javaScriptEnabled ? '' : '-js-off'}.png`), fullPage: route === '' || route === 'guides/first-look.html'});
           if (route === 'demo/report.html') await checkDemoWorkspace(page, javaScriptEnabled, width, colorScheme);
           if (publicationRoutes.has(route)) await checkPublicationExample(page, route, javaScriptEnabled, width, colorScheme);
         }
@@ -1887,8 +1906,21 @@ async function checkSandboxQuotationPairs(page) {
       assert.deepEqual(errors, []);
       assert.deepEqual(staticRequests.filter(request => request.method !== 'GET' || !request.path.startsWith('/lixity/')), [],
         'Native downloads use only the disposable local static server');
-      await context.close();
-    }
+      } catch (error) {
+        const tag = `${javaScriptEnabled ? 'js-on' : 'js-off'}-${colorScheme}${hasTouch ? '-touch' : ''}`;
+        await page.screenshot({path: path.join(artifacts, `failure-${tag}.png`)}).catch(() => {});
+        throw error;
+      } finally {
+        await context.close();
+      }
+    };
+    const modeQueue = [...modes];
+    const modeWorkers = Array.from({length: Math.min(3, modeQueue.length)}, async () => {
+      while (modeQueue.length) {
+        await runMode(modeQueue.shift());
+      }
+    });
+    await Promise.all(modeWorkers);
     console.log(`Public docs: ${routes.length} selected HTML pages at desktop/390/320, representative surfaces in light/dark and JS on/off, static GET-only navigation, one six-chapter demo Analysis/Research state roundtrip with evidence/quote and PDF links, legacy research redirect, case-study rendering, keyboard/focus/console passed. Screenshots: ${artifacts}`);
   } finally {
     try { if (browser) await browser.close(); }

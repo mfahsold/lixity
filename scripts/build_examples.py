@@ -286,6 +286,17 @@ def build_classic(root: Path, example: ClassicExample) -> tuple[Path, Path]:
     return page, target
 
 
+def _task_build_demo_edition(root: Path, slug: str) -> list[tuple[Path, str]]:
+    demo = DEMOS[slug]
+    report = build_demo_edition(root, demo)
+    pages = [root / "docs" / demo.publication_paths(mode)[0] for mode in demo.publication_modes]
+    items: list[Path] = [report]
+    if slug == "en":
+        items.append(root / "docs" / demo.directory / DEMO_DOSSIER_PDF)
+    items.extend(pages)
+    return [(page, f"{page.stat().st_size:,} bytes") for page in items]
+
+
 def _task_build_demo(root: Path) -> list[tuple[Path, str]]:
     reports = [build_demo_edition(root, demo) for demo in DEMOS.values()]
     check_demo_budgets(root)
@@ -322,24 +333,42 @@ def _task_build_layout(
     return [(target, f"{target.stat().st_size:,} bytes")]
 
 
-def main() -> int:
-    example = EXAMPLES[0]
-    text = excerpt((ROOT / example.source).read_text(encoding="utf-8"), example.chapters)
-    first_chapter = re.search(r"(?m)^##\s+", text)
-    _require(first_chapter is not None, "the manuscript PDF example needs a chapter opening")
-    # This curated excerpt starts at chapter one; entered title/author supply its cover.
-    text = text[first_chapter.start():] if first_chapter is not None else text
+def main(argv: list[str] | None = None) -> int:
+    import argparse
 
-    workers = min(6, max(1, os.cpu_count() or 2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--only",
+        nargs="+",
+        choices=tuple(DEMOS),
+        help="Rebuild only the selected demo locale slug(s) (skips classics/PDF layouts).",
+    )
+    args = parser.parse_args(argv)
+
+    selected_demos = tuple(args.only) if args.only else tuple(DEMOS)
+    futures = []
+    workers = min(
+        len(selected_demos) + (0 if args.only else len(EXAMPLES) + 3),
+        max(1, os.cpu_count() or 2),
+    )
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        futures = [
-            pool.submit(_task_build_demo, ROOT),
-            *(pool.submit(_task_build_classic, ROOT, item) for item in EXAMPLES),
-            *(pool.submit(_task_build_layout, ROOT, text, example, layout) for layout in ("editor", "book", "sheet")),
-        ]
+        futures.extend(pool.submit(_task_build_demo_edition, ROOT, slug) for slug in selected_demos)
+        if not args.only:
+            example = EXAMPLES[0]
+            text = excerpt((ROOT / example.source).read_text(encoding="utf-8"), example.chapters)
+            first_chapter = re.search(r"(?m)^##\s+", text)
+            _require(first_chapter is not None, "the manuscript PDF example needs a chapter opening")
+            # This curated excerpt starts at chapter one; entered title/author supply its cover.
+            text = text[first_chapter.start():] if first_chapter is not None else text
+            futures.extend(pool.submit(_task_build_classic, ROOT, item) for item in EXAMPLES)
+            futures.extend(
+                pool.submit(_task_build_layout, ROOT, text, example, layout)
+                for layout in ("editor", "book", "sheet")
+            )
         outputs: list[tuple[Path, str]] = []
         for future in futures:
             outputs.extend(future.result())
+    check_demo_budgets(ROOT)
     for path, size in outputs:
         if size:
             print(f"{path.relative_to(ROOT)}: {size}")

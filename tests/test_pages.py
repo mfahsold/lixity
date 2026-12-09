@@ -1,5 +1,6 @@
 """Public Pages staging excludes local planning and private working material."""
 
+import atexit
 import hashlib
 import html
 import json
@@ -25,6 +26,18 @@ from scripts.stage_pages import CUSTOM_PAGES_BASE_URL, stage
 SITE = CUSTOM_PAGES_BASE_URL
 BASH = shutil.which("bash")
 GIT = shutil.which("git")
+_STAGED_SITE_CACHE: list[tuple[tempfile.TemporaryDirectory[str], Path]] = []
+
+
+def _staged_docs_site() -> Path:
+    """Stage docs/ once per worker process for read-only staging assertions."""
+    if not _STAGED_SITE_CACHE:
+        temp_dir = tempfile.TemporaryDirectory(prefix="lixity-test-pages-")
+        atexit.register(temp_dir.cleanup)
+        output = Path(temp_dir.name) / "site"
+        stage(Path(__file__).resolve().parents[1] / "docs", output)
+        _STAGED_SITE_CACHE.append((temp_dir, output))
+    return _STAGED_SITE_CACHE[0][1]
 PREVIEW_BUILD = {
     "schema_version": "lixity-desktop-test-build/1",
     "tag": "v0.9.3",
@@ -451,23 +464,20 @@ class TestPagesStaging(unittest.TestCase):
         self.assertIsNotNone(datetime.fromisoformat(timestamp.replace("Z", "+00:00")).utcoffset())
 
     def test_german_entry_is_published_linked_and_honest_about_demo_language(self):
-        docs = Path(__file__).resolve().parents[1] / "docs"
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "site"
-            stage(docs, output)
-            german = (output / "guides/first-look-de.html").read_text(encoding="utf-8")
-            english = (output / "guides/first-look.html").read_text(encoding="utf-8")
-            home = (output / "index.html").read_text(encoding="utf-8")
-            self.assertIn('<html lang="de"', german)
-            self.assertIn('href="guides/first-look.html" hreflang="en"', home)
-            self.assertIn('hreflang="de" href="' + SITE + 'guides/first-look-de.html"', english)
-            self.assertIn('hreflang="en" href="' + SITE + 'guides/first-look.html"', german)
-            self.assertIn('href="../demo/de/report.html"', german)
-            self.assertIn('href="../demo/report.html" hreflang="en"', german)
-            self.assertIn('src="../screenshots/dashboard-research-dossiers-de.png"', german)
-            self.assertIn("<code>lixity service start --open</code>", german)
-            self.assertIn('href="installation-de.html#restart"', german)
-            self.assertTrue((output / "guides/first-look-de.html.md").is_file())
+        output = _staged_docs_site()
+        german = (output / "guides/first-look-de.html").read_text(encoding="utf-8")
+        english = (output / "guides/first-look.html").read_text(encoding="utf-8")
+        home = (output / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<html lang="de"', german)
+        self.assertIn('href="guides/first-look.html" hreflang="en"', home)
+        self.assertIn('hreflang="de" href="' + SITE + 'guides/first-look-de.html"', english)
+        self.assertIn('hreflang="en" href="' + SITE + 'guides/first-look.html"', german)
+        self.assertIn('href="../demo/de/report.html"', german)
+        self.assertIn('href="../demo/report.html" hreflang="en"', german)
+        self.assertIn('src="../screenshots/dashboard-research-dossiers-de.png"', german)
+        self.assertIn("<code>lixity service start --open</code>", german)
+        self.assertIn('href="installation-de.html#restart"', german)
+        self.assertTrue((output / "guides/first-look-de.html.md").is_file())
 
     def test_research_preview_pairs_the_claim_view_only_where_captured(self):
         from scripts.build_public_site import page_path, render_pages
@@ -552,110 +562,105 @@ class TestPagesStaging(unittest.TestCase):
         self.assertLess(len(document.encode("utf-8")), 8_000, "The short path is a redirect, not a second homepage")
 
     def test_sitemap_covers_published_html_canonicals(self):
-        docs = Path(__file__).resolve().parents[1] / "docs"
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "site"
-            stage(docs, output)
-            canonical_urls = []
-            for page in output.rglob("*.html"):
-                if page.relative_to(output).as_posix() in ("demo/research.html", "de/index.html"):
-                    continue  # Tested compatibility redirects share their destination's canonical.
-                head = PageHead()
-                head.feed(page.read_text(encoding="utf-8"))
-                directives = {rule.strip().lower() for policy in head.meta.get("robots", []) for rule in policy.split(",")}
-                if "noindex" not in directives:
-                    canonical_urls.extend(link["href"] for link in head.links if link.get("rel") == "canonical")
-            # This XML is maintained repository content, never an imported document.
-            listed = [node.text for node in ET.parse(output / "sitemap.xml")  # noqa: S314
-                      .findall("{*}url/{*}loc")]
-            self.assertEqual(len(listed), len(set(listed)))
-            self.assertCountEqual(listed, canonical_urls)
-            tree = ET.parse(output / "sitemap.xml")  # noqa: S314
-            sitemap_text = (output / "sitemap.xml").read_text(encoding="utf-8")
-            self.assertIn("sitemap-image/1.1", sitemap_text)
-            self.assertIn("sitemap-video/1.1", sitemap_text)
-            image_ns = "{http://www.google.com/schemas/sitemap-image/1.1}"
-            video_ns = "{http://www.google.com/schemas/sitemap-video/1.1}"
-            prefix = "https://lixity.de/"
-            media = [node.text for node in tree.getroot().findall(f".//{image_ns}image/{image_ns}loc")]
-            media += [node.text for node in tree.getroot().findall(f".//{video_ns}video/{video_ns}content_loc")]
-            media += [node.text for node in tree.getroot().findall(f".//{video_ns}video/{video_ns}thumbnail_loc")]
-            self.assertTrue(media, "sitemap media entries")
-            for url in media:
-                self.assertTrue(url.startswith(prefix), url)
-                self.assertTrue((output / url[len(prefix):]).is_file(), url)
-            self.assertEqual(
-                (output / "sitemap.xml").read_bytes(), (output / "sitemap-alt.xml").read_bytes(),
-                "The fallback sitemap must stay identical to the submitted one",
-            )
+        output = _staged_docs_site()
+        canonical_urls = []
+        for page in output.rglob("*.html"):
+            if page.relative_to(output).as_posix() in ("demo/research.html", "de/index.html"):
+                continue  # Tested compatibility redirects share their destination's canonical.
+            head = PageHead()
+            head.feed(page.read_text(encoding="utf-8"))
+            directives = {rule.strip().lower() for policy in head.meta.get("robots", []) for rule in policy.split(",")}
+            if "noindex" not in directives:
+                canonical_urls.extend(link["href"] for link in head.links if link.get("rel") == "canonical")
+        # This XML is maintained repository content, never an imported document.
+        listed = [node.text for node in ET.parse(output / "sitemap.xml")  # noqa: S314
+                  .findall("{*}url/{*}loc")]
+        self.assertEqual(len(listed), len(set(listed)))
+        self.assertCountEqual(listed, canonical_urls)
+        tree = ET.parse(output / "sitemap.xml")  # noqa: S314
+        sitemap_text = (output / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertIn("sitemap-image/1.1", sitemap_text)
+        self.assertIn("sitemap-video/1.1", sitemap_text)
+        image_ns = "{http://www.google.com/schemas/sitemap-image/1.1}"
+        video_ns = "{http://www.google.com/schemas/sitemap-video/1.1}"
+        prefix = "https://lixity.de/"
+        media = [node.text for node in tree.getroot().findall(f".//{image_ns}image/{image_ns}loc")]
+        media += [node.text for node in tree.getroot().findall(f".//{video_ns}video/{video_ns}content_loc")]
+        media += [node.text for node in tree.getroot().findall(f".//{video_ns}video/{video_ns}thumbnail_loc")]
+        self.assertTrue(media, "sitemap media entries")
+        for url in media:
+            self.assertTrue(url.startswith(prefix), url)
+            self.assertTrue((output / url[len(prefix):]).is_file(), url)
+        self.assertEqual(
+            (output / "sitemap.xml").read_bytes(), (output / "sitemap-alt.xml").read_bytes(),
+            "The fallback sitemap must stay identical to the submitted one",
+        )
 
     def test_custom_domain_uses_published_urls_and_preserves_reviewed_demo_content(self):
         from scripts.public_demos import DEMOS
 
         root = Path(__file__).resolve().parents[1]
         docs = root / "docs"
-        with tempfile.TemporaryDirectory() as directory:
-            apex_site = Path(directory) / "apex"
-            stage(docs, apex_site, base_url="https://lixity.de")
-            for name in ("index.html", "blog/feed.xml", "sitemap.xml", "demo/manifest.json"):
-                self.assertEqual((apex_site / name).read_bytes(), (docs / name).read_bytes(), name)
-            self.assertNotIn(b"Deployment note", (apex_site / "robots.txt").read_bytes())
+        apex_site = _staged_docs_site()
+        for name in ("index.html", "blog/feed.xml", "sitemap.xml", "demo/manifest.json"):
+            self.assertEqual((apex_site / name).read_bytes(), (docs / name).read_bytes(), name)
+        self.assertNotIn(b"Deployment note", (apex_site / "robots.txt").read_bytes())
 
-            new_base = CUSTOM_PAGES_BASE_URL
-            sitemap = (apex_site / "sitemap.xml").read_bytes()
-            self.assertEqual(sitemap, (apex_site / "sitemap-alt.xml").read_bytes())
-            apex_urls = [(node.text or "") for node in ET.parse(apex_site / "sitemap.xml").findall("{*}url/{*}loc")]  # noqa: S314
-            demo_urls = {language: new_base + demo.report_path for language, demo in DEMOS.items()}
-            self.assertLessEqual(set(demo_urls.values()), set(apex_urls))
-            self.assertEqual((apex_site / "robots.txt").read_text(encoding="utf-8").splitlines()[-1],
-                             f"Sitemap: {new_base}sitemap.xml")
-            self.assertNotIn("policy template", (apex_site / "robots.txt").read_text(encoding="utf-8"))
+        new_base = CUSTOM_PAGES_BASE_URL
+        sitemap = (apex_site / "sitemap.xml").read_bytes()
+        self.assertEqual(sitemap, (apex_site / "sitemap-alt.xml").read_bytes())
+        apex_urls = [(node.text or "") for node in ET.parse(apex_site / "sitemap.xml").findall("{*}url/{*}loc")]  # noqa: S314
+        demo_urls = {language: new_base + demo.report_path for language, demo in DEMOS.items()}
+        self.assertLessEqual(set(demo_urls.values()), set(apex_urls))
+        self.assertEqual((apex_site / "robots.txt").read_text(encoding="utf-8").splitlines()[-1],
+                         f"Sitemap: {new_base}sitemap.xml")
+        self.assertNotIn("policy template", (apex_site / "robots.txt").read_text(encoding="utf-8"))
 
-            for relative, canonical in (
-                ("index.html", new_base),
-                ("index-de.html", new_base + "index-de.html"),
-                ("guides/support.html", new_base + "guides/support.html"),
-                ("sandbox/index.html", new_base + "sandbox/index.html"),
-                *((demo.report_path, demo_urls[language]) for language, demo in DEMOS.items()),
-                ("demo/research.html", new_base + "demo/report.html"),
-            ):
+        for relative, canonical in (
+            ("index.html", new_base),
+            ("index-de.html", new_base + "index-de.html"),
+            ("guides/support.html", new_base + "guides/support.html"),
+            ("sandbox/index.html", new_base + "sandbox/index.html"),
+            *((demo.report_path, demo_urls[language]) for language, demo in DEMOS.items()),
+            ("demo/research.html", new_base + "demo/report.html"),
+        ):
+            head = PageHead()
+            head.feed((apex_site / relative).read_text(encoding="utf-8").split("</head>", 1)[0])
+            self.assertEqual([link["href"] for link in head.links if link.get("rel") == "canonical"],
+                             [canonical], relative)
+            self.assertTrue(all(link["href"].startswith(new_base) for link in head.links
+                                if link.get("rel") == "alternate" and "hreflang" in link), relative)
+            if "og:url" in head.meta:
+                self.assertEqual(head.meta["og:url"], [canonical], relative)
+
+        for language, demo in DEMOS.items():
+            with self.subTest(demo=language):
+                document = (apex_site / demo.report_path).read_text(encoding="utf-8")
                 head = PageHead()
-                head.feed((apex_site / relative).read_text(encoding="utf-8").split("</head>", 1)[0])
-                self.assertEqual([link["href"] for link in head.links if link.get("rel") == "canonical"],
-                                 [canonical], relative)
-                self.assertTrue(all(link["href"].startswith(new_base) for link in head.links
-                                    if link.get("rel") == "alternate" and "hreflang" in link), relative)
-                if "og:url" in head.meta:
-                    self.assertEqual(head.meta["og:url"], [canonical], relative)
+                head.feed(document.split("</head>", 1)[0])
+                self.assertIn(f'<html lang="{language}"', document)
+                self.assertEqual({link["hreflang"]: link["href"] for link in head.links
+                                  if link.get("rel") == "alternate" and "hreflang" in link},
+                                 {**demo_urls, "x-default": demo_urls["en"]})
+                manifest = json.loads((apex_site / demo.manifest_path).read_bytes())
+                self.assertEqual(manifest["analysis"]["language"], language)
+                self.assertEqual(manifest["project"]["language"], language)
+                self.assertEqual(manifest["manuscript"]["source_sha256"],
+                                 hashlib.sha256((root / demo.manuscript).read_bytes()).hexdigest())
+                for capability in ("analysis", "research", "read_only"):
+                    self.assertTrue(manifest["capabilities"][capability], capability)
 
-            for language, demo in DEMOS.items():
-                with self.subTest(demo=language):
-                    document = (apex_site / demo.report_path).read_text(encoding="utf-8")
-                    head = PageHead()
-                    head.feed(document.split("</head>", 1)[0])
-                    self.assertIn(f'<html lang="{language}"', document)
-                    self.assertEqual({link["hreflang"]: link["href"] for link in head.links
-                                      if link.get("rel") == "alternate" and "hreflang" in link},
-                                     {**demo_urls, "x-default": demo_urls["en"]})
-                    manifest = json.loads((apex_site / demo.manifest_path).read_bytes())
-                    self.assertEqual(manifest["analysis"]["language"], language)
-                    self.assertEqual(manifest["project"]["language"], language)
-                    self.assertEqual(manifest["manuscript"]["source_sha256"],
-                                     hashlib.sha256((root / demo.manuscript).read_bytes()).hexdigest())
-                    for capability in ("analysis", "research", "read_only"):
-                        self.assertTrue(manifest["capabilities"][capability], capability)
-
-            bundles = {demo.directory for demo in DEMOS.values()}
-            bundles.update(f"{demo.directory}/{mode}" for demo in DEMOS.values() for mode in demo.publication_modes)
-            for bundle in sorted(bundles):
-                staged_bundle = apex_site / bundle
-                manifest = json.loads((staged_bundle / "manifest.json").read_bytes())
-                for name, record in manifest["files"].items():
-                    staged = (staged_bundle / name).read_bytes()
-                    source_bundle = "demo" if name.startswith("licenses/") else bundle
-                    self.assertEqual(staged, (docs / source_bundle / name).read_bytes(), name)
-                    self.assertEqual(record, {"sha256": hashlib.sha256(staged).hexdigest(),
-                                              "byte_length": len(staged)}, name)
+        bundles = {demo.directory for demo in DEMOS.values()}
+        bundles.update(f"{demo.directory}/{mode}" for demo in DEMOS.values() for mode in demo.publication_modes)
+        for bundle in sorted(bundles):
+            staged_bundle = apex_site / bundle
+            manifest = json.loads((staged_bundle / "manifest.json").read_bytes())
+            for name, record in manifest["files"].items():
+                staged = (staged_bundle / name).read_bytes()
+                source_bundle = "demo" if name.startswith("licenses/") else bundle
+                self.assertEqual(staged, (docs / source_bundle / name).read_bytes(), name)
+                self.assertEqual(record, {"sha256": hashlib.sha256(staged).hexdigest(),
+                                          "byte_length": len(staged)}, name)
 
     def test_pages_preview_serves_and_removes_its_staged_tree(self):
         from unittest.mock import patch
@@ -692,65 +697,62 @@ class TestPagesStaging(unittest.TestCase):
                 self.assertFalse(output.exists())
 
     def test_social_sharing_uses_distinct_landscape_previews(self):
-        docs = Path(__file__).resolve().parents[1] / "docs"
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "site"
-            stage(docs, output, base_url="https://lixity.de/")
-            checked = 0
-            images: dict[str, list[str]] = {}
-            for page in sorted(output.rglob("*.html")):
-                relative = page.relative_to(output).as_posix()
-                if relative in ("demo/research.html", "de/index.html"):
-                    continue  # Compatibility redirect; canonical points to the destination page.
-                if relative.startswith("guides/metrics/"):
-                    continue  # noindex utility reference; not a sharing target.
-                text = page.read_text(encoding="utf-8")
-                head = text.split("</head>", 1)[0]
-                links = re.findall(r'<link rel="canonical" href="([^"]*)"', head)
-                self.assertEqual(len(links), 1, f"{relative}: exactly one canonical")
-                canonical = links[0]
-                og_url = re.findall(r'<meta property="og:url" content="([^"]*)"', head)
-                self.assertEqual(og_url, [canonical], f"{relative}: og:url must match canonical")
-                for prop in ("og:title", "og:description", "og:image"):
+        output = _staged_docs_site()
+        checked = 0
+        images: dict[str, list[str]] = {}
+        for page in sorted(output.rglob("*.html")):
+            relative = page.relative_to(output).as_posix()
+            if relative in ("demo/research.html", "de/index.html"):
+                continue  # Compatibility redirect; canonical points to the destination page.
+            if relative.startswith("guides/metrics/"):
+                continue  # noindex utility reference; not a sharing target.
+            text = page.read_text(encoding="utf-8")
+            head = text.split("</head>", 1)[0]
+            links = re.findall(r'<link rel="canonical" href="([^"]*)"', head)
+            self.assertEqual(len(links), 1, f"{relative}: exactly one canonical")
+            canonical = links[0]
+            og_url = re.findall(r'<meta property="og:url" content="([^"]*)"', head)
+            self.assertEqual(og_url, [canonical], f"{relative}: og:url must match canonical")
+            for prop in ("og:title", "og:description", "og:image"):
+                self.assertIn(f'property="{prop}"', head, f"{relative}: missing {prop}")
+            # Every shareable page uses a large summary card with matching Twitter copy.
+            self.assertIn('<meta name="twitter:card" content="summary_large_image"/>', head,
+                          f"{relative}: twitter card must be large")
+            for prop, name in (("og:title", "twitter:title"), ("og:description", "twitter:description"),
+                               ("og:image", "twitter:image")):
+                og_value = re.search(rf'<meta property="{prop}" content="([^"]*)"', head)
+                tw_value = re.search(rf'<meta name="{name}" content="([^"]*)"', head)
+                self.assertIsNotNone(og_value, f"{relative}: missing {prop}")
+                self.assertIsNotNone(tw_value, f"{relative}: missing {name}")
+                self.assertEqual(tw_value.group(1), og_value.group(1),
+                                 f"{relative}: {name} must match {prop}")
+            og_image = re.search(r'<meta property="og:image" content="([^"]*)"', head).group(1)
+            self.assertTrue(og_image.startswith("https://lixity.de/"), f"{relative}: og:image must be apex")
+            self.assertIn('<meta property="og:image:secure_url" content="' + og_image + '"/>', head,
+                          f"{relative}: missing secure_url")
+            self.assertIn('<meta property="og:image:type" content="image/png"/>', head,
+                          f"{relative}: missing image type")
+            width = int(re.search(r'<meta property="og:image:width" content="(\d+)"', head).group(1))
+            height = int(re.search(r'<meta property="og:image:height" content="(\d+)"', head).group(1))
+            self.assertGreaterEqual(width, 1000, f"{relative}: preview too narrow")
+            self.assertGreaterEqual(height, 500, f"{relative}: preview too short")
+            self.assertGreaterEqual(width, height, f"{relative}: preview must be landscape")
+            alt = re.search(r'<meta property="og:image:alt" content="([^"]*)"', head)
+            self.assertIsNotNone(alt, f"{relative}: missing image alt")
+            self.assertTrue(alt.group(1).strip(), f"{relative}: empty image alt")
+            image_path = output / og_image.removeprefix("https://lixity.de/")
+            self.assertTrue(image_path.is_file(), f"{relative}: preview file missing")
+            self.assertLessEqual(image_path.stat().st_size, 1024 * 1024,
+                                 f"{relative}: preview over 1 MB")
+            if relative.startswith("blog/") and relative != "blog/index.html":
+                for prop in ("article:published_time", "article:modified_time",
+                             "article:author", "article:section"):
                     self.assertIn(f'property="{prop}"', head, f"{relative}: missing {prop}")
-                # Every shareable page uses a large summary card with matching Twitter copy.
-                self.assertIn('<meta name="twitter:card" content="summary_large_image"/>', head,
-                              f"{relative}: twitter card must be large")
-                for prop, name in (("og:title", "twitter:title"), ("og:description", "twitter:description"),
-                                   ("og:image", "twitter:image")):
-                    og_value = re.search(rf'<meta property="{prop}" content="([^"]*)"', head)
-                    tw_value = re.search(rf'<meta name="{name}" content="([^"]*)"', head)
-                    self.assertIsNotNone(og_value, f"{relative}: missing {prop}")
-                    self.assertIsNotNone(tw_value, f"{relative}: missing {name}")
-                    self.assertEqual(tw_value.group(1), og_value.group(1),
-                                     f"{relative}: {name} must match {prop}")
-                og_image = re.search(r'<meta property="og:image" content="([^"]*)"', head).group(1)
-                self.assertTrue(og_image.startswith("https://lixity.de/"), f"{relative}: og:image must be apex")
-                self.assertIn('<meta property="og:image:secure_url" content="' + og_image + '"/>', head,
-                              f"{relative}: missing secure_url")
-                self.assertIn('<meta property="og:image:type" content="image/png"/>', head,
-                              f"{relative}: missing image type")
-                width = int(re.search(r'<meta property="og:image:width" content="(\d+)"', head).group(1))
-                height = int(re.search(r'<meta property="og:image:height" content="(\d+)"', head).group(1))
-                self.assertGreaterEqual(width, 1000, f"{relative}: preview too narrow")
-                self.assertGreaterEqual(height, 500, f"{relative}: preview too short")
-                self.assertGreaterEqual(width, height, f"{relative}: preview must be landscape")
-                alt = re.search(r'<meta property="og:image:alt" content="([^"]*)"', head)
-                self.assertIsNotNone(alt, f"{relative}: missing image alt")
-                self.assertTrue(alt.group(1).strip(), f"{relative}: empty image alt")
-                image_path = output / og_image.removeprefix("https://lixity.de/")
-                self.assertTrue(image_path.is_file(), f"{relative}: preview file missing")
-                self.assertLessEqual(image_path.stat().st_size, 1024 * 1024,
-                                     f"{relative}: preview over 1 MB")
-                if relative.startswith("blog/") and relative != "blog/index.html":
-                    for prop in ("article:published_time", "article:modified_time",
-                                 "article:author", "article:section"):
-                        self.assertIn(f'property="{prop}"', head, f"{relative}: missing {prop}")
-                images.setdefault(og_image, []).append(relative)
-                checked += 1
-            self.assertGreater(checked, 30, "social check must cover published pages")
-            # Distinct sections must not all share one fallback image.
-            self.assertGreater(len(images), 5, "share previews must vary by page")
+            images.setdefault(og_image, []).append(relative)
+            checked += 1
+        self.assertGreater(checked, 30, "social check must cover published pages")
+        # Distinct sections must not all share one fallback image.
+        self.assertGreater(len(images), 5, "share previews must vary by page")
 
     def test_only_product_paths_are_published(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1086,114 +1088,111 @@ class TestPagesStaging(unittest.TestCase):
             metric_reference_document,
         )
 
-        docs = Path(__file__).resolve().parents[1] / "docs"
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "site"
-            stage(docs, output)
-            pages = sorted(output.rglob("*.html"))
-            self.assertTrue(pages, "Staged pages expected")
-            funding = (output / FUNDING_DETAILS_PATH).read_text(encoding="utf-8")
-            self.assertIn('href="mailto:info@rost-services.de"', funding)
-            references = {f"guides/metrics/{code}.html": code for code in LANGUAGE_CODES if code != "generic"}
-            self.assertLessEqual(references.keys(), {page.relative_to(output).as_posix() for page in pages})
-            for reference, language in references.items():
-                homepage = "index.html" if language == "en" else f"index-{language}.html"
-                rendered_home = (output / homepage).read_text(encoding="utf-8")
-                self.assertIn(f'href="{reference}"', rendered_home)
-                self.assertIn('class="home-footer"', rendered_home)
-                self.assertNotIn(f'href="{FUNDING_DETAILS_PATH}"', rendered_home)
-                self.assertNotIn('id="support-cta"', rendered_home)
-                self.assertNotIn("github.com/sponsors/mfahsold", rendered_home)
-            sitemap = {node.find("{*}loc").text: node.find("{*}lastmod").text
-                       for node in ET.parse(output / "sitemap.xml").getroot()}  # noqa: S314
-            for page in pages:
-                relative = page.relative_to(output).as_posix()
-                if relative in ("demo/research.html", "de/index.html"):
-                    self.assertNotIn(SITE + relative, sitemap)
-                    continue  # Their canonical/refresh/fallback links have dedicated contracts above.
-                head = PageHead()
-                markup = page.read_text(encoding="utf-8")
-                self.assertNotRegex(markup.split("</head>", 1)[0], r"<meta\b[^>\n]*?/>\s*/>", relative)
-                head.feed(markup)
-                if relative in references:
-                    canonical = CUSTOM_PAGES_BASE_URL + relative
-                else:
-                    canonical = SITE + ("" if relative == "index.html" else relative)
-                self.assertEqual([item["href"] for item in head.links if item.get("rel") == "canonical"], [canonical])
-                if relative in references:
-                    language = references[relative]
-                    rendered = metric_reference_document(language)
-                    self.assertEqual(page.read_bytes(), rendered.encode("utf-8"))
-                    self.assertIn(f'<html lang="{language}">', rendered)
-                    self.assertNotIn(canonical, sitemap)
-                    self.assertEqual(head.meta["robots"], ["noindex,follow"])
-                    self.assertNotRegex(rendered, r"\{\w+\}|<script\b")
-                    ids = re.findall(r'\bid="([^"]+)"', rendered)
-                    self.assertEqual(len(ids), len(set(ids)))
-                    self.assertLessEqual(METRIC_REFERENCE_ENTRIES | METRIC_REFERENCE_SECTIONS, set(ids))
-                    self.assertEqual(set(re.findall(r'\bhref="#([^"]+)"', rendered)), METRIC_REFERENCE_SECTIONS)
-                    continue  # The app's linked reference is a utility document, shared with Pages.
-                for key in ("description", "og:title", "og:description", "og:url", "twitter:title",
-                            "twitter:description", "twitter:card"):
+        output = _staged_docs_site()
+        pages = sorted(output.rglob("*.html"))
+        self.assertTrue(pages, "Staged pages expected")
+        funding = (output / FUNDING_DETAILS_PATH).read_text(encoding="utf-8")
+        self.assertIn('href="mailto:info@rost-services.de"', funding)
+        references = {f"guides/metrics/{code}.html": code for code in LANGUAGE_CODES if code != "generic"}
+        self.assertLessEqual(references.keys(), {page.relative_to(output).as_posix() for page in pages})
+        for reference, language in references.items():
+            homepage = "index.html" if language == "en" else f"index-{language}.html"
+            rendered_home = (output / homepage).read_text(encoding="utf-8")
+            self.assertIn(f'href="{reference}"', rendered_home)
+            self.assertIn('class="home-footer"', rendered_home)
+            self.assertNotIn(f'href="{FUNDING_DETAILS_PATH}"', rendered_home)
+            self.assertNotIn('id="support-cta"', rendered_home)
+            self.assertNotIn("github.com/sponsors/mfahsold", rendered_home)
+        sitemap = {node.find("{*}loc").text: node.find("{*}lastmod").text
+                   for node in ET.parse(output / "sitemap.xml").getroot()}  # noqa: S314
+        for page in pages:
+            relative = page.relative_to(output).as_posix()
+            if relative in ("demo/research.html", "de/index.html"):
+                self.assertNotIn(SITE + relative, sitemap)
+                continue  # Their canonical/refresh/fallback links have dedicated contracts above.
+            head = PageHead()
+            markup = page.read_text(encoding="utf-8")
+            self.assertNotRegex(markup.split("</head>", 1)[0], r"<meta\b[^>\n]*?/>\s*/>", relative)
+            head.feed(markup)
+            if relative in references:
+                canonical = CUSTOM_PAGES_BASE_URL + relative
+            else:
+                canonical = SITE + ("" if relative == "index.html" else relative)
+            self.assertEqual([item["href"] for item in head.links if item.get("rel") == "canonical"], [canonical])
+            if relative in references:
+                language = references[relative]
+                rendered = metric_reference_document(language)
+                self.assertEqual(page.read_bytes(), rendered.encode("utf-8"))
+                self.assertIn(f'<html lang="{language}">', rendered)
+                self.assertNotIn(canonical, sitemap)
+                self.assertEqual(head.meta["robots"], ["noindex,follow"])
+                self.assertNotRegex(rendered, r"\{\w+\}|<script\b")
+                ids = re.findall(r'\bid="([^"]+)"', rendered)
+                self.assertEqual(len(ids), len(set(ids)))
+                self.assertLessEqual(METRIC_REFERENCE_ENTRIES | METRIC_REFERENCE_SECTIONS, set(ids))
+                self.assertEqual(set(re.findall(r'\bhref="#([^"]+)"', rendered)), METRIC_REFERENCE_SECTIONS)
+                continue  # The app's linked reference is a utility document, shared with Pages.
+            for key in ("description", "og:title", "og:description", "og:url", "twitter:title",
+                        "twitter:description", "twitter:card"):
+                self.assertEqual(len(head.meta.get(key, [])), 1, f"{relative}: one {key}")
+                self.assertTrue(head.meta[key][0].strip(), f"{relative}: nonempty {key}")
+            self.assertEqual(head.meta["og:url"], [canonical])
+            image_keys = ("og:image", "og:image:width", "og:image:height", "og:image:alt",
+                          "twitter:image", "twitter:image:alt")
+            image = None
+            if "og:image" in head.meta:
+                for key in image_keys:
                     self.assertEqual(len(head.meta.get(key, [])), 1, f"{relative}: one {key}")
                     self.assertTrue(head.meta[key][0].strip(), f"{relative}: nonempty {key}")
-                self.assertEqual(head.meta["og:url"], [canonical])
-                image_keys = ("og:image", "og:image:width", "og:image:height", "og:image:alt",
-                              "twitter:image", "twitter:image:alt")
-                image = None
-                if "og:image" in head.meta:
-                    for key in image_keys:
-                        self.assertEqual(len(head.meta.get(key, [])), 1, f"{relative}: one {key}")
-                        self.assertTrue(head.meta[key][0].strip(), f"{relative}: nonempty {key}")
-                    self.assertEqual(head.meta["twitter:card"], ["summary_large_image"])
-                    image = head.meta["og:image"][0]
-                    self.assertTrue(image.startswith((SITE, CUSTOM_PAGES_BASE_URL)), f"{relative}: hosted preview image")
-                    self.assertEqual(head.meta["twitter:image"], [image])
-                    base = SITE if image.startswith(SITE) else CUSTOM_PAGES_BASE_URL
-                    image_bytes = (output / image.removeprefix(base)).read_bytes()
-                    self.assertEqual(image_bytes[:8], b"\x89PNG\r\n\x1a\n")
-                    self.assertEqual(
-                        (int(head.meta["og:image:width"][0]), int(head.meta["og:image:height"][0])),
-                        struct.unpack(">II", image_bytes[16:24]), f"{relative}: preview dimensions",
-                    )
+                self.assertEqual(head.meta["twitter:card"], ["summary_large_image"])
+                image = head.meta["og:image"][0]
+                self.assertTrue(image.startswith((SITE, CUSTOM_PAGES_BASE_URL)), f"{relative}: hosted preview image")
+                self.assertEqual(head.meta["twitter:image"], [image])
+                base = SITE if image.startswith(SITE) else CUSTOM_PAGES_BASE_URL
+                image_bytes = (output / image.removeprefix(base)).read_bytes()
+                self.assertEqual(image_bytes[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual(
+                    (int(head.meta["og:image:width"][0]), int(head.meta["og:image:height"][0])),
+                    struct.unpack(">II", image_bytes[16:24]), f"{relative}: preview dimensions",
+                )
+            else:
+                self.assertEqual(head.meta["twitter:card"], ["summary"])
+                for key in image_keys:
+                    self.assertNotIn(key, head.meta, f"{relative}: no orphaned image metadata")
+            expected = {
+                "index.html": "SoftwareApplication",
+                "blog/index.html": "Blog",
+            }.get(relative, "TechArticle")
+            if relative.startswith("index-") and relative.endswith(".html"):
+                expected = "SoftwareApplication"
+            entities = [item for item in head.structured
+                        if expected in ([item.get("@type")] if isinstance(item.get("@type"), str) else item.get("@type", []))]
+            self.assertEqual(len(entities), 1, f"{relative}: one primary {expected}")
+            entity = entities[0]
+            self.assertEqual(entity["@context"], "https://schema.org")
+            self.assertEqual(entity["url"], canonical)
+            self.assertTrue(entity.get("headline") or entity.get("name"))
+            if expected == "TechArticle":
+                self.assertEqual(entity["mainEntityOfPage"], canonical)
+                if image:
+                    self.assertEqual(entity["image"]["url"], image)
+                    self.assertEqual((entity["image"]["width"], entity["image"]["height"]),
+                                     struct.unpack(">II", image_bytes[16:24]))
                 else:
-                    self.assertEqual(head.meta["twitter:card"], ["summary"])
-                    for key in image_keys:
-                        self.assertNotIn(key, head.meta, f"{relative}: no orphaned image metadata")
-                expected = {
-                    "index.html": "SoftwareApplication",
-                    "blog/index.html": "Blog",
-                }.get(relative, "TechArticle")
-                if relative.startswith("index-") and relative.endswith(".html"):
-                    expected = "SoftwareApplication"
-                entities = [item for item in head.structured
-                            if expected in ([item.get("@type")] if isinstance(item.get("@type"), str) else item.get("@type", []))]
-                self.assertEqual(len(entities), 1, f"{relative}: one primary {expected}")
-                entity = entities[0]
-                self.assertEqual(entity["@context"], "https://schema.org")
-                self.assertEqual(entity["url"], canonical)
-                self.assertTrue(entity.get("headline") or entity.get("name"))
-                if expected == "TechArticle":
-                    self.assertEqual(entity["mainEntityOfPage"], canonical)
-                    if image:
-                        self.assertEqual(entity["image"]["url"], image)
-                        self.assertEqual((entity["image"]["width"], entity["image"]["height"]),
-                                         struct.unpack(">II", image_bytes[16:24]))
-                    else:
-                        self.assertNotIn("image", entity)
-                modified = entity.get("dateModified")
-                if modified:
-                    self.assertEqual(sitemap[canonical], modified)
-                    self.assertLessEqual(date.fromisoformat(modified), datetime.now(timezone.utc).date())
-                if entity.get("datePublished"):
-                    self.assertLessEqual(date.fromisoformat(entity["datePublished"]), date.fromisoformat(modified))
-                self.assertLessEqual(date.fromisoformat(sitemap[canonical]), datetime.now(timezone.utc).date())
-                if relative.startswith(("guides/", "blog/")):
-                    alternates = [link["href"] for link in head.links
-                                  if link.get("rel") == "alternate" and link.get("type") == "text/markdown"]
-                    self.assertEqual(alternates, [page.name + ".md"])
-                    self.assertTrue((page.parent / alternates[0]).is_file())
-                    self.assertEqual(urljoin(canonical, alternates[0]), canonical + ".md")
+                    self.assertNotIn("image", entity)
+            modified = entity.get("dateModified")
+            if modified:
+                self.assertEqual(sitemap[canonical], modified)
+                self.assertLessEqual(date.fromisoformat(modified), datetime.now(timezone.utc).date())
+            if entity.get("datePublished"):
+                self.assertLessEqual(date.fromisoformat(entity["datePublished"]), date.fromisoformat(modified))
+            self.assertLessEqual(date.fromisoformat(sitemap[canonical]), datetime.now(timezone.utc).date())
+            if relative.startswith(("guides/", "blog/")):
+                alternates = [link["href"] for link in head.links
+                              if link.get("rel") == "alternate" and link.get("type") == "text/markdown"]
+                self.assertEqual(alternates, [page.name + ".md"])
+                self.assertTrue((page.parent / alternates[0]).is_file())
+                self.assertEqual(urljoin(canonical, alternates[0]), canonical + ".md")
 
 
 class TestPublicAnalyticsBoundary(unittest.TestCase):
@@ -1407,20 +1406,18 @@ class TestPublicLanguages(unittest.TestCase):
         last = timing["scenes"][-1]
         self.assertIn(f"{last['start']} to {last['end']} s", readme)
 
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "site"
-            stage(ROOT / "docs", output)
-            for language in LANGUAGES:
-                vtt_path = output / f"videos/product-tour-{language}.vtt"
-                self.assertTrue(vtt_path.is_file(), vtt_path.name)
-                vtt = vtt_path.read_text(encoding="utf-8")
-                self.assertTrue(vtt.startswith("WEBVTT\n\n"), language)
-                locale = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
-                timeline = json.loads((ROOT / "docs" / tour_timing_path(language)).read_text(encoding="utf-8"))
-                for scene in timeline["scenes"]:
-                    self.assertIn(locale["tour_" + scene["id"]], vtt)
-                end = timeline["duration"]
-                self.assertIn(f"00:{end // 60:02d}:{end % 60:02d}.000", vtt)
+        output = _staged_docs_site()
+        for language in LANGUAGES:
+            vtt_path = output / f"videos/product-tour-{language}.vtt"
+            self.assertTrue(vtt_path.is_file(), vtt_path.name)
+            vtt = vtt_path.read_text(encoding="utf-8")
+            self.assertTrue(vtt.startswith("WEBVTT\n\n"), language)
+            locale = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
+            timeline = json.loads((ROOT / "docs" / tour_timing_path(language)).read_text(encoding="utf-8"))
+            for scene in timeline["scenes"]:
+                self.assertIn(locale["tour_" + scene["id"]], vtt)
+            end = timeline["duration"]
+            self.assertIn(f"00:{end // 60:02d}:{end % 60:02d}.000", vtt)
 
     def test_release_article_player_follows_shared_tour_bytes(self):
         from scripts.build_public_site import ROOT, _read_locales, _sync_site_components
