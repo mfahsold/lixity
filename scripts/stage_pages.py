@@ -31,6 +31,7 @@ try:
     from build_llms_full import build_bundle as build_llms_full_bundle
     from build_public_site import HERO_RESPONSIVE_WIDTHS, LANGUAGES, page_path, tour_timing_path
     from make_videos import PUBLIC_VIDEO_FILES
+    from media_assets import validate_manifest as validate_video_manifest
     from public_demos import (
         DEMOS,
         LEGACY_RESEARCH_PATH,
@@ -52,6 +53,7 @@ except ModuleNotFoundError:
         tour_timing_path,
     )
     from scripts.make_videos import PUBLIC_VIDEO_FILES
+    from scripts.media_assets import validate_manifest as validate_video_manifest
     from scripts.public_demos import (
         DEMOS,
         LEGACY_RESEARCH_PATH,
@@ -301,6 +303,29 @@ def _stage_file(src: Path, dst: Path, *, link_mode: str = "copy") -> None:
     shutil.copyfile(src, dst)
 
 
+def _verify_required_videos(source: Path) -> None:
+    """Require all offloaded video binaries in ``videos/manifest.json`` to exist and match."""
+    manifest_path = source / "videos" / "manifest.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise ValueError("Missing videos/manifest.json required to verify offloaded video assets")
+    manifest = validate_video_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
+    for name, entry in sorted(manifest["assets"].items()):
+        video_path = source / "videos" / name
+        if video_path.is_symlink() or not video_path.is_file():
+            raise ValueError(
+                f"Missing offloaded video asset: videos/{name}. "
+                "Run 'make videos-fetch' or 'python3 scripts/media_assets.py fetch' first."
+            )
+        content = video_path.read_bytes()
+        if (
+            len(content) != entry["byte_length"]
+            or hashlib.sha256(content).hexdigest() != entry["sha256"]
+        ):
+            raise ValueError(
+                f"Offloaded video asset videos/{name} does not match videos/manifest.json"
+            )
+
+
 def stage(
     source: Path,
     output: Path,
@@ -308,6 +333,7 @@ def stage(
     base_url: str = CUSTOM_PAGES_BASE_URL,
     checkout_root: Path | None = None,
     link_mode: str = "copy",
+    require_videos: bool = False,
 ) -> int:
     """Stage approved public paths and metadata for the selected deployment base."""
     if link_mode not in {"copy", "hardlink"}:
@@ -324,6 +350,8 @@ def stage(
             raise ValueError("Documentation source must be the checkout's canonical docs directory")
     if output.resolve().is_relative_to(source.resolve()):
         raise ValueError("Pages output must be outside the documentation source")
+    if require_videos:
+        _verify_required_videos(source)
     screenshots = screenshot_manifest(source)
     screenshot_paths = {"screenshots/" + item["file"] for item in screenshots}
     for _, _, image in localized_screenshot_jobs(screenshots):
@@ -538,6 +566,8 @@ def main() -> None:
                         help="Public HTTPS base for the staged site.")
     parser.add_argument("--link-mode", choices=("copy", "hardlink"), default="copy",
                         help="File staging mode: copy (default, safe for upload/CI) or hardlink (fast local preview).")
+    parser.add_argument("--require-videos", action="store_true",
+                        help="Fail if any offloaded video binary in docs/videos/manifest.json is missing or mismatched.")
     args = parser.parse_args()
     checkout_root = args.root.resolve()
     if args.serve is not None:
@@ -551,6 +581,7 @@ def main() -> None:
         base_url=args.base_url,
         checkout_root=checkout_root,
         link_mode=args.link_mode,
+        require_videos=args.require_videos,
     )
     print(f"Staged {count} public documentation files in {args.output}")
 

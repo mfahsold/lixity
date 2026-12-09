@@ -1382,9 +1382,11 @@ class TestPublicLanguages(unittest.TestCase):
                     self.assertNotIn('data-portrait-poster=', text)
                     self.assertNotIn('src="videos/product-tour.mp4', text)
                     self.assertNotIn('href="videos/social-hook-16x9.mp4', text)
+                from scripts.media_assets import video_asset_sha256
+
                 for attribute, filename in media:
                     relative = f'videos/{filename}'
-                    digest = hashlib.sha256((ROOT / 'docs' / relative).read_bytes()).hexdigest()[:12]
+                    digest = video_asset_sha256(ROOT, relative)[:12]
                     self.assertIn(f'{attribute}="{relative}?v={digest}"', text)
                 self.assertIn(f'<track kind="captions" src="videos/product-tour-{language}.vtt" srclang="{language}"', text)
                 self.assertIn('aria-describedby="tour-note tour-transcript"', text)

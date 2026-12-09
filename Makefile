@@ -1,4 +1,4 @@
-.PHONY: help install install-dev test browser-tools browser browser-changed browser-full lint typecheck workflow-check check fast-check audit build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready screenshots videos website-media share-cards video-review mcp-check examples brand-assets media clean-caches clean docs-check docs-generated-check docs-sync pages-preview pages-deploy pages-verify macos-desktop-rollout macos-desktop-verify desktop-native-check run start serve stop restart status doctor
+.PHONY: help install install-dev test browser-tools browser browser-changed browser-full lint typecheck workflow-check check fast-check audit build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready screenshots videos videos-manifest videos-fetch videos-upload website-media share-cards video-review mcp-check examples brand-assets media clean-caches clean docs-check docs-generated-check docs-sync pages-preview pages-deploy pages-verify macos-desktop-rollout macos-desktop-verify desktop-native-check run start serve stop restart status doctor
 
 PYTHON ?= python3
 VENV ?= .venv
@@ -117,6 +117,15 @@ screenshots: ## Regenerate docs/screenshots (needs headless Chromium)
 videos: ## Regenerate public walkthrough media locally (needs Chromium, FilmCraft and FFmpeg)
 	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --video
 	PYTHONPATH=src $(VPY) scripts/make_videos.py
+
+videos-manifest: ## Update docs/videos/manifest.json checksums from local rendered video binaries
+	$(SCRIPT_PYTHON) scripts/media_assets.py manifest
+
+videos-fetch: ## Download and SHA-256-verify offloaded video binaries from GitHub Releases
+	$(SCRIPT_PYTHON) scripts/media_assets.py fetch --verify
+
+videos-upload: ## Upload rendered video binaries to the media-assets GitHub Release and verify URLs
+	$(SCRIPT_PYTHON) scripts/media_assets.py upload
 
 website-media: ## Refresh localized screenshots, share cards and tours from the built demos
 	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --locale all

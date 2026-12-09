@@ -881,15 +881,35 @@ def verify_pages(root, tag, expected_commit, client, *, base_url=DEFAULT_PAGES_U
                 if path.is_file() and path.name != ".nojekyll"
             ))
 
+        video_manifest_assets = {}
+        manifest_path = root / "docs" / "videos" / "manifest.json"
+        if manifest_path.is_file():
+            video_manifest_assets = json.loads(manifest_path.read_text(encoding="utf-8")).get("assets", {})
+
         def verify_resource(rel_path):
-            expected_bytes = (staged / rel_path).read_bytes()
+            staged_file = staged / rel_path
             resource_url = urllib.parse.urljoin(normalized_base, urllib.parse.quote(rel_path))
             try:
                 actual_bytes = client.bytes(resource_url, headers=headers, retries=2)
             except ValueError as error:
                 raise ValueError(f"could not verify public Pages resource {rel_path}: {error}") from None
-            if actual_bytes != expected_bytes:
-                raise ValueError(f"public Pages resource differs from staged build: {rel_path}")
+            if staged_file.is_file():
+                expected_bytes = staged_file.read_bytes()
+                if actual_bytes != expected_bytes:
+                    raise ValueError(f"public Pages resource differs from staged build: {rel_path}")
+                return
+            if rel_path.startswith("videos/"):
+                entry = video_manifest_assets.get(rel_path.removeprefix("videos/"))
+                if entry is not None:
+                    if (
+                        len(actual_bytes) != entry["byte_length"]
+                        or hashlib.sha256(actual_bytes).hexdigest() != entry["sha256"]
+                    ):
+                        raise ValueError(
+                            f"public Pages video differs from docs/videos/manifest.json: {rel_path}"
+                        )
+                    return
+            raise ValueError(f"missing staged resource for Pages verification: {rel_path}")
         # Keep simultaneous requests and in-memory asset comparisons bounded.
         # Consume results in path order for reproducible mismatch diagnostics.
         with ThreadPoolExecutor(max_workers=4) as workers:

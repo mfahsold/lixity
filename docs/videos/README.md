@@ -440,3 +440,26 @@ packages the available formats with stills, text alternatives and byte hashes.
 For other languages, see [localized homepage films](#localized-homepage-films).
 Publish reviewed site media through the
 [Pages procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#publish-and-verify-pages).
+
+## Release asset storage
+
+Rendered video binaries (`.mp4`, `.webm`, `.gif`) are offloaded from Git to the
+`media-assets` GitHub Release tag and pinned by SHA-256 and byte length in
+`docs/videos/manifest.json`. Lightweight files (`README.md`, `.vtt` captions,
+`.json` timing plans, still posters and `manifest.json`) stay tracked in Git.
+
+- `make videos-fetch` downloads any missing or mismatched binaries from the
+  `media-assets` GitHub Release into `docs/videos/` and verifies every file's
+  SHA-256 and byte length. `.github/workflows/pages.yml` runs this step before
+  staging GitHub Pages with `--require-videos`.
+- `make videos-manifest` updates `docs/videos/manifest.json` from locally
+  rendered binaries after running `make videos` or `make website-media`.
+- `make videos-upload` updates `docs/videos/manifest.json`, uploads all
+  manifest-listed binaries to the `media-assets` GitHub Release via `gh`, and
+  verifies that every release asset URL returns HTTP 200 with the expected byte
+  length.
+
+Because `/docs/videos/*.mp4`, `/docs/videos/*.webm` and `/docs/videos/*.gif`
+are listed in `.gitignore`, local regeneration (`make videos`) and local
+downloads (`make videos-fetch`) never dirty Git status once the binaries are
+untracked.

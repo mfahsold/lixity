@@ -28,6 +28,15 @@ uv.lock
 /docs/blog/*.html.md
 /docs/guides/*.html.md
 
+# Offloaded rendered video binaries (hosted on GitHub Releases tag `media-assets`;
+# fetch locally with `make videos-fetch` or regenerate with `make videos`).
+# Uncomment these three lines in the same commit that runs
+# `make videos-upload && git rm --cached docs/videos/*.mp4 docs/videos/*.webm docs/videos/*.gif`
+# so `tests/test_repo_hygiene.py::test_no_ignored_paths_are_tracked` stays green.
+# /docs/videos/*.mp4
+# /docs/videos/*.webm
+# /docs/videos/*.gif
+
 # Test, coverage, and lint outputs
 .pytest_cache/
 /.pytest_cache_*/

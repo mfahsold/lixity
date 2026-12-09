@@ -21,6 +21,24 @@ sys.path.insert(0, str(ROOT / "scripts"))
 _STAGED_SITE_CACHE: list[tuple[tempfile.TemporaryDirectory[str], Path]] = []
 
 
+def _offloaded_video_manifest_names() -> set[str]:
+    from media_assets import load_manifest
+
+    manifest = load_manifest(ROOT, required=False)
+    if manifest is None:
+        return set()
+    return set(manifest["assets"])
+
+
+def _is_offloaded_video_target(output: Path, resolved: Path) -> bool:
+    if not resolved.is_relative_to(output):
+        return False
+    relative = resolved.relative_to(output).as_posix()
+    if not relative.startswith("videos/"):
+        return False
+    return relative.removeprefix("videos/") in _offloaded_video_manifest_names()
+
+
 def _staged_docs_site() -> Path:
     """Stage docs/ once per worker process for read-only documentation checks."""
     if not _STAGED_SITE_CACHE:
@@ -303,7 +321,11 @@ class TestDocumentation(unittest.TestCase):
                     continue
                 path = (page.parent / url.path).resolve()
                 self.assertTrue(path.is_relative_to(output), f"Public link escapes staged output: {target}")
-                self.assertTrue(path.exists(), f"Broken staged journey link: {page.relative_to(output)} -> {target}")
+                if not path.exists():
+                    self.assertTrue(
+                        _is_offloaded_video_target(output, path),
+                        f"Broken staged journey link: {page.relative_to(output)} -> {target}",
+                    )
                 local.add(path)
             resolved[page] = local
         self.assertIn(pages[1], resolved[pages[0]])
@@ -647,8 +669,10 @@ class TestDocumentation(unittest.TestCase):
                 resolved = (directory / path).resolve()
             if resolved.is_dir():
                 resolved = resolved / "index.html"
-            if not resolved.is_relative_to(output) or not resolved.is_file() or (
-                anchor and anchor not in anchors(resolved)
+            if not resolved.is_relative_to(output) or (
+                not resolved.is_file() and not _is_offloaded_video_target(output, resolved)
+            ) or (
+                anchor and (not resolved.is_file() or anchor not in anchors(resolved))
             ):
                 broken.append(f"{source} -> {target}")
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import html
 import json
 import re
@@ -12,6 +11,7 @@ from pathlib import Path
 from string import Template
 
 try:
+    from media_assets import video_asset_sha256
     from public_demos import (
         DEMO_LAYOUT_PDFS,
         DEMOS,
@@ -21,6 +21,7 @@ try:
     )
     from public_documents import iter_public_documents
 except ModuleNotFoundError:
+    from scripts.media_assets import video_asset_sha256
     from scripts.public_demos import (
         DEMO_LAYOUT_PDFS,
         DEMOS,
@@ -208,7 +209,7 @@ def _sync_site_components(
 
 
 def _tour_media_url(base: Path, path: str) -> str:
-    fingerprint = hashlib.sha256((base / 'docs' / path).read_bytes()).hexdigest()[:12]
+    fingerprint = video_asset_sha256(base, path)[:12]
     return f'{path}?v={fingerprint}'
 
 

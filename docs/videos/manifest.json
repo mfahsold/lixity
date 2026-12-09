@@ -1,0 +1,95 @@
+{
+  "schema_version": "lixity-video-assets/1",
+  "repository": "mfahsold/lixity",
+  "release_tag": "media-assets",
+  "assets": {
+    "analysis-review.mp4": {
+      "sha256": "94efc61428923d1f9f5a0b48588f1848f8af3285817df8e565a9142a23718ea9",
+      "byte_length": 1729440
+    },
+    "editorial-loop.mp4": {
+      "sha256": "450b767b960d33a54bd58e96ed2eb084dd1f7b7897d419f49e328e496e2a5efd",
+      "byte_length": 1675862
+    },
+    "product-tour-de.mp4": {
+      "sha256": "482c8073c8829fc051efc1131051ac8fa88f4be6cfc0c6fe49d2ab0b26c6c813",
+      "byte_length": 2739963
+    },
+    "product-tour-es.mp4": {
+      "sha256": "e6434e69816f56e02378ef8608a42e29afb6a9e636883aaedb4080952f0e8981",
+      "byte_length": 2453573
+    },
+    "product-tour-fr.mp4": {
+      "sha256": "4a1c165a4e614ca9290e9e595333fed4800353d6eade0283cfacbc3c8d6ac894",
+      "byte_length": 2459917
+    },
+    "product-tour-it.mp4": {
+      "sha256": "09d840f757abdfbbdfc0b9de5d80b6c35e4f9baa2590f8e659f019ad5b2075d9",
+      "byte_length": 2479185
+    },
+    "product-tour-nl.mp4": {
+      "sha256": "85d0a93b921c348765593c099ce23c0b42a77cfded4e84c8d27c0793d9c3f1e1",
+      "byte_length": 2557607
+    },
+    "product-tour-portrait.mp4": {
+      "sha256": "8778134b4a06d7a79f4e7af2da76dfc2709fb90bb97a8bbcdac6be217e8c2c0e",
+      "byte_length": 3472857
+    },
+    "product-tour-pt.mp4": {
+      "sha256": "a0cd32fbe065640d040b2f4fefd60a5ca1c2977c9b4ad93faa8c61d05b18fb7e",
+      "byte_length": 2518333
+    },
+    "product-tour.mp4": {
+      "sha256": "9f1eb645cd2694bd7bed9d9057db75bc24dbc6ab3ea0585fbf316f856852f4d2",
+      "byte_length": 3117814
+    },
+    "product-tour.webm": {
+      "sha256": "c2892859cef375364f43589979c3a716e7fbb61068ff5163bcf116e21336b219",
+      "byte_length": 2733718
+    },
+    "research-timeline.gif": {
+      "sha256": "3696c11fb765f01f779677ef5c86c02328c32c31e23bef3984fef2ccf934f79f",
+      "byte_length": 3621886
+    },
+    "research-timeline.mp4": {
+      "sha256": "775aa9f542549faed8a99043bffe7f4395e0dd451fd7f7c515473309bad5342c",
+      "byte_length": 1923818
+    },
+    "social-hook-16x9.mp4": {
+      "sha256": "fd4419e9318a587ab443f13191b17fde40622f811f3bac4e2335042355f89989",
+      "byte_length": 905390
+    },
+    "social-hook-9x16-de.mp4": {
+      "sha256": "134fa0417f9395a3c327cc2b0bd8c23d9bba5ddc6733ffc3cdf78b86135a281d",
+      "byte_length": 728081
+    },
+    "social-hook-9x16-es.mp4": {
+      "sha256": "474c735072c0f3b3d7160eaee4322b3c024f6a0013f5fd4c294c2bebc3e3cac2",
+      "byte_length": 725418
+    },
+    "social-hook-9x16-fr.mp4": {
+      "sha256": "ab83c6088068f76892d8c8b30bc47469132c184529e9c33562179937f06aa441",
+      "byte_length": 720146
+    },
+    "social-hook-9x16-it.mp4": {
+      "sha256": "3c349362ca1436cf8a3f79ace96a70235b2f4d5094db8ec7927a30b24f75c625",
+      "byte_length": 697671
+    },
+    "social-hook-9x16-nl.mp4": {
+      "sha256": "2a409e30c581e052aece87f4fa6baa3dd0e5bcd2fbceff81bca6bf9017559a7d",
+      "byte_length": 675928
+    },
+    "social-hook-9x16-pt.mp4": {
+      "sha256": "1e219cec5f2bc54f5c1622f79e5743f71de9ff880d9d5b44715851afe182b5e7",
+      "byte_length": 727634
+    },
+    "social-hook-9x16.mp4": {
+      "sha256": "cd5a83b9faba1f0714cc0454ad90eaa2341be4aa63caff213423dbf348a616d8",
+      "byte_length": 1141743
+    },
+    "warehouse-4-evidence.mp4": {
+      "sha256": "0d9ecd916a6981b48a8111d2554892533870d183cdf186ae5c3ddcc502d5638e",
+      "byte_length": 1132514
+    }
+  }
+}
