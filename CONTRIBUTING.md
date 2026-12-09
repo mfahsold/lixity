@@ -594,85 +594,25 @@ the same.
 
 ### Release communication
 
-Use the verified release notes as the source for communication. Update an
-existing canonical article when the workflow changed; keep short patch pointers
-proportionate to their reader impact. Preserve established article identities
-and canonical URLs instead of creating a competing copy for every patch.
-For examples of distinct patch and feature communication, see
-[NumPy's release guidance](https://numpy.org/doc/stable/dev/releasing.html).
-
-The release workflow publishes packages and documentation. Manage social drafts,
-approval, public readbacks and measurement separately in the private outreach
-workspace. The local dashboard previews exact copy, links it to the canonical
-website source and records approved publication evidence.
-`outreach/START-HERE.md` is the operational entry point in a maintainer checkout.
-Use [Product direction](docs/PRODUCT.md) to check the audience, promise and
-evidence before preparing a public article.
+Base public updates on verified release notes. Update the canonical article
+when the workflow changes and keep patch announcements proportional to reader
+impact. Maintainers use `outreach/START-HERE.md` for drafting, approval and
+publication records.
 
 ### Public website measurement
 
 The [measurement architecture](docs/ARCHITECTURE.md#public-website-measurement)
-owns the component map, payload, event names and collection limits.
+documents event names and collection limits. The private maintainer runbook
+`outreach/MEASUREMENT.md` covers retrieving counts and comparing windows.
 
-Read the hosted dashboard or run the collector from the maintainer checkout.
-The outreach runbook owns credentials and comparison windows.
-`docs/assets/analytics.json` selects the public property.
-[GoatCounter dashboard](https://mfahsold.goatcounter.com/) · [Statistics API](https://www.goatcounter.com/help/api)
+When event code or the property in `docs/assets/analytics.json` changes:
 
-```mermaid
-sequenceDiagram
-    actor Operator as Maintainer or daily LaunchAgent
-    participant Reader as Local metrics.py
-    participant Site as Lixity Pages
-    participant Stats as GoatCounter
-    participant Files as Private metrics directory
-    Operator->>Reader: Choose rolling or fixed UTC dates
-    opt Rolling read
-        Reader->>Site: GET deployment.json
-        Site-->>Reader: Deployed commit at read time
-    end
-    Reader->>Stats: GET /api/v0/stats/total with read token
-    Stats-->>Reader: total, total_events, total_utc
-    loop Until all path rows are read
-        Reader->>Stats: GET /api/v0/stats/hits with read token
-        Stats-->>Reader: Path, event flag and count
-    end
-    Reader->>Files: Save rolling or fixed JSON snapshot
-    opt Rolling read
-        Reader->>Files: Update latest.md with counts and source status
-    end
-```
-
-Run from the repository root on the configured host.
-
-```sh
-.venv/bin/python outreach/metrics.py
-.venv/bin/python outreach/metrics.py --fixed goatcounter 2026-11-26 2026-11-26
-jq -r '.data.paths[] | select(.event) | [.path, .count] | @tsv' SNAPSHOT.json
-```
-
-The first command reads the last 14 complete UTC days for GoatCounter alongside
-other outreach sources. It writes a dated JSON file and `outreach/metrics/latest.md`.
-The fixed read takes inclusive complete UTC dates and prints the filename of a
-separate snapshot under `outreach/metrics/`. Replace `SNAPSHOT.json` with that
-path. Its console totals summarize canonical page paths. Read event totals from
-`.data.paths` in fixed snapshots or `.sources.goatcounter.data.paths` in rolling
-snapshots using the `event` flag. `--report SNAPSHOT` renders a saved rolling
-snapshot locally. Match dates and timezone when comparing to the dashboard.
-
-For a measurement change, regenerate the public demo with `make examples` when
-the site code changes, including when setting it to `null`. This updates the
-pinned demo code and image policy together. For a property change, align the
-local reader's pinned host and statistics key with the selected property. Use
-the repository's adapter as the sole emitter. Verify the release in this order.
-
-1. Run `node tests/browser/pages-analytics.cjs` to check path classification,
-   privacy controls and the generated demo with intercepted pixels.
-2. After an authorized Pages deploy, run `make pages-verify` and check the live
-   actions with the counter requests intercepted. This verifies delivered bytes
-   and the browser payloads.
-3. Read a completed provider window for processed counts. Record the deployment
-   time when event rules change so comparisons use matching definitions.
+1. Run `make examples` to refresh the pinned demo code and image policy.
+2. Run `node tests/browser/pages-analytics.cjs` to verify classification,
+   privacy controls and demo requests.
+3. After the authorized deploy, run `make pages-verify` and check live actions
+   with counter requests intercepted. Record the deployment time and use a
+   complete provider window when reviewing processed counts.
 
 ### Updating documentation and Pages
 
@@ -786,27 +726,14 @@ text spacing. Describe the measured results within the
 
 #### Move Pages to the verified custom domain
 
-The Pages workflow uses the base URL reported by GitHub. The staging script
-requires the canonical custom domain at its root.
-Preview the custom-domain output in a fresh directory before switching DNS.
+Preview staged output with `make pages-preview`. Follow GitHub's custom-domain
+procedure to verify ownership, configure DNS and enable HTTPS. Preserve
+existing mail records and the ownership TXT record.
+[GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
 
-```sh
-pages_preview_dir="$(mktemp -d "${TMPDIR:-/tmp}/lixity-domain.XXXXXX")"
-python3 scripts/stage_pages.py --base-url https://lixity.de/ --output "$pages_preview_dir/site"
-```
-
-Verify domain ownership in the repository owner's account settings. During the
-coordinated switch, save `lixity.de` as the project's Pages custom domain, then
-replace the apex web records at the DNS provider and point `www` to
-`mfahsold.github.io`. Keep the ownership TXT and existing mail records. Recheck
-DNS, wait for the Pages certificate and enable HTTPS before announcing the new
-address. Follow the [GitHub custom-domain procedure](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
-
-Deploy from the intended commit and run
-`make pages-verify PAGES_BASE_URL=https://lixity.de/`. Check the `www` redirect,
-the feed and the desktop download catalog.
-Verify the new property in Search Console, submit its sitemap and record the
-switch time in the measurement history.
+After deployment, run `make pages-verify PAGES_BASE_URL=https://lixity.de/`.
+Check the `www` redirect, feed and desktop download catalog. Maintainers record
+the switch and submit the new sitemap through the private outreach workflow.
 
 #### Maintain the Wiki and historical references
 
