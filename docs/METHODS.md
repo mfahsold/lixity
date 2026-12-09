@@ -1555,12 +1555,20 @@ they do not estimate literary quality or a reader's experienced immersion.
   (`{declared_figures, pov_coverage_chapters, chapters_without_declared_pov}`).
 - **Optional genre reference corridors (`corridors.py`):** `GENRE_CORRIDORS`
   (inspectable at runtime via `lixity.corridors.list_genre_corridors()`)
-  defines descriptive orientation bands over `asl`, `dialogue_pct`,
-  `staccato_pct`, and `avg_scene_words`:
+  supplies four fixed presets over `asl`, `dialogue_pct`, `staccato_pct`, and
+  `avg_scene_words`. The presets were introduced as literals in the original
+  implementation. Lixity has no documented reference corpus, published source
+  or statistical derivation for these bounds. The genre labels name the
+  presets. The ranges cannot establish what is typical of those genres or
+  how a reader will respond to a passage.
+
   - `crime_thriller` (*Crime / Thriller*): `asl` `10.0–16.0`, `dialogue_pct` `25.0–50.0`, `staccato_pct` `15.0–35.0`, `avg_scene_words` `800.0–2200.0`
   - `literary` (*Literary Fiction*): `asl` `14.0–24.0`, `dialogue_pct` `15.0–40.0`, `staccato_pct` `8.0–25.0`, `avg_scene_words` `1200.0–3500.0`
   - `romance` (*Romance*): `asl` `11.0–18.0`, `dialogue_pct` `30.0–55.0`, `staccato_pct` `12.0–30.0`, `avg_scene_words` `1000.0–2800.0`
   - `speculative` (*Speculative / Sci-Fi / Fantasy*): `asl` `13.0–20.0`, `dialogue_pct` `20.0–45.0`, `staccato_pct` `10.0–28.0`, `avg_scene_words` `1200.0–3200.0`
+  Opting in is a comparison with the selected constants. To investigate a
+  pacing difference, compare chapters within the draft under the same settings
+  and open the passages that contributed to the measurement.
   `evaluate_genre_corridor` sets `non_prescriptive: true` and
   reports each metric's `{observed, low, high, position}` where `position` is
   `"below"`, `"within"`, `"above"`, or `"unavailable"`.

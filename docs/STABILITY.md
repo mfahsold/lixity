@@ -926,10 +926,11 @@ and returned as `null` rather than `0.0`. Single-revision manuscripts report
 - **POV chapter-absence gaps:** computed strictly from explicit author-declared
   `declared_pov_chapters` in character profiles, never inferred via NER or
   narrative focalization.
-- **Genre reference corridors:** `crime_thriller`, `literary`, `romance`, and
-  `speculative` bands are broad editorial orientation ranges (`non_prescriptive: true`),
-  never quality scores, grades, or prescriptions. Sitting `"below"` or `"above"`
-  a band indicates a descriptive difference, not an error.
+- **Genre reference corridors:** The four optional presets contain fixed
+  bounds with no documented corpus or calibration. Positions such as
+  `"below"` and `"above"` describe a comparison with those constants.
+  For editorial review, compare chapters or saved drafts and inspect the
+  underlying passages. [Preset definitions and provenance](METHODS.md#dramaturgical--structural-heuristics)
 - **Paragraph inline evidence layers (`sticky`, `dialogue_tag`, `echo`):**
   `sticky` and `dialogue_tag` return `status: "unavailable"`
   (`reason: "language_unavailable"`) for `generic` or languages without
