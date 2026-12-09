@@ -7,17 +7,14 @@ and Dutch. The technical manuals are maintained in English.
 
 ## Start here
 
-| Starting point | Read or try |
-| --- | --- |
-| Start with a reading question | [Compare two Warehouse 4 chapters](guides/first-look.html#contrast) · [Read the passage behind a mark](guides/first-look.html#passage) |
-| Try an example in the browser | [Editable exercise](sandbox/index.html) · [Example manuscript](demo/report.html) · [English walkthrough](index.html#product-tour-preview) · [Rundgang auf Deutsch](index-de.html#product-tour-preview) |
-| Download Lixity or check your installed version | [Desktop previews](guides/installation.html#desktop) · [Installation auf Deutsch](guides/installation-de.html#desktop) · [Browser app and CLI](guides/installation.html#install) · [Installation and updates](INSTALLATION.md) |
-| Open your first manuscript and inspect a finding | [First session in your project](ONBOARDING.md) |
+1. [Read the passage behind a mark](guides/first-look.html#passage) in the
+   Warehouse 4 example.
+2. [Try revising and saving a sentence](sandbox/index.html) in the browser.
+3. [Install the desktop preview](guides/installation.html#desktop) and follow
+   the [first session in your project](ONBOARDING.md).
 
-Use **Tools → System Status & Extensions** to identify a desktop build, or
-`lixity doctor --port PORT` to compare the invoked CLI with the managed browser
-listener on that port. The [installation manual](INSTALLATION.md#refresh-a-checkout-or-a-packaged-service)
-shows where to check the source, installed apps and public delivery channels.
+[Installation auf Deutsch](guides/installation-de.html#desktop) ·
+[Browser app and CLI](guides/installation.html#install) ·
 [Offline help](INSTALLATION.md#read-documentation-offline)
 
 ## Find a task
@@ -76,5 +73,5 @@ to review the staged version and verify the live result.
 
 - [Published releases](https://github.com/mfahsold/lixity/releases) link to the code and packages for each tag. The [release-note sources](https://github.com/mfahsold/lixity/tree/main/docs/releases) preserve numbering and migration history. The [changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) tracks current development.
 - The [manuscript editing design archive](MANUSCRIPT_EDITING_RFC.md) leads to the original design and acceptance criteria. The [workspace manual](WORKSPACE.md#write-a-manuscript) describes current editing.
-- The [Rust evaluation](RUST_EVALUATION_RFC.md) records performance measurements and proposed experiments. [Architecture](ARCHITECTURE.md) describes the layers in use.
+- The [Rust evaluation](RUST_EVALUATION_RFC.md) records the completed native-engine experiments and their measurements. [Architecture](ARCHITECTURE.md) describes the layers in use.
 - The [research documentation map](research/README.md) links to the scientific review, archive design and later proposals.
