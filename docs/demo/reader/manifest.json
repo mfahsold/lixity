@@ -16,21 +16,21 @@
     "source_sha256": "000069b09ba591a8c0ade86b2c2d10d585f141e8bf0ec712ff48664f4ceb3521",
     "tracks": [
       {
-        "byte_length": 993374,
+        "byte_length": 4228364,
         "chapter": 1,
         "duration_seconds": 88.09,
-        "file": "assets/audio/3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468.m4a",
+        "file": "assets/audio/3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4.wav",
         "origin": "imported",
-        "sha256": "3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468",
+        "sha256": "3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4",
         "title": "The Eastern Gate"
       },
       {
-        "byte_length": 1228426,
+        "byte_length": 5400524,
         "chapter": 2,
         "duration_seconds": 112.51,
-        "file": "assets/audio/145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5.m4a",
+        "file": "assets/audio/2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5.wav",
         "origin": "imported",
-        "sha256": "145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5",
+        "sha256": "2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5",
         "title": "The Loose Board"
       }
     ]
@@ -42,7 +42,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-09T00:50:51.022158+00:00",
+  "created_at": "2026-12-09T11:00:19.333139+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -58,16 +58,32 @@
   "entrypoint": "index.html",
   "files": {
     "analysis.html": {
-      "byte_length": 309065,
-      "sha256": "e1488b49c5415f3df43eee9ea802b8e2c90fa075bfd2eb9cd06ad55c6d862cd1"
+      "byte_length": 7100,
+      "sha256": "766a5cb7f87855f4d70448eacfe4b52d70c4820b5d2725f04f1f5fc1b9e8c3f0"
     },
-    "assets/audio/145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5.m4a": {
-      "byte_length": 1228426,
-      "sha256": "145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5"
+    "assets/analysis.css": {
+      "byte_length": 302025,
+      "sha256": "a11eb35641f4cfc47bf2b57da5fbb4e9c449332f00e54fe0cb91bce414872245"
     },
-    "assets/audio/3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468.m4a": {
-      "byte_length": 993374,
-      "sha256": "3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468"
+    "assets/audio/2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5.wav": {
+      "byte_length": 5400524,
+      "sha256": "2888e6c8bcb3e093b7a3eab0e7b6a1de8fb7c22d95d480ebdcff2b0db2a480f5"
+    },
+    "assets/audio/3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4.wav": {
+      "byte_length": 4228364,
+      "sha256": "3d7a4ed3107cd210eaf8458fd7cc8a332a300124304d96102488f3ba4502b0c4"
+    },
+    "assets/publication.css": {
+      "byte_length": 291744,
+      "sha256": "1c8bb3857f4f44c80dccb719ac8aeb1212f665303e244b4345eda29493e04fef"
+    },
+    "assets/publication.js": {
+      "byte_length": 957023,
+      "sha256": "4dad1137ac435d52af3f97686f877018ac65259f1c0724590e9904c0d521a5f3"
+    },
+    "assets/reader-audio.js": {
+      "byte_length": 12422,
+      "sha256": "abab1ab91c348b3565c066d243d0216a6c44b2d23421993839ff4ee3e14ec1ed"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -89,9 +105,13 @@
       "byte_length": 53336,
       "sha256": "cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8"
     },
+    "assets/speech-player.css": {
+      "byte_length": 12989,
+      "sha256": "02275d641340296d920390b2f0af0d3eddf539daa32fdb7b9148c18e3639d22d"
+    },
     "index.html": {
-      "byte_length": 1562993,
-      "sha256": "9c1a6b94a5fdac365ab372b4b4c9b5a90a41d4cd5e3bbbf4d53949555ad74b04"
+      "byte_length": 286491,
+      "sha256": "183aafeb93d1c46d2a83edd93d3a8c9a170aa2d52cbcb595ad5d0c39b5de19aa"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -140,16 +160,16 @@
   "mode": "reader",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:68b5819e-a892-4c56-b65d-0273b343a4c2",
+    "id": "urn:uuid:aff696e7-d257-4b35-b1bf-b3b80cf34815",
     "language": "en",
-    "title": "Warehouse 4 \u2014 a reader's companion"
+    "title": "Warehouse 4 — a reader's companion"
   },
   "publication": {
     "analysis_sections": [
       "chapters"
     ],
     "entry_count": 11,
-    "identity": "87690605546ff703609372fa6cb228c72ccaacde0947bf5b51ac47b121c1bf18",
+    "identity": "96f92001fd7bc01dfe9ce9f0c54d287870321b4ee95858e0f6bb594a6466b688",
     "max_chapter": 6,
     "profile": "readers"
   },

@@ -18,7 +18,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-09T00:50:50.217933+00:00",
+  "created_at": "2026-12-09T11:00:18.608249+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -33,16 +33,28 @@
   "entrypoint": "index.html",
   "files": {
     "analysis.html": {
-      "byte_length": 309222,
-      "sha256": "20d046ace6826abc6ab3791399ba5c1bcc0523cbc1b7846caa0d471672c441a1"
+      "byte_length": 7260,
+      "sha256": "f6566fe6a5d1e2ee9fbf97f6c3109c9c09a0af46258f41e05df5e2fcd8096bbd"
+    },
+    "assets/analysis.css": {
+      "byte_length": 302025,
+      "sha256": "a11eb35641f4cfc47bf2b57da5fbb4e9c449332f00e54fe0cb91bce414872245"
+    },
+    "assets/publication.css": {
+      "byte_length": 291744,
+      "sha256": "1c8bb3857f4f44c80dccb719ac8aeb1212f665303e244b4345eda29493e04fef"
+    },
+    "assets/publication.js": {
+      "byte_length": 957023,
+      "sha256": "4dad1137ac435d52af3f97686f877018ac65259f1c0724590e9904c0d521a5f3"
     },
     "assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg": {
       "byte_length": 2809171,
       "sha256": "993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64"
     },
     "index.html": {
-      "byte_length": 1545404,
-      "sha256": "143ad576c9c9c62ed605c4c4421fcfb5455ed3f62a288927b327a61c4ce65a80"
+      "byte_length": 294163,
+      "sha256": "df1e772866ea1c9bb1d45a15039ed7419819aa42770170a7e590025863ffa162"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -91,7 +103,7 @@
   "mode": "reader",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:f9036786-da42-4298-966a-854b43ea78de",
+    "id": "urn:uuid:30f7a6fa-0d06-49c9-8fe2-e29b286deb2a",
     "language": "de",
     "title": "Schuppen 4 – Begleitheft für Leserinnen und Leser"
   },
@@ -100,7 +112,7 @@
       "chapters"
     ],
     "entry_count": 4,
-    "identity": "a5b1d194c6594ad4ae271d102af1dfaaccdf891e4d5571f498218aaa19fe2808",
+    "identity": "959bde76095496ce643422542b7211600119db321e1e288a170a28477e0e6e63",
     "max_chapter": 7,
     "profile": "readers"
   },

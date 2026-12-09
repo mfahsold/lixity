@@ -18,7 +18,7 @@
     "research": true,
     "source_files": false
   },
-  "created_at": "2026-12-09T00:50:49.296211+00:00",
+  "created_at": "2026-12-09T11:00:17.586154+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -28,6 +28,18 @@
   ],
   "entrypoint": "report.html",
   "files": {
+    "assets/mermaid.js": {
+      "byte_length": 2852578,
+      "sha256": "c41f5236091b83f524c4940f97a16b2b14a76f21ff84aea4fd6b66421d8a2a9a"
+    },
+    "assets/report.css": {
+      "byte_length": 321593,
+      "sha256": "30a1c4acdb87060b02ce21b8d9c362cd51df8b128e777928b9a0ccde77dfec74"
+    },
+    "assets/report.js": {
+      "byte_length": 1583505,
+      "sha256": "92a4aedd3723c19ca7502ba2184c01c78366b68b203e73a68d3ed461065dc749"
+    },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
       "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
@@ -69,8 +81,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 5852064,
-      "sha256": "d4ead96de090819e372f400cdb49471297f5f0885c8c344f77d13c4110bb2fc1"
+      "byte_length": 874846,
+      "sha256": "b160b4c813e5fb7197f9bf608cad0448ed94b25b871c14bd2be01aa5e0cacc36"
     }
   },
   "manuscript": {
@@ -80,14 +92,14 @@
   "mode": "review",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:99518766-a4c2-490b-8e3e-33e63b9cab3a",
+    "id": "urn:uuid:a4ab25c8-e686-4689-976f-e05041fa9e23",
     "language": "fr",
     "title": "La caisse de l’entrepôt 4"
   },
   "research": {
     "included": true,
     "revision_count": 10,
-    "snapshot": "ae4682cb74e2107b69dd8fd2ee162511b5af90a26131b833a78d6ec36d625019"
+    "snapshot": "dcc37837c2eb90cf83f719c5908750fc8a7752af9d5155f57aa3c516789818d6"
   },
   "schema_version": "lixity-read-only-site/1"
 }

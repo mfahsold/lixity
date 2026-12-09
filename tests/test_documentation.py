@@ -93,7 +93,7 @@ def test_document_anchors_handle_duplicate_headings_and_ignore_fenced_examples(t
 
 class TestDocumentation(unittest.TestCase):
     def test_published_reports_bundle_the_current_packaged_interface(self):
-        """Published reports share current assets; live-only audio is capability-gated."""
+        """Published reports share current assets; demos reference deduplicated bundles."""
         from public_demos import DEMOS
 
         from lixity.ui.dashboard import (
@@ -104,40 +104,67 @@ class TestDocumentation(unittest.TestCase):
             _PUBLICATION_JS_FILES,
             _REPORT_CSS_FILES,
             _REPORT_JS_FILES,
+            DIAGRAM_LIBRARY_FILE,
         )
 
         assets = ROOT / "src/lixity/ui/assets"
-        reports = {
-            **{demo.report_path: (_CSS_FILES, _JS_FILES) for demo in DEMOS.values()},
+        demo_assets = ROOT / "docs/demo/assets"
+        shared_bundles = {
+            "report.css": _CSS_FILES,
+            "report.js": _JS_FILES,
+            "mermaid.js": (DIAGRAM_LIBRARY_FILE,),
+            "publication.css": _PUBLICATION_CSS_FILES,
+            "publication.js": _PUBLICATION_JS_FILES,
+            "speech-player.css": ("speech-player.css",),
+            "reader-audio.js": ("speech-player.js", "reader-audio.js"),
+            "analysis.css": _REPORT_CSS_FILES,
+        }
+        for bundle_name, members in shared_bundles.items():
+            content = (demo_assets / bundle_name).read_text(encoding="utf-8")
+            for name in members:
+                with self.subTest(bundle=bundle_name, asset=name):
+                    self.assertEqual(content.count((assets / name).read_text(encoding="utf-8").strip()), 1,
+                                     "Regenerate public demos with 'make examples' before publishing UI changes")
+
+        for demo in DEMOS.values():
+            prefix = "assets/" if demo.directory == "demo" else "../assets/"
+            report = (ROOT / "docs" / demo.report_path).read_text(encoding="utf-8")
+            with self.subTest(report=demo.report_path):
+                self.assertIn(f'<link rel="stylesheet" href="{prefix}report.css"/>', report)
+                self.assertIn(f'<script src="{prefix}report.js"></script>', report)
+                self.assertIn(f'id="research-diagram-library" data-src="{prefix}mermaid.js"', report)
+            for mode in demo.publication_modes:
+                pub_prefix = "../assets/" if demo.directory == "demo" else "../../assets/"
+                for relative in demo.publication_paths(mode):
+                    if relative.endswith("/analysis.html"):
+                        page = (ROOT / "docs" / relative).read_text(encoding="utf-8")
+                        with self.subTest(report=relative):
+                            self.assertIn(f'<link rel="stylesheet" href="{pub_prefix}analysis.css"/>', page)
+                    elif relative.endswith("/index.html"):
+                        page = (ROOT / "docs" / relative).read_text(encoding="utf-8")
+                        with self.subTest(report=relative):
+                            self.assertIn(f'<link rel="stylesheet" href="{pub_prefix}publication.css"/>', page)
+                            self.assertIn(f'<script src="{pub_prefix}publication.js"></script>', page)
+                            if mode == "reader" and demo.reader_audio_chapters:
+                                self.assertIn(f'<link rel="stylesheet" href="{pub_prefix}speech-player.css"/>', page)
+                                self.assertIn(f'<script src="{pub_prefix}reader-audio.js"></script>', page)
+
+        inline_reports = {
             "examples/effi-briest.html": (_REPORT_CSS_FILES, _REPORT_JS_FILES),
             "examples/pride-and-prejudice.html": (_REPORT_CSS_FILES, _REPORT_JS_FILES),
         }
-        for demo in DEMOS.values():
-            for mode in demo.publication_modes:
-                for relative in demo.publication_paths(mode):
-                    if relative.endswith("/analysis.html"):
-                        reports[relative] = (_REPORT_CSS_FILES, ())
-                    elif relative.endswith("/index.html"):
-                        if mode == "reader" and demo.reader_audio_chapters:
-                            reports[relative] = (
-                                (*_PUBLICATION_CSS_FILES, "speech-player.css"),
-                                (*_PUBLICATION_JS_FILES, "speech-player.js", "reader-audio.js"),
-                            )
-                        else:
-                            reports[relative] = (_PUBLICATION_CSS_FILES, _PUBLICATION_JS_FILES)
-        for relative, (styles, scripts) in reports.items():
+        for relative, (styles, scripts) in inline_reports.items():
             report = (ROOT / "docs" / relative).read_text(encoding="utf-8")
             for name in (*styles, *scripts):
                 with self.subTest(report=relative, asset=name):
                     self.assertEqual(report.count((assets / name).read_text(encoding="utf-8").strip()), 1,
                                      "Regenerate public reports with 'make examples' before publishing UI changes")
-            if relative.startswith("examples/"):
-                self.assertNotIn((assets / "teleprompter.css").read_text(encoding="utf-8").strip(), report,
-                                 "Classic reports must not ship inactive recording/teleprompter styles")
-                self.assertNotIn((assets / "manuscript-reader.js").read_text(encoding="utf-8").strip(), report,
-                                 "Classic reports must not ship the inactive workspace inspector")
-                self.assertNotIn((assets / _PASSAGE_NAVIGATION_SCRIPT).read_text(encoding="utf-8").strip(), report,
-                                 "Classic reports without phrase or sentence locations omit their navigation")
+            self.assertNotIn((assets / "teleprompter.css").read_text(encoding="utf-8").strip(), report,
+                             "Classic reports must not ship inactive recording/teleprompter styles")
+            self.assertNotIn((assets / "manuscript-reader.js").read_text(encoding="utf-8").strip(), report,
+                             "Classic reports must not ship the inactive workspace inspector")
+            self.assertNotIn((assets / _PASSAGE_NAVIGATION_SCRIPT).read_text(encoding="utf-8").strip(), report,
+                             "Classic reports without phrase or sentence locations omit their navigation")
 
     def test_public_demo_can_read_exact_passage_research_versions(self):
         """The read-only adapter must serve native context-bound pinned reads."""

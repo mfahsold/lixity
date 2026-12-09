@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 import shutil
 import struct
@@ -14,10 +15,21 @@ import subprocess
 import tempfile
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
+from uuid import uuid4
 
 from lixity import __version__
 from lixity.site_contracts import SiteManifest
 from lixity.site_export import SiteBundle, prepare_site
+from lixity.ui.asset_bundle import (
+    DIAGRAM_LIBRARY_FILE,
+    PUBLICATION_SCRIPTS,
+    PUBLICATION_STYLES,
+    REPORT_STYLES,
+    WORKSPACE_SCRIPTS,
+    WORKSPACE_STYLES,
+    bundle_assets,
+)
+from lixity.ui.components import script_json
 from scripts.build_demo_audio import read_reviewed_recording
 from scripts.example_project import (
     DEMO_MANUSCRIPT,
@@ -30,6 +42,7 @@ from scripts.public_demos import (
     DEMO_ENTRY_CHAPTER,
     DEMOS,
     DOSSIER_PDF,
+    SHARED_DEMO_ASSETS,
     SHARED_DEMO_MEDIA,
     PublicDemo,
 )
@@ -89,12 +102,126 @@ def _analytics_endpoint(root: Path) -> str | None:
     return f"https://{code}.goatcounter.com/count"
 
 
+def _demo_asset_prefix(directory: str) -> str:
+    """Relative URL prefix from a demo directory to the shared docs/demo/assets/ tree."""
+    parts = PurePosixPath(directory).parts
+    _require(bool(parts) and parts[0] == "demo", f"Expected a demo directory, got {directory!r}")
+    return ("../" * (len(parts) - 1)) + "assets/"
+
+
+def _asset_bytes(files: tuple[str, ...]) -> bytes:
+    return (bundle_assets(files).rstrip("\n") + "\n").encode("utf-8")
+
+
+def _replace_once(document: str, target: str, replacement: str, label: str) -> str:
+    _require(document.count(target) == 1, f"Expected exactly one {label} block to externalize")
+    return document.replace(target, replacement, 1)
+
+
+def _allow_external_styles(document: str) -> str:
+    return _replace_once(
+        document,
+        "style-src 'unsafe-inline';",
+        "style-src 'self' 'unsafe-inline';",
+        "inline-only style-src policy",
+    )
+
+
+def _externalize_report_assets(document: str, demo: PublicDemo) -> tuple[str, dict[str, bytes]]:
+    """Replace duplicated workspace CSS, JS and Mermaid payloads with shared relative links."""
+    prefix = _demo_asset_prefix(demo.directory)
+    css_text = bundle_assets(WORKSPACE_STYLES)
+    js_text = bundle_assets(WORKSPACE_SCRIPTS)
+    mermaid_text = bundle_assets((DIAGRAM_LIBRARY_FILE,))
+    document = _replace_once(
+        document,
+        f"<style>{css_text}</style>",
+        f'<link rel="stylesheet" href="{prefix}report.css"/>',
+        "workspace stylesheet",
+    )
+    document = _replace_once(
+        document,
+        '<script type="application/json" id="research-diagram-library">'
+        + script_json(mermaid_text) + "</script>",
+        f'<script type="application/json" id="research-diagram-library" data-src="{prefix}mermaid.js"></script>',
+        "inline diagram library",
+    )
+    document = _replace_once(
+        document,
+        f"<script>{js_text}</script>",
+        f'<script src="{prefix}report.js"></script>',
+        "workspace script bundle",
+    )
+    return document, {
+        "assets/report.css": (css_text.rstrip("\n") + "\n").encode("utf-8"),
+        "assets/mermaid.js": (mermaid_text.rstrip("\n") + "\n").encode("utf-8"),
+        "assets/report.js": (js_text.rstrip("\n") + "\n").encode("utf-8"),
+    }
+
+
+def _externalize_publication_assets(
+    document: str, directory: str, *, include_audio: bool,
+) -> tuple[str, dict[str, bytes]]:
+    """Replace duplicated reader/companion CSS and JS payloads with shared relative links."""
+    prefix = _demo_asset_prefix(directory)
+    css_files = PUBLICATION_STYLES + (("speech-player.css",) if include_audio else ())
+    js_files = PUBLICATION_SCRIPTS + (("speech-player.js", "reader-audio.js") if include_audio else ())
+    style_links = f'<link rel="stylesheet" href="{prefix}publication.css"/>'
+    script_tags = f'<script src="{prefix}publication.js"></script>'
+    shared: dict[str, bytes] = {
+        "assets/publication.css": _asset_bytes(PUBLICATION_STYLES),
+        "assets/publication.js": _asset_bytes(PUBLICATION_SCRIPTS),
+    }
+    if include_audio:
+        style_links += f'<link rel="stylesheet" href="{prefix}speech-player.css"/>'
+        script_tags += f'<script src="{prefix}reader-audio.js"></script>'
+        shared["assets/speech-player.css"] = _asset_bytes(("speech-player.css",))
+        shared["assets/reader-audio.js"] = _asset_bytes(("speech-player.js", "reader-audio.js"))
+    document = _allow_external_styles(document)
+    document = _replace_once(document, f"<style>{bundle_assets(css_files)}</style>", style_links, "publication stylesheet")
+    document = _replace_once(document, f"<script>{bundle_assets(js_files)}</script>", script_tags, "publication script")
+    return document, shared
+
+
+def _externalize_analysis_assets(document: str, directory: str) -> tuple[str, dict[str, bytes]]:
+    """Replace duplicated reader-analysis CSS with a shared relative stylesheet link."""
+    prefix = _demo_asset_prefix(directory)
+    document = _allow_external_styles(document)
+    document = _replace_once(
+        document,
+        f"<style>{bundle_assets(REPORT_STYLES)}\n",
+        f'<link rel="stylesheet" href="{prefix}analysis.css"/><style>',
+        "reader analysis stylesheet",
+    )
+    return document, {"assets/analysis.css": _asset_bytes(REPORT_STYLES)}
+
+
+def _write_atomic(target: Path, content: bytes) -> None:
+    if target.is_file() and target.read_bytes() == content:
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(f".{target.name}.{os.getpid()}.{uuid4().hex}.tmp")
+    try:
+        tmp.write_bytes(content)
+        os.replace(tmp, target)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _write_shared_assets(demo_root: Path, shared_assets: dict[str, bytes]) -> None:
+    """Materialize deduplicated demo CSS/JS/diagram bundles once under docs/demo/assets/."""
+    for name, content in shared_assets.items():
+        _require(name in SHARED_DEMO_ASSETS, f"Unregistered shared demo asset: {name}")
+        _write_atomic(demo_root / name, content)
+
+
 def _review_report(
     root: Path, demo: PublicDemo, bundle: SiteBundle, *, title: str, description: str,
     entry_hint: str, preview_image: tuple[str, str],
-) -> tuple[str, bool]:
+) -> tuple[str, bool, dict[str, bytes]]:
     """Apply the shared entry, language metadata and public measurement policy."""
     document = _demo_entry(bundle.files["index.html"].decode("utf-8"))
+    document, shared_assets = _externalize_report_assets(document, demo)
     document = _replace_title(document, title)
     language_name = html.escape(demo.language_name)
     document = document.replace(f'<p class="sub">{language_name}</p>',
@@ -114,14 +241,14 @@ def _review_report(
     prefix = "../" * len(PurePosixPath(demo.directory).parts)
     analytics = f'<script defer src="{prefix}assets/analytics.js" data-site-code="{settings}"></script>'
     # Replace the private export policy so the public wrapper can count fixed
-    # page actions through the one reviewed image endpoint.
+    # page actions through the one reviewed image endpoint and load shared assets.
     document = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", document, count=1)
     restrictions = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
-                    'script-src \'self\' \'unsafe-inline\'; style-src \'unsafe-inline\'; '
+                    'script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; '
                     f'img-src \'self\' data: blob:{counter_source}; '
                     'media-src \'self\' blob:; '
                     'connect-src \'none\'; font-src data:; base-uri \'none\'; form-action \'none\'"/>')
-    return document.replace("</head>", restrictions + head + alternates + analytics + "</head>", 1), bool(counter)
+    return document.replace("</head>", restrictions + head + alternates + analytics + "</head>", 1), bool(counter), shared_assets
 
 
 def _review_files(bundle: SiteBundle) -> dict[str, bytes]:
@@ -132,6 +259,8 @@ def _write_public_bundle(
     directory: Path, files: dict[str, bytes], *, docs_root: Path, include_notices: bool = False,
 ) -> None:
     for name, content in files.items():
+        if name in SHARED_DEMO_ASSETS:
+            continue
         if not include_notices and name.startswith("licenses/"):
             continue
         target = directory / name
@@ -147,16 +276,16 @@ def _write_public_bundle(
 def _write_shared_notices(demo_root: Path, files: dict[str, bytes]) -> None:
     """Materialize the bundle's license notices once beside all demo editions."""
     notices = {name: content for name, content in files.items() if name.startswith("licenses/")}
-    if notices:
-        _write_public_bundle(demo_root, notices, docs_root=demo_root.parent, include_notices=True)
+    for name, content in notices.items():
+        _write_atomic(demo_root / name, content)
 
 
 def _write_review_report(
     root: Path, demo: PublicDemo, bundle: SiteBundle, document: str, files: dict[str, bytes], *,
-    analytics: bool, additions: str,
+    shared_assets: dict[str, bytes], analytics: bool, additions: str,
 ) -> Path:
     destination = root / "docs" / demo.report_path
-    files[destination.name] = _finalize(document).encode("utf-8")
+    files = {**files, **shared_assets, destination.name: _finalize(document).encode("utf-8")}
     manifest = {
         **bundle.manifest, "entrypoint": destination.name,
         "disclosures": [*bundle.manifest["disclosures"], additions],
@@ -166,6 +295,7 @@ def _write_review_report(
     }
     SiteManifest.model_validate(manifest)
     files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
+    _write_shared_assets(root / "docs/demo", shared_assets)
     _write_public_bundle(destination.parent, files, docs_root=root / "docs", include_notices=demo.language == "en")
     return destination
 
@@ -396,7 +526,7 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
         project, manuscript=manuscript, include_research=demo.research, include_source_files=demo.publish_sources,
     )
     files = _review_files(bundle)
-    document, analytics = _review_report(
+    document, analytics, shared_assets = _review_report(
         root, demo, bundle, title="Explore " + title,
         description="Explore the draft of The Crate at Warehouse 4. Start with the opening of chapter two and compare it with the harbour description in chapter one. Then open the research behind the scene. This example is read-only.",
         entry_hint="Open a sentence-length mark in the manuscript to see what Lixity counted.",
@@ -487,7 +617,7 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
         '<a href="report.html#research-manager">Open the project research view</a>.</p></body></html>\n'
     ).encode()
     destination = _write_review_report(
-        root, demo, bundle, document, files, analytics=analytics,
+        root, demo, bundle, document, files, shared_assets=shared_assets, analytics=analytics,
         additions="The public Pages wrapper adds reviewed navigation, PDF downloads, source credits and optional privacy-respecting analytics.",
     )
     # This response map belonged to the former demo-only transport.
@@ -534,6 +664,9 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
             publication_profile="readers", max_chapter=cap, include_source_files=True,
             analysis_sections=["chapters"] if mode == "reader" else [], include_audio=mode == "reader")
         document = bundle.files["index.html"].decode("utf-8")
+        document, shared_assets = _externalize_publication_assets(
+            document, f"demo/{mode}", include_audio=mode == "reader",
+        )
         title = ("Read The Crate at Warehouse 4" if mode == "reader" else
                  "Notes for readers of The Crate at Warehouse 4")
         description = (
@@ -582,6 +715,8 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
         files = {**bundle.files, "index.html": _finalize(document).encode("utf-8")}
         if mode == "reader":
             analysis = files["analysis.html"].decode("utf-8")
+            analysis, analysis_assets = _externalize_analysis_assets(analysis, f"demo/{mode}")
+            shared_assets.update(analysis_assets)
             analysis_title = "Compare chapters in The Crate at Warehouse 4"
             analysis_description = (
                 "Compare the chapters in this reading copy. Choose a chapter to see its sentence lengths and "
@@ -604,6 +739,7 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
             analysis = analysis.replace("</head>", analysis_metadata + "</head>", 1)
             files["analysis.html"] = _finalize(analysis).encode("utf-8")
         files.pop("manifest.json")
+        files.update(shared_assets)
         manifest = {**bundle.manifest,
             "disclosures": [*bundle.manifest["disclosures"],
                 "The reviewed public wrapper adds navigation, canonical metadata and visual credits; no analytics."],
@@ -613,6 +749,7 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
         files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
         directory = root / "docs/demo" / mode
         _write_shared_notices(root / "docs/demo", files)
+        _write_shared_assets(root / "docs/demo", shared_assets)
         _write_public_bundle(directory, files, docs_root=root / "docs")
         outputs[mode] = directory / "index.html"
     return outputs
@@ -632,7 +769,7 @@ def build_research_demo_de(root: Path, project: Path) -> Path:
     bundle = prepare_site(
         project, manuscript=manuscript, include_research=demo.research, include_source_files=demo.publish_sources,
     )
-    document, analytics = _review_report(
+    document, analytics, shared_assets = _review_report(
         root, demo, bundle, title=f"{title} – Deutsche WIP-Demo",
         description=(
             "Erkunde das deutsche WIP-Buchprojekt Die Kiste an Schuppen 4: "
@@ -658,7 +795,7 @@ def build_research_demo_de(root: Path, project: Path) -> Path:
     )
     document = document.replace("<footer>", notice + "<footer>", 1)
     return _write_review_report(
-        root, demo, bundle, document, _review_files(bundle), analytics=analytics,
+        root, demo, bundle, document, _review_files(bundle), shared_assets=shared_assets, analytics=analytics,
         additions="The public Pages wrapper adds reviewed navigation and optional privacy-respecting analytics.",
     )
 
@@ -674,7 +811,7 @@ def build_localized_research_demo(root: Path, project: Path, demo: PublicDemo) -
     bundle = prepare_site(
         project, manuscript=manuscript, include_research=demo.research, include_source_files=demo.publish_sources,
     )
-    document, analytics = _review_report(
+    document, analytics, shared_assets = _review_report(
         root, demo, bundle, title=f"{manuscript_title(draft.decode('utf-8'))} – Lixity",
         description=content["description"], entry_hint=content["entry_hint"],
         preview_image=("screenshots/dashboard-light.png", site_copy["preview"]),
@@ -682,7 +819,7 @@ def build_localized_research_demo(root: Path, project: Path, demo: PublicDemo) -
     notice = f'<aside class="panel" id="example-context"><p>{html.escape(content["about"])}</p></aside>'
     document = document.replace("<footer>", notice + "<footer>", 1)
     return _write_review_report(
-        root, demo, bundle, document, _review_files(bundle), analytics=analytics,
+        root, demo, bundle, document, _review_files(bundle), shared_assets=shared_assets, analytics=analytics,
         additions="The public Pages wrapper adds language links and optional privacy-respecting analytics.",
     )
 
@@ -701,6 +838,9 @@ def build_publication_examples_de(root: Path, project: Path) -> dict[str, Path]:
             analysis_sections=["chapters"] if mode == "reader" else [], include_audio=False,
         )
         document = bundle.files["index.html"].decode("utf-8")
+        document, shared_assets = _externalize_publication_assets(
+            document, f"demo/de/{mode}", include_audio=False,
+        )
         title = (
             "Die Kiste an Schuppen 4 lesen" if mode == "reader"
             else "Begleitheft zu Die Kiste an Schuppen 4"
@@ -724,6 +864,8 @@ def build_publication_examples_de(root: Path, project: Path) -> dict[str, Path]:
         files = {**bundle.files, "index.html": _finalize(document).encode("utf-8")}
         if mode == "reader":
             analysis = files["analysis.html"].decode("utf-8")
+            analysis, analysis_assets = _externalize_analysis_assets(analysis, f"demo/de/{mode}")
+            shared_assets.update(analysis_assets)
             analysis_title = "Kapitelvergleich: Die Kiste an Schuppen 4"
             analysis = _replace_title(analysis, analysis_title)
             analysis_meta = _head_metadata(
@@ -735,6 +877,7 @@ def build_publication_examples_de(root: Path, project: Path) -> dict[str, Path]:
             analysis = analysis.replace("</head>", analysis_meta + "</head>", 1)
             files["analysis.html"] = _finalize(analysis).encode("utf-8")
         files.pop("manifest.json")
+        files.update(shared_assets)
         manifest = {
             **bundle.manifest,
             "disclosures": [
@@ -750,6 +893,7 @@ def build_publication_examples_de(root: Path, project: Path) -> dict[str, Path]:
         files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
         directory = root / "docs/demo/de" / mode
         _write_shared_notices(root / "docs/demo", files)
+        _write_shared_assets(root / "docs/demo", shared_assets)
         _write_public_bundle(directory, files, docs_root=root / "docs")
         outputs[mode] = directory / "index.html"
     return outputs

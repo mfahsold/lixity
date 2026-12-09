@@ -536,9 +536,21 @@ def test_public_reader_and_companion_use_the_production_scope_and_assets(public_
         _PUBLICATION_CSS_FILES,
         _PUBLICATION_JS_FILES,
     )
+    from scripts.public_demos import SHARED_DEMO_ASSETS
 
     root, publications = public_publications
     project = root / 'research-demo'
+    demo_assets = root / 'docs/demo/assets'
+    pub_css = (demo_assets / 'publication.css').read_text(encoding='utf-8')
+    pub_js = (demo_assets / 'publication.js').read_text(encoding='utf-8')
+    for asset in _PUBLICATION_CSS_FILES:
+        assert pub_css.count((ROOT / 'src/lixity/ui/assets' / asset).read_text(encoding='utf-8').strip()) == 1, asset
+    for asset in _PUBLICATION_JS_FILES:
+        assert pub_js.count((ROOT / 'src/lixity/ui/assets' / asset).read_text(encoding='utf-8').strip()) == 1, asset
+    for asset in set(_CSS_FILES) - set(_PUBLICATION_CSS_FILES):
+        assert (ROOT / 'src/lixity/ui/assets' / asset).read_text(encoding='utf-8').strip() not in pub_css, asset
+    for asset in set(_JS_FILES) - set(_PUBLICATION_JS_FILES):
+        assert (ROOT / 'src/lixity/ui/assets' / asset).read_text(encoding='utf-8').strip() not in pub_js, asset
     for mode, target in publications.items():
         page = target.read_text(encoding='utf-8')
         cap = 3 if mode == 'companion' else None
@@ -553,10 +565,8 @@ def test_public_reader_and_companion_use_the_production_scope_and_assets(public_
         assert 'href="../../guides/first-look.html"' in page
         assert 'href="../../assets/research/sources.json"' in page
         assert site_data(page)['responses'] == {}
-        for asset in (*_PUBLICATION_CSS_FILES, *_PUBLICATION_JS_FILES):
-            assert page.count((ROOT / 'src/lixity/ui/assets' / asset).read_text(encoding='utf-8').strip()) == 1, asset
-        for asset in (set(_JS_FILES) - set(_PUBLICATION_JS_FILES)) | (set(_CSS_FILES) - set(_PUBLICATION_CSS_FILES)):
-            assert (ROOT / 'src/lixity/ui/assets' / asset).read_text(encoding='utf-8').strip() not in page, asset
+        assert '<link rel="stylesheet" href="../assets/publication.css"/>' in page
+        assert '<script src="../assets/publication.js"></script>' in page
         manifest = json.loads(target.with_name('manifest.json').read_text(encoding='utf-8'))
         assert manifest['mode'] == mode
         assert manifest['capabilities']['automatic_external_requests'] is False
@@ -565,11 +575,17 @@ def test_public_reader_and_companion_use_the_production_scope_and_assets(public_
             assert manifest['schema_version'] == 'lixity-read-only-site/3'
             assert [track['chapter'] for track in manifest['audio']['tracks']] == [1, 2]
             assert all(track['origin'] == 'imported' for track in manifest['audio']['tracks'])
-            for asset in ('speech-player.css', 'speech-player.js', 'reader-audio.js'):
-                assert page.count((ROOT / 'src/lixity/ui/assets' / asset).read_text(encoding='utf-8').strip()) == 1
+            assert '<link rel="stylesheet" href="../assets/speech-player.css"/>' in page
+            assert '<script src="../assets/reader-audio.js"></script>' in page
+            speech_css = (demo_assets / 'speech-player.css').read_text(encoding='utf-8')
+            audio_js = (demo_assets / 'reader-audio.js').read_text(encoding='utf-8')
+            assert speech_css.count((ROOT / 'src/lixity/ui/assets/speech-player.css').read_text(encoding='utf-8').strip()) == 1
+            for asset in ('speech-player.js', 'reader-audio.js'):
+                assert audio_js.count((ROOT / 'src/lixity/ui/assets' / asset).read_text(encoding='utf-8').strip()) == 1
             assert manifest['publication']['analysis_sections'] == ['chapters']
             assert 'href="analysis.html"' in page
             analysis = target.with_name('analysis.html').read_text(encoding='utf-8')
+            assert '<link rel="stylesheet" href="../assets/analysis.css"/>' in analysis
             assert 'analysis-section-chapters' in analysis
             assert 'analysis-section-language' not in analysis
             assert 'rel="canonical" href="https://lixity.de/demo/reader/analysis.html"' in analysis
@@ -577,8 +593,8 @@ def test_public_reader_and_companion_use_the_production_scope_and_assets(public_
             assert 'rel="canonical"' not in native.files['analysis.html'].decode()
         assert manifest['research']['included'] is False
         for name, item in manifest['files'].items():
-            # License notices live once beside all demo editions; other files belong to the bundle.
-            base = target.parent.parent if name.startswith('licenses/') else target.parent
+            # License notices and shared CSS/JS bundles live once under docs/demo/.
+            base = target.parent.parent if (name.startswith('licenses/') or name in SHARED_DEMO_ASSETS) else target.parent
             content = (base / name).read_bytes()
             assert item == {'sha256': hashlib.sha256(content).hexdigest(), 'byte_length': len(content)}
 
@@ -631,6 +647,7 @@ def test_public_demo_staging_rejects_another_chapter_audio_scope(tmp_path, mutab
 
 
 def test_pages_stages_only_two_approved_publication_manifest_inventories(tmp_path, mutable_publications):
+    from scripts.public_demos import SHARED_DEMO_ASSETS
     from scripts.stage_pages import stage
 
     docs = tmp_path / 'docs'
@@ -645,7 +662,9 @@ def test_pages_stages_only_two_approved_publication_manifest_inventories(tmp_pat
     expected = set()
     for mode, target in mutable_publications.items():
         manifest = json.loads(target.with_name('manifest.json').read_text(encoding='utf-8'))
-        expected.update('demo/' + mode + '/' + name for name in [*manifest['files'], 'manifest.json'])
+        expected.add('demo/' + mode + '/manifest.json')
+        for name in manifest['files']:
+            expected.add(('demo/' + name) if name in SHARED_DEMO_ASSETS else ('demo/' + mode + '/' + name))
     actual = {path.relative_to(destination).as_posix() for path in (destination / 'demo').rglob('*') if path.is_file()}
     assert actual == expected
     assert not any((destination / name).exists() for name in unapproved)

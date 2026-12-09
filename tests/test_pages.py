@@ -596,7 +596,7 @@ class TestPagesStaging(unittest.TestCase):
         )
 
     def test_custom_domain_uses_published_urls_and_preserves_reviewed_demo_content(self):
-        from scripts.public_demos import DEMOS, SHARED_DEMO_MEDIA
+        from scripts.public_demos import DEMOS, SHARED_DEMO_ASSETS, SHARED_DEMO_MEDIA
 
         root = Path(__file__).resolve().parents[1]
         docs = root / "docs"
@@ -655,11 +655,14 @@ class TestPagesStaging(unittest.TestCase):
             staged_bundle = apex_site / bundle
             manifest = json.loads((staged_bundle / "manifest.json").read_bytes())
             for name, record in manifest["files"].items():
-                staged = (staged_bundle / name).read_bytes()
-                source_bundle = "demo" if name.startswith("licenses/") else bundle
+                staged_path = (apex_site / "demo" / name) if name in SHARED_DEMO_ASSETS else (staged_bundle / name)
+                staged = staged_path.read_bytes()
+                source_bundle = "demo" if (name.startswith("licenses/") or name in SHARED_DEMO_ASSETS) else bundle
                 source_path = docs / SHARED_DEMO_MEDIA.get(name, f"{source_bundle}/{name}")
-                if name in SHARED_DEMO_MEDIA:
+                if name in SHARED_DEMO_MEDIA or (name in SHARED_DEMO_ASSETS and bundle != "demo"):
                     self.assertFalse((docs / bundle / name).exists(), name)
+                if name in SHARED_DEMO_ASSETS and bundle != "demo":
+                    self.assertFalse((staged_bundle / name).exists(), name)
                 self.assertEqual(staged, source_path.read_bytes(), name)
                 self.assertEqual(record, {"sha256": hashlib.sha256(staged).hexdigest(),
                                           "byte_length": len(staged)}, name)

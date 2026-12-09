@@ -5,6 +5,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
+# Shared CSS/JS/diagram bundles materialized once under docs/demo/assets/ and
+# referenced relatively by all seven localized reports and reading publications.
+SHARED_DEMO_ASSETS = frozenset({
+    "assets/report.css",
+    "assets/report.js",
+    "assets/mermaid.js",
+    "assets/publication.css",
+    "assets/publication.js",
+    "assets/speech-player.css",
+    "assets/reader-audio.js",
+    "assets/analysis.css",
+})
+
 # Reviewed bundle paths are served from these canonical files by Pages staging.
 SHARED_DEMO_MEDIA = {
     "assets/audio/145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5.m4a":
@@ -81,8 +94,8 @@ LEGACY_RESEARCH_PATH = 'demo/research.html'
 LOCALIZED_TOUR_TIMING_PATH = 'videos/product-tour-localized-timing.json'
 LOCALIZED_SOCIAL_DURATION = 26
 DEMO_ENTRY_CHAPTER = 2
-DEMO_REPORT_BUDGET = 7_500_000
-DEMO_PUBLICATION_BUDGET = 1_750_000
+DEMO_REPORT_BUDGET = 2_500_000
+DEMO_PUBLICATION_BUDGET = 500_000
 DOSSIER_PDF = 'warehouse-4-dossier.pdf'
 DEMO_LAYOUT_PDFS = tuple(f'warehouse-4-{layout}.pdf' for layout in (
     'editor', 'book', 'sheet', 'report', 'document',
