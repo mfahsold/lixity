@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Ship the two offline examples with a shared compressed research file. Each
+  example still restores with its own verified snapshot and source inventory.
+
 - Verify live Pages assets with up to four concurrent requests while retaining
   byte comparisons and deployment checks.
 

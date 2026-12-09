@@ -743,11 +743,20 @@ repository-root files such as the changelog and contributor guide when linking
 from Pages.
 
 The Warehouse 4 project is generated through `scripts/example_project.py`.
-After changing the manuscript or research fixtures, run
-`python scripts/example_project.py --backup --output NEW_DIRECTORY` in the dev
-environment. Verify the new bundle and replace
-`src/lixity/example/warehouse-4` with it. The shipped welcome screen restores
-that bundle through the standard project-backup path.
+After changing the manuscript or research fixtures, generate both backups and
+pack them in the development environment. The commands require fresh output
+directories.
+
+```bash
+python scripts/example_project.py --backup --language en --output .artifacts/example-en
+python scripts/example_project.py --backup --language de --output .artifacts/example-de
+python scripts/pack_example_backups.py .artifacts/example-en .artifacts/example-de .artifacts/example-packed
+```
+
+The packing script verifies both examples through the standard project backup
+restorer. Review the output and replace `src/lixity/example` with the packed
+files. The welcome screen uses the shared research file to reconstruct and
+verify the selected example offline.
 
 Capture, the generated catalog and Pages staging share
 `docs/screenshots/manifest.json`. Use the [outreach package procedure](docs/screenshots/README.md)

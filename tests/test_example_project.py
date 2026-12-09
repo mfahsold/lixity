@@ -36,12 +36,11 @@ def test_example_project_never_replaces_an_existing_destination(tmp_path):
 
 
 def test_shipped_example_restores_current_manuscript_and_evidence(tmp_path):
-    from lixity.project_backup import restore
+    from lixity.example_backup import EXAMPLE_BUNDLE, restore_example
     from lixity.research import api
-    from lixity.server.routes_project import EXAMPLE_BUNDLE
 
     target = tmp_path / "installed-example"
-    restore(EXAMPLE_BUNDLE, target)
+    restore_example(EXAMPLE_BUNDLE, target)
     assert (target / "harbour-manuscript.md").read_bytes() == Path("samples/first-look.md").read_bytes()
     assert api.audit(target)["ok"]
     dossiers = {dossier["title"]: dossier for dossier in api.list_dossiers(target)["dossiers"]}
@@ -99,11 +98,31 @@ def test_german_wip_example_project_has_markers_directions_dossiers_and_wip_chap
 
 
 def test_shipped_german_example_bundle_restores_cleanly(tmp_path):
-    from lixity.project_backup import restore
+    from lixity.example_backup import EXAMPLE_BUNDLE_DE, restore_example
     from lixity.research import api
-    from lixity.server.routes_project import EXAMPLE_BUNDLE_DE
 
     target = tmp_path / "installed-example-de"
-    restore(EXAMPLE_BUNDLE_DE, target)
+    restore_example(EXAMPLE_BUNDLE_DE, target)
     assert (target / "schuppen-4-manuskript.md").read_bytes() == Path("samples/first-look-de.md").read_bytes()
     assert api.audit(target)["ok"]
+
+
+def test_packaged_example_rejects_research_inventory_mismatch(tmp_path):
+    import json
+    from shutil import copyfile, copytree
+
+    from lixity.example_backup import EXAMPLE_BUNDLE, RESEARCH_FILE, RESEARCH_PACK, restore_example
+    from lixity.research.repository import ResearchError
+
+    bundle = tmp_path / EXAMPLE_BUNDLE.name
+    copytree(EXAMPLE_BUNDLE, bundle)
+    copyfile(EXAMPLE_BUNDLE.parent / RESEARCH_PACK, tmp_path / RESEARCH_PACK)
+    marker = bundle / "BACKUP.json"
+    manifest = json.loads(marker.read_text(encoding="utf-8"))
+    manifest["files"][RESEARCH_FILE]["sha256"] = "0" * 64
+    marker.write_text(json.dumps(manifest), encoding="utf-8")
+
+    target = tmp_path / "restored"
+    with pytest.raises(ResearchError, match="checksum or inventory mismatch"):
+        restore_example(bundle, target)
+    assert not target.exists()

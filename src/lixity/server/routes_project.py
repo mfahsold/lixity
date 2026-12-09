@@ -24,10 +24,10 @@ from ..config import (
     validate_author_name,
     validate_project_title,
 )
+from ..example_backup import EXAMPLE_BUNDLE, EXAMPLE_BUNDLE_DE, restore_example
 from ..io import FileSizeLimitError
 from ..manuscript_editions import edition_file, parse_editions, selected_edition
 from ..manuscript_import import convert_docx, preview_docx
-from ..project_backup import restore
 from ..project_structure import MAX_CONFIG_BYTES, inspect_project
 from ..research import api as research_api
 from ..research.repository import Repository, ResearchError
@@ -45,8 +45,6 @@ from .constants import LANGUAGE_CHOICES
 from .pdf_context import manuscript_pdf_token, project_settings_token
 from .views import build_server_dashboard, sanitize_filename
 
-EXAMPLE_BUNDLE = Path(__file__).resolve().parents[1] / "example" / "warehouse-4"
-EXAMPLE_BUNDLE_DE = Path(__file__).resolve().parents[1] / "example" / "warehouse-4-de"
 _MANUSCRIPT_SUFFIXES = frozenset({".md", ".markdown", ".txt"})
 
 
@@ -366,7 +364,7 @@ class ProjectRoutesMixin(ResponseMixin):
         bundle = self._select_example_bundle(template)
         target = Path(self.project_create_base or (Path.home() / "Lixity")).resolve() / bundle.name
         try:
-            restore(bundle, target)
+            restore_example(bundle, target)
         except (OSError, ResearchError, ValueError) as exc:
             if target.exists() or target.is_symlink():
                 self._error(str(exc), 409, error_code="example-folder-exists")

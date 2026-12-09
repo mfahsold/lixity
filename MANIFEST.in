@@ -8,5 +8,7 @@ include src/lixity/py.typed
 include src/lixity/locales/*.json
 recursive-include src/lixity/ui/assets *
 include src/lixity/example/warehouse-4/BACKUP.json
-include src/lixity/example/warehouse-4/research.tar.gz
+include src/lixity/example/warehouse-4-research.tar.xz
+include src/lixity/example/warehouse-4-de/BACKUP.json
+recursive-include src/lixity/example/warehouse-4-de/files *.md *.toml
 recursive-include src/lixity/example/warehouse-4/files *.md *.toml
