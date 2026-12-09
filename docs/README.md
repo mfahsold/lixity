@@ -45,7 +45,7 @@ and Dutch. The technical manuals are maintained in English.
 | Reader, annotations and UI component contracts | [Workspace presentation architecture](WORKSPACE_ARCHITECTURE.md) |
 | Archives, evidence anchors and static reading websites | [Research and publication architecture](RESEARCH_ARCHITECTURE.md) · [Research data model](research/DATA_MODEL.md) |
 | Speech planning, jobs, workers and capture | [Audio integration architecture](AUDIO_ARCHITECTURE.md) |
-| Public website events and statistics | [Measurement architecture](ARCHITECTURE.md#public-website-measurement) · [Retrieve and verify counts](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#public-website-measurement) |
+| Public website events and statistics | [Measurement architecture](ARCHITECTURE.md#public-website-measurement) |
 | Development, checks and publication | [Contributor guide](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md) · [Desktop maintainers' guide](https://github.com/mfahsold/lixity/blob/main/desktop/README.md) |
 | Product priorities, feedback criteria and user study | [Product direction](PRODUCT.md) · [Task-based user study protocol](https://github.com/mfahsold/lixity/blob/main/docs/USER_STUDY_PROTOCOL.md) · [Compare manuscript workflows](guides/manuscript-analysis-tools.html) |
 | Licensing and project funding | [Licensing](LICENSING.md) · [Project funding and use of funds](guides/support.html) |
@@ -74,4 +74,5 @@ to review the staged version and verify the live result.
 - [Published releases](https://github.com/mfahsold/lixity/releases) link to the code and packages for each tag. The [release-note sources](https://github.com/mfahsold/lixity/tree/main/docs/releases) preserve numbering and migration history. The [changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) tracks current development.
 - The [manuscript editing design archive](MANUSCRIPT_EDITING_RFC.md) leads to the original design and acceptance criteria. The [workspace manual](WORKSPACE.md#write-a-manuscript) describes current editing.
 - The [Rust evaluation](RUST_EVALUATION_RFC.md) records the completed native-engine experiments and their measurements. [Architecture](ARCHITECTURE.md) describes the layers in use.
+- The [frontend simplification RFC](FRONTEND_SIMPLIFICATION_RFC.md) documents the measured JS/i18n maintenance cost and phased consolidation plan.
 - The [research documentation map](research/README.md) links to the scientific review, archive design and later proposals.

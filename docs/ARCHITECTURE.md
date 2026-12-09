@@ -786,7 +786,7 @@ flowchart LR
 | Pages loader and public config | `site.js` loads the adapter on ordinary instrumented pages. Public-domain work reports load it directly. Both use `analytics.json` for the public GoatCounter site code. [Loader](assets/site.js) · [Configuration](assets/analytics.json) |
 | Author-workspace demo | The public demo generator pins the same site code in `data-site-code` and permits the exact `/count` image URL in its Content Security Policy. The demo snapshot keeps `connect-src 'none'`. [Demo generator](https://github.com/mfahsold/lixity/blob/main/scripts/example_publications.py) |
 | Browser adapter | Checks the exact apex origin or legacy HTTPS project mount and stops before reading config for Do Not Track or Global Privacy Control. It activates once per document after a valid site code loads. [Adapter](assets/analytics.js) |
-| Hosted counter and local reader | GoatCounter receives the GIF request and processes it under its site settings. The local reader uses separate authenticated statistics endpoints and retains the reported aggregates. [Read procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#public-website-measurement) |
+| Hosted counter and local reader | GoatCounter receives the GIF request and processes it under its site settings. The local reader uses separate authenticated statistics endpoints and retains the reported aggregates. |
 
 The adapter uses the native `Image` API to send a fire-and-forget GET. For an
 observed page load it sets `e=false`, `p` to the pathname, `t` to the public

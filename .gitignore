@@ -54,14 +54,15 @@ playwright/.auth/
 /outreach/
 /logs/
 
-# Client configuration and agent workspaces
+# Local agent and MCP client state
 .remember/
+.codex/
 .claude/
 .cursor/
-.opencode/
-.agent/
-.local/
-.codex/
+.gemini/
+.antigravity/
+/.mcp.json
+/.claude.json
 # Keep only the reviewed skill links in the root discovery folder.
 .agents/
 !/.agents/
@@ -70,22 +71,6 @@ playwright/.auth/
 /.agents/skills/*
 !/.agents/skills/lixity
 !/.agents/skills/lixity-filmcraft
-.antigravity/
-.gemini/
-/.mcp.json
-/.claude.json
-.superpowers/
-/docs/superpowers/plans/
-/docs/superpowers/specs/
-.aider*
-.continue/
-.windsurf/
-.cline/
-.serena/
-.crush/
-.qwen/
-.codeium/
-.roo/
 
 # Generated manuscript reports and workspace files
 exports/

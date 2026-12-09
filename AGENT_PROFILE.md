@@ -88,44 +88,30 @@ Check live geometry at the affected breakpoints from 320px to 2560px.
 
 ## Evolve one current product path
 
-Implement the agreed current behavior; do not add legacy UI modes or parallel
-compatibility branches to preserve an obsolete presentation. Identify concrete
-data or workflow conflicts and discuss unresolved choices before implementing
-them. Existing authorization for a change does not require another design gate.
-
-When existing projects need conversion, provide an explicit, reviewed migration
-with backup, validation and recovery instructions through the release workflow
-in [CONTRIBUTING.md](CONTRIBUTING.md). Preserve retained source bytes, immutable
-revisions and evidence references. Removing an old UI does not authorize deleting
-history, rewriting accepted records or inventing an automatic migration command.
+Implement the current behavior directly without legacy UI modes or parallel
+compatibility branches. Discuss unresolved data or workflow conflicts before
+implementing them; existing authorization does not require another design gate.
+When existing projects need conversion, follow the reviewed release-migration
+workflow in [CONTRIBUTING.md](CONTRIBUTING.md#release-migrations-and-the-current-product-path),
+preserving retained source bytes, immutable revisions and evidence links.
 
 ## Fail explicitly when an answer is unknown
 
-Undeterminable is different from absent. A failed measurement must return an
-unknown value with an explanation, rather than a plausible default. Distinguish
-missing, unreadable and malformed input. A fallback that can change a result
-must report itself through the existing warning channel; configuration failures
-must not silently look like an intentional default. Preserve uncertainty across
-library, CLI and HTTP boundaries.
-
-At a plugin boundary, catch ordinary adapter exceptions broadly enough to
-report degradation; let interrupts and other `BaseException` subclasses propagate.
-Normal valid paths must remain warning-free: the suite runs under `-W error`.
+Undeterminable is different from absent: return an unknown value with an
+explanation instead of a plausible default, and surface any fallback that can
+change a result via the warning channel. Preserve uncertainty across library,
+CLI and HTTP boundaries. At plugin boundaries, catch ordinary adapter exceptions
+while letting `BaseException` subclasses propagate. Normal valid paths must
+remain warning-free under `-W error`.
 
 ## Verify the requested behavior
 
-Treat acceptance criteria as checkable requirements. Promote durable behavior
-to maintained tests; keep one-off issue scripts and reports in ignored
-`.planning/` or `/tmp`. Never cite those local files as public documentation.
-Use the [affected checks](CONTRIBUTING.md#select-the-checks-for-your-change),
-inspect the final diff, and report what passed or remains unverified. Document
-intentional public behavior changes in the existing maintained entry points.
-
-For desktop issues, record which surface you exercised. `lixity doctor` can
-verify the managed browser service. Browser tests with a mocked bridge cover
-UI behavior, while the [desktop checks](desktop/README.md) exercise the Rust
-host, its bundled runtime and the real WebView separately. Use synthetic
-projects for native verification.
+Promote durable behavior to maintained tests; keep one-off scripts and notes in
+ignored `.planning/` or `/tmp` and never cite them in public docs. Run the
+[affected checks](CONTRIBUTING.md#select-the-checks-for-your-change), inspect
+the final diff, and report what passed or remains unverified (distinguishing
+`lixity doctor`, mocked browser tests, and native [desktop checks](desktop/README.md)
+on synthetic projects).
 
 ## Close out a change
 
@@ -150,24 +136,16 @@ an already-open private project is not recorded.
 
 ## Record durable project lessons
 
-Treat `/remember` as an explicit request to capture a confirmed decision or
-lesson. Keep a note when it is likely to affect future work and has a clear
-scope, a concrete example or verification, and a maintained home. Record
-operating rules here, maintainer procedures in their guide, and product
-contracts where users already look for them. Update the existing guidance in
-place. Add a rule for a demonstrated failure only when existing checks leave
-that failure uncovered. [Documentation ownership](CONTRIBUTING.md#where-work-belongs)
-
-Keep unresolved hypotheses and one-off session details in ignored local
-planning. Keep private manuscript text, research data, credentials and project
-paths out of shared lessons. If a lesson is already recorded, refer to the
-existing entry.
+Capture a confirmed decision or lesson only when it affects future work, has a
+clear scope and verification, and belongs in a maintained home (operating rules
+here, maintainer procedures in [CONTRIBUTING.md](CONTRIBUTING.md#where-work-belongs),
+product contracts in `docs/`). Update existing guidance in place; keep
+unresolved hypotheses, session notes and private project data out of shared
+docs.
 
 ## Escalation
 
-Ask only for a maintainer decision that the authorized task does not resolve:
-a public-contract change, materially different user-visible designs, removal of
-a documented capability, or necessary verification unavailable in this environment.
-First use the code, tests and history to resolve factual questions. Existing
-authorization persists; do not ask to repeat work already requested. A source
-change alone does not authorize a release or restart a running service.
+Ask only for a maintainer decision not resolved by the authorized task (public
+contract change, materially different UX, capability removal, or unavailable
+verification). Resolve factual questions from code, tests and history first. A
+source change alone does not authorize a release or service restart.

@@ -118,24 +118,17 @@ and investigate reported bugs before changing behavior.
   full cached diff. Stage explicit product paths and leave ignored material
   local. If confidential material is tracked, pause publication and handle
   the finding privately through the maintainer procedure.
-- Close out authorized work: commit and push, restart the affected browser
-  service, and rebuild/update the installed desktop app when packaged product
-  bytes change. Open the installed app with a synthetic project and exercise
-  the changed path before reporting completion. Documentation-only or outreach
-  changes may skip the desktop rebuild; state the skipped surface explicitly.
+- Close out authorized work via [change closeout](AGENT_PROFILE.md#close-out-a-change):
+  commit and push, refresh the browser service, and rebuild/verify the installed
+  desktop app when packaged product bytes change. Documentation-only changes may
+  skip the desktop rebuild; state any skipped surface explicitly.
 
-## What to read (existing instruction trees, do not duplicate them)
+## What to read
 
-- [AGENT_PROFILE.md](AGENT_PROFILE.md) covers verification, collaboration,
+- [AGENT_PROFILE.md](AGENT_PROFILE.md) — verification, geometry checks,
   escalation and [durable project lessons](AGENT_PROFILE.md#record-durable-project-lessons).
-- Local communication operations: the ignored `outreach/START-HERE.md` indexes
-  Postiz, publication references and metrics. Keep credentials, account data and
-  operational history outside shipped product files; connecting an account does
-  not authorize sending a post.
-- `CONTRIBUTING.md` — contributor checks, test architecture, release flow,
+- [CONTRIBUTING.md](CONTRIBUTING.md) — checks, test architecture, release flow,
   migrations and PR checklist.
-- `docs/AGENTS.md` — the product's automation interface for AI agents and
-  programs: command/JSON contracts (`lixity about --json`, `GET /api` from a
-  running server), heuristic limits and schema versions.
-- `docs/ARCHITECTURE.md` and `docs/INSTALLATION.md` — layering, trust
-  boundaries, prerequisites and service lifecycle.
+- [docs/AGENTS.md](docs/AGENTS.md) — shipped CLI/HTTP/MCP automation contracts
+  (`lixity about --json`, `GET /api`), heuristic limits and schema versions.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/INSTALLATION.md](docs/INSTALLATION.md) — layering, trust boundaries, prerequisites and service lifecycle.

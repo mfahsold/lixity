@@ -44,7 +44,7 @@ Apply the same human review, deterministic checks and licensing requirements.
 | Reusable agent workflows | `skills/<name>/SKILL.md` | Keep one canonical copy of each skill with links to the manuals that own implementation details |
 | Task plans, session notes, temporary implementation decisions | `.planning/` | Local only, ignored |
 | Browser screenshots, traces and diagnostic scratch output | `.artifacts/` or `/tmp` | Local only; reviewed public examples are a separate deliberate addition |
-| Outreach drafts, publication records and measurements | `outreach/` | Local only; `outreach/START-HERE.md` owns the operational workflow |
+| Local outreach and marketing notes | `outreach/` | Local only, ignored |
 | Private manuscripts, retained source material, applications, agreements, correspondence and backups | Separate private project storage | Local only, including exports and diagnostics derived from them |
 | Local-only copies needed in a checkout | A `private/` or `confidential/` directory | Ignored at any depth and excluded from Pages staging |
 | Credentials and signing material | A credential store or the service's private configuration | Public examples use placeholders |
@@ -594,28 +594,6 @@ Installations from the historical pre-reset version line need an explicit
 version selection to move to the current line because package managers
 compare version numbers.
 
-### Release communication
-
-Base public updates on verified release notes. Update the canonical article
-when the workflow changes and keep patch announcements proportional to reader
-impact. Maintainers use `outreach/START-HERE.md` for drafting, approval and
-publication records.
-
-### Public website measurement
-
-The [measurement architecture](docs/ARCHITECTURE.md#public-website-measurement)
-documents event names and collection limits. The private maintainer runbook
-`outreach/MEASUREMENT.md` covers retrieving counts and comparing windows.
-
-When event code or the property in `docs/assets/analytics.json` changes:
-
-1. Run `make examples` to refresh the pinned demo code and image policy.
-2. Run `node tests/browser/pages-analytics.cjs` to verify classification,
-   privacy controls and demo requests.
-3. After the authorized deploy, run `make pages-verify` and check live actions
-   with counter requests intercepted. Record the deployment time and use a
-   complete provider window when reviewing processed counts.
-
 ### Updating documentation and Pages
 
 Start with the [documentation source map](docs/README.md#maintain-the-documentation).
@@ -638,27 +616,9 @@ guides and articles. Keep page-specific breadcrumbs and section navigation in
 the HTML source.
 
 Use descriptive titles, readable HTML, accurate metadata, source links and
-current release information for both readers and discovery tools. Keep
-`llms.txt` tied to published evidence. Measure indexing and traffic through
-authorized Search Console and analytics access. Report missing results as
-unknown. [Google discovery guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)
-
-For participating search engines, `docs/indexnow-key.txt` is a public IndexNow
-ownership proof, not an account credential. Pages stages it at
-`https://lixity.de/indexnow-key.txt` (legacy `https://mfahsold.github.io/lixity/indexnow-key.txt`
-redirects); use that exact `keyLocation`
-with host `lixity.de` so submissions stay within the apex. After an
-authorized deployment, verify the public key file and submit added, changed or
-removed public URLs to `https://api.indexnow.org/indexnow`. Do not submit local
-preview URLs or repeatedly notify unchanged pages. An accepted request confirms
-receipt, not crawling, indexing or ranking. See the
-[IndexNow protocol](https://www.indexnow.org/documentation). Bing Webmaster Tools
-requires its own verified access for performance and indexing diagnostics;
-Google Search Console credentials do not grant Bing access.
-For Bing's XML verification, Pages publishes the downloaded public ownership
-proof from `docs/BingSiteAuth.xml` verbatim at the site's root. After deploying,
-verify the exact bytes at `https://lixity.de/BingSiteAuth.xml` and complete
-verification in Webmaster Tools.
+current release information. Keep `llms.txt` tied to published evidence.
+`docs/indexnow-key.txt` and `docs/BingSiteAuth.xml` are public domain-ownership
+proofs staged verbatim by Pages, not account credentials.
 
 #### Generate and preview
 
@@ -701,8 +661,7 @@ files. The welcome screen uses the shared research file to reconstruct and
 verify the selected example offline.
 
 Capture, the generated catalog and Pages staging share
-`docs/screenshots/manifest.json`. Use the [outreach package procedure](docs/screenshots/README.md)
-to prepare reviewed assets and their provenance for the private editorial workspace.
+`docs/screenshots/manifest.json`. See [docs/screenshots/README.md](docs/screenshots/README.md).
 
 Check labels, screenshots, capability limits and release versus current-main
 claims together in README, the relevant Pages guide and the demo. Check
@@ -725,17 +684,6 @@ text spacing. Describe the measured results within the
 4. Run `make pages-verify` from the deployed checkout. For a broad website or
    asset change, use `make pages-verify PAGES_VERIFY_ALL=1`. This compares the
    complete served inventory, including articles, screenshots and reader media.
-
-#### Move Pages to the verified custom domain
-
-Preview staged output with `make pages-preview`. Follow GitHub's custom-domain
-procedure to verify ownership, configure DNS and enable HTTPS. Preserve
-existing mail records and the ownership TXT record.
-[GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
-
-After deployment, run `make pages-verify PAGES_BASE_URL=https://lixity.de/`.
-Check the `www` redirect, feed and desktop download catalog. Maintainers record
-the switch and submit the new sitemap through the private outreach workflow.
 
 #### Maintain the Wiki and historical references
 
