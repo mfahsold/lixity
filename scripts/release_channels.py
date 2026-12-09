@@ -21,6 +21,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import check_release
@@ -879,7 +880,8 @@ def verify_pages(root, tag, expected_commit, client, *, base_url=DEFAULT_PAGES_U
                 for path in staged.rglob("*")
                 if path.is_file() and path.name != ".nojekyll"
             ))
-        for rel_path in paths:
+
+        def verify_resource(rel_path):
             expected_bytes = (staged / rel_path).read_bytes()
             resource_url = urllib.parse.urljoin(normalized_base, urllib.parse.quote(rel_path))
             try:
@@ -888,6 +890,11 @@ def verify_pages(root, tag, expected_commit, client, *, base_url=DEFAULT_PAGES_U
                 raise ValueError(f"could not verify public Pages resource {rel_path}: {error}") from None
             if actual_bytes != expected_bytes:
                 raise ValueError(f"public Pages resource differs from staged build: {rel_path}")
+        # Keep simultaneous requests and in-memory asset comparisons bounded.
+        # Consume results in path order for reproducible mismatch diagnostics.
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            for _ in workers.map(verify_resource, paths):
+                pass
     if client.json(deployment_url, headers=headers, retries=2) != deployment:
         raise ValueError("Pages deployment changed during verification")
     return {

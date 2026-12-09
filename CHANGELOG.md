@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Verify live Pages assets with up to four concurrent requests while retaining
+  byte comparisons and deployment checks.
+
 - Store reviewed demo images, audio and video once in the checkout. Pages
   staging verifies and publishes the existing demo URLs from those files.
 
