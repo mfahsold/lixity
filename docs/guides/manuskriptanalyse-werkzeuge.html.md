@@ -6,11 +6,13 @@ Wähle das Werkzeug nach der Frage, die du mit deinem Manuskript beantworten mö
 
 [Read the English guide](manuscript-analysis-tools.html)
 
-Wenn du eine Alternative zur Stilanalyse in Papyrus Autor suchst, probiere zuerst den [deutschen Ausschnitt aus *Effi Briest*](../sandbox/index.html?lang=de&preset=effi-briest). Öffne die markierte Stelle und entscheide, ob die Satzlänge zur Szene passt. Unten folgt ein Vergleich mit einem englischen Absatz, damit alle vier getesteten Werkzeuge dieselbe Vorlage bekommen.
+Wenn du eine Alternative zur Stilanalyse in Papyrus Autor suchst, probiere zuerst den [deutschen Ausschnitt aus *Effi Briest*](../sandbox/index.html?lang=de&preset=effi-briest). Öffne die markierte Stelle und entscheide, ob die Satzlänge zur Szene passt. Für die Übung unten gibt es einen englischen Absatz als gemeinsame Vorlage.
 
 <a id="same-passage"></a>
 
-## Dieselbe Textstelle in vier Werkzeugen prüfen
+## Dieselbe Textstelle in vier Werkzeugen ausprobieren
+
+Wir haben die Übung mit Lixity und novelWriter durchgeführt. Die Schritte für ProWritingAid und AutoCrit stammen aus der jeweiligen Dokumentation. Die Tabelle zu den verfügbaren Ausgaben beruht auf einer separaten Sichtung der Anbieterangaben.
 
 Öffne den [englischen Szenenentwurf](../sandbox/index.html?lang=en&preset=rough-draft-en) und verwende in jedem Werkzeug denselben Absatz. Suche nach `hall`. Prüfe, ob du alle drei Fundstellen im Zusammenhang öffnen kannst und welche Rolle die Wiederholung für die räumliche Orientierung spielt.
 
@@ -22,7 +24,7 @@ Wenn du eine Alternative zur Stilanalyse in Papyrus Autor suchst, probiere zuers
 
 - **novelWriter** Suche im Editor oder im Projekt nach dem konkreten Wort und öffne einen Treffer im Kontext. Damit findest du Vorkommen des eingegebenen Wortes. [Dokumentierter Ablauf](https://novelwriter.io/docs/user_interface/main_window.html#project-search)
 
-Am 30. November 2026 fand die Lixity-Sandbox **hall** dreimal automatisch. Die Projektsuche von novelWriter 26.3 fand dieselben drei ganzen Wörter nach Eingabe des Suchbegriffs. Der erste Treffer öffnete und markierte das Wort im Editor. Im gemeinfreien [Austen-Ausschnitt](../sandbox/index.html?lang=en&preset=pride-prejudice) lieferten beide Werkzeuge außerdem drei Treffer für **want**. Die Läufe prüfen Fundstellen. Für ProWritingAid und AutoCrit sind die Schritte oben aus der Dokumentation übernommen. Für die vier Werkzeuge liegen keine vergleichbaren Bearbeitungszeiten vor. [Methoden](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) · [Grenzen der Messung](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
+Am 30. November 2026 fand die Lixity-Sandbox **hall** dreimal automatisch. Die Projektsuche von novelWriter 26.3 fand dieselben drei ganzen Wörter nach Eingabe des Suchbegriffs. Der erste Treffer öffnete und markierte das Wort im Editor. Im gemeinfreien [Austen-Ausschnitt](../sandbox/index.html?lang=en&preset=pride-prejudice) lieferten beide Werkzeuge außerdem drei Treffer für **want**. Die beiden Läufe bestätigen die genannten Fundstellen. Vergleichbare Bearbeitungszeiten liegen nicht vor. [Methoden](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) · [Grenzen der Messung](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
 
 ![Drei markierte Vorkommen von hall in der Lixity-Sandbox](../assets/comparison/lixity-hall-matches.png)
 

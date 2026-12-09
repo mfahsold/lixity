@@ -10,7 +10,9 @@ Updated 7 December 2026
 
 <a id="same-passage"></a>
 
-## Check the same passage in four tools
+## Try the same passage in four tools
+
+We ran the passage exercise in Lixity and novelWriter. For ProWritingAid and AutoCrit, the steps below come from the vendors’ documentation. The edition table is a separate documentation review.
 
 Open the [English scene draft](../sandbox/index.html?lang=en&preset=rough-draft-en) and use the same passage in each tool. Find `hall`, check whether you can open all three occurrences in context, and decide whether the repetition helps orient the reader.
 
@@ -22,7 +24,7 @@ Open the [English scene draft](../sandbox/index.html?lang=en&preset=rough-draft-
 
 - **novelWriter** Search for the literal word in the editor or across the project and open a match in context. This route locates occurrences of the word you entered. [Documented workflow](https://novelwriter.io/docs/user_interface/main_window.html#project-search)
 
-On 30 November 2026, the Lixity exercise surfaced **hall** three times automatically. In novelWriter 26.3, a whole-word project search returned the same three matches, and the first result opened with the word selected in the editor. Both tools also returned three matches for **want** in the [public-domain Austen excerpt](../sandbox/index.html?lang=en&preset=pride-prejudice). These checks verify matches. The ProWritingAid and AutoCrit steps above come from their documentation. Comparable task times for the four tools are unavailable. [Methods](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) · [Measurement limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
+On 30 November 2026, the Lixity exercise surfaced **hall** three times automatically. In novelWriter 26.3, a whole-word project search returned the same three matches, and the first result opened with the word selected in the editor. Both tools also returned three matches for **want** in the [public-domain Austen excerpt](../sandbox/index.html?lang=en&preset=pride-prejudice). These runs verified the reported matches. Comparable task times are unavailable. [Methods](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) · [Measurement limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
 
 ![Three occurrences of hall highlighted in the Lixity exercise](../assets/comparison/lixity-hall-matches.png)
 

@@ -1,7 +1,7 @@
 # Product direction and capability boundaries
 
 > Version line: this documentation describes source **v0.9.4** on the pre-1.0 **0.x** line.
-> Historical 1.x/3.x tags predate the numbering reset; a larger number does not mean a newer release.
+> [Release history and numbering](https://github.com/mfahsold/lixity/blob/main/README.md#release-citation-and-license).
 
 Lixity helps novelists revise a draft with the passage in view. Chapter and
 revision comparisons help locate a change. A measurement opens at the words

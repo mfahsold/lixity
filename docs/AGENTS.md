@@ -1,7 +1,7 @@
 # AGENTS.md – Lixity interface for AI agents and automation
 
 > Version line: this documentation describes source **v0.9.4** on the pre-1.0 **0.x** line.
-> Historical 1.x/3.x tags predate the numbering reset; product, JSON-response and archive schema numbers are independent.
+> Product releases, JSON responses and archive schemas have independent versions.
 
 > [!NOTE]
 > This document specifies the external automation interface, HTTP endpoints, and JSON contracts for AI agents and tools that use Lixity.
@@ -1115,7 +1115,7 @@ contract with `research_token`, `dossier_id`, `expected_revision`,
 with `format="md"`. The implementation helper
 `lixity.research.analysis.compare_source_to_manuscript()` is data-only and
 always returns a dictionary.
-`claim_matrix(project, format=...)` is **deprecated** since v1.22.0, warns on
+`claim_matrix(project, format=...)` is **deprecated**, warns on
 use, and remains available. Removal is deferred to a future release;
 call `claim_matrix_data()` and `render_claim_matrix()` instead. The JSON payload and the
 `lixity research matrix` CLI output are unchanged.
@@ -1382,8 +1382,8 @@ additive `planned_items` and CLI-only `scenes.selection` fields, including
 validation, unchanged baselines and document-order selection.
 
 `min_chapters` is an integer ≥ 2. CLI `--min-chapters` applies to `style`,
-`dashboard` and `build`. Since v3.0.1 it also applies to foreground `serve`
-and managed `service start`/`restart`, including saved restart values. Read
+`dashboard`, `build`, foreground `serve` and managed `service start`/
+`restart`, including saved restart values. Read
 active settings from passport `meta` and defaults from `about`. Reuse
 `lixity.pipeline.analyze_document` across views to avoid repeated analysis.
 
