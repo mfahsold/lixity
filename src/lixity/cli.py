@@ -172,7 +172,7 @@ _COMMANDS: tuple[tuple[str, str], ...] = (
     ("build", "Idempotent workspace build of analysis exports and artifact archive"),
     ("doctor", "Inspect installed versions, module location and local service without changing them"),
     ("about", "Installed metadata: commands, configuration, languages, features and heuristics"),
-    ("schema", "Installed metadata: commands, configuration, languages, features and heuristics"),
+    ("schema", "Compatibility alias for 'about' (defaults to --json)"),
     ("mcp", "Run read-only Model Context Protocol (MCP) server on stdio for AI assistants"),
     ("completion", "Shell completion script (bash or zsh)"),
 )

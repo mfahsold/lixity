@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Avoid German past-tense false positives for selected adjectives after an
+  auxiliary, including `habe gelben`. Identify `lixity schema` as a compatibility
+  alias in CLI help.
+
 - Improve logging and diagnostics across CLI, HTTP server, desktop host and
   browser UI: include tracebacks and `stack_info` in JSON log output, correlate
   HTTP requests via `diagnostic_scope()` with `LIXITY_SLOW_REQUEST_MS` slow-request

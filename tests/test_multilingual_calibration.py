@@ -196,3 +196,38 @@ class TestItalianTenseNounHomographs:
         matcher = TenseMatcher(cfg, resolve_language(cfg))
         present_hits, _ = matcher.count("Mara porta la chiave nel corridoio.")
         assert present_hits == 1
+
+
+class TestGermanGeAdjectiveTenseGuard:
+    @pytest.mark.parametrize(
+        "sentence",
+        [
+            "Ich habe gelben Stoff.",
+            "Sie hat genauen Überblick.",
+            "Wir haben geringen Abstand.",
+            "Er hat geheimen Zugang.",
+        ],
+    )
+    def test_inflected_ge_adjectives_not_counted_as_past(self, sentence: str) -> None:
+        cfg = CorpusConfig(language="de")
+        matcher = TenseMatcher(cfg, resolve_language(cfg))
+        present_hits, past_hits = matcher.count(sentence)
+        assert present_hits == 1
+        assert past_hits == 0
+
+    @pytest.mark.parametrize(
+        "sentence",
+        [
+            "Ich habe das Buch gelesen.",
+            "Er hat den Brief geschrieben.",
+            "Sie hat ihm das Geld gegeben.",
+            "Wir haben den Turm gesehen.",
+            "Du hast den Schlüssel genommen.",
+        ],
+    )
+    def test_true_past_participles_still_counted_as_past(self, sentence: str) -> None:
+        cfg = CorpusConfig(language="de")
+        matcher = TenseMatcher(cfg, resolve_language(cfg))
+        present_hits, past_hits = matcher.count(sentence)
+        assert present_hits == 0
+        assert past_hits == 1

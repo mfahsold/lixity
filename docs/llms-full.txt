@@ -10409,13 +10409,15 @@ linguistic correctness guarantee. The standard installation uses incomplete
 lexical patterns. In v0.7.6 German unknown adjectives ending in `-ten` can match
 past cues. Version 0.7.7 removes that unrestricted German suffix rule and adds
 selected forms such as `übt`; unlisted regular past forms such as `flatterten`
-can now be missed. Listed forms and auxiliary/participle matches can still be
-ambiguous: for example, `Ich habe gelben Stoff` can still produce a spurious
-past cue from `habe gelben`. This changes counts and dependent results, so regenerate analyses and
-review previous decisions. The default matcher skips some capitalized German
-nominal forms after fused articles, such as `beim Lesen`. Other noun–verb
-ambiguities still require context. Other languages retain their existing patterns. To use
-the contextual path, explicitly select an installed model as described in
+can now be missed. The development matcher excludes selected German adjectives
+from past-tense matches after an auxiliary, including `gelben` in
+`Ich habe gelben Stoff`. Other auxiliary and participle matches can still be
+ambiguous. These changes can affect counts and dependent results. Regenerate
+analyses and review previous decisions when updating the matcher. The default
+matcher skips some capitalized German nominal forms after fused articles, such
+as `beim Lesen`. Other noun–verb ambiguities still require context. Other
+languages retain their existing patterns. To use the contextual path, explicitly
+select an installed model as described in
 [Usage](USAGE.md#grammatical-tense).
 
 The initial construction comparison used 40 newly written German sentences with

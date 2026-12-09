@@ -30,6 +30,10 @@ _PERFECT_MAX_CLAUSE_WORDS = 12
 _EN_PERFECT_MAX_GAP_WORDS = 3
 _CLAUSE_END = re.compile(r"[.!?,;:]")
 _SPANISH_HABER = frozenset({"he", "has", "ha", "hemos", "habéis", "han"})
+_GERMAN_GE_ADJECTIVES = frozenset({
+    "gelben", "genauen", "gemeinen", "geringen", "gesamten", "gesunden",
+    "gewissen", "geraden", "geheimen", "getreuen", "gewohnten",
+})
 _ITALIAN_NOUN_HOMOGRAPHS = frozenset({"porta", "porto", "lavoro", "aspetto"})
 _ITALIAN_DETERMINERS = frozenset({
     "il", "lo", "la", "i", "gli", "le", "un", "uno", "una",
@@ -148,6 +152,7 @@ class TenseMatcher:
                 word not in self._function_words
                 and word not in self._curated_present_words
                 and word not in self._curated_past_words
+                and not (self._german and word in _GERMAN_GE_ADJECTIVES)
                 and self._productive_participle.fullmatch(word) is not None
             )
             self._productive_cache[word] = hit
@@ -415,9 +420,9 @@ class TenseMatcher:
                 self._german
                 and len(m_words) > 1
                 and w_low in self._perfect_auxiliaries
-                and m_words[-1].istitle()
+                and (m_words[-1].istitle() or m_words[-1].lower() in _GERMAN_GE_ADJECTIVES)
             ):
-                # Reject nominal spelling in this position, without rescanning
+                # Reject nominal spellings and listed adjectives without rescanning
                 # the rejected phrase for new standalone suffix matches.
                 # Unlisted lowercase forms keep their independent lexical cues:
                 # absence from the inventory must not manufacture present tense.
