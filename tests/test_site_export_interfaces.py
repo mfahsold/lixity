@@ -101,6 +101,7 @@ def test_native_site_download_contains_only_selected_project_without_writes(tmp_
 
 def test_export_logs_correlate_server_and_browser_without_content(tmp_path: Path):
     import io
+    from threading import Event
 
     from lixity import log
     from tests.support import LoopbackServer, make_handler, send
@@ -111,7 +112,16 @@ def test_export_logs_correlate_server_and_browser_without_content(tmp_path: Path
     token = manuscript_pdf_token(handler.source_input, project_root=handler.workspace_root,
                                  language=handler.language, title=handler.title,
                                  thresholds=handler.thresholds)
-    output = io.StringIO()
+    body_written = Event()
+
+    class ExportLog(io.StringIO):
+        def write(self, entry: str) -> int:
+            count = super().write(entry)
+            if " stage=body_written " in entry:
+                body_written.set()
+            return count
+
+    output = ExportLog()
     log.configure(level="INFO", stream=output, force=True)
     try:
         with LoopbackServer(handler) as server:
@@ -128,6 +138,7 @@ def test_export_logs_correlate_server_and_browser_without_content(tmp_path: Path
                 "export_id": export_id, "stage": "response_read", "error_name": "AbortError",
             }, headers={"Origin": "https://untrusted.example"})
             assert cross_origin.status == 403
+            assert body_written.wait(timeout=5), "Export handler did not log its completed write"
     finally:
         log.configure(level="INFO", force=True)
     lines = output.getvalue()
