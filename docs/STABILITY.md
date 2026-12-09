@@ -926,11 +926,30 @@ and returned as `null` rather than `0.0`. Single-revision manuscripts report
 - **POV chapter-absence gaps:** computed strictly from explicit author-declared
   `declared_pov_chapters` in character profiles, never inferred via NER or
   narrative focalization.
-- **Genre reference corridors:** The four optional presets contain fixed
-  bounds with no documented corpus or calibration. Positions such as
-  `"below"` and `"above"` describe a comparison with those constants.
-  For editorial review, compare chapters or saved drafts and inspect the
-  underlying passages. [Preset definitions and provenance](METHODS.md#dramaturgical--structural-heuristics)
+- **Genre reference corridors:** The four built-in presets are
+  literature-grounded heuristic orientation bands (`basis: "literature_grounded_heuristic"`),
+  not calibrated population norms, and are subject to five structural limits:
+  (1) **Within-genre variance:** stylistic dispersion inside any broad fiction
+  category routinely exceeds between-genre differences (Hettinger et al. 2016;
+  Piper 2018); dialogue-driven literary novels of manners (e.g., Austen,
+  Fontane) legitimately exceed the `literary` `dialogue_pct` upper bound.
+  (2) **Language shift:** primary empirical grounding reflects English fiction
+  with German cross-checks; German subordinate-clause syntax and nominal
+  compounding shift raw word-per-sentence counts, and other languages (`fr`,
+  `es`, `it`, `pt`, `nl`, `generic`) are uncalibrated.
+  (3) **Historical period shift:** sentence length has declined steadily from
+  the 19th to the 21st century (Underwood 2019), so historical prose sits
+  systematically higher on `asl` than modern presets.
+  (4) **Surface-proxy coupling:** `dialogue_pct` counts typographically marked
+  direct speech only, omitting indirect speech and free indirect discourse
+  (Brunner 2013), and high dialogue share mechanically elevates `staccato_pct`.
+  (5) **Scene-boundary mismatch:** `avg_scene_words` (`basis: "structural_heuristic"`)
+  measures explicit typographical dividers and falls back to chapter word
+  counts when none exist, which does not match narratological scenes
+  (Zehe et al. 2021). For high-precision editorial review, compare chapters
+  within the draft, compare saved revisions, or derive a project-specific
+  empirical quantile corridor via `derive_empirical_corridor`.
+  [Derivation, citations and provenance](METHODS.md#dramaturgical--structural-heuristics)
 - **Paragraph inline evidence layers (`sticky`, `dialogue_tag`, `echo`):**
   `sticky` and `dialogue_tag` return `status: "unavailable"`
   (`reason: "language_unavailable"`) for `generic` or languages without

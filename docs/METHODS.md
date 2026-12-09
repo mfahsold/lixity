@@ -1554,24 +1554,65 @@ they do not estimate literary quality or a reader's experienced immersion.
   rounded to 4 decimals), plus corpus-level `pov_summary`
   (`{declared_figures, pov_coverage_chapters, chapters_without_declared_pov}`).
 - **Optional genre reference corridors (`corridors.py`):** `GENRE_CORRIDORS`
-  (inspectable at runtime via `lixity.corridors.list_genre_corridors()`)
-  supplies four fixed presets over `asl`, `dialogue_pct`, `staccato_pct`, and
-  `avg_scene_words`. The presets were introduced as literals in the original
-  implementation. Lixity has no documented reference corpus, published source
-  or statistical derivation for these bounds. The genre labels name the
-  presets. The ranges cannot establish what is typical of those genres or
-  how a reader will respond to a passage.
+  (inspectable at runtime via `lixity.corridors.list_genre_corridors()`, with
+  bibliography via `lixity.corridors.list_corridor_citations()`) supplies four
+  literature-grounded, non-prescriptive orientation presets over `asl`,
+  `dialogue_pct`, `staccato_pct`, and `avg_scene_words`. Each preset carries
+  structured `provenance` (`basis`, `corpus_scope`, `language_scope`,
+  `period_scope`, `methodology`, `citations`, `caveats`) and per-metric
+  `metric_provenance` distinguishing three epistemic levels:
 
-  - `crime_thriller` (*Crime / Thriller*): `asl` `10.0–16.0`, `dialogue_pct` `25.0–50.0`, `staccato_pct` `15.0–35.0`, `avg_scene_words` `800.0–2200.0`
-  - `literary` (*Literary Fiction*): `asl` `14.0–24.0`, `dialogue_pct` `15.0–40.0`, `staccato_pct` `8.0–25.0`, `avg_scene_words` `1200.0–3500.0`
-  - `romance` (*Romance*): `asl` `11.0–18.0`, `dialogue_pct` `30.0–55.0`, `staccato_pct` `12.0–30.0`, `avg_scene_words` `1000.0–2800.0`
-  - `speculative` (*Speculative / Sci-Fi / Fantasy*): `asl` `13.0–20.0`, `dialogue_pct` `20.0–45.0`, `staccato_pct` `10.0–28.0`, `avg_scene_words` `1200.0–3200.0`
-  Opting in is a comparison with the selected constants. To investigate a
-  pacing difference, compare chapters within the draft under the same settings
-  and open the passages that contributed to the measurement.
-  `evaluate_genre_corridor` sets `non_prescriptive: true` and
-  reports each metric's `{observed, low, high, position}` where `position` is
-  `"below"`, `"within"`, `"above"`, or `"unavailable"`.
+  1. **`literature_synthesis` (`asl`, `dialogue_pct`):** Synthesized from
+     corpus-linguistics register variation and computational literary studies
+     of modern (20th–21st-century) English and German fiction — Biber (1988,
+     *Variation across Speech and Writing*; LOB/London-Lund fiction subgenres
+     across Dimension 1 *Involved vs. Informational Production*), Biber &
+     Conrad (2009, *Register, Genre, and Style*), Kelih et al. (2006), Jockers
+     (2013, *Macroanalysis*), Brunner (2013, `doi:10.1093/llc/fqt024`),
+     Hettinger et al. (2016), Piper (2018, *Enumerations*), and Underwood
+     (2019, *Distant Horizons*). They are descriptive orientation ranges, not
+     calibrated population norms.
+  2. **`distributional_corollary` (`staccato_pct`):** Derived analytically
+     from the lower tail $P(L \le 6)$ (`SHORT_SENTENCE_MAX = 6`) of a
+     right-skewed Gamma sentence-length distribution (Sigurd, Eeg-Olofsson &
+     van de Weijer 2004, `doi:10.1111/j.0039-3193.2004.00109.x`; Kelih et al.
+     2006) with shape $k = 1 / \mathrm{CV}^2$ and scale $\theta = \mu / k$ at
+     typical fiction dispersion ($\mathrm{CV} \approx 0.65\text{–}0.75$),
+     reproducible via `gamma_staccato_tail_pct(mean_asl, cv)`. Because short
+     conversational turns also enter the lower tail, `staccato_pct` is
+     structurally coupled to both `asl` and `dialogue_pct`.
+  3. **`structural_heuristic` (`avg_scene_words`):** Editorial-structural
+     orientation band for explicit typographical scene dividers (`***`, `---`).
+     Computational scene-segmentation research (Zehe et al. 2021, EACL 2021,
+     `doi:10.18653/v1/2021.eacl-main.276`) shows that narratological scenes
+     (unified time, place, action, character constellation) do not map 1:1 to
+     explicit dividers, and manuscripts without explicit dividers fall back to
+     chapter word counts.
+
+  - `crime_thriller` (*Crime / Thriller*): `asl` `10.0–16.0`, `dialogue_pct` `25.0–50.0`, `staccato_pct` `15.0–35.0` (Gamma tail `~16.5%–34.7%`), `avg_scene_words` `800.0–2200.0`
+  - `literary` (*Literary Fiction*): `asl` `14.0–24.0`, `dialogue_pct` `15.0–40.0`, `staccato_pct` `8.0–25.0` (Gamma tail `~7.8%–26.0%`), `avg_scene_words` `1200.0–3500.0`
+  - `romance` (*Romance*): `asl` `11.0–18.0`, `dialogue_pct` `30.0–55.0`, `staccato_pct` `12.0–30.0` (Gamma tail `~13.4%–31.6%`), `avg_scene_words` `1000.0–2800.0`
+  - `speculative` (*Speculative / Sci-Fi / Fantasy*): `asl` `13.0–20.0`, `dialogue_pct` `20.0–45.0`, `staccato_pct` `10.0–28.0` (Gamma tail `~11.0%–28.4%`), `avg_scene_words` `1200.0–3200.0`
+
+  Cross-checking Lixity's public-domain fixtures illustrates legitimate
+  period and subgenre departures: Austen's *Pride and Prejudice* (1813, `en`)
+  measures `asl = 21.43`, `dialogue_pct = 42.25%`, `staccato_pct = 13.17%`,
+  `avg_scene_words = 1933.02` (chapter fallback); Fontane's *Effi Briest*
+  (1895, `de`) measures `asl = 15.93`, `dialogue_pct = 55.15%`,
+  `staccato_pct = 30.15%` (`asl_cv = 0.91`), `avg_scene_words = 2651.31`
+  (chapter fallback). Both conversation-driven literary novels sit above the
+  `literary` `dialogue_pct` upper bound (`40%`), demonstrating why corridors
+  never act as quality grades.
+
+  For corpus-specific baselines, `derive_empirical_corridor(observations, ...)`
+  computes linear-interpolated empirical quantile bands (default IQR
+  `[Q1, Q3]`, requiring `>= min_samples` finite observations and reporting
+  `status: "insufficient_samples"` with `null` bounds below the floor), which
+  can be evaluated via `evaluate_custom_corridor`. Both
+  `evaluate_genre_corridor` and `evaluate_custom_corridor` set
+  `non_prescriptive: true`, include `provenance`, and report each metric's
+  `{observed, low, high, position, basis}` where `position` is `"below"`,
+  `"within"`, `"above"`, or `"unavailable"`.
 - **Paragraph inline evidence layers (`paragraph_evidence.py`):** each
   paragraph's `evidence[idx]["layers"]` includes four additional deterministic
   annotation layers:

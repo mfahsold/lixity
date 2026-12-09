@@ -10,8 +10,14 @@ from lixity import api, cli, mcp
 from lixity.characters import pov_chapters_map, presence_report
 from lixity.config import resolve_thresholds
 from lixity.corridors import (
+    CORRIDOR_CITATIONS,
     GENRE_CORRIDOR_KEYS,
+    GENRE_CORRIDORS,
+    derive_empirical_corridor,
+    evaluate_custom_corridor,
     evaluate_genre_corridor,
+    gamma_staccato_tail_pct,
+    list_corridor_citations,
     list_genre_corridors,
     resolve_genre_corridor,
 )
@@ -223,3 +229,115 @@ def test_pipeline_api_cli_and_mcp_integration(tmp_path, capsys) -> None:
     assert mcp_corridors is not None
     mcp_corridors_data = json.loads(mcp_corridors["result"]["content"][0]["text"])
     assert mcp_corridors_data["genre_corridor"]["genre"] == "literary"
+    assert mcp_corridors_data["genre_corridor"]["provenance"]["basis"] == "literature_grounded_heuristic"
+
+
+def test_corridor_scientific_provenance_and_citations() -> None:
+    citations = list_corridor_citations()
+    assert len(citations) >= 8
+    citation_keys = {c["key"] for c in citations}
+    assert {"biber1988", "biber_conrad2009", "sigurd2004", "brunner2013", "piper2018", "underwood2019", "zehe2021"} <= citation_keys
+    for citation in citations:
+        assert citation["authors"]
+        assert citation["year"] >= 1980
+        assert citation["title"]
+        assert citation["venue"]
+        assert citation["identifier"]
+        assert citation["relevance"]
+
+    corridors = list_genre_corridors()
+    for item in corridors:
+        prov = item["provenance"]
+        assert prov["basis"] == "literature_grounded_heuristic"
+        assert prov["corpus_scope"]
+        assert "en" in prov["language_scope"]
+        assert "de" in prov["language_scope"]
+        assert prov["period_scope"] == "modern_20c_21c_fiction"
+        assert prov["methodology"]
+        assert len(prov["citations"]) >= 5
+        assert len(prov["caveats"]) >= 4
+
+        mp = item["metric_provenance"]
+        assert mp["asl"]["basis"] == "literature_synthesis"
+        assert mp["dialogue_pct"]["basis"] == "literature_synthesis"
+        assert mp["staccato_pct"]["basis"] == "distributional_corollary"
+        assert mp["avg_scene_words"]["basis"] == "structural_heuristic"
+        for m_prov in mp.values():
+            assert m_prov["derivation"]
+            assert m_prov["caveats"]
+            assert all(k in CORRIDOR_CITATIONS for k in m_prov["citations"])
+
+    evaluated = evaluate_genre_corridor(
+        "literary",
+        {"asl": 18.0, "dialogue_pct": 30.0, "staccato_pct": 15.0, "avg_scene_words": 2000.0},
+    )
+    assert evaluated["provenance"]["basis"] == "literature_grounded_heuristic"
+    assert evaluated["metrics"]["asl"]["basis"] == "literature_synthesis"
+    assert evaluated["metrics"]["staccato_pct"]["basis"] == "distributional_corollary"
+    assert evaluated["metrics"]["avg_scene_words"]["basis"] == "structural_heuristic"
+
+
+def test_gamma_staccato_tail_monotonic_and_consistent_with_presets() -> None:
+    # Shorter mean ASL yields a strictly larger lower-tail P(L <= 6) share.
+    t10 = gamma_staccato_tail_pct(10.0, cv=0.70)
+    t16 = gamma_staccato_tail_pct(16.0, cv=0.70)
+    t24 = gamma_staccato_tail_pct(24.0, cv=0.70)
+    assert t10 > t16 > t24 > 0.0
+
+    # Every built-in preset's staccato_pct band brackets its Gamma lower-tail
+    # predictions across typical fiction dispersion (CV = 0.65..0.75).
+    for corridor in GENRE_CORRIDORS.values():
+        asl_lo, asl_hi = corridor.asl
+        stac_lo, stac_hi = corridor.staccato_pct
+        tail_at_hi_asl = gamma_staccato_tail_pct(asl_hi, cv=0.65)
+        tail_at_lo_asl = gamma_staccato_tail_pct(asl_lo, cv=0.70)
+        assert stac_lo <= tail_at_hi_asl + 2.0
+        assert stac_hi >= tail_at_lo_asl - 4.0
+
+    with pytest.raises(ValueError):
+        gamma_staccato_tail_pct(0.0)
+    with pytest.raises(ValueError):
+        gamma_staccato_tail_pct(12.0, cv=0.0)
+
+
+def test_derive_and_evaluate_empirical_corridor() -> None:
+    observations: list[dict[str, float | None]] = [
+        {"asl": 12.0, "dialogue_pct": 30.0, "staccato_pct": 20.0, "avg_scene_words": 1000.0},
+        {"asl": 14.0, "dialogue_pct": 36.0, "staccato_pct": 24.0, "avg_scene_words": 1400.0},
+        {"asl": 16.0, "dialogue_pct": 42.0, "staccato_pct": 28.0, "avg_scene_words": None},
+        {"asl": 18.0, "dialogue_pct": 48.0, "staccato_pct": 32.0, "avg_scene_words": None},
+        {"asl": 20.0, "dialogue_pct": 54.0, "staccato_pct": 36.0, "avg_scene_words": None},
+    ]
+    spec = derive_empirical_corridor(
+        observations,
+        key="house_thrillers",
+        label="House thriller corpus",
+        corpus_scope="5 reference manuscripts",
+        language_scope=("de",),
+        period_scope="2020-2026",
+    )
+    assert spec["non_prescriptive"] is True
+    assert spec["provenance"]["basis"] == "empirical_corpus_quantile"
+    assert spec["bounds"]["asl"] == [14.0, 18.0]
+    assert spec["metric_stats"]["asl"]["median"] == 16.0
+    assert spec["metric_stats"]["asl"]["n"] == 5
+    # Only 2 non-null avg_scene_words (< min_samples=3): must stay unavailable, never invented.
+    assert spec["bounds"]["avg_scene_words"] is None
+    assert spec["metric_stats"]["avg_scene_words"]["status"] == "insufficient_samples"
+
+    evaluated = evaluate_custom_corridor(
+        spec,
+        {"asl": 15.0, "dialogue_pct": 20.0, "staccato_pct": 40.0, "avg_scene_words": 1200.0},
+    )
+    assert evaluated["genre"] == "house_thrillers"
+    assert evaluated["non_prescriptive"] is True
+    assert evaluated["metrics"]["asl"]["position"] == "within"
+    assert evaluated["metrics"]["asl"]["basis"] == "empirical_corpus_quantile"
+    assert evaluated["metrics"]["dialogue_pct"]["position"] == "below"
+    assert evaluated["metrics"]["staccato_pct"]["position"] == "above"
+    assert evaluated["metrics"]["avg_scene_words"]["position"] == "unavailable"
+
+    with pytest.raises(ValueError):
+        derive_empirical_corridor(observations, lower_quantile=0.8, upper_quantile=0.2)
+    with pytest.raises(ValueError):
+        derive_empirical_corridor(observations, min_samples=1)
