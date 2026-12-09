@@ -1673,7 +1673,7 @@ an imprint, searchable text or bookmarks do not establish BFSG compliance.
 ### Project NDA configuration (`[nda]`)
 
 The [five-field generator](#nda-agreements) works without configuring a store.
-Optional project settings select a document language or text model:
+Optional project settings select a document language or custom text model:
 
 ```toml
 [nda]
@@ -1682,53 +1682,31 @@ Optional project settings select a document language or text model:
 ```
 
 `language` takes precedence over the resolved server/project language, then
-project configuration and English. Supported codes are `en`, `de`, `fr`, `es`,
-`it`, `pt` and `nl`. `template` must be nonempty UTF-8 text inside the project,
-at most 2 MiB; paths and symlinks escaping the project are rejected.
-
-The literal placeholders are `{{recipient_name}}`, `{{recipient_address}}`,
-`{{project_title}}`, `{{date}}`, `{{place}}` and optional `{{project_author}}`.
-The project author comes from the project-wide `author_name` setting. Existing
-five-field models remain supported. Unknown fields are rejected;
-supplied values remain literal data. Generation and downloads are described
-[below](#nda-agreements).
+project configuration and English (`en`, `de`, `fr`, `es`, `it`, `pt`, `nl`).
+`template` must be nonempty UTF-8 text inside the project (at most 2 MiB; paths
+escaping the project are rejected). Supported literal placeholders are
+`{{recipient_name}}`, `{{recipient_address}}`, `{{project_title}}`, `{{date}}`,
+`{{place}}` and optional `{{project_author}}` (from project-wide `author_name`).
+Unknown placeholders are rejected.
 
 ## NDA agreements
 
 Under **Project**, enter the recipient's name, optional **Address**, **Project
-name**, **Date** and **Place**. A real loaded project name can be prefilled;
-an empty workspace leaves it blank. The date defaults to the browser's local
-calendar day. Choose **Preview** to read the full friendly agreement, then
-**Download PDF** or **Download text**. The address may span several lines.
-The output is titled **Confidentiality agreement**. It offers the recipient a
-signature line or a clear consent in text form, for example a reply to the email
-that delivered the document; the sending project representative needs no separate
-handwritten signature on this sent copy. Review the details together before
-consenting; generating or downloading a file records no consent and no signature.
-The representative's name is filled from **Author name** in project Settings.
-The five NDA input fields remain unchanged. Without a configured author, the
-download keeps a blank name line for manual completion.
+name**, **Date** (defaults to the browser's local date) and **Place**. Choose
+**Preview** to inspect the plain-language one-page agreement, then **Download
+PDF** or **Download text**.
 
-The native generator uses the resolved project language or the optional
-`nda.language` override. Seven localized text models are available. Preview
-shows text literally, and the browser downloads a paginated PDF or editable
-UTF-8 text. The request returns the document directly; generation creates no
-server files or recipient registry. Details remain in the current form for a
-retry and are not saved across reloads. JavaScript and a compatible live server
-are required for the form; standalone analysis HTML has no NDA controls.
+The generated draft covers parties, manuscript title, purpose, ownership and
+standard exceptions, term and return/deletion, text-form consent (e.g. email
+reply, with no separate handwritten sender signature), and a clear
+non-legal-advice disclaimer. The representative line uses **Author name** from
+project Settings or stays blank for manual completion.
 
-Native PDF text is limited to Windows-1252 Western Latin characters. If a name
-or other value requires a broader repertoire, download UTF-8 text and render it
-with your local document editor. Keep reviewed and signed copies in your own
-project storage. Language selection does not choose a law or jurisdiction.
-
-The wording is editable to fit the project. Language selection and filled fields
-do not establish universal enforceability.
-For trade-secret rules and disclosure exceptions, see
-[§5 GeschGehG](https://www.gesetze-im-internet.de/geschgehg/__5.html) and
-[Directive (EU) 2016/943](https://eur-lex.europa.eu/eli/dir/2016/943/oj/eng).
-[WIPO's trade-secret overview](https://www.wipo.int/en/web/trade-secrets) provides
-broader background. These references do not validate a particular agreement.
+Generation is completely local and stateless: no server files, recipient
+registry or signed-consent records are created, and form values are not saved
+across reloads. Native PDF export uses Windows-1252; download UTF-8 text for
+characters outside Western Latin. Language selection does not choose a country's
+law, and the editable draft is not legal advice.
 
 ## Troubleshooting
 

@@ -154,3 +154,23 @@ def test_draft_offers_text_form_consent_without_sender_signature(
         document = draft(project)
         assert consent_marker in document.text
         assert no_signature_marker in document.text
+
+
+@pytest.mark.parametrize("language,disclaimer_marker", [
+    ("en", "not legal advice"),
+    ("de", "keine Rechtsberatung"),
+    ("fr", "avis juridique"),
+    ("es", "asesoramiento jurídico"),
+    ("it", "consulenza legale"),
+    ("pt", "aconselhamento jurídico"),
+    ("nl", "geen juridisch advies"),
+])
+def test_builtin_drafts_fit_one_page_and_include_non_legal_advice_disclaimer(
+        language: str, disclaimer_marker: str) -> None:
+    with tempfile.TemporaryDirectory() as directory:
+        project = project_at(Path(directory), language)
+        document = draft(project)
+        assert disclaimer_marker in document.text
+        pdf_bytes = document.pdf()
+        assert pdf_bytes.startswith(b"%PDF-1.4")
+        assert b"/Count 1 >>" in pdf_bytes

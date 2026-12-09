@@ -13,10 +13,12 @@ from typing import Any
 from .config import load_project_config, validate_author_name
 from .nda_templates import NDA_DOCUMENT_LABELS, NDA_TEMPLATES
 
+_MAX_TEMPLATE_BYTES = 2 * 1024 * 1024
+
 
 @dataclass(frozen=True)
 class NdaDraft:
-    """A local editable draft, not evidence of consent or signature."""
+    """A local editable draft, not legal advice or evidence of consent."""
 
     title: str
     text: str
@@ -37,6 +39,24 @@ def _field(name: str, value: Any, *, maximum: int = 500, multiline: bool = False
     if len(clean) > maximum or controls or (not multiline and any(c in clean for c in "\r\n\u2028\u2029")):
         raise ValueError(f"NDA {name} is too long or contains unsupported line/control characters")
     return clean
+
+
+def _load_template(root: Path | None, template: Any, language: str) -> str:
+    if template is None:
+        return NDA_TEMPLATES[language]
+    if root is None or not isinstance(template, str) or not template.strip():
+        raise ValueError("NDA template must name a project-owned UTF-8 text file")
+    path = (root / template).resolve()
+    if not path.is_relative_to(root):
+        raise ValueError("NDA template must remain inside the project")
+    with path.open("rb") as stream:
+        raw = stream.read(_MAX_TEMPLATE_BYTES + 1)
+    if len(raw) > _MAX_TEMPLATE_BYTES:
+        raise ValueError("NDA template exceeds 2 MiB")
+    text = raw.decode("utf-8")
+    if not text.strip() or "\0" in text:
+        raise ValueError("NDA template must contain nonempty UTF-8 text without NUL bytes")
+    return text
 
 
 def draft_document(
@@ -74,22 +94,7 @@ def draft_document(
         "date": date_text,
         "place": location,
     }
-    template = settings.get("template")
-    if template is None:
-        text = NDA_TEMPLATES[chosen]
-    else:
-        if root is None or not isinstance(template, str) or not template.strip():
-            raise ValueError("NDA template must name a project-owned UTF-8 text file")
-        path = (root / template).resolve()
-        if not path.is_relative_to(root):
-            raise ValueError("NDA template must remain inside the project")
-        with path.open("rb") as stream:
-            raw = stream.read(2 * 1024 * 1024 + 1)
-        if len(raw) > 2 * 1024 * 1024:
-            raise ValueError("NDA template exceeds 2 MiB")
-        text = raw.decode("utf-8")
-    if not text.strip() or "\0" in text:
-        raise ValueError("NDA template must contain nonempty UTF-8 text without NUL bytes")
+    text = _load_template(root, settings.get("template"), chosen)
 
     def substitute(match: re.Match[str]) -> str:
         key = match.group(1).strip()
