@@ -25,19 +25,20 @@ speed = 1.0
 paragraph_pause = 0.65
 scene_pause = 1.2
 [site_publications]
-"readers" = { "title" = "Schuppen 4 – Begleitheft für Leserinnen und Leser", "introduction" = "Wähle dein zuletzt gelesenes Kapitel, um passende Hintergrundnotizen freizuschalten.", "entries" = [{ "dossier_id" = "urn:uuid:672ab758-9eaf-45dd-adba-1e3b1917a56b", "revision" = 1, "section" = "Einführung für Leserinnen und Leser", "reveal_after_chapter" = 0, "title" = "Der Hafen rund um die Geschichte", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:cfbd2e3f-1883-448e-9f6a-989b07148b32", "revision" = 3, "section" = "Historische Karte", "reveal_after_chapter" = 0, "title" = "Eine Karte aus einer anderen Zeit", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:672ab758-9eaf-45dd-adba-1e3b1917a56b", "revision" = 1, "section" = "Grenzen der Wahrnehmung", "reveal_after_chapter" = 3, "title" = "Was Zeugen tatsächlich sehen", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:0c250d94-f92a-4af9-9a59-e4b5975c8fbd", "revision" = 1, "section" = "Offene Szenenplanung für Kapitel 7", "reveal_after_chapter" = 6, "title" = "Ausblick: Straße oder Brückenwaage?", "include_citations" = false, "include_geography" = false }] }
+"readers" = { "title" = "Schuppen 4 – Begleitheft für Leserinnen und Leser", "introduction" = "Wähle dein zuletzt gelesenes Kapitel, um passende Hintergrundnotizen freizuschalten.", "entries" = [{ "dossier_id" = "urn:uuid:ed13265c-8a40-4864-b86b-35d451ade800", "revision" = 1, "section" = "Einführung für Leserinnen und Leser", "reveal_after_chapter" = 0, "title" = "Der Hafen rund um die Geschichte", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:2752b6d0-6cc6-421b-93a0-2455c458757f", "revision" = 3, "section" = "Historische Karte", "reveal_after_chapter" = 0, "title" = "Eine Karte aus einer anderen Zeit", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:ed13265c-8a40-4864-b86b-35d451ade800", "revision" = 1, "section" = "Grenzen der Wahrnehmung", "reveal_after_chapter" = 3, "title" = "Was Zeugen tatsächlich sehen", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:f0d7267e-2874-42a4-af78-bf080da6ed54", "revision" = 3, "section" = "Versandschein", "reveal_after_chapter" = 5, "title" = "Die leere Empfangszeile", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:f0d7267e-2874-42a4-af78-bf080da6ed54", "revision" = 3, "section" = "Kontorbuch", "reveal_after_chapter" = 6, "title" = "Zwei Einträge unter derselben Nummer", "include_citations" = false, "include_geography" = false }, { "dossier_id" = "urn:uuid:c6d72f46-59d4-4ca9-9928-86926dab5826", "revision" = 1, "section" = "Offene Szenenplanung für Kapitel 7", "reveal_after_chapter" = 6, "title" = "Ausblick: Straße oder Brückenwaage?", "include_citations" = false, "include_geography" = false }] }
 
 [dossier_collections."case_records"]
 name = "Fallakte & Planung"
 dossier_ids = [
-  "urn:uuid:cfbd2e3f-1883-448e-9f6a-989b07148b32",
-  "urn:uuid:0c250d94-f92a-4af9-9a59-e4b5975c8fbd",
+  "urn:uuid:2752b6d0-6cc6-421b-93a0-2455c458757f",
+  "urn:uuid:f0d7267e-2874-42a4-af78-bf080da6ed54",
+  "urn:uuid:c6d72f46-59d4-4ca9-9928-86926dab5826",
 ]
 
 [dossier_collections."setting"]
 name = "Atmosphäre & Rhythmus"
 dossier_ids = [
-  "urn:uuid:672ab758-9eaf-45dd-adba-1e3b1917a56b",
+  "urn:uuid:ed13265c-8a40-4864-b86b-35d451ade800",
 ]
 [register_profiles]
 "hafen_ermittlung" = { "asl" = { "lower" = 12.0, "upper" = 22.0 }, "dialog_pct" = { "lower" = 35.0, "upper" = 65.0 } }

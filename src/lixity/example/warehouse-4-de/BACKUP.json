@@ -11,11 +11,11 @@
   },
   "research": {
     "schema_version": "research-export-local/1",
-    "project_id": "urn:uuid:0a3bfd9f-a0d7-4c33-a095-16ff6469f054",
-    "snapshot": "e0d5149d7b0a208330588f4e122bf6a93ab36f9e6e30e17cf3a704501eee1b28",
-    "file_count": 101,
-    "record_count": 64,
-    "blob_count": 6
+    "project_id": "urn:uuid:085bb768-5aa5-42d6-8651-99427dc59ca2",
+    "snapshot": "02b1aa7ff9928a1a137ad39c78c795ab8541550fa6f121deaf23450665aaf22f",
+    "file_count": 145,
+    "record_count": 89,
+    "blob_count": 9
   },
   "exclusions": [
     "Unselected files and external linked attachments",
@@ -24,16 +24,16 @@
   ],
   "files": {
     "research.tar.gz": {
-      "sha256": "292cbf4720fbaa7140b8a427cf2b27f3bb7acbcf49d2cc9e9913d947c81fa3b3",
-      "bytes": 5816320
+      "sha256": "9216a605aabb8f78c1585d6618721d1299f883870cfd6f53106f23b185bf2b6a",
+      "bytes": 6266880
     },
     "files/lixity.toml": {
-      "sha256": "5fde11c33fa6006f0659863c5cd49a2de75f9d45ab9ad8d5c4374e37239c8b41",
-      "bytes": 2534
+      "sha256": "b72572a45201ea5bd862d73775e75d5f1e4dd5d8e49a5120afc5bb353d5a8856",
+      "bytes": 3068
     },
     "files/schuppen-4-manuskript.md": {
-      "sha256": "2de5c3fb569c60d6948d036d78bc1149f9a6bdab19cb63ca215d57a0b938cee2",
-      "bytes": 20178
+      "sha256": "43bbcacd3e60bc6e92405db7debdd23f98503ca85076957fb9a29dfe54f0cace",
+      "bytes": 20029
     }
   }
 }

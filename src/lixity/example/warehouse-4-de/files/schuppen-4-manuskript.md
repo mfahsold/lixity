@@ -47,7 +47,6 @@ Ivo trat einen Schritt zurück. Er sah zum Tor. Er sah zur Kiste. Dann hob er se
 
 „Haben Sie gesehen, wer die Kiste hier abgestellt hat?“, fragte Hansen. Er war vom Zollposten herübergekommen, mit einem kurzen Bleistift, einem abgegriffenen Dienstbuch und einer Rolle Plombenschnur in der Manteltasche.
 
-<!-- LIXITY-MARKER id="d4c1f634" kind="todo" note="Audio-Regieanweisung für die Aussage des Wächters anlegen: sachlich, trocken, ohne Dramatisierung; 0,8 s Pause nach ‚Hafenbecken‘." -->
 „Im Augenblick kann ich nur sagen, dass zwei Personen am Tor standen“, antwortete der Wächter ruhig. „Als ich sie anrief, liefen sie hinüber zum Hafenbecken.“
 
 „Trugen sie etwas bei sich?“
@@ -175,6 +174,7 @@ Er hob den Daumen. Auch in dieser Zeile fehlte jede Unterschrift. Mara riss das 
 
 Am Fenster sah Mara, wie Ivo allein über den Hof zurückkam. Er legte ein kurzes Stück gerissenen Lederriemens auf das Fensterbrett.
 
+<!-- LIXITY-MARKER id="f2a9b412" kind="todo" note="Offener Handlungsstrang: Klären, ob Ivo in Kapitel 7 einen zweiten blauen Schein aus seinem Mantel zieht oder ob das Motiv erst in Kapitel 8 aufgelöst wird." -->
 „Er hat den Karren stehen lassen“, sagte er atemlos. „Das Pferd mitgenommen.“
 
 Hinter ihm zeigten die leeren Deichseln geradewegs hinüber zur Brückenwaage.
@@ -184,10 +184,8 @@ Hinter ihm zeigten die leeren Deichseln geradewegs hinüber zur Brückenwaage.
 <!-- LIXITY-MARKER id="d0e7f290" kind="todo" note="WIP-Kapitel: Szene an der Brückenwaage ausbauen (Ziel ~450 Wörter). Dialog mit der Waagemeisterin und Abgleich mit der Schichtliste ab 05:50 Uhr fehlen noch." -->
 Im fahlen Licht des Morgens dampfte das Pflaster zwischen Schuppen 4 und der kleinen Waagebude am Südkai. Mara ging neben Hansen über die leere Zufahrt, das Notizbuch fest unter den Arm geklemmt. Am leeren Karren klebte noch der nasse Jutesack, doch von dem Fuhrmann fehlte jede Spur.
 
+<!-- LIXITY-MARKER id="a3b0c523" kind="pruefen" note="Audio-Notiz für Teleprompter: Kapitel 7 noch nicht einsprechen, erst nach Abschluss der Waage-Szene vertonen." -->
 In der Bude brannte noch die kleine Petroleumlampe. Durch das beschlagene Glas sahen sie die Waagemeisterin über ihre Schichtliste gebeugt, während draußen die Morgenglocke zum Schichtwechsel schlug.
 
+<!-- LIXITY-MARKER id="e1f8a301" kind="sachcheck" note="Historisch prüfen, was die Brückenwaage im Freihafen 1923 erfasste. Die fiktive Schichtliste nimmt an, dass einzeln geführte Pferde nicht eingetragen wurden." -->
 „Sechs Uhr“, sagte Hansen und blieb vor der Schwelle stehen. „Wenn er ohne Karren weiter ist, taucht er in keinem Wiegebuch auf.“
-
-<!-- LIXITY-MARKER id="e1f8a301" kind="sachcheck" note="Wiegeordnung im Hamburger Freihafen prüfen: Wurden leere Zugpferde am Tor ohne Frachtschein durchgelassen?" -->
-<!-- LIXITY-MARKER id="f2a9b412" kind="todo" note="Offener Handlungsstrang: Klären, ob Ivo am Ende des Kapitels einen zweiten blauen Schein aus seinem Mantel zieht oder ob das Motiv erst in Kapitel 8 aufgelöst wird." -->
-<!-- LIXITY-MARKER id="a3b0c523" kind="pruefen" note="Audio-Notiz für Teleprompter: Kapitel 7 noch nicht einsprechen, erst nach Abschluss der Waage-Szene vertonen." -->

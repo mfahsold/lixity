@@ -843,7 +843,7 @@ def build_research_demo_de(root: Path, project: Path) -> Path:
         '<details class="panel" id="example-context" aria-labelledby="example-heading">'
         '<summary id="example-heading">Über diese schreibgeschützte deutsche WIP-Demo</summary>'
         '<p><em>Die Kiste an Schuppen 4</em> ist ein fiktives deutsches Buchprojekt in Arbeit (WIP): '
-        'sechs Rohfassungs-Kapitel, das bewusst unvollständige Kapitel 7, dreizehn native Arbeitsmarker, '
+        'sechs Rohfassungs-Kapitel, das bewusst unvollständige Kapitel 7, offene Arbeitsmarker, '
         'Audio-Regieanweisungen und verknüpfte Recherche-Dossiers.</p>'
         '<div class="license-links"><a href="../../index-de.html">Über Lixity</a>'
         '<a href="../../guides/first-look-de.html">Kurzer Rundgang</a>'

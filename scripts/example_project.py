@@ -806,6 +806,20 @@ def _populate_de(work_dir: Path) -> dict:
         allow_retention=True,
     )
 
+    receipt_file = work_dir / "versandschein_17.txt"
+    receipt_file.write_text(
+        "## Versandschein, 14. Oktober 1923\n\n"
+        "Versandnummer siebzehn, um 20:00 Uhr von Mara eingetragen. "
+        "Die Zeile für die Empfangsbestätigung ist leer.\n",
+        encoding="utf-8",
+    )
+    receipt_res = research_api.ingest(
+        research_proj, receipt_file, title="Versandschein siebzehn (fiktiv)",
+        context={"genre": "Fiktiver Versandschein", "provenance_note":
+                 "Lesefassung der eigens für die Erzählung gestalteten Requisite."},
+        allow_retention=True,
+    )
+
     def retained_passage(source: dict, phrase: str) -> str:
         return next(passage["id"] for passage in source["passages"] if phrase in passage["verbatim"])
 
@@ -823,6 +837,10 @@ def _populate_de(work_dir: Path) -> dict:
     watchman_passage = retained_passage(witness_source, "liefen sie hinüber zum Hafenbecken")
     weighbridge_passage = retained_passage(weighbridge_source, "Einzeln geführte Zugpferde erscheinen nicht")
 
+    receipt_passage = retained_passage(
+        research_api.get_source(research_proj, receipt_res["source_id"]), "Versandnummer siebzehn",
+    )
+
     dossier_res = research_api.create_dossier(
         research_proj,
         title="Schuppen 4 – Fallakte & Kapitelplan (WIP)",
@@ -832,7 +850,7 @@ def _populate_de(work_dir: Path) -> dict:
             "| Kapitel | Titel | Status | Fokus / Offene Prüfung |\n| --- | --- | --- | --- |\n"
             "| 1 | Das Osttor | Rohfassung | Einstiegsrhythmus, Sachcheck Beleuchtung 1923 |\n"
             "| 2 | Das lose Brett | Rohfassung | Stakkato-Takt + Audio-Pause nach dem 1. Satz |\n"
-            "| 3 | Fragen am Kai | Rohfassung | Dialoganteil, Motiv-Wiederholung, Wächter-Regie |\n"
+            "| 3 | Fragen am Kai | Rohfassung | Audio-Regie gespeichert; Wiederholung im Dialog prüfen |\n"
             "| 4 | Der Zollvermerk | Rohfassung | Behörden-Passiv & Nominalstil, Sachcheck 1923 |\n"
             "| 5 | Die leere Zeile | Rohfassung | Funktionswort-Satz (42 W.) + ruhige Warteszene |\n"
             "| 6 | Übergabe am Morgen | Rohfassung | Tempusbruch in Analyse-Review zurückgestellt |\n"
@@ -880,10 +898,25 @@ def _populate_de(work_dir: Path) -> dict:
             "Laut Schichtliste ab 05:50 Uhr erscheinen einzeln geführte Pferde nicht im Wiegebuch.\n\n"
             "## Nächste Arbeitsschritte\n\n"
             "- Dialog mit der Waagemeisterin ausschreiben (~350 Wörter).\n"
-            "- Klären, ob Ivo bereits in Kapitel 7 einen zweiten blauen Schein vorlegt."
+            "- Klären, ob Ivo bereits in Kapitel 7 einen zweiten blauen Schein vorlegt.\n"
+            "- Historisch prüfen, was die Waage 1923 erfasste. Die Schichtliste ist für den Entwurf erfunden."
         ),
         tags=[MANUAL_DOSSIER_TAG, "WIP", "Brückenwaage"],
         evidence_ids=[weighbridge_passage],
+    )
+
+    exhibits = research_api.create_dossier(
+        research_proj, title="Versandschein und Kontorbuch",
+        body=(
+            "Zwei fiktive Arbeitsbelege für die Spur um Nummer siebzehn.\n\n"
+            "## Versandschein\n\n"
+            "Mara hat die Nummer um 20 Uhr eingetragen. Das Feld für den Empfang blieb leer.\n\n"
+            "## Kontorbuch\n\n"
+            "Die Rückkehr um 18:40 Uhr ist früher vermerkt als der Versand. "
+            "Die gemeinsame Nummer klärt weder die Herkunft der Kiste noch, wer den Karren zurückbrachte."
+        ),
+        tags=[MANUAL_DOSSIER_TAG, "Kontor", "Requisiten"],
+        evidence_ids=[receipt_passage, ledger_passage],
     )
 
     image_resources = {}
@@ -901,6 +934,22 @@ def _populate_de(work_dir: Path) -> dict:
         captured_id = attached["capture"]["source_id"]
         image = next(image for image in attached["images"] if image["source_id"] == captured_id)
         image_resources[image["url"]] = {"media_type": "image/jpeg", "asset_path": "docs/assets/research/" + item["filename"]}
+
+    for filename, section, caption in (
+        ("warehouse-4-receipt.png", "Versandschein", "Nummer siebzehn, 20 Uhr; das Empfangsfeld bleibt leer."),
+        ("warehouse-4-ledger.png", "Kontorbuch", "Zwei Einträge unter derselben Nummer: 18:40 und 20:00 Uhr."),
+    ):
+        current = research_api.get_dossier(research_proj, exhibits["dossier_id"])
+        attached = research_api.attach_dossier_image(
+            research_proj, exhibits["dossier_id"], (RESEARCH_ASSETS / filename).read_bytes(),
+            filename=filename, expected_snapshot=current["snapshot"], expected_revision=current["revision"],
+            allow_retention=True, title=section, section=section, alt=caption,
+            caption=f"{caption} Fiktive Requisite, englisch beschriftet.",
+            context={"genre": "Gestaltete Requisite", "provenance_note": "Für die Erzählung erstellt."},
+        )
+        captured_id = attached["capture"]["source_id"]
+        image = next(image for image in attached["images"] if image["source_id"] == captured_id)
+        image_resources[image["url"]] = {"media_type": "image/png", "asset_path": "docs/assets/research/" + filename}
 
     gate_claim = research_api.create_claim(
         research_proj, title="Versuchter Zugang am Osttor von Schuppen 4",
@@ -930,7 +979,7 @@ def _populate_de(work_dir: Path) -> dict:
         research_proj, title="Zwei Einträge zu Karren siebzehn ohne Empfangsbestätigung",
         statement="Das Hauptbuch verzeichnet eine Rückkehr um 18:40 Uhr und Maras Versand um 20:00 Uhr unter derselben Nummer ohne Unterschrift.",
         confidence="evidenced", time_period="1923-10-14", place="Kontor Schuppen 4",
-        actors=["Mara", "Vorarbeiter", "Hansen"], dossier_id=dossier_res["dossier_id"],
+        actors=["Mara", "Vorarbeiter", "Hansen"], dossier_id=exhibits["dossier_id"],
     )
     research_api.link_evidence(
         research_proj, claim_id=ledger_claim["claim_id"], passage_id=ledger_passage,
@@ -949,6 +998,25 @@ def _populate_de(work_dir: Path) -> dict:
     research_api.link_evidence(
         research_proj, claim_id=witness_claim["claim_id"], passage_id=witness_limits,
         relation="qualifies", rationale="Grenzt die Beobachtung gegen bloße Vermutungen ab.",
+    )
+
+    receipt_claim = research_api.create_claim(
+        research_proj, title="Versandschein siebzehn ohne Empfangsbestätigung",
+        statement="Der fiktive Schein hält Maras Eintrag von 20 Uhr fest. Wer die Sendung erhielt, geht daraus nicht hervor.",
+        confidence="evidenced", dossier_id=exhibits["dossier_id"],
+    )
+    research_api.link_evidence(
+        research_proj, claim_id=receipt_claim["claim_id"], passage_id=receipt_passage,
+        relation="supports", rationale="Die Lesefassung hält Nummer, Eintragszeit und leere Empfangszeile fest.",
+    )
+    weighbridge_claim = research_api.create_claim(
+        research_proj, title="Einzeln geführte Pferde fehlen im Wiegebuch der Erzählung",
+        statement="Laut fiktiver Schichtliste erfasst die Waage Fahrzeuge. Der Weg des Fuhrmanns bleibt offen.",
+        confidence="evidenced", dossier_id=weighbridge_dossier["dossier_id"],
+    )
+    research_api.link_evidence(
+        research_proj, claim_id=weighbridge_claim["claim_id"], passage_id=weighbridge_passage,
+        relation="supports", rationale="Arbeitsregel für die Szene; historischer Sachcheck bleibt offen.",
     )
 
     manuscript = research_proj / DEMOS["de"].project_manuscript
@@ -989,19 +1057,39 @@ def _populate_de(work_dir: Path) -> dict:
         )
         direction = direction_state(research_proj, manuscript)
 
-    for claim_id, query in (
-        (gate_claim["claim_id"], "Jemand hatte sich am Osttor von Schuppen 4 zu schaffen gemacht."),
-        (inspection_claim["claim_id"], "Die erstmalige Eröffnung der Kiste erfolgte am 15. Oktober 1923 um sechs Uhr zehn"),
-        (ledger_claim["claim_id"], "Karren siebzehn: zurückgekehrt, achtzehn Uhr vierzig."),
-        (witness_claim["claim_id"], "Als ich sie anrief, liefen sie hinüber zum Hafenbecken."),
+    for claim, query, note in (
+        (gate_claim, "Jemand hatte sich am Osttor von Schuppen 4 zu schaffen gemacht.",
+         "Der spätere Zollvermerk hält den Versuch am Osttor fest; wer dort war, bleibt offen."),
+        (receipt_claim, "nicht gegengezeichnete Versandschein vom Abend",
+         "Die leere Empfangszeile ist schon beim ersten Auftreten des Scheins wichtig."),
+        (receipt_claim, "Darunter schimmerte eine ältere Zahl durch: siebzehn.",
+         "Dieselbe Nummer steht auf dem Schein. Ob das Brett zur Sendung gehört, bleibt offen."),
+        (witness_claim, "Als ich sie anrief, liefen sie hinüber zum Hafenbecken.",
+         "Der Wächter bezeugt die Richtung bis zum Hafenbecken."),
+        (witness_claim, "Ich konnte die Lampe erkennen, aber ich sah niemanden an Bord.",
+         "Maras Aussage ergänzt das Protokoll um ihre eigene Beobachtungsgrenze."),
+        (witness_claim, "eine Besteigung des gemeldeten Fahrzeugs",
+         "Der Zollvermerk übernimmt die Grenzen beider Aussagen."),
+        (inspection_claim, "Die erstmalige Eröffnung der Kiste erfolgte am 15. Oktober 1923 um sechs Uhr zehn",
+         "Der Nachtrag korrigiert die vorläufige Fassung: Erst auf der Dienststelle wird geöffnet."),
+        (receipt_claim, "Die Zeile für die Empfangsbestätigung war leer.",
+         "Hier lässt sich die fehlende Unterschrift am Versandschein selbst nachvollziehen."),
+        (receipt_claim, "Mit dem Schein konnte sie belegen, welche Zahl sie um acht Uhr eingetragen hatte.",
+         "Die Requisite begrenzt, was Mara mit ihrem Eintrag belegen kann."),
+        (ledger_claim, "Karren siebzehn: zurückgekehrt, achtzehn Uhr vierzig.",
+         "Im Kontorbuch steht die Rückkehr zeitlich vor dem Versand."),
+        (receipt_claim, "Die Empfangszeile blieb leer.",
+         "Mara unterschreibt ihre eigene Beobachtung im Notizbuch; das Empfangsfeld bleibt frei."),
+        (weighbridge_claim, "Wenn er ohne Karren weiter ist, taucht er in keinem Wiegebuch auf.",
+         "Hansens Schluss folgt der fiktiven Schichtliste. Die tatsächliche Praxis von 1923 ist ein offener Sachcheck."),
     ):
         anchor = research_api.resolve_manuscript_anchor(research_proj, manuscript, query=query)
         research_api.link_manuscript_claim(
-            research_proj, manuscript, claim_id, claim_revision=1,
+            research_proj, manuscript, claim["claim_id"], claim_revision=1,
             selection={key: anchor[key] for key in ("start_line", "end_line", "paragraph_sha256", "start", "end", "quote")},
             expected_project_id=anchor["project_id"], expected_snapshot=anchor["snapshot"],
             expected_source_sha256=manuscript_hash, allow_retention=True,
-            note="Explizite Autorenverknüpfung im synthetischen WIP-Manuskript.",
+            note=note,
         )
 
     research_api.record_decision(
@@ -1011,13 +1099,14 @@ def _populate_de(work_dir: Path) -> dict:
         impact_on_plot="Die Kiste bleibt in den Kaiszenen geschlossen; der Tabak wird erst im Zollvermerk offengelegt.",
     )
     research_api.record_decision(
-        research_proj, title="Empfangszeile offen lassen und Kapitel 7 als WIP anlegen",
-        rationale="Die fehlende Unterschrift führt direkt in den noch unvollständigen Entwurf an der Brückenwaage.",
-        claim_id=ledger_claim["claim_id"], dossier_ids=[dossier_res["dossier_id"], weighbridge_dossier["dossier_id"]],
-        impact_on_plot="Zeigt das Projekt als lebendiges Manuskript in Arbeit statt als fertigen Mustertext.",
+        research_proj, title="Mara lässt die Empfangszeile offen",
+        rationale="Ihr Schein belegt ihren eigenen Eintrag. Für eine beobachtete Ankunft fehlt ihr die Grundlage.",
+        claim_id=receipt_claim["claim_id"], dossier_ids=[dossier_res["dossier_id"], exhibits["dossier_id"]],
+        impact_on_plot="Mara unterschreibt ihren eigenen Vermerk und übergibt beide Blätter an Hansen.",
     )
 
     current_case = research_api.get_dossier(research_proj, dossier_res["dossier_id"])
+    current_exhibits = research_api.get_dossier(research_proj, exhibits["dossier_id"])
     prepare_project_settings(research_proj, {
         "site_publications": {"readers": {
             "title": "Schuppen 4 – Begleitheft für Leserinnen und Leser",
@@ -1026,13 +1115,15 @@ def _populate_de(work_dir: Path) -> dict:
                 {"dossier_id": weather_dossier["dossier_id"], "revision": 1, "section": "Einführung für Leserinnen und Leser", "title": "Der Hafen rund um die Geschichte", "reveal_after_chapter": 0},
                 {"dossier_id": dossier_res["dossier_id"], "revision": current_case["revision"], "section": "Historische Karte", "title": "Eine Karte aus einer anderen Zeit", "reveal_after_chapter": 0},
                 {"dossier_id": weather_dossier["dossier_id"], "revision": 1, "section": "Grenzen der Wahrnehmung", "title": "Was Zeugen tatsächlich sehen", "reveal_after_chapter": 3},
+                {"dossier_id": exhibits["dossier_id"], "revision": current_exhibits["revision"], "section": "Versandschein", "title": "Die leere Empfangszeile", "reveal_after_chapter": 5},
+                {"dossier_id": exhibits["dossier_id"], "revision": current_exhibits["revision"], "section": "Kontorbuch", "title": "Zwei Einträge unter derselben Nummer", "reveal_after_chapter": 6},
                 {"dossier_id": weighbridge_dossier["dossier_id"], "revision": 1, "section": "Offene Szenenplanung für Kapitel 7", "title": "Ausblick: Straße oder Brückenwaage?", "reveal_after_chapter": 6},
             ],
         }},
         "dossier_collections": {
             "case_records": {
                 "name": "Fallakte & Planung",
-                "dossier_ids": [dossier_res["dossier_id"], weighbridge_dossier["dossier_id"]],
+                "dossier_ids": [dossier_res["dossier_id"], exhibits["dossier_id"], weighbridge_dossier["dossier_id"]],
             },
             "setting": {
                 "name": "Atmosphäre & Rhythmus",

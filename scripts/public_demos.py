@@ -32,6 +32,10 @@ SHARED_DEMO_MEDIA = {
         "assets/research/hamburg-free-port-1900.jpg",
     "assets/sources/290bff73d4844591b1f63f53a2857cd20eddc9f0cb0f62d4fce12a0f2ed1cbd4.mp4":
         "assets/research/warehouse-4-watchman.mp4",
+    "assets/sources/ad16a26f1f48b613137d306ff093ded2db8514ad382bb80b84623ca3729d77c7.png":
+        "assets/research/warehouse-4-receipt.png",
+    "assets/sources/cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8.png":
+        "assets/research/warehouse-4-ledger.png",
 }
 
 

@@ -80,7 +80,7 @@ def test_german_wip_example_project_has_markers_directions_dossiers_and_wip_chap
     assert "## Die Waage am Südkai (Entwurf)" in text
 
     markers = list_markers(text)
-    assert len(markers) == 13
+    assert len(markers) == 12
     assert {m.kind for m in markers} == {"todo", "sachcheck", "pruefen", "achtung"}
 
     direction = direction_state(target, manuscript)
@@ -105,6 +105,12 @@ def test_shipped_german_example_bundle_restores_cleanly(tmp_path):
     restore_example(EXAMPLE_BUNDLE_DE, target)
     assert (target / "schuppen-4-manuskript.md").read_bytes() == Path("samples/first-look-de.md").read_bytes()
     assert api.audit(target)["ok"]
+    links = api.list_manuscript_links(target)["links"]
+    assert len(links) == 12
+    source_lines = (target / "schuppen-4-manuskript.md").read_text(encoding="utf-8").splitlines()
+    headings = [number for number, line in enumerate(source_lines, start=1) if line.startswith("## ")]
+    assert {sum(heading < link["anchor"]["start_line"] for heading in headings) for link in links} == set(range(1, 8))
+    assert all(link["note"] for link in links)
 
 
 def test_packaged_example_rejects_research_inventory_mismatch(tmp_path):

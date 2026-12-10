@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-09T11:50:09.893193+00:00",
+  "created_at": "2026-12-10T12:43:52.818043+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -61,13 +61,25 @@
       "byte_length": 2809171,
       "sha256": "993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64"
     },
+    "assets/sources/ad16a26f1f48b613137d306ff093ded2db8514ad382bb80b84623ca3729d77c7.png": {
+      "byte_length": 56424,
+      "sha256": "ad16a26f1f48b613137d306ff093ded2db8514ad382bb80b84623ca3729d77c7"
+    },
     "assets/sources/b4534c5bff8e53ee2e243c9ae3efd1323fad21cf2e1c3ee411138613c00af9bf.txt": {
       "byte_length": 1068,
       "sha256": "b4534c5bff8e53ee2e243c9ae3efd1323fad21cf2e1c3ee411138613c00af9bf"
     },
+    "assets/sources/cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8.png": {
+      "byte_length": 53336,
+      "sha256": "cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8"
+    },
     "assets/sources/ea5dc4f5666e7330344aa72de311406029f94c458bc46bcfd0f34c50a0b3b9f7.txt": {
       "byte_length": 441,
       "sha256": "ea5dc4f5666e7330344aa72de311406029f94c458bc46bcfd0f34c50a0b3b9f7"
+    },
+    "assets/sources/f564ed9d8d73fafd78ec32018f101d23cdb6607e205368e13a0e3766b2f719f1.txt": {
+      "byte_length": 145,
+      "sha256": "f564ed9d8d73fafd78ec32018f101d23cdb6607e205368e13a0e3766b2f719f1"
     },
     "assets/teleprompter.js": {
       "byte_length": 55057,
@@ -114,25 +126,25 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 1556916,
-      "sha256": "216e8237ad16edfa8f03b724ca287fb070ac5c90e369b160d90cd11bdb68a689"
+      "byte_length": 1707597,
+      "sha256": "ffcbc77baae6553a19f4ce1dcdb62880bb3c9e9e7e45770d760323bc4b4c3311"
     }
   },
   "manuscript": {
     "name": "schuppen-4-manuskript.md",
-    "source_sha256": "2de5c3fb569c60d6948d036d78bc1149f9a6bdab19cb63ca215d57a0b938cee2"
+    "source_sha256": "43bbcacd3e60bc6e92405db7debdd23f98503ca85076957fb9a29dfe54f0cace"
   },
   "mode": "review",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:c3483c0b-779c-4b23-b058-41e7766431c5",
+    "id": "urn:uuid:62a819eb-5bb8-4b6d-804b-0fd6766dc2e0",
     "language": "de",
     "title": "Die Kiste an Schuppen 4"
   },
   "research": {
     "included": true,
-    "revision_count": 64,
-    "snapshot": "1778b72e1f9ebc11f1f6603c1fa849ca5d08111522b3971a17ed953c16831e98"
+    "revision_count": 89,
+    "snapshot": "63315399acf3c0b4217d476899a0e346023cf2a3ffb982058737bcf541fe570d"
   },
   "schema_version": "lixity-read-only-site/1"
 }

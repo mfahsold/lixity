@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Connect all seven chapters of the German example to its research dossiers.
+  Add the fictional receipt and ledger exhibits, clarify the open historical
+  checks and place work markers beside the passages they concern.
+
 - Give the English and German demo a guided first decision. Read Mara’s passage,
   inspect the receipt, then compare the sentence in the matching browser
   exercise. Keep the full project and publication formats available for further
