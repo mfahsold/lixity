@@ -1,17 +1,13 @@
 # Repository guidance
 
 > [!IMPORTANT]
-> **Documentation ownership**
->
-> This file defines repository constraints and required checks.
-> [CONTRIBUTING.md](CONTRIBUTING.md) owns maintainer procedures.
-> [AGENT_PROFILE.md](AGENT_PROFILE.md) owns agent collaboration and verification practices.
-> [docs/AGENTS.md](docs/AGENTS.md) documents the shipped automation contract.
+> [CONTRIBUTING.md](CONTRIBUTING.md) covers maintainer procedures.
+> [AGENT_PROFILE.md](AGENT_PROFILE.md) covers agent verification.
+> [docs/AGENTS.md](docs/AGENTS.md) covers the shipped CLI, HTTP and MCP contracts.
 
-Lixity provides a manuscript-analysis engine, CLI and local browser app.
-Keep book-specific content and adapters in their own projects. Reuse the
-shared pipeline, settings, translations and UI. Investigate reported bugs
-before changing behavior and keep changes within the task.
+Keep book-specific content and adapters in their own projects. Reuse Lixity's
+pipeline, settings, translations and UI. Investigate bugs before changing
+behavior and keep changes within the task.
 
 ## Layout, packaging and constraints
 
@@ -26,12 +22,10 @@ before changing behavior and keep changes within the task.
   dependencies are `pydantic`, `rich`, `orjson` and `tomli` on Python 3.10.
   Statistical code uses the standard library. Discuss new required dependencies
   before adding them.
-- Package version lives in `src/lixity/_version.py`. A release tag must match
-  it. Follow [release preparation](CONTRIBUTING.md#preparing-a-release) for
-  version pins, generated documentation and artifact verification.
-- Use the repository's [latest published release](https://github.com/mfahsold/lixity/releases/latest)
-  for installation and `src/lixity/_version.py` for the checkout version.
-  [Release history and numbering](README.md#release-citation-and-license).
+- Install from the [latest published release](https://github.com/mfahsold/lixity/releases/latest).
+  The checkout version lives in `src/lixity/_version.py` and must match its
+  release tag. [Release preparation](CONTRIBUTING.md#preparing-a-release) covers
+  version pins, generated documentation and artifact checks.
 - Product, JSON-response and archive schema numbers are independent; keep
   public JSON contracts stable or version any intentional change explicitly.
 - Verification is local-first; use GitHub Actions only where hosted runners,
@@ -55,7 +49,7 @@ before changing behavior and keep changes within the task.
 | Change GitHub workflows | `make workflow-check` with `actionlint`. Keep everyday checks local-first; see [CI and workflow policy](CONTRIBUTING.md#ci-and-test-environments) and [release gates](CONTRIBUTING.md#preparing-a-release). |
 | Inspect or roll out the local browser app | Use one managed port for project views. Follow the [checkout or packaged rollout](docs/INSTALLATION.md#refresh-a-checkout-or-a-packaged-service). |
 | Build or verify the Rust desktop host | Follow the [desktop maintainer guide](desktop/README.md). Use a synthetic project for native app checks. |
-| Finish and roll out a change | Inspect and stage explicit paths, commit and push, then verify every affected local surface. Product changes also require an installed-desktop open test; see [change closeout](AGENT_PROFILE.md#close-out-a-change). |
+| Finish and roll out a change | Follow [Committing](#committing) and the [change closeout checklist](AGENT_PROFILE.md#close-out-a-change). |
 | Publish documentation or a release | Follow the [Pages and Wiki procedures](CONTRIBUTING.md#updating-documentation-and-pages) or [release procedure](CONTRIBUTING.md#preparing-a-release). These are separately authorized operations. |
 
 ## Data boundaries
@@ -86,22 +80,19 @@ before changing behavior and keep changes within the task.
 - Project settings live in the project root's `lixity.toml` or `[tool.lixity]`
   in its `pyproject.toml`; multi-project integrations read explicit root-local
   settings, not global guesses.
-- Report degraded behavior: unknown is not a fallback default, and
-  configuration failures must not look intentional. A measurement that cannot
-  be determined returns unknown with an explanation.
-- A statistical signal supports human review; it is not a quality score or an
-  instruction to rewrite prose. Do not infer tasks from diagnostics.
+- Report configuration failures explicitly. Return unknown with an explanation
+  when a measurement cannot be determined.
+- Use statistical signals to support human review. Keep quality judgments and
+  decisions about rewriting with the author. Do not infer tasks from diagnostics.
 - New metrics need formula documentation in `docs/METHODS.md` and caveats in
   `docs/STABILITY.md`. Update `CHANGELOG.md` under `[Unreleased]`.
 - One current product path, no legacy UI modes: forward existing projects via
   explicit, reviewed release migrations (CONTRIBUTING.md), preserving retained
   sources, immutable revisions and evidence links.
-- Revision & time-series analytics: Historical manuscript snapshots stay immutable,
-  local (`recovery.sqlite3`), and strictly stdlib-based (`sqlite3`, `difflib.SequenceMatcher`).
-  Time-series progression enriches existing UI touchpoints (status lines, comparison
-  dialogs, chapter matrix cells) rather than injecting parallel dashboard views.
-  Never interpolate fictitious measurements across sparse revisions; report missing
-  intervals honestly as gaps.
+- Keep historical manuscript snapshots immutable and local in `recovery.sqlite3`.
+  Use the standard library (`sqlite3`, `difflib.SequenceMatcher`). Show revision
+  trends in existing status lines, comparisons or chapter matrix cells. Leave
+  gaps where revisions provide no measurement.
 
 ## Committing
 
@@ -117,8 +108,9 @@ before changing behavior and keep changes within the task.
   the finding privately through the maintainer procedure.
 - Close out authorized work via [change closeout](AGENT_PROFILE.md#close-out-a-change):
   commit and push, refresh the browser service, and rebuild/verify the installed
-  desktop app when packaged product bytes change. Documentation-only changes may
-  skip the desktop rebuild; state any skipped surface explicitly.
+  desktop app when packaged product bytes change. Open a synthetic project in
+  the installed app to verify product changes. Documentation-only changes may
+  skip the desktop rebuild. State any skipped surface explicitly.
 
 ## What to read
 
