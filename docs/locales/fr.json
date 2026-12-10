@@ -77,7 +77,7 @@
   "tour_share_native": "Partager le lien",
   "tour_share_link": "Ouvrir le lien vers le film",
   "tour_share_copied": "Lien vers le film copié.",
-  "tour_share_failed": "Ouvrez le lien vers le film et copiez l’adresse du navigateur.",
+  "tour_share_failed": "Ouvre le lien vers le film et copie l’adresse du navigateur.",
   "tour_share_vertical": "Télécharger la vidéo courte ({social_duration} s, verticale)",
   "tour_share_card": "Télécharger l’image de partage",
   "tour_share_image": "Télécharger la capture de l’explication",
@@ -96,10 +96,10 @@
   "methods_link": "Méthodes et limites",
   "footer_license": "Lixity est un logiciel libre sous licence AGPL. Tu peux l’utiliser pour un travail d’écriture rémunéré et pour les livres que tu publies toi-même, y compris en autoédition. Une licence commerciale distincte est disponible pour les intégrations logicielles qui ne peuvent pas respecter l’AGPL.",
   "tour_localized_opening": "Un passage annoté dans le manuscrit fictif La caisse de l’entrepôt 4.",
-  "tour_localized_passage": "Ouvrez l’explication de la longueur de la phrase pour voir quels mots ont été comptés.",
+  "tour_localized_passage": "Ouvre l’explication de la longueur de la phrase pour voir quels mots ont été comptés.",
   "tour_localized_context": "Compare la longueur des phrases d’un chapitre à l’autre.",
   "tour_localized_research": "Ouvre le dossier et lis la source sur laquelle s’appuie une affirmation.",
-  "tour_localized_return": "Reviens au passage et relisez-le à la lumière de la source.",
-  "tour_localized_demo": "Ouvre la démonstration et explorez le passage.",
+  "tour_localized_return": "Reviens au passage et relis-le à la lumière de la source.",
+  "tour_localized_demo": "Ouvre la démonstration et explore le passage.",
   "tour_share_video": "Télécharger la visite en français"
 }
