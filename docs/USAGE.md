@@ -1700,8 +1700,9 @@ Unknown placeholders are rejected.
 
 ## NDA agreements
 
-Under **Project**, enter the recipient's name, optional **Address**, **Project
-name**, **Date** (defaults to the browser's local date) and **Place**. Choose
+Under **Project**, open **Confidentiality agreement**. You can do this before
+importing a manuscript. Enter the recipient's name, optional **Address**,
+**Project name**, **Date** (defaults to the browser's local date) and **Place**. Choose
 **Preview** to inspect the plain-language one-page agreement, then **Download
 PDF** or **Download text**.
 

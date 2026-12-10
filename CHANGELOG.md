@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Open the confidentiality agreement form on demand under **Project**.
+  The local draft remains available in an empty workspace.
+
 - Explain the English analysis default and list configured compatibility keys
   that have no effect when running `lixity analyze`. Keep JSON output separate
   from those stderr notices.

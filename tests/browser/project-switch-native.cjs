@@ -122,6 +122,9 @@ server.serve_forever()
       assert.equal(active.project_id, beta.project_id);
       await page.locator('#tab-view-project').click();
       await expect(page.locator('#nda-draft')).toBeVisible();
+      await expect(page.locator('#nda-draft-form')).toBeHidden();
+      await page.locator('#nda-draft > summary').click();
+      await expect(page.locator('#nda-draft-form')).toBeVisible();
       await page.locator('#nda-draft').screenshot({path: path.join(artifacts, `nda-beta-${width}.png`)});
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Project and NDA controls fit the viewport');
       assert.deepEqual(writes, ['/api/project-open'], 'Project selection generates no NDA and saves no metadata');

@@ -70,15 +70,14 @@ it helps the reader check what the mark means.
 
 The confidentiality agreement generator supports authors who want to prepare
 an agreement before sharing an unpublished manuscript with an editor or
-reader. The current local app shows the form under **Project**. It supports
-preview and download before deciding which manuscript material to share.
+reader. Open **Confidentiality agreement** under **Project**, including
+before importing a manuscript. Preview or download the agreement before
+deciding which manuscript material to share.
 [Generate an agreement](USAGE.md#nda-agreements)
 
-For the next placement review, test a compact entry under **Project** where
-authors can find it when preparing a handoff, including before importing a
-manuscript. Keep the form behind that entry so it takes up space only when
-requested. Check whether authors can find it without a hint and understand
-that preview and download prepare a document for them to handle separately.
+In the study, check whether authors find the compact entry without a hint
+and understand that preview and download prepare a document for them to
+handle separately.
 [Study protocol](https://github.com/mfahsold/lixity/blob/main/docs/USER_STUDY_PROTOCOL.md#optional-handoff-probe)
 
 ## What Lixity counts — and what it cannot prove

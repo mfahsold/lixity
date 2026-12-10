@@ -85,8 +85,9 @@ const routePages = context => context.route('https://tour.test/**', route => {
         await page.setViewportSize({width, height: 950});
       }
       await page.goto('https://tour.test/index-de.html');
-      await expect(page.locator('#scene #examples')).toHaveAttribute('href', '#product-tour-preview');
-      await expect(page.locator('.tour-explore')).toHaveAttribute('href', 'demo/de/report.html');
+      await expect(page.locator('.hero-film #examples')).toHaveAttribute('href', '#product-tour-preview');
+      await expect(page.locator('.tour-explore')).toHaveAttribute('href', 'guides/first-look-de.html#quittung');
+      await expect(page.locator('#example-cta')).toHaveAttribute('href', 'demo/de/report.html');
       const sharePanel = page.locator('#tour-share');
       await sharePanel.locator('summary').click();
       const permalink = 'https://lixity.de/index-de.html#product-tour-preview';

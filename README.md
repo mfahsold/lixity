@@ -5,10 +5,9 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](https://github.com/mfahsold/lixity/blob/main/LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23390297.svg)](https://doi.org/10.5281/zenodo.23390297)
 
-Lixity is an open-source workspace for revising a novel on your computer.
-Compare chapters or saved drafts, open the exact passage behind a measurement,
-then edit and save in the same workspace. You can also keep research beside the
-draft, listen to a passage, or prepare a reading copy for someone else.
+Revise your novel on your computer. Compare chapters or drafts, open the
+passage behind a measurement, then edit and save. Lixity is open source and
+the built-in analysis runs offline.
 
 [Try a revision in three minutes](https://lixity.de/sandbox/index.html?lang=en) ·
 [Open the marked passage](https://lixity.de/demo/report.html) ·
@@ -18,25 +17,15 @@ draft, listen to a passage, or prepare a reading copy for someone else.
 
 ## Install and start
 
-1. Choose a desktop preview download for a
-   [Mac with Apple silicon or an Intel processor](https://lixity.de/guides/installation.html#macos),
-   [Windows 64-bit PC](https://lixity.de/guides/installation.html#windows)
-   or [Linux 64-bit PC](https://lixity.de/guides/installation.html#linux).
-   The preview installers are public downloads. Windows and Linux
-   builds target x86-64.
-2. Download the installer, [check the installer in your browser](https://lixity.de/guides/installation.html#installer-check)
-   and follow the setup steps for your computer. The desktop app includes the analysis runtime.
-3. Open Lixity. Choose **Try the example offline**
-   for an editable sample, **Open a project folder** for work already in a
-   project, or **Import a manuscript** to bring in a Word, Markdown or text file.
+1. Choose the [desktop preview](https://lixity.de/guides/installation.html#desktop)
+   for your computer and [check the installer](https://lixity.de/guides/installation.html#installer-check).
+2. Open Lixity. Choose **Try the example offline** for an editable sample,
+   **Open a project folder** for an existing project, or **Import a manuscript**
+   for a Word, Markdown or text file.
    [First session](https://github.com/mfahsold/lixity/blob/main/docs/ONBOARDING.md)
 
-Try the [browser exercise](https://lixity.de/sandbox/index.html)
-or follow a finding in the [read-only demo](https://lixity.de/demo/report.html)
-before installing. The published
-[local browser app and CLI](https://lixity.de/guides/installation.html#install)
-are available through PyPI. Follow the [German setup guide](https://lixity.de/guides/installation-de.html#install)
-or the [technical installation manual](https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md)
+[Anleitung auf Deutsch](https://lixity.de/guides/installation-de.html#desktop) ·
+[PyPI setup for the local browser app and CLI](https://lixity.de/guides/installation.html#install)
 
 <a id="choose-what-leaves-the-project"></a>
 
@@ -57,20 +46,16 @@ or the [technical installation manual](https://github.com/mfahsold/lixity/blob/m
   [Confidentiality agreement](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#nda-agreements) ·
   [Reading website export](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#export-a-reading-website)
 
-The **interface** is localized in seven languages (German, English, French,
-Spanish, Italian, Portuguese and Dutch). **Language-dependent analysis
-coverage** is separate: English is the default analysis language unless chosen
-explicitly (or via `--language auto`), and linguistic rules and validation are
-deepest for German and English.
+The interface supports seven languages. Choose the manuscript's analysis
+profile before comparing results. English is the default. Analysis coverage
+and validation are deepest for German and English.
 [Language coverage](https://github.com/mfahsold/lixity/blob/main/docs/LOCALIZATION.md) ·
 [Methods](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) ·
 [Manuals by task](https://github.com/mfahsold/lixity/blob/main/docs/README.md)
 
-Sentence lengths, quotation spans and repeated phrases can help you choose
-which passage to reread. Use the surrounding text to make the editorial
-decision. The [methods](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md)
-and [validation notes](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
-explain how the measurements work and where they can fail.
+Measurements such as sentence length and repetition point to passages worth
+rereading. Use the surrounding text to make the editorial decision.
+[Validation and limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
 
 ## Use the analysis engine
 

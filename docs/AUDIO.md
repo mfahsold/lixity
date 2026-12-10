@@ -7,24 +7,6 @@ rendering an entire chapter. [First read-through](#getting-started)
 [Workspace](WORKSPACE.md) · [CLI commands](USAGE.md) ·
 [Installation](INSTALLATION.md#find-your-setup-task)
 
-| I want to… | Open in the workspace | Commands and details |
-| --- | --- | --- |
-| Record a voice or import a take | **Project → Settings → Audio and services → Record author's voice** | `audio-reference` · [Record and review](#author-voice-recording-and-listening) |
-| Build a manuscript-specific voice calibration set | **Author's voice → Project voice probe** | `audio-reference probe-script` · [Voice probe](#project-specific-voice-calibration-probe) |
-| Choose the narrator or edit pronunciation | **Project → Settings → Audio and services → Voice profiles** | [Voice profiles](#voice-profiles) · [Project pronunciations](#project-pronunciations) |
-| Choose an input or check its level | **Project → Settings → Audio and services → Microphone and levels** | `audio-microphone`, `audio-calibrate` · [Microphone and calibration](#microphone-settings-and-calibration-audio-microphone-audio-calibrate-audio-reference-record) |
-| Hear a paragraph or shape its delivery | **Manuscript → Listen and direct → Listen & direct** | `read-aloud`, `audio-direction` · [Passage direction](#passage-direction) |
-| Render, import or review a chapter recording | **Manuscript → Listen and direct → Chapter audio** | `read-aloud`, `audio-import` · [Chapter recordings](#retain-or-import-chapter-audio) |
-| Rehearse aloud with cues and record my microphone | **Manuscript → Teleprompter** | [Teleprompter](#manuscript-teleprompter-direction-cues-phonetics-and-synchronized-dossier-images) |
-| Export a plan or compare an external recording | **Export direction** or **Inspect external recording** in the manuscript audio panels | `audio-export-plan`, `audio-inspect`, `audio-verify` · [Plan export](#audio-export-and-external-providers) · [Recording inspection](#inspect-and-compare-externally-generated-audio) |
-| Check a service or review an audio settings upgrade | **Services & audio queue** or **Voice profiles** in project settings | `audio-status`, `audio-migrate` · [Audio status](#audio-status) · [Settings upgrades](#audio-settings-upgrades-and-recovery) |
-
-Use `lixity read-aloud --help` or `lixity audio-reference --help` for installed
-examples and action-specific options. Merely reading help never captures or
-synthesizes audio.
-
-Native JSON plan previews include a run summary with the saved-direction setting, the number of matching current free-text instructions (null when unavailable), pronunciation substitutions and planned pause seconds. Counts apply to the selected scope. Playback timing and pronunciation quality require listening.
-
 ## Getting started
 
 ### Read a passage in your own voice
@@ -48,6 +30,20 @@ Native JSON plan previews include a run summary with the saved-direction setting
    **Chapter recording** to review the retained WAV before including it in a
    reader export. [Listening checks](#check-narration-continuity-before-a-chapter-render) ·
    [Chapter recordings](#retain-or-import-chapter-audio)
+
+### Find an audio control
+
+| I want to… | Open in the workspace | Commands and details |
+| --- | --- | --- |
+| Record a voice or import a take | **Project → Settings → Audio and services → Record author's voice** | `audio-reference` · [Record and review](#author-voice-recording-and-listening) |
+| Build a manuscript-specific voice calibration set | **Author's voice → Project voice probe** | `audio-reference probe-script` · [Voice probe](#project-specific-voice-calibration-probe) |
+| Choose the narrator or edit pronunciation | **Project → Settings → Audio and services → Voice profiles** | [Voice profiles](#voice-profiles) · [Project pronunciations](#project-pronunciations) |
+| Choose an input or check its level | **Project → Settings → Audio and services → Microphone and levels** | `audio-microphone`, `audio-calibrate` · [Microphone and calibration](#microphone-settings-and-calibration-audio-microphone-audio-calibrate-audio-reference-record) |
+| Hear a paragraph or shape its delivery | **Manuscript → Listen and direct → Listen & direct** | `read-aloud`, `audio-direction` · [Passage direction](#passage-direction) |
+| Render, import or review a chapter recording | **Manuscript → Listen and direct → Chapter audio** | `read-aloud`, `audio-import` · [Chapter recordings](#retain-or-import-chapter-audio) |
+| Rehearse aloud with cues and record my microphone | **Manuscript → Teleprompter** | [Teleprompter](#manuscript-teleprompter-direction-cues-phonetics-and-synchronized-dossier-images) |
+| Export a plan or compare an external recording | **Export direction** or **Inspect external recording** in the manuscript audio panels | `audio-export-plan`, `audio-inspect`, `audio-verify` · [Plan export](#audio-export-and-external-providers) · [Recording inspection](#inspect-and-compare-externally-generated-audio) |
+| Check a service or review an audio settings upgrade | **Services & audio queue** or **Voice profiles** in project settings | `audio-status`, `audio-migrate` · [Audio status](#audio-status) · [Settings upgrades](#audio-settings-upgrades-and-recovery) |
 
 ### Which recording to use
 

@@ -14,7 +14,11 @@ timeline. Add `--ssml` for the SSML projection. `read-aloud --timeline` and
 speech plan. Export does not invoke synthesis, read local
 voice-reference bytes or inspect credential values. JSON retains effective
 spoken text and source/substitution provenance, direction, voice-profile choices
-and pause values. Unmeasured speech timing is null/unknown. SSML limitations are
+and pause values. The native JSON preview summarizes the saved direction
+setting, matching free-text instructions (null when unavailable), pronunciation
+substitutions and planned pause seconds for the selected scope. Playback timing
+and pronunciation require listening. Unmeasured speech timing is null.
+SSML limitations are
 explicit; a provider voice name is not a portable voice identity, and free-form
 direction and reference recordings do not have a standard SSML equivalent.
 
