@@ -316,9 +316,10 @@ def test_publication_discovery_preserves_component_validation(values):
 def test_publication_discovery_tracks_the_shared_text_policy(monkeypatch):
     from dataclasses import replace
 
-    from lixity import publication
+    from lixity import publication_metadata
 
-    monkeypatch.setitem(publication._FIELDS, "publisher_name", replace(publication._FIELDS["publisher_name"], max_chars=5))
+    fields = publication_metadata._FIELDS
+    monkeypatch.setitem(fields, "publisher_name", replace(fields["publisher_name"], max_chars=5))
     field = api.about()["configuration"]["publication_schema"]["properties"]["publisher_name"]
     assert field["x-lixity-text"]["max_chars"] == 5
     assert PublicationSettings(publisher_name="  Short  ").publisher_name == "Short"
