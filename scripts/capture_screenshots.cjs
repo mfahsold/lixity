@@ -460,7 +460,9 @@ async function main() {
         const before = await page.evaluate(() => captureRequests.length);
         await page.locator('#r-filter-dossiers').fill('warehouse');
         assert.equal(await page.evaluate(() => captureRequests.length), before, 'List filtering is local');
-        const card = page.locator('#research-dossiers-list .research-card:visible').filter({hasText: 'Warehouse 4 case notes'});
+        const exhibit = name.startsWith('dashboard-dossier-receipt') || name.startsWith('dashboard-dossier-ledger');
+        const title = exhibit ? 'Warehouse 4 exhibit book' : 'Warehouse 4 case notes';
+        const card = page.locator('#research-dossiers-list .research-card:visible').filter({hasText: title});
         await card.locator('[data-research-detail]').click();
         await card.locator('.research-details-body .research-prose').first().waitFor();
         for (const image of await card.locator('.dossier-image img').all()) {
@@ -470,7 +472,15 @@ async function main() {
             await image.elementHandle());
           await image.evaluate(element => element.decode());
         }
-        if (name.startsWith('dashboard-dossier-geography')) {
+        if (exhibit) {
+          const alt = name.startsWith('dashboard-dossier-receipt') ? 'Fictional dispatch receipt' : 'Fictional ledger';
+          const figure = '.dossier-image:has(img[alt^="' + alt + '"])';
+          const selected = card.locator(figure);
+          assert.equal(await selected.count(), 1, 'Show one complete exhibit with its native caption');
+          assert.ok(await selected.evaluate(node => node.getBoundingClientRect().width <= innerWidth),
+            'The exhibit must fit the viewport');
+          await save(capture.target, figure);
+        } else if (name.startsWith('dashboard-dossier-geography')) {
           const map = card.locator('.geography-map.leaflet-container');
           await map.waitFor();
           const before = await page.evaluate(() => captureRequests.length);

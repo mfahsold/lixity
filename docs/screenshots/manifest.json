@@ -20,6 +20,30 @@
       "destination": "guides/first-look.html"
     },
     {
+      "file": "dashboard-dossier-receipt.webp",
+      "role": "support",
+      "question": "What did Mara sign for?",
+      "alt": "Lixity dossier showing the fictional dispatch receipt. Mara entered 17 at 20:00. The receiving signature is blank.",
+      "caption": "Open the retained receipt to see which part of the record Mara can account for.",
+      "destination": "guides/first-look.html#receipt"
+    },
+    {
+      "file": "dashboard-dossier-ledger.webp",
+      "role": "guide",
+      "question": "Where did the number 17 appear earlier?",
+      "alt": "Lixity dossier showing the fictional ledger. Cart 17 returned at 18:40 and dispatch 17 was recorded at 20:00.",
+      "caption": "The two rows record separate actions. The shared number leaves the relationship open.",
+      "destination": "guides/first-look.html#receipt"
+    },
+    {
+      "file": "dashboard-dossier-receipt-mobile.webp",
+      "role": "reference",
+      "question": "Can I open the receipt on a narrow screen?",
+      "alt": "The fictional dispatch receipt and its dossier caption on a narrow screen.",
+      "caption": "The image is shown within the mobile dossier and opens at full size in the image viewer.",
+      "destination": "guides/first-look.html#receipt"
+    },
+    {
       "file": "dashboard-research-search.webp",
       "role": "support",
       "question": "What does the saved source say?",

@@ -517,14 +517,10 @@ def build_outreach_package(source: Path, output: Path, *, language: str = "en") 
         clips = SOCIAL_CLIPS
     else:
         screenshots = home_screenshot_paths(language)
-        images = [{"file": Path(screenshots[role]).name,
-                   "role": "lead" if role == "measurement" else "support",
-                   "question": fields[question_key], "alt": fields[alt_key],
-                   "caption": fields[caption_key], "destination": demo.report_path + fragment}
-                  for role, question_key, alt_key, caption_key, fragment in (
-                      ("measurement", "scene_title", "tour_share_image_alt", "tour_localized_passage", ""),
-                      ("research", "research_title", "research_image_alt", "tour_localized_research", "#research-manager"),
-                  )]
+        measurement = Path(screenshots["measurement"]).name
+        images = [{"file": measurement, "role": "lead", "question": fields["scene_title"],
+                   "alt": fields["tour_share_image_alt"], "caption": fields["tour_localized_passage"],
+                   "destination": demo.report_path}]
         _, width, height, limit = next(clip for clip in SOCIAL_CLIPS if clip[0] == PORTRAIT_SOCIAL)
         clips = ((demo.portrait_social_filename, width, height, limit),)
     share_path = home_share_card_path(language)
@@ -549,6 +545,18 @@ def build_outreach_package(source: Path, output: Path, *, language: str = "en") 
         (prepared / "images").mkdir(parents=True)
         (prepared / "videos").mkdir()
         image_paths = [(item, "screenshots/" + item["file"]) for item in images]
+        if language != "en":
+            sources = json.loads((source / "assets/research/sources.json").read_text(encoding="utf-8"))
+            harbour = next(item for item in sources["sources"] if item["id"] == "hamburg-harbour-1890-1900")
+            relative = "assets/research/" + harbour["filename"]
+            if sha256((source / relative).read_bytes()).hexdigest() != harbour["sha256"]:
+                raise ValueError(f"Unreviewed research image: {relative}")
+            image_paths.append(({
+                "file": harbour["filename"], "role": "support", "question": fields["research_title"],
+                "alt": fields["research_harbour_alt"], "caption": fields["research_harbour_caption"],
+                "destination": demo.report_path + "#research-manager", "credit": harbour["credit"],
+                "rights": harbour["rights"], "source_url": harbour["source_url"],
+            }, relative))
         for item, relative in [*image_paths, (share_image, share_path)]:
             content = (source / relative).read_bytes()
             (prepared / "images" / item["file"]).write_bytes(content)
@@ -556,7 +564,11 @@ def build_outreach_package(source: Path, output: Path, *, language: str = "en") 
             manifest["images"].append({**details, "sha256": sha256(content).hexdigest(), "byte_length": len(content)})
             lines.extend(["## " + item["question"], "", "Image: images/" + item["file"],
                           "Alt: " + item["alt"], "Caption: " + item["caption"],
-                          "Destination: " + BASE + item["destination"], ""])
+                          "Destination: " + BASE + item["destination"]])
+            if "credit" in item:
+                lines += ["Credit: " + item["credit"], "Rights: " + item["rights"],
+                          "Source: " + item["source_url"]]
+            lines.append("")
         lines.extend([
             f"## {fields['film_title']}", "", fields["film_context"], "",
             "Full tour with transcript: " + share_url,
@@ -668,13 +680,13 @@ def _prepare_static_captures(args: argparse.Namespace, parser: argparse.Argument
         identity_check=manuscript_identity_check(text, title, "Example Author"),
     )
     dashboard_path = _write_html("dashboard.html", dashboard)
-    _queue_capture(dashboard_path, OUT_DIR / "dashboard-light.png", 1480, 945)
+    _queue_capture(dashboard_path, OUT_DIR / "dashboard-light.webp", 1480, 945)
     for name in ("dashboard-reader-focus.png", "dashboard-measurement-focus.webp"):
         _queue_capture(dashboard_path, OUT_DIR / name, 760, 820)
     _queue_capture(dashboard_path, OUT_DIR / "dashboard-mobile.webp", 390, 1028)
     for view in ("project-settings", "project-import"):
-        _queue_capture(dashboard_path, OUT_DIR / f"dashboard-{view}.png", 1480, 1050)
-    _queue_capture(dashboard_path, OUT_DIR / "dashboard-dark.png", 1480, 945)
+        _queue_capture(dashboard_path, OUT_DIR / ("dashboard-project-settings.png" if view == "project-settings" else "dashboard-project-import.webp"), 1480, 1050)
+    _queue_capture(dashboard_path, OUT_DIR / "dashboard-dark.webp", 1480, 945)
     _queue_capture(dashboard_path, OUT_DIR / "dashboard-heatmap.png", 1750, 1000)
 
     # Editorial still and walkthrough share one marked manuscript.
@@ -736,11 +748,14 @@ def _prepare_static_captures(args: argparse.Namespace, parser: argparse.Argument
         ),
     )
     for view in ("dossiers", "search", "claims", "timeline", "decisions", "review"):
-        _queue_capture(research_workspace, OUT_DIR / f"dashboard-research-{view}.png", 1480, 1000)
+        _queue_capture(research_workspace, OUT_DIR / f"dashboard-research-{view}.webp", 1480, 1000)
     for visual in ("image", "photo", "geography", "diagram", "image-zoom"):
-        suffix = "webp" if visual in ("photo", "image-zoom") else "png"
+        suffix = "png" if visual == "diagram" else "webp"
         _queue_capture(research_workspace, OUT_DIR / f"dashboard-dossier-{visual}.{suffix}", 1480, 1000)
     _queue_capture(research_workspace, OUT_DIR / "dashboard-dossier-image-mobile.webp", 390, 1000)
+    _queue_capture(research_workspace, OUT_DIR / "dashboard-dossier-receipt.webp", 960, 1000)
+    _queue_capture(research_workspace, OUT_DIR / "dashboard-dossier-receipt-mobile.webp", 390, 844)
+    _queue_capture(research_workspace, OUT_DIR / "dashboard-dossier-ledger.webp", 960, 1000)
 
     if args.video:
         video_dir = WORK_DIR / "videos"
@@ -778,7 +793,7 @@ def _prepare_static_captures(args: argparse.Namespace, parser: argparse.Argument
             if not CAPTURES:
                 parser.error("No matching video capture")
     else:
-        approved = {item["file"] for item in screenshot_manifest(BASE_DIR / "docs")}
+        approved = {item["file"] for item in screenshot_manifest(BASE_DIR / "docs", allow_missing=True)}
         available = {_reviewed_capture_name(capture) for capture in CAPTURES}
         if approved - available:
             parser.error("Reviewed images lack capture definitions: " + ", ".join(sorted(approved - available)))
@@ -970,7 +985,8 @@ def main() -> int:
             for future in futures:
                 future.result()
 
-    encode_homepage_hero_webp()
+    if not args.only or any(name.startswith(("dashboard-light", "dashboard-dark")) for name in args.only):
+        encode_homepage_hero_webp()
     sync_screenshot_catalog()
     corrected = sync_embedded_image_sizes()
     print(

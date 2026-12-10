@@ -12,6 +12,7 @@ defines how to regenerate and review the output.
 | Homepage link previews | Homepage headlines, canonical brand mark and localized light workspace captures | `docs/assets/brand/share-card-*.png`, Open Graph and Twitter metadata | [Sharing media](#sharing-media) |
 | Public site layout and controls | Packaged `design-tokens.css` and `components.css`, `docs/assets/site.css`, `docs/assets/home.css`, `docs/templates/` and `docs/locales/` | Shared components, seven localized homepages, standard guide and article controls | [Public site](#public-site) |
 | Public demo editions | [Demo catalog](https://github.com/mfahsold/lixity/blob/main/scripts/public_demos.py) and [sample manuscripts](https://github.com/mfahsold/lixity/blob/main/samples/README.md) | Localized workspace reports and their configured reading assets via `make examples`. The catalog also supplies the demo pages and review dates in the sitemap via `make docs-sync`. | [Demo build](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#rebuild-the-public-examples) |
+| Historical sources and fictional exhibits | `docs/assets/research/`, with provenance for historical images in its [source manifest](assets/research/sources.json) | Native dossier resources, staged demo copies, reviewed guide screenshots and outreach handoffs | [Demo editions](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#editions-at-a-glance) |
 | Screenshots | `docs/screenshots/manifest.json` | `docs/screenshots/*.png` / `.webp`, catalog table, outreach package | [Product screenshots](screenshots/README.md) |
 | Product film | Public demo editions, `docs/videos/product-tour*-timing.json` and the site locale files | `docs/videos/*.mp4`, `.webm`, posters, `.vtt`, guide clips | [Product videos](videos/README.md) |
 
@@ -73,13 +74,12 @@ cards are the homepages' social link previews. Article cards keep their own
 images. Run `make docs-sync` after regenerating a card, then check the link and
 preview using `make pages-preview`. Some social platforms cache preview images.
 
-The homepage hero PNG stays canonical for metadata and social previews.
-`make screenshots` also encodes WebP siblings for every homepage still and the
-1440 px responsive hero variant; the page selects between them with `srcset`
-and `sizes`. The portrait tour poster is fetched only when the recording is
-near the viewport. Staging includes only these reviewed derivatives. The
-English homepage pairs the dossier view with the claim view; the other
-languages keep the localized dossier still until their claim captures exist.
+The reviewed hero WebP and its 1440 px derivative serve the homepage. The
+localized social cards serve link metadata. The research section uses the
+historical harbour print with attribution. The [first-look guide](guides/first-look.html#receipt)
+shows the fictional receipt in the native dossier at desktop and mobile
+widths, with a separate link to the ledger. Localized outreach packages
+include the credited harbour print alongside their local analysis capture.
 
 ## Public site
 

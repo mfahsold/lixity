@@ -28,6 +28,9 @@ capture variant.
 | --- | --- | --- |
 | Why does this passage feel faster? | [dashboard-measurement-focus.webp](dashboard-measurement-focus.webp) | lead: Inspect the literal count and its separate paragraph comparison, then read the scene. |
 | Where should I look next? | [dashboard-heatmap.png](dashboard-heatmap.png) | support: Compare chapters within this invented manuscript; the table continues horizontally and colors do not grade writing. |
+| What did Mara sign for? | [dashboard-dossier-receipt.webp](dashboard-dossier-receipt.webp) | support: Open the retained receipt to see which part of the record Mara can account for. |
+| Where did the number 17 appear earlier? | [dashboard-dossier-ledger.webp](dashboard-dossier-ledger.webp) | guide: The two rows record separate actions. The shared number leaves the relationship open. |
+| Can I open the receipt on a narrow screen? | [dashboard-dossier-receipt-mobile.webp](dashboard-dossier-receipt-mobile.webp) | reference: The image is shown within the mobile dossier and opens at full size in the image viewer. |
 | What does the saved source say? | [dashboard-research-search.webp](dashboard-research-search.webp) | support: Read the retained source passage before following its claim and authored decision. |
 | What did the author decide? | [dashboard-research-decisions.webp](dashboard-research-decisions.webp) | support: An authored creative choice, not an automatically verified fact. |
 | Does the rhythm fit the scene? | [dashboard-reader-focus.png](dashboard-reader-focus.png) | support: Return to prose to make the editorial decision; this view does not demonstrate analysis. |
@@ -96,6 +99,11 @@ make docs-sync
 ```
 
 The capture uses a local browser with intercepted requests to the demo files.
+In the Warehouse 4 guide, the receipt and ledger come from the native exhibit
+figures. The receipt has a separate narrow capture, and the original fictional
+exhibits live with the [research assets](../assets/research/sources.json).
+Use the original exhibit when a feed post asks the reader to inspect the
+document itself; use the screenshot when showing where it appears in Lixity.
 The manifest grants all six non-English variants for each home image and lists
 the additional German guide images. The website generator reads capture sizes
 from the outputs and Pages stages only reviewed variants.

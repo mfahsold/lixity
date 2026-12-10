@@ -133,7 +133,7 @@ PUBLIC_TREES = {
 DEMO_READER_AUDIO_CHAPTERS = DEMOS['en'].reader_audio_chapters
 
 
-def screenshot_manifest(source: Path) -> list[dict[str, str]]:
+def screenshot_manifest(source: Path, *, allow_missing: bool = False) -> list[dict[str, str]]:
     """Read the single reviewed image inventory used by capture and publication."""
     if (source / "screenshots").is_symlink():
         raise ValueError("Symlink in screenshot directory")
@@ -163,7 +163,7 @@ def screenshot_manifest(source: Path) -> list[dict[str, str]]:
                 or ":" in item["destination"] or ".." in item["destination"].split("/")):
             raise ValueError("Invalid screenshot entry")
         image = path.parent / item["file"]
-        if image.is_symlink() or not image.is_file():
+        if image.is_symlink() or (not image.is_file() and (not allow_missing or image.exists())):
             raise ValueError("Missing reviewed screenshot")
         names.add(item["file"])
     return data["images"]
