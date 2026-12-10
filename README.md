@@ -5,10 +5,10 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](https://github.com/mfahsold/lixity/blob/main/LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23390297.svg)](https://doi.org/10.5281/zenodo.23390297)
 
-Open the passage behind the measurement. Lixity is an open-source workspace
-for revising novels. Compare chapters or saved drafts, then open the exact
-words behind a finding and decide whether to revise. Built-in analysis runs
-locally.
+Lixity is an open-source workspace for revising a novel on your computer.
+Compare chapters or saved drafts, open the exact passage behind a measurement,
+then edit and save in the same workspace. You can also keep research beside the
+draft, listen to a passage, or prepare a reading copy for someone else.
 
 [Try a revision in three minutes](https://lixity.de/sandbox/index.html?lang=en) ·
 [Open the marked passage](https://lixity.de/demo/report.html) ·
@@ -48,15 +48,13 @@ or the [technical installation manual](https://github.com/mfahsold/lixity/blob/m
 - **Keep research by the text.** Link passages to dossiers, notes and exact
   source quotations. Revisit the retained source version behind a citation.
   [Research and dossiers](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md)
-- **Rehearse and listen.** Record your microphone in the teleprompter and save a
-  reviewed excerpt as a voice reference. With a configured speech engine, preview
-  pronunciation and delivery on one paragraph before rendering a chapter.
-  In checkout builds, keep alternative chapter takes and create a stereo mix with
-  the local SoundCraft CLI. [Mix chapter takes](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#mix-chapter-takes-with-soundcraft) ·
-  [Audio first steps](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#getting-started) ·
-  [Author-voice development status](https://github.com/mfahsold/lixity/blob/main/docs/PRODUCT.md#development-status-for-author-voice)
+- **Listen before revising.** Audition a single paragraph with a configured
+  voice or read the passage aloud with the teleprompter.
+  [Audio first steps](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#getting-started)
 - **Share a reading copy.** Export a manuscript or dossier PDF, or prepare a
   reading website with the chapters and background you choose.
+  For a confidential handoff, prepare an agreement before you share the draft.
+  [Confidentiality agreement](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#nda-agreements) ·
   [Reading website export](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#export-a-reading-website)
 
 The **interface** is localized in seven languages (German, English, French,

@@ -168,8 +168,12 @@ from new bytecode files.
 After review, move retained release and QA evidence to separate local storage.
 Keep receipts, the associated revision, and reviewed media together. A local
 link from the original archive path preserves existing evidence references.
-Check registered worktrees through that path before pruning Git metadata.
-Clear generated caches separately from retained evidence.
+Use `git worktree list` to inventory registered checkouts and
+`git worktree prune --dry-run --verbose` to identify stale registrations.
+An existing checkout needs its own status and evidence review before removal.
+Check disk usage with `du -sh .artifacts desktop/build desktop/target` from the
+main checkout. Treat the Cargo target as a rebuildable cache. Review build
+outputs and artifact directories for receipts and retained evidence first.
 
 #### Trace runtime warnings
 

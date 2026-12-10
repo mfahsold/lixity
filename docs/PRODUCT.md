@@ -25,6 +25,12 @@ workflows already in the checkout, including the optional German
 tiny-voca-de passage preview. Keep that preview at passage scale while the
 study evaluates how listening fits the revision workflow.
 
+For work during this period, tie each proposed change to an observed obstacle
+in passage review or to an existing workflow that needs a fix. Keep the public
+examples focused on opening a passage, making a decision, and saving an edit.
+Use the audio and research manuals for engine-specific setup and archive
+operations.
+
 ## First revision
 
 1. [Read the Warehouse 4 scene](guides/first-look.html#receipt). Inspect

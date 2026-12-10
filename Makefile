@@ -1,4 +1,11 @@
-.PHONY: help install install-dev test browser-tools browser browser-changed browser-full lint typecheck workflow-check check fast-check audit build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready screenshots videos videos-manifest videos-fetch videos-upload website-media share-cards video-review mcp-check examples brand-assets media clean-caches clean docs-check docs-generated-check docs-sync pages-preview pages-deploy pages-verify macos-desktop-rollout macos-desktop-verify desktop-native-check run start serve stop restart status doctor
+.PHONY: help install install-dev
+.PHONY: test browser-tools browser browser-changed
+.PHONY: browser-full lint typecheck workflow-check check fast-check audit
+.PHONY: build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready
+.PHONY: screenshots videos videos-manifest videos-fetch videos-upload website-media share-cards video-review mcp-check examples brand-assets media
+.PHONY: clean-caches clean docs-check docs-generated-check docs-sync pages-preview pages-deploy
+.PHONY: pages-verify macos-desktop-rollout macos-desktop-verify
+.PHONY: desktop-native-check run start serve stop restart status doctor
 
 PYTHON ?= python3
 VENV ?= .venv
