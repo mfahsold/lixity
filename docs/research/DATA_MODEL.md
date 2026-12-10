@@ -312,8 +312,11 @@ See [recovery](USAGE.md#export-and-restoration).
 
 ## Search database and deletion
 
-`research.catalogue` builds a new SQLite database from one accepted snapshot under
-the project writer lock, then closes, flushes and atomically replaces the cache.
+`research.catalogue` builds a new SQLite database from one accepted snapshot
+outside the project writer lock, then closes, flushes and atomically replaces
+the cache under the lock after rechecking that HEAD still names that snapshot;
+a HEAD that moved during the build discards the candidate and rebuilds, so
+writers are blocked only for the digest check and replace.
 A `metadata` table records the snapshot digest. Two FTS5 projections serve source
 passages and current searchable passages/dossiers/claims/decisions; they are not
 relational storage for domain entities or citation authority.

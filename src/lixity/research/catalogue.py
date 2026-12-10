@@ -91,9 +91,13 @@ def _index_path(repository: Repository) -> Path:
 
 
 def _reindex_snapshot(repository: Repository) -> tuple[dict[str, Any], Snapshot]:
-    with repository.locked():
-        destination = _index_path(repository)
+    # Build the candidate outside the writer lock from one verified snapshot;
+    # the lock is held only for the digest check and atomic replace. A HEAD
+    # that moved during the build discards the candidate and rebuilds.
+    for _attempt in range(3):
         snapshot = repository.snapshot()
+        destination = _index_path(repository)
+        destination.parent.mkdir(parents=True, exist_ok=True)
         unavailable = _unavailable_ids(snapshot)
         selected = current_versions(snapshot, unavailable)
         descriptor, temporary = tempfile.mkstemp(dir=destination.parent, prefix=".index-")
@@ -121,15 +125,34 @@ def _reindex_snapshot(repository: Repository) -> tuple[dict[str, Any], Snapshot]
                                            (record.id, record.revision, record.kind, record.title, authored_text(record)))
             with open(temporary, "r+b") as stream:
                 os.fsync(stream.fileno())
+        except sqlite3.Error as exc:
+            os.unlink(temporary)
+            raise ResearchError(f"Catalogue rebuild failed at {destination}: {exc}") from exc
+        except ResearchError:
+            # A concurrent purge can remove a blob this snapshot still cites;
+            # rebuild from the newer HEAD instead of failing the refresh.
+            try:
+                moved = repository.snapshot().digest != snapshot.digest
+            except ResearchError:
+                moved = False
+            if not moved:
+                raise
+            os.unlink(temporary)
+            continue
+        with repository.locked():
+            if destination.exists() and not destination.is_file():
+                os.unlink(temporary)
+                raise ResearchError(
+                    "Search index is not a regular file; check storage and run research reindex"
+                )
+            if repository.snapshot().digest != snapshot.digest:
+                os.unlink(temporary)
+                continue
             os.replace(temporary, destination)
             sync_directory(destination.parent)
-        except sqlite3.Error as exc:
-            raise ResearchError(f"Catalogue rebuild failed at {destination}: {exc}") from exc
-        finally:
-            if os.path.exists(temporary):
-                os.unlink(temporary)
         summary = {"schema_version": "research-index-local/1", "snapshot": snapshot.digest, "passages": count}
         return summary, snapshot
+    raise ResearchError("Catalogue rebuild kept racing accepted research writes; retry reindex")
 
 
 def reindex(repository: Repository) -> dict[str, Any]:
