@@ -85,7 +85,8 @@ tiny-voca-de preset to read the selected paragraph. When no paragraph is
 selected, it reads the first spoken paragraph of the chosen chapter. The
 preview uses plain speech without saved delivery cues or a voice reference.
 It keeps the project's active narrator and settings and creates no chapter
-recording. See [optional local providers](INSTALLATION.md#optional-local-providers).
+recording. See [provider setup](INSTALLATION.md#optional-local-providers) and
+[third-party notices](LICENSING.md#optional-local-providers).
 
 TTS generation is optional and capability-gated; local voice recording and
 the Teleprompter work without any speech model. When you do want generated

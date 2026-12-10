@@ -197,7 +197,8 @@ Include the entry for each running provider. Set Tachyon's snapshot to the
 date of the actual index source. Build a regional index and run
 `tachyon serve --data shards --listen 127.0.0.1:18789` using the
 [Tachyon setup guide](https://github.com/marselnenaj/tachyon#quick-start).
-OpenStreetMap data is available under the ODbL.
+Keep the release LICENSE with the executable and the OpenStreetMap credit,
+extract date and ODbL reference with the index.
 
 For tiny-voca-de, install the upstream
 [`v0.1.1` release](https://github.com/marselnenaj/tiny-voca-de/releases/tag/v0.1.1)
@@ -208,8 +209,9 @@ from that tag into the installed `tiny_voca` package directory. The worker's
 upstream checkpoint loader verifies the phoneme inventory. From the Lixity
 checkout run `python scripts/tiny_voca_preview.py /path/to/tiny-voca-de.pt`
 using that environment's Python. This keeps the model and its CPU libraries
-outside the Lixity distribution. The worker uses upstream eSpeak NG for German
-phonemes.
+outside the Lixity distribution. Keep the upstream LICENSE and NOTICE with
+the model. The worker uses eSpeak NG for German phonemes. See
+[provider and data licenses](LICENSING.md#optional-local-providers).
 
 
 ## Find your setup task

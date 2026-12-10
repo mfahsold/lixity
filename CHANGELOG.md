@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Include locked Rust dependency notices in native desktop packages and
+  document the separate licenses for optional local providers and their data.
+
 - Add optional local Tachyon place suggestions in the dossier editor and a
   German tiny-voca-de quick preview in the reader audio controls. Place
   suggestions carry OpenStreetMap attribution and are saved with the dossier

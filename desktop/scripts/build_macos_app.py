@@ -51,6 +51,9 @@ def _verify_app(app: Path, prepared_runtime: Path, identifier: str, version: str
         or info.get("CFBundleShortVersionString") != version
     ):
         raise ValueError("The macOS bundle identity or version differs from the checkout")
+    notice = "THIRD_PARTY_NOTICES.txt"
+    if (contents / "Resources" / notice).read_bytes() != (DESKTOP / notice).read_bytes():
+        raise ValueError("The macOS bundle contains different Rust third-party notices")
     runtime = contents / "Resources" / "runtime"
     name = "runtime-bundle-manifest.json"
     if (runtime / name).read_bytes() != (prepared_runtime / name).read_bytes():
@@ -112,7 +115,7 @@ def build(output: Path, *, offline: bool, dmg: bool, revision: str | None) -> di
         ]
     )
 
-    # Tauri merges resource maps. Clear inherited sources before adding this build's runtime.
+    # Override only the default runtime. Preserve notices and other app resources.
     runtime_destination = "runtime/"
     resources: dict[str, str | None] = {
         source: None

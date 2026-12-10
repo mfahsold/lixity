@@ -122,6 +122,19 @@ Review the generated documentation artifact, apply the reviewed files, then run
 `make docs-sync` and `make docs-check`. The public stable download catalog is
 filled through the separate [qualification and publication procedure](#public-desktop-downloads).
 
+## Third-party notices
+
+Native packages include [Rust notices](THIRD_PARTY_NOTICES.txt) generated from
+the locked workspace. The runtime build checks the notice fingerprint offline.
+After changing Rust dependencies or the license policy, run
+`python desktop/scripts/generate_third_party_notices.py` from the repository root
+with [cargo-about 0.9.3](https://github.com/EmbarkStudios/cargo-about/releases/tag/0.9.3).
+Review `desktop/notice-supplements.json` for notices from upstream revisions
+whose published crates omit the license file. Commit the reviewed notice
+changes with the dependency update. See the [licensing guide](../docs/LICENSING.md)
+for browser libraries, the Python runtime and optional providers.
+
+
 ## Local build and verification
 
 Use the checkout's development environment, Rust stable with Clippy,

@@ -426,6 +426,9 @@ run `make release-prepare VERSION=X.Y.Z RELEASE_DATE=YYYY-MM-DD` to record it in
 the changelog and citation. Both invocations update local files and preserve
 reviewed release notes. The software paper cites the exact archive and sample
 tag used for its case study. That evidence is maintained with the paper.
+Refresh the [native third-party notices](desktop/README.md#third-party-notices)
+after updating the desktop version pins or dependencies. The build checks
+the committed notices against the locked workspace.
 Commit, push, tag and publication each use their own operation.
 
 1. **Verify the local candidate.** Run `make release-check RELEASE_TAG=vX.Y.Z`,

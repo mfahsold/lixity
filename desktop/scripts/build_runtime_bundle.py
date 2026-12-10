@@ -314,6 +314,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-strip", action="store_true", help="Keep stdlib tests/headers (larger bundle)")
     args = parser.parse_args(argv)
 
+    from generate_third_party_notices import check_notices
+
+    try:
+        check_notices()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(str(exc)) from exc
+
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     targets: dict[str, Any] = manifest["targets"]
     if args.target not in targets:
