@@ -166,6 +166,34 @@ def test_decode_failure_is_a_read_error_without_changing_bytes(tmp_path):
     assert target.read_bytes() == b"Synthetic invalid UTF-8: \xff\n"
 
 
+def test_plain_text_paths_skip_hashing_and_read_prior_contents_once(tmp_path):
+    target = tmp_path / "synthetic.txt"
+    original = b"Original\r\n"
+    target.write_bytes(original)
+    with patch("lixity.io.hashlib.sha256", side_effect=AssertionError("digest was not requested")):
+        assert FileUtils.read_file(str(target)) == "Original\n"
+        assert FileUtils.atomic_write_if_changed(str(target), "Original\n") is False
+        assert target.read_bytes() == original
+        real_read = FileUtils.read_bounded_regular_bytes
+        with patch.object(FileUtils, "read_bounded_regular_bytes", wraps=real_read) as read:
+            assert FileUtils.atomic_write_if_changed(str(target), "Updated\n") is True
+            assert read.call_count == 1
+    assert target.read_bytes() == b"Updated\n"
+
+
+def test_binary_comparison_does_not_open_a_larger_existing_file(tmp_path):
+    target = tmp_path / "synthetic.bin"
+    target.write_bytes(b"Previous output")
+    # Stop just before staging, which would legitimately open a different path.
+    with (
+        patch("lixity.io.os.open", side_effect=AssertionError("larger target opened")) as opened,
+        patch.object(FileUtils, "_replace_file_bytes", return_value=True) as staged,
+    ):
+        assert FileUtils.atomic_write_bytes_if_changed(str(target), b"New") is True
+    opened.assert_not_called()
+    staged.assert_called_once_with(str(target.absolute()), b"New", before_replace=None)
+
+
 def test_source_snapshot_hash_and_normalized_text_use_the_same_read(tmp_path):
     target = tmp_path / "manuscript.md"
     original = "Synthetic résumé.\r\nAnother line.\r".encode()

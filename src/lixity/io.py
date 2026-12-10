@@ -33,6 +33,14 @@ class FileSizeLimitError(OSError):
     """A bounded read found more bytes than it permits."""
 
 
+def _decode_text(content: bytes, filepath: str, encoding: str) -> str:
+    try:
+        text = content.decode(encoding)
+    except UnicodeDecodeError as exc:
+        raise OSError(f"Cannot decode file {filepath!r} as {encoding}: {exc.reason}") from exc
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 class FileUtils:
     """
     Tools for reliable, atomic and idempotent filesystem operations.
@@ -76,14 +84,19 @@ class FileUtils:
             True: File was created or changed.
             False: File already exists with identical content; no write access.
         """
+        filepath = os.path.abspath(filepath)
+        existing = None
         try:
-            if FileUtils.read_file(filepath, encoding) == content:
+            existing = FileUtils._read_regular_bytes(filepath)
+            if _decode_text(existing, filepath, encoding) == content:
                 return False
         except OSError:
             pass  # Missing, unreadable or incorrectly encoded target -> replace.
-        return FileUtils.atomic_write_bytes_if_changed(
-            filepath, content.encode(encoding), before_replace=before_replace,
-        )
+        encoded = content.encode(encoding)
+        if existing == encoded:
+            return False
+        del existing
+        return FileUtils._replace_file_bytes(filepath, encoded, before_replace=before_replace)
 
     @staticmethod
     def atomic_write_bytes_if_changed(
@@ -112,12 +125,18 @@ class FileUtils:
         """
         filepath = os.path.abspath(filepath)
         try:
-            unchanged = FileUtils._read_regular_bytes(filepath) == content
+            if FileUtils.read_bounded_regular_bytes(
+                filepath, maximum=len(content), nofollow=False,
+            )[0] == content:
+                return False
         except OSError:
-            unchanged = False  # Missing or unreadable target -> rewrite
-        if unchanged:
-            return False
+            pass  # Missing, larger or unreadable target -> replace.
+        return FileUtils._replace_file_bytes(filepath, content, before_replace=before_replace)
 
+    @staticmethod
+    def _replace_file_bytes(
+        filepath: str, content: bytes, *, before_replace: Callable[[], None] | None,
+    ) -> bool:
         out_dir = os.path.dirname(filepath)
         os.makedirs(out_dir, exist_ok=True)
         try:
@@ -164,7 +183,7 @@ class FileUtils:
         Returns:
             Complete file content as a string.
         """
-        return FileUtils.read_source_snapshot(filepath, encoding)[0]
+        return _decode_text(FileUtils._read_regular_bytes(filepath), filepath, encoding)
 
     @staticmethod
     def read_source_snapshot(
@@ -173,11 +192,7 @@ class FileUtils:
         """Return normalized text and its original-byte digest from one bounded read."""
         content = (FileUtils._read_regular_bytes(filepath) if maximum is None else
                    FileUtils.read_bounded_regular_bytes(filepath, maximum=maximum, nofollow=False)[0])
-        try:
-            text = content.decode(encoding)
-        except UnicodeDecodeError as exc:
-            raise OSError(f"Cannot decode file {filepath!r} as {encoding}: {exc.reason}") from exc
-        return text.replace("\r\n", "\n").replace("\r", "\n"), hashlib.sha256(content).hexdigest()
+        return _decode_text(content, filepath, encoding), hashlib.sha256(content).hexdigest()
 
     @staticmethod
     def read_bounded_regular_bytes(

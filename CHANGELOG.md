@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Skip hashing for plain text reads. Compare text exports with one read and
+  bound the binary comparison by the size of the new output.
+
 - Stage stable build links and fallback copies in a private directory.
   Scan timestamped exports without following symlinks.
 

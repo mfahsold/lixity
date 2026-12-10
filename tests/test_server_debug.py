@@ -7,6 +7,7 @@ import unittest
 from contextlib import redirect_stderr
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Event
 from unittest.mock import patch
 
 from lixity import log
@@ -37,10 +38,21 @@ class TestServerDebug(unittest.TestCase):
         return response.status
 
     def test_request_and_error_detail_have_valid_utc_timestamps(self):
-        output = io.StringIO()
+        requests_logged = Event()
+
+        class RequestLog(io.StringIO):
+            def write(self, text: str) -> int:
+                written = super().write(text)
+                if self.getvalue().count("event=http_request") == 2:
+                    requests_logged.set()
+                return written
+
+        output = RequestLog()
         with redirect_stderr(output):
             self.assertEqual(self.request("GET", "/"), 200)
             self.assertEqual(self.request("POST", "/api/marker-add", "invalid JSON"), 400)
+            # The worker may finish logging after the client reads the response.
+            self.assertTrue(requests_logged.wait(timeout=5))
         lines = output.getvalue().splitlines()
         self.assertEqual(sum("event=http_request" in line for line in lines), 2)
         self.assertTrue(any("HTTP 400" in line for line in lines))

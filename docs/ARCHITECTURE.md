@@ -533,10 +533,11 @@ reuse this transaction and its project token. Session-only Apply remains the
 default. Installed configuration metadata derives publication bounds from the
 same model/field registry used by rendering and validation.
 
-`FileUtils.atomic_write_bytes_if_changed` is the shared text/binary writer:
-same-directory staging, complete write, flush, mode preservation, fsync and atomic
-replacement. Unchanged bytes skip replacement and its optional guard. Errors
-propagate, temporary stages are cleaned, and no direct-overwrite fallback exists.
+The text and binary writers share same-directory staging, mode preservation,
+fsync and atomic replacement. An unchanged output skips staging and the optional
+replacement guard. Text comparison preserves equivalent line endings. Binary
+comparison reads at most the new output's length plus one byte.
+Source snapshots still hash the exact bytes used for their normalized text.
 `Workspace.publish` preserves distinct same-minute artifacts, recognizes historical
 archive names and prepares the stable artifact before replacement. Failure stops
 before archive rotation.
