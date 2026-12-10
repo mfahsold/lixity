@@ -57,7 +57,7 @@ server.serve_forever()
     await page.goto(fixture.url);
     assert.equal(new URL(page.url()).origin, fixture.url);
     assert.match(await page.title(), /Synthetic manuscript/);
-    assert.equal(await page.evaluate(() => window.L && window.L.version), '1.9.4', 'The interactive renderer is pinned and bundled offline');
+    assert.equal(await page.evaluate(() => typeof window.L), 'undefined', 'The manuscript does not load Leaflet before a map is visible');
     const plainScroll = await page.evaluate(async () => {
       const chapters = document.getElementById('chapters');
       const originalQuery = Document.prototype.querySelectorAll;
@@ -162,6 +162,7 @@ server.serve_forever()
     await lifecycleMap.scrollIntoViewIfNeeded();
     await expect(lifecycle.locator('[data-geo-basemap]')).toBeChecked();
     await expect(lifecycleMap.locator('.leaflet-tile-loaded')).not.toHaveCount(0);
+    assert.equal(await page.evaluate(() => window.L.version), '1.9.4', 'The interactive renderer is pinned and bundled offline');
     await page.evaluate(() => scrollTo(0, 0));
     await expect(lifecycleMap.locator('.leaflet-tile')).toHaveCount(0);
     const beforeOffscreenResize = tileRequests.length;

@@ -14,7 +14,7 @@ runs:
         LIXITY_DESKTOP_PYTHON_VERSION: "3.12.16"
       run: |
         export UV_PYTHON_INSTALL_DIR="$RUNNER_TEMP/lixity-python"
-        python -m pip install 'uv==0.13.10'
+        python -m pip install 'uv==0.13.13'
         uv python install --no-bin "$LIXITY_DESKTOP_PYTHON_VERSION"
         uv build --no-create-gitignore --no-sources --managed-python --python "$LIXITY_DESKTOP_PYTHON_VERSION" --out-dir dist
         python - <<'PY'

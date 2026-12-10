@@ -8,7 +8,7 @@ const {expect} = require(path.join(playwrightModule, 'test'));
 const root = path.resolve(__dirname, '../..');
 const assets = path.join(root, 'src/lixity/ui/assets');
 const css = ['design-tokens.css', 'dashboard.css'].map(file => fs.readFileSync(path.join(assets, file), 'utf8')).join('\n');
-const script = ['vendor/preact-10.29.8.min.js', 'vendor/htm-3.1.1.umd.js', 'component-layer.js', 'tooltips.js']
+const script = ['vendor/preact-11.3.0.min.js', 'vendor/htm-3.1.1.umd.js', 'component-layer.js', 'tooltips.js']
   .map(file => fs.readFileSync(path.join(assets, file), 'utf8')).join('\n');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-tooltips-'));
 const explanation = 'A dossier holds synthetic notes and optional passage references; it is not an accepted claim.';

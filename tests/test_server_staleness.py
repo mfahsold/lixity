@@ -69,7 +69,7 @@ def _render_project(handler) -> dict:
     return info
 
 
-@pytest.mark.parametrize("route", ["/api/editor-bootstrap.js", "/api/vendor/mermaid-tiny-12.3.0.min.js"])
+@pytest.mark.parametrize("route", ["/api/editor-bootstrap.js", "/api/vendor/mermaid-tiny-12.4.1.min.js"])
 def test_packaged_script_revalidates_each_representation(tmp_path: Path, route: str) -> None:
     with LoopbackServer(make_handler(tmp_path)) as server:
         identity = server.request(route, headers={"Accept-Encoding": "gzip;q=0, *;q=1"})

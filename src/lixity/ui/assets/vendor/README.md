@@ -28,13 +28,13 @@ editor.
 
 | File | Library | Version | License | Upstream |
 | :--- | :--- | :--- | :--- | :--- |
-| `preact-10.29.8.min.js` | [Preact](https://preactjs.com/) | 10.29.8 | MIT (`preact.LICENSE`) | `https://registry.npmjs.org/preact/-/preact-10.29.8.tgz` |
+| `preact-11.3.0.min.js` | [Preact](https://preactjs.com/) | 11.3.0 | MIT (`preact.LICENSE`) | `https://registry.npmjs.org/preact/-/preact-11.3.0.tgz` |
 | `htm-3.1.1.umd.js` | [htm](https://github.com/developit/htm) | 3.1.1 | Apache-2.0 (`htm.LICENSE`) | `https://registry.npmjs.org/htm/-/htm-3.1.1.tgz` |
 | `leaflet-1.9.4.min.js`, `leaflet-1.9.4.css` | [Leaflet](https://leafletjs.com/) | 1.9.4 | BSD-2-Clause (`leaflet.LICENSE`) | `https://registry.npmjs.org/leaflet/-/leaflet-1.9.4.tgz` |
 
 Verified when vendored (npm registry `dist.integrity`, sha512):
 
-- preact-10.29.8.tgz: `sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==`
+- preact-11.3.0.tgz: `sha512-wVrk8JgYg6prRFvdGssPI+ZDFNKc5sAlihtovQ/9ZiLYgqctQMGCzlXuPUeYuAO7WwjTPLhvsrD+xMrHZqdKfg==`
 - htm-3.1.1.tgz: `sha512-983Vyg8NwUE7JkZ6NmOqpCZ+sh1bKv2iYTlUkzlWmA5JD2acKoxd4KVxbMmxX/85mtfdnDmTFoNKcg5DGAvxNQ==`
 - leaflet-1.9.4.tgz: `sha512-nxS1ynzJOmOlHp+iL3FyWqK89GtNL8U8rvlMOsQdTTssxZwCXh8N2NB3GDQOL+YR3XnWyZAxwQixURb+FA74PA==`
 
@@ -43,12 +43,20 @@ Local changes to the JavaScript originals: only trailing
 requests a file we do not ship. Leaflet's three referenced PNG resources are
 embedded as data URLs in its CSS; their original bytes come from the same
 verified tarball, and no separate image requests are needed.
-They are used through UMD/IIFE globals (`preact`, `htm`), not as ES modules,
-because the dashboard bundle is one classic inline script under a nonce CSP
-without `unsafe-eval`. Keep Preact on the reviewed 10.x UMD line while this
-loader uses `globalThis.preact`. Preact 11 ships ES modules. A major update
-needs a compatible browser artifact or a reviewed change to the loader and CSP
-assumptions. [Preact upgrade guide](https://preactjs.com/guide/v11/upgrade-guide/)
+The dashboard exposes `preact` and `htm` as globals for the classic inline
+script under a nonce CSP without `unsafe-eval`. To reproduce the Preact 11
+build, extract the verified tarball to a temporary directory, install the
+locked editor tools, and bundle the upstream ES module with esbuild 0.28.2:
+
+```sh
+scripts/editor/node_modules/.bin/esbuild /path/to/package/dist/preact.mjs \
+  --bundle --platform=browser --format=iife --global-name=preact --minify \
+  --target=safari15.4,chrome100 --outfile=src/lixity/ui/assets/vendor/preact-11.3.0.min.js
+```
+
+Preact 11 style objects require explicit length units and custom event names
+are case-sensitive. Check affected component props when migrating.
+[Preact upgrade guide](https://preactjs.com/guide/v11/upgrade-guide/)
 
 Leaflet renders authored GeoJSON locally. Visible maps in editable native
 workspaces enable standard HTTPS OpenStreetMap tiles by default. The map
@@ -85,7 +93,7 @@ Both integrations load locally, without a CDN or dynamic code evaluation.
 ## Research media
 
 Research uses PhotoSwipe 5.4.4 (MIT, `photoswipe.LICENSE`) for the shared local
-image/diagram viewer, and Mermaid Tiny 12.3.0 (MIT, `mermaid.LICENSE`, bundled
+image/diagram viewer, and Mermaid Tiny 12.4.1 (MIT, `mermaid.LICENSE`, bundled
 third-party notices retained) instead of a second hand-written Mermaid parser.
 The pinned UMD PhotoSwipe core and CSS are bundled locally. Review a maintained
 alternative if an applicable security issue or supported-browser regression
@@ -96,7 +104,7 @@ The Mermaid browser bundle is embedded inertly and initialized only for the
 first visible diagram. Tiny omits ELK, mindmap, architecture and KaTeX. Lixity
 additionally disables diagram images, custom styles, links and configuration
 directives before rendering. The source remains readable when syntax is
-unsupported or invalid. Tiny 12.3.0 includes DOMPurify 3.4.17, which fixes
+unsupported or invalid. Tiny 12.4.1 includes DOMPurify 3.4.17, which fixes
 advisories affecting the former 3.4.12 pin. The npm tarballʼs `dist/mermaid.tiny.js`
 is preserved byte-for-byte, including the DOMPurify and lodash-es notices.
 
@@ -104,8 +112,8 @@ Verified npm tarballs (`dist.integrity`, sha512):
 
 - `https://registry.npmjs.org/photoswipe/-/photoswipe-5.4.4.tgz`:
   `sha512-WNFHoKrkZNnvFFhbHL93WDkW3ifwVOXSW3w1UuZZelSmgXpIGiZSNlZJq37rR8YejqME2rHs9EhH9ZvlvFH2NA==`
-- `https://registry.npmjs.org/@mermaid-js/tiny/-/tiny-12.3.0.tgz`:
-  `sha512-90BO2kQvmQWj9YjBX2IsLHCw61rN69dPTn5wFfDu+b9aT7qtzfzTA3wpKWeaRAKK85refSo9How5EOeY39DWfA==`
+- `https://registry.npmjs.org/@mermaid-js/tiny/-/tiny-12.4.1.tgz`:
+  `sha512-7J/PqHLNKM3ElSIHuhnmGXZ+Qca9OAQVubhKvAD+6Rd+9OM7mdCBPH6uw4/TcmTqRTThIcOxgwl8WEL/WLdDQA==`
 
 PhotoSwipe's trailing source-map reference is removed as with the older bundles.
 PhotoSwipe CSS uses LF line endings; four whitespace-only lines are normalized to empty lines.
@@ -119,6 +127,14 @@ and queries the npm registry separately for the standalone vendor pins. For
 Tiny, this includes the `mermaid` advisory coordinate for the shared renderer
 and the verified DOMPurify and lodash-es versions. Review advisory applicability
 against the code included in Tiny and Lixity's integration.
+
+The Tiny 12.4.1 bundle still embeds DOMPurify 3.4.17. Its only
+`SAFE_FOR_TEMPLATES` reference is the option read inside DOMPurify. Mermaid
+does not pass the option, and Lixity neither enables it nor evaluates template
+expressions in diagram output. The vendor audit still reports
+[GHSA-qm7q-q8h9-jg8q](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q) and
+[GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j) until
+Mermaid Tiny bundles an updated DOMPurify.
 
 The CycloneDX inventory records the exact Python runtime resolution for the
 reported interpreter and platform, the standalone vendor files and their known

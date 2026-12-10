@@ -5,6 +5,13 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Update the locally bundled dashboard to Preact 11.3.0 and Mermaid Tiny
+  12.4.1. Use Mermaid's global SVG-label setting and retain offline diagrams.
+- Update Tauri to 2.13.0, refresh the locked desktop dependencies and regenerate
+  their notices. Generate desktop session tokens directly from system entropy
+  and clear the temporary byte buffer. Update the desktop build tools and the
+  Playwright browser pin.
+
 - Include locked Rust dependency notices in native desktop packages and
   document the separate licenses for optional local providers and their data.
 

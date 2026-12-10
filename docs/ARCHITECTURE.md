@@ -617,7 +617,7 @@ shell applies a per-response script nonce and default-deny CSP; bundled componen
 require no `unsafe-eval`.
 
 Research media reuse bundled PhotoSwipe 5.4.4 for retained images and
-generated diagrams. Mermaid Tiny 12.3.0 owns diagram syntax/layout and initializes
+generated diagrams. Mermaid Tiny 12.4.1 owns diagram syntax/layout and initializes
 only when a diagram first becomes visible; restrictions disable resource loading,
 click actions and configuration directives, with source retained on failure.
 Leaflet 1.9.4 provides geographic vectors. In editable native workspaces, visible

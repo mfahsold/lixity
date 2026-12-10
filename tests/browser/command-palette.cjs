@@ -8,7 +8,7 @@ const { launchChromium, modShortcut } = require('../../scripts/browser_tools.cjs
   const context = await browser.newContext();
   const page = await context.newPage();
 
-  const preactJs = fs.readFileSync('src/lixity/ui/assets/vendor/preact-10.29.8.min.js', 'utf8');
+  const preactJs = fs.readFileSync('src/lixity/ui/assets/vendor/preact-11.3.0.min.js', 'utf8');
   const htmJs = fs.readFileSync('src/lixity/ui/assets/vendor/htm-3.1.1.umd.js', 'utf8');
   const iconsJs = fs.readFileSync('src/lixity/ui/assets/icons.js', 'utf8');
   const componentLayerJs = fs.readFileSync('src/lixity/ui/assets/component-layer.js', 'utf8');

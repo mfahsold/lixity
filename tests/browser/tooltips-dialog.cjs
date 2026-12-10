@@ -10,7 +10,7 @@ const assets = path.resolve(__dirname, '../../src/lixity/ui/assets');
 const css = ['design-tokens.css', 'components.css', 'dashboard.css', 'speech-player.css']
   .map(file => fs.readFileSync(path.join(assets, file), 'utf8')).join('\n') +
   '\n@media (max-width: 320px) { dialog.lixity-modal { inset-inline-end: 16px; } }';
-const script = ['vendor/preact-10.29.8.min.js', 'vendor/htm-3.1.1.umd.js', 'component-layer.js', 'tooltips.js']
+const script = ['vendor/preact-11.3.0.min.js', 'vendor/htm-3.1.1.umd.js', 'component-layer.js', 'tooltips.js']
   .map(file => fs.readFileSync(path.join(assets, file), 'utf8')).join('\n');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-tooltips-dialog-'));
 const engine = process.argv.includes('--firefox') ? 'firefox' : 'chromium';

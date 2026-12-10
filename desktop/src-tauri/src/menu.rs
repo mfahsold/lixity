@@ -94,7 +94,8 @@ fn recent_item_label(title: Option<&str>, path: &str) -> String {
 }
 
 fn recent_menu_id(path: &str) -> String {
-    format!("{RECENT_MENU_PREFIX}{:x}", Sha256::digest(path.as_bytes()))
+    let digest = hex::encode(Sha256::digest(path.as_bytes()));
+    format!("{RECENT_MENU_PREFIX}{digest}")
 }
 
 pub(crate) fn recent_menu_path<'a>(id: &str, entries: &'a [RecentProject]) -> Option<&'a str> {

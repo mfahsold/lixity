@@ -807,7 +807,7 @@ class TestDocumentation(unittest.TestCase):
         self.assertIn("Context still current and not cancelled?", audio)
         self.assertIn("Explicit reindex or refresh-enabled search", data_model)
         self.assertIn("research/revisions/<kind>/<uuid>/<revision>.json", data_model)
-        self.assertIn("Mermaid Tiny 12.3.0", architecture)
+        self.assertIn("Mermaid Tiny 12.4.1", architecture)
         self.assertIn("Read-only exports start with offline vectors", architecture)
         self.assertIn("Recheck source, config identity and bytes", data_model)
         self.assertIn("XDG data, cache and state overrides must be absolute", architecture)

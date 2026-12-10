@@ -1,7 +1,5 @@
 //! Loopback authentication tokens, navigation allowlist and frozen JS bridge injection.
 
-use rand::rngs::OsRng;
-use rand::RngCore;
 use url::Url;
 use zeroize::Zeroizing;
 
@@ -9,9 +7,9 @@ pub const DESKTOP_SECRET_HEADER: &str = "X-Lixity-Desktop-Secret";
 
 /// Generate a 256-bit URL-safe hex token suitable for stdin secret or handshake nonce.
 pub fn random_token_hex() -> Zeroizing<String> {
-    let mut bytes = [0u8; 32];
-    OsRng.fill_bytes(&mut bytes);
-    Zeroizing::new(hex::encode(bytes))
+    let mut bytes = Zeroizing::new([0u8; 32]);
+    getrandom::fill(bytes.as_mut()).expect("desktop token requires system entropy");
+    Zeroizing::new(hex::encode(bytes.as_ref()))
 }
 
 /// Allow webview navigation strictly to the exact launched loopback origin.

@@ -65,7 +65,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
-      TAURI_CLI_VERSION: "2.12.6"
+      TAURI_CLI_VERSION: "2.13.0"
     strategy:
       fail-fast: false
       matrix:

@@ -1,11 +1,11 @@
 [
   {
     "name": "preact",
-    "version": "10.29.8",
+    "version": "11.3.0",
     "license": "MIT",
-    "integrity": "sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==",
+    "integrity": "sha512-wVrk8JgYg6prRFvdGssPI+ZDFNKc5sAlihtovQ/9ZiLYgqctQMGCzlXuPUeYuAO7WwjTPLhvsrD+xMrHZqdKfg==",
     "files": {
-      "preact-10.29.8.min.js": "c160c2c7ffbf5dc9a19a139fed20b2a89a4f177bc2f5f4de3848260012baba92",
+      "preact-11.3.0.min.js": "94f57cb044bb1ed1990558d85eaf0060f0c05c828c2d8a6926b89eaf872312ec",
       "preact.LICENSE": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     }
   },
@@ -43,11 +43,11 @@
   },
   {
     "name": "@mermaid-js/tiny",
-    "version": "12.3.0",
+    "version": "12.4.1",
     "license": "MIT",
-    "integrity": "sha512-90BO2kQvmQWj9YjBX2IsLHCw61rN69dPTn5wFfDu+b9aT7qtzfzTA3wpKWeaRAKK85refSo9How5EOeY39DWfA==",
+    "integrity": "sha512-7J/PqHLNKM3ElSIHuhnmGXZ+Qca9OAQVubhKvAD+6Rd+9OM7mdCBPH6uw4/TcmTqRTThIcOxgwl8WEL/WLdDQA==",
     "files": {
-      "mermaid-tiny-12.3.0.min.js": "c41f5236091b83f524c4940f97a16b2b14a76f21ff84aea4fd6b66421d8a2a9a",
+      "mermaid-tiny-12.4.1.min.js": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f",
       "mermaid.LICENSE": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80"
     },
     "advisory_aliases": ["mermaid"],

@@ -140,7 +140,7 @@ async function dossierContext(browser, width, artifacts) {
       window.jsonApi=async url=>(await fetch(url)).json();
     });
     for(const file of ['design-tokens.css','components.css','dashboard.css','dossier-images.css','teleprompter.css']) await page.addStyleTag({content:fs.readFileSync(path.join(__dirname,'../../src/lixity/ui/assets',file),'utf8')});
-    const scripts = ['vendor/preact-10.29.8.min.js', 'vendor/htm-3.1.1.umd.js', 'component-layer.js',
+    const scripts = ['vendor/preact-11.3.0.min.js', 'vendor/htm-3.1.1.umd.js', 'component-layer.js',
       'research-core.js', 'dossier-images.js', 'interactions.js','teleprompter.js'];
     for(const file of scripts) await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../../src/lixity/ui/assets',file),'utf8')});
     assert.deepEqual(errors, [], 'The standalone fixture loads the same shared component dependencies');

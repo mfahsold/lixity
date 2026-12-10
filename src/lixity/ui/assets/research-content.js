@@ -44,7 +44,7 @@ function renderMermaidSvg(escapedCode) {
         primaryTextColor: "#1f2d3a", lineColor: "#53697b", secondaryColor: "#f8fafc",
         tertiaryColor: "#f1f5f9", clusterBkg: "#f4f7fa", clusterBorder: "#bac9d6"},
       maxTextSize: 50000, maxEdges: 500, htmlLabels: false,
-      flowchart: {htmlLabels: false, useMaxWidth: true},
+      flowchart: {useMaxWidth: true},
       secure: ["secure", "securityLevel", "startOnLoad", "maxTextSize", "maxEdges", "suppressErrorRendering", "htmlLabels", "flowchart", "theme", "themeVariables"],
     });
     bundled.remove();

@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 
 ASSET_DIR = Path(__file__).with_name("assets")
-DIAGRAM_LIBRARY_FILE = "vendor/mermaid-tiny-12.3.0.min.js"
+DIAGRAM_LIBRARY_FILE = "vendor/mermaid-tiny-12.4.1.min.js"
 DIAGRAM_LIBRARY_ROUTE = "/api/" + DIAGRAM_LIBRARY_FILE
 MAP_LIBRARY_FILE = "vendor/leaflet-1.9.4.min.js"
 MAP_LIBRARY_ROUTE = "/api/" + MAP_LIBRARY_FILE
@@ -41,7 +41,7 @@ WORKSPACE_STYLES = (
 )
 WORKSPACE_SCRIPTS = (
     "read-only-site.js",
-    "vendor/preact-10.29.8.min.js",
+    "vendor/preact-11.3.0.min.js",
     "vendor/htm-3.1.1.umd.js",
     "vendor/photoswipe-5.4.4.umd.min.js",
     "research-media.js",

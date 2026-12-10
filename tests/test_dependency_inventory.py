@@ -21,7 +21,7 @@ def test_inventory_distinguishes_bundled_code_from_build_packages():
     components = inventory.browser_components(ROOT)
     packages = {component.get("purl") for component in components}
     assert {
-        "pkg:npm/%40mermaid-js/tiny@12.3.0", "pkg:npm/preact@10.29.8",
+        "pkg:npm/%40mermaid-js/tiny@12.4.1", "pkg:npm/preact@11.3.0",
         "pkg:npm/photoswipe@5.4.4", "pkg:npm/htm@3.1.1", "pkg:npm/leaflet@1.9.4",
     } <= packages
     mermaid = next(component for component in components if component["name"] == "tiny")

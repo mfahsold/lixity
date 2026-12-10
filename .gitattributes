@@ -4,7 +4,8 @@
 samples/first-look.md -text
 # Preserve audited vendored bytes across platforms and whitespace in Mermaid template literals.
 src/lixity/ui/assets/vendor/* -text
-src/lixity/ui/assets/vendor/mermaid-tiny-12.3.0.min.js whitespace=-blank-at-eol
+src/lixity/ui/assets/vendor/mermaid-tiny-12.4.1.min.js whitespace=-blank-at-eol
+docs/demo/assets/mermaid.js -text whitespace=-blank-at-eol
 scripts/editor/bundle-inputs.json text eol=lf
 # Distributed upstream files retain their CRLF line endings.
 src/lixity/ui/assets/vendor/leaflet-1.9.4.css whitespace=cr-at-eol

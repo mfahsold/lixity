@@ -13,7 +13,7 @@ PYTEST_FLAGS := -W error -q -p no:asyncio -o "cache_dir=$(PYTEST_CACHE)"
 ACTIONLINT ?= actionlint
 BROWSER_JOBS ?= $(shell (nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4) | awk '{j=int($$1/2); if(j<2)j=2; if(j>8)j=8; print j}')
 BROWSER_TOOLS_DIR ?= $(HOME)/.local/share/lixity/browser-tools
-PLAYWRIGHT_VERSION ?= 1.65.1
+PLAYWRIGHT_VERSION ?= 1.65.2
 AXE_CORE_VERSION ?= 4.14.1
 PYTEST_ARGS ?= -n auto
 

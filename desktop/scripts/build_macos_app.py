@@ -141,7 +141,7 @@ def build(output: Path, *, offline: bool, dmg: bool, revision: str | None) -> di
                 "npx",
                 *network,
                 "--yes",
-                "@tauri-apps/cli@2",
+                "@tauri-apps/cli@2.13.0",
                 "build",
                 "--debug",
                 "--ci",

@@ -95,7 +95,7 @@ async function verifySyncProjectTokensHelper(browser) {
       <form id="manuscript-pdf-form" data-project-token="${oldManuscript}"></form>
       <section id="workspace-reader" data-project-token="${otherManuscript}"></section>
     </body>`);
-    for (const file of ['vendor/preact-10.29.8.min.js', 'vendor/htm-3.1.1.umd.js', 'component-layer.js']) {
+    for (const file of ['vendor/preact-11.3.0.min.js', 'vendor/htm-3.1.1.umd.js', 'component-layer.js']) {
       await page.addScriptTag({path: path.join(root, 'src/lixity/ui/assets', file)});
     }
     const outcome = await page.evaluate(({nextSettings, nextManuscript}) => {
