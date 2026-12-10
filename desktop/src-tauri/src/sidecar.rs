@@ -149,7 +149,7 @@ fn bootstrap_child(
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 fn bootstrap_or_stop(
     child: &mut Child,
     payload: &BootstrapPayload<'_>,
