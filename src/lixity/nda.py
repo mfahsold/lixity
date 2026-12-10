@@ -11,9 +11,12 @@ from pathlib import Path
 from typing import Any
 
 from .config import load_project_config, validate_author_name
+from .io import FileSizeLimitError, FileUtils
 from .nda_templates import NDA_DOCUMENT_LABELS, NDA_TEMPLATES
+from .pdf_objects import serialize_pdf_objects
 
 _MAX_TEMPLATE_BYTES = 2 * 1024 * 1024
+_TEMPLATE_FIELD = re.compile(r"\{\{([^{}]*)\}\}")
 
 
 @dataclass(frozen=True)
@@ -49,10 +52,14 @@ def _load_template(root: Path | None, template: Any, language: str) -> str:
     path = (root / template).resolve()
     if not path.is_relative_to(root):
         raise ValueError("NDA template must remain inside the project")
-    with path.open("rb") as stream:
-        raw = stream.read(_MAX_TEMPLATE_BYTES + 1)
-    if len(raw) > _MAX_TEMPLATE_BYTES:
-        raise ValueError("NDA template exceeds 2 MiB")
+    try:
+        raw, _ = FileUtils.read_bounded_regular_bytes(
+            path, maximum=_MAX_TEMPLATE_BYTES, verify_stable=True,
+        )
+    except FileSizeLimitError as exc:
+        raise ValueError("NDA template exceeds 2 MiB") from exc
+    except OSError as exc:
+        raise ValueError("NDA template must be a readable, stable regular file") from exc
     text = raw.decode("utf-8")
     if not text.strip() or "\0" in text:
         raise ValueError("NDA template must contain nonempty UTF-8 text without NUL bytes")
@@ -96,14 +103,32 @@ def draft_document(
     }
     text = _load_template(root, settings.get("template"), chosen)
 
-    def substitute(match: re.Match[str]) -> str:
-        key = match.group(1).strip()
-        if key not in values:
-            raise ValueError(f"Unknown NDA template field: {key}")
-        return values[key]
+    return NdaDraft(
+        NDA_DOCUMENT_LABELS[chosen]["title"], _render_template(text, values), chosen,
+    )
 
-    return NdaDraft(NDA_DOCUMENT_LABELS[chosen]["title"],
-                    re.sub(r"\{\{([^{}]*)\}\}", substitute, text), chosen)
+
+def _render_template(text: str, values: dict[str, str]) -> str:
+    """Validate fields and bound their expansion before joining the draft."""
+    pieces: list[str] = []
+    fields = {key: (value, len(value.encode("utf-8"))) for key, value in values.items()}
+    cursor = total = 0
+    for match in _TEMPLATE_FIELD.finditer(text):
+        key = match.group(1).strip()
+        if key not in fields:
+            raise ValueError(f"Unknown NDA template field: {key}")
+        value, byte_length = fields[key]
+        literal = text[cursor:match.start()]
+        total += len(literal.encode("utf-8")) + byte_length
+        if total > _MAX_TEMPLATE_BYTES:
+            raise ValueError("Rendered NDA text exceeds 2 MiB")
+        pieces.extend((literal, value))
+        cursor = match.end()
+    tail = text[cursor:]
+    if total + len(tail.encode("utf-8")) > _MAX_TEMPLATE_BYTES:
+        raise ValueError("Rendered NDA text exceeds 2 MiB")
+    pieces.append(tail)
+    return "".join(pieces)
 
 
 def _pdf_escape(text: str) -> str:
@@ -118,27 +143,27 @@ def _minimal_pdf(title: str, lines: list[str]) -> bytes:
     bytes. A hardcoded cross-reference table silently breaks as soon as the
     content length changes.
     """
-    wrapped = [part for line in lines for part in (
-        textwrap.wrap(line, width=75, replace_whitespace=False, drop_whitespace=True) or [""]
-    )]
-    pages = [wrapped[start:start + 44] for start in range(0, len(wrapped), 44)] or [[]]
+    wrapper = textwrap.TextWrapper(width=75, replace_whitespace=False)
+    wrapped = [part for line in lines for part in (wrapper.wrap(line) or [""])]
+    page_count = max(1, (len(wrapped) + 43) // 44)
     # Courier has a fixed 600-unit glyph width: 75 characters at 10.5pt fit
     # the 483pt body width. WinAnsi covers the seven supported Latin locales.
-    font_number = 3 + 2 * len(pages)
+    font_number = 3 + 2 * page_count
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
-        (f"<< /Type /Pages /Kids [{' '.join(f'{3 + 2 * n} 0 R' for n in range(len(pages)))}] "
-         f"/Count {len(pages)} >>").encode("ascii"),
+        (f"<< /Type /Pages /Kids [{' '.join(f'{3 + 2 * n} 0 R' for n in range(page_count))}] "
+         f"/Count {page_count} >>").encode("ascii"),
     ]
-    for index, page in enumerate(pages):
-        heading = textwrap.wrap(title, width=67) or [""]
+    heading = textwrap.wrap(title, width=67) or [""]
+    for index in range(page_count):
+        page = wrapped[index * 44:(index + 1) * 44]
         content_ops = ["BT", "/F1 12 Tf", "56 792 Td"]
         for part in heading:
             content_ops += [f"({_pdf_escape(part)}) Tj", "0 -15 Td"]
         content_ops += ["0 -12 Td", "/F1 10.5 Tf"]
         for line in page:
             content_ops += [f"({_pdf_escape(line)}) Tj", "0 -15 Td"]
-        content_ops += ["ET", "BT", "/F1 9 Tf", "56 30 Td", f"({index + 1} / {len(pages)}) Tj", "ET"]
+        content_ops += ["ET", "BT", "/F1 9 Tf", "56 30 Td", f"({index + 1} / {page_count}) Tj", "ET"]
         try:
             stream = "\n".join(content_ops).encode("cp1252")
         except UnicodeEncodeError as exc:
@@ -151,19 +176,4 @@ def _minimal_pdf(title: str, lines: list[str]) -> bytes:
         ])
     objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>")
 
-    out = bytearray(b"%PDF-1.4\n% Lixity project document\n")
-    offsets = []
-    for number, body in enumerate(objects, start=1):
-        offsets.append(len(out))
-        out += f"{number} 0 obj\n".encode("ascii") + body + b"\nendobj\n"
-
-    xref_at = len(out)
-    out += f"xref\n0 {len(objects) + 1}\n".encode("ascii")
-    out += b"0000000000 65535 f \n"
-    for offset in offsets:
-        out += f"{offset:010d} 00000 n \n".encode("ascii")
-    out += (
-        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\n"
-        f"startxref\n{xref_at}\n%%EOF\n"
-    ).encode("ascii")
-    return bytes(out)
+    return serialize_pdf_objects(objects, comment=b"Lixity project document", root=1)

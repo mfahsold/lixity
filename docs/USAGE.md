@@ -1692,8 +1692,9 @@ Optional project settings select a document language or custom text model:
 
 `language` takes precedence over the resolved server/project language, then
 project configuration and English (`en`, `de`, `fr`, `es`, `it`, `pt`, `nl`).
-`template` must be nonempty UTF-8 text inside the project (at most 2 MiB; paths
-escaping the project are rejected). Supported literal placeholders are
+`template` must identify a nonempty regular UTF-8 file inside the project.
+The template and the filled-in UTF-8 text each have a 2 MiB limit. Supported
+literal placeholders are
 `{{recipient_name}}`, `{{recipient_address}}`, `{{project_title}}`, `{{date}}`,
 `{{place}}` and optional `{{project_author}}` (from project-wide `author_name`).
 Unknown placeholders are rejected.

@@ -705,10 +705,8 @@ with the same exact UUID identities as image pins. See the
   `NdaDraft` with `title`, `text`, `language` and `pdf()` returning bytes.
 - Document selection is `nda.language`, resolved server/project language,
   project `language`, then `en`. Only the seven explicit supported codes are
-  accepted. Optional `nda.template` is project-owned UTF-8 text, at most 2 MiB.
-  See [the literal template fields](USAGE.md#project-nda-configuration-nda), including
-  optional `project_author` from project-wide `author_name`. Recipient/document
-  transport stays five fields; no author default is hardcoded.
+  accepted. [Local template rules and literal fields](USAGE.md#project-nda-configuration-nda)
+  also apply to this route. Template validation errors return HTTP 400.
 - Native PDF encoding is Windows-1252; download the UTF-8 text for local rendering
   of a broader character repertoire. The friendly localized models in
   `nda_templates.py` are editable agreements, not a legal certification. User-facing

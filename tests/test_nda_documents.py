@@ -1,5 +1,6 @@
 """Minimal NDA drafts preserve project language, fields and full document text."""
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -70,6 +71,27 @@ def test_long_configured_template_is_complete_paginated_and_substituted() -> Non
         assert all(f"SECTION-{n:03}".encode() in data for n in range(160))
         assert b"FINAL-SIGNATURE reader@example.invalid" in data
         assert not (project / "nda").exists()
+
+
+def test_template_expansion_is_bounded_in_utf8_bytes(tmp_path: Path) -> None:
+    field = "{{recipient_address}}"
+    address = "é" * 2000
+    repeat = (2 * 1024 * 1024) // len(address.encode("utf-8"))
+    project = project_at(
+        tmp_path, settings='template = "agreement.txt"\n', text=field * repeat,
+    )
+    assert draft(project, address=address).text == address * repeat
+    (project / "agreement.txt").write_text(field * (repeat + 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="Rendered NDA text exceeds 2 MiB"):
+        draft(project, address=address)
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="POSIX FIFO is required")
+def test_template_fifo_is_rejected_without_opening_it(tmp_path: Path) -> None:
+    project = project_at(tmp_path, settings='template = "agreement.txt"\n')
+    os.mkfifo(project / "agreement.txt")
+    with pytest.raises(ValueError, match="stable regular file"):
+        draft(project)
 
 
 @pytest.mark.parametrize("settings,text", [

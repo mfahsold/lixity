@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Bound NDA templates and completed drafts to 2 MiB of UTF-8 each. Reject
+  special files and templates that change while being read. Use one PDF
+  object serializer for agreement drafts and composed documents.
+
 - Open the confidentiality agreement form on demand under **Project**.
   The local draft remains available in an empty workspace.
 

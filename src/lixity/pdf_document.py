@@ -20,6 +20,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from .pdf_font import EmbeddedFont, FontError, subset_font
+from .pdf_objects import serialize_pdf_objects
 
 A4 = (595.276, 841.890)
 A5 = (419.528, 595.276)
@@ -976,22 +977,10 @@ def _write_pdf(
         if any(settings.get(key) for key in ("title", "author"))
         else None
     )
-    out = bytearray(b"%PDF-1.4\n% Lixity composed document\n")
-    offsets: dict[int, int] = {}
-    for number in sorted(objects):
-        offsets[number] = len(out)
-        out += f"{number} 0 obj\n".encode("ascii") + objects[number] + b"\nendobj\n"
-    xref_at = len(out)
-    size = max(objects) + 1
-    out += f"xref\n0 {size}\n".encode("ascii") + b"0000000000 65535 f \n"
-    for number in range(1, size):
-        out += f"{offsets[number]:010d} 00000 n \n".encode("ascii")
-    info_entry = f" /Info {info} 0 R" if info is not None else ""
-    out += (
-        f"trailer\n<< /Size {size} /Root {catalog} 0 R{info_entry} >>\n"
-        f"startxref\n{xref_at}\n%%EOF\n"
-    ).encode("ascii")
-    return bytes(out)
+    return serialize_pdf_objects(
+        (objects[number] for number in range(1, len(objects) + 1)),
+        comment=b"Lixity composed document", root=catalog, info=info,
+    )
 
 
 __all__ = [

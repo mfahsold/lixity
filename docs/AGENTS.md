@@ -321,64 +321,38 @@ Structured editorial prompts include `manuscript_pacing_audit`,
 `manuscript_dialogue_review` and `manuscript_showing_triage`. Discover them with
 `prompts/list` on the installed server.
 
-`about` reports installed command metadata, languages,
-feature identifiers/units and default heuristics; it is not a complete JSON
-Schema for analysis results. Research entity schemas are available separately
-through `research schema`. Output formats differ by command: request JSON
-explicitly where supported and inspect the installed default before parsing.
+Use `about --section SECTION --json` to discover the installed commands,
+languages, features, heuristics or configuration. The result contains `meta`
+and the selected section. `configuration` uses `lixity-configuration/1` and
+describes supported settings, including character and website profiles.
+Read effective analysis settings from the analysis result. Discovery commands
+read no project configuration.
+[Configuration](USAGE.md#configuration-corpusconfig) ·
+[Website profiles](WORKSPACE.md#curate-a-reader-publication)
 
-**Since v0.6.0:** `about --section` selects `languages`,
-`features`, `heuristics`, `commands` or `configuration`, returning `meta` plus that
-section as JSON. The additive `configuration` object has independent schema
-`lixity-configuration/1`: accepted/project-only/uninterpreted keys, corpus,
-threshold and publication component schemas, and native-settings persistence/session scope.
-v0.7.1 adds `characters_schema` from the owning character-profile model.
-`configuration.site_publications_schema` describes curated website profiles in
-the selected root's `lixity.toml` or `[tool.lixity]` in its `pyproject.toml`;
-see the [complete TOML example and inclusion boundaries](WORKSPACE.md#curate-a-reader-publication).
-It describes installed defaults and validation vocabulary, never effective project
-values or a complete schema for every project setting. Discovery commands read no
-project configuration. Older releases use unfiltered `about --json` and command
-help; [configuration usage](USAGE.md#configuration-corpusconfig) explains the scope.
+CLI exits are `0` for success, `1` for processing failure and `2` for usage
+errors. Request JSON explicitly where supported. Diagnostics go to stderr,
+including the English analysis default and configured uninterpreted settings.
+`LIXITY_LANG` sets terminal messages independently of `--language`.
+[Research exceptions and command behavior](research/USAGE.md)
 
-CLI exits are `0` success, `1` processing failure and `2` usage error. Diagnostics
-use stderr; stdout carries the result. Research has its own documented exceptions,
-including failed audit/probe behavior, in [research usage](research/USAGE.md).
+With `--project PATH`, analysis and export commands use root-local settings
+and may use the configured manuscript when input is omitted. Research commands
+resolve that manuscript after archive validation. Python and HTTP callers
+select their input explicitly.
+[Default manuscript](USAGE.md#default-manuscript)
 
-Analysis defaults to English; choose another manuscript language or explicit
-`auto`. `LIXITY_LANG` selects terminal messages independently. Read active
-thresholds from result metadata rather than assuming `about` defaults.
-`analyze` reports the English fallback and any configured uninterpreted
-settings on stderr. These diagnostics leave versioned JSON on stdout.
+Explicit legacy file calls and conventional scenes/build discovery without
+`--project` retain their settings merge (CLI, UI session, project, user then
+code). Unreadable or malformed configuration raises a `UserWarning` naming the
+file before fallback. Missing candidates and `ENOTDIR` are silent.
+[Configuration](USAGE.md#configuration-corpusconfig)
 
-Use the product version to identify the installed release, the result schema
-to parse a command response, and the archive or backup schema to read stored
-data. Discover command settings with `about --section configuration --json`
-and research entity schemas with `research schema`.
+Research commands require a validated project. Existing-archive CLI commands
+can use the current project directory as a shortcut. Python and HTTP callers
+select their project explicitly. Retaining sources requires an explicit action.
+[Research workflows and schemas](research/USAGE.md)
 
-Legacy configuration precedence is CLI > UI session > project > user > code.
-Since v0.7.3, analysis/export commands accept `--project PATH` and a root-local
-configured manuscript when input is omitted. These new selection modes exclude
-user/ancestor settings and keep root language/title/register scope. Legacy
-explicit files and conventional scenes/build discovery without `--project`
-retain their settings merge. Research manuscript commands share the configured
-default after archive validation. Python/HTTP input remains explicit; see
-[default manuscript](USAGE.md#default-manuscript).
-In legacy settings merges, unreadable/malformed configuration emits a
-`UserWarning` naming the file before falling back. This includes present
-non-table `tool`/`tool.lixity` sections and
-permission/I/O failures while probing configuration metadata. Missing candidates
-and impossible children beneath a non-directory (`ENOTDIR`) remain silent.
-Treat the warning as a configuration defect and confirm the settings that applied.
-See [configuration](USAGE.md).
-
-Research is a separate project API. Existing-archive CLI commands
-can use only a validated current project directory as a shortcut; Python/HTTP
-require explicit selection. Retention is explicit. See [research workflows](research/USAGE.md),
-not the RFC's unimplemented proposals, for behavior and compatibility.
-Since v0.7.3, capability metadata classifies Research as
-`status: "supported"`. This product classification changes no response or archive
-schema version, retention or revision guard, and does not certify factual accuracy.
 The manuscript paragraph action `data-reader-action="research"` opens existing
 saved context under `#workspace-context-panel [data-passage-research]`. It reads
 exact saved anchors and pinned claim/dossier records, with separately labelled
