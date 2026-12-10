@@ -486,8 +486,6 @@ class TestPagesStaging(unittest.TestCase):
         for language, demo in DEMOS.items():
             with self.subTest(language=language):
                 page = pages[page_path(language)]
-                screenshot = demo.screenshot_filename("dashboard-research-dossiers.webp")
-                self.assertIn(f'href="screenshots/{screenshot}"', page)
                 self.assertIn(f'href="{demo.report_path}#research-manager"', page)
                 self.assertIn('src="assets/research/hamburg-harbour-1890-1900.jpg"', page)
                 self.assertIn('href="https://www.loc.gov/item/2002713695/"', page)
