@@ -11,7 +11,7 @@ from lixity import __version__, api, cli
 from lixity.cli import main
 from lixity.config import TOOL_KEYS
 from lixity.models import CorpusConfig
-from lixity.publication import PublicationSettings
+from lixity.publication_metadata import PublicationSettings
 from lixity.research import api as research
 from lixity.research import cli as research_cli
 from lixity.research.repository import Repository

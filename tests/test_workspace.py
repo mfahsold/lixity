@@ -19,8 +19,8 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, os.path.join(BASE_DIR, "src"))
 
 from lixity.cli import main as cli_main  # noqa: E402
-from lixity.publishing import prune_archive  # noqa: E402
 from lixity.workspace import discover, slugify  # noqa: E402
+from lixity.workspace_artifacts import prune_archive  # noqa: E402
 
 
 def _run_cli(argv):

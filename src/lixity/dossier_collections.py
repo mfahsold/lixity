@@ -7,7 +7,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
 
-from .publication import validate_metadata_text
+from .project_metadata import validate_metadata_text
 from .research.models import Identifier
 
 MAX_COLLECTIONS = 64

@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Stage stable build links and fallback copies in a private directory.
+  Scan timestamped exports without following symlinks.
+
 - Bound NDA templates and completed drafts to 2 MiB of UTF-8 each. Reject
   special files and templates that change while being read. Use one PDF
   object serializer for agreement drafts and composed documents.

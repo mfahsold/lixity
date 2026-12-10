@@ -1,11 +1,14 @@
 """Release preparation drafts claims honestly and reports partial local edits."""
 
 import importlib.util
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+GIT = shutil.which("git")
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/prepare_release.py"
 
 
@@ -16,6 +19,8 @@ def prepare_script(tmp_path, monkeypatch):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, "ROOT", tmp_path)
+    assert GIT is not None
+    subprocess.run([GIT, "init", "-q"], cwd=tmp_path, check=True)  # noqa: S603 - fixed Git fixture
     version = tmp_path / "src/lixity/_version.py"
     version.parent.mkdir(parents=True)
     version.write_text('__version__ = "0.3.0"\n')
@@ -90,6 +95,21 @@ def test_invalid_release_date_leaves_source_and_notes_alone(prepare_script, monk
     root = prepare_script.ROOT
     assert (root / "src/lixity/_version.py").read_text() == '__version__ = "0.3.0"\n'
     assert not (root / "docs/releases/v0.9.0.md").exists()
+
+
+def test_existing_historical_tag_blocks_preparation_before_edits(prepare_script, monkeypatch, capsys):
+    root = prepare_script.ROOT
+    subprocess.run(  # noqa: S603 - fixed Git fixture
+        [GIT, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+         "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-qm", "Synthetic history"],
+        cwd=root, check=True,
+    )
+    subprocess.run([GIT, "-c", "tag.gpgSign=false", "tag", "v1.0.0"], cwd=root, check=True)  # noqa: S603 - fixed Git fixture
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "1.0.0"])
+    assert prepare_script.main() == 1
+    assert "Git tag v1.0.0 already exists" in capsys.readouterr().err
+    assert (root / "src/lixity/_version.py").read_text() == '__version__ = "0.3.0"\n'
+    assert not (root / "docs/releases/v1.0.0.md").exists()
 
 
 @pytest.mark.parametrize("error_type", [OSError, RuntimeError])

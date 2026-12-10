@@ -9,8 +9,8 @@ from unittest.mock import patch
 
 import pytest
 
-from lixity.publishing import prune_archive, update_stable_link
 from lixity.workspace import Workspace
+from lixity.workspace_artifacts import prune_archive, update_stable_link
 
 
 def test_same_instant_changed_exports_retain_every_version_and_latest_stable(tmp_path):
@@ -52,9 +52,9 @@ def test_stable_replace_failure_preserves_old_artifact_and_cleans_staging(tmp_pa
     stable.write_bytes(b"old synthetic PDF bytes\x00\xff")
     source = tmp_path / "example_version.pdf"
     source.write_bytes(b"new synthetic PDF bytes\x00\xfe")
-    with patch("lixity.publishing.os.replace", side_effect=OSError("replace failed")):
+    with patch("lixity.workspace_artifacts.os.replace", side_effect=OSError("replace failed")):
         if copy_fallback:
-            with patch("lixity.publishing.os.symlink", side_effect=NotImplementedError):
+            with patch("lixity.workspace_artifacts.os.symlink", side_effect=NotImplementedError):
                 assert update_stable_link(str(stable), str(source)) is False
         else:
             assert update_stable_link(str(stable), str(source)) is False
@@ -68,8 +68,8 @@ def test_failed_copy_fallback_preserves_old_stable(tmp_path):
     source = tmp_path / "example_version.pdf"
     source.write_bytes(b"new synthetic PDF bytes")
     with (
-        patch("lixity.publishing.os.symlink", side_effect=NotImplementedError),
-        patch("lixity.publishing.shutil.copyfile", side_effect=OSError("copy failed")),
+        patch("lixity.workspace_artifacts.os.symlink", side_effect=NotImplementedError),
+        patch("lixity.workspace_artifacts.shutil.copyfile", side_effect=OSError("copy failed")),
     ):
         assert update_stable_link(str(stable), str(source)) is False
     assert stable.read_bytes() == b"old synthetic PDF bytes"
@@ -81,7 +81,7 @@ def test_successful_copy_fallback_publishes_exact_binary_bytes(tmp_path):
     stable.write_bytes(b"old synthetic PDF bytes")
     source = tmp_path / "example_version.pdf"
     source.write_bytes(bytes(range(256)))
-    with patch("lixity.publishing.os.symlink", side_effect=NotImplementedError):
+    with patch("lixity.workspace_artifacts.os.symlink", side_effect=NotImplementedError):
         assert update_stable_link(str(stable), str(source)) is True
     assert stable.read_bytes() == bytes(range(256))
     assert sorted(path.name for path in tmp_path.iterdir()) == ["example.pdf", "example_version.pdf"]
@@ -116,7 +116,7 @@ def test_new_and_legacy_timestamp_names_remain_one_archive_family(tmp_path):
 
 @pytest.mark.parametrize("error", [errno.EIO, errno.EACCES, errno.EXDEV])
 def test_archive_failure_preserves_existing_destination_and_source(tmp_path, error):
-    from lixity.publishing import archive_timestamped
+    from lixity.workspace_artifacts import archive_timestamped
 
     source = tmp_path / 'report_2026-01-01_10-00.md'
     source.write_bytes(b'new synthetic bytes')
@@ -125,7 +125,7 @@ def test_archive_failure_preserves_existing_destination_and_source(tmp_path, err
     target = archive / source.name
     target.write_bytes(b'previous archived bytes')
     with (
-        patch('lixity.publishing.os.replace', side_effect=OSError(error, 'publication failed')),
+        patch('lixity.workspace_artifacts.os.replace', side_effect=OSError(error, 'publication failed')),
         pytest.raises(OSError, match='publication failed'),
     ):
         archive_timestamped(str(tmp_path), r'report_.*\.md$', [])
@@ -134,7 +134,7 @@ def test_archive_failure_preserves_existing_destination_and_source(tmp_path, err
 
 
 def test_archive_replaces_destination_without_following_its_symlink(tmp_path):
-    from lixity.publishing import archive_timestamped
+    from lixity.workspace_artifacts import archive_timestamped
 
     source = tmp_path / 'report_2026-01-01_10-00.md'
     source.write_bytes(b'new synthetic bytes')

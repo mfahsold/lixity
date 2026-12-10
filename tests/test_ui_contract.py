@@ -591,7 +591,7 @@ class TestJsDomContract(unittest.TestCase):
         })
         html += _full_dashboard(("analysis-intents",), scenes=scene_report(scope_text, CorpusConfig()),
                                 manuscript_pdf_token="a" * 64)
-        from lixity.ui.publication import render_publication
+        from lixity.ui.reader_publication import render_publication
 
         html += render_publication({"mode":"companion", "title":"Synthetic context", "max_chapter":0})
         html += render_publication({"mode":"reader", "title":"Synthetic audio", "max_chapter":1,

@@ -13,6 +13,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, ValidationInfo, field_validator, model_validator
 
+from .project_metadata import validate_metadata_text
 from .workspace_labels import workspace_labels_for
 
 
@@ -37,26 +38,6 @@ PUBLICATION_FIELDS = (
     PublicationField("extra_info", "multiline", 4000),
 )
 _FIELDS = {field.key: field for field in PUBLICATION_FIELDS}
-
-
-def validate_metadata_text(value: object, label: str, maximum: int, *, multiline: bool = False) -> str:
-    """Validate literal project text without rewriting spelling or inner spaces."""
-    if not isinstance(value, str):
-        raise ValueError(f"{label} must be a string")
-    try:
-        value.encode("utf-8")
-    except UnicodeEncodeError as exc:
-        raise ValueError(f"{label} must contain valid Unicode characters") from exc
-    if multiline:
-        value = value.replace("\r\n", "\n")
-    if any((ord(char) < 32 and not (char == "\n" and multiline))
-           or 127 <= ord(char) <= 159 or char in "\u2028\u2029" for char in value):
-        message = "contains unsupported control characters" if multiline else "must not contain controls or line separators"
-        raise ValueError(f"{label} {message}")
-    value = value.strip()
-    if len(value) > maximum:
-        raise ValueError(f"{label} must be at most {maximum} characters")
-    return value
 
 
 def _isbn_digits(value: str) -> str:

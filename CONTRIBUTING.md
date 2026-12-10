@@ -29,6 +29,11 @@ reproduce local failures and propose fixes from a fresh checkout. A release
 handoff also records which hosted checks ran and which signing or publishing
 steps require the maintainer's access.
 
+Record which accounts control package publishing, the domain, signing and
+release recovery in the private maintainer handoff. Keep the public procedure
+usable from a fresh checkout. Package author and maintainer metadata identify
+the current contact.
+
 ### AI-assisted development
 
 When AI coding assistants or language models materially assist code,
@@ -428,6 +433,11 @@ including migrations and changes in behavior. Git records internal maintenance.
 Use Python 3.10 or newer for release tooling. In a fresh worktree, run
 `make install-dev` with a supported `PYTHON`, or select an existing environment
 with `VENV=/path/to/environment` when running the release commands.
+
+Check the chosen version against existing Git tags, published package versions
+and desktop updater ordering. The [release history](docs/releases/README.md)
+explains the numbering reset and the historical `v1.0.0` tag. The preparation
+command rejects a locally existing tag before writing any file.
 
 To prepare a new release, bump the version, scaffold pending release notes (explicitly
 marking publication date and verification results as pending) and synchronize

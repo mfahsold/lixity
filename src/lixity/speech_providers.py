@@ -176,7 +176,7 @@ def _zonos_runtime_status(profile: AudioProfile | None) -> dict[str, Any]:
 def external_provider_status(profile: AudioProfile | None, *, engine: str | None = None) -> dict[str, Any]:
     """Describe provider configuration or inspect the fixed local ZONOS3 worker."""
     if profile is not None and profile.engine == "zonos3-official":
-        from .speech_zonos3_official import official_provider_status
+        from .speech_zonos3_v2 import official_provider_status
         return official_provider_status(profile)
     if ((profile is not None and mlx_audio_uses_model_speed(profile))
             or (profile is None and engine == "mlx-audio")):
@@ -534,7 +534,7 @@ def synthesize_external(text: str, profile: AudioProfile, *, opener: Any = None,
     if profile.engine not in EXTERNAL_ENGINES or not text.strip() or len(text) > speech_segment_limit(profile):
         raise ValueError("Invalid external speech synthesis request")
     if profile.engine == "zonos3-official":
-        from .speech_zonos3_official import synthesize_zonos3_official
+        from .speech_zonos3_v2 import synthesize_zonos3_official
         return synthesize_zonos3_official(text, profile, opener=opener, reference=reference)
     if mlx_audio_uses_model_speed(profile):
         try:

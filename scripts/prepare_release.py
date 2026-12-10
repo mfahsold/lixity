@@ -12,6 +12,8 @@ import argparse
 import datetime
 import json
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -44,6 +46,18 @@ def validate_release_date(value: str) -> str:
     if date is None or date.isoformat() != value:
         raise ValueError("release date must use YYYY-MM-DD")
     return value
+
+
+def require_unused_local_tag(version: str) -> None:
+    tag = f"v{version}"
+    git = shutil.which("git")
+    if git is None:
+        raise ValueError("Git is required to check release tags")
+    result = subprocess.run(  # noqa: S603 - resolved Git and normalized version
+        [git, "tag", "--list", tag], cwd=ROOT, check=True, capture_output=True, text=True,
+    )
+    if result.stdout.strip():
+        raise ValueError(f"Git tag {tag} already exists. Choose an unused release version.")
 
 
 def update_version_file(version: str) -> None:
@@ -270,6 +284,7 @@ def main() -> int:
         parts = validate_version(args.version)
         version_str = f"{parts[0]}.{parts[1]}.{parts[2]}"
         release_date = validate_release_date(args.release_date) if args.release_date is not None else None
+        require_unused_local_tag(version_str)
         before = preparation_snapshot(version_str)
         print(f"--- Preparing Lixity release v{version_str} ---")
         update_version_file(version_str)

@@ -258,7 +258,7 @@ PATH_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("scripts/example_publications.py", ("docs", "sharing")),
     ("src/lixity/site_*.py", ("sharing",)),
     ("src/lixity/server/routes_site.py", ("sharing",)),
-    ("src/lixity/ui/publication.py", ("sharing",)),
+    ("src/lixity/ui/reader_publication.py", ("sharing",)),
     ("src/lixity/ui/assets/read-only-site.js", ("sharing",)),
     ("src/lixity/ui/assets/reader-publication.*", ("sharing",)),
     ("src/lixity/ui/assets/reader-audio.js", ("sharing",)),

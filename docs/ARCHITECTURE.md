@@ -196,12 +196,24 @@ and public contracts. [Rust analysis evaluation](RUST_EVALUATION_RFC.md)
 | `manuscript_editing` | Selected-source conditional writes, local recovery and shared in-process write coordination | Silent conflict merging, automatic quotation remapping or current-analysis claims |
 | `project_backup` | Explicit file inventory, checksums, optional selected recovery copies and verified new-folder restoration | Live whole-project snapshots, unselected files or save receipts |
 | UI | Render results using shared components and bundled assets | Recompute statistical decisions in JavaScript |
-| `publication` / `pdf_export` | Validate entered publication data; compose shared PDF bytes | Infer legal identities, establish rights or write output files |
+| `publication_metadata` / `pdf_export` | Validate entered imprint data and compose PDF bytes | Infer legal identities, establish rights or write output files |
+| `workspace_artifacts` | Update stable build paths and rotate timestamped exports | Render a document or choose material to share |
 | `lixity.server` | Loopback transport, request guards, one shared dashboard assembly and selected-workspace transitions | A second renderer, a second analysis path or CLI/service lifecycles |
 | `config` / `io` / `workspace` | Explicit project metadata, atomic byte I/O and manuscript discovery | Implicit identity/publication defaults or duplicate writers |
 | `lixity.service` | Managed local process lifecycle (start/stop/restart/status) | Adopting externally managed units |
 | `desktop/src-tauri` | Native windows and OS integrations, bundled runtime supervision and authenticated bridge | Analysis and rendering, manuscript mutations, research storage or background network telemetry |
 | Project adapters | Manuscript access, publication actions and local services | Copies of the engine |
+
+For reading websites, `site_export` selects and stages the material.
+`ui.reader_publication` renders the read-only reader and companion.
+`project_metadata` provides literal text validation for several project
+settings, including the PDF imprint.
+
+The root `manuscript_document` parses text into shared source blocks.
+`ui.manuscript_document` projects those blocks into the browser reader.
+`lixity.canvas` exports scene boards and `lixity.research.canvas` exports
+dossier boards. Follow `lixity.api` for the engine facade and
+`lixity.research.api` for archive operations.
 
 ### Analysis ownership across Python, Rust and JavaScript
 

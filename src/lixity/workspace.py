@@ -26,7 +26,12 @@ from typing import Any
 
 from .config import PROJECT_CONFIG_FILENAME, read_explicit_project_config
 from .io import FileUtils
-from .publishing import TIMESTAMP_PATTERN, archive_timestamped, prune_archive, update_stable_link
+from .workspace_artifacts import (
+    TIMESTAMP_PATTERN,
+    archive_timestamped,
+    prune_archive,
+    update_stable_link,
+)
 
 EXPORTS_DIRNAME = "exports"
 ARCHIVE_DIRNAME = "archive"

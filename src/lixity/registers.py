@@ -8,7 +8,7 @@ import math
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
-from .publication import validate_metadata_text
+from .project_metadata import validate_metadata_text
 
 MAX_REGISTER_NAME_CHARS = 100
 

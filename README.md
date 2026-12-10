@@ -98,8 +98,8 @@ make check
 ## Release, citation and license
 
 > **Version line:** The documentation source version is **v0.9.4**, in the pre-1.0 **0.x** line.
-> Historical 1.x and 3.x tags predate the numbering reset. For the current
-> published release, use the GitHub release link below.
+> Tags from v1.0.0 through v3.0.1 predate the current release line. Use the
+> latest published GitHub release when choosing a download.
 
 GitHub and PyPI distribute the package from the verified release tag. The desktop
 preview and the website identify their own source commits. Use **Tools → System
@@ -108,7 +108,7 @@ to check which build is running.
 [Latest GitHub release](https://github.com/mfahsold/lixity/releases/latest) ·
 [v0.9.4 release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.4.md) ·
 [Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) ·
-[Earlier releases](https://github.com/mfahsold/lixity/blob/main/CHANGELOG-ARCHIVE.md)
+[Release history and numbering](https://github.com/mfahsold/lixity/blob/main/docs/releases/README.md)
 
 Lixity is licensed under **AGPL-3.0-or-later**. You can write and sell your
 books with it, including through self-publishing. The former non-commercial

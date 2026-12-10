@@ -100,8 +100,9 @@ alternative if an applicable security issue or supported-browser regression
 persists without an upstream fix for the shipped viewer. Any replacement must
 preserve the shared offline viewer and its keyboard and focus behavior.
 
-The Mermaid browser bundle is embedded inertly and initialized only for the
-first visible diagram. Tiny omits ELK, mindmap, architecture and KaTeX. Lixity
+Live workspaces fetch the bundled Mermaid script from the local server when
+a diagram is visible. A self-contained HTML export can embed it as inert data.
+Tiny omits ELK, mindmap, architecture and KaTeX. Lixity
 additionally disables diagram images, custom styles, links and configuration
 directives before rendering. The source remains readable when syntax is
 unsupported or invalid. Tiny 12.4.1 includes DOMPurify 3.4.17, which fixes

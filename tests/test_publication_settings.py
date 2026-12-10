@@ -8,7 +8,7 @@ import pytest
 
 from lixity.config import load_project_config
 from lixity.pdf_export import compose_pdf
-from lixity.publication import PublicationSettings
+from lixity.publication_metadata import PublicationSettings
 
 
 def test_publication_metadata_loads_only_at_explicit_project_root(tmp_path: Path, monkeypatch):

@@ -15,7 +15,7 @@ from ..dossier_draft_settings import (
 )
 from ..format import precise_num
 from ..models import CORPUS_DETAIL_GROUPS, CORPUS_LIMIT_ORDERS, CorpusConfig
-from ..publication import PUBLICATION_FIELDS
+from ..publication_metadata import PUBLICATION_FIELDS
 from ..registers import REGISTER_PROFILE_TEMPLATES
 from ..site import docs_url
 from ..site_publications import site_publication_control_limits

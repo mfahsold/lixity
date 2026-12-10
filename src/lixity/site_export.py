@@ -830,7 +830,7 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
             ),
         )
     else:
-        from .ui.publication import render_publication
+        from .ui.reader_publication import render_publication
 
         if snapshot is None:
             raise ResearchError("A curated publication requires an initialized research project")

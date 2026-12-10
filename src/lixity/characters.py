@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .dialogue import character_voice_profiles
 from .markdown_parser import prose_text, split_chapters
 from .models import CorpusConfig
-from .publication import validate_metadata_text
+from .project_metadata import validate_metadata_text
 
 Names = Mapping[str, str] | Sequence[str]
 MAX_CHARACTER_NAME_CHARS = 100

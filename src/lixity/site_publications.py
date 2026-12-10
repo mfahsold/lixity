@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
-from .publication import validate_metadata_text
+from .project_metadata import validate_metadata_text
 from .research.models import Identifier
 
 ProfileKey = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,63}$")]

@@ -12,7 +12,7 @@ from lixity.speech import generate_silence_wav
 from lixity.speech_cache import SpeechSegmentCache
 from lixity.speech_profiles import AudioProfile, AudioSettings
 from lixity.speech_references import save_reference
-from lixity.speech_zonos3_official import (
+from lixity.speech_zonos3_v2 import (
     ZonosOfficialError,
     _clear_capability_cache,
     official_provider_status,
@@ -121,7 +121,7 @@ def test_generation_uses_native_routes_and_normalizes_audio(monkeypatch):
 
     _clear_capability_cache()
     opener = Opener()
-    monkeypatch.setattr("lixity.speech_zonos3_official._normalize_wav", lambda data: _tone())
+    monkeypatch.setattr("lixity.speech_zonos3_v2._normalize_wav", lambda data: _tone())
     stream = io.StringIO()
     configure(level="DEBUG", stream=stream, force=True, json_format=False)
     try:
@@ -199,7 +199,7 @@ def test_official_saved_profile_requires_schema_six():
 
 def test_generation_logs_no_private_text_or_speaker_identity(monkeypatch, caplog):
     _clear_capability_cache()
-    monkeypatch.setattr("lixity.speech_zonos3_official._normalize_wav", lambda data: _tone())
+    monkeypatch.setattr("lixity.speech_zonos3_v2._normalize_wav", lambda data: _tone())
     sentinel = "PRIVATE-OFFICIAL-SYNTHETIC-TEXT"
     with caplog.at_level(logging.DEBUG, logger="lixity.speech.transport"):
         synthesize_zonos3_official(sentinel, _profile(), opener=Opener())

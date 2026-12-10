@@ -128,7 +128,7 @@ class TestBrowserSuiteSelection(unittest.TestCase):
         for path in (
             "src/lixity/site_export.py", "src/lixity/site_contracts.py",
             "src/lixity/site_publications.py", "src/lixity/server/routes_site.py",
-            "src/lixity/ui/publication.py", "src/lixity/ui/assets/read-only-site.js",
+            "src/lixity/ui/reader_publication.py", "src/lixity/ui/assets/read-only-site.js",
             "src/lixity/ui/assets/reader-publication.css",
         ):
             with self.subTest(path=path):

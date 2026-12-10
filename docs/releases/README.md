@@ -1,15 +1,17 @@
 # Lixity release notes
 
-Lixity uses the **`0.x`** version series for all current releases (`v0.3.0`
-onward). Always prefer the latest `0.x` tag (see
-[`src/lixity/_version.py`](https://github.com/mfahsold/lixity/blob/main/src/lixity/_version.py)
-and [`CHANGELOG.md`](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md)).
+Use the [latest published GitHub release](https://github.com/mfahsold/lixity/releases/latest)
+for downloads. The checkout reports its declared version in
+[`src/lixity/_version.py`](https://github.com/mfahsold/lixity/blob/main/src/lixity/_version.py).
+Match the desktop preview and its build receipt by source commit.
 
-- **Current series (`0.x`):** `docs/releases/v0.*.md`
-- **Pre-reset historical series (`1.x`–`3.x`):** `docs/releases/legacy/` (up to
-  [`v3.0.1.md`](legacy/v3.0.1.md))
+The current release line began with [v0.3.0](v0.3.0.md), after
+[v3.0.1](legacy/v3.0.1.md). The reset marked the product's maturity before
+public desktop previews. Chronological history still includes the earlier
+`1.x` through `3.x` tags, including `v1.0.0`.
+[Changelog archive](https://github.com/mfahsold/lixity/blob/main/CHANGELOG-ARCHIVE.md)
 
-Version numbering was reset to `0.x` before public desktop previews so minor
-releases reflect pre-1.0 product maturity. Earlier `v1.15.0`–`v3.0.1` notes are
-preserved verbatim in `docs/releases/legacy/` for provenance and should not be
-treated as newer than the `0.x` series.
+The next stable milestone needs a fresh, unused version across the published
+channels. Check existing Git tags, package versions and desktop updater
+ordering before choosing it. Installer qualification, a reviewed migration
+path and observed author workflows remain separate from the version number.

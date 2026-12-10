@@ -12,7 +12,7 @@ from .markdown_parser import prose_paragraphs
 from .pdf_layouts import FontChoice, book_pdf, document_pdf, editor_pdf, manuscript_pdf, report_pdf
 from .pipeline import analyze_document, resolve_document_config
 from .project_identity import project_title
-from .publication import load_publication, publication_imprint
+from .publication_metadata import load_publication, publication_imprint
 from .style_fingerprint import FingerprintThresholds
 from .workspace_labels import workspace_labels_for
 

@@ -15,7 +15,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
 
 from .pipeline import paragraph_identity
-from .publication import validate_metadata_text
+from .project_metadata import validate_metadata_text
 from .research.models import Identifier
 from .style_profile import ParagraphProfile, ParagraphText
 

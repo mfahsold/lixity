@@ -277,7 +277,7 @@ def test_geography_is_a_separate_explicit_whole_dossier_choice(publication_proje
 
 
 def test_publication_still_rejects_manuscript_changes_during_render(publication_project, monkeypatch):
-    import lixity.ui.publication as renderer
+    import lixity.ui.reader_publication as renderer
 
     root, *_ = publication_project
     original = renderer.render_publication

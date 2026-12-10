@@ -6,7 +6,7 @@ from unicodedata import normalize
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from .publication import validate_metadata_text
+from .project_metadata import validate_metadata_text
 
 DEFAULT_INFERRED_DOSSIER_LIMIT = 12
 DEFAULT_CHARACTER_CONTEXT_SENTENCES = 2

@@ -95,9 +95,10 @@ ZONOS3 enforces separate worker startup (120 s) and per-segment response
 diagnostics. Only the fixed local binding accepts a project reference; the MLX
 HTTP service remains the explicit Parakeet STT transport.
 
-`speech_zonos3_official.py` is a separate capability-gated (`advanced`) v2 client. It verifies the
-live checkpoint, decoder, speaker mode, language and steering bundle; resolves
-default or ephemeral uploaded speakers; and sends bounded `/v2/generate` requests.
+`speech_zonos3_v2.py` handles the capability-gated `zonos3-official`
+profile. The module name refers to the HTTP protocol. It verifies the live
+checkpoint, decoder, speaker mode, language and steering bundle before sending
+bounded `/v2/generate` requests with default or ephemeral uploaded speakers.
 It permits only hidden-space controls, rejects raw identity controls and reference
 sets, pins CFG/decoder/seed policy and never falls back between reference and
 embedding conditioning. Official status distinguishes service readiness from raw

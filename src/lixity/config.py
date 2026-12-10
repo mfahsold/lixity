@@ -35,11 +35,8 @@ from .dossier_draft_settings import (
 )
 from .io import FileUtils
 from .models import CORPUS_DETAIL_KEYS, CorpusConfig
-from .publication import (
-    PublicationSettings,
-    publication_configuration_schema,
-    validate_metadata_text,
-)
+from .project_metadata import validate_metadata_text
+from .publication_metadata import PublicationSettings, publication_configuration_schema
 from .speech_recording_settings import AUDIO_RECORDING_SETTINGS_KEY, AudioRecordingSettings
 from .status import DEFAULT_HOST as DEFAULT_HOST
 from .status import DEFAULT_PORT as DEFAULT_PORT

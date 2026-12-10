@@ -1,10 +1,5 @@
-"""lixity.publishing – Idempotent publication artifact and archive helpers.
+"""Stable export paths and archive rotation for manuscript builds."""
 
-Manages symlinking, export naming, and historical archive rotation for
-reproducible manuscript build pipelines.
-"""
-
-import contextlib
 import os
 import re
 import shutil
@@ -23,28 +18,24 @@ def update_stable_link(link_path: str, source_file: str) -> bool:
     a failure leaves the previous stable artifact in place. Returns ``False``
     on filesystem failure and ``True`` on success.
     """
-    temp_path: str | None = None
     try:
         if not os.path.isfile(source_file):
             return False
         directory = os.path.dirname(os.path.abspath(link_path))
-        temp_fd, temp_path = tempfile.mkstemp(dir=directory, prefix=".lixity-link-", suffix=".tmp")
-        os.close(temp_fd)
-        os.unlink(temp_path)
-        try:
-            os.symlink(os.path.relpath(os.path.abspath(source_file), directory), temp_path)
-        except (OSError, NotImplementedError):
-            shutil.copyfile(source_file, temp_path)
-            with open(temp_path, "rb+") as staged:
-                os.fsync(staged.fileno())
-        os.replace(temp_path, link_path)
+        with tempfile.TemporaryDirectory(dir=directory, prefix=".lixity-link-") as staging:
+            temp_path = os.path.join(staging, "artifact")
+            target = os.path.relpath(os.path.abspath(source_file), directory)
+            try:
+                # The relative target is interpreted from the final directory.
+                os.symlink(target, temp_path)
+            except (OSError, NotImplementedError):
+                shutil.copyfile(source_file, temp_path)
+                with open(temp_path, "rb+") as staged:
+                    os.fsync(staged.fileno())
+            os.replace(temp_path, link_path)
         return True
     except OSError:
         return False
-    finally:
-        if temp_path is not None:
-            with contextlib.suppress(FileNotFoundError):
-                os.unlink(temp_path)
 
 
 def archive_timestamped(
@@ -69,15 +60,13 @@ def archive_timestamped(
     keep = set(keep_basenames)
 
     archived = 0
-    for entry in sorted(os.listdir(export_dir)):
-        entry_path = os.path.join(export_dir, entry)
-        if os.path.islink(entry_path) or not os.path.isfile(entry_path):
-            continue
-        if entry in keep or not compiled.match(entry):
-            continue
-        target_path = os.path.join(archive_dir, entry)
-        os.replace(entry_path, target_path)
-        archived += 1
+    with os.scandir(export_dir) as entries:
+        for entry in sorted(entries, key=lambda item: item.name):
+            if entry.name in keep or not compiled.match(entry.name):
+                continue
+            if entry.is_file(follow_symlinks=False):
+                os.replace(entry.path, os.path.join(archive_dir, entry.name))
+                archived += 1
     return archived
 
 
@@ -97,18 +86,17 @@ def prune_archive(
         return 0
 
     families: dict[str, list[str]] = {}
-    for entry in sorted(os.listdir(archive_dir)):
-        entry_path = os.path.join(archive_dir, entry)
-        if os.path.islink(entry_path) or not os.path.isfile(entry_path):
-            continue
-        family = re.sub(timestamp_pattern, "", entry)
-        families.setdefault(family, []).append(entry)
+    with os.scandir(archive_dir) as entries:
+        for entry in sorted(entries, key=lambda item: item.name):
+            if entry.is_file(follow_symlinks=False):
+                family = re.sub(timestamp_pattern, "", entry.name)
+                families.setdefault(family, []).append(entry.name)
 
     removed = 0
-    for entries in families.values():
-        if len(entries) <= keep_last:
+    for versions in families.values():
+        if len(versions) <= keep_last:
             continue
-        for entry in entries[: len(entries) - keep_last]:
-            os.remove(os.path.join(archive_dir, entry))
+        for name in versions[: len(versions) - keep_last]:
+            os.remove(os.path.join(archive_dir, name))
             removed += 1
     return removed

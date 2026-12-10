@@ -10,8 +10,8 @@ from lixity.ui.manuscript_document import ReaderBlock
 
 
 def renderer():
-    assert importlib.util.find_spec('lixity.ui.publication') is not None, 'The curated reading surface is missing'
-    return importlib.import_module('lixity.ui.publication').render_publication
+    assert importlib.util.find_spec('lixity.ui.reader_publication') is not None, 'The curated reading surface is missing'
+    return importlib.import_module('lixity.ui.reader_publication').render_publication
 
 
 @pytest.mark.parametrize('mode', ('reader', 'companion'))

@@ -38,7 +38,7 @@ from ..pipeline import (
     supplementary_reports,
 )
 from ..project_identity import manuscript_identity_check, project_title
-from ..publication import load_publication
+from ..publication_metadata import load_publication
 from ..sentences import reuse_sentence_spans
 from ..style_fingerprint import FingerprintThresholds
 from ..ui import render_analysis
