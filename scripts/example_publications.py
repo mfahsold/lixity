@@ -244,6 +244,82 @@ def _write_shared_assets(demo_root: Path, shared_assets: dict[str, bytes]) -> No
         _write_atomic(demo_root / name, content)
 
 
+# Keep the report's shortcuts in the language of the manuscript and its controls.
+_DEMO_ROUTES = {
+    "en": ("Explore this draft", "Compare chapters", "Find the corrected record", "Open research"),
+    "de": ("Im Entwurf stöbern", "Kapitel vergleichen", "Zur Berichtigung im Zollvermerk", "Recherche öffnen"),
+    "es": ("Explora el borrador", "Comparar capítulos", "Ir a la rectificación", "Abrir la investigación"),
+    "fr": ("Explore le brouillon", "Comparer les chapitres", "Lire la rectification", "Ouvrir la recherche"),
+    "it": ("Esplora la bozza", "Confronta i capitoli", "Leggi la rettifica", "Apri la ricerca"),
+    "nl": ("Verken het concept", "Hoofdstukken vergelijken", "Lees de correctie", "Open het onderzoek"),
+    "pt": ("Explora o rascunho", "Comparar capítulos", "Ler a retificação", "Abrir a pesquisa"),
+}
+
+
+def _demo_routes(document: str, demo: PublicDemo, project: Path, text: str) -> str:
+    """Place localized routes next to the standard project controls."""
+    from lixity.config import read_explicit_project_config, resolve_thresholds
+    from lixity.pipeline import profile_document, resolve_document_config
+    from lixity.ui.components import details_start
+
+    language = demo.language
+    heading, compare, corrected, research = _DEMO_ROUTES[language]
+    settings = read_explicit_project_config(project)
+    config, _ = resolve_document_config(text, language, project_config=settings)
+    paragraphs, _ = profile_document(text, config, resolve_thresholds(project_config=settings))
+
+    def passage(quote: str) -> str:
+        matches = [f"#p-{i}" for i, paragraph in enumerate(paragraphs) if quote in paragraph.text]
+        if len(matches) != 1 or f'id="{matches[0][1:]}"' not in document:
+            raise ValueError(f"{language}: cannot identify the demo passage {quote!r}")
+        return matches[0]
+
+    corrections = {
+        "en": "The crate was first opened at the customs station",
+        "de": "Die erstmalige Eröffnung der Kiste erfolgte am 15. Oktober",
+    }
+    quote = corrections[language] if language in corrections else localized_demo_copy(language)["anchor"]
+    routes = [(passage(quote), corrected), ("#matrix", compare), ("#research-manager", research)]
+    if language == "de":
+        routes.insert(0, (passage("Die Zeile für die Empfangsbestätigung war leer."), "Zur leeren Empfangszeile"))
+        routes.insert(1, (passage("taucht er in keinem Wiegebuch auf"), "Am Entwurf von Kapitel 7 weiterlesen"))
+    if demo.publication_modes:
+        reader, companion, exercise = {
+            "en": ("Reading copy", "Companion notes", "Try the sentence"),
+            "de": ("Lesefassung", "Begleitheft", "Den Satz ausprobieren"),
+        }[language]
+        prefix = "../" * len(PurePosixPath(demo.directory).parts)
+        routes.extend([
+            ("reader/index.html", reader), ("companion/index.html", companion),
+            (f"{prefix}sandbox/index.html?lang={language}&lesson=receipt", exercise),
+        ])
+    items = "".join(
+        f'<li><a href="{html.escape(href, quote=True)}">{html.escape(label)}</a></li>'
+        for href, label in routes
+    )
+    navigation = (details_start(html.escape(heading), element_id="demo-routes")
+                  + f'<nav aria-label="{html.escape(heading, quote=True)}"><ul>{items}</ul></nav></details>')
+    rail_footer = '<p class="workspace-product-details">'
+    return _replace_once(document, rail_footer, navigation + rail_footer, "demo route disclosure")
+
+
+def _publication_navigation(document: str, title: str, demo: PublicDemo, current: str) -> str:
+    german = demo.language == "de"
+    guide = "first-look-de" if german else "first-look"
+    install = "installation-de" if german else "installation"
+    root = "../" * (len(PurePosixPath(demo.directory).parts) + 1)
+    labels = ("Arbeitsbereich", "Lesefassung", "Begleitheft", "Rundgang", "App installieren") if german else (
+        "Author workspace", "Read with context", "Companion only", "Short tour", "Install app",
+    )
+    links = tuple(zip(("../report.html", "../reader/", "../companion/",
+                       f"{root}guides/{guide}.html", f"{root}guides/{install}.html"), labels, strict=True))
+    return _site_navigation(
+        document, title, links=links, current=f"../{current}/" if current != "analysis" else None,
+        navigation_label="Beispielansichten" if german else "Example views",
+        back_to_top="Nach oben ↑" if german else "Back to top ↑",
+    )
+
+
 def _review_report(
     root: Path, demo: PublicDemo, bundle: SiteBundle, *, title: str, description: str,
     entry_hint: str, preview_image: tuple[str, str],
@@ -441,7 +517,8 @@ def _notice(heading: str, paragraphs: list[str], links: list[tuple[str, str]]) -
 
 def _site_navigation(
     report: str, title: str, *,
-    links: tuple[tuple[str, str], ...] | None = None,
+    links: tuple[tuple[str, str], ...] | None = None, current: str | None = None,
+    navigation_label: str = "Lixity navigation", back_to_top: str = "Back to top ↑",
 ) -> str:
     """Keep public examples connected without adding external report assets."""
     stylesheet = (ROOT / "docs/assets/site.css").read_text(encoding="utf-8")
@@ -453,9 +530,11 @@ def _site_navigation(
         ("../", "Home"), ("../#guides", "Guides"),
         ("../blog/index.html", "Articles"), ("../demo/report.html", "Demo"),
     )
-    navigation = '<nav class="site-return" aria-label="Lixity navigation">' + ''.join(
-        f'<a href="{html.escape(href, quote=True)}">{html.escape(label)}</a>' for href, label in public_links
-    ) + '</nav>'
+    navigation = f'<nav class="site-return" aria-label="{html.escape(navigation_label, quote=True)}">'
+    for href, label in public_links:
+        active = ' aria-current="page"' if href == current else ""
+        navigation += f'<a href="{html.escape(href, quote=True)}"{active}>{html.escape(label)}</a>'
+    navigation += "</nav>"
     if links is None:
         navigation += (
             '<nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol>'
@@ -471,12 +550,14 @@ def _site_navigation(
         lambda match: match[1] + match[2] + ' site-page"', report, count=1,
     )
     _require(class_count == 1, "the report must retain its native body class")
-    page = re.search(r'<div class="page"(?: id="[^"]*")?>', report)
+    page = re.search(r'<(?:div|main) class="page"(?: id="[^"]*")?>', report)
     _require(page is not None, "the report must have one page container")
     if page is not None:
         report = report[:page.end()] + navigation + report[page.end():]
     report = report.replace('</head>', '<style>' + styles + '</style></head>', 1)
-    return report.replace('</body>', '<a class="site-back-top" href="#top">Back to top ↑</a></body>', 1)
+    return report.replace(
+        "</body>", f'<a class="site-back-top" href="#top">{html.escape(back_to_top)}</a></body>', 1,
+    )
 
 
 def _demo_quick_start(text: str, project: Path) -> str:
@@ -562,6 +643,7 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
         preview_image=("screenshots/dashboard-heatmap.png",
                        "Chapter comparison map showing differences from the manuscript's own style"),
     )
+    document = _demo_routes(document, demo, project, text)
     pdf_links = [(f"warehouse-4-{layout}.pdf", label) for layout, label in (
         ("editor", "Editorial manuscript PDF"), ("book", "Reading manuscript PDF"),
         ("sheet", "Submission manuscript PDF"), ("report", "Analysis report PDF"),
@@ -751,10 +833,7 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
         metadata = _head_metadata(canonical=f"{SITE}/demo/{mode}/index.html", title=title,
             description=description, language="en", analytics=False, preview_image=preview)
         document = document.replace("</head>", metadata + "</head>", 1)
-        document = _site_navigation(document, title, links=(
-            ("../report.html", "Author workspace"), ("../reader/", "Read with context"),
-            ("../companion/", "Companion only"), ("../../guides/first-look.html", "Short tour"),
-            ("../../guides/installation.html", "Install app")))
+        document = _publication_navigation(document, title, DEMOS["en"], mode)
         introduction = ('<details class="panel"><summary>About this synthetic reading example</summary>'
             f'<p>{html.escape(description)}</p>'
             '<p>The people, records and incident are invented. Reveal context deliberately with the reading-progress control. '
@@ -763,7 +842,7 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
                '<strong>Back to reading copy</strong> to return. This example includes all six chapters; '
                'the analysis is not hidden by reading progress.</p>'
                '<p><strong>Chapter audio</strong> contains synthetic readings of the first two chapters. '
-               'Select a chapter and press Play, or download its WAV. The reviewed recordings use a preset voice '
+               'Select a chapter and press Play, or download the recording. The reviewed recordings use a preset voice '
                'and are linked to the exact manuscript revision.</p>') if mode == "reader" else ""
         setting_note = ('<p>The map and harbour view are public-domain setting references from circa 1900, not evidence of the fictional 1923 incident. '
             '<a href="../../assets/research/sources.json">Image credits and reviewed provenance</a>. '
@@ -796,6 +875,7 @@ def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
                 language="en", analytics=False, preview_image=("screenshots/dashboard-heatmap.png",
                     "Chapter comparison map showing differences from the manuscript's own style"))
             analysis = analysis.replace("</head>", analysis_metadata + "</head>", 1)
+            analysis = _publication_navigation(analysis, analysis_title, DEMOS["en"], "analysis")
             files["analysis.html"] = _finalize(analysis).encode("utf-8")
         files.pop("manifest.json")
         files.update(shared_assets)
@@ -839,6 +919,7 @@ def build_research_demo_de(root: Path, project: Path) -> Path:
         preview_image=("screenshots/dashboard-heatmap.png",
                        "Kapitelvergleich mit Abweichungen vom eigenen Manuskriptstil"),
     )
+    document = _demo_routes(document, demo, project, text)
     notice = (
         '<details class="panel" id="example-context" aria-labelledby="example-heading">'
         '<summary id="example-heading">Über diese schreibgeschützte deutsche WIP-Demo</summary>'
@@ -875,6 +956,7 @@ def build_localized_research_demo(root: Path, project: Path, demo: PublicDemo) -
         description=content["description"], entry_hint=content["entry_hint"],
         preview_image=("screenshots/dashboard-light.png", site_copy["preview"]),
     )
+    document = _demo_routes(document, demo, project, draft.decode("utf-8"))
     notice = f'<aside class="panel" id="example-context"><p>{html.escape(content["about"])}</p></aside>'
     document = document.replace("<footer>", notice + "<footer>", 1)
     return _write_review_report(
@@ -915,11 +997,7 @@ def build_publication_examples_de(root: Path, project: Path) -> dict[str, Path]:
             title=title, description=description, language="de", analytics=False,
         )
         document = document.replace("</head>", metadata + "</head>", 1)
-        document = _site_navigation(document, title, links=(
-            ("../report.html", "Arbeitsbereich"), ("../reader/", "Lesefassung"),
-            ("../companion/", "Nur Begleitheft"), ("../../../guides/first-look-de.html", "Rundgang"),
-            ("../../../guides/installation-de.html", "App installieren"),
-        ))
+        document = _publication_navigation(document, title, DEMOS["de"], mode)
         files = {**bundle.files, "index.html": _finalize(document).encode("utf-8")}
         if mode == "reader":
             analysis = files["analysis.html"].decode("utf-8")
@@ -934,6 +1012,7 @@ def build_publication_examples_de(root: Path, project: Path) -> dict[str, Path]:
                 language="de", analytics=False,
             )
             analysis = analysis.replace("</head>", analysis_meta + "</head>", 1)
+            analysis = _publication_navigation(analysis, analysis_title, DEMOS["de"], "analysis")
             files["analysis.html"] = _finalize(analysis).encode("utf-8")
         files.pop("manifest.json")
         files.update(shared_assets)

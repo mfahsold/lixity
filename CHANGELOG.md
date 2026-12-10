@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Add localized shortcuts to the manuscript, chapter comparison and research
+  across all seven public demos. Align the English and German guides, reader,
+  companion and chapter analysis with those routes.
+
 - Connect all seven chapters of the German example to its research dossiers.
   Add the fictional receipt and ledger exhibits, clarify the open historical
   checks and place work markers beside the passages they concern.

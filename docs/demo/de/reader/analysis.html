@@ -25,8 +25,72 @@
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Kapitelvergleich: Die Kiste an Schuppen 4", "description": "Vergleiche die Kapitel im deutschen WIP-Manuskript Die Kiste an Schuppen 4.", "url": "https://lixity.de/demo/de/reader/analysis.html", "mainEntityOfPage": "https://lixity.de/demo/de/reader/analysis.html", "image": {"@type": "ImageObject", "url": "https://lixity.de/screenshots/dashboard-light.png", "width": 2960, "height": 1926, "caption": "Lixity continuous manuscript reader with chapter navigation and contextual tools"}, "inLanguage": "de", "author": {"@type": "Person", "name": "Matthias Fahsold", "url": "https://github.com/mfahsold"}, "isPartOf": {"@type": "WebSite", "name": "Lixity", "url": "https://lixity.de/"}, "license": "https://github.com/mfahsold/lixity/blob/main/LICENSE"}
 </script>
-</head>
-<body class="lixity-report" data-read-only="true"><main class="page">
+<style>
+.site-page {
+  --site-width: 76rem;
+  --site-gutter: var(--space-5);
+  /* Shared editorial wash for every public page; themes stay token-driven. */
+  background-image:
+    radial-gradient(90rem 30rem at 92% -12%, light-dark(rgb(41 73 204 / .06), rgb(74 110 255 / .10)), transparent 70%),
+    radial-gradient(70rem 26rem at 2% 18%, light-dark(rgb(89 62 121 / .045), rgb(168 130 235 / .075)), transparent 74%);
+  padding-block-end: 4.5rem;
+}
+.site-return, .site-breadcrumbs {
+  max-inline-size: var(--site-width);
+  margin: 0 auto;
+  padding: var(--space-2) var(--site-gutter);
+  color: var(--muted);
+  font: var(--text-control)/var(--line-compact) var(--font);
+}
+.site-return { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--panel-padding); }
+.site-return a { display: inline-flex; align-items: center; min-height: 2.25rem; color: var(--accent); text-underline-offset: .18em; }
+.site-return a[aria-current] { color: var(--fg); font-weight: var(--weight-bold); text-decoration-thickness: 2px; }
+.site-breadcrumbs ol { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); list-style: none; margin: 0; padding: 0; }
+.site-breadcrumbs li { display: inline; margin: 0; overflow-wrap: anywhere; }
+.site-breadcrumbs li + li::before { content: "/"; margin-inline-end: var(--space-2); color: var(--muted); }
+.site-breadcrumbs a { color: var(--accent); text-underline-offset: .18em; }
+.site-back-top {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: .45rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--accent);
+  font: var(--weight-semibold) var(--text-control)/var(--line-compact) var(--font);
+  text-decoration: none;
+  box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+}
+.site-return a:focus-visible, .site-breadcrumbs a:focus-visible, .site-back-top:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .site-page { padding-block-end: 0; }
+  .site-back-top {
+    position: static;
+    display: flex;
+    width: max-content;
+    margin: .75rem max(1rem, env(safe-area-inset-right)) 1rem auto;
+  }
+}
+@media (max-width: 480px) {
+  .site-page { --site-gutter: var(--space-4); }
+  .site-return { column-gap: var(--space-4); }
+  .site-back-top { right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-page { scroll-behavior: auto; }
+  .site-back-top { transition: none; }
+}
+</style></head>
+<body id="top" tabindex="-1" class="lixity-report site-page" data-read-only="true"><main class="page"><nav class="site-return" aria-label="Beispielansichten"><a href="../report.html">Arbeitsbereich</a><a href="../reader/">Lesefassung</a><a href="../companion/">Begleitheft</a><a href="../../../guides/first-look-de.html">Rundgang</a><a href="../../../guides/installation-de.html">App installieren</a></nav>
 <a href="index.html">Zurück zur Lesekopie</a>
 <h1>Analyse zu dieser Lesekopie</h1>
 <p>Analysiert werden nur exportierte Kapitel. Der Lesefortschritt verbirgt keine Analyseinhalte. Zusammenfassungen enthalten keine Absatztexte; die vollständige Analyse enthält Manuskripttext und Belege, aber keine Arbeitsnotizen. Die Analyse wird mit sprachlichen Standardregeln und Standardschwellen neu berechnet; Projekteinstellungen und Figurendaten fehlen, daher können Werte von der Projektanalyse abweichen.</p>
@@ -41,4 +105,4 @@
 <article class="reader-analysis-chapter"><h3>6. Übergabe am Morgen</h3><dl class="reader-analysis-grid"><div><dt>Wörter</dt><dd>520</dd></div><div><dt>Sätze</dt><dd>43</dd></div><div><dt>Satzlänge</dt><dd>12,09</dd></div><div><dt>Wörter in Zitaten und markierter Rede</dt><dd>12,31 %</dd></div></dl></article>
 <article class="reader-analysis-chapter"><h3>7. Die Waage am Südkai (Entwurf)</h3><dl class="reader-analysis-grid"><div><dt>Wörter</dt><dd>96</dd></div><div><dt>Sätze</dt><dd>7</dd></div><div><dt>Satzlänge</dt><dd>13,71</dd></div><div><dt>Wörter in Zitaten und markierter Rede</dt><dd>14,58 %</dd></div></dl></article>
 </section>
-</main></body></html>
+</main><a class="site-back-top" href="#top">Nach oben ↑</a></body></html>

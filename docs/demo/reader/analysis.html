@@ -25,8 +25,72 @@
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Compare chapters in The Crate at Warehouse 4", "description": "Compare the chapters in this reading copy. Choose a chapter to see its sentence lengths and recognised quotations, then return to the story to read the passage in context.", "url": "https://lixity.de/demo/reader/analysis.html", "mainEntityOfPage": "https://lixity.de/demo/reader/analysis.html", "image": {"@type": "ImageObject", "url": "https://lixity.de/screenshots/dashboard-heatmap.png", "width": 2642, "height": 1240, "caption": "Chapter comparison map showing differences from the manuscript's own style"}, "inLanguage": "en", "author": {"@type": "Person", "name": "Matthias Fahsold", "url": "https://github.com/mfahsold"}, "isPartOf": {"@type": "WebSite", "name": "Lixity", "url": "https://lixity.de/"}, "license": "https://github.com/mfahsold/lixity/blob/main/LICENSE"}
 </script>
-</head>
-<body class="lixity-report" data-read-only="true"><main class="page">
+<style>
+.site-page {
+  --site-width: 76rem;
+  --site-gutter: var(--space-5);
+  /* Shared editorial wash for every public page; themes stay token-driven. */
+  background-image:
+    radial-gradient(90rem 30rem at 92% -12%, light-dark(rgb(41 73 204 / .06), rgb(74 110 255 / .10)), transparent 70%),
+    radial-gradient(70rem 26rem at 2% 18%, light-dark(rgb(89 62 121 / .045), rgb(168 130 235 / .075)), transparent 74%);
+  padding-block-end: 4.5rem;
+}
+.site-return, .site-breadcrumbs {
+  max-inline-size: var(--site-width);
+  margin: 0 auto;
+  padding: var(--space-2) var(--site-gutter);
+  color: var(--muted);
+  font: var(--text-control)/var(--line-compact) var(--font);
+}
+.site-return { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--panel-padding); }
+.site-return a { display: inline-flex; align-items: center; min-height: 2.25rem; color: var(--accent); text-underline-offset: .18em; }
+.site-return a[aria-current] { color: var(--fg); font-weight: var(--weight-bold); text-decoration-thickness: 2px; }
+.site-breadcrumbs ol { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); list-style: none; margin: 0; padding: 0; }
+.site-breadcrumbs li { display: inline; margin: 0; overflow-wrap: anywhere; }
+.site-breadcrumbs li + li::before { content: "/"; margin-inline-end: var(--space-2); color: var(--muted); }
+.site-breadcrumbs a { color: var(--accent); text-underline-offset: .18em; }
+.site-back-top {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: .45rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--accent);
+  font: var(--weight-semibold) var(--text-control)/var(--line-compact) var(--font);
+  text-decoration: none;
+  box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+}
+.site-return a:focus-visible, .site-breadcrumbs a:focus-visible, .site-back-top:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .site-page { padding-block-end: 0; }
+  .site-back-top {
+    position: static;
+    display: flex;
+    width: max-content;
+    margin: .75rem max(1rem, env(safe-area-inset-right)) 1rem auto;
+  }
+}
+@media (max-width: 480px) {
+  .site-page { --site-gutter: var(--space-4); }
+  .site-return { column-gap: var(--space-4); }
+  .site-back-top { right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-page { scroll-behavior: auto; }
+  .site-back-top { transition: none; }
+}
+</style></head>
+<body id="top" tabindex="-1" class="lixity-report site-page" data-read-only="true"><main class="page"><nav class="site-return" aria-label="Example views"><a href="../report.html">Author workspace</a><a href="../reader/">Read with context</a><a href="../companion/">Companion only</a><a href="../../guides/first-look.html">Short tour</a><a href="../../guides/installation.html">Install app</a></nav>
 <a href="index.html">Back to reading copy</a>
 <h1>Compare chapters in The Crate at Warehouse 4</h1><p>Compare the chapters in this reading copy. Choose a chapter to see its sentence lengths and recognised quotations, then return to the story to read the passage in context.</p>
 <section id="analysis-section-chapters">
@@ -39,4 +103,4 @@
 <article class="reader-analysis-chapter"><h3>5. The Blank Line</h3><dl class="reader-analysis-grid"><div><dt>words</dt><dd>386</dd></div><div><dt>sentences</dt><dd>40</dd></div><div><dt>Sentence length</dt><dd>9.65</dd></div><div><dt>Words in quotes and marked speech</dt><dd>3.63%</dd></div></dl></article>
 <article class="reader-analysis-chapter"><h3>6. Morning Handover</h3><dl class="reader-analysis-grid"><div><dt>words</dt><dd>446</dd></div><div><dt>sentences</dt><dd>44</dd></div><div><dt>Sentence length</dt><dd>10.14</dd></div><div><dt>Words in quotes and marked speech</dt><dd>11.66%</dd></div></dl></article>
 </section>
-</main></body></html>
+</main><a class="site-back-top" href="#top">Back to top ↑</a></body></html>

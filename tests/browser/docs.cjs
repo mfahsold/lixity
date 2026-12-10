@@ -248,6 +248,7 @@ async function checkReturnNavigation(page, route, exercise) {
   }
   if (publicationAnalysisRoutes.has(route) || deDemoAnalysisRoutes.has(route)) {
     const isDe = deDemoAnalysisRoutes.has(route);
+    await expect(page.getByRole('navigation', {name: isDe ? 'Beispielansichten' : 'Example views'})).toBeVisible();
     const back = page.getByRole('link', {name: isDe ? 'Zurück zur Lesekopie' : 'Back to reading copy'});
     await expect(back).toBeVisible();
     await expect(back).toHaveAttribute('href', 'index.html');
@@ -260,7 +261,7 @@ async function checkReturnNavigation(page, route, exercise) {
   }
   const top = page.locator('body#top.site-page');
   await expect(top).toHaveAttribute('tabindex', '-1');
-  const navigation = page.locator('nav.site-nav, nav.site-return:is([aria-label="Lixity navigation"],[aria-label="Lixity-Navigation"])');
+  const navigation = page.locator('nav.site-nav, nav.site-return');
   await expect(navigation).toBeVisible();
   const breadcrumbs = page.locator('.site-breadcrumbs');
   if (homeRoutes.has(route)) {
@@ -268,7 +269,10 @@ async function checkReturnNavigation(page, route, exercise) {
     await checkSiteNavigation(page, route);
   } else if (publicationRoutes.has(route) || deDemoPublicationRoutes.has(route)) {
     const isDe = deDemoPublicationRoutes.has(route);
+    await expect(navigation).toHaveAccessibleName(isDe ? 'Beispielansichten' : 'Example views');
     await expect(navigation.locator('a')).toHaveCount(5);
+    const mode = route.includes('/reader/') ? 'reader' : 'companion';
+    await expect(navigation.locator('a[aria-current="page"]')).toHaveAttribute('href', `../${mode}/`);
     await expect(navigation.getByRole('link', {name: isDe ? 'Arbeitsbereich' : 'Author workspace', exact: true})).toHaveAttribute('href', '../report.html');
     await expect(navigation.getByRole('link', {name: isDe ? 'Rundgang' : 'Short tour', exact: true})).toHaveAttribute('href', isDe ? '../../../guides/first-look-de.html' : '../../guides/first-look.html');
     await expect(breadcrumbs).toHaveCount(0);
@@ -1299,6 +1303,14 @@ async function checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch) 
       continue;
     }
     await checkDemoLanding(page, url);
+    const routes = page.locator('#demo-routes');
+    await routes.locator('summary').click();
+    const correction = routes.locator('a[href^="#p-"]').last();
+    const target = await correction.getAttribute('href');
+    await correction.click();
+    await expect(page.locator(`${target} mark.manuscript-claim-hit`).first()).toBeVisible();
+    await routes.locator('a[href="#matrix"]').click();
+    await expect(page.locator('#matrix')).toBeVisible();
     await page.goto(`${url}#research-manager`);
     await expect(page).toHaveURL(`${url}#research-manager`);
     await expect(page.locator('#tab-view-research')).toHaveAttribute('aria-selected', 'true');
@@ -1689,6 +1701,9 @@ async function checkSandboxQuotationPairs(page) {
             await expect(page.locator('body')).toHaveAttribute('data-read-only', 'true');
             assert.ok(await page.locator('#analysis-section-chapters .reader-analysis-chapter').count() > 0,
               `${route} renders chapter analysis`);
+          } else if (['guides/first-look.html', 'guides/first-look-de.html'].includes(route)) {
+            await expect(page.locator('#try-receipt')).toBeVisible();
+            await expect(page.locator('.demo-view-list a')).toHaveCount(3);
           } else if (!publication) {
             assert.ok((await page.locator('main').innerText()).length > 1000,
               `${route} has too little visible text`);
@@ -1846,7 +1861,7 @@ async function checkSandboxQuotationPairs(page) {
         await page.locator('#guides a[href="guides/first-look.html"]').click();
         await expect(page, 'Written guidance remains available in documentation')
           .toHaveURL(origin + '/lixity/guides/first-look.html');
-        await page.locator('.ctl[href="../demo/report.html"]:visible').click();
+        await page.locator('.demo-view-list').getByRole('link', {name: 'Open the full workspace', exact: true}).click();
         await expect(page).toHaveURL(isDemoReportURL);
         await page.locator('#example-context > summary').click();
         await page.locator('#example-context a[href="../guides/first-look.html"]').click();
@@ -1863,7 +1878,7 @@ async function checkSandboxQuotationPairs(page) {
         await expect(page, 'The tour opens the same guided example')
           .toHaveURL(origin + '/lixity/guides/first-look.html#receipt');
         await expect(page.locator('#receipt')).toBeInViewport();
-        await page.locator('.ctl[href="../demo/report.html"]:visible').click();
+        await page.locator('.demo-view-list').getByRole('link', {name: 'Open the full workspace', exact: true}).click();
         await expect(page, 'The instructions open the full, read-only example').toHaveURL(isDemoReportURL);
         await expect(page.locator('h1')).toHaveText(demoTitle);
         await page.locator('#example-context > summary').click();

@@ -2,7 +2,10 @@
 
 The public workspace opens at a marked paragraph in chapter two. Choose a
 website language, then open its example project to read the manuscript and inspect
-the evidence behind a mark. Each edition has its own native analysis and research.
+the evidence behind a mark. Each edition has its own native analysis and research. A disclosure in the
+workspace rail opens the corrected record at its linked paragraph, the chapter
+comparison and the research view. English and German also link to the reading
+copy, companion and sentence exercise.
 The [demo catalog](../../scripts/public_demos.py) controls the report paths, available
 publication formats and shared build settings. The five latest editions use
 [localized manuscript and research fixtures](../../samples/README.md).
@@ -18,7 +21,7 @@ setting around 1900. Its credit and date accompany the image.
 | Edition | Draft and research | Additional public examples |
 | --- | --- | --- |
 | [English](report.html) | Six chapters, extended case file, historical map and print, fictional exhibits | [Reader with two audio chapters](reader/index.html), [companion](companion/index.html), PDFs |
-| [Deutsch](de/report.html) | Six chapters and an unfinished seventh, extended case file, historical map and print | [Reader](de/reader/index.html), [companion](de/companion/index.html) |
+| [Deutsch](de/report.html) | Six chapters and an unfinished seventh, extended case file, twelve passage associations, fictional receipt and ledger, historical map and print | [Reader](de/reader/index.html), [companion](de/companion/index.html) |
 | [Español](es/report.html), [Français](fr/report.html), [Italiano](it/report.html), [Nederlands](nl/report.html), [Português](pt/report.html) | Six chapters and an unfinished seventh, localized customs record and passage link, historical print | Homepage links identify the language of English reader, audio and PDF examples |
 
 ## English walkthrough and reviewed publications

@@ -294,6 +294,16 @@ main { max-inline-size: var(--site-width); margin: auto; padding: 0 var(--site-g
   align-items: center;
   gap: var(--space-2) var(--space-4);
 }
+.guide .demo-view-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+.demo-view-list .site-card { margin: 0; min-inline-size: 0; }
+.demo-view-list a { display: inline-flex; align-items: center; min-block-size: var(--control-touch-size); }
+.demo-view-list p { margin: var(--space-1) 0 0; }
 .site-actions { font-size: var(--text-control); }
 :is(.site-actions, .hero-cta, footer nav) > a { overflow-wrap: anywhere; }
 @media (pointer: coarse) {
