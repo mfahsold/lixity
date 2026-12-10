@@ -57,9 +57,16 @@ explicit selection takes precedence over a linked sample's language and the
 shared website preference. A plain Sandbox URL uses a supported saved website
 preference or the browser's languages. Switching within the Sandbox updates
 its URL while retaining the current text and the saved website preference.
-All homepages link to the same English Warehouse 4 demo and offer the German
-`effi-briest` preset as a separate exercise. The preset selects German analysis
-for its text. The linked German or English Sandbox interface stays as chosen.
+Each homepage links to its own Warehouse 4 report, with a matching manuscript
+and analysis profile. All homepages also offer the German `effi-briest` preset
+as a separate exercise. The preset selects German analysis for its text. The
+linked German or English Sandbox interface stays as chosen.
+
+The research example starts from the same question in all seven editions.
+The corrected fictional customs record places the first opening of the crate
+at the customs station at 06:10. The historical harbour print provides setting
+context. For the available source files, companion material and language of
+each additional example, see [demo editions](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#editions-at-a-glance).
 
 ## Product vocabulary and ownership
 

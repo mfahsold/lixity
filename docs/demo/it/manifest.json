@@ -16,12 +16,13 @@
     "automatic_external_requests": true,
     "read_only": true,
     "research": true,
-    "source_files": false
+    "source_files": true
   },
-  "created_at": "2026-12-09T11:50:09.017716+00:00",
+  "created_at": "2026-12-10T11:28:17.877963+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
+    "Includes original source bytes and images; retention does not grant redistribution rights. Review mode also includes full extracted text.",
     "A local reading snapshot, not a research backup or access-control system. No automatic publishing.",
     "Saved prose and source URLs can contain personal information; review before sharing.",
     "The public Pages wrapper adds language links and optional privacy-respecting analytics."
@@ -43,6 +44,14 @@
     "assets/report.js": {
       "byte_length": 1392069,
       "sha256": "aaaa27ad2a17e7d34550931fa249c7c587a6284d3464f68c2cf263307239f651"
+    },
+    "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
+      "byte_length": 2515979,
+      "sha256": "2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d"
+    },
+    "assets/sources/aff27978f0d44dc0318bb5080c6f77de1fcefa8dc285105bddaca86b58a5e3f5.txt": {
+      "byte_length": 263,
+      "sha256": "aff27978f0d44dc0318bb5080c6f77de1fcefa8dc285105bddaca86b58a5e3f5"
     },
     "assets/teleprompter.js": {
       "byte_length": 55057,
@@ -89,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 848661,
-      "sha256": "849f039fc824d8fe08d1bfeed2cbf2e7698314e3a544e910da94b11837923396"
+      "byte_length": 862402,
+      "sha256": "5f2d136411ec469c80928f8270212911b52c69d3551a8e0ec24d673046976059"
     }
   },
   "manuscript": {
@@ -100,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:3b0da3e3-e8bb-4f15-8904-8dbe6ea3da29",
+    "id": "urn:uuid:a30c0d7b-16ad-41d3-91a6-deac34230f0a",
     "language": "it",
     "title": "La cassa del magazzino 4"
   },
   "research": {
     "included": true,
-    "revision_count": 10,
-    "snapshot": "774058c1d606b2ebfa09d9ad3bfc90dec5571eb5b3ecca9ec75a4f6f6bc1ffa2"
+    "revision_count": 13,
+    "snapshot": "7d789434837b85836360b5d2ad6719e7afe0c603fb670e8c42218a873dfe5ed6"
   },
   "schema_version": "lixity-read-only-site/1"
 }

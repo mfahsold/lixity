@@ -7,6 +7,20 @@ The [demo catalog](../../scripts/public_demos.py) controls the report paths, ava
 publication formats and shared build settings. The five latest editions use
 [localized manuscript and research fixtures](../../samples/README.md).
 
+## Editions at a glance
+
+All seven editions start at a marked paragraph in chapter two. For a research
+example, open the dossier for the corrected customs record, then return to
+the passage about the crate's first opening. The fictional record places it
+at the station at 06:10. The historical harbour print gives a view of the
+setting around 1900. Its credit and date accompany the image.
+
+| Edition | Draft and research | Additional public examples |
+| --- | --- | --- |
+| [English](report.html) | Six chapters, extended case file, historical map and print, fictional exhibits | [Reader with two audio chapters](reader/index.html), [companion](companion/index.html), PDFs |
+| [Deutsch](de/report.html) | Six chapters and an unfinished seventh, extended case file, historical map and print | [Reader](de/reader/index.html), [companion](de/companion/index.html) |
+| [Español](es/report.html), [Français](fr/report.html), [Italiano](it/report.html), [Nederlands](nl/report.html), [Português](pt/report.html) | Six chapters and an unfinished seventh, localized customs record and passage link, historical print | Homepage links identify the language of English reader, audio and PDF examples |
+
 ## English walkthrough and reviewed publications
 
 [*The Crate at Warehouse 4*](report.html) is the shared product walkthrough.
@@ -149,12 +163,11 @@ Create an editable copy from a source checkout with the demo fixture builder.
 Pass `--language` to create the corresponding editable edition. The destination
 must be a new directory.
 Open that folder through **Open Project** in the local app. It contains
-`lixity.toml`, the six-chapter manuscript, retained research, immutable revisions,
-manuscript associations and the `readers` publication profile. It uses the normal
-project layout. Open **Listen and direct** in chapter 3 to inspect the
-paragraph direction on the watchman's answer. The project uses a local Qwen
-Ryan narrator preset, with explicit tempo and paragraph / scene pauses. Export
-the plan without a worker using `lixity audio-export-plan --project
+`lixity.toml`, the selected manuscript, retained research and manuscript
+associations in the normal project layout. In the English edition, open
+**Listen and direct** in chapter 3 to inspect the direction on the watchman’s
+answer. This edition uses a local Qwen Ryan narrator preset with explicit tempo
+and paragraph and scene pauses. Export its plan without a worker using `lixity audio-export-plan --project
 .artifacts/warehouse-4-project --chapter 3 --timeline`. Keep personal edits in
 your own copy. Public regeneration uses the reviewed synthetic inputs.
 

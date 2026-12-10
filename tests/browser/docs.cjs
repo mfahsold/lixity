@@ -13,7 +13,7 @@ const localizedTourTiming = require('../../docs/videos/product-tour-localized-ti
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-public-docs-'));
 const captureScreenshots = process.env.LIXITY_BROWSER_CAPTURE === '1';
 const staticAssetCache = new Map();
-const UNCACHED_EXTENSIONS = new Set(['.mp4', '.webm', '.wav']);
+const UNCACHED_EXTENSIONS = new Set(['.mp4', '.webm', '.wav', '.m4a']);
 function readCachedAsset(file) {
   const ext = path.extname(file);
   if (UNCACHED_EXTENSIONS.has(ext)) return fs.readFileSync(file);
@@ -375,8 +375,8 @@ async function checkPublicationExample(page, route, javaScriptEnabled, width, co
     const audio = chapterAudio.locator('audio');
     for (const chapter of [1, 2]) {
       await recordings.selectOption(String(chapter));
-      await expect(audio).toHaveAttribute('src', /^assets\/audio\/[0-9a-f]{64}\.wav$/);
-      await expect(chapterAudio.locator('a[download]')).toHaveAttribute('download', `chapter-${chapter}.wav`);
+      await expect(audio).toHaveAttribute('src', /^assets\/audio\/[0-9a-f]{64}\.m4a$/);
+      await expect(chapterAudio.locator('a[download]')).toHaveAttribute('download', `chapter-${chapter}.m4a`);
       await expect.poll(() => audio.evaluate(track =>
         track.currentSrc === track.src && track.readyState >= HTMLMediaElement.HAVE_METADATA),
       {message: 'Metadata for the selected chapter is loaded', timeout: 15000}).toBe(true);
@@ -1305,6 +1305,9 @@ async function checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch) 
       const dossier = page.locator('#research-dossiers-list .research-card').first();
       await dossier.locator('[data-research-detail=dossier]').click();
       await expect(dossier.locator('.research-dossier-body-rendered')).toBeVisible();
+      const harbourPhoto = dossier.locator('.dossier-image img');
+      await expect(harbourPhoto).toHaveCount(1);
+      await ensureImageDecoded(harbourPhoto);
       await assertDemoReadOnly(page);
     }
     await page.goto(site + home);
@@ -1462,7 +1465,7 @@ async function checkSandboxQuotationPairs(page) {
       response.writeHead(404); response.end(); return;
     }
     response.writeHead(200, {'Content-Type': {'.pdf': 'application/pdf', '.txt': 'text/plain',
-      '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.wav': 'audio/wav'}[path.extname(file)] || 'application/octet-stream'});
+      '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.m4a': 'audio/mp4'}[path.extname(file)] || 'application/octet-stream'});
     response.end(fs.readFileSync(file));
   });
   try {
@@ -1491,7 +1494,7 @@ async function checkSandboxQuotationPairs(page) {
         if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
         assert.ok(file.startsWith(root + path.sep));
         assert.ok(fs.existsSync(file), `Missing public asset ${relative}`);
-        const contentType = {'.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.webm': 'video/webm', '.webp': 'image/webp'}[path.extname(file)];
+        const contentType = {'.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.webm': 'video/webm', '.webp': 'image/webp'}[path.extname(file)];
         await route.fulfill({contentType, body: readCachedAsset(file)});
       });
       try {

@@ -124,12 +124,15 @@ $tour_downloads
 <div class="site-actions"><a href="$demo_path#research-manager" hreflang="$demo_language">$research_example_link</a><a href="guides/research-pdf.html" hreflang="en">$research_guide_link</a></div>
 </div>
 <div class="research-media-pair">
+<figure class="research-harbour">
+<a class="site-media-link" href="$research_harbour_path"><img class="site-media" src="$research_harbour_path" alt="$research_harbour_alt" width="$research_harbour_width" height="$research_harbour_height" loading="lazy" decoding="async"/></a>
+<figcaption>$research_harbour_caption <a href="$research_harbour_source" hreflang="en">Library of Congress</a></figcaption>
+</figure>
 <a class="site-media-link" href="$research_image">
 <picture>$research_source
 <img class="site-media site-media--fit" src="$research_image" alt="$research_image_alt" width="$research_width" height="$research_height" loading="lazy" decoding="async"/>
 </picture>
 </a>
-$research_detail
 </div>
 </article>
 <article id="writing" class="site-card home-feature"><h3>$read_title</h3><p>$read_text</p><div class="site-actions"><a href="$chapter_revision_path" hreflang="$chapter_revision_lang">$chapter_revision_link</a><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript" hreflang="en">$editor_link</a></div></article>

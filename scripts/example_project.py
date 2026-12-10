@@ -44,6 +44,8 @@ class LocalizedDemoCopy(TypedDict):
     source_body: str
     claim: str
     anchor: str
+    harbour_alt: str
+    harbour_context: str
 
 
 def localized_demo_copy(language: str) -> LocalizedDemoCopy:
@@ -1104,6 +1106,22 @@ def _populate_localized(work_dir: Path, demo: PublicDemo) -> dict:
     dossier = api.create_dossier(
         project, title=content["research_title"], body=content["research_body"],
         tags=[MANUAL_DOSSIER_TAG], evidence_ids=evidence,
+    )
+    current = api.get_dossier(project, dossier["dossier_id"])
+    harbour, image = next(
+        (item, data) for item, data in reviewed_visual_sources()
+        if item["id"] == "hamburg-harbour-1890-1900"
+    )
+    api.attach_dossier_image(
+        project, dossier["dossier_id"], image, filename=harbour["filename"],
+        expected_snapshot=current["snapshot"], expected_revision=current["revision"],
+        allow_retention=True, alt=content["harbour_alt"], title=harbour["title"],
+        caption=content["harbour_context"],
+        context={
+            "genre": harbour["genre"], "created_period": harbour["created_period"],
+            "place": harbour["place"], "origin_url": harbour["source_url"],
+            "provenance_note": f'{harbour["credit"]}\n{harbour["rights"]}',
+        },
     )
     claim = api.create_claim(
         project, title=content["claim"], statement=content["claim"],

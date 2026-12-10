@@ -9,7 +9,9 @@
     "source_body": "15 de octubre de 1923. Rectificación del asiento del turno de noche: la caja del almacén 4 llegó con la tapa atada. Su primera apertura consta a las 06:10 en la oficina de aduanas. Se anula la nota provisional que indicaba una apertura en el muelle.",
     "claim": "El registro rectificado sitúa la primera apertura en la oficina de aduanas a las 06:10 del 15 de octubre.",
     "anchor": "La caja fue abierta a las seis y diez de la mañana en la oficina de aduanas.",
-    "collection": "Notas del almacén 4"
+    "collection": "Notas del almacén 4",
+    "harbour_alt": "Barcos junto al muelle en una estampa en color del puerto de Hamburgo.",
+    "harbour_context": "Vista histórica del puerto de Hamburgo (1890–1900). Sirve de referencia visual para el entorno. El registro de aduanas y la apertura de la caja pertenecen a la ficción."
   },
   "fr": {
     "description": "Explorez en français un roman en cours avec une analyse par chapitre, des notes de travail et un dossier de recherche.",
@@ -21,7 +23,9 @@
     "source_body": "15 octobre 1923. Rectification du relevé de nuit : la caisse de l’entrepôt 4 est arrivée couvercle lié. Sa première ouverture a été consignée à 6 h 10 au poste de douane. Annuler la mention provisoire d’une ouverture sur le quai.",
     "claim": "Le registre rectifié situe la première ouverture au poste de douane le 15 octobre à 6 h 10.",
     "anchor": "Le lendemain à six heures dix, la caisse fut ouverte au poste de douane.",
-    "collection": "Notes sur l’entrepôt 4"
+    "collection": "Notes sur l’entrepôt 4",
+    "harbour_alt": "Des navires à quai sur une vue en couleurs du Hansahafen, à Hambourg.",
+    "harbour_context": "Vue historique du port de Hambourg (1890–1900). Elle donne un repère visuel pour le décor. Le registre douanier et l’ouverture de la caisse relèvent de la fiction."
   },
   "it": {
     "description": "Esplora un romanzo in lavorazione in italiano, con analisi dei capitoli, note di lavoro e un dossier di ricerca.",
@@ -33,7 +37,9 @@
     "source_body": "15 ottobre 1923. Rettifica del registro del turno di notte: la cassa del magazzino 4 arrivò con il coperchio legato. La prima apertura fu registrata alle 6:10 presso l’ufficio doganale. Si annulla la nota provvisoria che indicava un’apertura sulla banchina.",
     "claim": "Il registro rettificato colloca la prima apertura nell’ufficio doganale alle 6:10 del 15 ottobre.",
     "anchor": "La cassa fu aperta alle sei e dieci del mattino nell’ufficio doganale.",
-    "collection": "Note sul magazzino 4"
+    "collection": "Note sul magazzino 4",
+    "harbour_alt": "Navi all’ormeggio in una stampa a colori del porto di Amburgo.",
+    "harbour_context": "Veduta storica del porto di Amburgo (1890–1900). È un riferimento visivo per l’ambientazione. Il registro doganale e l’apertura della cassa appartengono alla finzione."
   },
   "nl": {
     "description": "Verken in het Nederlands een roman in wording met hoofdstukanalyse, werknotities en een onderzoeksdossier.",
@@ -45,7 +51,9 @@
     "source_body": "15 oktober 1923. Correctie op het verslag van de nachtdienst: de kist van loods 4 kwam aan met vastgebonden deksel. De eerste opening is om 06.10 uur op het douanekantoor geboekt. De voorlopige aantekening over een opening op de kade vervalt.",
     "claim": "Het gecorrigeerde register plaatst de eerste opening op 15 oktober om 06.10 uur op het douanekantoor.",
     "anchor": "De kist werd de volgende ochtend om zes uur tien op het douanekantoor geopend.",
-    "collection": "Notities bij loods 4"
+    "collection": "Notities bij loods 4",
+    "harbour_alt": "Schepen aan de kade op een historische kleurenprent van de Hamburgse Hansahafen.",
+    "harbour_context": "Historische prent van de haven van Hamburg (1890–1900). De prent geeft een beeld van de omgeving. Het douaneregister en de opening van de kist horen bij het fictieve verhaal."
   },
   "pt": {
     "description": "Explore um romance em construção em português, com análise por capítulo, notas de trabalho e um dossiê de pesquisa.",
@@ -57,6 +65,8 @@
     "source_body": "15 de outubro de 1923. Retificação ao registo do turno da noite: a caixa do armazém 4 chegou com a tampa atada. A primeira abertura foi registada às 6h10 no posto da alfândega. Fica sem efeito a nota provisória que indicava uma abertura no cais.",
     "claim": "O registo retificado situa a primeira abertura no posto da alfândega às 6h10 de 15 de outubro.",
     "anchor": "A caixa foi aberta às seis e dez da manhã no posto da alfândega.",
-    "collection": "Notas sobre o armazém 4"
+    "collection": "Notas sobre o armazém 4",
+    "harbour_alt": "Navios junto ao cais numa gravura a cores do porto de Hamburgo.",
+    "harbour_context": "Vista histórica do porto de Hamburgo (1890–1900). Serve de referência visual para o cenário. O registo aduaneiro e a abertura da caixa pertencem à ficção."
   }
 }

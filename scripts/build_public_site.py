@@ -298,20 +298,6 @@ def _home_screenshots(base: Path, language: str) -> dict[str, str]:
             f'width="{width}" height="{height}"/>'
         )
     fields['hero_sources'] = '\n'.join(sources)
-    fields['research_detail'] = ''
-    if language == 'en':
-        detail = f'screenshots/{HOME_SUPPORTING_SCREENSHOTS[0]}.webp'
-        if (base / 'docs' / detail).is_file():
-            fields.update(_png_fields(base, 'research_detail', detail))
-            fields['research_detail'] = (
-                f'<a class="site-media-link" href="{detail}">'
-                f'<picture>'
-                f'<img class="site-media site-media--fit" src="{detail}" '
-                f'alt="Lixity shows one authored claim with the evidence linked to it." '
-                f'width="{fields["research_detail_width"]}" height="{fields["research_detail_height"]}" '
-                'loading="lazy" decoding="async"/>'
-                '</picture></a>'
-            )
     return fields
 
 
@@ -453,6 +439,8 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
     english_tour = timelines[tour_timing_path('en')]
     english_social_duration = sum(end - start for start, end in english_tour['social_ranges'])
     shared_keys = set(dictionaries['en']) - tour_copy_keys('en', english_tour)
+    source_catalog = json.loads((base / 'docs/assets/research/sources.json').read_text(encoding="utf-8"))
+    harbour = next(source for source in source_catalog['sources'] if source['id'] == 'hamburg-harbour-1890-1900')
     results = {}
     for lang, content in dictionaries.items():
         tour = timelines[tour_timing_path(lang)]
@@ -495,6 +483,10 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         fields['sandbox_language'] = 'de' if lang == 'de' else 'en'
         demo = DEMOS[lang]
         reading_copy = demo if 'reader' in demo.publication_modes else DEMOS['en']
+        fields['research_harbour_path'] = 'assets/research/' + harbour['filename']
+        fields['research_harbour_width'] = str(harbour['width'])
+        fields['research_harbour_height'] = str(harbour['height'])
+        fields['research_harbour_source'] = html.escape(harbour['source_url'], quote=True)
         fields['demo_path'] = demo.report_path
         fields['demo_language'] = demo.language
         fields['reading_copy_path'] = reading_copy.publication_paths('reader')[0]

@@ -478,16 +478,19 @@ class TestPagesStaging(unittest.TestCase):
         self.assertIn('href="installation-de.html#restart"', german)
         self.assertTrue((output / "guides/first-look-de.html.md").is_file())
 
-    def test_research_preview_pairs_the_claim_view_only_where_captured(self):
+    def test_research_preview_pairs_the_harbour_print_with_each_localized_demo(self):
         from scripts.build_public_site import page_path, render_pages
+        from scripts.public_demos import DEMOS
 
         pages = render_pages()
-        english = pages[page_path("en")]
-        german = pages[page_path("de")]
-        self.assertIn('href="screenshots/dashboard-research-dossiers.webp"', english)
-        self.assertIn('href="screenshots/dashboard-research-claims.webp"', english)
-        self.assertIn('href="screenshots/dashboard-research-dossiers-de.webp"', german)
-        self.assertNotIn("dashboard-research-claims", german)
+        for language, demo in DEMOS.items():
+            with self.subTest(language=language):
+                page = pages[page_path(language)]
+                screenshot = demo.screenshot_filename("dashboard-research-dossiers.webp")
+                self.assertIn(f'href="screenshots/{screenshot}"', page)
+                self.assertIn(f'href="{demo.report_path}#research-manager"', page)
+                self.assertIn('src="assets/research/hamburg-harbour-1890-1900.jpg"', page)
+                self.assertIn('href="https://www.loc.gov/item/2002713695/"', page)
 
     def test_demo_uses_the_native_rail_for_guidance(self):
         docs = Path(__file__).resolve().parents[1] / "docs"
@@ -1296,6 +1299,7 @@ class TestPublicLanguages(unittest.TestCase):
             for relative in ("docs/templates/home.html.template", "docs/templates/home-footer.html.template",
                              "docs/templates/home-footer-de.html.template", "docs/templates/home-operator.html.template",
                              "docs/templates/site-header.html.template", "docs/templates/site-back-top.html.template",
+                             "docs/assets/research/sources.json",
                              *(f"docs/{item}" for item in dict.fromkeys(map(tour_timing_path, LANGUAGES))),
                              *(f"docs/locales/{language}.json" for language in LANGUAGES)):
                 target = root / relative

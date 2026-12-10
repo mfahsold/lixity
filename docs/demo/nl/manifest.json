@@ -16,12 +16,13 @@
     "automatic_external_requests": true,
     "read_only": true,
     "research": true,
-    "source_files": false
+    "source_files": true
   },
-  "created_at": "2026-12-09T11:50:09.211430+00:00",
+  "created_at": "2026-12-10T11:28:18.119650+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
+    "Includes original source bytes and images; retention does not grant redistribution rights. Review mode also includes full extracted text.",
     "A local reading snapshot, not a research backup or access-control system. No automatic publishing.",
     "Saved prose and source URLs can contain personal information; review before sharing.",
     "The public Pages wrapper adds language links and optional privacy-respecting analytics."
@@ -43,6 +44,14 @@
     "assets/report.js": {
       "byte_length": 1392069,
       "sha256": "aaaa27ad2a17e7d34550931fa249c7c587a6284d3464f68c2cf263307239f651"
+    },
+    "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
+      "byte_length": 2515979,
+      "sha256": "2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d"
+    },
+    "assets/sources/b2966a4f6687111ad3fba412ea2b02ddfa4718b85f839ed62368dd9a1c4e85f9.txt": {
+      "byte_length": 243,
+      "sha256": "b2966a4f6687111ad3fba412ea2b02ddfa4718b85f839ed62368dd9a1c4e85f9"
     },
     "assets/teleprompter.js": {
       "byte_length": 55057,
@@ -89,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 868563,
-      "sha256": "5bfff26d3f85b3e11aa42c7d8395d9305cd94a95b1b072adee493db1aa1bc026"
+      "byte_length": 882380,
+      "sha256": "00867629909b040f67ae38c8f1b9a73fcddb2e092c56ce00d5ff7cacc8be6823"
     }
   },
   "manuscript": {
@@ -100,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:7c959a99-89b2-4c48-846a-3800a759ba61",
+    "id": "urn:uuid:a93ff33a-36dd-49d1-bd13-0b0bc206db4d",
     "language": "nl",
     "title": "De kist bij loods 4"
   },
   "research": {
     "included": true,
-    "revision_count": 10,
-    "snapshot": "eec7758a3da7d19ea24411fb2c3a02e9b3cd432adf0e4a07e7ea3b8974bc8e69"
+    "revision_count": 13,
+    "snapshot": "a4967a9f7253b57e9fc84bafa1af8df4517fffe50caef6e890bcbb3bcd5ba8ca"
   },
   "schema_version": "lixity-read-only-site/1"
 }

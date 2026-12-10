@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Give all seven public demos the same research question and historical harbour
+  reference. The five compact editions now retain the credited image beside
+  their localized customs source. Document the available reading copies, audio
+  and downloads by edition.
+
 - Fix pre-freeze modal click-flow blockers and wire genre reference corridors into
   HTML views: guard `modal.showModal()` in `openExistingProject()` against
   `InvalidStateError` when selecting a recent project inside `#modal-project-open`,

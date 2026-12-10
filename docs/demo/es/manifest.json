@@ -16,12 +16,13 @@
     "automatic_external_requests": true,
     "read_only": true,
     "research": true,
-    "source_files": false
+    "source_files": true
   },
-  "created_at": "2026-12-09T11:50:09.120869+00:00",
+  "created_at": "2026-12-10T11:28:17.408139+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
+    "Includes original source bytes and images; retention does not grant redistribution rights. Review mode also includes full extracted text.",
     "A local reading snapshot, not a research backup or access-control system. No automatic publishing.",
     "Saved prose and source URLs can contain personal information; review before sharing.",
     "The public Pages wrapper adds language links and optional privacy-respecting analytics."
@@ -43,6 +44,14 @@
     "assets/report.js": {
       "byte_length": 1392069,
       "sha256": "aaaa27ad2a17e7d34550931fa249c7c587a6284d3464f68c2cf263307239f651"
+    },
+    "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
+      "byte_length": 2515979,
+      "sha256": "2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d"
+    },
+    "assets/sources/79b2548820f11a121b7bae294cac72f6b35adc5eff1c96318097acf346af00a7.txt": {
+      "byte_length": 253,
+      "sha256": "79b2548820f11a121b7bae294cac72f6b35adc5eff1c96318097acf346af00a7"
     },
     "assets/teleprompter.js": {
       "byte_length": 55057,
@@ -89,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 893114,
-      "sha256": "cfd789c1aeb6f7b19ed040027e7bb06a779c08eb070cc4602db46e253b18f173"
+      "byte_length": 906875,
+      "sha256": "7f492fb4e5499197a4f6bc65abe787827408a91f6802bebff9265658e22d38af"
     }
   },
   "manuscript": {
@@ -100,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:e5ef45fa-d76d-4563-9903-32888179aa92",
+    "id": "urn:uuid:6322e0d1-2797-48ce-929d-c8af563dbfee",
     "language": "es",
     "title": "La caja del almacén 4"
   },
   "research": {
     "included": true,
-    "revision_count": 10,
-    "snapshot": "c8c281b0074ed0a0201abcb18f5e9ab2d27037a774cc5b375f88193fa884cdb7"
+    "revision_count": 13,
+    "snapshot": "5c7c31eaee5b1cb856f62b0625993337ea8dd55ed45233cd9ea0ed6fe97b4ebe"
   },
   "schema_version": "lixity-read-only-site/1"
 }
