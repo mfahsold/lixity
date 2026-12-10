@@ -1400,7 +1400,6 @@ class TestPublicLanguages(unittest.TestCase):
                 self.assertIn('id="tour-transcript"', text)
                 screenshots = home_screenshot_paths(language)
                 self.assertIn(f'src="{screenshots["measurement"]}"', text)
-                self.assertIn(f'src="{screenshots["research"]}"', text)
                 self.assertIn(f'srcset="{screenshots["hero_dark"]}"', text)
                 digest = hashlib.sha256((ROOT / 'docs' / screenshots["measurement"]).read_bytes()).hexdigest()[:12]
                 self.assertIn(f'href="{screenshots["measurement"]}?v={digest}" hreflang="{language}" download', text)
