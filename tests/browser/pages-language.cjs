@@ -237,13 +237,29 @@ async function checkHeroImage(page, theme, language = 'en') {
           await expect(page.locator('#guides a[href="' + firstLook + '"]')).toHaveAttribute('hreflang', exerciseLanguage);
           const heroActions = page.locator('.hero-cta > a');
           assert.deepEqual(await heroActions.evaluateAll(links => links.map(link => link.id)),
-            ['exercise-cta', 'example-cta', 'download-cta']);
+            ['exercise-cta', 'download-cta']);
           const exercise = page.locator('.hero-cta .primary');
-          await expect(exercise).toHaveAttribute('href', `sandbox/index.html?lang=${exerciseLanguage}`);
+          const guidedAnchor = language === 'de' ? 'quittung' : 'receipt';
+          const guidedPath = `${firstLook}#${guidedAnchor}`;
+          await expect(exercise).toHaveAttribute('href', reviewLocale ? guidedPath : '#scene');
           if (language === 'de' && width === 320) await expect(exercise).toBeInViewport({ratio: 1});
-          await expect(heroActions.nth(1)).toHaveAttribute('href', demoReports[language]);
-          await expect(heroActions.nth(1)).toHaveAttribute('hreflang', language);
-          await expect(heroActions.nth(2)).toHaveAttribute('href', language === 'de' ? 'guides/installation-de.html#desktop' : 'guides/installation.html#desktop');
+          await expect(page.locator('#example-cta')).toHaveAttribute('href', demoReports[language]);
+          await expect(page.locator('#example-cta')).toHaveAttribute('hreflang', language);
+          await expect(heroActions.nth(1)).toHaveAttribute('href', language === 'de' ? 'guides/installation-de.html#desktop' : 'guides/installation.html#desktop');
+          if (reviewLocale && width === 390) {
+            await exercise.click();
+            await expect(page).toHaveURL(`${origin}/lixity/${guidedPath}`);
+            await expect(page.locator('h1#' + guidedAnchor)).toBeVisible();
+            await page.locator('#try-receipt').click();
+            await expect(page).toHaveURL(`${origin}/lixity/sandbox/index.html?lang=${language}&lesson=receipt`);
+            const input = page.locator('#input');
+            await expect(input).toHaveValue(language === 'de' ? /Es war erst in dem Augenblick/ : /It was only when/);
+            await page.locator('#revision-shorter').click();
+            await expect(input).toHaveValue(language === 'de' ? /Erst jetzt fragte sie sich/ : /Only then did she wonder/);
+            await page.locator('#revision-next').click();
+            await expect(page).toHaveURL(`${origin}/lixity/${guidedPath}`);
+            await page.goto(`${origin}/lixity/${language === 'en' ? 'index.html' : 'index-' + language + '.html'}`);
+          }
           if (width === 390) {
             await page.locator('#fontane-exercise').click();
             await expect(page).toHaveURL(`${origin}/lixity/sandbox/index.html?lang=${exerciseLanguage}&preset=effi-briest`);
@@ -266,12 +282,12 @@ async function checkHeroImage(page, theme, language = 'en') {
           const filmGuide = page.locator('#product-tour-preview .tour-explore');
           await filmGuide.focus();
           await expect(filmGuide).toBeFocused();
-          const casePath = language === 'en' ? 'guides/first-look.html#passage' : demoReports[language];
+          const casePath = reviewLocale ? guidedPath : demoReports[language];
           await expect(filmGuide).toHaveAttribute('href', casePath);
           if (homeWidths.includes(viewport)) {
             await filmGuide.press('Enter');
             await expect(page).toHaveURL(`${origin}/lixity/${casePath}`);
-            if (language === 'en') await expect(page.locator('h2#passage')).toBeVisible();
+            if (reviewLocale) await expect(page.locator('h1#' + guidedAnchor)).toBeVisible();
             else await expect(page.locator('html')).toHaveAttribute('lang', language);
             await page.goBack();
             const audio = page.locator('#reading-copies a[href="demo/reader/index.html#publication-audio-player"]');
@@ -285,13 +301,13 @@ async function checkHeroImage(page, theme, language = 'en') {
           }
           if (homeWidths.includes(viewport)) {
             const sandboxLanguage = language === 'de' ? 'de' : 'en';
-            const anchor = language === 'de' ? 'vergleichen' : 'contrast';
+            const anchor = guidedAnchor;
             const chapterCase = reviewLocale ? `${firstLook}#${anchor}` : `${demoReports[language]}#heatmap`;
             const chapterLink = page.locator('#scene-cta');
             await expect(chapterLink).toHaveAttribute('hreflang', language);
             await chapterLink.click();
             await expect(page).toHaveURL(`${origin}/lixity/${chapterCase}`);
-            await expect(page.locator(reviewLocale ? `h2#${anchor}` : '#heatmap')).toBeVisible();
+            await expect(page.locator(reviewLocale ? `h1#${anchor}` : '#heatmap')).toBeVisible();
             await page.goBack();
             await expect(page.locator('#scene')).toBeVisible();
             await expect(page.locator('.home-example-finding')).toHaveCount(0);

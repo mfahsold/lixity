@@ -78,6 +78,13 @@ def _home_path(lang: str, prefix: str = '') -> str:
     return (prefix or './') if lang == 'en' else prefix + page_path(lang)
 
 
+def _demo_entry_path(lang: str) -> str:
+    return {
+        'en': 'guides/first-look.html#receipt',
+        'de': 'guides/first-look-de.html#quittung',
+    }.get(lang, '#scene')
+
+
 def _navigation(lang: str, content: dict[str, str], prefix: str) -> dict[str, tuple[str, str, str]]:
     home = _home_path(lang, prefix) if prefix else ''
     demo = DEMOS[lang]
@@ -96,8 +103,9 @@ def _render_header(
     prefix = '../' * (len(path.parts) - 1) if path else ''
     links = []
     for key, (href, target_lang, label) in _navigation(lang, locales[lang], prefix).items():
+        target = _demo_entry_path(lang) if path is None and key == 'nav-demo' else href
         current = ' aria-current="page"' if key == 'nav-articles' and path == BLOG_INDEX else ''
-        links.append(f'<a href="{href}" hreflang="{target_lang}" id="{key}"{current}>{html.escape(label)}</a>')
+        links.append(f'<a href="{target}" hreflang="{target_lang}" id="{key}"{current}>{html.escape(label)}</a>')
 
     language_control = ''
     brand_attributes = ''
@@ -501,12 +509,23 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
             ('de', 'guides/first-look-de.html#beleg') if lang == 'de'
             else ('en', 'guides/first-look.html#passage')
         )
-        fields['tour_example_path'] = fields['passage_guide_path'] if lang == 'en' else demo.report_path
+        guided_start = lang in ('en', 'de')
+        entry = _demo_entry_path(lang)
+        fields['demo_start_path'] = entry
+        fields['tour_example_path'] = entry if guided_start else demo.report_path
         fields['first_look_path'] = fields['passage_guide_path'].partition('#')[0]
-        fields['scene_path'] = {
-            'en': 'guides/first-look.html#contrast',
-            'de': 'guides/first-look-de.html#vergleichen',
-        }.get(lang, demo.report_path + '#heatmap')
+        fields['scene_path'] = entry if guided_start else demo.report_path + '#heatmap'
+        if guided_start:
+            receipt = 'screenshots/dashboard-dossier-receipt.webp'
+            fields.update(_png_fields(base, 'scene', receipt))
+            mobile = _png_fields(base, 'receipt_mobile', 'screenshots/dashboard-dossier-receipt-mobile.webp')
+            fields['scene_source'] = (
+                f'<source media="(max-width: 40rem)" srcset="{mobile["receipt_mobile_image"]}" '
+                f'width="{mobile["receipt_mobile_width"]}" height="{mobile["receipt_mobile_height"]}"/>'
+            )
+        else:
+            for field in ('image', 'source', 'width', 'height'):
+                fields[f'scene_{field}'] = fields[f'measurement_{field}']
         fields['evidence_clip_lang'], fields['evidence_clip_path'] = (
             ('de', 'blog/warehouse-4-dossier-pruefung-de.html#belegfilm') if lang == 'de'
             else ('en', 'guides/first-look.html#decision')

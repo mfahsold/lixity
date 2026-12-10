@@ -59,8 +59,7 @@ $site_header
 <h1 id="intro-title">$headline</h1>
 <div class="home-intro-copy"><p class="home-lead">$intro</p>
 <div class="hero-cta">
-<a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="exercise-cta">$sandbox_cta</a>
-<a class="ctl" href="$demo_path" hreflang="$demo_language" id="example-cta">$example_cta</a>
+<a class="ctl primary" href="$demo_start_path" hreflang="$lang" id="exercise-cta">$demo_start_label</a>
 <a class="home-preview-link" href="$install_path#desktop" hreflang="$install_language" id="download-cta">$hero_preview_cta</a>
 </div></div>
 </div>
@@ -70,24 +69,24 @@ $hero_sources
 <source srcset="$hero_dark_image" media="(prefers-color-scheme: dark)" data-theme-source="dark" width="$hero_dark_width" height="$hero_dark_height"/>
 <img class="site-media" src="$hero_light_image" alt="$preview" width="$hero_light_width" height="$hero_light_height" fetchpriority="high"/>
 </picture>
-<figcaption><a href="#$tour_anchor">$discover</a></figcaption>
+<figcaption><a id="examples" href="#$tour_anchor">$discover</a></figcaption>
 </figure>
 </section>
 <section class="home-editorial site-split site-panel ui-surface-frame" id="scene" aria-labelledby="scene-title">
 <div>
 <h2 id="scene-title">$scene_title</h2>
 <p>$scene_text</p>
-<div class="site-actions"><a href="$scene_path" hreflang="$lang" id="scene-cta">$scene_cta</a><a href="#$tour_anchor" id="examples">$discover</a></div>
+<div class="site-actions"><a href="$scene_path" hreflang="$lang" id="scene-cta">$scene_cta</a></div>
 <p class="section-note">$scene_note</p>
 </div>
-<a class="site-media-link" href="$measurement_image">
-<picture>$measurement_source
-<img class="scene-image site-media site-media--fit" src="$measurement_image" alt="$tour_share_image_alt" width="$measurement_width" height="$measurement_height" loading="lazy" decoding="async"/>
+<a class="site-media-link" href="$scene_image">
+<picture>$scene_source
+<img class="scene-image site-media site-media--fit" src="$scene_image" alt="$scene_image_alt" width="$scene_width" height="$scene_height" loading="lazy" decoding="async"/>
 </picture>
 </a>
 </section>
 <section class="site-section home-film" aria-labelledby="film-title">
-<div class="film-intro"><h2 id="film-title">$film_title</h2><p>$film_context</p><a href="$evidence_clip_path" hreflang="$evidence_clip_lang">$evidence_clip_link</a></div>
+<div class="film-intro"><h2 id="film-title">$film_title</h2><p>$film_context</p></div>
 <figure id="$tour_anchor" tabindex="-1" class="product-preview product-tour">
 <div class="tour-screen">
 <video id="product-tour" width="1440" height="900" poster="$tour_landscape_poster"$tour_portrait_attribute preload="none" muted playsinline controls aria-label="$tour_title" aria-describedby="tour-note tour-transcript">
@@ -98,7 +97,7 @@ $tour_sources
 <p class="tour-caption" aria-hidden="true" hidden><span>$tour_first_cue</span></p>
 </div>
 <figcaption>
-<div class="tour-actions site-actions"><button type="button" class="ctl tour-toggle" data-play="$tour_play" data-pause="$tour_pause" hidden>$tour_play</button><a class="ctl tour-explore" href="$tour_example_path" hreflang="$lang">$research_case_link <span aria-hidden="true">→</span></a><p id="tour-note">$tour_note</p></div>
+<div class="tour-actions site-actions"><button type="button" class="ctl tour-toggle" data-play="$tour_play" data-pause="$tour_pause" hidden>$tour_play</button><a class="ctl tour-explore" href="$tour_example_path" hreflang="$lang">$demo_start_label <span aria-hidden="true">→</span></a><p id="tour-note">$tour_note</p></div>
 <p class="tour-error" role="status" hidden>$tour_error <a href="$demo_path" hreflang="$demo_language">$demo</a></p>
 <details id="tour-transcript"><summary>$tour_transcript</summary><ol>
 $tour_cues
@@ -116,7 +115,9 @@ $tour_downloads
 </figcaption>
 </figure>
 </section>
-<section class="site-section" id="features" aria-labelledby="features-title"><h2 id="features-title">$tasks_title</h2><div class="home-tasks site-grid-2">
+<section class="site-section" id="features" aria-labelledby="features-title"><h2 id="features-title">$tasks_title</h2>
+<div class="site-actions"><a href="$demo_path" hreflang="$demo_language" id="example-cta">$example_cta</a><a href="$evidence_clip_path" hreflang="$evidence_clip_lang">$evidence_clip_link</a></div>
+<div class="home-tasks site-grid-2">
 <article id="research-workspace" class="site-card home-feature site-split site-split--media-first">
 <div>
 <h3>$research_title</h3>

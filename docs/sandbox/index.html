@@ -234,6 +234,8 @@
   const PRESETS = {
     'warehouse-original': 'It was only when she looked at it again that she began to think that there might have been a reason for the space that he had left on the form.',
     'warehouse-revision': 'Only then did she wonder why he had left the line blank.',
+    'warehouse-original-de': 'Es war erst in dem Augenblick, als sie es noch einmal genau vor sich sah, dass sie zu ahnen begann, dass es für das, was er da auf dem Schein für sie offen gelassen hatte, noch einen anderen Grund gegeben haben könnte.',
+    'warehouse-revision-de': 'Erst jetzt fragte sie sich, warum er die Zeile auf dem Schein leer gelassen hatte.',
     'effi-briest': 'Nach diesem im Pfarr- und Kantorhause gemachten Besuche, der keine halbe Stunde gedauert hatte, war Effi wieder nach drüben zurückgekehrt, wo man auf der Gartenveranda eben den Kaffee nehmen wollte. Schwiegervater und Schwiegersohn gingen auf dem Kieswege zwischen den zwei Platanen auf und ab. Briest sprach von dem Schwierigen einer landrätlichen Stellung; sie sei ihm verschiedentlich angetragen worden, aber er habe jedesmal gedankt. »So nach meinem eigenen Willen schalten und walten zu können ist mir immer das liebste gewesen, jedenfalls lieber - Pardon, Innstetten -, als so die Blicke beständig nach oben richten zu müssen. Man hat dann bloß immer Sinn und Merk für hohe und höchste Vorgesetzte. Das ist nichts für mich. Hier leb ich so freiweg und freue mich über jedes grüne Blatt und über den wilden Wein, der da drüben in die Fenster wächst.«\n\nEr glaubte nicht an Zeichen und ähnliches, im Gegenteil, wies alles Abergläubische weit zurück. Aber er konnte trotzdem von den zwei Worten nicht los, und während Briest immer weiterperorierte, war es ihm beständig, als wäre der kleine Hergang doch mehr als ein bloßer Zufall gewesen.',
     'pride-prejudice': 'It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.\n\nHowever little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered as the rightful property of some one or other of their daughters.\n\n“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”\n\nMr. Bennet replied that he had not.\n\n“But it is,” returned she; “for Mrs. Long has just been here, and she told me all about it.”\n\nMr. Bennet made no answer.\n\n“Do not you want to know who has taken it?” cried his wife, impatiently.\n\n“You want to tell me, and I have no objection to hearing it.”\n\nThis was invitation enough.\n\n“Why, my dear, you must know, Mrs. Long says that Netherfield is taken by a young man of large fortune from the north of England; that he came down on Monday in a chaise and four to see the place, and was so much delighted with it that he agreed with Mr. Morris immediately; that he is to take possession before Michaelmas, and some of his servants are to be in the house by the end of next week.”\n\n“What is his name?”',
     'rough-draft': 'Mara hatte den Schlüssel in die Manteltasche gesteckt, bevor sie durch den Flur ging, doch als sie vor der Tür stand, sah sie einen Spalt zwischen Tür und Rahmen. Sie blieb im Flur stehen. Hinter der Tür scharrte etwas.\n\n„Hast du abgeschlossen?“, fragte Jonas.\n\n„Ich habe den Schlüssel zweimal gedreht.“ Mara blickte den Flur hinunter.\n\nEr sagte, dass er das Klicken gehört hatte.',
@@ -377,6 +379,7 @@
     }
   };
   const parameters = new URLSearchParams(window.location.search);
+  const receiptLesson = parameters.get('lesson') === 'receipt';
   const initialPreset = parameters.get('preset');
   const hasPreset = Object.hasOwn(PRESETS, initialPreset);
   const requestedLanguage = parameters.get('lang');
@@ -388,6 +391,9 @@
   let lang = Object.hasOwn(I18N, requestedLanguage)
     ? requestedLanguage
     : (hasPreset && presetLanguages[initialPreset]) || defaultLanguage;
+  const defaultPreset = receiptLesson && lang === 'de' ? 'warehouse-original-de' : DEFAULT_PRESET;
+  const startingPreset = hasPreset ? initialPreset : defaultPreset;
+  const receiptGuide = {en: '../guides/first-look.html#receipt', de: '../guides/first-look-de.html#quittung'};
   let focusedEcho = '';
   let lastSnapshot = null;
   const el = id => document.getElementById(id);
@@ -670,20 +676,27 @@
     el('lead').textContent = t.lead;
     el('editor-title').textContent = t.editorTitle;
     el('revision-title').textContent = t.revisionTitle;
-    el('revision-note').textContent = t.revisionNote;
+    const revisionSuffix = receiptLesson && lang === 'de' ? '-de' : '';
+    el('revision-note').textContent = revisionSuffix
+      ? 'Prüfe, ob Maras Frage nach der leeren Zeile in der kürzeren Fassung erhalten bleibt.'
+      : t.revisionNote;
+    el('revision-original').dataset.preset = 'warehouse-original' + revisionSuffix;
+    el('revision-shorter').dataset.preset = 'warehouse-revision' + revisionSuffix;
+    updateComparisonFeedback();
     el('revision-original').textContent = t.revisionOriginal;
     const feedback = el('exercise-feedback');
-    feedback.href = t.revisionHref;
+    feedback.href = receiptLesson ? receiptGuide[lang] : t.revisionHref;
     feedback.textContent = lang === 'de' ? 'Vergleich anonym bestätigen und zur Anleitung' : 'Confirm the comparison anonymously and return to the guide';
     el('revision-shorter').textContent = t.revisionShorter;
     const next = el('revision-next');
-    next.textContent = t.revisionNext;
-    next.href = t.revisionHref;
+    next.textContent = receiptLesson ? (lang === 'de' ? 'Zurück zu Mara und dem Beleg' : 'Back to Mara and the receipt') : t.revisionNext;
+    next.href = receiptLesson ? receiptGuide[lang] : t.revisionHref;
     next.hreflang = lang;
     const sourceTask = el('source-task');
     sourceTask.textContent = t.sourceTask;
     sourceTask.href = t.sourceTaskHref;
     sourceTask.hreflang = lang;
+    sourceTask.parentElement.hidden = receiptLesson;
     el('results-title').textContent = t.resultsTitle;
     el('draft-guide').textContent = t.draftGuide;
     input.placeholder = t.placeholder;
@@ -782,7 +795,11 @@
     reader.readAsText(file, 'utf-8');
   }
 
-  const compared = new Set([hasPreset ? initialPreset : DEFAULT_PRESET]);
+  const compared = new Set([startingPreset]);
+  function updateComparisonFeedback() {
+    el('feedback-row').hidden = !['revision-original', 'revision-shorter']
+      .every(id => compared.has(el(id).dataset.preset));
+  }
   el('exercise-feedback').addEventListener('click', () => {
     if (navigator.globalPrivacyControl || [navigator.doNotTrack, window.doNotTrack].some(value => value === '1' || value === 'yes')) return;
     try {
@@ -794,7 +811,7 @@
       setPreset(button.dataset.preset, true);
       if (button.closest('.sandbox-revision')) {
         compared.add(button.dataset.preset);
-        el('feedback-row').hidden = !(compared.has('warehouse-original') && compared.has('warehouse-revision'));
+        updateComparisonFeedback();
         el('revision-status').textContent = `${I18N[lang].words}: ${lastSnapshot.words}`;
       }
     });
@@ -855,7 +872,7 @@
   });
   input.addEventListener('input', analyze);
 
-  input.value = PRESETS[hasPreset ? initialPreset : DEFAULT_PRESET];
+  input.value = PRESETS[startingPreset];
   applyLang();
 })();
 </script>

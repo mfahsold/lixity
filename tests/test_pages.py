@@ -473,7 +473,7 @@ class TestPagesStaging(unittest.TestCase):
         self.assertIn('hreflang="en" href="' + SITE + 'guides/first-look.html"', german)
         self.assertIn('href="../demo/de/report.html"', german)
         self.assertIn('href="../demo/report.html" hreflang="en"', german)
-        self.assertIn('src="../screenshots/dashboard-research-dossiers-de.webp"', german)
+        self.assertIn('src="../screenshots/dashboard-dossier-receipt.webp"', german)
         self.assertIn("<code>lixity service start --open</code>", german)
         self.assertIn('href="installation-de.html#restart"', german)
         self.assertTrue((output / "guides/first-look-de.html.md").is_file())
@@ -1298,6 +1298,8 @@ class TestPublicLanguages(unittest.TestCase):
                              "docs/templates/home-footer-de.html.template", "docs/templates/home-operator.html.template",
                              "docs/templates/site-header.html.template", "docs/templates/site-back-top.html.template",
                              "docs/assets/research/sources.json",
+                             "docs/screenshots/dashboard-dossier-receipt.webp",
+                             "docs/screenshots/dashboard-dossier-receipt-mobile.webp",
                              *(f"docs/{item}" for item in dict.fromkeys(map(tour_timing_path, LANGUAGES))),
                              *(f"docs/locales/{language}.json" for language in LANGUAGES)):
                 target = root / relative
@@ -1313,7 +1315,7 @@ class TestPublicLanguages(unittest.TestCase):
             version.parent.mkdir(parents=True)
             version.write_text('__version__ = "0.0.0"\n', encoding="utf-8")
             shots = root / "docs/screenshots"
-            shots.mkdir()
+            shots.mkdir(exist_ok=True)
             # This generator reads PNG headers; decoding is covered by browser checks.
             for index, lang in enumerate(LANGUAGES):
                 share_card = root / "docs" / home_share_card_path(lang)
@@ -1399,7 +1401,8 @@ class TestPublicLanguages(unittest.TestCase):
                 self.assertNotIn(' autoplay', text)
                 self.assertIn('id="tour-transcript"', text)
                 screenshots = home_screenshot_paths(language)
-                self.assertIn(f'src="{screenshots["measurement"]}"', text)
+                scene_still = "screenshots/dashboard-dossier-receipt.webp" if language in {"en", "de"} else screenshots["measurement"]
+                self.assertIn(f'src="{scene_still}"', text)
                 self.assertIn(f'srcset="{screenshots["hero_dark"]}"', text)
                 digest = hashlib.sha256((ROOT / 'docs' / screenshots["measurement"]).read_bytes()).hexdigest()[:12]
                 self.assertIn(f'href="{screenshots["measurement"]}?v={digest}" hreflang="{language}" download', text)
@@ -1561,24 +1564,25 @@ class TestPublicLanguages(unittest.TestCase):
         pages = render_pages()
         for language in LANGUAGES:
             with self.subTest(language=language):
-                guide_lang, guide_path, passage, comparison = (
-                    ("de", "guides/first-look-de.html", "beleg", "vergleichen") if language == "de"
-                    else ("en", "guides/first-look.html", "passage", "contrast")
+                guide_path, passage, comparison = (
+                    ("guides/first-look-de.html", "beleg", "vergleichen") if language == "de"
+                    else ("guides/first-look.html", "passage", "contrast")
                 )
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
                 rendered = pages[page_path(language)]
                 guide = (ROOT / "docs" / guide_path).read_text(encoding="utf-8")
-                scene = f'{guide_path}#{comparison}' if language == guide_lang else DEMOS[language].report_path + '#heatmap'
+                entry = {"de": "guides/first-look-de.html#quittung", "en": "guides/first-look.html#receipt"}.get(language)
+                scene = entry or DEMOS[language].report_path + '#heatmap'
                 self.assertIn(
                     f'href="{scene}" hreflang="{language}" id="scene-cta">'
                     f'{html.escape(content["scene_cta"], quote=True)}</a>', rendered,
                 )
                 self.assertIn(f'id="{comparison}"', guide)
                 self.assertIn(f'href="guides/metrics/{language}.html" hreflang="{language}"', rendered)
-                tour_example = f'{guide_path}#{passage}' if language == 'en' else DEMOS[language].report_path
+                tour_example = entry or DEMOS[language].report_path
                 self.assertIn(
                     f'class="ctl tour-explore" href="{tour_example}" hreflang="{language}">'
-                    f'{html.escape(content["research_case_link"], quote=True)} '
+                    f'{html.escape(content["demo_start_label"], quote=True)} '
                     '<span aria-hidden="true">→</span></a>', rendered,
                 )
                 self.assertIn(f'id="{passage}"', guide)
@@ -1633,8 +1637,11 @@ class TestPublicLanguages(unittest.TestCase):
                 self.assertIn(f'href="{page_url(language)}"', text)
                 self.assertIn(f'href="{tour_share_url(language)}" hreflang="{language}" data-share-link', text)
                 demo_path = DEMOS[language].report_path
-                for link in ("example-cta", "nav-demo"):
-                    self.assertIn(f'href="{demo_path}" hreflang="{language}" id="{link}"', text)
+                self.assertIn(f'href="{demo_path}" hreflang="{language}" id="example-cta"', text)
+                entry = {"de": "guides/first-look-de.html#quittung",
+                         "en": "guides/first-look.html#receipt"}.get(language, "#scene")
+                for link in ("exercise-cta", "nav-demo"):
+                    self.assertIn(f'href="{entry}" hreflang="{language}" id="{link}"', text)
                 sandbox_language = "de" if language == "de" else "en"
                 self.assertIn(f'href="sandbox/index.html?lang={sandbox_language}" hreflang="{sandbox_language}"', text)
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))

@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Give the English and German demo a guided first decision. Read Mara’s passage,
+  inspect the receipt, then compare the sentence in the matching browser
+  exercise. Keep the full project and publication formats available for further
+  exploration.
+
 - Give all seven public demos the same research question and historical harbour
   reference. The five compact editions now retain the credited image beside
   their localized customs source. Document the available reading copies, audio

@@ -223,8 +223,10 @@ async function checkSiteNavigation(page, route) {
   const navigation = header.locator('nav.site-nav');
   await expect(navigation).toBeVisible();
   const links = navigation.getByRole('link');
+  const firstLesson = {en: 'guides/first-look.html#receipt', de: 'guides/first-look-de.html#quittung'};
+  const demoLink = homePage ? (firstLesson[language] || '#scene') : prefix + demoReports[language];
   assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))), [
-    prefix + demoReports[language],
+    demoLink,
     `${section}#installation`,
     `${prefix}blog/index.html`,
     `${section}#guides`,
@@ -1661,8 +1663,9 @@ async function checkSandboxQuotationPairs(page) {
             else await expect(themeControl).toBeHidden();
             if (route === 'guides/first-look-de.html') {
               await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-              await expect(page.getByRole('link', {name: 'Deutsche WIP-Demo öffnen (Die Kiste an Schuppen 4)'}))
+              await expect(page.getByRole('link', {name: 'Vollständigen Arbeitsbereich öffnen'}))
                 .toHaveAttribute('href', '../demo/de/report.html');
+              await page.locator('#weitere-anleitungen > summary').click();
               await expect(page.getByRole('link', {name: 'Englische Demo (Warehouse 4)', exact: true}))
                 .toHaveAttribute('hreflang', 'en');
               await expect(page.locator('a[hreflang=en][href="first-look.html"]')).toBeVisible();
@@ -1749,7 +1752,8 @@ async function checkSandboxQuotationPairs(page) {
             const locale = route ? route.slice(6, 8) : 'en';
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
             const sandboxLanguage = locale === 'de' ? 'de' : 'en';
-            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
+            const firstLesson = {en: 'guides/first-look.html#receipt', de: 'guides/first-look-de.html#quittung'};
+            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', firstLesson[locale] || '#scene');
             await expect(page.locator('#example-cta')).toHaveAttribute('href', demoReports[locale]);
             await expect(page.locator('#example-cta')).toHaveAttribute('hreflang', locale);
             await expect(page.locator(`#research-workspace a[href="${demoReports[locale]}#research-manager"]`))
@@ -1830,8 +1834,8 @@ async function checkSandboxQuotationPairs(page) {
         await expect(page).toHaveURL(isDemoReportURL);
         await page.goto(origin + '/lixity/');
         await page.locator('#exercise-cta').click();
-        await expect(page).toHaveURL(origin + '/lixity/sandbox/index.html?lang=en');
-        await expect(page.locator('#input')).toBeVisible();
+        await expect(page).toHaveURL(origin + '/lixity/guides/first-look.html#receipt');
+        await expect(page.locator('#try-receipt')).toBeVisible();
         await page.goto(origin + '/lixity/');
         await page.locator('#examples').click();
         await expect(page).toHaveURL(origin + '/lixity/#product-tour-preview');
@@ -1842,7 +1846,7 @@ async function checkSandboxQuotationPairs(page) {
         await page.locator('#guides a[href="guides/first-look.html"]').click();
         await expect(page, 'Written guidance remains available in documentation')
           .toHaveURL(origin + '/lixity/guides/first-look.html');
-        await page.locator('.ctl[href="../demo/report.html"]').click();
+        await page.locator('.ctl[href="../demo/report.html"]:visible').click();
         await expect(page).toHaveURL(isDemoReportURL);
         await page.locator('#example-context > summary').click();
         await page.locator('#example-context a[href="../guides/first-look.html"]').click();
@@ -1855,11 +1859,11 @@ async function checkSandboxQuotationPairs(page) {
         await expect(page).toHaveURL(origin + '/lixity/');
         await page.locator('#examples').click();
         await expect(page).toHaveURL(origin + '/lixity/#product-tour-preview');
-        await page.locator('.tour-explore[href="guides/first-look.html#passage"]').click();
-        await expect(page, 'The tour opens the instructions for the marked sentence')
-          .toHaveURL(origin + '/lixity/guides/first-look.html#passage');
-        await expect(page.locator('#passage')).toBeInViewport();
-        await page.locator('#passage + p a[href="../demo/report.html"]').click();
+        await page.locator('.tour-explore[href="guides/first-look.html#receipt"]').click();
+        await expect(page, 'The tour opens the same guided example')
+          .toHaveURL(origin + '/lixity/guides/first-look.html#receipt');
+        await expect(page.locator('#receipt')).toBeInViewport();
+        await page.locator('.ctl[href="../demo/report.html"]:visible').click();
         await expect(page, 'The instructions open the full, read-only example').toHaveURL(isDemoReportURL);
         await expect(page.locator('h1')).toHaveText(demoTitle);
         await page.locator('#example-context > summary').click();

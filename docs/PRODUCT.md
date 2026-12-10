@@ -24,14 +24,14 @@ kernels, and new promotional formats.
 
 ## First revision
 
-1. Load two versions of a Warehouse 4 sentence in the [browser exercise](sandbox/index.html?lang=en).
-   Compare what changed and decide whether Mara’s question about the blank line survives.
-2. [Open the passage in context](guides/first-look.html#passage) and inspect what was counted.
-   Compare the surrounding chapters before changing your own draft.
-3. Install for your system: [desktop preview](guides/installation.html#desktop)
+1. [Read the Warehouse 4 scene](guides/first-look.html#receipt). Inspect
+   Mara’s dispatch receipt and decide what she can sign for.
+2. Compare the two versions of her sentence in the browser exercise. Decide
+   whether the shorter version keeps her question about the blank line.
+3. Explore the [full workspace](demo/report.html) to follow a measurement or
+   a source back to its passage. The public report is read-only.
+4. To revise your own manuscript, install the [desktop preview](guides/installation.html#desktop)
    or the [published CLI and browser app](INSTALLATION.md#cli-current-release).
-4. Compare a draft with the saved version and reopen the sources behind it.
-   Read the passage aloud or share it when it is ready.
 
 [Find the next task in the documentation](README.md#find-a-task).
 
