@@ -20,6 +20,15 @@ For maintainer work, go to [release preparation](#preparing-a-release),
 [documentation and Pages](#updating-documentation-and-pages) or
 [local rollout](#change-closeout-and-local-rollout).
 
+### Hand off a maintenance task
+
+Give the next contributor the exact commit, the affected surface, a synthetic
+project or reproduction command, and the latest check results. Link to the
+existing issue or review when it contains that context. A contributor can
+reproduce local failures and propose fixes from a fresh checkout. A release
+handoff also records which hosted checks ran and which signing or publishing
+steps require the maintainer's access.
+
 ### AI-assisted development
 
 When AI coding assistants or language models materially assist code,
@@ -44,7 +53,7 @@ Apply the same human review, deterministic checks and licensing requirements.
 | Reusable agent workflows | `skills/<name>/SKILL.md` | Keep one canonical copy of each skill with links to the manuals that own implementation details |
 | Task plans, session notes, temporary implementation decisions | `.planning/` | Local only, ignored |
 | Browser screenshots, traces and diagnostic scratch output | `.artifacts/` or `/tmp` | Local only; reviewed public examples are a separate deliberate addition |
-| Local outreach and marketing notes | `outreach/` | Local only, ignored |
+| Local outreach and marketing operations | Separate local storage, optionally linked through `outreach/` | Local only, ignored |
 | Private manuscripts, retained source material, applications, agreements, correspondence and backups | Separate private project storage | Local only, including exports and diagnostics derived from them |
 | Local-only copies needed in a checkout | A `private/` or `confidential/` directory | Ignored at any depth and excluded from Pages staging |
 | Credentials and signing material | A credential store or the service's private configuration | Public examples use placeholders |
@@ -155,6 +164,12 @@ before removal. Pass the main checkout's absolute `desktop/target` as
 `CARGO_TARGET_DIR` to reuse its native build cache. For a direct check of the
 installed desktop's bundled Python, use `-I -B` to protect the app signature
 from new bytecode files.
+
+After review, move retained release and QA evidence to separate local storage.
+Keep receipts, the associated revision, and reviewed media together. A local
+link from the original archive path preserves existing evidence references.
+Check registered worktrees through that path before pruning Git metadata.
+Clear generated caches separately from retained evidence.
 
 #### Trace runtime warnings
 

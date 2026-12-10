@@ -23,7 +23,7 @@ from lixity.quotation_projection import quoted_prose
 from lixity.style_profile import ParagraphProfiler
 from lixity.ui.components import help_term, label
 from lixity.ui.dashboard import render_dashboard
-from lixity.workspace_labels import WORKSPACE_LABELS
+from lixity.workspace_labels import WORKSPACE_LABELS, analysis_labels_for
 from tests.locales import LOCALES
 
 
@@ -121,12 +121,11 @@ class TestLocalization(unittest.TestCase):
             analyzer.analyze_text("## Kapitel\n\nIch sehe das Haus und die Tür ist offen.")
 
     def test_all_supported_profiles_have_complete_resource_keys(self):
-        for name in ("LABELS", "METRIC_LABELS", "HELP_TEXTS", "GROUP_LABELS", "LAYER_LABELS", "UI_LABELS", "IDENTITY_LABELS", "GUIDANCE_LABELS", "SCENE_LABELS", "WORKSPACE_LABELS"):
-            table = WORKSPACE_LABELS if name == "WORKSPACE_LABELS" else getattr(language_data, name)
+        for table in (WORKSPACE_LABELS, {key: analysis_labels_for(key) for key in LOCALES}):
             for language in LOCALES:
-                with self.subTest(resource=name, language=language):
-                    self.assertFalse(set(table["en"]) - set(table[language]))
-                    self.assertTrue(all(table[language][key].strip() for key in table["en"]))
+                with self.subTest(language=language):
+                    self.assertEqual(set(table["en"]), set(table[language]))
+                    self.assertTrue(all(value.strip() for value in table[language].values()))
 
     def test_workspace_and_research_controls_follow_all_seven_locales(self):
         for language in LOCALES:
@@ -178,16 +177,18 @@ class TestLocalization(unittest.TestCase):
         self.assertEqual(parser.labels["research_hint"], labels["research_hint"])
         self.assertNotIn('<img src=x onerror=alert(1)>', rendered)
 
-    def test_workspace_template_placeholders_match_across_locales(self):
-        expected = {key: _template_fields(value) for key, value in WORKSPACE_LABELS["en"].items()}
+    def test_template_placeholders_match_across_locales(self):
+        english = LANGUAGE_PROFILES["en"].labels
+        expected = {key: _template_fields(value) for key, value in english.items()}
         for language in LOCALES:
             if language == "en":
                 continue
             with self.subTest(language=language):
-                actual = {key: _template_fields(value) for key, value in WORKSPACE_LABELS[language].items()}
+                actual = {key: _template_fields(value)
+                          for key, value in LANGUAGE_PROFILES[language].labels.items()}
                 differences = {key: (fields, actual.get(key)) for key, fields in expected.items()
                                if fields != actual.get(key)}
-                self.assertFalse(differences, f"Workspace placeholders (expected, actual): {differences}")
+                self.assertFalse(differences, f"Locale placeholders (expected, actual): {differences}")
 
     def test_hd_d_help_describes_the_42_token_estimator_in_all_locales(self):
         for language in LOCALES:
@@ -362,8 +363,9 @@ def test_count_labels_carry_singular_forms():
 
 
 def test_default_labels_cover_the_scene_pack():
-    for key, value in language_data.SCENE_LABELS["en"].items():
-        assert label(None, key) == value
+    for key, value in analysis_labels_for("en").items():
+        if key.startswith("scene_"):
+            assert label(None, key) == value
 
 
 def test_style_layer_groups_are_localized_across_all_locales():
@@ -372,9 +374,9 @@ def test_style_layer_groups_are_localized_across_all_locales():
     )
     for language in LOCALES:
         labels = LANGUAGE_PROFILES[language].labels
-        rhythm = language_data.METRIC_LABELS[language]["layer_group_rhythm"]
-        voice = language_data.METRIC_LABELS[language]["layer_group_voice"]
-        grammar = language_data.METRIC_LABELS[language]["layer_group_grammar"]
+        rhythm = analysis_labels_for(language)["layer_group_rhythm"]
+        voice = analysis_labels_for(language)["layer_group_voice"]
+        grammar = analysis_labels_for(language)["layer_group_grammar"]
         assert rhythm.strip()
         assert voice.strip()
         assert grammar.strip()

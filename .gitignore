@@ -65,7 +65,7 @@ playwright/.auth/
 .worktrees/
 .planning/
 .artifacts/
-/outreach/
+/outreach
 /logs/
 
 # Local agent and MCP client state

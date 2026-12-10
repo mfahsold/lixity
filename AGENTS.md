@@ -8,23 +8,20 @@
 > [AGENT_PROFILE.md](AGENT_PROFILE.md) owns agent collaboration and verification practices.
 > [docs/AGENTS.md](docs/AGENTS.md) documents the shipped automation contract.
 
-Lixity is a shared manuscript-analysis engine, CLI and local browser app for
-authors. Keep book-specific content and adapters in their own projects; reuse
-the existing pipeline, configuration, localization and UI components instead
-of parallel implementations. Keep changes proportional to the requested task
-and investigate reported bugs before changing behavior.
+Lixity provides a manuscript-analysis engine, CLI and local browser app.
+Keep book-specific content and adapters in their own projects. Reuse the
+shared pipeline, settings, translations and UI. Investigate reported bugs
+before changing behavior and keep changes within the task.
 
 ## Layout, packaging and constraints
 
-- `src/lixity/` holds the engine, CLI (`cli.py`, console entrypoint
-  `lixity.cli:main`), HTTP server (`server/`, including authenticated desktop
-  loopback mode in `server/desktop.py`), research archive API (`research/`, own
-  `cli.py`) and packaged UI assets (`ui/`). These product components ship in
-  the `lixity` Python distribution. `desktop/` holds the cross-platform
-  Rust/Tauri v2 desktop host (`src-tauri/`), isolated Python 3.12 runtime
-  bundling/verification scripts (`scripts/`), and macOS/Windows/Linux native
-  installer definitions (`packaging/`). Repository guides live in `docs/`.
-  Canonical Agent Skills live in `skills/`.
+- The Python package in `src/lixity/` ships the engine, CLI, HTTP server,
+  research API and UI. The console entry point is `lixity.cli:main`.
+  Authenticated desktop loopback lives in `server/desktop.py`.
+- `desktop/` contains the Rust/Tauri v2 host in `src-tauri/`, Python 3.12
+  runtime bundling and checks in `scripts/`, and macOS, Windows and Linux
+  installer definitions in `packaging/`. Guides live in `docs/`.
+  Canonical agent skills live in `skills/`.
 - Analysis stays offline and deterministic on Python 3.10+. Runtime
   dependencies are `pydantic`, `rich`, `orjson` and `tomli` on Python 3.10.
   Statistical code uses the standard library. Discuss new required dependencies

@@ -249,8 +249,6 @@
   "evidence_comparison_z": "z = {value}",
   "evidence_coverage": "Mapped: {mapped} of {count}",
   "evidence_coverage_one": "Mapped: {mapped} of {count}",
-  "evidence_dialogue": "Counted words in this passage: {count}",
-  "evidence_dialogue_one": "Counted word in this passage: {count}",
   "evidence_echo_single": "“{word}” echoes a nearby repetition ({total} word echoes in this paragraph).",
   "evidence_echo_summary": "“{word}” appears {count} times here. Lixity counted {total} word echoes in this paragraph.",
   "evidence_echo_summary_one": "“{word}” appears {count}x in this paragraph ({total} word echoes in paragraph).",

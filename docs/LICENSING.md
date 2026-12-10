@@ -21,7 +21,7 @@ permits, [contact the maintainer](mailto:mfahsold@googlemail.com?subject=Lixity%
 with the intended use and distribution.
 
 Releases through v0.3.0 carried the earlier
-[Lixity Non-Commercial License 1.0](https://github.com/mfahsold/lixity/blob/main/LICENSE-LNCL-1.0).
+[Lixity Non-Commercial License 1.0](https://github.com/mfahsold/lixity/blob/main/licenses/historical/LICENSE-LNCL-1.0).
 
 ## Project funding
 

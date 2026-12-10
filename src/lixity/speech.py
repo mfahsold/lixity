@@ -13,7 +13,6 @@ import io
 import logging
 import math
 import os
-import re
 import shutil
 import struct
 import subprocess
@@ -35,6 +34,7 @@ from .audio_pcm import SPEECH_PCM_FORMAT, read_pcm_wav
 from .log import get_logger, speech_diagnostic_id, speech_diagnostic_scope
 from .markdown_parser import counting_inline_text, parse_markdown_blocks, split_chapters
 from .sentences import split_sentences
+from .speech_controls import strip_spoken_editorial_markers
 from .speech_leveling import level_speech_pcm
 from .speech_observability import (
     audio_event,
@@ -307,8 +307,7 @@ def extract_audio_cues(
             if kind not in ('p','quote','paragraph','list_item'):
                 continue
             if skip_editorial_markers:
-                content = re.sub(r'\[(TODO|PRÜFEN|ACHTUNG|SACHCHECK)[^\]]*\]', '', content,
-                                 flags=re.IGNORECASE).strip()
+                content = strip_spoken_editorial_markers(content).strip()
             content = counting_inline_text(content)
             if not content:
                 continue

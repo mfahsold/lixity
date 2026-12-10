@@ -77,6 +77,18 @@ def workspace_labels_for(language: str) -> dict[str, str]:
     """Return the cached label table for one locale, falling back to English."""
     return _load_locale(language if language in _LANGUAGES else "en")
 
+@lru_cache(maxsize=len(_LANGUAGES) + 1)
+def analysis_labels_for(language: str) -> dict[str, str]:
+    """Load shared analysis and CLI labels, including the generic profile overrides."""
+    if language not in (*_LANGUAGES, "generic"):
+        return analysis_labels_for("en")
+    data: dict[str, str] = orjson.loads(
+        (_LOCALES_DIR / "analysis" / f"{language}.json").read_bytes()
+    )
+    if language == "generic":
+        return {**analysis_labels_for("en"), **data}
+    return data
+
 
 if TYPE_CHECKING:
     WORKSPACE_LABELS: dict[str, dict[str, str]]

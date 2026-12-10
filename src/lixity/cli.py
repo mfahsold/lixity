@@ -651,9 +651,9 @@ def _cmd_motifs(args: argparse.Namespace) -> int:
         words = ", ".join(f"{word} ({count})" for word, count in report.top_words)
         con.print(f"[bold]{_m('mot_top_words')}[/bold] {words}")
 
-    from .language_data import UI_LABELS
+    from .workspace_labels import analysis_labels_for
 
-    labels = UI_LABELS[_lang()]
+    labels = analysis_labels_for(_lang())
     if report.repeated_phrases:
         table = Table(box=box.SIMPLE, header_style="bold green")
         table.add_column(_m("mot_phrase"))

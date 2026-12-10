@@ -10,25 +10,11 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from unicodedata import normalize
 
-from .language_data import (
-    GROUP_LABELS,
-    GUIDANCE_LABELS,
-    HELP_TEXTS,
-    IDENTITY_LABELS,
-    LABELS,
-    LANGUAGE_PATTERNS,
-    LAYER_LABELS,
-    LEXICON,
-    METRIC_LABELS,
-    PROFILE_DATA,
-    SCENE_LABELS,
-    STYLE_DATA,
-    UI_LABELS,
-)
+from .language_data import LANGUAGE_PATTERNS, LEXICON, PROFILE_DATA, STYLE_DATA
 from .models import CorpusConfig
 from .status import LANGUAGE_CHOICES as LANGUAGE_CHOICES
 from .status import LANGUAGE_CODES as LANGUAGE_CODES
-from .workspace_labels import workspace_labels_for
+from .workspace_labels import analysis_labels_for, workspace_labels_for
 
 
 def _suffix_pattern(suffixes: Sequence[str]) -> str:
@@ -112,15 +98,7 @@ def _build_profiles() -> dict[str, LanguageProfile]:
             signal_keywords=data["signal_keywords"],
             stopwords=frozenset(data.get("stopwords", ())),
             labels={
-                **GUIDANCE_LABELS.get(key, GUIDANCE_LABELS["en"]),
-                **SCENE_LABELS.get(key, SCENE_LABELS["en"]),
-                **IDENTITY_LABELS.get(key, IDENTITY_LABELS["en"]),
-                **LABELS.get(key, LABELS["generic"]),
-                **METRIC_LABELS.get(key, METRIC_LABELS["en"]),
-                **HELP_TEXTS.get(key, HELP_TEXTS["en"]),
-                **GROUP_LABELS.get(key, GROUP_LABELS["en"]),
-                **LAYER_LABELS.get(key, LAYER_LABELS["en"]),
-                **UI_LABELS.get(key, UI_LABELS["en"]),
+                **analysis_labels_for(key),
                 **workspace_labels_for(key),
             },
             lexicon=LEXICON.get(key, {}),

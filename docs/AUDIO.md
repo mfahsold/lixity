@@ -1,23 +1,11 @@
 # Audio, author voice and passage direction
 
-Record your voice, rehearse with the teleprompter or test optional speech
-synthesis in the desktop app, local browser app or CLI. See
-[Workspace](WORKSPACE.md) for project work, [Usage](USAGE.md) for commands and
-[Installation](INSTALLATION.md#find-your-setup-task) for setup.
+Start with one passage. Read it aloud in the teleprompter, record a take, or
+listen to a generated reading. Compare what you heard with the text before
+rendering an entire chapter. [First read-through](#getting-started)
 
-For a first read-through, open **Manuscript → Teleprompter** and rehearse a
-passage in your own voice. To keep a take, select your microphone, record,
-then replay it before downloading or saving an excerpt as a reference. This
-workflow uses the local workspace. [Teleprompter](#manuscript-teleprompter-direction-cues-phonetics-and-synchronized-dossier-images) ·
-[Record and review](#author-voice-recording-and-listening)
-
-If you want Lixity to generate speech, choose a compatible engine after you
-know which passage and controls you need. Start with one paragraph and listen
-before rendering a chapter. [Choose a synthesis route](#choose-a-synthesis-route)
-
-Check feature availability with `lixity --version` and the relevant command’s
-`--help`. Audio settings, direction, timeline and transcript schemas have
-independent versions.
+[Workspace](WORKSPACE.md) · [CLI commands](USAGE.md) ·
+[Installation](INSTALLATION.md#find-your-setup-task)
 
 | I want to… | Open in the workspace | Commands and details |
 | --- | --- | --- |

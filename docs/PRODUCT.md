@@ -19,8 +19,11 @@ the observed obstacles to decide what to fix next.
 
 Until the sessions are complete and the findings have been reviewed, limit
 development to maintenance and fixes for the passage-to-revision workflow.
-Defer mobile ports, new speech and publishing capabilities, native analysis
-kernels, and new promotional formats.
+Defer mobile ports, additional speech capabilities, publishing formats,
+native analysis kernels, and new promotional formats. Support the audio
+workflows already in the checkout, including the optional German
+tiny-voca-de passage preview. Keep that preview at passage scale while the
+study evaluates how listening fits the revision workflow.
 
 ## First revision
 
@@ -104,6 +107,10 @@ new exports. Use the same passage and task when assessing other tools.
   result. An explicitly selected remote provider receives the text required
   for rendering. [Audio workflow](AUDIO.md#getting-started) ·
   [Validation and limits](STABILITY.md)
+- **Publishing and administration are optional workflows.** The site exporter
+  prepares an explicit set of pages for sharing. The agreement drafting
+  command supports project administration. Neither is needed to review and
+  revise a passage. [Export a reader or companion](WORKSPACE.md#curate-a-reader-publication)
 
 <a id="implementation-and-release-status"></a>
 

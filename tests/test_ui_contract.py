@@ -28,11 +28,13 @@ from dashboard_fixtures import full_dashboard as _full_dashboard  # noqa: E402
 
 from lixity import CorpusAnalyzer, CorpusConfig  # noqa: E402
 from lixity.language import get_language_profile  # noqa: E402
-from lixity.language_data import HELP_TEXTS  # noqa: E402
 from lixity.markdown_parser import parse_markdown_blocks  # noqa: E402
 from lixity.style_profile import ParagraphProfiler  # noqa: E402
 from lixity.ui import render_dashboard  # noqa: E402
-from lixity.workspace_labels import WORKSPACE_LABELS  # noqa: E402
+from lixity.workspace_labels import (  # noqa: E402
+    WORKSPACE_LABELS,
+    analysis_labels_for,
+)
 from tests.locales import LOCALES  # noqa: E402
 
 UI_DIR = Path(BASE_DIR) / "src" / "lixity" / "ui"
@@ -842,7 +844,7 @@ class TestLabelCompleteness(unittest.TestCase):
         keys = self._renderer_help_keys()
         self.assertGreater(len(keys), 20)
         for language in LANGUAGES:
-            pack = {**HELP_TEXTS.get(language, {}), **WORKSPACE_LABELS.get(language, {})}
+            pack = {**analysis_labels_for(language), **WORKSPACE_LABELS.get(language, {})}
             missing = sorted(k for k in keys if f"help_{k}" not in pack)
             self.assertEqual(missing, [], f"{language}: missing help texts {missing}")
 

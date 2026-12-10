@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Store localized analysis and CLI wording in locale catalogs and share the
+  same editorial marker filter between both speech projection paths.
+
 - Upgrade desktop audio capture to CPAL 0.18.2. Use native device IDs to
   distinguish microphones with the same label, accept older label selections,
   and handle 24-bit PCM input.

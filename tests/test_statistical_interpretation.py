@@ -5,7 +5,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from lixity.language_data import LABELS, METRIC_LABELS
 from lixity.models import CorpusConfig
 from lixity.style_fingerprint import (
     MAD_TO_SIGMA,
@@ -15,6 +14,7 @@ from lixity.style_fingerprint import (
 )
 from lixity.ui.dimensions import style_dimensions
 from lixity.ui.heatmap import render_style_passport_panel
+from lixity.workspace_labels import analysis_labels_for
 
 FIELDS = ("asl", "staccato_pct", "kaskade_pct", "dialog_pct", "hd_d")
 
@@ -140,9 +140,9 @@ def test_float_midpoint_rounding_cannot_make_an_actual_flag_unreachable() -> Non
     assert set(info["two_chapter_rounding_sensitive_features"]) == set(FIELDS)
     assert info["two_chapter_abs_z_star_upper_bounds"]["asl"] > 1.0
     assert "rounding_sensitive" in fp.interpretation_texts(language_key="en")
-    warning = METRIC_LABELS["en"]["selection_pair_rounding"]
+    warning = analysis_labels_for("en")["selection_pair_rounding"]
     assert warning in fp.passport_text(language_key="en")
-    assert warning in render_style_passport_panel(fp, METRIC_LABELS["en"], "en")
+    assert warning in render_style_passport_panel(fp, analysis_labels_for("en"), "en")
 
 
 def test_register_metadata_distinguishes_flag_eligibility_from_reference_population() -> None:
@@ -174,11 +174,11 @@ def test_legend_contract_keeps_distinct_thresholds_and_reference_populations() -
 @pytest.mark.parametrize("language", ["de", "en", "fr", "es", "it", "pt", "nl"])
 def test_reference_panel_explains_selection_and_two_chapter_limit(language: str) -> None:
     fp = StyleFingerprint.from_metrics(metrics([10.0, 20.0]))
-    labels = {**LABELS[language], **METRIC_LABELS[language]}
+    labels = analysis_labels_for(language)
     rendered = render_style_passport_panel(fp, labels, language)
     assert 'id="style-decision-legend"' in rendered
     assert 'id="style-small-sample"' in rendered
-    assert METRIC_LABELS[language]["selection_limits"] in rendered
+    assert analysis_labels_for(language)["selection_limits"] in rendered
 
 
 def test_projection_surfaces_regularization_and_text_export_keeps_interpretation() -> None:
@@ -186,10 +186,10 @@ def test_projection_surfaces_regularization_and_text_export_keeps_interpretation
     for chapter in data.chapters:
         chapter.title = f"Synthetic {chapter.num}"
     fp = StyleFingerprint.from_metrics(data)
-    rendered = style_dimensions(data.chapters, fp, METRIC_LABELS["en"], "en")
+    rendered = style_dimensions(data.chapters, fp, analysis_labels_for("en"), "en")
     assert 'id="dim-regularization"' in rendered
     assert "0.2222" in rendered
     assert "regulariz" in rendered.lower()
     text = fp.passport_text(language_key="en")
-    assert METRIC_LABELS["en"]["selection_limits"] in text
+    assert analysis_labels_for("en")["selection_limits"] in text
     assert "0.2222" in text

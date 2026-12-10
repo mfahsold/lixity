@@ -249,8 +249,6 @@
   "evidence_comparison_z": "z = {value}",
   "evidence_coverage": "Zugeordnet: {mapped} von {count}",
   "evidence_coverage_one": "Zugeordnet: {mapped} von {count}",
-  "evidence_dialogue": "Gezählte Wörter in dieser Stelle: {count}",
-  "evidence_dialogue_one": "Gezähltes Wort in dieser Stelle: {count}",
   "evidence_echo_single": "„{word}“ greift eine nahe Wiederholung auf ({total} Wortechos in diesem Absatz).",
   "evidence_echo_summary": "„{word}“ kommt hier {count} Mal vor. Lixity hat in diesem Absatz {total} Wortechos gezählt.",
   "evidence_echo_summary_one": "„{word}“ erscheint {count}x in diesem Absatz ({total} Wortechos im Absatz).",

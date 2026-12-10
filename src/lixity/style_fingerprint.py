@@ -24,7 +24,6 @@ from .diversity import MIN_TOKENS_LD
 from .format import num as format_num
 from .format import precise_num
 from .language import compile_word_pattern, resolve_language
-from .language_data import METRIC_LABELS
 from .markdown_parser import prose_text, split_chapters
 from .math_core import (
     CLIFF_BANDS,
@@ -66,7 +65,7 @@ from .status import (
 from .status import (
     LAYER_FEATURES as LAYER_FEATURES,
 )
-from .workspace_labels import workspace_labels_for
+from .workspace_labels import analysis_labels_for, workspace_labels_for
 
 # Descriptive, register-neutral feature specs: (model field, label key).
 # Every style – staccato or cascading, nominal or verbal – is a legal value;
@@ -1469,10 +1468,10 @@ class StyleFingerprint:
         self, labels: Mapping[str, str] | None = None, language_key: str = "en"
     ) -> dict[str, str]:
         """Use the JSON contract's thresholds for the UI and text legend alike."""
-        pack = METRIC_LABELS.get(language_key, METRIC_LABELS["en"])
+        pack = analysis_labels_for(language_key)
 
         def text(key: str) -> str:
-            return (labels or {}).get(key, pack.get(key, METRIC_LABELS["en"][key]))
+            return (labels or {}).get(key, pack.get(key, analysis_labels_for("en")[key]))
 
         info = self.interpretation()
         fields = {
@@ -2090,7 +2089,7 @@ class StyleFingerprint:
         def t(key: str, default: str = "") -> str:
             if labels and key in labels:
                 return labels[key]
-            return pack.get(key, METRIC_LABELS.get(language_key, METRIC_LABELS["en"]).get(key, default or key))
+            return pack.get(key, analysis_labels_for(language_key).get(key, default or key))
 
         lines = [
             f"{t('style_passport')} – "

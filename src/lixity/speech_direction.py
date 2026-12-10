@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import unicodedata
 from collections import defaultdict
 from collections.abc import Mapping
@@ -43,6 +42,7 @@ from .speech_controls import (
     phonetic_segments,
     project_phoneme_spans,
     pronunciation_spans,
+    strip_spoken_editorial_markers,
 )
 from .speech_observability import audio_event
 from .speech_profiles import (
@@ -325,7 +325,7 @@ def direction_id(direction: Direction) -> str:
 
 def spoken_projection(text: str, *, skip_markers: bool = True) -> str:
     if skip_markers:
-        text = re.sub(r'\[(TODO|PRÜFEN|ACHTUNG|SACHCHECK)[^\]]*\]', '', text, flags=re.IGNORECASE)
+        text = strip_spoken_editorial_markers(text)
     return counting_inline_text(text).strip()
 
 

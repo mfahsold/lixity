@@ -249,8 +249,6 @@
   "evidence_comparison_z": "z = {value}",
   "evidence_coverage": "Localizados: {mapped} de {count}",
   "evidence_coverage_one": "Localizado: {mapped} de {count}",
-  "evidence_dialogue": "Palabras contadas en este pasaje: {count}",
-  "evidence_dialogue_one": "Palabra contada en este pasaje: {count}",
   "evidence_echo_single": "«{word}» retoma una repetición cercana ({total} ecos de palabras en este párrafo).",
   "evidence_echo_summary": "«{word}» aparece aquí {count} veces. Lixity contó {total} ecos de palabras en este párrafo.",
   "evidence_echo_summary_one": "«{word}» aparece {count}x en este párrafo ({total} ecos de palabras en el párrafo).",

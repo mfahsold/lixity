@@ -21,6 +21,13 @@ MIN_EXPLICIT_PAUSE_SECONDS = 0
 MAX_EXPLICIT_PAUSE_SECONDS = 10
 ExplicitPauseSeconds = Annotated[float, Field(ge=MIN_EXPLICIT_PAUSE_SECONDS, le=MAX_EXPLICIT_PAUSE_SECONDS)]
 
+_EDITORIAL_MARKER = re.compile(r"\[(?:TODO|PRÜFEN|ACHTUNG|SACHCHECK)[^\]]*\]", re.IGNORECASE)
+
+
+def strip_spoken_editorial_markers(text: str) -> str:
+    """Remove inline editorial flags before projecting manuscript text to speech."""
+    return _EDITORIAL_MARKER.sub("", text)
+
 ZONOS3_CONTROL_LIMITS: Mapping[str, tuple[float, float]] = MappingProxyType({
     "delivery.whisper": (-2.0, 2.0),
     "delivery.loud": (-2.0, 2.0),

@@ -3,18 +3,7 @@
 import unittest
 
 from lixity.language import LANGUAGE_PROFILES
-from lixity.language_data import (
-    GROUP_LABELS,
-    GUIDANCE_LABELS,
-    HELP_TEXTS,
-    IDENTITY_LABELS,
-    LABELS,
-    LAYER_LABELS,
-    METRIC_LABELS,
-    SCENE_LABELS,
-    UI_LABELS,
-)
-from lixity.workspace_labels import WORKSPACE_LABELS
+from lixity.workspace_labels import WORKSPACE_LABELS, analysis_labels_for
 from tests.locales import LOCALES
 
 
@@ -38,17 +27,10 @@ class TestInterpretationLabels(unittest.TestCase):
                     self.assertNotIn(unsupported.casefold(), help_text)
 
     def test_resolved_labels_have_one_authoritative_definition(self):
-        packs = (GUIDANCE_LABELS, SCENE_LABELS, IDENTITY_LABELS, LABELS,
-                 METRIC_LABELS, HELP_TEXTS, GROUP_LABELS, LAYER_LABELS,
-                 UI_LABELS, WORKSPACE_LABELS)
         for language in LOCALES:
             with self.subTest(language=language):
-                owners = set()
-                for pack in packs:
-                    labels = pack.get(language, pack.get("en", {}))
-                    self.assertFalse(owners.intersection(labels),
-                                     f"Shadowed explanations in {language}: {owners.intersection(labels)}")
-                    owners.update(labels)
+                duplicates = WORKSPACE_LABELS[language].keys() & analysis_labels_for(language).keys()
+                self.assertFalse(duplicates, f"Shadowed explanations in {language}: {duplicates}")
 
     def test_jsd_names_divergence_rather_than_its_square_root(self):
         stems = {"en": "divergence", "de": "Divergenz", "fr": "divergence",

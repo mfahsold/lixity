@@ -588,7 +588,7 @@ class TestEngineLicense(unittest.TestCase):
         self.assertIn("Version 3, 19 November 2007", text)
 
     def test_former_license_text_is_preserved(self):
-        path = os.path.join(BASE_DIR, "LICENSE-LNCL-1.0")
+        path = os.path.join(BASE_DIR, "licenses", "historical", "LICENSE-LNCL-1.0")
         self.assertTrue(os.path.isfile(path), "former LNCL text missing")
         with open(path, encoding="utf-8") as f:
             text = f.read()

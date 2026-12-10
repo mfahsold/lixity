@@ -135,14 +135,13 @@ mean the same rule; prefer the canonical form for new copy and converge on touch
 
 ### Resource boundaries and editorial style
 
-Each resolved key has one authoritative definition. Analysis measurement names
-and help stay in `language_data.py`; workspace actions, source states, publication
-controls and structural help stay in `workspace_labels.py`. Search controls also
-belong to the workspace pack. `language.py` composes these packs; it must not
-silently overwrite competing definitions. `tests/test_interpretation_labels.py`
-checks that invariant, while existing localization tests check completeness and
-placeholders. Separate action keys are appropriate when a stored category and an
-action have different meanings; they do not create new stored marker kinds.
+Edit analysis labels, CLI labels and measurement help in
+`src/lixity/locales/analysis/<lang>.json`. Edit workspace actions, source
+states, publication and search labels in `src/lixity/locales/<lang>.json`.
+The generic profile uses the English analysis catalog with overrides from
+`analysis/generic.json`. Linguistic rules and word lists live in
+`language_data.py`. Localization tests check catalog keys and placeholders,
+and interpretation tests check for keys shared by both catalogs.
 
 German app-owned copy avoids direct address where possible: `Quelle öffnen`,
 `Dossier gespeichert`, `Vergleich nicht verfügbar`. Keep sentences concrete and

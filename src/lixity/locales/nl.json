@@ -249,8 +249,6 @@
   "evidence_comparison_z": "z = {value}",
   "evidence_coverage": "Gelokaliseerd: {mapped} van {count}",
   "evidence_coverage_one": "Gelokaliseerd: {mapped} van {count}",
-  "evidence_dialogue": "Getelde woorden in deze passage: {count}",
-  "evidence_dialogue_one": "Geteld woord in deze passage: {count}",
   "evidence_echo_single": "“{word}” sluit aan op een nabije herhaling ({total} woordecho’s in deze alinea).",
   "evidence_echo_summary": "“{word}” komt hier {count} keer voor. Lixity telde {total} woordecho’s in deze alinea.",
   "evidence_echo_summary_one": "“{word}” verschijnt {count}x in deze alinea ({total} woordecho’s in deze alinea).",

@@ -23,17 +23,6 @@ from .._version import __version__
 from ..format import num as format_num
 from ..format import pct as format_pct
 from ..language import get_language_profile
-from ..language_data import (
-    EN_LABELS,
-    GROUP_LABELS,
-    GUIDANCE_LABELS,
-    HELP_TEXTS,
-    IDENTITY_LABELS,
-    LAYER_LABELS,
-    METRIC_LABELS,
-    SCENE_LABELS,
-    UI_LABELS,
-)
 from ..site import FUNDING_DETAILS_URL, docs_url
 from ..status import (
     LANGUAGE_CHOICES,
@@ -44,19 +33,11 @@ from ..status import (
     TENSE_PRESENT,
     Status,
 )
-from ..workspace_labels import workspace_labels_for
+from ..workspace_labels import analysis_labels_for, workspace_labels_for
 from .metric_reference import METRIC_REFERENCE_PATH
 
 _DEFAULT_LABELS = {
-    **GUIDANCE_LABELS["en"],
-    **SCENE_LABELS["en"],
-    **IDENTITY_LABELS["en"],
-    **EN_LABELS,
-    **METRIC_LABELS["en"],
-    **HELP_TEXTS["en"],
-    **GROUP_LABELS["en"],
-    **LAYER_LABELS["en"],
-    **UI_LABELS["en"],
+    **analysis_labels_for("en"),
     **workspace_labels_for("en"),
 }
 
@@ -741,7 +722,7 @@ def help_term(
     """
     tip = label(labels, f"help_{key}")
     if not tip or tip.startswith("help_"):
-        tip = HELP_TEXTS["en"].get(f"help_{key}") or HELP_TEXTS["de"].get(f"help_{key}") or ""
+        tip = analysis_labels_for("en").get(f"help_{key}") or analysis_labels_for("de").get(f"help_{key}") or ""
     if fields:
         for name, value in fields.items():
             tip = tip.replace("{" + name + "}", value)
