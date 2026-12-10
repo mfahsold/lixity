@@ -29,11 +29,14 @@ const MAX_ENVIRONMENT_BYTES: usize = 64 * 1024;
 // Loading the project supplied at launch can include a full analysis before readiness.
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(120);
 const LOOPBACK_HOST: &str = "127.0.0.1";
+const MAX_LOOPBACK_HEADERS: usize = 64;
 
 fn build_loopback_client() -> reqwest::Result<Client> {
     Client::builder()
         .redirect(redirect::Policy::none())
         .no_proxy()
+        .http1_only()
+        .http1_max_headers(MAX_LOOPBACK_HEADERS)
         .build()
 }
 
@@ -196,28 +199,6 @@ impl RuntimeOverview {
     }
 }
 
-/// Owns a Windows Job Object handle stored as `usize` so `PythonSidecar` stays
-/// naturally `Send + Sync` across Tauri commands without manual `unsafe impl`.
-#[cfg(target_os = "windows")]
-struct WindowsJobGuard {
-    raw_handle: usize,
-}
-
-#[cfg(target_os = "windows")]
-impl Drop for WindowsJobGuard {
-    fn drop(&mut self) {
-        if self.raw_handle != 0 {
-            // SAFETY: the handle was created by CreateJobObjectW and is owned by this
-            // guard. Drop closes it exactly once, and no copy of it outlives the guard.
-            unsafe {
-                windows_sys::Win32::Foundation::CloseHandle(
-                    self.raw_handle as windows_sys::Win32::Foundation::HANDLE,
-                );
-            }
-        }
-    }
-}
-
 pub fn sidecar_log_dir() -> Option<PathBuf> {
     let base = dirs::state_dir().or_else(dirs::data_local_dir)?;
     let dir = base.join("lixity").join("service");
@@ -361,7 +342,7 @@ pub struct PythonSidecar {
     client: Client,
     child: Mutex<Option<Child>>,
     #[cfg(target_os = "windows")]
-    _job_guard: Option<WindowsJobGuard>,
+    _job_guard: Option<std::os::windows::io::OwnedHandle>,
 }
 
 #[derive(Deserialize)]
@@ -707,42 +688,37 @@ impl Drop for PythonSidecar {
 }
 
 #[cfg(target_os = "windows")]
-fn attach_kill_on_close_job(child: &Child) -> Option<WindowsJobGuard> {
-    use std::mem::{size_of, zeroed};
-    use std::os::windows::io::AsRawHandle;
+fn attach_kill_on_close_job(child: &Child) -> Option<std::os::windows::io::OwnedHandle> {
+    use std::mem::size_of_val;
+    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
     use windows_sys::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
         SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
         JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     };
 
-    // SAFETY: both arguments are documented null defaults. A null return is
-    // checked below; `info` is zero-initialized and passed with its exact size.
+    // SAFETY: null arguments create an unnamed, non-inheritable Job Object.
+    // OwnedHandle takes the non-null handle once. The limit struct remains
+    // live for the call, and the child owns its process handle throughout.
     unsafe {
         let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
         if job.is_null() {
             return None;
         }
-        let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = zeroed();
+        let job = OwnedHandle::from_raw_handle(job);
+        let mut info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
         info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
         let ok = SetInformationJobObject(
-            job,
+            job.as_raw_handle(),
             JobObjectExtendedLimitInformation,
             &info as *const _ as *const _,
-            size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            size_of_val(&info) as u32,
         );
         if ok == 0 {
-            windows_sys::Win32::Foundation::CloseHandle(job);
             return None;
         }
-        let assigned = AssignProcessToJobObject(job, child.as_raw_handle() as _);
-        if assigned == 0 {
-            windows_sys::Win32::Foundation::CloseHandle(job);
-            return None;
-        }
-        Some(WindowsJobGuard {
-            raw_handle: job as usize,
-        })
+        let assigned = AssignProcessToJobObject(job.as_raw_handle(), child.as_raw_handle());
+        (assigned != 0).then_some(job)
     }
 }
 
@@ -1105,6 +1081,58 @@ mod tests {
             );
             assert_eq!(request.headers()[DESKTOP_SECRET_HEADER], "fixture");
         }
+    }
+
+    #[test]
+    fn loopback_client_rejects_responses_with_too_many_headers() {
+        let listener = std::net::TcpListener::bind((LOOPBACK_HOST, 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let fixture = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            stream.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            for line in BufReader::new(&mut stream).lines() {
+                if line.unwrap().is_empty() {
+                    break;
+                }
+            }
+            let mut response = String::from("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n");
+            for index in 0..MAX_LOOPBACK_HEADERS {
+                response.push_str(&format!("X-Fixture-{index}: fixture\r\n"));
+            }
+            response.push_str("\r\n");
+            stream.write_all(response.as_bytes()).unwrap();
+        });
+        let response = build_loopback_client()
+            .unwrap()
+            .get(format!("http://{LOOPBACK_HOST}:{port}/"))
+            .timeout(Duration::from_secs(2))
+            .send();
+        fixture.join().unwrap();
+        let error = response.expect_err("the local API has a bounded header count");
+        assert!(!error.is_timeout(), "{error:?}");
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn closing_the_windows_job_reaps_its_child() {
+        let mut child = Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command", "Start-Sleep -Seconds 30"])
+            .spawn()
+            .unwrap();
+        let job = attach_kill_on_close_job(&child);
+        let attached = job.is_some();
+        drop(job);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < deadline {
+            if child.try_wait().unwrap().is_some() {
+                assert!(attached, "the child must be assigned to the job");
+                return;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        panic!("the job must terminate its child when the last handle closes");
     }
 
     #[test]

@@ -359,19 +359,26 @@ impl InteractiveRecorder {
 
 pub fn list_input_devices() -> Result<Vec<CaptureDeviceInfo>, String> {
     let host = cpal::default_host();
-    let default_name = host
-        .default_input_device()
-        .and_then(|dev| dev.name().ok());
+    let default = host.default_input_device();
+    let default_id = default.as_ref().and_then(|dev| dev.id().ok());
+    let default_description = default.as_ref().and_then(|dev| dev.description().ok());
     let devices = host
         .input_devices()
         .map_err(|e| format!("Unable to enumerate audio input devices: {e}"))?;
 
     let mut out = Vec::new();
     for dev in devices {
-        if let Ok(name) = dev.name() {
-            let is_default = default_name.as_deref() == Some(name.as_str());
+        if let Ok(description) = dev.description() {
+            let id = dev.id().ok();
+            let name = description.name().to_owned();
+            let is_default = match (&default_id, &id) {
+                (Some(default_id), Some(id)) => default_id == id,
+                _ => default_description
+                    .as_ref()
+                    .is_some_and(|default| default.name() == name),
+            };
             out.push(CaptureDeviceInfo {
-                id: name.clone(),
+                id: id.map_or_else(|| name.clone(), |id| id.to_string()),
                 label: name,
                 is_default,
             });
@@ -386,12 +393,24 @@ fn select_input_device(preferred: Option<&str>) -> Result<cpal::Device, String> 
         let devices = host
             .input_devices()
             .map_err(|e| format!("Audio device lookup failed: {e}"))?;
+        let wanted_id = wanted.parse::<cpal::DeviceId>().ok();
+        let mut legacy_match = None;
         for dev in devices {
-            if dev.name().ok().as_deref() == Some(wanted) {
+            if wanted_id
+                .as_ref()
+                .is_some_and(|id| dev.id().as_ref().is_ok_and(|candidate| candidate == id))
+            {
                 return Ok(dev);
             }
+            if legacy_match.is_none()
+                && dev
+                    .description()
+                    .is_ok_and(|description| description.name() == wanted)
+            {
+                legacy_match = Some(dev);
+            }
         }
-        return Err(format!("Audio input device not found: {wanted}"));
+        return legacy_match.ok_or_else(|| format!("Audio input device not found: {wanted}"));
     }
     host.default_input_device()
         .ok_or_else(|| "No default microphone device available".to_string())
@@ -589,10 +608,12 @@ fn build_capture_stream(
     match params.sample_format {
         I8 => build_pcm_stream::<i8>(device, params),
         I16 => build_pcm_stream::<i16>(device, params),
+        I24 => build_pcm_stream::<cpal::I24>(device, params),
         I32 => build_pcm_stream::<i32>(device, params),
         I64 => build_pcm_stream::<i64>(device, params),
         U8 => build_pcm_stream::<u8>(device, params),
         U16 => build_pcm_stream::<u16>(device, params),
+        U24 => build_pcm_stream::<cpal::U24>(device, params),
         U32 => build_pcm_stream::<u32>(device, params),
         U64 => build_pcm_stream::<u64>(device, params),
         F32 => build_pcm_stream::<f32>(device, params),
@@ -639,7 +660,7 @@ where
     } = params;
     device
         .build_input_stream(
-            &config,
+            config,
             move |data: &[T], _| {
                 if let Ok(mut out) = captured.lock() {
                     let start = out.len();
@@ -650,7 +671,7 @@ where
                     }
                 }
             },
-            move |err: cpal::StreamError| {
+            move |err: cpal::Error| {
                 if let Ok(mut guard) = stream_err.lock() {
                     *guard = Some(err.to_string());
                 }
@@ -709,7 +730,7 @@ fn run_capture_loop(
             );
         }
     };
-    let sample_rate = supported.sample_rate().0;
+    let sample_rate = supported.sample_rate();
     let channels = supported.channels() as usize;
     let sample_format = supported.sample_format();
     let config: cpal::StreamConfig = supported.into();
@@ -793,7 +814,7 @@ fn record_mono_f32(
     let supported = device
         .default_input_config()
         .map_err(|e| format!("Failed reading microphone configuration: {e}"))?;
-    let sample_rate = supported.sample_rate().0;
+    let sample_rate = supported.sample_rate();
     let channels = supported.channels() as usize;
     let sample_format = supported.sample_format();
     let config: cpal::StreamConfig = supported.into();
@@ -876,6 +897,18 @@ pub fn record_wav_take(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "requires an available host microphone"]
+    fn host_microphone_resolves_by_id_and_legacy_label() {
+        let inputs = list_input_devices().unwrap();
+        let default = inputs.iter().find(|input| input.is_default).unwrap();
+        let selected = select_input_device(Some(&default.id)).unwrap();
+        assert_eq!(selected.description().unwrap().name(), default.label);
+        assert!(selected.default_input_config().unwrap().sample_rate() > 0);
+        let legacy = select_input_device(Some(&default.label)).unwrap();
+        assert_eq!(legacy.description().unwrap().name(), default.label);
+    }
     use std::cell::RefCell;
 
     thread_local! {

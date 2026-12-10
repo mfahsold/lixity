@@ -211,6 +211,14 @@ cargo test --locked --manifest-path desktop/Cargo.toml --all-targets
 cargo clippy --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
 ```
 
+On a desktop with an available microphone, verify that CPAL can find the
+default input by its native ID and by its earlier display label. This check
+reads the device configuration without opening a recording stream.
+
+```sh
+cargo test --locked --manifest-path desktop/Cargo.toml host_microphone_resolves_by_id_and_legacy_label -- --ignored
+```
+
 On macOS, run the native WebView smoke on a logged-in desktop session.
 
 ```sh

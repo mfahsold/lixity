@@ -5,6 +5,14 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Upgrade desktop audio capture to CPAL 0.18.2. Use native device IDs to
+  distinguish microphones with the same label, accept older label selections,
+  and handle 24-bit PCM input.
+- Upgrade the desktop HTTP client to reqwest 0.13.5 with platform certificate
+  verification for update checks and a header limit for loopback responses.
+  Update Windows Job Object bindings and let the standard library own the
+  handle that ties the Python runtime to the desktop process.
+
 - Update the locally bundled dashboard to Preact 11.3.0 and Mermaid Tiny
   12.4.1. Use Mermaid's global SVG-label setting and retain offline diagrams.
 - Update Tauri to 2.13.0, refresh the locked desktop dependencies and regenerate
