@@ -10,8 +10,6 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import tomllib
-
 DESKTOP = Path(__file__).resolve().parents[1]
 NOTICE = DESKTOP / "THIRD_PARTY_NOTICES.txt"
 INPUTS = ("Cargo.lock", "Cargo.toml", "src-tauri/Cargo.toml", "deny.toml", "notice-supplements.json")
@@ -40,6 +38,11 @@ def check_notices() -> None:
 
 
 def generate(executable: str) -> None:
+    try:
+        import tomllib
+    except ModuleNotFoundError:
+        import tomli as tomllib
+
     version = subprocess.check_output([executable, "--version"], text=True).strip()  # noqa: S603
     if version != GENERATOR:
         raise ValueError(f"Expected {GENERATOR}, got {version}")
