@@ -137,6 +137,24 @@ Immediately after Task 1, probe how the participant interprets the measurement.
 Ask which label, chart or step was most confusing and what single change would
 have made the session clearer.
 
+<a id="optional-handoff-probe"></a>
+
+### Optional handoff probe
+
+After the revision tasks, use this probe if time permits. Ask where the
+participant would look before mentioning any interface label.
+
+- **EN prompt:** *"An editor is about to receive an unpublished draft. You
+  want to prepare a confidentiality agreement first. Where would you look,
+  and what would you expect to happen after opening it?"*
+- **DE prompt:** *"Eine Lektorin soll einen unveröffentlichten Entwurf erhalten.
+  Sie möchten vorher eine Vertraulichkeitsvereinbarung vorbereiten. Wo würden
+  Sie suchen, und was erwarten Sie nach dem Öffnen?"*
+- **Observation:** Record the first place they look, whether they find the
+  entry without a hint, and whether they expect preview or download to send
+  anything. If they try the form, use fictional details and stop at preview.
+  Record this as `T5`, separately from the revision outcomes.
+
 ## 5. Misinterpretation and friction logging
 
 Record observations in a structured table using pseudonymized IDs (`P01`–`P08`):
@@ -144,7 +162,7 @@ Record observations in a structured table using pseudonymized IDs (`P01`–`P08`
 | Field | Values / guidance |
 | --- | --- |
 | `participant_id` | Pseudonymized code (`P01`–`P08`), role (`author` / `editor`), session language (`de` / `en`) |
-| `task_id` | `T1`, `T2`, `T3`, `T4` |
+| `task_id` | `T1`, `T2`, `T3`, `T4`, `T5` |
 | `timestamp` | Elapsed `MM:SS` from session start |
 | `completion_code` | `0` (failed/abandoned), `1` (completed with hint), `2` (completed independently) |
 | `epistemic_code` | `0` (verdict/proof slip), `1` (partial distinction), `2` (clean L0/L1 vs. L3/L5 distinction) |

@@ -60,6 +60,21 @@ Use this order in product pages, onboarding and public examples:
 Introduce the worked example at the passage. Show an individual count when
 it helps the reader check what the mark means.
 
+### Confidential editorial handoff
+
+The confidentiality agreement generator supports authors who want to prepare
+an agreement before sharing an unpublished manuscript with an editor or
+reader. The current local app shows the form under **Project**. It supports
+preview and download before deciding which manuscript material to share.
+[Generate an agreement](USAGE.md#nda-agreements)
+
+For the next placement review, test a compact entry under **Project** where
+authors can find it when preparing a handoff, including before importing a
+manuscript. Keep the form behind that entry so it takes up space only when
+requested. Check whether authors can find it without a hint and understand
+that preview and download prepare a document for them to handle separately.
+[Study protocol](https://github.com/mfahsold/lixity/blob/main/docs/USER_STUDY_PROTOCOL.md#optional-handoff-probe)
+
 ## What Lixity counts — and what it cannot prove
 
 | What Lixity counts (L0/L1) | What Lixity cannot prove (L3–L5) |
@@ -107,10 +122,10 @@ new exports. Use the same passage and task when assessing other tools.
   result. An explicitly selected remote provider receives the text required
   for rendering. [Audio workflow](AUDIO.md#getting-started) ·
   [Validation and limits](STABILITY.md)
-- **Publishing and administration are optional workflows.** The site exporter
-  prepares an explicit set of pages for sharing. The agreement drafting
-  command supports project administration. Neither is needed to review and
-  revise a passage. [Export a reader or companion](WORKSPACE.md#curate-a-reader-publication)
+- **Sharing is a deliberate step.** The site exporter prepares an explicit set
+  of pages for sharing. The local agreement generator supports a confidential
+  handoff and leaves the decision to send or share with the author.
+  [Export a reader or companion](WORKSPACE.md#curate-a-reader-publication)
 
 <a id="implementation-and-release-status"></a>
 
