@@ -666,7 +666,7 @@ def test_selected_root_does_not_inherit_ancestor_settings_and_preserves_internal
     (root / "lixity.toml").write_text(
         'manuscript = "alias.md"\n[register_profiles.voice]\n[chapter_registers]\n"1" = "voice"\n', encoding="utf-8")
     status, output, errors = run_cli("analyze", "--project", str(root), "--json")
-    assert status == 0 and not errors
+    assert status == 0 and "--language auto" in errors
     assert json.loads(output)["meta"]["language"] == "en"
     status, output, errors = run_cli("style", "--project", str(root), "--json")
     assert status == 0 and not errors
