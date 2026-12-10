@@ -253,6 +253,8 @@ async function checkHeroImage(page, theme, language = 'en') {
             await page.locator('#try-receipt').click();
             await expect(page).toHaveURL(`${origin}/lixity/sandbox/index.html?lang=${language}&lesson=receipt`);
             const input = page.locator('#input');
+            await expect(page.locator('#practice-examples')).toBeHidden();
+            await expect(page.locator('#revision-shorter')).toBeVisible();
             await expect(input).toHaveValue(language === 'de' ? /Es war erst in dem Augenblick/ : /It was only when/);
             await page.locator('#revision-shorter').click();
             await expect(input).toHaveValue(language === 'de' ? /Erst jetzt fragte sie sich/ : /Only then did she wonder/);
