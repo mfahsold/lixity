@@ -375,6 +375,8 @@
     fields.microphone_section.hidden = S.mode !== "microphone";
     fields.render_heading.textContent = label(output ? "render_title" : "preview_title");
     fields.preview.hidden = !reading || !canRender;
+    fields.quick_preview_section.hidden = !reading || !canRender || !S.quickPreview;
+    fields.quick_preview.disabled = !fields.chapter.options.length || Boolean(S.job);
     fields.chapter_render.hidden = !output || !canRender;
     fields.preview.classList.toggle("primary", !output);
     fields.chapter_render.classList.toggle("primary", output);
@@ -482,7 +484,7 @@
     var micCapture = S.nativeMicrophoneInventory(), currentContext = context();
     if (!micCapture || S.openedContext !== currentContext) S.preferredMicrophone = "";
     if (S.openedContext !== currentContext) S.chapterMicrophoneName = "";
-    if (!S.dialog) S.build(); S.invalidate(); S.direction.disable(); S.settings = null; S.savedSettings = null; S.workers = null; S.profilesDirty = false; S.profileSaving = false; S.openedContext = currentContext; S.paragraph = null;
+    if (!S.dialog) S.build(); S.invalidate(); S.direction.disable(); S.settings = null; S.savedSettings = null; S.workers = null; S.quickPreview = false; S.profilesDirty = false; S.profileSaving = false; S.openedContext = currentContext; S.paragraph = null;
     S.resetVoiceProbe(); fields.probe_target.value = "150";
     S.chapterAudio = null; ++S.chapterAudioSequence;
     fields.chapter_audio_file.value = ""; S.setChapterAudioBusy(false);
@@ -543,6 +545,7 @@
       S.schemaReviewAvailable = !S.migrationRequired && (data.settings ?
         audioSchemaNumber(data.settings.schema_version) < audioSchemaNumber(S.currentAudioSchema) : data.audio_settings_present === false);
       S.settings = data.settings || {schema_version: "lixity-audio-settings/1", selected: "", profiles: {}}; S.capabilities = data.capabilities; S.workers = data.workers;
+      S.quickPreview = data.quick_preview === true;
       S.pronunciationScope = audioSchemaNumber(S.settings.schema_version) >= 5 ? "project" : "profile";
       S.allReferences = (data.references || []).concat(data.reference_sets || []);
       S.renderReferenceList(S.allReferences);

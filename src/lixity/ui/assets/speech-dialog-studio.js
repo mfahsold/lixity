@@ -226,6 +226,14 @@ window.LixitySpeechParts.dialogStudio = function(S, content) {
     fields.export_scope.addEventListener("change", S.invalidate);
     var actions = node("div", content, "row speech-render-actions");
     fields.preview = button(actions, "preview", function() { S.render("preview"); }, "play");
+    fields.quick_preview_section = node("div", content, "row speech-render-actions");
+    fields.quick_preview_section.hidden = true;
+    fields.quick_voice = node("select", fields.quick_preview_section, "ctl");
+    fields.quick_voice.setAttribute("aria-label", label("quick_voice"));
+    options(fields.quick_voice, [["DE-F", "DE-F"], ["DE-M", "DE-M"]], "DE-F");
+    fields.quick_preview = button(fields.quick_preview_section, "quick_preview",
+      function() { S.render("preview", false, null, fields.quick_voice.value); }, "play");
+    node("p", fields.quick_preview_section, "ctl-note", label("quick_preview_note"));
     fields.direction_plan = button(actions, "direction_plan", function() { S.render(fields.export_scope.value, true); }, "file-text");
     fields.plan = node("div", content, "speech-plan"); fields.plan.hidden = true;
     fields.audit_section = disclosure(content, "audit_title", "search", "speech-audit-section");
@@ -430,7 +438,7 @@ window.LixitySpeechParts.dialogStudio = function(S, content) {
       rateBtn.setAttribute("aria-pressed", String(isDefaultRate));
     });
     fields.download = node("a", content, "ctl", label("download")); fields.download.download = "speech.wav"; fields.download.hidden = true;
-    fields.profile_footer = node("div", card, "modal-footer speech-profile-footer");
+    fields.profile_footer = node("div", content.parentElement, "modal-footer speech-profile-footer");
     fields.profile_discard = button(fields.profile_footer, "profiles_discard", function() {
       if (S.profileSaving || !S.savedSettings) return;
       S.settings = JSON.parse(JSON.stringify(S.savedSettings)); S.profilesDirty = false;
@@ -475,7 +483,7 @@ window.LixitySpeechParts.dialogStudio = function(S, content) {
     serviceActions.append(fields.worker_guide, fields.worker_refresh);
     fields.service_section.append(fields.worker_target.closest("label"), fields.worker_status, serviceActions);
     actions.prepend(fields.chapter_render);
-    fields.render_section.append(actions, fields.context, fields.render_excerpt, fields.progress, fields.runtime_hint, fields.runtime_guide);
+    fields.render_section.append(actions, fields.quick_preview_section, fields.context, fields.render_excerpt, fields.progress, fields.runtime_hint, fields.runtime_guide);
     fields.run_options.append(reuse);
     fields.playback_section.append(fields.player_controls, fields.download);
     fields.profile_row.before(fields.schema_section);

@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Add optional local Tachyon place suggestions in the dossier editor and a
+  German tiny-voca-de quick preview in the reader audio controls. Place
+  suggestions carry OpenStreetMap attribution and are saved with the dossier
+  draft. Quick previews use the selected passage and stay outside chapter audio.
+
 - Add localized shortcuts to the manuscript, chapter comparison and research
   across all seven public demos. Align the English and German guides, reader,
   companion and chapter analysis with those routes.

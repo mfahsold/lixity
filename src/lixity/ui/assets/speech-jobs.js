@@ -251,6 +251,7 @@ window.LixitySpeechParts.jobs = function(S) {
       request("speech-cancel", Object.assign({}, previous.tokens, {id: previous.id})).catch(function() {});
     }
     fields.cancel.hidden = fields.cancel.disabled = true;
+    fields.quick_preview.disabled = !S.quickPreview || !fields.chapter.options.length || S.openedContext !== context();
     fields.preview.disabled = fields.chapter_render.disabled = !canRender || !S.settings || !S.settings.selected || !fields.chapter.options.length || S.openedContext !== context();
     if (fields.direction_plan) fields.direction_plan.disabled = !S.settings || !S.settings.selected || !fields.chapter.options.length || S.openedContext !== context();
     fields.progress.hidden = true;
@@ -307,6 +308,7 @@ window.LixitySpeechParts.jobs = function(S) {
   }
   function finish() {
     S.job = null; fields.progress.hidden = fields.cancel.hidden = fields.cancel.disabled = true;
+    fields.quick_preview.disabled = !S.quickPreview || !fields.chapter.options.length || S.openedContext !== context();
     fields.preview.disabled = fields.chapter_render.disabled = !canRender || !S.settings || !S.settings.selected || !fields.chapter.options.length || S.openedContext !== context();
   }
   function selectedChapterAudio() {
@@ -412,8 +414,9 @@ window.LixitySpeechParts.jobs = function(S) {
     if (!planOnly) window.LixityLog?.audioClient?.(event);
     status(label(message)); S.finish();
   }
-  async function render(mode, planOnly, batch) {
-    if (S.migrationRequired || (!planOnly && !canRender)) return;
+  async function render(mode, planOnly, batch, quickVoice) {
+    if ((!quickVoice && S.migrationRequired) || (!planOnly && !canRender)) return;
+    if (quickVoice && (!S.quickPreview || !fields.chapter.options.length)) return;
     if (S.openedContext !== context()) {
       if (!planOnly) window.LixityLog?.audioClient?.("render_blocked_context");
       status(label("direction_context_changed")); return;
@@ -421,28 +424,35 @@ window.LixitySpeechParts.jobs = function(S) {
     var attempt = {};
     try {
       var profileId = batch?.profile || S.savedSettings?.selected, profile = S.savedSettings?.profiles[profileId];
-      if (!profile) return S.renderBlocked(planOnly, "render_blocked_profile", "profile_required");
+      if (!profile && !quickVoice) return S.renderBlocked(planOnly, "render_blocked_profile", "profile_required");
       S.invalidate(); var serial = S.generation;
-      if (!planOnly && profile.instructions && profileSupport(profile).direction !== "model_interpreted") {
+      if (!quickVoice && !planOnly && profile.instructions && profileSupport(profile).direction !== "model_interpreted") {
         return S.renderBlocked(false, "render_blocked_direction", "instructions_export_only");
       }
-      fields.preview.disabled = fields.chapter_render.disabled = true;
+      fields.quick_preview.disabled = fields.preview.disabled = fields.chapter_render.disabled = true;
       status(label("state_pending"));
-      var payload = Object.assign(tokens(), {mode: mode, chapter: mode === "manuscript" ? null : Number(fields.chapter.value), profile_id: profileId,
-        target: fields.target.value || "local", ignore_direction: fields.ignore_direction.checked});
-      if (batch) payload.fill_edition = batch.edition;
+      var payload = Object.assign(tokens(), {mode: mode, chapter: mode === "manuscript" ? null : Number(fields.chapter.value)});
       if (mode === "preview" && S.paragraph) payload.paragraph = S.paragraph.identity;
-      if (mode !== "preview") {
-        if (S.direction.dirty() && !fields.ignore_direction.checked) {
-          return S.renderBlocked(planOnly, "render_blocked_direction", "direction_save_first");
+      var execution;
+      if (quickVoice) {
+        payload.quick_voice = quickVoice;
+        execution = "tiny-voca-de · " + quickVoice;
+      } else {
+        Object.assign(payload, {profile_id: profileId, target: fields.target.value || "local",
+          ignore_direction: fields.ignore_direction.checked});
+        if (batch) payload.fill_edition = batch.edition;
+        if (mode !== "preview") {
+          if (S.direction.dirty() && !fields.ignore_direction.checked) {
+            return S.renderBlocked(planOnly, "render_blocked_direction", "direction_save_first");
+          }
+          payload.fresh_audio = !fields.reuse.checked;
+        } else if (!fields.ignore_direction.checked) {
+          var draft = S.direction.draft(); if (draft) { payload.draft_direction = draft; var replacement=S.direction.replacement(); if (replacement) payload.draft_replace_id=replacement; }
         }
-        payload.fresh_audio = !fields.reuse.checked;
-      } else if (!fields.ignore_direction.checked) {
-        var draft = S.direction.draft(); if (draft) { payload.draft_direction = draft; var replacement=S.direction.replacement(); if (replacement) payload.draft_replace_id=replacement; }
+        var cap = S.capabilities[profile.engine];
+        execution = providerFields(cap) ? cap.short_name || cap.name :
+          label(payload.target === "local" ? "render_local" : "target_" + payload.target);
       }
-      var cap = S.capabilities[profile.engine];
-      var execution = providerFields(cap) ? cap.short_name || cap.name :
-        label(payload.target === "local" ? "render_local" : "target_" + payload.target);
       fields.context.textContent = (planOnly ? label("direction_plan") : execution) + " · " + (mode === "manuscript" ? label("scope_manuscript") : fields.chapter.selectedOptions[0].textContent) +
         (mode === "preview" ? " · " + label(S.paragraph ? "paragraph_preview" : "first_preview") : "") +
         (mode === "preview" && S.paragraph ? " · " + S.paragraph.identity.start_line + (S.paragraph.identity.end_line !== S.paragraph.identity.start_line ? "–" + S.paragraph.identity.end_line : "") : "");

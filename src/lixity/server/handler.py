@@ -197,6 +197,7 @@ class LixityServerHandler(
         "research-media-ingest": "_handle_research_media_ingest",
         "research-dossier-media": "_handle_research_dossier_media",
         "research-search": "_handle_research_search",
+        "research-place-search": "_handle_research_place_search",
         "research-dossier": "_handle_research_dossier",
         "research-dossier-from-manuscript": "_handle_research_dossier_from_manuscript",
         "research-compare": "_handle_research_compare",
@@ -655,7 +656,7 @@ class LixityServerHandler(
                                   and any(isinstance(op, dict) and op.get("kind") == "claim_relation"
                                           for op in payload["operations"])))
             dossier_withdrawal = action == "research-dossier" and payload.get("action") == "withdraw"
-            bound_research = action.startswith("research-") and (
+            bound_research = action != "research-place-search" and action.startswith("research-") and (
                 "research_token" in payload or relation_write or dossier_withdrawal
             )
             if action in self.WORKSPACE_MUTATING_ACTIONS or bound_research:

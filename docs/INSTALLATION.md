@@ -177,6 +177,41 @@ then read the audio events from that session. The previous log can be in
 installed browser service uses [its own per-port log](#logs). Review log
 details before sharing.
 
+## Optional local providers
+
+Use a separate local process for each optional provider. Lixity contacts
+`127.0.0.1` on the configured port. Put the settings below in
+`local-providers.json` in the [managed service state directory](#refresh-a-checkout-or-a-packaged-service)
+on the computer running Lixity. Use `~/Library/Application Support/lixity/service`
+on macOS, `$XDG_STATE_HOME/lixity/service` or `~/.local/state/lixity/service` on
+Linux, and `%LOCALAPPDATA%/lixity/service` on Windows.
+
+```json
+{
+  "tachyon": {"port": 18789, "snapshot": "2026-12-10"},
+  "tiny_voca": {"port": 18790}
+}
+```
+
+Include the entry for each running provider. Set Tachyon's snapshot to the
+date of the actual index source. Build a regional index and run
+`tachyon serve --data shards --listen 127.0.0.1:18789` using the
+[Tachyon setup guide](https://github.com/marselnenaj/tachyon#quick-start).
+OpenStreetMap data is available under the ODbL.
+
+For tiny-voca-de, install the upstream
+[`v0.1.1` release](https://github.com/marselnenaj/tiny-voca-de/releases/tag/v0.1.1)
+into a separate Python environment. Download its `tiny-voca-de.pt` weights.
+The 0.1.1 wheel build omits the German symbol table. Copy
+[`de_symbols.json`](https://github.com/marselnenaj/tiny-voca-de/blob/v0.1.1/src/tiny_voca/de_symbols.json)
+from that tag into the installed `tiny_voca` package directory. The worker's
+upstream checkpoint loader verifies the phoneme inventory. From the Lixity
+checkout run `python scripts/tiny_voca_preview.py /path/to/tiny-voca-de.pt`
+using that environment's Python. This keeps the model and its CPU libraries
+outside the Lixity distribution. The worker uses upstream eSpeak NG for German
+phonemes.
+
+
 ## Find your setup task
 
 Built-in analysis runs offline without a manuscript upload, account or API key.

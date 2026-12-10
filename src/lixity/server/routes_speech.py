@@ -893,6 +893,12 @@ class SpeechRoutesMixin(ResponseMixin):
                     "project_token": query["project_token"],
                     "source_sha256": digest,
                 }
+            from ..local_providers import LocalProviderError, local_provider
+
+            try:
+                response["quick_preview"] = _resolved.key == "de" and local_provider("tiny_voca") is not None
+            except LocalProviderError as exc:
+                response["quick_preview_error"] = str(exc)
             # Probe fixed loopback endpoints without holding the workspace lock.
             # A worker status is a snapshot, not a promise of later readiness.
             probe_engine = requested_engine or (selected_profile.engine if selected_profile is not None else None)
@@ -988,6 +994,7 @@ class SpeechRoutesMixin(ResponseMixin):
                 "draft_direction",
                 "draft_replace_id",
                 "ignore_direction",
+                "quick_voice",
             }
             if set(payload) - allowed or not {
                 "project_token",
@@ -1005,14 +1012,31 @@ class SpeechRoutesMixin(ResponseMixin):
             self._speech_manager().cancel_stale()
             with self._workspace_lock:
                 text, _digest, settings, key = self._speech_bound(payload)
-                profile = (
-                    AudioProfile.model_validate(payload["profile"])
-                    if "profile" in payload
-                    else resolve_audio_profile(
-                        settings, payload.get("profile_id"), language=self.language
-                    )
-                )
                 mode = payload["mode"]
+                quick_voice = payload.get("quick_voice")
+                if "quick_voice" in payload:
+                    from ..local_providers import local_provider
+
+                    _document, resolved = resolve_document_config(text, self.language, project_config=settings)
+                    if (mode != "preview" or plan_only or quick_voice not in ("DE-F", "DE-M")
+                            or resolved.key != "de" or set(payload) - {
+                                "project_token", "source_sha256", "mode", "chapter", "paragraph", "quick_voice",
+                            }):
+                        raise ValueError("Choose a German paragraph and one tiny-voca-de preview voice")
+                    provider = local_provider("tiny_voca")
+                    if provider is None:
+                        raise ValueError("tiny-voca-de is not configured for this installation")
+                    profile = AudioProfile(
+                        engine="openai-compatible", language="de", model="tiny-voca-de",
+                        voice=quick_voice, base_url=provider.url,
+                    )
+                    payload = {**payload, "ignore_direction": True}
+                else:
+                    profile = (
+                        AudioProfile.model_validate(payload["profile"])
+                        if "profile" in payload
+                        else resolve_audio_profile(settings, payload.get("profile_id"), language=self.language)
+                    )
                 edition = payload.get("fill_edition")
                 if edition is not None:
                     from ..audio_editions import inventory
@@ -1060,7 +1084,7 @@ class SpeechRoutesMixin(ResponseMixin):
                     if "draft_replace_id" in payload and not any(direction_id(d) == replacement for d in directions):
                         raise ValueError("Choose an existing direction to replace")
                     directions = [d for d in directions if direction_id(d) != replacement]
-                profiles = ({"narrator": profile} if settings.get("audio") is None and profile.engine in EXTERNAL_ENGINES
+                profiles = ({"narrator": profile} if quick_voice or (settings.get("audio") is None and profile.engine in EXTERNAL_ENGINES)
                             else parse_audio_settings(settings.get("audio"), language=self.language).profiles)
                 plan = build_speech_plan(text, profile, directions=directions, profiles=profiles,
                                          chapter=payload["chapter"], project_config=settings, for_export=plan_only,

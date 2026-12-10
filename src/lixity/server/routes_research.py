@@ -60,6 +60,29 @@ class CharacterRefreshRequest(StrictModel):
 class ResearchRoutesMixin(ResponseMixin):
     """Handlers for the explicit-project research workspace."""
 
+    def _handle_research_place_search(self, payload: dict[str, Any]) -> None:
+        from ..local_providers import LocalProviderError, local_provider, search_places
+
+        if set(payload) != {"research_token", "query"}:
+            self._error("Supply a research context and a place name", 400)
+            return
+        if not self._research_context_matches(payload["research_token"]):
+            return
+        try:
+            provider = local_provider("tachyon")
+            if provider is None:
+                self._error("Tachyon is not configured for this installation", 503, error_code="place-search-unavailable")
+                return
+            results = search_places(provider, payload["query"], self.language)
+        except LocalProviderError as exc:
+            self._error(str(exc), 503, error_code="place-search-unavailable")
+            return
+        except ValueError as exc:
+            self._error(str(exc), 400)
+            return
+        if self._research_context_matches(payload["research_token"]):
+            self._json({"ok": True, "snapshot": provider.snapshot, "results": results})
+
     def _research_manuscript_settings(self, root: Path) -> dict[str, Any]:
         """Use the selected author root for manuscript-backed research."""
         return load_selected_project_config(

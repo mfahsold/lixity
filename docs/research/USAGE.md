@@ -1826,6 +1826,22 @@ fictional positions and journeys. Field help, `research dossier --help` and
 `research schema` describe the supported inputs; ordinary revisions and backups
 retain them with the dossier.
 
+#### Find a place with a local Tachyon index
+
+In **Places and routes**, open **Find a place** and search the optional local
+Tachyon index. Compare the returned names, place context and coordinates. Choose
+a point to add it to the editor draft, check it in the sketch and save the
+dossier when ready. An accepted point keeps its OpenStreetMap reference and
+index date in its editable description. Match ranking can return unrelated
+places. A modern match provides a location suggestion and historical
+identification still needs dated evidence. Manual entry and GeoJSON import
+also work for fictional places and uncertain locations.
+
+The application sends only the query to the configured loopback server and
+stores a point only when you save the dossier. See
+[optional local providers](../INSTALLATION.md#optional-local-providers) for index
+setup. [OpenStreetMap attribution and license](https://www.openstreetmap.org/copyright).
+
 #### Exchange geography with RustGIS
 
 In the dossier editor, expand **Places and routes** and choose **Download
@@ -1870,8 +1886,8 @@ feature's name is not an automatic link to a matching prose heading.
 Coordinates are finite WGS84 longitude/latitude pairs. The
 numbered sketch and interactive Leaflet vectors work offline. Maps open with OpenStreetMap. Turn off the background or choose the sketch for
 offline use; tile requests disclose the viewed area and client IP to the provider
-and stop outside the visible map/project context. There is no geocoding, road
-routing, travel time calculation or historical verification. Attached map images
+and stop outside the visible map/project context. The optional place search resolves points. Journeys still use the coordinates
+you supply as a sketch of the route. Attached map images
 remain separate evidence, not georeferenced backgrounds; unknown geometry stays
 unplaced.
 

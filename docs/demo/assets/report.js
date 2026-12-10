@@ -17987,6 +17987,66 @@ window.LixityManuscriptLinks = {
       if (!remove || input.disabled) return;
       remove.closest("[data-geo-feature]").remove(); sync(true); add.focus();
     });
+    if (!window.LixitySite.readOnly) {
+      var search = document.createElement("details"); search.className = "research-details";
+      var searchHeading = document.createElement("summary"); searchHeading.textContent = label("place_search");
+      var controls = document.createElement("div"); controls.className = "row";
+      var query = document.createElement("input"); query.type = "search"; query.className = "ctl"; query.maxLength = 160;
+      query.setAttribute("aria-label", label("place_search"));
+      var submit = document.createElement("button"); submit.type = "button"; submit.className = "ctl ctl-sm";
+      submit.textContent = uiLabel("research_search_action");
+      controls.append(query, submit);
+      var attribution = document.createElement("p"); attribution.className = "ctl-note";
+      attribution.textContent = label("place_search_note");
+      var feedback = document.createElement("p"); feedback.className = "ctl-status"; feedback.setAttribute("role", "status");
+      var matches = document.createElement("ul");
+      search.append(searchHeading, controls, attribution, feedback, matches);
+      root.insertBefore(search, list);
+      var searchGeneration = 0;
+      function clearSearch() {
+        searchGeneration++; submit.disabled = false;
+        feedback.textContent = ""; matches.replaceChildren();
+      }
+      query.addEventListener("input", clearSearch);
+      submit.addEventListener("click", async function() {
+        if (input.disabled || query.value.trim().length < 2) return;
+        var serial = ++searchGeneration, draftGeneration = generation;
+        var token = researchContextToken();
+        submit.disabled = true; matches.replaceChildren(); feedback.textContent = label("place_search_pending");
+        function current() {
+          return root.isConnected && !input.disabled && serial === searchGeneration &&
+            draftGeneration === generation && token === researchContextToken();
+        }
+        try {
+          var result = await window.LixityComponents.postJson(API + "/research-place-search",
+            {research_token: token, query: query.value.trim()});
+          if (!current()) return;
+          if (!result.ok) throw new Error();
+          feedback.textContent = result.results.length ? result.snapshot : label("place_search_empty");
+          result.results.forEach(function(match) {
+            var feature = match.feature, item = document.createElement("li"), choose = document.createElement("button");
+            choose.type = "button"; choose.className = "ctl ctl-sm"; choose.textContent = feature.properties.label;
+            var detail = document.createElement("p"); detail.className = "ctl-note";
+            detail.textContent = match.context.concat(coordinateText(feature.geometry)).join(" · ");
+            item.append(choose, detail); matches.appendChild(item);
+            choose.addEventListener("click", function() {
+              if (!current() || list.children.length >= maxFeatures) return;
+              var card = appendFeature(feature);
+              sync(true); clearSearch(); field(card, "label").focus();
+            });
+          });
+        } catch (_) {
+          if (current()) feedback.textContent = label("place_search_unavailable");
+        } finally {
+          if (serial === searchGeneration) submit.disabled = false;
+        }
+      });
+      query.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") { event.preventDefault(); submit.click(); }
+      });
+      input.addEventListener("input", clearSearch);
+      search.addEventListener("toggle", function() { if (!search.open) clearSearch(); });
+    }
     file.addEventListener("change", async function() {
       var selected = file.files[0], request = ++generation, before = input.value;
       if (!selected || input.disabled) return;

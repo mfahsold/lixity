@@ -1102,6 +1102,19 @@ schema changes. Explicit historical dossier reads/history/comparisons add
 created_at, created_by}`; active response shapes stay unchanged. See
 [retirement semantics](research/USAGE.md#withdrawal-vs-purge) for preserved pins
 and rejected writes.
+`POST /api/research-place-search` takes the current `research_token` and a
+`query` of 2–160 printable characters. It returns up to six validated point
+suggestions in `results[].feature`, with display context and the configured
+index `snapshot`. A stale token returns 409. An unavailable or unconfigured
+local Tachyon service returns 503. The request creates no archive revision.
+
+`GET /api/speech` reports `quick_preview` for German text when the optional
+tiny-voca-de provider is configured. `POST /api/speech-render` accepts
+`quick_voice` (`DE-F` or `DE-M`) with `mode: "preview"`, the current
+source and project tokens, the chapter and an optional paragraph identity.
+It uses the usual playback job and bypasses saved delivery cues. The quick
+request accepts no provider address, draft profile or chapter retention option.
+
 The desktop `POST /api/research-dossier` action `withdraw` uses the same
 contract with `research_token`, `dossier_id`, `expected_revision`,
 `expected_snapshot`, and explicit `dry_run`. Review a dry run before sending
