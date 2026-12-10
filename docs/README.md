@@ -5,6 +5,15 @@ guides are available in German, English, French, Spanish, Italian, Portuguese
 and Dutch. The technical manuals are maintained in English.
 [Language coverage](LOCALIZATION.md)
 
+The documentation has three layers. **Start here** and **Find a task** are for
+people using Lixity: short paths from a goal to the workflow that does it.
+**Understand results and integrate Lixity** is the reference layer: formulas,
+limits, commands, and machine contracts. **Maintain the documentation** and
+**Historical records and proposals** are for maintainers: where to edit, what
+is already shipped, and which design documents are records rather than
+current behavior. If a statement matters for a decision, follow it to the
+reference layer instead of quoting a guide.
+
 ## Start here
 
 1. [Read the passage behind a mark](guides/first-look.html#passage) in the
@@ -72,8 +81,10 @@ to review the staged version and verify the live result.
 
 ## Historical records and proposals
 
-- [Published releases](https://github.com/mfahsold/lixity/releases) link to the code and packages for each tag. The [release-note sources](https://github.com/mfahsold/lixity/tree/main/docs/releases) preserve numbering and migration history. The [changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) tracks current development.
-- The [manuscript editing design archive](MANUSCRIPT_EDITING_RFC.md) leads to the original design and acceptance criteria. The [workspace manual](WORKSPACE.md#write-a-manuscript) describes current editing.
-- The [Rust evaluation](RUST_EVALUATION_RFC.md) records the completed native-engine experiments and their measurements. [Architecture](ARCHITECTURE.md) describes the layers in use.
-- The [frontend simplification RFC](FRONTEND_SIMPLIFICATION_RFC.md) documents the measured JS/i18n maintenance cost and phased consolidation plan.
-- The [research documentation map](research/README.md) links to the scientific review, archive design and later proposals.
+| Record | Status |
+| --- | --- |
+| [Published releases](https://github.com/mfahsold/lixity/releases) and [release-note sources](https://github.com/mfahsold/lixity/tree/main/docs/releases) | Shipped history: code and packages per tag, numbering and migration notes. The [changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) tracks current development. |
+| [Manuscript editing design archive](MANUSCRIPT_EDITING_RFC.md) | Historical design and acceptance criteria. Current behavior is the [workspace manual](WORKSPACE.md#write-a-manuscript). |
+| [Rust evaluation](RUST_EVALUATION_RFC.md) | Completed experiments and measurements. [Architecture](ARCHITECTURE.md) describes the layers in use. |
+| [Frontend simplification RFC](FRONTEND_SIMPLIFICATION_RFC.md) | Plan, not shipped behavior: measured JS/i18n maintenance cost and a phased consolidation plan. |
+| [Research documentation map](research/README.md) | Index that separates implemented archive behavior from scientific review, archive design, and later proposals. |

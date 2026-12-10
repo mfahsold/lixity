@@ -198,6 +198,34 @@ to verify the actual OS bridge and WebView.
 After a parallel run, the runner reports all failed suites with an `--only`
 command; completion order does not define a safe `--start` position. Repeat
 the full suite before a release after fixing a failure.
+
+### Writing resilient suites
+
+- Bound every custom promise (held-route gates, pending-save markers) with
+  `awaitHeld` from `support/await-held.cjs`; an unbounded await once hung a
+  suite for twenty minutes instead of failing. Playwright's own waits already
+  time out, custom promises do not.
+- Keep `waitForFunction` predicates total: use optional chaining
+  (`querySelector(...)?.value`) so the first poll before an element exists
+  reports "not yet" instead of throwing on `null`.
+- Load synthetic pages in production bundle order (vendor Preact/HTM before
+  `component-layer.js`); the packaged page always does, and several modules
+  now degrade instead of merely tolerating a missing predecessor.
+- After a click that lazy-loads a bundle, wait for the opened surface
+  (`locator.waitFor()`) before asserting on it; the click resolves before the
+  bundle has loaded, let alone opened anything.
+- Python fixture snippets embedded in suites are import-checked by
+  `test_browser_fixture_python_imports_resolve`; renamed `lixity` modules
+  fail there instead of at suite runtime.
+
+The runner enforces a per-suite wall-clock budget
+(`--suite-timeout`, default 900s or `$LIXITY_BROWSER_SUITE_TIMEOUT_S`):
+an exceeded suite's whole process group is terminated and reported with
+exit 124, including any partial output. Parallel failures are retried once
+in isolation (`--retries`, default 1) and a pass on retry is reported as a
+suspected contention flake, never silently absorbed. Timer-sensitive suites
+should still be diagnosed alone (`--only NAME --jobs 1`) before a failure is
+attributed to the product.
 The manually dispatched `browser` workflow accepts an optional space-separated
 `suites` input for focused GitHub-runner debugging (`--jobs 3`). Release and
 `rc.yml` gates shard the full suite across four hosted runners on the selected

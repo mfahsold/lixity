@@ -69,6 +69,26 @@ def source_version(root: Path, tag: str | None = None) -> str:
     return version
 
 
+# Release lines 1.x through 3.x are historical and burned (tags v1.0.0 to
+# v3.0.1 exist). New releases stay on the supported 0.x preview line until
+# the stable gates pass for a major >= 4 release; prepare_release.py rejects
+# burned lines at creation time and requires --stable-gates-confirmed there.
+BURNED_MAJOR_LINES = frozenset({1, 2, 3})
+
+
+def require_supported_release_line(version: str) -> None:
+    """Reject the burned 1.x-3.x lines for a new release preflight check."""
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
+    if match is None:
+        raise ValueError(f"version must be in semantic format X.Y.Z, got: {version!r}")
+    if int(match.group(1)) in BURNED_MAJOR_LINES:
+        raise ValueError(
+            f"version {version} reuses a burned 1.x-3.x line (v1.0.0 through "
+            "v3.0.1 are historical). New releases use the 0.x preview line, "
+            "or major >= 4 after every stable gate passes."
+        )
+
+
 def verify_release_notes(root: Path, tag: str) -> None:
     """Require the release notes for the matching source version to be reviewed."""
     if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
@@ -590,6 +610,7 @@ def main() -> None:
     try:
         if args.source_only:
             version = source_version(root, args.tag)
+            require_supported_release_line(version)
             if args.require_release_notes:
                 verify_release_notes(root, f"v{version}")
             if args.desktop_version:

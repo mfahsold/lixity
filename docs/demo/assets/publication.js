@@ -564,7 +564,9 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
     },
     jsonApi: async function (url, options, responseType) {
       try {
-        var response = await this.request(url, options);
+        // Callers may destructure this method; never depend on `this` here.
+        var host = this && typeof this.request === "function" ? this : window.LixityComponents;
+        var response = await host.request(url, options);
         var data;
         if (response.ok && responseType === "markdown") {
           if (!/^text\/(markdown|plain)\b/i.test(response.headers.get("Content-Type") || "")) {
@@ -586,7 +588,8 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
       var opts = Object.assign({ method: "POST" }, options || {});
       opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
       opts.body = JSON.stringify(payload == null ? {} : payload);
-      return this.jsonApi(url, opts);
+      var host = this && typeof this.jsonApi === "function" ? this : window.LixityComponents;
+      return host.jsonApi(url, opts);
     },
     loadOptionalScript: function (elementId) {
       if (optionalScriptPromises[elementId]) return optionalScriptPromises[elementId];
@@ -764,7 +767,8 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
       bar.setAttribute("aria-label", config.regionLabel || config.label || _uiLabel("evidence_inspect"));
       bar.hidden = false;
     },
-    html: htm.bind(preact.h),
+    html: typeof htm === "function" && typeof preact !== "undefined" && preact && typeof preact.h === "function"
+      ? htm.bind(preact.h) : null,
     icon: function (name, options) {
       var markup = window.LixityIcons && typeof window.LixityIcons.render === "function"
         ? window.LixityIcons.render(name, options)
@@ -12057,12 +12061,14 @@ async function openExample(button, form, fragment) {
     exampleOpening = false;
   }
 }
-var exampleButton = document.getElementById("hero-btn-example");
-if (exampleButton) {
+document.querySelectorAll("[data-open-example]").forEach(function (exampleButton) {
   exampleButton.addEventListener("click", function () {
-    void openExample(exampleButton, exampleButton.closest(".welcome-option"));
+    void openExample(
+      exampleButton,
+      exampleButton.closest(".welcome-option") || exampleButton.closest(".empty-analysis-state") || exampleButton
+    );
   });
-}
+});
 
 // Use the checked paragraph identities so public excerpts need not embed sample prose.
 const exampleTasks = {

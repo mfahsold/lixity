@@ -598,6 +598,18 @@ def test_source_preflight_does_not_touch_artifacts(
     assert sentinel.read_text() == "preserve me"
 
 
+def test_source_preflight_rejects_burned_release_lines(
+        release_script, release_tree, monkeypatch, capsys):
+    root, _dist, _files = release_tree
+    (root / "src/lixity/_version.py").write_text('__version__ = "2.0.0"\n')
+    monkeypatch.setattr(release_script, "__file__", str(root / "scripts/check_release.py"))
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "--source-only", "--tag", "v2.0.0"])
+    with pytest.raises(SystemExit) as excinfo:
+        release_script.main()
+    assert excinfo.value.code == 1
+    assert "burned" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize(("tag", "notes", "expected"), [
     (None, None, "Set RELEASE_TAG"),
     ("v0.0.0", None, "does not match source version"),

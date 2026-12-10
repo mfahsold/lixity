@@ -10,7 +10,7 @@ const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-reader-publicati
 const fixtures = pythonFixture(String.raw`
 import json
 from lixity.language import get_language_profile
-from lixity.ui.publication import render_publication
+from lixity.ui.reader_publication import render_publication
 from lixity.ui.dashboard import _script_json
 from lixity.ui.manuscript_document import ReaderBlock
 documents = {}

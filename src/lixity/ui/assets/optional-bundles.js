@@ -84,31 +84,34 @@
       var help = window.uiLabel(helpKey);
       if (help && help !== helpKey) btn.dataset.help = help;
       btn.addEventListener("click", function () {
-        loadSpeech().then(onActivate).catch(function () {});
+        loadSpeech().then(function () { onActivate(btn); }).catch(function () {});
       });
       parent.appendChild(btn);
       return btn;
     };
-    var triggerOpen = function (mode, probe) {
+    var triggerOpen = function (mode, probe, openerBtn) {
       if (probe) {
         var realProbe = document.querySelector("#btn-project-voice-probe:not([data-speech-lazy])");
         if (realProbe) { realProbe.click(); return; }
       }
-      document.dispatchEvent(new CustomEvent("lixity:open-speech-studio", { detail: { mode: mode } }));
+      // The lazy placeholder is replaced by the real trigger while the bundle
+      // loads; resolve the opener by id so focus can return to its replacement.
+      var opener = openerBtn && openerBtn.id ? document.getElementById(openerBtn.id) : openerBtn;
+      document.dispatchEvent(new CustomEvent("lixity:open-speech-studio", { detail: { mode: mode, opener: opener } }));
     };
 
     audioActions.classList.add("speech-project-actions");
-    makeTrigger(audioActions, "btn-project-record-voice", "record_author_title", "mic", function () { triggerOpen("reference", false); });
-    makeTrigger(audioActions, "btn-project-voice-probe", "voice_probe", "sparkles", function () { triggerOpen("reference", true); });
-    makeTrigger(audioActions, "settings-speech", "profiles_title", "sliders", function () { triggerOpen("profiles", false); });
-    makeTrigger(audioActions, "settings-speech-mic", "microphone_title", "volume-2", function () { triggerOpen("microphone", false); });
+    makeTrigger(audioActions, "btn-project-record-voice", "record_author_title", "mic", function (opener) { triggerOpen("reference", false, opener); });
+    makeTrigger(audioActions, "btn-project-voice-probe", "voice_probe", "sparkles", function (opener) { triggerOpen("reference", true, opener); });
+    makeTrigger(audioActions, "settings-speech", "profiles_title", "sliders", function (opener) { triggerOpen("profiles", false, opener); });
+    makeTrigger(audioActions, "settings-speech-mic", "microphone_title", "volume-2", function (opener) { triggerOpen("microphone", false, opener); });
     var runtimeAction = document.getElementById("runtime-open");
     if (runtimeAction) audioActions.appendChild(runtimeAction);
     var outputShortcut = document.createElement("div");
     outputShortcut.className = "row speech-project-actions";
     outputShortcut.dataset.speechLazy = "true";
     audioActions.after(outputShortcut);
-    makeTrigger(outputShortcut, "settings-speech-output", "go_to_chapter_audio", "file-text", function () { triggerOpen("output", false); });
+    makeTrigger(outputShortcut, "settings-speech-output", "go_to_chapter_audio", "file-text", function (opener) { triggerOpen("output", false, opener); });
 
     var toolbar = document.getElementById("manuscript-reader-controls");
     if (toolbar) {
@@ -130,7 +133,7 @@
       readerSpeech.addEventListener("click", function onLazyReaderSpeech() {
         if (speechLoaded) return;
         readerSpeech.removeEventListener("click", onLazyReaderSpeech);
-        loadSpeech().then(function () { triggerOpen("reader", false); }).catch(function () {});
+        loadSpeech().then(function () { triggerOpen("reader", false, readerSpeech); }).catch(function () {});
       });
       var anchor = toolbar.querySelector(".reader-analysis-toggle-controls") ||
                    toolbar.querySelector("#workbench-overview-open") ||

@@ -4,7 +4,7 @@
   const board = document.getElementById("scene-rehearsal");
   if (!board || window.LixitySite.readOnly) return;
   const components = window.LixityComponents;
-  const {setStatus, jsonApi} = components;
+  const {setStatus} = components;
   const label = window.LixityComponents.scopedLabel("scene_intent_");
   const list = document.getElementById("scene-intent-order");
   const template = document.getElementById("scene-intent-card");
@@ -130,7 +130,7 @@
     render();
     const selected = token();
     status(uiLabel("editor_loading"), "loading");
-    const data = await jsonApi(API + "/analysis-intents?project_token=" + encodeURIComponent(selected));
+    const data = await components.jsonApi(API + "/analysis-intents?project_token=" + encodeURIComponent(selected));
     pending = false;
     const draftOrder = isDraftOrder();
     const orderChanged = draftOrder && Array.isArray(data.cards) && !sameOrder(savedOrder(state), savedOrder(data));

@@ -98,8 +98,10 @@ make check
 ## Release, citation and license
 
 > **Version line:** The documentation source version is **v0.9.4**, in the pre-1.0 **0.x** line.
-> Tags from v1.0.0 through v3.0.1 predate the current release line. Use the
-> latest published GitHub release when choosing a download.
+> Lixity is not finished yet: 0.x remains the supported preview line until the
+> 4.0.0 stable gates pass. Tags from v1.0.0 through v3.0.1 are historical and
+> burned — their numbers are not reused. Use the latest published GitHub
+> release when choosing a download.
 
 GitHub and PyPI distribute the package from the verified release tag. The desktop
 preview and the website identify their own source commits. Use **Tools → System

@@ -30,12 +30,34 @@ UNRELEASED_COMPARE = re.compile(
 )
 
 
-def validate_version(version: str) -> tuple[int, int, int]:
+# Release lines 1.x through 3.x are historical and burned: tags v1.0.0 to
+# v3.0.1 already exist, so reusing them (or jumping back to a "1.0") would
+# confuse installers, updaters and readers. The current line stays 0.x until
+# the documented stable gates pass; the first stable line is major >= 4.
+BURNED_MAJOR_LINES = frozenset({1, 2, 3})
+FIRST_STABLE_MAJOR = 4
+
+
+def validate_version(version: str, *, stable_gates_confirmed: bool = False) -> tuple[int, int, int]:
     clean = version.lstrip("v")
     match = re.match(r"^(\d+)\.(\d+)\.(\d+)$", clean)
     if not match:
         raise ValueError(f"Version must be in semantic format X.Y.Z, got: {version!r}")
-    return int(match.group(1)), int(match.group(2)), int(match.group(3))
+    major, minor, patch = (int(group) for group in match.groups())
+    if major in BURNED_MAJOR_LINES:
+        raise ValueError(
+            f"Version {clean} reuses the burned {major}.x line (v1.0.0 through "
+            "v3.0.1 are historical). Choose a 0.x version, or 4.0.0 with "
+            "--stable-gates-confirmed after every stable gate passes."
+        )
+    if major >= FIRST_STABLE_MAJOR and not stable_gates_confirmed:
+        raise ValueError(
+            f"Version {clean} leaves the supported 0.x preview line. Confirm every "
+            "stable gate (author study reviewed, installer qualification, migration "
+            "path reviewed, supported-line policy) with --stable-gates-confirmed, "
+            "or choose a 0.x version."
+        )
+    return major, minor, patch
 
 
 def validate_release_date(value: str) -> str:
@@ -275,13 +297,17 @@ def report_partial_changes(before: dict[Path, bytes | None]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("version", help="New version in X.Y.Z format")
+    parser.add_argument("version", help="New version in X.Y.Z format (0.x preview line, or >=4 stable)")
     parser.add_argument("--release-date", help="Reviewed release date in YYYY-MM-DD")
+    parser.add_argument(
+        "--stable-gates-confirmed", action="store_true",
+        help="Confirm every 4.0 stable gate passes; required for major >= 4",
+    )
     args = parser.parse_args()
 
     before: dict[Path, bytes | None] = {}
     try:
-        parts = validate_version(args.version)
+        parts = validate_version(args.version, stable_gates_confirmed=args.stable_gates_confirmed)
         version_str = f"{parts[0]}.{parts[1]}.{parts[2]}"
         release_date = validate_release_date(args.release_date) if args.release_date is not None else None
         require_unused_local_tag(version_str)

@@ -329,6 +329,8 @@
       document.getElementById("reader-speech")?.setAttribute("aria-expanded", "false");
       if (position) window.LixityReader?.restore(position);
       if (opener?.getClientRects().length) opener.focus({preventScroll:true});
+    } else if (opener?.isConnected && opener.getClientRects().length) {
+      opener.focus({preventScroll:true});
     }
     return true;
   }
@@ -474,7 +476,9 @@
     if (S.dialog?.open && S.speechDocked && (S.direction.busy() || S.direction.dirty())) showReaderDocument();
     if (S.dialog?.open && !closeAudioSurface()) return;
     S.mode = Object.hasOwn(surfaces, entry) ? entry : "reference";
-    S.speechOpener = S.mode === "reader" ? opener || document.getElementById("reader-speech") : null;
+    S.speechOpener = opener
+      || (S.mode === "reader" ? document.getElementById("reader-speech")
+        : document.activeElement && document.activeElement !== document.body ? document.activeElement : null);
     S.speechReady = false; S.speechLoadMessage = label("loading"); S.trimLimitSeconds = 0; S.referenceFormat = null; S.referenceRecording = null; S.profileConstraints = null;
     S.profileSettingsAvailable = S.schemaReviewAvailable = S.migrationRequired = false;
     ++S.openSequence;
@@ -632,6 +636,9 @@
   if (toolbar) {
     var existingSpeech = toolbar.querySelector("#reader-speech");
     var readerSpeech = existingSpeech || button(toolbar, "reader_title", function() { S.open("reader"); });
+    // A reused lazy placeholder keeps only the optional-bundles loader handler,
+    // which returns once this bundle is loaded; give it the real click handler.
+    if (existingSpeech) readerSpeech.addEventListener("click", function() { S.open("reader"); });
     readerSpeech.id = "reader-speech";
     readerSpeech.className = "ctl reader-compact-control";
     var audioSvg = window.LixityIcons ? window.LixityIcons.svg("headphones", { size: 16, strokeWidth: 1.85 }) : "";

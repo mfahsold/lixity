@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-10T15:06:27.541368+00:00",
+  "created_at": "2026-12-10T18:01:36.460774+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,12 +38,12 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 321593,
-      "sha256": "30a1c4acdb87060b02ce21b8d9c362cd51df8b128e777928b9a0ccde77dfec74"
+      "byte_length": 322249,
+      "sha256": "eb1c525d1f33ba6dad76e8b325751d8dcab4a8a27edffd9b7c7e0323c8ee6576"
     },
     "assets/report.js": {
-      "byte_length": 1396994,
-      "sha256": "65192b709d7292d4ec29c35cc4daffc039739e3887583ac19f6521ab91631d7b"
+      "byte_length": 1397855,
+      "sha256": "0dd5325c75fc6414d780dfadaebd73801c09d8e9e9f944f11aac540cb72dad1a"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -54,8 +54,8 @@
       "sha256": "9d5e663fbbcea7f26db00a3d1c78079a4942c9d0a1d469f02df977f643e84a60"
     },
     "assets/teleprompter.js": {
-      "byte_length": 55057,
-      "sha256": "17411e88528494ee189a0b9a1f35a63cdb00cbef0b5d5e7357bca71d7d11297b"
+      "byte_length": 55559,
+      "sha256": "e585e7474bd6fcdd5bdd01b790d3196e66d04d5dab97a3a7efd1b02cce4e8d3f"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 888810,
-      "sha256": "1694d36bbc0ec472b0aa53d40ca8eac00bdb3be39cb3c44d20607c891b66f25d"
+      "byte_length": 889638,
+      "sha256": "f93e22c60c9265566a09e3a3e60f3b5a747ff9cf1c0fdb667559ddf51cac7b22"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.4",
   "project": {
-    "id": "urn:uuid:bde152f5-c6a1-4ea9-831c-d393ac303e01",
+    "id": "urn:uuid:96657d38-cb45-4483-9f81-9ea38bba6ab9",
     "language": "fr",
     "title": "La caisse de l’entrepôt 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "8fe72d1e9f38c76891650a1493bddb6472e4cc281ffeb3a1e3723cae724f5649"
+    "snapshot": "98a267d3d5d0edb492bf1d247f757b8bacb8c8672bf47529d1690c8bf802f5d0"
   },
   "schema_version": "lixity-read-only-site/1"
 }

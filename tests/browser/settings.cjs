@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const {startNativeServer} = require('./support/native-server.cjs');
 
+const {awaitHeld} = require('./support/await-held.cjs');
+
 const {pythonFixture} = require('./support/python-fixture.cjs');
 const root = path.resolve(__dirname, '../..');
 const data = pythonFixture(`
@@ -261,7 +263,7 @@ server.serve_forever()
         await route.fulfill({response:result});
       },{times:1});
       await page.locator('[data-action=settings]').click();
-      await pendingSave;
+      await awaitHeld(pendingSave, 'the held settings save request to arrive');
       await dialogueShare.fill('72e-1');
       await contextSentences.fill('2');
       releaseSave();
@@ -504,7 +506,7 @@ server.serve_forever()
         const refreshGate = new Promise(resolve => { releaseRefresh = resolve; });
         await page.route('**/api/speech?*', async route => { markRefresh(); await refreshGate; await route.fallback(); }, {times:1});
         await page.locator('[data-speech-action=worker_refresh]').click();
-        await heldRefresh;
+        await awaitHeld(heldRefresh, 'the held worker refresh request to arrive');
         await workerTarget.selectOption('jetson');
         const response = page.waitForResponse(result=>new URL(result.url()).pathname.endsWith('/api/speech'));
         releaseRefresh(); await response;
@@ -598,7 +600,7 @@ server.serve_forever()
         const oldRefreshGate = new Promise(resolve => { releaseOldRefresh = resolve; });
         await page.route('**/api/speech?*', async route => { markOldRefresh(); await oldRefreshGate; await route.fallback(); }, {times:1});
         await page.locator('[data-speech-action=worker_refresh]').click();
-        await heldOldRefresh;
+        await awaitHeld(heldOldRefresh, 'the held stale refresh request to arrive');
       } else await workerTarget.selectOption('jetson');
       await page.locator('[data-speech-action=profiles_discard]').click();
       await page.keyboard.press('Escape');
@@ -609,7 +611,7 @@ server.serve_forever()
         const gate = new Promise(resolve => { releaseSpeech = resolve; });
         await page.route('**/api/speech?*', async route => { heldSpeech(); await gate; await route.fallback(); }, {times:1});
         const opened = page.locator('#reader-speech').click();
-        await held;
+        await awaitHeld(held, 'the held reader-speech request to arrive');
         await opened;
         assert.equal(await page.locator('#speech-worker-status').textContent(),labels.speech_loading, 'Opening never presents an old worker status as current');
         assert.equal(await page.locator('[data-speech-action=worker_refresh]').isDisabled(),true, 'Worker refresh waits for the current project snapshot');
@@ -876,7 +878,7 @@ server.serve_forever()
       await page.locator('#tab-view-analysis').click();
       await page.locator('#reader-chapter').selectOption('ch-2');
       await page.locator('#reader-speech').click();
-      await page.waitForFunction(()=>!document.querySelector('#speech-name').disabled && document.querySelector('#speech-name').value==='Narrator');
+      await page.waitForFunction(()=>{const f=document.querySelector('#speech-name'); return !!f && !f.disabled && f.value==='Narrator';});
       assert.equal(await dialog.isVisible(),true,'Reader and settings use one dialog');
       assert.equal(await page.locator('#speech-chapter').inputValue(),'2','Audio retains the reader chapter');
       assert.equal(await page.locator('#speech-direction_text').inputValue(),'The garden is still.');
@@ -934,7 +936,7 @@ server.serve_forever()
         const selection=getSelection(); selection.removeAllRanges(); selection.addRange(range);
       });
       await page.locator('#reader-speech').click();
-      await page.waitForFunction(()=>document.querySelector('#speech-name').value==='Narrator');
+      await page.waitForFunction(()=>document.querySelector('#speech-name')?.value==='Narrator');
       const selectedRequest=page.waitForRequest(request=>request.url().endsWith('/api/speech-render'));
       await page.locator('[data-speech-action=preview]').click();
       const selectedPayload=(await selectedRequest).postDataJSON();
@@ -1087,7 +1089,7 @@ server.serve_forever()
     await savedPage.goto(server.fixture.url);
     await savedPage.locator('#tab-view-project').click();
     await savedPage.locator('#settings-speech').click();
-    await savedPage.waitForFunction(()=>document.querySelector('#speech-name').value==='Narrator');
+    await savedPage.waitForFunction(()=>document.querySelector('#speech-name')?.value==='Narrator');
     await savedPage.locator('[data-speech-action=schema_preview]').click();
     await savedPage.waitForFunction(()=>document.querySelector('#speech-schema-review').textContent.includes('lixity-audio-settings/6'));
     await Promise.all([savedPage.waitForNavigation(), savedPage.locator('[data-speech-action=schema_apply]').click()]);
@@ -1100,7 +1102,7 @@ server.serve_forever()
       await route.fulfill({response, json: data});
     }, {times:1});
     await savedPage.locator('#settings-speech').click();
-    await savedPage.waitForFunction(()=>document.querySelector('#speech-name').value==='Narrator');
+    await savedPage.waitForFunction(()=>document.querySelector('#speech-name')?.value==='Narrator');
     await savedPage.locator('#speech-language').selectOption('de');
     await savedPage.locator('[data-speech-action=create]').click();
     assert.equal(await savedPage.locator('#speech-engine').inputValue(),'mlx-audio');
@@ -1135,7 +1137,7 @@ server.serve_forever()
     assert.equal(savedPayload.audio.profiles.designed_voice.voice_description,voiceDescription);
     await savedPage.locator('#tab-view-project').click();
     await savedPage.locator('#settings-speech').click();
-    await savedPage.waitForFunction(()=>document.querySelector('#speech-name').value==='Saved synthetic narrator');
+    await savedPage.waitForFunction(()=>document.querySelector('#speech-name')?.value==='Saved synthetic narrator');
     assert.equal(await savedPage.locator('#speech-engine').inputValue(),'ims-toucan');
     assert.equal(await savedPage.locator('#speech-speed').inputValue(),'1.3');
     assert.equal(await savedPage.locator('#speech-reference_id').inputValue(),server.fixture.reference_id);
@@ -1148,7 +1150,7 @@ server.serve_forever()
     await Promise.all([savedPage.waitForNavigation(),savedPage.locator('[data-speech-action=save]').click()]);
     await savedPage.locator('#tab-view-project').click();
     await savedPage.locator('#settings-speech').click();
-    await savedPage.waitForFunction(()=>document.querySelector('#speech-name').value==='Reference narrator');
+    await savedPage.waitForFunction(()=>document.querySelector('#speech-name')?.value==='Reference narrator');
     assert.equal(await savedPage.locator('#speech-engine').inputValue(),'qwen3-base');
     assert.equal(await savedPage.locator('#speech-reference_id').inputValue(),server.fixture.reference_id);
     const referenceProfile=await savedPage.locator('#speech-profile').inputValue();

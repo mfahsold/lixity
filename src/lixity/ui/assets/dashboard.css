@@ -1011,6 +1011,28 @@ margin-block-end: var(--space-5);
 & .welcome-heading img { flex: none; inline-size: clamp(2rem, 7vw, 3rem); block-size: auto; }
 & .welcome-title { min-inline-size: 0; margin: 0; font-size: var(--text-heading); line-height: var(--line-heading); color: var(--fg); }
 & .welcome-desc { margin: 0 0 var(--space-5); color: var(--muted); }
+& .welcome-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-3);
+    margin: 0 0 var(--space-5);
+    padding: 0;
+    list-style: none;
+    counter-reset: welcome-step;
+    & li {
+        counter-increment: welcome-step;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: var(--space-3) var(--space-4);
+        font-size: var(--text-small);
+        color: var(--muted);
+        &::before {
+            content: counter(welcome-step) ". ";
+            font-weight: var(--weight-semibold);
+            color: var(--accent);
+        }
+    }
+}
 & .welcome-actions {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));

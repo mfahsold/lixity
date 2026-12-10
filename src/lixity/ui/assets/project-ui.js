@@ -274,12 +274,14 @@ async function openExample(button, form, fragment) {
     exampleOpening = false;
   }
 }
-var exampleButton = document.getElementById("hero-btn-example");
-if (exampleButton) {
+document.querySelectorAll("[data-open-example]").forEach(function (exampleButton) {
   exampleButton.addEventListener("click", function () {
-    void openExample(exampleButton, exampleButton.closest(".welcome-option"));
+    void openExample(
+      exampleButton,
+      exampleButton.closest(".welcome-option") || exampleButton.closest(".empty-analysis-state") || exampleButton
+    );
   });
-}
+});
 
 // Use the checked paragraph identities so public excerpts need not embed sample prose.
 const exampleTasks = {

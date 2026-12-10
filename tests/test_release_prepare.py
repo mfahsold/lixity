@@ -27,6 +27,36 @@ def prepare_script(tmp_path, monkeypatch):
     return module
 
 
+@pytest.mark.parametrize("version", ["0.9.5", "0.10.0", "0.3.0"])
+def test_current_preview_line_versions_are_accepted(prepare_script, version):
+    assert prepare_script.validate_version(version) == tuple(
+        int(part) for part in version.split(".")
+    )
+
+
+@pytest.mark.parametrize("version", ["1.0.0", "1.25.0", "2.0.0", "3.0.1"])
+def test_burned_historical_lines_are_rejected(prepare_script, version):
+    with pytest.raises(ValueError, match="burned"):
+        prepare_script.validate_version(version)
+
+
+def test_stable_line_requires_the_gates_confirmation(prepare_script):
+    with pytest.raises(ValueError, match="stable gate"):
+        prepare_script.validate_version("4.0.0")
+    assert prepare_script.validate_version(
+        "4.0.0", stable_gates_confirmed=True
+    ) == (4, 0, 0)
+
+
+def test_main_rejects_a_burned_line_without_touching_the_version_file(
+        prepare_script, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "2.0.0"])
+    assert prepare_script.main() == 1
+    assert "burned" in capsys.readouterr().err
+    version_file = prepare_script.ROOT / "src/lixity/_version.py"
+    assert version_file.read_text() == '__version__ = "0.3.0"\n'
+
+
 def test_new_notes_mark_publication_and_verification_pending(prepare_script):
     notes = prepare_script.scaffold_release_notes("0.3.1").read_text()
     assert "Pending release" in notes
@@ -104,12 +134,12 @@ def test_existing_historical_tag_blocks_preparation_before_edits(prepare_script,
          "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-qm", "Synthetic history"],
         cwd=root, check=True,
     )
-    subprocess.run([GIT, "-c", "tag.gpgSign=false", "tag", "v1.0.0"], cwd=root, check=True)  # noqa: S603 - fixed Git fixture
-    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "1.0.0"])
+    subprocess.run([GIT, "-c", "tag.gpgSign=false", "tag", "v0.9.0"], cwd=root, check=True)  # noqa: S603 - fixed Git fixture
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "0.9.0"])
     assert prepare_script.main() == 1
-    assert "Git tag v1.0.0 already exists" in capsys.readouterr().err
+    assert "Git tag v0.9.0 already exists" in capsys.readouterr().err
     assert (root / "src/lixity/_version.py").read_text() == '__version__ = "0.3.0"\n'
-    assert not (root / "docs/releases/v1.0.0.md").exists()
+    assert not (root / "docs/releases/v0.9.0.md").exists()
 
 
 @pytest.mark.parametrize("error_type", [OSError, RuntimeError])

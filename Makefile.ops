@@ -1,0 +1,56 @@
+# Maintainer media operations, separated from the everyday development
+# targets in Makefile. These targets regenerate published website assets
+# (screenshots, videos, brand icons, share cards and example reports);
+# they are not needed to develop, test or run Lixity. Invoke them as usual,
+# for example `make videos-upload`; `make help-ops` lists only this group.
+# Included at the end of Makefile via `-include`, so a partial checkout
+# without this file keeps the everyday targets working.
+
+.PHONY: screenshots videos videos-manifest videos-fetch videos-upload
+.PHONY: website-media share-cards video-review examples brand-assets media
+.PHONY: help-ops
+
+help-ops: ## Show only the maintainer media operations in this file
+	@grep -h -E '^[a-zA-Z_-]+:.*?## .*$$' $(lastword $(MAKEFILE_LIST)) | sort | \
+	  awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-24s\033[0m %s\n", $$1, $$2}'
+
+screenshots: ## Regenerate docs/screenshots (needs headless Chromium)
+	PYTHONPATH=src $(VPY) scripts/make_screenshots.py
+
+videos: ## Regenerate public walkthrough media locally (needs Chromium, FilmCraft and FFmpeg)
+	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --video
+	PYTHONPATH=src $(VPY) scripts/make_videos.py
+
+videos-manifest: ## Update docs/videos/manifest.json checksums from local rendered video binaries
+	$(SCRIPT_PYTHON) scripts/media_assets.py manifest
+
+videos-fetch: ## Download and SHA-256-verify offloaded video binaries from GitHub Releases
+	$(SCRIPT_PYTHON) scripts/media_assets.py fetch --verify
+
+videos-upload: ## Upload rendered video binaries to the media-assets GitHub Release and verify URLs
+	$(SCRIPT_PYTHON) scripts/media_assets.py upload
+
+website-media: ## Refresh localized screenshots, share cards and tours from the built demos
+	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --locale all
+	$(MAKE) share-cards
+	PYTHONPATH=src $(VPY) scripts/make_videos.py --localized-tour
+	$(MAKE) docs-sync
+
+share-cards: ## Render localized link previews from the current homepage copy and screenshots
+	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --share-cards
+
+video-review: ## Decode receipt-matched product tour samples into local contact sheets
+	$(SCRIPT_PYTHON) scripts/review_product_tour.py
+
+examples: ## Regenerate the published example reports and their PDFs
+	PYTHONPATH=src $(VPY) scripts/build_examples.py
+
+brand-assets: ## Regenerate multi-size/multi-format brand icons and favicon from docs/assets/mark.svg
+	$(SCRIPT_PYTHON) scripts/build_brand_assets.py
+
+media: ## Regenerate all brand assets, screenshots, videos and published examples
+	$(MAKE) brand-assets
+	$(MAKE) screenshots
+	$(MAKE) examples
+	$(MAKE) videos
+	$(MAKE) website-media

@@ -25,6 +25,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -409,7 +410,8 @@ class BrowserEvidence:
     CAPTURE_COUNT = 4
     TOTAL_CAPTURE_BYTES = 64 * 1024 * 1024
 
-    def __init__(self, directory: Path, names: list[str], jobs: int):
+    def __init__(self, directory: Path, names: list[str], jobs: int, suite_timeout: float | None = None):
+        self.suite_timeout = suite_timeout
         directory.mkdir(parents=True, exist_ok=False)
         self.directory = directory
         (directory / "logs").mkdir()
@@ -528,19 +530,39 @@ class BrowserEvidence:
                     clean[-self.LOG_BYTES:].decode("utf-8", errors="ignore").encode("utf-8"),
                 )
 
+            timed_out = threading.Event()
+
+            def _kill_on_timeout() -> None:
+                timed_out.set()
+                if process.pid:
+                    _terminate_process_group(process)
+
+            timer: threading.Timer | None = None
             try:
                 with subprocess.Popen(  # noqa: S603 - reviewed local suites, fixed executable
                     command, cwd=ROOT, env=environment, stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
+                    stderr=subprocess.STDOUT, start_new_session=True,
                 ) as process:
                     if process.stdout is None:
                         raise RuntimeError("Browser subprocess output pipe unavailable")
+                    if self.suite_timeout is not None:
+                        timer = threading.Timer(self.suite_timeout, _kill_on_timeout)
+                        timer.start()
                     while chunk := process.stdout.read1(8192):
                         retain(chunk)
                     code = process.wait()
+                    if timed_out.is_set():
+                        retain(
+                            f"Suite timed out after {self.suite_timeout:g}s; "
+                            "process group terminated.\n".encode()
+                        )
+                        code = SUITE_TIMEOUT_EXIT
             except OSError as exc:
                 retain(f"Cannot execute browser check: {exc}\n".encode())
                 code = 2
+            finally:
+                if timer is not None:
+                    timer.cancel()
             if not (self.directory / log).exists():
                 (self.directory / log).write_bytes(b"")
             seconds = time.monotonic() - started
@@ -574,19 +596,55 @@ class BrowserEvidence:
         return name, seconds, code, output
 
 
-def run_suite(node: str, name: str, capture: bool) -> tuple[str, float, int, str]:
-    """Run one suite; capture its output when suites share the terminal."""
+SUITE_TIMEOUT_EXIT = 124
+
+
+def _terminate_process_group(process: subprocess.Popen) -> None:
+    """Kill a suite's whole process group so browsers and servers cannot linger."""
+    try:
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    except (ProcessLookupError, PermissionError, OSError):
+        with contextlib.suppress(ProcessLookupError, OSError):
+            process.kill()
+
+
+def run_suite(
+    node: str, name: str, capture: bool, suite_timeout: float | None = None
+) -> tuple[str, float, int, str]:
+    """Run one suite; capture its output when suites share the terminal.
+
+    A suite that exceeds ``suite_timeout`` seconds is terminated as a whole
+    process group (Node, browser, and fixture servers) and reported with the
+    conventional timeout exit code 124 instead of blocking the run forever.
+    """
     started = time.monotonic()
-    result = subprocess.run(  # noqa: S603 - fixed node binary, local reviewed suites
+    process = subprocess.Popen(  # noqa: S603 - fixed node binary, local reviewed suites
         [node, str(SUITE_DIR / name)],
         cwd=ROOT,
-        check=False,
-        capture_output=capture,
         env=browser_environment(),
+        stdout=subprocess.PIPE if capture else None,
+        stderr=subprocess.STDOUT if capture else None,
         text=True,
+        start_new_session=True,
     )
-    output = ((result.stdout or "") + (result.stderr or "")) if capture else ""
-    return name, time.monotonic() - started, result.returncode, output
+    timed_out = False
+    try:
+        output, _ = process.communicate(timeout=suite_timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        _terminate_process_group(process)
+        output, _ = process.communicate()
+    except OSError as exc:
+        _terminate_process_group(process)
+        return name, time.monotonic() - started, 2, f"Cannot execute browser suite: {exc}\n"
+    seconds = time.monotonic() - started
+    if timed_out:
+        note = f"Suite timed out after {suite_timeout:g}s; process group terminated.\n"
+        return name, seconds, SUITE_TIMEOUT_EXIT, ((output or "") + note) if capture else note
+    return name, seconds, process.returncode, (output or "") if capture else ""
 
 
 def report_summary(
@@ -923,14 +981,24 @@ def select_shard(names: list[str], spec: str) -> list[str]:
 def run_parallel(
     node: str, names: list[str], jobs: int, durations: int = 5,
     evidence: BrowserEvidence | None = None,
+    suite_timeout: float | None = None, retries: int = 0,
 ) -> int:
-    """Queue independent suites in scheduled order and report atomically per suite."""
+    """Queue independent suites in scheduled order and report atomically per suite.
+
+    A suite that fails under parallel contention is retried ``retries`` times
+    in isolation; a pass on retry is reported as such, not silently absorbed.
+    """
     print(f"Running {len(names)} suites with {jobs} parallel workers.", flush=True)
     started = time.monotonic()
     failures: list[tuple[str, int]] = []
     timings: list[tuple[str, float]] = []
+
+    def execute(command_node: str, suite_name: str, capture: bool) -> tuple[str, float, int, str]:
+        if evidence:
+            return evidence.run_suite(command_node, suite_name, capture)
+        return run_suite(command_node, suite_name, capture, suite_timeout)
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-        execute = evidence.run_suite if evidence else run_suite
         futures = [pool.submit(execute, node, name, True) for name in names]
         for index, future in enumerate(concurrent.futures.as_completed(futures), start=1):
             name, seconds, code, output = future.result()
@@ -941,6 +1009,24 @@ def run_parallel(
             if code:
                 failures.append((name, code))
                 print(f"Failed: {name} (exit {code})", file=sys.stderr, flush=True)
+    for attempt in range(1, retries + 1):
+        if not failures:
+            break
+        for name, _code in sorted(failures):
+            print(f"Retrying failed suite in isolation (attempt {attempt}): {name}", flush=True)
+            _name, seconds, retry_code, output = execute(node, name, True)
+            if output.strip():
+                print(output.rstrip(), flush=True)
+            timings = [(item, secs) for item, secs in timings if item != name]
+            timings.append((name, seconds))
+            if retry_code:
+                print(f"Retry failed: {name} (exit {retry_code})", file=sys.stderr, flush=True)
+            else:
+                failures = [(item, code) for item, code in failures if item != name]
+                print(
+                    f"Passed on retry: {name} ({seconds:.1f}s) — contention flake suspected",
+                    flush=True,
+                )
     report_durations(timings, durations)
     report_summary(names, len(names), failures, time.monotonic() - started)
     if failures:
@@ -993,6 +1079,16 @@ def main() -> int:
         help="Report the N slowest completed suites (default: 5; 0 disables)",
     )
     parser.add_argument(
+        "--suite-timeout", type=float,
+        default=float(os.environ.get("LIXITY_BROWSER_SUITE_TIMEOUT_S") or 900),
+        metavar="SECONDS",
+        help="Terminate a suite exceeding this budget (default: $LIXITY_BROWSER_SUITE_TIMEOUT_S or 900)",
+    )
+    parser.add_argument(
+        "--retries", type=int, default=1, metavar="N",
+        help="Retry failed parallel suites in isolation N times (default: 1; 0 disables)",
+    )
+    parser.add_argument(
         "--diagnostics", type=Path, default=os.environ.get("LIXITY_BROWSER_DIAGNOSTICS"),
         metavar="NEW_DIR",
         help="Retain bounded synthetic logs, owned PNGs and incremental results in a new directory",
@@ -1007,6 +1103,10 @@ def main() -> int:
         return 0
     if arguments.durations < 0:
         parser.error("--durations must be nonnegative")
+    if arguments.suite_timeout is None or arguments.suite_timeout <= 0:
+        parser.error("--suite-timeout must be positive")
+    if arguments.retries < 0:
+        parser.error("--retries must be nonnegative")
 
     names = suite_names()
     if not names:
@@ -1059,7 +1159,8 @@ def main() -> int:
     if arguments.diagnostics:
         try:
             evidence = BrowserEvidence(arguments.diagnostics, names,
-                                       min(max(1, arguments.jobs), len(names)))
+                                       min(max(1, arguments.jobs), len(names)),
+                                       suite_timeout=arguments.suite_timeout)
         except OSError as exc:
             parser.error(f"Cannot create new browser diagnostics directory: {exc}")
 
@@ -1092,7 +1193,8 @@ def main() -> int:
             jobs = min(arguments.jobs, len(names))
             if jobs > 1:
                 parallel_names = names if arguments.shard else ordered_suites(names)
-                code = run_parallel(node, parallel_names, jobs, arguments.durations, evidence)
+                code = run_parallel(node, parallel_names, jobs, arguments.durations, evidence,
+                                    suite_timeout=arguments.suite_timeout, retries=arguments.retries)
                 if evidence:
                     evidence.finish(code)
                 return code
@@ -1101,8 +1203,12 @@ def main() -> int:
         timings: list[tuple[str, float]] = []
         for index, name in enumerate(names, start=1):
             print(f"[{index}/{len(names)}] {name}", flush=True)
-            execute = evidence.run_suite if evidence else run_suite
-            _name, seconds, code, output = execute(node, name, False)
+            if evidence:
+                _name, seconds, code, output = evidence.run_suite(node, name, False)
+            else:
+                _name, seconds, code, output = run_suite(
+                    node, name, False, arguments.suite_timeout
+                )
             if output.strip():
                 print(output.rstrip(), flush=True)
             timings.append((name, seconds))

@@ -13,7 +13,7 @@ from collections.abc import Iterable, Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal, TypeVar, cast
 
 from pydantic import ValidationError
 
@@ -210,6 +210,23 @@ class Snapshot:
     @property
     def project(self) -> Project:
         return self.get(Reference(id=self.manifest.project_id), Project)
+
+
+ManifestSchemaVersion = Literal[
+    "research-manifest-local/1", "research-manifest-local/2", "research-manifest-local/3",
+    "research-manifest-local/4", "research-manifest-local/5", "research-manifest-local/6",
+    "research-manifest-local/7", "research-manifest-local/8", "research-manifest-local/9",
+]
+
+
+def _manifest_schema_version(records: Iterable[Record], current: Snapshot | None) -> ManifestSchemaVersion:
+    """Highest accepted capability level; a manifest never downgrades."""
+    highest = 1
+    for record in records:
+        highest = max(highest, int(record.schema_version.rsplit("/", 1)[1]))
+    if current is not None:
+        highest = max(highest, int(current.manifest.schema_version.rsplit("/", 1)[1]))
+    return cast(ManifestSchemaVersion, f"research-manifest-local/{highest}")
 
 
 class Repository:
@@ -650,24 +667,7 @@ class Repository:
         project = next((record for record in records.values() if isinstance(record, Project)), None)
         if project is None:
             raise ResearchError("Project record required")
-        schema: Literal["research-manifest-local/1", "research-manifest-local/2", "research-manifest-local/3", "research-manifest-local/4", "research-manifest-local/5", "research-manifest-local/6", "research-manifest-local/7", "research-manifest-local/8", "research-manifest-local/9"]
-        schema = ("research-manifest-local/9" if any(record.schema_version == "research-local/9" for record in records.values())
-                  or (current and current.manifest.schema_version == "research-manifest-local/9")
-                  else "research-manifest-local/8" if any(record.schema_version == "research-local/8" for record in records.values())
-                  or (current and current.manifest.schema_version == "research-manifest-local/8")
-                  else "research-manifest-local/7" if any(record.schema_version == "research-local/7" for record in records.values())
-                  or (current and current.manifest.schema_version == "research-manifest-local/7")
-                  else "research-manifest-local/6" if any(record.schema_version == "research-local/6" for record in records.values())
-                  or (current and current.manifest.schema_version == "research-manifest-local/6")
-                  else "research-manifest-local/5" if any(record.schema_version == "research-local/5" for record in records.values())
-                  or (current and current.manifest.schema_version == "research-manifest-local/5")
-                  else "research-manifest-local/4" if any(record.schema_version == "research-local/4" for record in records.values())
-                  or (current and current.manifest.schema_version == "research-manifest-local/4")
-                  else "research-manifest-local/3" if any(record.schema_version == "research-local/3" for record in records.values())
-                  or (current and current.manifest.schema_version == "research-manifest-local/3")
-                  else "research-manifest-local/2" if any(record.schema_version == "research-local/2" for record in records.values())
-                  or (current and current.manifest.schema_version == "research-manifest-local/2")
-                  else "research-manifest-local/1")
+        schema = _manifest_schema_version(records.values(), current)
         manifest = Manifest(schema_version=schema, project_id=project.id, generation=current.manifest.generation + 1 if current else 1,
                             parent=current.digest if current else None, entries=entries)
         manifest_bytes = encode(manifest)

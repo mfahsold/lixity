@@ -31,6 +31,19 @@ examples focused on opening a passage, making a decision, and saving an edit.
 Use the audio and research manuals for engine-specific setup and archive
 operations.
 
+## Capability tiers until 4.0
+
+| Tier | Capabilities | Development rule until the stable gates pass |
+| --- | --- | --- |
+| Core | Analysis, passage access, chapter/revision comparison, editing and recovery, review decisions | The only area that gains features, and only against an observed obstacle from the study or the first-session checks. |
+| Adjacent | Research archive and dossiers, PDF and reading-website export, confidentiality agreement | Fixes and corrections only; no new formats or record types. |
+| Studio | Audio engines and teleprompter, story rehearsal, genre corridors, place suggestions | Supported as shipped, but not expanded; new engines or formats need study evidence. |
+| Maintainer ops | Brand assets, screenshots, videos, pages staging, release rehearsals | Kept out of the everyday product path and targets (see `Makefile.ops`). |
+
+This table restates the current priority above; it does not remove shipped
+capabilities. A proposed change names its tier and, for Core, the observed
+obstacle it addresses.
+
 ## First revision
 
 1. [Read the Warehouse 4 scene](guides/first-look.html#receipt). Inspect

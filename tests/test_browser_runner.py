@@ -596,6 +596,71 @@ def test_suite_heap_limit_preserves_explicit_caller_options(monkeypatch, configu
     assert browser_environment()["NODE_OPTIONS"] == expected
 
 
+def test_suite_timeout_terminates_a_hanging_suite(browser_runner):
+    result = browser_runner(
+        {"a.cjs": "import time\nprint('hanging', flush=True)\ntime.sleep(30)\n"},
+        extra_args=("--suite-timeout", "1"),
+    )
+    assert result.returncode == 124
+    assert "timed out after 1s" in result.stdout + result.stderr
+    assert "1/1 completed, 0 passed, 1 failed" in result.stderr
+
+
+def test_nonpositive_suite_timeout_fails_before_starting_suites(browser_runner):
+    result = browser_runner({"a.cjs": 0}, extra_args=("--suite-timeout", "0"))
+    assert result.returncode == 2
+    assert "--suite-timeout must be positive" in result.stderr
+    assert "Suite body:" not in result.stdout
+
+
+def test_failed_parallel_suite_is_retried_in_isolation(browser_runner):
+    body = (
+        "import os, sys\n"
+        "marker = 'retry-once.txt'\n"
+        "if os.path.exists(marker):\n"
+        "    print('second attempt passes', flush=True)\n"
+        "    sys.exit(0)\n"
+        "open(marker, 'w').write('x')\n"
+        "print('first attempt fails', flush=True)\n"
+        "sys.exit(4)\n"
+    )
+    result = browser_runner({"a.cjs": body, "b.cjs": 0}, jobs=2)
+    assert result.returncode == 0, result.stderr
+    assert "Passed on retry: a.cjs" in result.stdout
+    assert "2/2 completed, 2 passed, 0 failed" in result.stdout
+
+
+def test_retries_can_be_disabled(browser_runner):
+    result = browser_runner({"a.cjs": 4, "b.cjs": 0}, jobs=2, extra_args=("--retries", "0"))
+    assert result.returncode == 4
+    assert "Passed on retry" not in result.stdout + result.stderr
+    assert "Retrying failed suite" not in result.stdout + result.stderr
+
+
+def test_browser_fixture_python_imports_resolve():
+    """Embedded pythonFixture code must not rot when lixity modules move.
+
+    The fixture snippets live inside .cjs strings, so neither Ruff nor the
+    Python test collection sees their imports; a renamed module used to fail
+    two reader suites at runtime instead of at check time.
+    """
+    import importlib.util
+
+    root = Path(__file__).resolve().parents[1]
+    pattern = re.compile(r"(?:^|\n)\s*(?:from|import)\s+(lixity(?:\.[A-Za-z_][\w]*)+)")
+    candidates = [
+        (suite, module)
+        for suite in sorted(root.glob("tests/browser/**/*.cjs"))
+        for module in sorted(set(pattern.findall(suite.read_text(encoding="utf-8"))))
+    ]
+    missing = [
+        f"{suite.relative_to(root)}: {module}"
+        for suite, module in candidates
+        if importlib.util.find_spec(module) is None
+    ]
+    assert missing == []
+
+
 @pytest.mark.parametrize("diagnostics", [False, True])
 def test_suite_process_receives_heap_limit_and_opt_in_diagnostics(browser_runner, monkeypatch, tmp_path, diagnostics):
     monkeypatch.delenv("NODE_OPTIONS", raising=False)

@@ -277,10 +277,12 @@ server.serve_forever()
         assert.equal(await overview.locator('#settings-speech, #settings-speech-output, #settings-speech-mic').count(), 0,
           'Refreshing the overview cannot move configuration out of settings');
         await audioSettings.locator('#settings-speech').click();
+        await page.locator('#modal-speech[open]').waitFor();
         assert.equal(await page.locator('#modal-speech[open]').count(), 1);
         assert.equal(await page.locator('#speech-title').textContent(), fixtures.en.labels.speech_profiles_title);
         await page.locator('#modal-speech button').first().click();
         await audioSettings.locator('#settings-speech-output').click();
+        await page.locator('#modal-speech[open]').waitFor();
         assert.equal(await page.locator('#modal-speech[open]').count(), 1);
         assert.equal(await page.locator('#speech-title').textContent(), fixtures.en.labels.speech_chapter_output);
         await page.locator('#modal-speech button').first().click();

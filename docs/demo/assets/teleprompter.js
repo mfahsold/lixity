@@ -55,7 +55,14 @@
 
   function fetchApi(path, options) {
     var prefix = document.body.dataset.api || "/api";
-    return window.LixityComponents.request(prefix.replace(/\/api$/, "") + path, options).then(function(res) {
+    var url = prefix.replace(/\/api$/, "") + path;
+    var components = window.LixityComponents;
+    // The component layer is optional here: a missing request helper must not
+    // throw synchronously out of openTeleprompter before activation is scheduled.
+    var request = components && typeof components.request === "function"
+      ? components.request(url, options)
+      : fetch(url, options);
+    return Promise.resolve(request).then(function(res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.json();
     });
@@ -1050,7 +1057,6 @@
     }
     buildRunwayContent();
     modal.hidden = false;
-    loadContextData();
     document.body.classList.add("teleprompter-open");
     var desktop = desktopRecorder();
     if (desktop && !desktopLimitHint) desktop.recordingStatus().then(showDesktopLimit).catch(function() {
@@ -1073,6 +1079,9 @@
     }
 
     if (playBtn) playBtn.focus();
+    // Load speech/research context only after activation is scheduled, so a
+    // context failure cannot leave the runway without an active paragraph.
+    loadContextData();
   }
 
   function closeTeleprompter() {

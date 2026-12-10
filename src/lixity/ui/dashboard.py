@@ -736,6 +736,13 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
         )
         parts.append(f'    <p class="welcome-desc">{L("welcome_desc")}</p>')
         if controls:
+            parts.append(
+                '    <ol class="welcome-steps">'
+                f'<li>{L("welcome_step_start")}</li>'
+                f'<li>{L("welcome_step_confirm")}</li>'
+                f'<li>{L("welcome_step_review")}</li>'
+                '</ol>'
+            )
             if first_workspace:
                 parts.append(
                     f'<h3>{L("welcome_task_heading")}</h3>'
@@ -747,7 +754,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
             parts.append('    <ul class="welcome-actions">')
             parts.append(
                 '    <li class="welcome-option" id="welcome-sample">'
-                '<button type="button" class="ctl primary" id="hero-btn-example" '
+                '<button type="button" class="ctl primary" id="hero-btn-example" data-open-example '
                 f'aria-describedby="welcome-sample-help">{L("welcome_sample_action")}</button>'
                 f'<p class="ctl-note" id="welcome-sample-help">{L("welcome_sample_help")}</p>'
                 '<p class="ctl-status project-form-status" role="status" hidden></p></li>'
@@ -1038,9 +1045,11 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
             f'<p class="ctl-note empty-state-note">{L("analysis_empty_desc")}</p>'
             '<div class="row empty-actions">'
             f'<button type="button" class="ctl primary" id="analysis-empty-import">{L("welcome_import_action")}</button>'
+            f'<button type="button" class="ctl" data-open-example>{L("welcome_sample_action")}</button>'
             f'<button type="button" class="ctl" data-switch-view="project">{L("analysis_empty_to_project")}</button>'
             f'<button type="button" class="ctl" data-switch-view="research">{L("analysis_empty_to_research")}</button>'
             "</div>"
+            '<p class="ctl-status project-form-status" role="status" hidden></p>'
             "</div>"
         )
     if rehearsal_token and not has_chapters:

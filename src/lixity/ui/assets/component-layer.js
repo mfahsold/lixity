@@ -277,7 +277,9 @@
     },
     jsonApi: async function (url, options, responseType) {
       try {
-        var response = await this.request(url, options);
+        // Callers may destructure this method; never depend on `this` here.
+        var host = this && typeof this.request === "function" ? this : window.LixityComponents;
+        var response = await host.request(url, options);
         var data;
         if (response.ok && responseType === "markdown") {
           if (!/^text\/(markdown|plain)\b/i.test(response.headers.get("Content-Type") || "")) {
@@ -299,7 +301,8 @@
       var opts = Object.assign({ method: "POST" }, options || {});
       opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
       opts.body = JSON.stringify(payload == null ? {} : payload);
-      return this.jsonApi(url, opts);
+      var host = this && typeof this.jsonApi === "function" ? this : window.LixityComponents;
+      return host.jsonApi(url, opts);
     },
     loadOptionalScript: function (elementId) {
       if (optionalScriptPromises[elementId]) return optionalScriptPromises[elementId];
@@ -477,7 +480,8 @@
       bar.setAttribute("aria-label", config.regionLabel || config.label || _uiLabel("evidence_inspect"));
       bar.hidden = false;
     },
-    html: htm.bind(preact.h),
+    html: typeof htm === "function" && typeof preact !== "undefined" && preact && typeof preact.h === "function"
+      ? htm.bind(preact.h) : null,
     icon: function (name, options) {
       var markup = window.LixityIcons && typeof window.LixityIcons.render === "function"
         ? window.LixityIcons.render(name, options)

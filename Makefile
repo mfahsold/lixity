@@ -2,7 +2,7 @@
 .PHONY: test browser-tools browser browser-changed
 .PHONY: browser-full lint typecheck workflow-check check fast-check audit
 .PHONY: build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready
-.PHONY: screenshots videos videos-manifest videos-fetch videos-upload website-media share-cards video-review mcp-check examples brand-assets media
+.PHONY: mcp-check
 .PHONY: clean-caches clean docs-check docs-generated-check docs-sync pages-preview pages-deploy
 .PHONY: pages-verify macos-desktop-rollout macos-desktop-verify
 .PHONY: desktop-native-check run start serve stop restart status doctor
@@ -24,9 +24,16 @@ PLAYWRIGHT_VERSION ?= 1.65.2
 AXE_CORE_VERSION ?= 4.14.1
 PYTEST_ARGS ?= -n auto
 
-help: ## Show this help
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
-	  awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-16s\033[0m %s\n", $$1, $$2}'
+help: ## Show grouped everyday help (maintainer media ops: make help-ops)
+	@echo "Development and service:"
+	@grep -E '^(help|install|install-dev|test|browser-tools|browser|browser-changed|browser-full|lint|typecheck|workflow-check|audit|check|fast-check|mcp-check|run|start|serve|stop|restart|status|doctor):.*?## ' $(firstword $(MAKEFILE_LIST)) | \
+	  awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-24s\033[0m %s\n", $$1, $$2}'
+	@echo ""
+	@echo "Release and maintainer:"
+	@grep -E '^(build|release-check|release-rehearsal|release-tools-ready|release-prepare|github-check|rc-gate|rc-verify|release-verify|docs-generated-check|docs-check|docs-sync|pages-preview|pages-deploy|pages-verify|macos-desktop-rollout|macos-desktop-verify|desktop-native-check|clean-caches|clean):.*?## ' $(firstword $(MAKEFILE_LIST)) | \
+	  awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-24s\033[0m %s\n", $$1, $$2}'
+	@echo ""
+	@echo "Maintainer media operations (screenshots, videos, brand assets): make help-ops"
 
 install: ## Create .venv and install the local CLI/API without dev tools
 	$(PYTHON) -m venv "$(VENV)"
@@ -91,9 +98,9 @@ release-rehearsal: ## Run author journeys, compare corpus measurements and smoke
 release-tools-ready:
 	@$(SCRIPT_PYTHON) -c 'import sys; sys.version_info >= (3, 10) or sys.exit("Release tooling requires Python 3.10 or newer. Set PYTHON to a supported interpreter or VENV to its environment.")'
 
-release-prepare: release-tools-ready ## Prepare a new release: bump version, draft notes, sync docs (make release-prepare VERSION=X.Y.Z)
+release-prepare: release-tools-ready ## Prepare a new release: bump version, draft notes, sync docs (VERSION=X.Y.Z; STABLE_GATES_CONFIRMED=1 only for >=4)
 	@test -n "$(VERSION)" || (echo "Set VERSION=X.Y.Z (e.g. make release-prepare VERSION=0.8.1)"; exit 1)
-	PYTHONPATH=src $(SCRIPT_PYTHON) scripts/prepare_release.py "$(VERSION)" $(if $(RELEASE_DATE),--release-date "$(RELEASE_DATE)")
+	PYTHONPATH=src $(SCRIPT_PYTHON) scripts/prepare_release.py "$(VERSION)" $(if $(RELEASE_DATE),--release-date "$(RELEASE_DATE)") $(if $(filter 1,$(STABLE_GATES_CONFIRMED)),--stable-gates-confirmed)
 
 github-check: release-tools-ready ## Inspect gh CLI, attestation support, worktrees and optional RELEASE_TAG channel state
 	$(SCRIPT_PYTHON) scripts/release_channels.py doctor --root . --repo mfahsold/lixity $(if $(RELEASE_TAG),--tag "$(RELEASE_TAG)",)
@@ -118,49 +125,8 @@ release-verify: release-tools-ready ## Verify a published release (RELEASE_TAG=v
 	@commit=$$(git -C "$(RELEASE_VERIFY_ROOT)" rev-parse --verify "$(RELEASE_TAG)^{commit}") && \
 		$(SCRIPT_PYTHON) scripts/release_channels.py verify-release --root "$(RELEASE_VERIFY_ROOT)" --tag "$(RELEASE_TAG)" --expected-commit "$$commit" --repo mfahsold/lixity --dist "$(or $(RELEASE_VERIFY_DIR),dist-verified)" --check-zenodo $(if $(PAGES_BASE_URL),--base-url "$(PAGES_BASE_URL)") $(RELEASE_VERIFY_ARGS)
 
-screenshots: ## Regenerate docs/screenshots (needs headless Chromium)
-	PYTHONPATH=src $(VPY) scripts/make_screenshots.py
-
-videos: ## Regenerate public walkthrough media locally (needs Chromium, FilmCraft and FFmpeg)
-	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --video
-	PYTHONPATH=src $(VPY) scripts/make_videos.py
-
-videos-manifest: ## Update docs/videos/manifest.json checksums from local rendered video binaries
-	$(SCRIPT_PYTHON) scripts/media_assets.py manifest
-
-videos-fetch: ## Download and SHA-256-verify offloaded video binaries from GitHub Releases
-	$(SCRIPT_PYTHON) scripts/media_assets.py fetch --verify
-
-videos-upload: ## Upload rendered video binaries to the media-assets GitHub Release and verify URLs
-	$(SCRIPT_PYTHON) scripts/media_assets.py upload
-
-website-media: ## Refresh localized screenshots, share cards and tours from the built demos
-	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --locale all
-	$(MAKE) share-cards
-	PYTHONPATH=src $(VPY) scripts/make_videos.py --localized-tour
-	$(MAKE) docs-sync
-
-share-cards: ## Render localized link previews from the current homepage copy and screenshots
-	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --share-cards
-
-video-review: ## Decode receipt-matched product tour samples into local contact sheets
-	$(SCRIPT_PYTHON) scripts/review_product_tour.py
-
 mcp-check: ## Verify the local stdio MCP handshake and read-only tools (optional MCP_CHECK_ARGS)
 	PYTHONPATH=src $(VPY) scripts/check_local_mcp.py $(MCP_CHECK_ARGS)
-
-examples: ## Regenerate the published example reports and their PDFs
-	PYTHONPATH=src $(VPY) scripts/build_examples.py
-
-brand-assets: ## Regenerate multi-size/multi-format brand icons and favicon from docs/assets/mark.svg
-	$(SCRIPT_PYTHON) scripts/build_brand_assets.py
-
-media: ## Regenerate all brand assets, screenshots, videos and published examples
-	$(MAKE) brand-assets
-	$(MAKE) screenshots
-	$(MAKE) examples
-	$(MAKE) videos
-	$(MAKE) website-media
 
 docs-generated-check: ## Check generated version pins, public pages, blog feed and metric references
 	PYTHONPATH=src $(SCRIPT_PYTHON) scripts/sync_docs.py --all --check
@@ -226,3 +192,8 @@ status: ## Inspect the managed instance without modifying manuscript data.
 
 doctor: ## Check the checkout CLI and the managed instance on LIXITY_PORT.
 	"$(VPY)" -m lixity doctor $(PORT_OPTION)
+
+# Maintainer media operations (screenshots, videos, brand assets, examples)
+# live in Makefile.ops so the everyday Makefile stays focused. Optional so
+# partial checkouts that copy only this file keep the targets above.
+-include Makefile.ops

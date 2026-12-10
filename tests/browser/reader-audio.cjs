@@ -20,7 +20,7 @@ function observeSpectrum(page) {
 const fixtures = pythonFixture(String.raw`
 import base64, hashlib, io, json, math, struct, wave
 from lixity.language import get_language_profile
-from lixity.ui.publication import render_publication
+from lixity.ui.reader_publication import render_publication
 from lixity.ui.dashboard import _script_json
 from lixity.ui.manuscript_document import ReaderBlock
 recordings = {}

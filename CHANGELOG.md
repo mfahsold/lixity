@@ -5,6 +5,37 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Guide a first session in three steps on the welcome screen (start with the
+  example, a Word/Markdown/text import, or an opened project; confirm the
+  manuscript language; open a marked passage, decide, and save), and offer
+  the offline example from the empty analysis state as well.
+
+- Separate maintainer media operations (screenshots, videos, brand assets,
+  share cards and examples) into `Makefile.ops`, included optionally by the
+  everyday `Makefile`; `make help` now groups development/service and
+  release/maintainer targets, and `make help-ops` lists the media group.
+
+- Reserve the 1.x through 3.x release lines as burned historical lines:
+  keep 0.x as the supported preview line until the 4.0.0 stable gates pass,
+  reject burned lines in release preparation and source preflight, and
+  require explicit stable-gates confirmation for a major >= 4 release.
+
+- Fix the reader speech button after the speech bundle has lazy-loaded (the
+  reused placeholder never received a click handler), restore focus to the
+  invoking control for every speech dialog mode, and make `jsonApi`/`postJson`
+  safe to destructure so scene rehearsal intent loading works again.
+
+- Harden the browser test runner: per-suite timeouts terminate the whole
+  process group (exit 124) instead of hanging forever, failed parallel suites
+  are retried once in isolation and reported as passes on retry, held-route
+  waits are bounded via a shared `awaitHeld` helper, and a fixture-import
+  guard catches renamed-module rot in embedded Python snippets at check time.
+
+- Clarify the documentation layers (user guides, reference, maintainer and
+  historical records), mark proposal status in the documentation index, mirror
+  the three welcome steps in the first-session guide, and state the capability
+  tiers that apply until the 4.0 stable gates pass.
+
 - Skip hashing for plain text reads. Compare text exports with one read and
   bound the binary comparison by the size of the new output.
 
