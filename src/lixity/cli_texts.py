@@ -7,6 +7,8 @@ import os
 # LIXITY_LANG=de.
 CLI_TEXTS: dict[str, dict[str, str]] = {
     "en": {
+        "analyze_language_default": "Analyzing as English (en), the default. Use --language CODE for another language or --language auto to detect it.",
+        "analyze_unused_settings": "These project settings have no effect on analysis: {keys}.",
         "audio_status_project": "Project",
         "audio_status_selected": "Selected profile",
         "audio_status_unavailable": "Profile unavailable",
@@ -185,6 +187,8 @@ CLI_TEXTS: dict[str, dict[str, str]] = {
         "show_title": "Title",
     },
     "de": {
+        "analyze_language_default": "Die Analyse verwendet standardmäßig Englisch (en). Wähle mit --language CODE eine andere Sprache oder mit --language auto die Erkennung.",
+        "analyze_unused_settings": "Diese Projekteinstellungen wirken sich auf die Analyse nicht aus: {keys}.",
         "audio_status_project": "Projekt",
         "audio_status_selected": "Gewähltes Profil",
         "audio_status_unavailable": "Profil nicht verfügbar",

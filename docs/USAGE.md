@@ -291,8 +291,17 @@ readability, dialogue and chapter measurements:
 lixity analyze manuscript.md --language en
 ```
 
+For a German manuscript, use `--language de` or set `language = "de"` in
+the project configuration. Use `--language auto` to request detection. If
+neither the command nor the project selects a language, `analyze` reports
+the English default on stderr. It also names configured `capabilities` and
+`phrases` there because neither affects analysis. JSON output stays on stdout.
+
 Add `--json` for the versioned metrics envelope. Counts distinguish full input,
 prose and regex tokens; `clean_words` retains its legacy whitespace count.
+`meta.language` identifies the resolved analysis profile. The historical field
+name `metrics.flesch_de` stores the score for that profile. Use
+`metrics.flesch_variant` to identify the formula.
 `median_sl` retains the integer upper median; `median_sl_exact` averages the
 middle pair. Dialogue percentages divide quoted tokens by tokens under the
 same configured `word_regex`, including chapter `dialog_pct`. Regenerate both

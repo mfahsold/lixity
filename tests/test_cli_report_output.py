@@ -15,6 +15,25 @@ def manuscript(tmp_path):
     return path
 
 
+def test_analyze_explains_language_default_and_unused_settings(manuscript, capsys, monkeypatch):
+    monkeypatch.setenv("LIXITY_LANG", "en")
+    (manuscript.parent / "lixity.toml").write_text(
+        'capabilities = ["example"]\n[phrases]\nexample = "garden"\n', encoding="utf-8"
+    )
+    args = ["analyze", str(manuscript), "--json"]
+    assert main(args) == 0
+    default = capsys.readouterr()
+    assert json.loads(default.out)["meta"]["language"] == "en"
+    assert "the default" in default.err
+    assert "--language auto" in default.err
+    assert "capabilities, phrases" in default.err
+
+    assert main([*args, "--language", "de"]) == 0
+    explicit = capsys.readouterr()
+    assert json.loads(explicit.out)["meta"]["language"] == "de"
+    assert "the default" not in explicit.err
+
+
 @pytest.mark.parametrize("command", ["analyze", "profile", "style", "dialogue", "pacing", "showing"])
 @pytest.mark.parametrize("json_output", [False, True])
 def test_report_destination_matches_stdout_without_duplicate_data(manuscript, tmp_path, capsys, command, json_output):

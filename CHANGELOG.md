@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Explain the English analysis default and list configured compatibility keys
+  that have no effect when running `lixity analyze`. Keep JSON output separate
+  from those stderr notices.
+
 - Store localized analysis and CLI wording in locale catalogs and share the
   same editorial marker filter between both speech projection paths.
 

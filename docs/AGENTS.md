@@ -335,6 +335,14 @@ including failed audit/probe behavior, in [research usage](research/USAGE.md).
 Analysis defaults to English; choose another manuscript language or explicit
 `auto`. `LIXITY_LANG` selects terminal messages independently. Read active
 thresholds from result metadata rather than assuming `about` defaults.
+`analyze` reports the English fallback and any configured uninterpreted
+settings on stderr. These diagnostics leave versioned JSON on stdout.
+
+Use the product version to identify the installed release, the result schema
+to parse a command response, and the archive or backup schema to read stored
+data. Discover command settings with `about --section configuration --json`
+and research entity schemas with `research schema`.
+
 Legacy configuration precedence is CLI > UI session > project > user > code.
 Since v0.7.3, analysis/export commands accept `--project PATH` and a root-local
 configured manuscript when input is omitted. These new selection modes exclude

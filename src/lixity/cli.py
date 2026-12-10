@@ -2871,6 +2871,15 @@ def _main(argv: list[str] | None = None) -> int:
         print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
         return EXIT_ERROR
 
+    if args.command == "analyze":
+        from .config import UNINTERPRETED_KEYS
+
+        if explicit_language is None and "language" not in project_config:
+            print(_m("analyze_language_default"), file=sys.stderr)
+        unused_keys = sorted(project_config.keys() & UNINTERPRETED_KEYS)
+        if unused_keys:
+            print(_m("analyze_unused_settings", keys=", ".join(unused_keys)), file=sys.stderr)
+
     if args.command in ("scenes", "canvas", "analyze", "profile", "style"):
         return _run_text_report(args, lambda: _cmd_analysis_report(args, text, config, resolved))
 

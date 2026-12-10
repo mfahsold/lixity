@@ -42,10 +42,18 @@ study with **5–8 authors and editors** to evaluate:
   unpublished private manuscript during a recorded study session):
   - **English sessions:** an editable local copy of the synthetic *Warehouse 4*
     project (`samples/first-look.md` / **Try the example offline**).
-  - **German sessions:** an editable local copy of a short synthetic or
-    public-domain German chapter fixture (e.g., *Effi Briest* opening chapters).
+  - **German sessions:** an editable local copy of the German *Schuppen 4*
+    project. Use the same receipt and passage workflow as in English.
 - **Reset:** Start every session from a fresh, unmodified copy of the fixture
   with default settings (`Analysis Off` on initial load).
+  Confirm that the interface and manuscript analysis use the study language
+  before handing over the workspace.
+
+A facilitator using the checkout can prepare the two fixtures with
+`python scripts/example_project.py --language en --output PATH` and the
+same command with `--language de` and a separate output directory. Both
+commands require a new directory. Verify the analysis language with
+`lixity analyze --project PATH --json` and read `meta.language`.
 
 Rehearse the synthetic author journey and verify the installation from the
 same source before the first session. Use the rehearsal record to diagnose
