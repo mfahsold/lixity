@@ -1709,8 +1709,7 @@ PDF** or **Download text**.
 
 The generated draft covers parties, manuscript title, purpose, ownership and
 standard exceptions, term and return/deletion, text-form consent (e.g. email
-reply, with no separate handwritten sender signature), and a clear
-non-legal-advice disclaimer. The representative line uses **Author name** from
+reply, with no separate handwritten sender signature). The representative line uses **Author name** from
 project Settings or stays blank for manual completion.
 
 Generation is completely local and stateless: no server files, recipient

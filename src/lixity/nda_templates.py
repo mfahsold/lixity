@@ -2,8 +2,7 @@
 
 Parameterized across the seven supported locales to eliminate copy-paste
 template sprawl. Each draft covers essential fields, purpose, ownership,
-exceptions, term/return-or-deletion, text-form consent, and a clear
-non-legal-advice disclaimer.
+exceptions, term/return-or-deletion, and text-form consent.
 """
 
 from __future__ import annotations
@@ -21,7 +20,6 @@ class _NdaCopy:
     consent: str
     issued_by: str
     no_signature: str
-    disclaimer: str
     colon: str = ":"
 
 
@@ -50,7 +48,6 @@ _LOCALES: dict[str, _NdaCopy] = {
         consent="Signature (or clear consent in text form, e.g. by email reply):",
         issued_by="Issued and sent by the project representative",
         no_signature="A separate handwritten signature is not required for this sent copy.",
-        disclaimer="Note: Editable plain-language draft for editorial collaboration; not legal advice.",
     ),
     "de": _NdaCopy(
         title="Vertraulichkeitsvereinbarung",
@@ -77,7 +74,6 @@ _LOCALES: dict[str, _NdaCopy] = {
         consent="Unterschrift (oder Einverständnis in Textform, z. B. per E-Mail-Antwort):",
         issued_by="Versandt durch die projektverantwortliche Person",
         no_signature="Für diese versandte Fassung ist keine gesonderte handschriftliche Unterschrift erforderlich.",
-        disclaimer="Hinweis: Bearbeitbarer Entwurf für die Zusammenarbeit am Manuskript; keine Rechtsberatung.",
     ),
     "fr": _NdaCopy(
         title="Accord de confidentialité",
@@ -103,7 +99,6 @@ _LOCALES: dict[str, _NdaCopy] = {
         consent="Signature (ou consentement sous forme textuelle, p. ex. par e-mail) :",
         issued_by="Émis et envoyé par le responsable du projet",
         no_signature="Aucune signature manuscrite distincte n'est requise pour cet envoi.",
-        disclaimer="Note : Modèle modifiable en langage clair pour la collaboration éditoriale ; ne constitue pas un avis juridique.",
         colon=" :",
     ),
     "es": _NdaCopy(
@@ -130,7 +125,6 @@ _LOCALES: dict[str, _NdaCopy] = {
         consent="Firma (o consentimiento en forma textual, p. ej. por correo electrónico):",
         issued_by="Emitido y enviado por el responsable del proyecto",
         no_signature="No se requiere una firma manuscrita aparte para esta copia enviada.",
-        disclaimer="Nota: Borrador editable en lenguaje claro para colaboración editorial; no constituye asesoramiento jurídico.",
     ),
     "it": _NdaCopy(
         title="Accordo di riservatezza",
@@ -156,7 +150,6 @@ _LOCALES: dict[str, _NdaCopy] = {
         consent="Firma (o consenso in forma testuale, ad es. con risposta via e-mail):",
         issued_by="Emesso e inviato dal responsabile del progetto",
         no_signature="Per questa copia inviata non è richiesta una firma autografa separata.",
-        disclaimer="Nota: Bozza modificabile in linguaggio chiaro per la collaborazione editoriale; non costituisce consulenza legale.",
     ),
     "pt": _NdaCopy(
         title="Acordo de confidencialidade",
@@ -182,7 +175,6 @@ _LOCALES: dict[str, _NdaCopy] = {
         consent="Assinatura (ou consentimento em forma textual, p. ex. por e-mail):",
         issued_by="Emitido e enviado pelo responsável pelo projeto",
         no_signature="Não é exigida uma assinatura manuscrita separada para esta cópia enviada.",
-        disclaimer="Nota: Minuta editável em linguagem simples para colaboração editorial; não constitui aconselhamento jurídico.",
     ),
     "nl": _NdaCopy(
         title="Geheimhoudingsovereenkomst",
@@ -208,7 +200,6 @@ _LOCALES: dict[str, _NdaCopy] = {
         consent="Handtekening (of instemming in tekstvorm, bijv. per e-mailantwoord):",
         issued_by="Uitgegeven en verzonden door de projectverantwoordelijke",
         no_signature="Voor deze verzonden versie is geen afzonderlijke handgeschreven handtekening vereist.",
-        disclaimer="Opmerking: Bewerkbaar concept in duidelijke taal voor redactionele samenwerking; geen juridisch advies.",
     ),
 }
 
@@ -231,8 +222,7 @@ def _render_template(copy: _NdaCopy) -> str:
         f"{'_' * 72}\n"
         f"{date}{c} {'_' * 28}\n\n"
         f"{copy.issued_by}{c} {{{{project_author}}}}\n"
-        f"{copy.no_signature}\n\n"
-        f"{copy.disclaimer}\n"
+        f"{copy.no_signature}\n"
     )
 
 

@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Remove the footer notice from generated confidentiality agreements in all
+  seven languages.
+
 - Name current dossier and decision revisions consistently across languages.
 - Use the shared request helper for teleprompter speech planning and repair
   the parallel browser runner retry check.
@@ -142,8 +145,7 @@ Changes in development and the current release. Earlier entries are in the
   (`null` in JSON) instead of `1.0` when `measured_cells == 0`, and fossil
   `-unreleased` anchors were removed from `docs/AGENTS.md`.
 - Streamline built-in NDA templates across all seven locales into a single
-  parameterized one-page plain-language draft with an explicit non-legal-advice
-  disclaimer, remove unused legacy `new_nda`/`status_nda` locale keys, and
+  parameterized one-page plain-language draft, remove unused legacy `new_nda`/`status_nda` locale keys, and
   tighten NDA documentation while keeping the stateless five-field generator
   and PDF/text downloads intact.
 - Ground optional genre reference corridors (`src/lixity/corridors.py`) in
