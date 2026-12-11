@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Filter inferred character dossier names with the selected language's stopwords
+  and rank whole-name occurrences. Configured names and aliases keep precedence.
+
 - Guide a first session in three steps on the welcome screen (start with the
   example, a Word/Markdown/text import, or an opened project; confirm the
   manuscript language; open a marked passage, decide, and save), and offer

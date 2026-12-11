@@ -662,6 +662,12 @@ revised proposal. **Open saved dossier** opens the created record.
 When there are no new character suggestions, **Create a character dossier
 manually** opens the same form and fills the template if the form is empty.
 
+When the project supplies no character names, recurring capitalized words
+can produce candidate names. The proposal filters stopwords for the
+selected edition language and ranks candidates by paragraphs with a
+whole-name match. Common nouns can still surface as candidates. Configured
+names and aliases take precedence.
+
 Each dossier can contain three kinds of material. The manuscript supplies
 passages and counts. Project settings supply names, variants and declared
 viewpoints. The author adds interpretations and links to claims and

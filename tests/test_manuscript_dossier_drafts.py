@@ -649,6 +649,14 @@ def test_character_draft_localizes_title_and_body_and_preserves_binding(tmp_path
     assert existing["existing_dossier"]["revision"] == 2
 
 
+def test_auto_character_candidates_use_edition_stopwords_and_whole_names() -> None:
+    german = "Ich sah Mara.\n\nIch rief Mara.\n\nIch wartete."
+    assert _auto_character_names([(1, "Arrival", german)], language="de") == ["Mara"]
+
+    english = "And Mara saw Marat.\n\nAnd Mara saw Marat.\n\nMarat waited."
+    assert _auto_character_names([(1, "Arrival", english)], language="en") == ["Marat", "Mara"]
+
+
 def test_auto_character_limit_uses_stable_order_for_tied_counts() -> None:
     names = ["Yara", "Xena", "Wanda", "Vera", "Ulla", "Tilda", "Selma", "Rosa", "Paula", "Orla", "Nora", "Mila", "Lora", "Kaya", "Jara"]
     body = "\n\n".join(f"{name} arrived.\n\n{name} waited." for name in names)

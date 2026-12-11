@@ -400,7 +400,9 @@ def extract_manuscript_dossier_drafts(
         declared_names = resolved.names.values() if isinstance(resolved.names, Mapping) else resolved.names
         excluded_character_names.update(_name_key(name) for name in declared_names)
         names_input = (
-            resolved.names or _auto_character_names(chapters, limit=draft_settings.inferred_character_limit)
+            resolved.names or _auto_character_names(
+                chapters, language=lang_key, limit=draft_settings.inferred_character_limit,
+            )
         ) if want_characters else ()
         if names_input:
             pres = presence_report(

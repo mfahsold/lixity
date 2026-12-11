@@ -20,6 +20,7 @@ from ..dossier_draft_settings import (
     resolve_dossier_draft_settings,
 )
 from ..format import num, pct
+from ..language import get_language_profile
 from ..markdown_parser import (
     CountedChapterPassage,
     chapter_body_line_offsets,
@@ -115,15 +116,21 @@ def character_overview_markdown(
 
 
 def _auto_character_names(
-    chapters: Sequence[tuple[int, str, str]], *, limit: int = DEFAULT_INFERRED_DOSSIER_LIMIT,
+    chapters: Sequence[tuple[int, str, str]], *, language: str = "en",
+    limit: int = DEFAULT_INFERRED_DOSSIER_LIMIT,
 ) -> list[str]:
     if not limit:
         return []
+    stopwords = get_language_profile(language).stopwords
     counts: Counter[str] = Counter()
     for _number, _title, body in chapters:
         paragraphs = prose_paragraphs(body, _front_matter=False)
+        # Dossiers offer inferred candidates in every supported language. The scene
+        # guard for German applies only to scene signals.
         for name in _chapter_recurring_names(paragraphs):
-            counts[name] += sum(1 for paragraph in paragraphs if name in paragraph)
+            if name.casefold() not in stopwords:
+                pattern = _name_pattern(re.escape(name), case_sensitive=True)
+                counts[name] += sum(bool(pattern.search(paragraph)) for paragraph in paragraphs)
     return sorted(counts, key=lambda name: (-counts[name], name.casefold(), name))[:limit]
 
 
@@ -242,7 +249,7 @@ def _character_evidence(
     config, resolved_language = resolve_document_config(text, language, project_config=settings)
     resolved = resolve_character_settings(None, settings)
     chapters = split_chapters(text, config)
-    names = resolved.names or _auto_character_names(chapters)
+    names = resolved.names or _auto_character_names(chapters, language=resolved_language.key)
     patterns = dict(names.items()) if isinstance(names, Mapping) else {name: name for name in names}
     selected_patterns = [pattern for pattern, label in patterns.items() if label == character]
     if not selected_patterns:
