@@ -983,6 +983,11 @@
       related.dataset.readerAction = "research";
       related.textContent = uiLabel("passage_research"); tools.appendChild(related);
     }
+    if (window.LixityPassageSuggestions?.canOpen(panel)) {
+      var suggest = actionButton("passage-suggestions", "research_passage_suggestions", false);
+      suggest.addEventListener("click", function() { window.LixityPassageSuggestions.open(panel); });
+      tools.appendChild(suggest);
+    }
     context.appendChild(tools);
     var editionReview = window.LixityEditionReview?.readerPassageDetails(panel);
     if (editionReview) context.appendChild(editionReview);
@@ -1120,6 +1125,9 @@
       if (document.getElementById("reader-speech") && panel.dataset.paragraphSha256) {
         fragment.appendChild(actionButton("direction", "speech_direction_title", true));
       }
+      if (window.LixityPassageSuggestions?.canOpen(panel)) {
+        fragment.appendChild(actionButton("passage-suggestions", "research_passage_suggestions", true));
+      }
     }
     if (panel.querySelector("[data-manuscript-link-selection]")) {
       var hasSub = savedRange && Array.from(savedRange.toString()).length > 0 && Array.from(savedRange.toString()).length <= 10000;
@@ -1162,6 +1170,8 @@
     if ((action === "values" || action === "companion") && document.body.classList.contains("reader-focus")) setFocus(false);
     if (action === "values") {
       inspectValues(panel, point, returnTarget);
+    } else if (action === "passage-suggestions") {
+      window.LixityPassageSuggestions.open(panel);
     } else if (action === "direction") {
       document.dispatchEvent(new CustomEvent("lixity:open-speech-studio", {
         detail: {mode:"reader", passage:panel, opener:returnTarget}

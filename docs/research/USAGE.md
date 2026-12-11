@@ -649,11 +649,15 @@ The command neither retains text nor writes dossiers or timeline entries.
 In the development browser workspace, open **Research → Dossiers → Dossiers from
 the manuscript → Local passage suggestions**. Use **Use current paragraph**
 after selecting a paragraph in the reader, or enter its source line
-range. Choose a suggestion type and the name of an installed local model.
+range. You can also use **Local passage suggestions** from the reader's
+paragraph menu or analysis details to open the form with that paragraph filled
+in. Choosing the action opens the form for review. Choose a suggestion type and
+the name of an installed local model, then run the request.
 Open a result’s passage to verify the wording or add the quote to the
 dossier composer. The action preserves existing draft fields and text. Review the quote and any proposed movement status
 before choosing the composer’s save action. The prepared draft contains
-the quote and line range as text. Use the existing manuscript-link workflow
+the quote and line range as text. For movement, it also records the proposed
+participant, route and statement status. Use the existing manuscript-link workflow
 when a stored, version-bound association is needed. The installed browser
 runtime needs the optional extra and a reachable local model service. The
 default port is 11434. Set the optional `ollama.port` in the installation’s

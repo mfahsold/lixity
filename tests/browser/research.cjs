@@ -972,6 +972,17 @@ server.serve_forever()
     await page.locator('#btn-submit-open-project').click();
     await expect(page.locator('#modal-project-open')).toBeHidden();
     await expect(page.locator('body')).toHaveAttribute('data-has-manuscript', 'true');
+    await page.locator('#tab-view-analysis').click();
+    const modelPassage = page.locator('#chapters .ptext[data-start="3"]');
+    const paragraphActions = modelPassage.locator('.reader-paragraph-actions');
+    await paragraphActions.click();
+    const passageMenu = page.locator('#manuscript-context-menu');
+    await passageMenu.getByRole('menuitem', {name: 'Local passage suggestions'}).click();
+    await expect(page.locator('#research-tab-dossiers')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#r-passage-start')).toHaveValue('3');
+    await expect(page.locator('#r-passage-end')).toHaveValue('3');
+    await expect(page.locator('#r-passage-kind')).toBeFocused();
+    await expect(page.locator('#r-passage-results')).toBeEmpty();
     await page.route('**/api/research-compare', route => route.fulfill({status: 500, json: {ok: false, message: 'Synthetic comparison failure'}}));
     await openSourceComparison(page, sourceAfterReopen.sources[0].id);
     await page.locator('#r-ground-btn').click();

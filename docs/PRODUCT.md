@@ -69,7 +69,9 @@ to identify the exact installation.
 
 The development checkout can optionally preview character, place and movement
 suggestions from selected manuscript paragraphs using the CLI and a configured
-local model. Suggestions carry exact text selectors and require author review.
+local model. In the workspace, authors can start from paragraph analysis
+details and review the suggestions before adding one to a dossier draft.
+Suggestions carry exact text selectors and require author review.
 The preview creates no research records.
 [Local passage suggestions](research/USAGE.md#local-passage-suggestions)
 

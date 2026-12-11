@@ -38,17 +38,44 @@
   document.addEventListener("focusin", rememberParagraph);
   document.addEventListener("pointerdown", rememberParagraph);
 
-  form.addEventListener("input", clear);
-  document.getElementById("r-passage-from-reader").addEventListener("click", function() {
+  function useParagraph(paragraph) {
     clear();
-    var paragraph = selectedParagraph?.paragraph;
-    if (!paragraph?.isConnected || selectedParagraph.context !== JSON.stringify(context())) {
-      message("research_passage_select_first", "err");
-      return;
-    }
     start.value = paragraph.dataset.start;
     end.value = paragraph.dataset.end;
+  }
+
+  form.addEventListener("input", clear);
+  document.getElementById("r-passage-from-reader").addEventListener("click", function() {
+    var paragraph = selectedParagraph?.paragraph;
+    if (paragraph?.isConnected && selectedParagraph.context === JSON.stringify(context())) {
+      useParagraph(paragraph);
+    } else {
+      clear();
+      message("research_passage_select_first", "err");
+    }
   });
+
+  function canOpen(paragraph) {
+    return !window.LixitySite.readOnly &&
+      paragraph?.isConnected && paragraph.matches("#chapters .ptext[data-start][data-end]") &&
+      paragraph.dataset.paragraphSha256 && !form.closest("[hidden]") &&
+      Object.values(context()).every(Boolean);
+  }
+
+  window.LixityPassageSuggestions = {
+    canOpen: canOpen,
+    open: function(paragraph) {
+      if (!canOpen(paragraph)) return;
+      useParagraph(paragraph);
+      switchActiveView("research");
+      showResearchTab(document.getElementById("research-tab-dossiers"));
+      var disclosure = form.closest("details");
+      document.getElementById("r-dos-drafts-box").open = true;
+      disclosure.open = true;
+      LixityComponents.scrollIntoViewSafe(disclosure);
+      kind.focus({preventScroll: true});
+    }
+  };
 
   function element(tag, value) {
     var node = document.createElement(tag);
@@ -100,7 +127,7 @@
         var bodyField = document.getElementById("r-dos-body");
         var excerpt = uiFormat("research_passage_review_line", {
           start: selection.start_line, end: selection.end_line
-        }) + (annotation ? " · " + annotation : "") + "\n\n" +
+        }) + (move ? " · " + annotation + "\n\n" + title : "") + "\n\n" +
           quote.split("\n").map(function(line) { return "> " + line; }).join("\n");
         if (!titleField.value.trim()) titleField.value = Array.from(title).slice(0, 500).join("");
         if (!("\n\n" + bodyField.value + "\n\n").includes("\n\n" + excerpt + "\n\n")) {
