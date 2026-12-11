@@ -125,13 +125,13 @@ For a review state, describe the operation or current evidence, for example
 **Erneut prüfen / Review again** after a source change. A state change says
 which source was reviewed. It establishes no new interpretation.
 
-### Quality verdict wording (canonical)
+### Help for measurements
 
-Use one canonical form so the 20+ occurrences stay comparable.
-EN: **not a quality verdict, score, ranking or recommendation about literary quality**.
-DE: **kein literarisches Qualitätsurteil, keine Wertung, kein Ranking und keine Empfehlung**.
-Historical variants (`not a quality score/grade/rating`, `keine Qualitätsbewertung`)
-mean the same rule; prefer the canonical form for new copy and converge on touch.
+Name what Lixity measures, the comparison it makes, and what the writer can
+inspect next. For example, “Reread the highlighted passage in context” /
+“Lies die markierte Stelle im Zusammenhang.” Describe a specific limitation
+when it affects interpretation, such as a minimum sample size or a result
+that only applies to the selected chapter.
 
 ### Resource boundaries and editorial style
 
