@@ -623,6 +623,29 @@ matching headings are ambiguous and require reading the full dossier. Direct ID,
 `show ID`, `inspect ID` and `--dossier-id ID` use the same section read. An explicit
 `--revision N` retains that version; opening text never re-pins or saves it.
 
+### Local passage suggestions
+
+The optional `langextract` installation extra enables a read-only
+`research passage-suggestions` command. Use an installed local Ollama model
+with cloud features disabled in the daemon. The command sends only the
+selected displayed paragraphs to the local loopback port.
+
+```sh
+lixity research passage-suggestions --project ./novel --kind relocation \
+  --start-line 12 --end-line 16 --model MODEL
+```
+
+Choose `character`, `location`, or `relocation`. `--port` selects the local
+Ollama port (11434 by default). A line selects its whole displayed paragraph.
+A request can cover up to eight displayed paragraphs and 6,000 characters.
+Output includes the manuscript digest, exact paragraph selectors, an
+unreviewed status and the number of rejected extractions. Movement
+suggestions include the proposed person, origin, destination and statement
+status. Check that status against the full passage before using it in a
+dossier or timeline. A literal quotation can still support an incorrect
+interpretation. Review accepted names in the existing dossier workflow.
+The command neither retains text nor writes dossiers or timeline entries.
+
 ### Manuscript-driven dossier drafts
 
 `dossier-drafts` inspects a manuscript and returns read-only character, scene

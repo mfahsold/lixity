@@ -44,6 +44,7 @@ def _resolve_manuscript_input(args: argparse.Namespace) -> None:
             "compare",
             "terms",
             "dossier-drafts",
+            "passage-suggestions",
             "dossier-refresh-character",
             "dossier-from-manuscript",
         )
@@ -54,7 +55,7 @@ def _resolve_manuscript_input(args: argparse.Namespace) -> None:
     from .repository import Repository, ResearchError
 
     repository = Repository(args.project)
-    if args.research_command != "dossier-drafts" or repository.data.is_dir():
+    if args.research_command not in ("dossier-drafts", "passage-suggestions") or repository.data.is_dir():
         repository.snapshot()
     args.manuscript = configured_manuscript(repository.root)
     if args.manuscript is None:
@@ -394,6 +395,13 @@ def run(args: argparse.Namespace) -> int:
                 language=args.language,
                 kind=args.kind,
                 exclude_existing=not args.include_existing,
+            )
+        elif command == "passage-suggestions":
+            from .passage_suggestions import passage_suggestions
+
+            result = passage_suggestions(
+                args.project, args.manuscript, start_line=args.start_line, end_line=args.end_line,
+                language=args.language, kind=args.kind, model=args.model, port=args.port,
             )
         elif command == "dossier-refresh-character":
             result = api.refresh_character_dossier(

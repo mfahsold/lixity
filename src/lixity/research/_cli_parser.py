@@ -21,6 +21,7 @@ OUTPUT_FORMATS: dict[str, tuple[tuple[str, ...], str]] = {
     "timeline": (("text", "md", "json"), "json"),
     "dossier": (("json", "table", "text"), "json"),
     "dossier-drafts": (("json",), "json"),
+    "passage-suggestions": (("json",), "json"),
     "dossier-refresh-character": (("json",), "json"),
     "dossier-from-manuscript": (("json",), "json"),
     "dossier-images": (("json",), "json"),
@@ -157,6 +158,12 @@ COMMAND_DEFINITIONS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     (
         "dossier-drafts",
         "Preview deterministic character, scene and place dossiers from a manuscript; read-only JSON",
+        "Dossiers, claims and decisions",
+        (),
+    ),
+    (
+        "passage-suggestions",
+        "Preview characters, places or movements from selected lines using a local Ollama model",
         "Dossiers, claims and decisions",
         (),
     ),
@@ -456,6 +463,11 @@ _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
         "Read image references across active dossiers. Missing provenance is a metadata presence\n"
         "check, not a determination of image rights. This command does not capture images.",
         ("dossier-images --project ./novel --missing-provenance",),
+    ),
+    "passage-suggestions": (
+        "Preview unreviewed suggestions for an explicit line range using an installed local Ollama model. "
+        "Install the optional langextract extra. The command writes no research records.",
+        ("passage-suggestions --project ./novel --kind location --start-line 12 --model gemma4:12b",),
     ),
     "dossier-drafts": (
         "Preview character, scene and place proposals using the selected manuscript\n"
@@ -1460,6 +1472,16 @@ def configure(
             command.add_argument(
                 "--offset", type=int, default=0, help="Zero-based reference offset"
             )
+        elif name == "passage-suggestions":
+            from .passage_suggestions import KINDS
+
+            _add_manuscript_argument(command)
+            command.add_argument("--model", required=True, help="Installed local Ollama model name")
+            command.add_argument("--port", type=int, default=11434, help="Loopback Ollama port")
+            command.add_argument("--kind", choices=KINDS, required=True, help="Type of suggestion to preview")
+            command.add_argument("--start-line", required=True, type=int, help="First manuscript line to include")
+            command.add_argument("--end-line", type=int, help="Last manuscript line to include (default: start line)")
+            command.add_argument("--language", help="Override the selected edition language")
         elif name == "dossier-refresh-character":
             _add_manuscript_argument(command)
             command.add_argument("--dossier-id", required=True, help="Existing generated character dossier UUID")

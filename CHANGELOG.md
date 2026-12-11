@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Add optional local LangExtract passage suggestions for characters, places and
+  movement statements with exact, reviewable manuscript selections.
+
 - Filter inferred character dossier names with the selected language's stopwords
   and rank whole-name occurrences. Configured names and aliases keep precedence.
 

@@ -55,6 +55,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+langextract = ["langextract==1.7.2"]
 linguistics = ["spacy>=3.8,<3.9"]
 linguistics-stanza = ["stanza>=1.15,<1.16"]
 dev = [
