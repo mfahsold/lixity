@@ -5,15 +5,6 @@ guides are available in German, English, French, Spanish, Italian, Portuguese
 and Dutch. The technical manuals are maintained in English.
 [Language coverage](LOCALIZATION.md)
 
-The documentation has three layers. **Start here** and **Find a task** are for
-people using Lixity: short paths from a goal to the workflow that does it.
-**Understand results and integrate Lixity** is the reference layer: formulas,
-limits, commands, and machine contracts. **Maintain the documentation** and
-**Historical records and proposals** are for maintainers: where to edit, what
-is already shipped, and which design documents are records rather than
-current behavior. If a statement matters for a decision, follow it to the
-reference layer instead of quoting a guide.
-
 ## Start here
 
 1. [Read the passage behind a mark](guides/first-look.html#passage) in the
@@ -57,7 +48,7 @@ reference layer instead of quoting a guide.
 | Speech planning, jobs, workers and capture | [Audio integration architecture](AUDIO_ARCHITECTURE.md) |
 | Public website events and statistics | [Measurement architecture](ARCHITECTURE.md#public-website-measurement) |
 | Development, checks and publication | [Contributor guide](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md) · [Desktop maintainers' guide](https://github.com/mfahsold/lixity/blob/main/desktop/README.md) |
-| Product priorities, feedback criteria and user study | [Product direction](PRODUCT.md) · [Task-based user study protocol](https://github.com/mfahsold/lixity/blob/main/docs/USER_STUDY_PROTOCOL.md) · [Compare manuscript workflows](guides/manuscript-analysis-tools.html) |
+| Product scope and capability boundaries | [Product direction](PRODUCT.md) |
 | Licensing and project funding | [Licensing](LICENSING.md) · [Project funding and use of funds](guides/support.html) |
 | Report a bug or security issue | [GitHub issues](https://github.com/mfahsold/lixity/issues) for reproducible bugs · [Security policy](https://github.com/mfahsold/lixity/blob/main/SECURITY.md) for private reports |
 

@@ -1791,34 +1791,9 @@ detectors or speaker attribution. [Gurung & Lapata (2024)](https://aclanthology.
 [Zehe et al. (2021)](https://aclanthology.org/2021.eacl-main.276/) ·
 [Zehe et al. (2025)](https://aclanthology.org/2025.naacl-long.500/)
 
-#### Exploratory author study proposal
-
-Recruit 8–12 authors for a within-subject usability study. Use three synthetic
-fixtures with predefined measurement changes, plus passages from chapter 26 of
-*Effi Briest* and chapter 35 of *Pride and Prejudice*. Include an equal-share
-pair with different block lengths, a signed within-scene change, and a fixture
-with insufficient support or unresolved quotation marks. Freeze the baseline
-scene panel at a named revision. Counterbalance condition order and passage
-assignment across authors. Record prior familiarity with the public passages
-and language proficiency. [Fontane, Project Gutenberg #5323](https://www.gutenberg.org/ebooks/5323) ·
-[Austen, Project Gutenberg #1342](https://www.gutenberg.org/ebooks/1342)
-
-| Question | Procedure and outcome |
-| --- | --- |
-| RQ1 · Locate a measured change | Compare the baseline scene panel with the two-track reading view on matched tasks. Record the first correctly identified passage or boundary, task time and number of text-specific revision questions. Synthetic fixtures supply exact target locations. For published passages, predefine permissible observations and record ambiguities. |
-| RQ2 · Formulate a revision question | Compare the scene review task with and without the intent card, holding measured evidence constant. Two raters independently code think-aloud records for a specific passage, a stated intent, and a question the author can check. Record counts, agreement and Cohen's κ per binary criterion when estimable, before adjudicating disagreements. |
-| RQ3 · Revisit an intent | After an assigned revision to a synthetic text, ask authors to find the held-over intent, explain its review state, and reopen the relevant passage. Compare previously reviewed and unreviewed states. Record recovery and interpretation accuracy, time and whether the author explicitly confirms after rereading. |
-
-Preregister the materials, assignment, hypotheses, rubric, exclusions and
-stopping rule before recruitment. Keep consent, recordings and identifiable
-notes outside the repository. Report task completion, missing results and
-within-author differences descriptively with the exact sample and limitations.
-The outcomes are about using the interface. They exclude reader affect,
-literary merit and prose quality. The existing nominal FDR estimates concern
-manuscript diagnostics and do not calibrate study outcomes. Research on
-foregrounding and engagement uses its own materials and observations.
-[Miall & Kuiken (1994), *Poetics* 22(5), 389–407](https://doi.org/10.1016/0304-422X%2894%2900011-5) ·
-[Busselle & Bilandzic (2009), *Media Psychology* 12(4)](https://doi.org/10.1080/15213260903287259)
+Scene measurements describe the supplied text. Reader response, literary
+merit and author usability need separate evidence. The exploratory FDR
+selection for manuscript diagnostics does not measure those outcomes.
 
 ## Manuscript evidence in dossier suggestions
 

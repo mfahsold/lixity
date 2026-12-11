@@ -729,8 +729,7 @@ Changes in development and the current release. Earlier entries are in the
   intervals for English and German sentence boundaries, dialogue cues and tense
   cues, and strengthen `docs/STABILITY.md` and `docs/METHODS.md` caveats.
 - Align public case-study blog posts, `README.md`, `docs/PRODUCT.md` and the
-  seven-language homepage copy with `STABILITY.md`, publish the task-based
-  usability study protocol (`docs/USER_STUDY_PROTOCOL.md`), and document
+  seven-language homepage copy with `STABILITY.md` and document
   AI-model version disclosure in `CONTRIBUTING.md`.
 - Open local measurement explanations inside the desktop workspace and style
   their controls consistently in passage cards, panels and revision comparisons.

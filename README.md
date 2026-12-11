@@ -59,9 +59,9 @@ rereading. Use the surrounding text to make the editorial decision.
 
 ## Use the analysis engine
 
-Use the CLI for repeatable file analysis. English is the default. Choose
-`--language auto` to opt into detection. The same engine supports the Python
-and local HTTP APIs and the read-only MCP server.
+Use the CLI for repeatable file analysis. Choose `--language auto` to opt
+into detection. The same engine supports the Python and local HTTP APIs and
+the read-only MCP server.
 [Commands and configuration](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md) ·
 [Automation contracts](https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md) ·
 [Agent skill](https://github.com/mfahsold/lixity/blob/main/skills/lixity/SKILL.md)

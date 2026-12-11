@@ -56,7 +56,8 @@ Apply the same human review, deterministic checks and licensing requirements.
 | Repository-wide agent rules | `AGENTS.md` | Commit concise, durable guidance |
 | Agent operating rules that `AGENTS.md` delegates to | `AGENT_PROFILE.md` | Commit only durable rules; a session log belongs in `.planning/` |
 | Reusable agent workflows | `skills/<name>/SKILL.md` | Keep one canonical copy of each skill with links to the manuals that own implementation details |
-| Task plans, session notes, temporary implementation decisions | `.planning/` | Local only, ignored |
+| Product requirements, milestones, task plans and operational study protocols | `.planning/` | Local only, ignored |
+| Participant contact details, consent, session notes and recordings | Separate private study storage | Local only. Publish approved, de-identified findings separately when appropriate. |
 | Browser screenshots, traces and diagnostic scratch output | `.artifacts/` or `/tmp` | Local only; reviewed public examples are a separate deliberate addition |
 | Local outreach and marketing operations | Separate local storage, optionally linked through `outreach/` | Local only, ignored |
 | Private manuscripts, retained source material, applications, agreements, correspondence and backups | Separate private project storage | Local only, including exports and diagnostics derived from them |
