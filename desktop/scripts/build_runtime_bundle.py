@@ -3,7 +3,7 @@
 
 The core bundle contains only:
   - A relocatable python-build-standalone CPython 3.12 runtime
-  - The verified Lixity wheel and its 3 runtime dependencies (pydantic, rich, orjson)
+  - The verified Lixity wheel and its runtime dependencies (pydantic, rich)
 
 Optional OCR, linguistics (spaCy/Stanza) and speech-synthesis workers stay outside
 the desktop core bundle in explicit user-managed runtimes.

@@ -9,7 +9,8 @@ delay and profiling identifies analysis as its cause.
 [Desktop host boundary](ARCHITECTURE.md#desktop-host-boundary)
 
 The shared Python distribution supports Python 3.10 and later. Its runtime
-dependencies are `pydantic`, `rich`, `orjson` and `tomli` on Python 3.10.
+dependencies are `pydantic`, `rich` and `tomli` on Python 3.10; JSON uses
+the standard library via `lixity._json`.
 Statistical code uses the standard library. The evaluation preserves
 deterministic offline analysis, immutable revisions, evidence links and
 the published CLI, JSON and archive contracts.
