@@ -18,9 +18,11 @@ Changes in development and the current release. Earlier entries are in the
   with the optional project positional). The hosted native workflow
   also installs ffmpeg on Windows for the demo-audio decode tests.
 
-- Fetch the offloaded video binaries in the hosted test and native
-  workflows (and install ffmpeg on the macOS native job), so fresh
-  checkouts run the full video pipeline tests again.
+- Fetch the offloaded video binaries in the hosted test, browser and
+  native workflows (and install ffmpeg on the macOS/Windows native
+  jobs), so fresh checkouts run the full video pipeline tests again.
+  The demo-audio decode helper also no longer holds its temporary WAV
+  open on Windows while ffmpeg overwrites it.
 
 - Accept two embedded `dompurify` advisories (GHSA-qm7q-q8h9-jg8q,
   GHSA-hrxw-jjj6-2g2j) in the vendor audit baseline until 2027-03-31:

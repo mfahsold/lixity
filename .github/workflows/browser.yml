@@ -56,6 +56,8 @@ jobs:
           mkdir -p "$PIP_CACHE_DIR"
           python -m pip install ".[dev]"
           printf '%s\n' "$RUNNER_TEMP/browser-venv/bin" >> "$GITHUB_PATH"
+      - name: Fetch offloaded video binaries for staged-site suites
+        run: python scripts/media_assets.py fetch --verify
       - name: Install pinned browser tooling
         id: browser_dependencies
         timeout-minutes: 2

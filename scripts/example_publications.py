@@ -744,13 +744,19 @@ def _decode_reviewed_audio_to_wav(path: Path, source: bytes, chapter: int) -> by
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise RuntimeError(f"ffmpeg is required to decode reviewed {path.suffix} audio for publication builds")
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp:
+    # delete=False: on Windows the still-open handle of a delete=True
+    # temporary file blocks ffmpeg from overwriting it (Permission denied).
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        tmp_path = Path(tmp.name)
+    try:
         subprocess.run(  # noqa: S603
             [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(path),
-             "-c:a", "pcm_s16le", "-ar", "24000", "-ac", "1", tmp.name],
+             "-c:a", "pcm_s16le", "-ar", "24000", "-ac", "1", str(tmp_path)],
             check=True,
         )
-        return Path(tmp.name).read_bytes()
+        return tmp_path.read_bytes()
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 def build_publication_examples(root: Path, project: Path) -> dict[str, Path]:
