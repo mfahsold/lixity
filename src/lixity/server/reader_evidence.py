@@ -4,8 +4,7 @@ from collections import OrderedDict
 from collections.abc import Iterator, Mapping
 from threading import Lock
 
-import orjson
-
+from .._json import dumps_bytes
 from ..language import ResolvedLanguage
 from ..models import CorpusConfig
 from ..paragraph_evidence import ParagraphEvidence, ParagraphMatcher, ReaderEvidenceSource
@@ -68,7 +67,7 @@ class ReaderEvidenceBatches:
                     if paragraph.tense_analysis is not None:
                         detail["tense"]["grammar"] = paragraph.tense_analysis
                     paragraphs[f"p-{index}"] = detail
-            body = orjson.dumps({"ok": True, "schema_version": "lixity-paragraph-evidence-batch/1",
+            body = dumps_bytes({"ok": True, "schema_version": "lixity-paragraph-evidence-batch/1",
                                  "paragraphs": paragraphs})
             if len(body) <= _CACHE_BYTES:
                 while self._bytes + len(body) > _CACHE_BYTES:

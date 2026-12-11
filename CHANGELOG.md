@@ -12,6 +12,14 @@ Changes in development and the current release. Earlier entries are in the
   AGENT_PROFILE, add a write gate to the Lixity skill, and consolidate browser
   changed-path mapping tests into `test_ci_selection.py` (no assertions removed).
 
+- Replace the `orjson` runtime dependency with a standard-library JSON
+  helper (`lixity._json`) that preserves the previous serialization
+  semantics (non-finite floats as null, native datetime/UUID handling,
+  compact and indented forms). The change removes four PYSEC-2026
+  advisories against the latest available orjson release, for which no
+  fixed version exists yet; output bytes for existing payloads are
+  unchanged in the affected tests.
+
 - Clarify help for book PDF credits, analysis thresholds, scene measures and
   audio review in all seven languages. Simplify the NDA guide.
 

@@ -9,9 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import orjson
-
 from lixity import api
+from lixity._json import dumps_bytes
 from lixity.analyzer import CorpusAnalyzer
 from lixity.cli import main
 from lixity.pipeline import resolve_document_config
@@ -159,7 +158,7 @@ class SceneContracts(unittest.TestCase):
             with contextlib.redirect_stdout(output):
                 self.assertEqual(main(["scenes", str(manuscript), "--json"]), 0)
             expected = api.scenes(text, project_config=settings)
-            self.assertEqual(output.getvalue().encode(), orjson.dumps(expected, option=orjson.OPT_INDENT_2) + b"\n")
+            self.assertEqual(output.getvalue().encode(), dumps_bytes(expected, indent=True) + b"\n")
             self.assertEqual(json.loads(output.getvalue())["scenes"]["items"][0]["chapter_title"], title)
             self.assertEqual(json.loads(output.getvalue())["scenes"]["items"][0]["group"], group)
 

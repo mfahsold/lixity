@@ -5,10 +5,10 @@ import shutil
 import subprocess
 from dataclasses import replace
 
-import orjson
 import pytest
 
 from lixity import api, style_fingerprint
+from lixity._json import dumps_bytes
 from lixity.cli import main
 from lixity.style_profile import ParagraphProfile
 
@@ -54,7 +54,7 @@ def test_help_offers_a_read_count_compare_path_without_changing_defaults(capsys)
 def test_default_profile_stays_byte_identical_to_v2_api(manuscript, capsys, arguments):
     status, output, errors = run(capsys, manuscript, *arguments)
     assert status == 0, errors
-    expected = orjson.dumps(api.profile(TEXT, project_config={}), option=orjson.OPT_INDENT_2)
+    expected = dumps_bytes(api.profile(TEXT, project_config={}), indent=True)
     assert output.encode() == expected + b"\n"
     assert json.loads(output)["meta"]["schema_version"] == 2
 

@@ -2,10 +2,10 @@
 
 import json
 
-import orjson
 import pytest
 
 from lixity import api
+from lixity._json import dumps_bytes
 from lixity.cli import main
 
 TEXT = (
@@ -69,7 +69,7 @@ def test_selected_items_keep_original_ids_and_full_manuscript_baselines(manuscri
 def test_unfiltered_json_remains_exact(manuscript, capsys):
     status, output, errors = run(capsys, manuscript, "--json")
     assert status == 0, errors
-    assert output.encode() == orjson.dumps(api.scenes(TEXT, project_config=SETTINGS), option=orjson.OPT_INDENT_2) + b"\n"
+    assert output.encode() == dumps_bytes(api.scenes(TEXT, project_config=SETTINGS), indent=True) + b"\n"
 
 
 @pytest.mark.parametrize("arguments", [

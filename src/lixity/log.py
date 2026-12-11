@@ -32,8 +32,7 @@ from secrets import token_hex
 from threading import RLock
 from typing import IO, TYPE_CHECKING, Any
 
-import orjson
-
+from lixity._json import dumps_bytes
 from lixity.env import (
     debug_enabled,
     json_logging_enabled,
@@ -160,7 +159,7 @@ class _JsonFormatter(logging.Formatter):
                 entry["exception"] = record.exc_text
         if record.stack_info:
             entry["stack_info"] = self.formatStack(record.stack_info)
-        return orjson.dumps(entry).decode("utf-8")
+        return dumps_bytes(entry).decode("utf-8")
 
 
 class _UtcFormatter(logging.Formatter):

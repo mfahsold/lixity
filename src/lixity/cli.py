@@ -12,9 +12,8 @@ from io import StringIO
 from time import monotonic as _monotonic
 from typing import TYPE_CHECKING, Any
 
-import orjson
-
 from . import __version__
+from ._json import dumps_bytes
 from .cli_texts import CLI_TEXTS as CLI_TEXTS
 from .cli_texts import _lang, _m
 from .io import FileUtils
@@ -114,9 +113,8 @@ def _thresholds_from_args(
 
 
 def _json(payload: object, indent: bool = False) -> str:
-    """Serialises to UTF-8 JSON with orjson (one serializer for the whole CLI)."""
-    option = orjson.OPT_NON_STR_KEYS | (orjson.OPT_INDENT_2 if indent else 0)
-    return orjson.dumps(payload, option=option).decode("utf-8")
+    """Serialises to UTF-8 JSON (one serializer for the whole CLI)."""
+    return dumps_bytes(payload, indent=indent).decode("utf-8")
 
 
 _META = {
@@ -2094,7 +2092,7 @@ def _main(argv: list[str] | None = None) -> int:
                 triage_report = review_analysis(args.project, manuscript=args.manuscript, language=args.language,
                                                tense_model=args.tense_model, tense_scope=args.tense_scope)
             if args.json:
-                print(orjson.dumps(triage_report, option=orjson.OPT_INDENT_2).decode())
+                print(dumps_bytes(triage_report, indent=True).decode())
             else:
                 print(f"Tense-pattern review: {triage_report['completed']} / {triage_report['total']} decisions completed.")
                 print("Differences are not errors; changed is your assertion, and later remains open.")
@@ -2134,7 +2132,7 @@ def _main(argv: list[str] | None = None) -> int:
             result = {"schema_version": DOCTOR_SCHEMA, "ok": False,
                       "error": {"code": "invalid-service-port", "message": _m("doctor_invalid_service_port")}}
         if args.json:
-            print(orjson.dumps(result).decode("utf-8"))
+            print(dumps_bytes(result).decode("utf-8"))
         elif "error" in result:
             print(f"{_m('err_prefix')} {result['error']['message']}", file=sys.stderr)
         else:

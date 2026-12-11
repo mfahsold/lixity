@@ -19,7 +19,8 @@ behavior and keep changes within the task.
   installer definitions in `packaging/`. Guides live in `docs/`.
   Canonical agent skills live in `skills/`.
 - Analysis stays offline and deterministic on Python 3.10+. Runtime
-  dependencies are `pydantic`, `rich`, `orjson` and `tomli` on Python 3.10.
+  dependencies are `pydantic`, `rich`, and `tomli` on Python 3.10; JSON
+  uses the standard library via `lixity._json`.
   Statistical code uses the standard library. Discuss new required dependencies
   before adding them.
 - Install from the [latest published release](https://github.com/mfahsold/lixity/releases/latest).

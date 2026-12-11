@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import orjson
+from ._json import loads as _json_loads
 
 _LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "nl")
 _LOCALES_DIR = Path(__file__).resolve().with_name("locales")
@@ -67,7 +67,7 @@ PROJECT_STRUCTURE_ISSUE_LABELS = {
 def _load_locale(language: str) -> dict[str, str]:
     if language not in _LANGUAGES:
         raise KeyError(language)
-    data = orjson.loads((_LOCALES_DIR / f"{language}.json").read_bytes())
+    data = _json_loads((_LOCALES_DIR / f"{language}.json").read_bytes())
     if not isinstance(data, dict):
         raise ValueError(f"Workspace locale catalog {language!r} must be a JSON object")
     return data
@@ -82,7 +82,7 @@ def analysis_labels_for(language: str) -> dict[str, str]:
     """Load shared analysis and CLI labels, including the generic profile overrides."""
     if language not in (*_LANGUAGES, "generic"):
         return analysis_labels_for("en")
-    data: dict[str, str] = orjson.loads(
+    data: dict[str, str] = _json_loads(
         (_LOCALES_DIR / "analysis" / f"{language}.json").read_bytes()
     )
     if language == "generic":

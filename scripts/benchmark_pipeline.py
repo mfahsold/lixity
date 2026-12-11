@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import hashlib
+import json
 import platform
 import statistics
 import sys
@@ -17,8 +18,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-import orjson
-
+from lixity._json import dumps_bytes
 from lixity.analyzer import CorpusAnalyzer
 from lixity.dialogue import dialogue_report
 from lixity.motifs import motif_report
@@ -42,7 +42,10 @@ DEFAULT_CORPUS = (
 
 
 def _digest(payload: Any) -> str:
-    raw = orjson.dumps(payload, option=orjson.OPT_SORT_KEYS | orjson.OPT_NON_STR_KEYS, default=str)
+    try:
+        raw = dumps_bytes(payload, sort_keys=True)
+    except TypeError:
+        raw = json.dumps(payload, default=str, sort_keys=True).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()[:16]
 
 
@@ -250,7 +253,7 @@ def main() -> int:
         "results": results,
     }
     if args.json:
-        print(orjson.dumps(payload, option=orjson.OPT_INDENT_2).decode("utf-8"))
+        print(dumps_bytes(payload, indent=True).decode("utf-8"))
         return 0
 
     rss_label = f"{peak_rss:.2f} MiB" if peak_rss is not None else "unavailable"

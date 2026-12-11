@@ -1,7 +1,7 @@
 """lixity.formatters – Presentation layer for corpus metrics and stylometric reports.
 
 Supports Rich terminal dashboards, GitHub-Flavored Markdown tables,
-and strict orjson serialization for automated consumption.
+and strict JSON serialization for automated consumption.
 
 Report texts come in two layers: an engine pack per language (English is the
 default, German is shipped as well) and optional project texts that override
@@ -11,13 +11,13 @@ part of the engine packs – projects supply them via ``texts``.
 
 from collections.abc import Mapping
 
-import orjson
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from ._json import dumps_bytes
 from .format import num as format_num
 from .format import pct as format_pct
 from .models import CorpusMetrics
@@ -611,6 +611,5 @@ class ReportFormatter:
 
     @staticmethod
     def to_json(m: CorpusMetrics, indent: bool = True) -> str:
-        """Serialises CorpusMetrics with orjson (non-string keys allowed)."""
-        opts = orjson.OPT_NON_STR_KEYS | (orjson.OPT_INDENT_2 if indent else 0)
-        return orjson.dumps(m.model_dump(), option=opts).decode("utf-8")
+        """Serialises CorpusMetrics as JSON (non-string keys allowed)."""
+        return dumps_bytes(m.model_dump(), indent=indent).decode("utf-8")
