@@ -13,7 +13,7 @@
 <meta property="og:description" content="See how Lixity prepares an author-voice recording from a manuscript, previews it locally, and keeps audio, analysis and project review connected."/>
 <meta property="og:url" content="https://lixity.de/blog/whats-new-lixity.html"/>
 <meta property="article:published_time" content="2026-10-16T00:00:00Z"/>
-<meta property="article:modified_time" content="2026-12-01T00:00:00Z"/>
+<meta property="article:modified_time" content="2026-12-11T00:00:00Z"/>
 <meta property="article:author" content="Matthias Fahsold"/>
 <meta property="article:section" content="Manuscript analysis"/>
 <meta property="og:site_name" content="Lixity"/>
@@ -41,7 +41,7 @@
   "url": "https://lixity.de/blog/whats-new-lixity.html",
   "inLanguage": "en",
   "datePublished": "2026-10-16",
-  "dateModified": "2026-12-01",
+  "dateModified": "2026-12-11",
   "author": {
     "@type": "Person",
     "name": "Matthias Fahsold",
@@ -80,7 +80,7 @@
 <main class="guide" id="content">
 <nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="index.html">Articles</a></li><li><span aria-current="page">What&#x27;s new in Lixity</span></li></ol></nav>
 <h1>What's new in Lixity: speech direction, clearer marks and project structure</h1>
-<p class="updated">Updated <time datetime="2026-12-01">1 December 2026</time> · First posted <time datetime="2026-10-16">16 October 2026</time> · 8 minutes</p>
+<p class="updated">Updated <time datetime="2026-12-11">11 December 2026</time> · First posted <time datetime="2026-10-16">16 October 2026</time> · 8 minutes</p>
 
 <p>Lixity combines separated analysis layers and read-only project inspection with project-local passage direction, provider-independent JSON and SSML speech-plan export, per-axis standard-deviation labels in the 3D style-space projection, cross-paragraph quotation attribution, and contextual navigation tooltips. See the <a href="speech-direction-and-style-space.html">detailed walkthrough</a> and <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.7.7.md">release notes</a>.</p>
 
@@ -108,6 +108,24 @@
 
 <h2 id="two-legends">See what was counted and what was compared</h2>
 <p>Choose the visible metric, then switch <strong>Counted text</strong> and <strong>Paragraph comparison</strong> independently. Violet underlines identify counted words or sentences. Blue/orange raw-value markers and arrows compare notable paragraphs with their chapter, without tinting the prose background. Inspection puts the concrete quotation and count before the separate comparison. A sentence's word count and a paragraph's comparison answer different questions; neither is a quality verdict. The <a href="../guides/interpretation.html">interpretation guide</a> explains these descriptive signals and their limits.</p>
+
+<h2 id="latest-developments-december-2026">What you can try today: one question in seven languages</h2>
+<p>A corrected customs record changes where a scene can take place.</p>
+<p>In our fictional example, a first note says a crate was opened on the quay. A later correction moves the opening to the customs office, at 06:10. That one change matters for the story: what could Mara have seen herself at the quay, and what did she only find out later?</p>
+<p>You can work through exactly that question in the browser example. It is now the starting point in all seven languages. Open the marked paragraph, look at the record linked to it, and decide what still fits in the scene. In the German edition, every chapter also links to the notes and sources behind it, including the fictional receipt and ledger.</p>
+<p>The guides start the same way, in three steps you can try right away: read the marked passage, check the record behind it, then put two versions of one sentence side by side — a long one and a short one — and keep the version where Mara’s question stays alive.</p>
+<p><a href="https://lixity.de/demo/report.html#p-40">English</a> · <a href="https://lixity.de/demo/de/report.html#p-43">Deutsch</a> · <a href="https://lixity.de/guides/first-look.html#receipt">Guided first look</a> · <a href="https://lixity.de/sandbox/index.html">Browser exercise</a></p>
+<p>You can also download Lixity free and open the same example on your own computer. Version 0.9.5 was published today, 11 December 2026.</p>
+
+<h3 id="early-testers">For early testers: three things we are trying out</h3>
+<p>These additions are part of 0.9.5, but each needs a little setup of your own — a local model, a local place index, or the German voices. Treat them as early features to explore, separate from the main reading and revision path:</p>
+<ul>
+<li><strong>Suggestions from a paragraph.</strong> Select a paragraph, and Lixity proposes the people, places and movements it finds there. It always shows the exact sentence it used, so you can check the wording yourself before you copy anything into your own notes. Two small test cases worked; a fuller comparison is still running.</li>
+<li><strong>Help finding real places.</strong> When you note a place for a scene, a search on your own computer suggests matching places. Compare the names and locations yourself. A modern match is not proof for a historical harbour — for that you still need dated sources.</li>
+<li><strong>Listen to a paragraph first (German).</strong> Before a whole chapter is rendered, you can hear the paragraph you selected. It is a quick check, kept separate from the chapter recording.</li>
+</ul>
+<p>Reference ranges for things like sentence length and dialogue now also show where their numbers come from. If there are too few examples, they say so instead of showing a range. They help you orient yourself. They never mark a chapter as good or bad.</p>
+<p><a href="https://lixity.de/demo/report.html">Open the read-only demo</a> · <a href="https://lixity.de/guides/installation.html#desktop">Download the published version</a></p>
 
 <section aria-labelledby="historical-048">
 <h2 id="historical-048">Historical notes: Lixity 0.4.8</h2>
