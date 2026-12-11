@@ -1,5 +1,5 @@
 Lixity Desktop — Third-party Rust notices
-Dependency inputs SHA-256: 76da416ba5c212ea10e8efaf83b1267fe50b57010ea22c0dffe42a1fb37509c6
+Dependency inputs SHA-256: 954fe0a25c5117697e25134fe63e90b652f1baa98cbbcaf569e7bfdd00ec8b16
 Generated with cargo-about 0.9.3 from the locked workspace across platforms.
 This inventory can include dependencies for other platforms and build steps.
 

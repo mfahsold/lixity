@@ -54,6 +54,20 @@
     "embedded": [
       {"name": "dompurify", "version": "3.4.17", "notice": "@license DOMPurify {version} |"},
       {"name": "lodash-es", "version": "4.18.1", "notice": "lodash/lodash#{version} -o"}
+    ],
+    "accepted_advisories": [
+      {
+        "component": "dompurify",
+        "id": "GHSA-qm7q-q8h9-jg8q",
+        "reason": "Embedded in @mermaid-js/tiny 12.4.1 (latest release); upstream mermaid has not shipped a dompurify bump yet. Used only inside diagram rendering in the local app and public demo.",
+        "review_by": "2027-03-31"
+      },
+      {
+        "component": "dompurify",
+        "id": "GHSA-hrxw-jjj6-2g2j",
+        "reason": "Embedded in @mermaid-js/tiny 12.4.1 (latest release); upstream mermaid has not shipped a dompurify bump yet. Used only inside diagram rendering in the local app and public demo.",
+        "review_by": "2027-03-31"
+      }
     ]
   },
   {

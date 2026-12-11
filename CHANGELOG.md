@@ -12,6 +12,14 @@ Changes in development and the current release. Earlier entries are in the
   AGENT_PROFILE, add a write gate to the Lixity skill, and consolidate browser
   changed-path mapping tests into `test_ci_selection.py` (no assertions removed).
 
+- Accept two embedded `dompurify` advisories (GHSA-qm7q-q8h9-jg8q,
+  GHSA-hrxw-jjj6-2g2j) in the vendor audit baseline until 2027-03-31:
+  the vulnerable copy is embedded in the latest `@mermaid-js/tiny`
+  release, which has no fixed upstream build yet. The audit prints
+  accepted entries with their reason and fails on expired or stale
+  baseline entries. Regenerate the desktop third-party notices for
+  the 0.9.5 pins.
+
 - Replace the `orjson` runtime dependency with a standard-library JSON
   helper (`lixity._json`) that preserves the previous serialization
   semantics (non-finite floats as null, native datetime/UUID handling,

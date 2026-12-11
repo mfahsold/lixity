@@ -36,6 +36,26 @@ def test_inventory_distinguishes_bundled_code_from_build_packages():
     assert editor["hashes"] == [{"alg": "SHA-256", "content": hashlib.sha256(bundle.read_bytes()).hexdigest()}]
 
 
+def test_partition_advisories_accepts_only_unexpired_baseline_entries():
+    from datetime import date
+
+    advisories = {
+        "dompurify": [
+            {"severity": "high", "title": "accepted one", "url": "https://github.com/advisories/GHSA-aaaa-bbbb-cccc"},
+            {"severity": "high", "title": "expired one", "url": "https://github.com/advisories/GHSA-dddd-eeee-ffff"},
+            {"severity": "low", "title": "unlisted one", "url": "https://github.com/advisories/GHSA-gggg-hhhh-iiii"},
+        ],
+    }
+    accepted = {
+        ("dompurify", "GHSA-aaaa-bbbb-cccc"): {"reason": "test", "review_by": "2027-01-01"},
+        ("dompurify", "GHSA-dddd-eeee-ffff"): {"reason": "test", "review_by": "2026-01-01"},
+        ("dompurify", "GHSA-zzzz-yyyy-xxxx"): {"reason": "stale", "review_by": "2027-01-01"},
+    }
+    blocking, stale = inventory.partition_advisories(advisories, accepted, date(2026, 12, 11))
+    assert [item["title"] for _name, item in blocking] == ["expired one", "unlisted one"]
+    assert stale == [("dompurify", "GHSA-zzzz-yyyy-xxxx")]
+
+
 def test_python_inventory_requires_a_single_runtime_resolution():
     project = {"metadata": {"name": "Lixity", "version": "0.8.2"}, "requested": True}
     dependency = {

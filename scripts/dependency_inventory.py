@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
+from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -247,6 +248,48 @@ def create_sbom(root, report, source_sha, dist=None):
     }, resolved
 
 
+def _accepted_advisories(root) -> dict[tuple[str, str], dict]:
+    """Documented, expiring baseline entries from browser-vendor.json.
+
+    Each entry names one GHSA id for one audited component, a reason and
+    a review-by date. Expired entries stop being accepted, and entries
+    the advisory feed no longer reports are stale and fail the audit,
+    so the baseline must be pruned instead of silently accumulating.
+    """
+    accepted: dict[tuple[str, str], dict] = {}
+    for package in vendor_packages(root):
+        for entry in package.get("accepted_advisories", []):
+            component = entry["component"]
+            accepted[(component, entry["id"])] = entry
+    return accepted
+
+
+def partition_advisories(advisories, accepted, today):
+    """Split npm findings into accepted vs. blocking, with stale detection."""
+    blocking = []
+    matched: set[tuple[str, str]] = set()
+    for name, findings in sorted(advisories.items()):
+        if not isinstance(findings, list):
+            raise ValueError(f"Invalid npm advisory list for {name}")
+        for item in findings:
+            advisory_id = str(item.get("url", "")).rstrip("/").rsplit("/", 1)[-1]
+            entry = accepted.get((name, advisory_id))
+            if entry is not None:
+                matched.add((name, advisory_id))
+            if entry is not None and date.fromisoformat(entry["review_by"]) >= today:
+                print(
+                    f"{name}: ACCEPTED {item['severity']} {item['title']} ({item['url']})"
+                    f" — {entry['reason']} (review by {entry['review_by']})",
+                    flush=True,
+                )
+            else:
+                blocking.append((name, item))
+    stale = sorted(set(accepted) - matched)
+    for name, advisory_id in stale:
+        print(f"{name}: STALE accepted advisory {advisory_id} is no longer reported; prune the baseline entry.", flush=True)
+    return blocking, stale
+
+
 def audit_vendors(root):
     pins = defaultdict(set)
     for package in vendor_packages(root):
@@ -261,13 +304,12 @@ def audit_vendors(root):
         advisories = json.load(response)
     if not isinstance(advisories, dict) or advisories.keys() - pins.keys():
         raise ValueError("Unexpected response from the npm bulk advisory API")
-    for name, findings in sorted(advisories.items()):
-        if not isinstance(findings, list):
-            raise ValueError(f"Invalid npm advisory list for {name}")
-        for item in findings:
-            print(f"{name}: {item['severity']} {item['title']} ({item['url']})")
-    print("Vendor advisories found." if any(advisories.values()) else "No vendor advisories found.")
-    return int(any(advisories.values()))
+    blocking, stale = partition_advisories(advisories, _accepted_advisories(root), datetime.now(timezone.utc).date())
+    for name, item in blocking:
+        print(f"{name}: {item['severity']} {item['title']} ({item['url']})", flush=True)
+    failed = bool(blocking or stale)
+    print("Vendor advisories found." if failed else "No unaccepted vendor advisories found.")
+    return int(failed)
 
 
 def main():
