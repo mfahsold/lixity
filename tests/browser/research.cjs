@@ -491,7 +491,7 @@ server.serve_forever()
     await page.locator(`[data-decision-impact="${impactChoiceId}"]`).click();
     const affectedHost = page.locator(`[data-decision-impact="${impactChoiceId}"]`).locator('..');
     await expect(affectedHost).toContainText('Synthetic dossier');
-    await expect(affectedHost).toContainText('Linked versions: 1; latest: 1');
+    await expect(affectedHost).toContainText('Linked versions: 1; current: 1');
     await affectedHost.locator('[data-research-detail="dossier"]').click();
     await expect(affectedHost).toContainText('End of synthetic dossier.');
     await page.locator('[data-rtab=review]').click();

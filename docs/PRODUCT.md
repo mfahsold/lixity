@@ -57,7 +57,7 @@ relevant wording and decide what belongs in a dossier.
 
 ## Installation and availability
 
-The [latest release](https://github.com/mfahsold/lixity/releases/latest)
+The [published release](https://github.com/mfahsold/lixity/releases/latest)
 identifies the published CLI and browser package. The
 [desktop download guide](guides/installation.html#desktop) identifies preview
 builds and their signing status. Development changes appear in the

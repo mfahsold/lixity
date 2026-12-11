@@ -700,7 +700,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   await expect(decisionComparison).toHaveCount(1);
   await decisionComparison.locator(':scope > summary').click();
   await expect(decisionComparison.locator('.research-decision-review-grid')).toBeVisible();
-  await expect(decisionComparison.locator('[data-decision-review-latest="decision"]')).toContainText('Latest decision · version');
+  await expect(decisionComparison.locator('[data-decision-review-latest="decision"]')).toContainText('Current decision · version');
   await expect(decisionComparison.locator('[data-decision-review-latest="dossier"]')).toContainText('Warehouse 4 case notes');
   await decisionComparison.locator('[data-decision-review-close]').click();
   await expect(decisionComparison).not.toHaveAttribute('open', '');

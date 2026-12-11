@@ -205,7 +205,7 @@ class TestBrowserSuiteSelection(unittest.TestCase):
 
         from scripts.run_browser_suites import run_parallel
 
-        def synthetic_suite(_node, name, _capture):
+        def synthetic_suite(_node, name, _capture, _suite_timeout):
             return name, 0.0, 0 if name == "b.cjs" else 1, ""
 
         output, errors = StringIO(), StringIO()

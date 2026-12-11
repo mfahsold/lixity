@@ -56,13 +56,11 @@
   function fetchApi(path, options) {
     var prefix = document.body.dataset.api || "/api";
     var url = prefix.replace(/\/api$/, "") + path;
-    var components = window.LixityComponents;
-    // The component layer is optional here: a missing request helper must not
-    // throw synchronously out of openTeleprompter before activation is scheduled.
-    var request = components && typeof components.request === "function"
-      ? components.request(url, options)
-      : fetch(url, options);
-    return Promise.resolve(request).then(function(res) {
+    return Promise.resolve().then(function() {
+      var components = window.LixityComponents;
+      if (typeof components?.request !== "function") throw new Error("Workspace request helper unavailable");
+      return components.request(url, options);
+    }).then(function(res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.json();
     });

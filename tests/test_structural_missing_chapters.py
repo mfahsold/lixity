@@ -76,7 +76,7 @@ def test_ui_reports_unavailable_and_partial_data_without_success_checks():
     fp.baseline["dialog_pct"] = {"n": 8, "sigma": 1.0}
     fp.structural_diagnostics = fp._derive_structural_diagnostics()
     html = style_structural([None] * fp.n_chapters, fp)  # type: ignore[list-item]
-    assert "of 1 tested features shortlisted for review" in html
+    assert "of 1 evaluated features shortlisted for review" in html
     assert "Chapters with complete measurements · 5 of 8" in html
 
 

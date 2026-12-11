@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Name current dossier and decision revisions consistently across languages.
+- Use the shared request helper for teleprompter speech planning and repair
+  the parallel browser runner retry check.
+
 - Add optional local LangExtract passage suggestions for characters, places and
   movement statements with exact, reviewable manuscript selections. The live
   research view can open each result in the reader or prepare an unsaved dossier.
