@@ -30,11 +30,19 @@
     message();
   }
 
+  var selectedParagraph = null;
+  function rememberParagraph(event) {
+    var paragraph = event.target.closest("#chapters .ptext[data-start][data-end]");
+    if (paragraph) selectedParagraph = {paragraph: paragraph, context: JSON.stringify(context())};
+  }
+  document.addEventListener("focusin", rememberParagraph);
+  document.addEventListener("pointerdown", rememberParagraph);
+
   form.addEventListener("input", clear);
   document.getElementById("r-passage-from-reader").addEventListener("click", function() {
-    var paragraph = document.querySelector("#chapters .ptext.reader-selected, #chapters .ptext:focus-within");
     clear();
-    if (!paragraph?.dataset.start || !paragraph.dataset.end) {
+    var paragraph = selectedParagraph?.paragraph;
+    if (!paragraph?.isConnected || selectedParagraph.context !== JSON.stringify(context())) {
       message("research_passage_select_first", "err");
       return;
     }
