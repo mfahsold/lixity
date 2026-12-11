@@ -253,7 +253,7 @@ Open **Teleprompter** in **Manuscript** to rehearse a passage. To generate a
 preview with your own voice in a writable project, use one paragraph first.
 
 1. In **Project → Settings → Audio and services**, choose **Record author's voice**.
-   In development builds after v0.9.4, choose **Manuscript** and **Suggest
+   In Lixity 0.9.5, choose **Manuscript** and **Suggest
    passage** to read an excerpt sized to your estimated reading speed and the
    saved recording limit. The shorter version ends one sentence earlier when
    available. [Select a passage](AUDIO.md#select-text-for-a-single-recording)

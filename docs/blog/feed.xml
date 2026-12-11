@@ -18,6 +18,15 @@
     <summary xml:lang="en" type="text">See how Lixity prepares an author-voice recording from a manuscript, previews it locally, and keeps audio, analysis and project review connected.</summary>
   </entry>
   <entry>
+    <id>https://lixity.de/blog/lixity-095-corrected-customs-record.html</id>
+    <title xml:lang="en">A corrected customs record changes the scene: Lixity 0.9.5</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-095-corrected-customs-record.html"/>
+    <published>2026-12-11T00:00:00Z</published>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="en" type="text">A later note moves a crate opening from the quay to the customs office, at 06:10. What could Mara have seen herself? Try the question in the browser example or in Lixity 0.9.5.</summary>
+  </entry>
+  <entry>
     <id>https://lixity.de/blog/chapter-one-on-medium.html</id>
     <title xml:lang="en">Chapter one of my novel is free on Medium: Lixity blog</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/chapter-one-on-medium.html"/>

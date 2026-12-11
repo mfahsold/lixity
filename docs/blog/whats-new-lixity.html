@@ -85,7 +85,7 @@
 <p>Lixity combines separated analysis layers and read-only project inspection with project-local passage direction, provider-independent JSON and SSML speech-plan export, per-axis standard-deviation labels in the 3D style-space projection, cross-paragraph quotation attribution, and contextual navigation tooltips. See the <a href="speech-direction-and-style-space.html">detailed walkthrough</a> and <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.7.7.md">release notes</a>.</p>
 
 <h2 id="author-voice-baseline">From a manuscript passage to an author-voice preview</h2>
-<p>In development builds after the published <a href="https://github.com/mfahsold/lixity/releases/tag/v0.9.4">v0.9.4 release</a>, open <strong>Project → Audio and services → Record author’s voice → Manuscript</strong>. Enter your reading speed and ask for a passage. Lixity picks a contiguous excerpt from the current draft using the saved recording limit, up to 60 seconds. The estimated time helps you choose between the suggested passage and a shorter version when available.</p>
+<p>In Lixity 0.9.5, open <strong>Project → Audio and services → Record author’s voice → Manuscript</strong>. Enter your reading speed and ask for a passage. Lixity picks a contiguous excerpt from the current draft using the saved recording limit, up to 60 seconds. The estimated time helps you choose between the suggested passage and a shorter version when available.</p>
 <p>The chosen words become a draft transcript. Read the passage, listen to your take and check the transcript before saving. On Apple Silicon with the optional local MLX ZONOS3 runtime, use the saved reference to hear an undirected paragraph before rendering a chapter. The local worker keeps manuscript text and the voice recording on the machine. The listening pass lets you judge speech clarity, resemblance and transitions on your own passage.</p>
 <p>A synthetic chapter test exercised the installed macOS app and CLI with the same reference and produced identical WAV bytes. A separate test forced ZONOS3’s shorter-fragment retry and checked that a brief fade at the join preserves the sample count. See the <a href="https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#select-text-for-a-single-recording">recording steps</a> and <a href="https://github.com/mfahsold/lixity/blob/main/docs/PRODUCT.md#development-status-for-author-voice">development status</a>.</p>
 
@@ -109,23 +109,9 @@
 <h2 id="two-legends">See what was counted and what was compared</h2>
 <p>Choose the visible metric, then switch <strong>Counted text</strong> and <strong>Paragraph comparison</strong> independently. Violet underlines identify counted words or sentences. Blue/orange raw-value markers and arrows compare notable paragraphs with their chapter, without tinting the prose background. Inspection puts the concrete quotation and count before the separate comparison. A sentence's word count and a paragraph's comparison answer different questions; neither is a quality verdict. The <a href="../guides/interpretation.html">interpretation guide</a> explains these descriptive signals and their limits.</p>
 
-<h2 id="latest-developments-december-2026">What you can try today: one question in seven languages</h2>
-<p>A corrected customs record changes where a scene can take place.</p>
-<p>In our fictional example, a first note says a crate was opened on the quay. A later correction moves the opening to the customs office, at 06:10. That one change matters for the story: what could Mara have seen herself at the quay, and what did she only find out later?</p>
-<p>You can work through exactly that question in the browser example. It is now the starting point in all seven languages. Open the marked paragraph, look at the record linked to it, and decide what still fits in the scene. In the German edition, every chapter also links to the notes and sources behind it, including the fictional receipt and ledger.</p>
-<p>The guides start the same way, in three steps you can try right away: read the marked passage, check the record behind it, then put two versions of one sentence side by side — a long one and a short one — and keep the version where Mara’s question stays alive.</p>
-<p><a href="https://lixity.de/demo/report.html#p-40">English</a> · <a href="https://lixity.de/demo/de/report.html#p-43">Deutsch</a> · <a href="https://lixity.de/guides/first-look.html#receipt">Guided first look</a> · <a href="https://lixity.de/sandbox/index.html">Browser exercise</a></p>
-<p>You can also download Lixity free and open the same example on your own computer. Version 0.9.5 was published today, 11 December 2026.</p>
-
-<h3 id="early-testers">For early testers: three things we are trying out</h3>
-<p>These additions are part of 0.9.5, but each needs a little setup of your own — a local model, a local place index, or the German voices. Treat them as early features to explore, separate from the main reading and revision path:</p>
-<ul>
-<li><strong>Suggestions from a paragraph.</strong> Select a paragraph, and Lixity proposes the people, places and movements it finds there. It always shows the exact sentence it used, so you can check the wording yourself before you copy anything into your own notes. Two small test cases worked; a fuller comparison is still running.</li>
-<li><strong>Help finding real places.</strong> When you note a place for a scene, a search on your own computer suggests matching places. Compare the names and locations yourself. A modern match is not proof for a historical harbour — for that you still need dated sources.</li>
-<li><strong>Listen to a paragraph first (German).</strong> Before a whole chapter is rendered, you can hear the paragraph you selected. It is a quick check, kept separate from the chapter recording.</li>
-</ul>
-<p>Reference ranges for things like sentence length and dialogue now also show where their numbers come from. If there are too few examples, they say so instead of showing a range. They help you orient yourself. They never mark a chapter as good or bad.</p>
-<p><a href="https://lixity.de/demo/report.html">Open the read-only demo</a> · <a href="https://lixity.de/guides/installation.html#desktop">Download the published version</a></p>
+<h2 id="latest-developments-december-2026">Latest update: one question in seven languages</h2>
+<p>A corrected customs record changes where a scene can take place. In the fictional example, a later note moves a crate opening from the quay to the customs office. What could Mara have seen herself, and what did she only find out later? The browser example now starts with that question in all seven languages, and Lixity 0.9.5 adds three optional helpers for early testers.</p>
+<p>The story, the three helpers and the links to try them are in the article <a href="lixity-095-corrected-customs-record.html">A corrected customs record changes the scene</a>.</p>
 
 <section aria-labelledby="historical-048">
 <h2 id="historical-048">Historical notes: Lixity 0.4.8</h2>

@@ -10,6 +10,7 @@ defines how to regenerate and review the output.
 | Brand mark and icons | `docs/assets/mark.svg` | `docs/assets/brand/mark-{adaptive,dark,mono}.svg`, `icon-*.png`, `icon-512.webp`, `apple-touch-icon.png`, `docs/favicon.ico` | [Brand assets](#brand-assets) |
 | Social and header artwork | `docs/assets/brand/*.svg` banners | Matching `.png` files, website preloads | [Backgrounds and banners](#backgrounds-and-banners) |
 | Homepage link previews | Homepage headlines, canonical brand mark and localized light workspace captures | `docs/assets/brand/share-card-*.png`, Open Graph and Twitter metadata | [Sharing media](#sharing-media) |
+| Article link previews | One composed card per article that needs its own preview: brand mark, a question and a capture of the public demo | `docs/assets/brand/article-card-*.png`, Open Graph and Twitter metadata of that article | [Sharing media](#sharing-media) |
 | Public site layout and controls | Packaged `design-tokens.css` and `components.css`, `docs/assets/site.css`, `docs/assets/home.css`, `docs/templates/` and `docs/locales/` | Shared components, seven localized homepages, standard guide and article controls | [Public site](#public-site) |
 | Public demo editions | [Demo catalog](https://github.com/mfahsold/lixity/blob/main/scripts/public_demos.py) and [sample manuscripts](https://github.com/mfahsold/lixity/blob/main/samples/README.md) | Localized workspace reports and their configured reading assets via `make examples`. The catalog also supplies the demo pages and review dates in the sitemap via `make docs-sync`. | [Demo build](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#rebuild-the-public-examples) |
 | Historical sources and fictional exhibits | `docs/assets/research/`, with provenance for historical images in its [source manifest](assets/research/sources.json) | Native dossier resources, staged demo copies, reviewed guide screenshots and outreach handoffs | [Demo editions](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#editions-at-a-glance) |
@@ -71,7 +72,12 @@ that language. Use the image or MP4 when uploading media directly.
 `make share-cards` composes seven 1200 × 630 PNGs from the current homepage
 headlines, the master mark and the actual light workspace screenshots. The
 cards are the homepages' social link previews. Article cards keep their own
-images. Run `make docs-sync` after regenerating a card, then check the link and
+images. An article that needs its own preview ships a 1200 × 630 card in
+`assets/brand/`; `article-card-crate-en.png` is the preview of
+[A corrected customs record changes the scene](blog/lixity-095-corrected-customs-record.html),
+composed from the brand mark, its question and the marked passage in the
+public English demo. The other articles use a reviewed screenshot as their
+preview. Run `make docs-sync` after regenerating a card, then check the link and
 preview using `make pages-preview`. Some social platforms cache preview images.
 
 The reviewed hero WebP and its 1440 px derivative serve the homepage. The
