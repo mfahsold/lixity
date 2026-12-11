@@ -5,9 +5,18 @@
   <subtitle>Articles on revision, measurement, research workflow and the example project.</subtitle>
   <link rel="alternate" type="text/html" href="https://lixity.de/blog/index.html"/>
   <link rel="self" type="application/atom+xml" href="https://lixity.de/blog/feed.xml"/>
-  <updated>2026-12-09T00:00:00Z</updated>
+  <updated>2026-12-11T00:00:00Z</updated>
   <icon>https://lixity.de/favicon.ico</icon>
   <author><name>Matthias Fahsold</name><uri>https://github.com/mfahsold</uri></author>
+  <entry>
+    <id>https://lixity.de/blog/whats-new-lixity.html</id>
+    <title xml:lang="en">What's new in Lixity: speech direction, clearer marks and project structure</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/whats-new-lixity.html"/>
+    <published>2026-10-16T00:00:00Z</published>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="en" type="text">See how Lixity prepares an author-voice recording from a manuscript, previews it locally, and keeps audio, analysis and project review connected.</summary>
+  </entry>
   <entry>
     <id>https://lixity.de/blog/chapter-one-on-medium.html</id>
     <title xml:lang="en">Chapter one of my novel is free on Medium: Lixity blog</title>
@@ -34,15 +43,6 @@
     <updated>2026-12-02T00:00:00Z</updated>
     <author><name>Matthias Fahsold</name></author>
     <summary xml:lang="de" type="text">Beim Übersetzen von „Eigentlich werde ich nie wütend“ wollte ich hören, ob Matthias sich auf Englisch noch genauso herausredet. Dabei halfen mir Lixitys Wortsuche, die markierten Textbelege und der direkte Vergleich mit dem Original.</summary>
-  </entry>
-  <entry>
-    <id>https://lixity.de/blog/whats-new-lixity.html</id>
-    <title xml:lang="en">What's new in Lixity: speech direction, clearer marks and project structure</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/whats-new-lixity.html"/>
-    <published>2026-10-16T00:00:00Z</published>
-    <updated>2026-12-01T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">See how Lixity prepares an author-voice recording from a manuscript, previews it locally, and keeps audio, analysis and project review connected.</summary>
   </entry>
   <entry>
     <id>https://lixity.de/blog/warehouse-4-dossier-pruefung-de.html</id>
