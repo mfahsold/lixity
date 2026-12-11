@@ -41,7 +41,10 @@ jobs:
       - run: python -m pip install . pytest
       - name: Install native PDF test dependencies
         if: runner.os == 'macOS' && inputs.scope == 'full'
-        run: brew install poppler
+        run: brew install poppler ffmpeg
+      - name: Fetch offloaded video binaries for pipeline tests
+        if: inputs.scope == 'full'
+        run: python scripts/media_assets.py fetch --verify
       - name: Run selected native research and packaged lifecycle checks
         env:
           NATIVE_SCOPE: ${{ inputs.scope }}

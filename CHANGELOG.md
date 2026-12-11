@@ -12,6 +12,10 @@ Changes in development and the current release. Earlier entries are in the
   AGENT_PROFILE, add a write gate to the Lixity skill, and consolidate browser
   changed-path mapping tests into `test_ci_selection.py` (no assertions removed).
 
+- Fetch the offloaded video binaries in the hosted test and native
+  workflows (and install ffmpeg on the macOS native job), so fresh
+  checkouts run the full video pipeline tests again.
+
 - Accept two embedded `dompurify` advisories (GHSA-qm7q-q8h9-jg8q,
   GHSA-hrxw-jjj6-2g2j) in the vendor audit baseline until 2027-03-31:
   the vulnerable copy is embedded in the latest `@mermaid-js/tiny`
