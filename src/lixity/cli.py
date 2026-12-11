@@ -2077,7 +2077,7 @@ def _main(argv: list[str] | None = None) -> int:
         elif not raw_argv[1].startswith("-"):
             research_command = raw_argv[1]
     parser = _build_parser(only_command=only_command, research_command=research_command)
-    args = parser.parse_args(argv)
+    args = parser.parse_args(raw_argv)
     if args.command == "characters" and args._extra_files:
         parser.error(
             "characters takes one manuscript per run. Run it separately for each file, "
