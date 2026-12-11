@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Clarify help for book PDF credits, analysis thresholds, scene measures and
+  audio review in all seven languages. Simplify the NDA guide.
+
 - Remove the footer notice from generated confidentiality agreements in all
   seven languages.
 

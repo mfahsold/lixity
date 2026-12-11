@@ -1709,14 +1709,13 @@ PDF** or **Download text**.
 
 The generated draft covers parties, manuscript title, purpose, ownership and
 standard exceptions, term and return/deletion, text-form consent (e.g. email
-reply, with no separate handwritten sender signature). The representative line uses **Author name** from
-project Settings or stays blank for manual completion.
+reply, with no separate handwritten sender signature). The representative line
+uses **Author name** from project settings. If blank, fill it in manually.
 
 Generation is completely local and stateless: no server files, recipient
 registry or signed-consent records are created, and form values are not saved
 across reloads. Native PDF export uses Windows-1252; download UTF-8 text for
-characters outside Western Latin. Language selection does not choose a country's
-law, and the editable draft is not legal advice.
+characters outside Western Latin. The language setting controls the wording of the template.
 
 ## Troubleshooting
 

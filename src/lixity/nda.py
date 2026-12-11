@@ -21,7 +21,7 @@ _TEMPLATE_FIELD = re.compile(r"\{\{([^{}]*)\}\}")
 
 @dataclass(frozen=True)
 class NdaDraft:
-    """A local editable draft, not legal advice or evidence of consent."""
+    """An editable draft generated locally before review and consent."""
 
     title: str
     text: str
