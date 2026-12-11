@@ -1,6 +1,6 @@
 # Stability & known limitations
 
-> Version line: this documentation describes source **v0.9.4**. See the [changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) for release history.
+> Version line: this documentation describes source **v0.9.5**. See the [changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) for release history.
 
 Use this page to judge what a result can support. Formula details live in
 [METHODS.md](METHODS.md); machine-readable thresholds and availability policies

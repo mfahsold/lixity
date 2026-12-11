@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-11
+
 - Clarify agent instructions: route social/outreach publishing to the private
   workspace approval gate, restore the closeout authorization qualifier in
   AGENT_PROFILE, add a write gate to the Lixity skill, and consolidate browser
@@ -886,5 +888,6 @@ Changes in development and the current release. Earlier entries are in the
 - Show the Zotero Local Bridge as available when the desktop runtime reports a
   ready or connected local API, matching the existing Zotero status contract.
 
-[Unreleased]: https://github.com/mfahsold/lixity/compare/v0.9.4...HEAD
+[Unreleased]: https://github.com/mfahsold/lixity/compare/v0.9.5...HEAD
+[0.9.5]: https://github.com/mfahsold/lixity/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/mfahsold/lixity/compare/v0.9.3...v0.9.4

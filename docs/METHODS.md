@@ -1,6 +1,6 @@
 # Mathematical methods
 
-> Version line: this documentation describes source **v0.9.4** on the pre-1.0 **0.x** line.
+> Version line: this documentation describes source **v0.9.5** on the pre-1.0 **0.x** line.
 > [Release history and numbering](https://github.com/mfahsold/lixity/blob/main/README.md#release-citation-and-license).
 
 These definitions, defaults and implementation limits serve manuscript revision

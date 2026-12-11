@@ -97,7 +97,7 @@ make check
 
 ## Release, citation and license
 
-> **Version line:** The documentation source version is **v0.9.4**, in the pre-1.0 **0.x** line.
+> **Version line:** The documentation source version is **v0.9.5**, in the pre-1.0 **0.x** line.
 > Lixity is not finished yet: 0.x remains the supported preview line until the
 > 4.0.0 stable gates pass. Tags from v1.0.0 through v3.0.1 are historical and
 > burned — their numbers are not reused. Use the latest published GitHub
@@ -108,7 +108,7 @@ preview and the website identify their own source commits. Use **Tools → Syste
 Status & Extensions** on desktop or `lixity doctor` for the local browser service
 to check which build is running.
 [Latest GitHub release](https://github.com/mfahsold/lixity/releases/latest) ·
-[v0.9.4 release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.4.md) ·
+[v0.9.5 release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.5.md) ·
 [Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) ·
 [Release history and numbering](https://github.com/mfahsold/lixity/blob/main/docs/releases/README.md)
 

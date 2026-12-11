@@ -1,6 +1,6 @@
 # AGENTS.md – Lixity interface for AI agents and automation
 
-> Version line: this documentation describes source **v0.9.4** on the pre-1.0 **0.x** line.
+> Version line: this documentation describes source **v0.9.5** on the pre-1.0 **0.x** line.
 > Product releases, JSON responses and archive schemas have independent versions.
 > Verify against `src/lixity/_version.py` / `lixity about --json`; this line is not auto-updated by release preparation.
 

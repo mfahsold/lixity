@@ -402,7 +402,7 @@ uv tool run lixity doctor
 
 Use the [published release notes](https://github.com/mfahsold/lixity/releases/latest)
 for changes and compatibility of the installed release. The
-[development notes](releases/v0.9.4.md) describe this source version.
+[development notes](releases/v0.9.5.md) describe this source version.
 
 To use direct `lixity` commands in future terminals, run `uv tool update-shell`
 and open a new terminal. `uv tool list` confirms which tools are installed.
