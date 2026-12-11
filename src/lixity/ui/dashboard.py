@@ -2044,6 +2044,8 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     if controls:
         parts.append(license_terms(labels))
     scripts = _JS_FILES if controls else _REPORT_JS_FILES
+    if controls and not read_only:
+        scripts += ("research-passage-suggestions.js",)
     if can_edit:
         scripts += ("revision-measurements.js",)
     if rehearsal_token:

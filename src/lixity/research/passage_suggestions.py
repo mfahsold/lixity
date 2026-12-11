@@ -14,7 +14,7 @@ from ..sentences import split_prose_sentence_spans
 from ..style_profile import ParagraphText
 from .dossiers import read_dossier_manuscript
 from .manuscript import resolve_project_manuscript_path
-from .repository import Repository, ResearchError
+from .repository import Repository, ResearchConflictError, ResearchError
 
 KINDS = ("character", "location", "relocation")
 _MOVE_ATTRIBUTES = ("person", "origin", "destination", "status")
@@ -67,6 +67,8 @@ def _local_completion(prompt: str, model: str, port: int) -> str:
         if not isinstance(result, str):
             raise TypeError
         return result
+    except ResearchError:
+        raise
     except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as exc:
         raise ResearchError("Could not read the local Ollama response; check the daemon and model") from exc
     finally:
@@ -137,6 +139,7 @@ def _validated_span(
 def passage_suggestions(
     project: str | Path, manuscript: str | Path, *,
     start_line: int, end_line: int | None, kind: str, model: str, port: int, language: str | None,
+    expected_source_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Run one read-only extraction against explicitly selected displayed paragraphs."""
     if kind not in KINDS:
@@ -150,6 +153,8 @@ def passage_suggestions(
     repository = Repository(project)
     path, relative = resolve_project_manuscript_path(repository, manuscript)
     text, digest, settings = read_dossier_manuscript(path, repository.root)
+    if expected_source_sha256 is not None and digest != expected_source_sha256:
+        raise ResearchConflictError("The manuscript changed; reopen the passage before requesting suggestions")
     config, resolved = resolve_document_config(text, language or str(settings.get("language") or "en"),
                                                project_config=settings)
     selected = [part for part in document_paragraph_texts(text, config)

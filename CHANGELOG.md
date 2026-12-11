@@ -6,7 +6,8 @@ Changes in development and the current release. Earlier entries are in the
 ## [Unreleased]
 
 - Add optional local LangExtract passage suggestions for characters, places and
-  movement statements with exact, reviewable manuscript selections.
+  movement statements with exact, reviewable manuscript selections. The live
+  research view can open each result in the reader or prepare an unsaved dossier.
 
 - Filter inferred character dossier names with the selected language's stopwords
   and rank whole-name occurrences. Configured names and aliases keep precedence.

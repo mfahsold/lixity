@@ -15,8 +15,10 @@ import re
 import stat
 import tempfile
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 from urllib.parse import parse_qs, urlparse
+
+from pydantic import Field
 
 from ..io import FileUtils
 from ..research import api as research_api
@@ -55,6 +57,16 @@ class CharacterRefreshRequest(StrictModel):
     dossier_id: str
     source_sha256: Digest
     expected_preview_sha256: Digest | None = None
+
+
+class PassageSuggestionsRequest(StrictModel):
+    project_token: Digest
+    research_token: Digest
+    source_sha256: Digest
+    start_line: int = Field(ge=1)
+    end_line: int | None = Field(default=None, ge=1)
+    kind: Literal["character", "location", "relocation"]
+    model: str = Field(min_length=1, max_length=160)
 
 
 class ResearchRoutesMixin(ResponseMixin):
@@ -129,6 +141,38 @@ class ResearchRoutesMixin(ResponseMixin):
             self._json({"ok": True, **data})
         except (ResearchError, OSError, ValueError, TypeError) as exc:
             self._json({"ok": False, "message": str(exc)}, 400)
+
+    def _handle_research_passage_suggestions(self, payload: dict[str, Any]) -> None:
+        from ..local_providers import local_provider
+        from ..research.passage_suggestions import passage_suggestions
+
+        request = self._validate_model(PassageSuggestionsRequest, payload)
+        if request is None:
+            return
+        with self._workspace_lock:
+            ctx = self._capture_manuscript_context(request.project_token)
+            if ctx is None or not self._research_context_matches(request.research_token):
+                return
+            if (not ctx.root or request.source_sha256 != ctx.info.get("manuscript_source_sha256")):
+                self._error("The selected manuscript changed; reopen the passage before requesting suggestions", 409)
+                return
+        try:
+            provider = local_provider("ollama")
+            result = passage_suggestions(
+                ctx.root, ctx.source, start_line=request.start_line, end_line=request.end_line,
+                kind=request.kind, model=request.model, port=provider.port if provider else 11434,
+                language=ctx.language, expected_source_sha256=request.source_sha256,
+            )
+            with self._workspace_lock:
+                if not self._manuscript_context_still_current(ctx) or not self._research_context_matches(
+                    request.research_token
+                ):
+                    return
+                if FileUtils.read_source_snapshot(str(ctx.source))[1] != request.source_sha256:
+                    raise ResearchConflictError("The manuscript changed while suggestions were being prepared")
+                self._ok(result)
+        except (ResearchError, ValueError, OSError) as error:
+            self._research_error(error)
 
     def _handle_research_character_refresh(self, payload: dict[str, Any]) -> None:
         request = self._validate_model(CharacterRefreshRequest, payload)

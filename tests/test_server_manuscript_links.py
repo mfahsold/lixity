@@ -206,3 +206,49 @@ def test_reanchor_route_repins_unique_moved_anchor(workspace):
     assert result["record"]["anchor"]["start_line"] == 7
     status, stale = request("/api/research-manuscript-reanchor", payload)
     assert status == 409 and not stale["ok"] and stale.get("code") == "stale-archive"
+
+
+def test_passage_suggestions_guard_current_manuscript_and_keep_archive_unchanged(workspace, monkeypatch):
+    from types import SimpleNamespace
+
+    from lixity.research import passage_suggestions
+
+    project, manuscript, _, body, request = workspace
+    payload = {
+        "research_token": body["research_token"], "project_token": body["project_token"],
+        "source_sha256": body["expected_source_sha256"],
+        "start_line": 5, "kind": "character", "model": "local-test",
+    }
+    before = Repository(project).snapshot().digest
+    calls = []
+
+    def extract(parts, kind, model, port):
+        calls.append((kind, model, port))
+        assert [p.text for p in parts] == ["Maya watched the bird. She opened the gate."]
+        return [SimpleNamespace(document_id="0", extractions=[
+            SimpleNamespace(extraction_class="character", extraction_text="Maya",
+                            char_interval=SimpleNamespace(start_pos=0, end_pos=4)),
+        ])]
+
+    monkeypatch.setattr(passage_suggestions, "_extract", extract)
+    route = "/api/research-passage-suggestions"
+    for field in ("project_token", "research_token", "source_sha256"):
+        assert request(route, {**payload, field: "0" * 64})[0] == 409
+    assert request(route, {**payload, "port": 12345})[0] == 400
+    assert not calls
+
+    status, data = request(route, payload)
+    assert status == 200, data
+    assert data["suggestions"][0]["selection"]["quote"] == "Maya"
+    assert Repository(project).snapshot().digest == before
+
+    def change_file(*args):
+        data = extract(*args)
+        manuscript.write_text("# Changed\n\nThe manuscript changed.", encoding="utf-8")
+        return data
+
+    monkeypatch.setattr(passage_suggestions, "_extract", change_file)
+    assert request(route, payload)[0] == 409
+    assert len(calls) == 2
+    assert request(route, payload)[0] == 409
+    assert len(calls) == 2

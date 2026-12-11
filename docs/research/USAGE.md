@@ -646,6 +646,19 @@ dossier or timeline. A literal quotation can still support an incorrect
 interpretation. Review accepted names in the existing dossier workflow.
 The command neither retains text nor writes dossiers or timeline entries.
 
+In the development browser workspace, open **Research → Dossiers → Dossiers from
+the manuscript → Local passage suggestions**. Use **Use current paragraph**
+after selecting a paragraph in the reader, or enter its source line
+range. Choose a suggestion type and the name of an installed local model.
+Open a result’s passage to verify the wording or add the quote to the
+dossier composer. The action preserves existing draft fields and text. Review the quote and any proposed movement status
+before choosing the composer’s save action. The prepared draft contains
+the quote and line range as text. Use the existing manuscript-link workflow
+when a stored, version-bound association is needed. The installed browser
+runtime needs the optional extra and a reachable local model service. The
+default port is 11434. Set the optional `ollama.port` in the installation’s
+`local-providers.json` when using a different loopback port.
+
 ### Manuscript-driven dossier drafts
 
 `dossier-drafts` inspects a manuscript and returns read-only character, scene

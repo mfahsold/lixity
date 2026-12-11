@@ -369,6 +369,42 @@ def render_research_panel(
     parts.append("</div>")
     parts.append(status_banner("r-manuscript-drafts-status", hidden=True))
     parts.append('<div id="r-manuscript-drafts"></div>')
+    if not read_only:
+        parts.append(
+            f'<details id="r-passage-suggestions" class="research-composer">'
+            f'<summary>{L("research_passage_suggestions")}</summary>'
+            f'<p class="ctl-note">{L("research_passage_suggestions_help")}</p>'
+            '<form id="r-passage-suggestions-form" class="research-composer-body">'
+            '<div class="row wrap gap-2">'
+        )
+        parts.extend(
+            form_field(
+                f"r-passage-{field}", f"research_passage_{field}",
+                f'<input class="ctl" id="r-passage-{field}" type="number" min="1" step="1"'
+                f'{" required" if field == "start" else ""}>',
+            )
+            for field in ("start", "end")
+        )
+        parts.append(form_field(
+            "r-passage-kind", "research_passage_kind",
+            '<select class="ctl" id="r-passage-kind">' + "".join(
+                f'<option value="{kind}">{L("research_passage_kind_" + kind)}</option>'
+                for kind in ("location", "character", "relocation")
+            ) + '</select>',
+        ))
+        parts.append(form_field(
+            "r-passage-model", "research_passage_model",
+            '<input class="ctl" id="r-passage-model" type="text" maxlength="160" required autocomplete="off">',
+        ))
+        parts.append(
+            f'</div><div class="row wrap gap-2">'
+            f'<button type="button" class="ctl" id="r-passage-from-reader">{L("research_passage_from_reader")}</button>'
+            f'<button class="ctl" id="r-passage-run" type="submit">{L("research_passage_run")}</button>'
+            '</div></form>'
+        )
+        parts.append(status_banner("r-passage-status", hidden=True))
+        parts.append('<div id="r-passage-results" class="research-composer-body"></div></details>')
+
     parts.append("</div>")
     parts.append("</details>")
     parts.append('<div class="row mb-2" id="r-dos-collection-bar" hidden>')

@@ -128,6 +128,15 @@ expected current revision, the saved decision's reviewed revision and an
 anchor within the reviewed text. This read never retains text or creates a
 decision.
 
+`POST /api/research-passage-suggestions` previews model suggestions for a
+selected manuscript. Send `project_token`, `research_token`, `source_sha256`,
+`start_line`, optional `end_line`, `kind` and the selected local `model`.
+The installation selects the loopback Ollama port. Inference runs outside
+the workspace lock. A changed project, research context or source revision
+returns 409. The `research-passage-suggestions-local/1` response contains
+unreviewed suggestions with exact displayed-paragraph selectors and a
+rejected count. The endpoint creates no research records.
+
 `POST /api/research-character-refresh` requires `project_token`,
 `research_token`, `dossier_id` and `source_sha256` for one selected manuscript
 and archive root. Omit `expected_preview_sha256` to read the character refresh
