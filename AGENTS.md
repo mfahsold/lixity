@@ -51,6 +51,7 @@ behavior and keep changes within the task.
 | Build or verify the Rust desktop host | Follow the [desktop maintainer guide](desktop/README.md). Use a synthetic project for native app checks. |
 | Finish and roll out a change | Follow [Committing](#committing) and the [change closeout checklist](AGENT_PROFILE.md#close-out-a-change). |
 | Publish documentation or a release | Follow the [Pages and Wiki procedures](CONTRIBUTING.md#updating-documentation-and-pages) or [release procedure](CONTRIBUTING.md#preparing-a-release). These are separately authorized operations. |
+| Social/outreach publishing (only if a local `outreach/` workspace is linked, see [Where work belongs](CONTRIBUTING.md#where-work-belongs)) | Start at `outreach/AGENTS.md` and `outreach/START-HERE.md`; that workspace's approval gate (exact copy, media, account, time) governs before any send or schedule. |
 
 ## Data boundaries
 

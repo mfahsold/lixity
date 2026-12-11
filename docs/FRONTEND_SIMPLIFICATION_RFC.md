@@ -31,7 +31,7 @@ The [Rust evaluation](RUST_EVALUATION_RFC.md) established that Python analysis c
 ### Phase 1: Shared primitives and automated hygiene (low risk, immediate)
 
 1. **Deduplicate core utilities.** Consolidate `escapeHtml` (currently defined independently in `component-layer.js`, `desktop-bridge.js`, and `research-core.js`) and wrap the 28 raw `fetch()` call sites behind one shared JSON/error/abort client in `component-layer.js`.
-2. **Enforce zero dead i18n keys in CI/local tests.** Add a deterministic test that scans `src/lixity/` (respecting `scopedLabel(...)` prefixes and `*_one` plural pairs) and fails when orphaned keys accumulate across the 7 locale files. *(31 verified-dead keys / 217 entries were removed alongside this RFC.)*
+2. **Enforce zero dead i18n keys in CI/local tests. Done:** `tests/test_localization.py::test_no_orphaned_workspace_label_keys` scans `src/lixity/` (respecting `scopedLabel(...)` prefixes and `*_one` plural pairs) and fails when orphaned keys accumulate across the 7 locale files. Do not add a second orphan-key test. *(31 verified-dead keys / 217 entries were removed alongside this RFC.)*
 3. **Decompose `speech.js` (3,470 LOC) and lazy-load heavy optional bundles.** Only load `mermaid-tiny` (2.85 MB), `leaflet` (147 KB), and speech/teleprompter scripts when the user opens a dossier graph, map, or audio panel — never on initial manuscript load.
 
 ### Phase 2: Explicit ES modules via existing `esbuild` toolchain

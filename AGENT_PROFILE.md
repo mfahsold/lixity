@@ -31,12 +31,12 @@ For a warning, reproduce it in the emitting runtime and verify the same
 operation after the fix. Record deliberate compatibility cases with their
 replacement path. [Warning triage](CONTRIBUTING.md#trace-runtime-warnings)
 
-For an interaction regression, assert the author-visible outcome after the
+**Interaction regression.** Assert the author-visible outcome after the
 actual trigger. An open disclosure or a Playwright field fill can succeed while
 the field starts outside the viewport. Hold a pending response explicitly when
 testing ordering.
 
-For an analytical adapter, exercise a measured positive case and an unavailable
+**Analytical adapter.** Exercise a measured positive case and an unavailable
 case. Compare exact counts, denominators, units and boundary decisions against
 the shared analysis result. Check the effective method and settings on both
 sides of a delta. When changing comparisons or archive references, exercise an
@@ -44,19 +44,19 @@ existing archived record and a missing source. Check that saved revisions and
 evidence still point to their original records and that an unavailable
 comparison stays visible.
 
-Before moving behavior across Python, Rust or JavaScript, identify which layer
+**Cross-layer move.** Before moving behavior across Python, Rust or JavaScript, identify which layer
 owns the decision and search the other entry points for copies. Move the
 decision and its verification together. Once a replacement qualifies, remove
 the superseded implementation from the production path. Use a real producer
 fixture at the boundary to test values, units and unavailable results.
 [Analysis ownership](docs/ARCHITECTURE.md#analysis-ownership-across-python-rust-and-javascript)
 
-For release artifacts, verify the real build output against the input contract
+**Release artifacts.** Verify the real build output against the input contract
 of the pinned publication tool before pushing the tag.
 Exercise generated PDF wording with a supported fallback font. A locally
 preferred font can hide missing glyphs in the platform fallback.
 
-Select non-sensitive fields before printing diagnostics. Raw webhook URLs,
+**Diagnostics and secrets.** Select non-sensitive fields before printing diagnostics. Raw webhook URLs,
 environment values and service command lines can contain credentials; do not
 render those responses wholesale, even during read-only checks.
 Treat screenshots, exported reports and traces derived from private inputs as
@@ -121,6 +121,10 @@ the final diff, and report what passed or remains unverified (distinguishing
 on synthetic projects).
 
 ## Close out a change
+
+Only when the task authorizes commit/push and local rollout; otherwise
+stop after the checks, leave the diff uncommitted, and report. Canonical
+steps: [Change closeout and local rollout](CONTRIBUTING.md#change-closeout-and-local-rollout).
 
 1. Run the affected checks, inspect the complete diff and stage explicit paths.
 2. Commit and push the reviewed change. Do not include unrelated working-tree

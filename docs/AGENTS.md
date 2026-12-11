@@ -2,6 +2,7 @@
 
 > Version line: this documentation describes source **v0.9.4** on the pre-1.0 **0.x** line.
 > Product releases, JSON responses and archive schemas have independent versions.
+> Verify against `src/lixity/_version.py` / `lixity about --json`; this line is not auto-updated by release preparation.
 
 > [!NOTE]
 > This document specifies the external automation interface, HTTP endpoints, and JSON contracts for AI agents and tools that use Lixity.
@@ -16,6 +17,12 @@
 | Parse analysis or style results | [Analysis JSON, schema 2](#31-analyze---json-schema_version-2) · [Style JSON, schema 5](#32-style---json-style-reference-schema_version-5) |
 | Read or update project data | [Python facade](#5-python-api-stable-facade) · [HTTP routes](#52-http-server-endpoints-for-web-ui-and-interactive-agent-loops) |
 | Read a stored archive or settings file | [Project backup and restore](PROJECT_BACKUP.md) · [Research data model](research/DATA_MODEL.md) · [Audio settings migration](AUDIO.md) |
+| Register or review manuscript language editions | [Manuscript language editions](#manuscript-language-editions) |
+| Edit a manuscript natively or compare an unsaved draft | [Native manuscript editing](#native-manuscript-editing) |
+| Check operating boundaries before any write | [Operating boundaries](#operating-boundaries) |
+| Exchange audio plans or drive native speech | [Audio contracts](AGENT_AUDIO.md) |
+
+Sections after §7 are appendices (source-origin URLs, current-record search, Zotero bridge); short stub sections there link onward to `AGENT_HTTP.md` / `AGENT_AUDIO.md`. New feature contracts belong in the numbered sections or a linked manual, not in the appendices.
 
 Use the schema identifier from the response or file when selecting a reader.
 Use the installed build identity when checking which readers and commands are

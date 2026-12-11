@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Clarify agent instructions: route social/outreach publishing to the private
+  workspace approval gate, restore the closeout authorization qualifier in
+  AGENT_PROFILE, add a write gate to the Lixity skill, and consolidate browser
+  changed-path mapping tests into `test_ci_selection.py` (no assertions removed).
+
 - Clarify help for book PDF credits, analysis thresholds, scene measures and
   audio review in all seven languages. Simplify the NDA guide.
 
