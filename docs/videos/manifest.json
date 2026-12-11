@@ -1,95 +1,95 @@
 {
   "schema_version": "lixity-video-assets/1",
   "repository": "mfahsold/lixity",
-  "release_tag": "media-assets-v1",
+  "release_tag": "media-assets-v2",
   "assets": {
     "analysis-review.mp4": {
-      "sha256": "94efc61428923d1f9f5a0b48588f1848f8af3285817df8e565a9142a23718ea9",
-      "byte_length": 1729440
+      "sha256": "b1fce62693f5265839cffd68624b1f0e86e8a52b850c193874abf704ff182981",
+      "byte_length": 1709878
     },
     "editorial-loop.mp4": {
-      "sha256": "450b767b960d33a54bd58e96ed2eb084dd1f7b7897d419f49e328e496e2a5efd",
-      "byte_length": 1675862
+      "sha256": "f51d8a06141f68419f7b31dfa59ffbef58715a1bd2cb971e31c849de5a93be2f",
+      "byte_length": 1597503
     },
     "product-tour-de.mp4": {
-      "sha256": "482c8073c8829fc051efc1131051ac8fa88f4be6cfc0c6fe49d2ab0b26c6c813",
-      "byte_length": 2739963
+      "sha256": "e9add644241018ed11028b887173c8ee9cfb00c97d6b14b9b6e6360beb23adf1",
+      "byte_length": 2790335
     },
     "product-tour-es.mp4": {
-      "sha256": "e6434e69816f56e02378ef8608a42e29afb6a9e636883aaedb4080952f0e8981",
-      "byte_length": 2453573
+      "sha256": "924de06ebfc00cc061e2457d72bf76a1fcb99d77b8385120969f42c1e014cd87",
+      "byte_length": 2531644
     },
     "product-tour-fr.mp4": {
-      "sha256": "4a1c165a4e614ca9290e9e595333fed4800353d6eade0283cfacbc3c8d6ac894",
-      "byte_length": 2459917
+      "sha256": "db9c3c938bf3f4cc143bf78659d68807756050974130b70ee51213dd8ed183b6",
+      "byte_length": 2616287
     },
     "product-tour-it.mp4": {
-      "sha256": "09d840f757abdfbbdfc0b9de5d80b6c35e4f9baa2590f8e659f019ad5b2075d9",
-      "byte_length": 2479185
+      "sha256": "07357e05fd531ba372c9e97262f34f4b32bcd5e2b6ae2b9d5f16ba5d40ca28ab",
+      "byte_length": 2498149
     },
     "product-tour-nl.mp4": {
-      "sha256": "85d0a93b921c348765593c099ce23c0b42a77cfded4e84c8d27c0793d9c3f1e1",
-      "byte_length": 2557607
+      "sha256": "4541d902bb050c3f0c948f54ca21e0a763c24804e82dc86dfee7cde79473e7c5",
+      "byte_length": 2579329
     },
     "product-tour-portrait.mp4": {
-      "sha256": "8778134b4a06d7a79f4e7af2da76dfc2709fb90bb97a8bbcdac6be217e8c2c0e",
-      "byte_length": 3472857
+      "sha256": "ab6de5dbd53e576495317c336993cf739efc7657e27361c532461b4b910cc263",
+      "byte_length": 3384029
     },
     "product-tour-pt.mp4": {
-      "sha256": "a0cd32fbe065640d040b2f4fefd60a5ca1c2977c9b4ad93faa8c61d05b18fb7e",
-      "byte_length": 2518333
+      "sha256": "a8cdd99c82a627bf242394d75dd6269293fa3d2010c00d8d3954eaaa18807da7",
+      "byte_length": 2520775
     },
     "product-tour.mp4": {
-      "sha256": "9f1eb645cd2694bd7bed9d9057db75bc24dbc6ab3ea0585fbf316f856852f4d2",
-      "byte_length": 3117814
+      "sha256": "b3659bdc927750e7182af4a758ab03a03542b1aa1761fc1b4cd89d9a846e5fa1",
+      "byte_length": 3043567
     },
     "product-tour.webm": {
-      "sha256": "c2892859cef375364f43589979c3a716e7fbb61068ff5163bcf116e21336b219",
-      "byte_length": 2733718
+      "sha256": "3b83ab601a50694fe4330c34a85ddaf33eb98c38649ea3b1e1c01f602bca1141",
+      "byte_length": 2662937
     },
     "research-timeline.gif": {
-      "sha256": "3696c11fb765f01f779677ef5c86c02328c32c31e23bef3984fef2ccf934f79f",
-      "byte_length": 3621886
+      "sha256": "ae9d4d25299cbddc120bef5550348fb89c4eb4abae4e3f9abcedab737ac93b15",
+      "byte_length": 3679863
     },
     "research-timeline.mp4": {
-      "sha256": "775aa9f542549faed8a99043bffe7f4395e0dd451fd7f7c515473309bad5342c",
-      "byte_length": 1923818
+      "sha256": "223c6902c4b575af04729dc4b47b9d93150a2940db2c2076fd329a2d1495b5a0",
+      "byte_length": 1945511
     },
     "social-hook-16x9.mp4": {
-      "sha256": "fd4419e9318a587ab443f13191b17fde40622f811f3bac4e2335042355f89989",
-      "byte_length": 905390
+      "sha256": "fc80a6858554973bc3a305f94c0f1d922a259c518feacdeed8d405aea3ee1823",
+      "byte_length": 914047
     },
     "social-hook-9x16-de.mp4": {
-      "sha256": "134fa0417f9395a3c327cc2b0bd8c23d9bba5ddc6733ffc3cdf78b86135a281d",
-      "byte_length": 728081
+      "sha256": "44d1de23754ca8ca1b5e1d60912c2fcd02f02050bf525cea09ea716ead15edfc",
+      "byte_length": 694916
     },
     "social-hook-9x16-es.mp4": {
-      "sha256": "474c735072c0f3b3d7160eaee4322b3c024f6a0013f5fd4c294c2bebc3e3cac2",
-      "byte_length": 725418
+      "sha256": "c354524ddb9f74ccac36924b904865c6253af53f2b9b0378e286d74df32d97af",
+      "byte_length": 718780
     },
     "social-hook-9x16-fr.mp4": {
-      "sha256": "ab83c6088068f76892d8c8b30bc47469132c184529e9c33562179937f06aa441",
-      "byte_length": 720146
+      "sha256": "324549f82bbf9a310e5f411f795a52e94042bbf2ae5f47d4874524336241cd6c",
+      "byte_length": 727126
     },
     "social-hook-9x16-it.mp4": {
-      "sha256": "3c349362ca1436cf8a3f79ace96a70235b2f4d5094db8ec7927a30b24f75c625",
-      "byte_length": 697671
+      "sha256": "a9675296e0c9d532d98e119a175b115e6a451fea8853bcca10fd373d4d855786",
+      "byte_length": 709948
     },
     "social-hook-9x16-nl.mp4": {
-      "sha256": "2a409e30c581e052aece87f4fa6baa3dd0e5bcd2fbceff81bca6bf9017559a7d",
-      "byte_length": 675928
+      "sha256": "82494762ab55999f9764635f74740dee7e8fd509b22e1bd2177af300caa46905",
+      "byte_length": 692744
     },
     "social-hook-9x16-pt.mp4": {
-      "sha256": "1e219cec5f2bc54f5c1622f79e5743f71de9ff880d9d5b44715851afe182b5e7",
-      "byte_length": 727634
+      "sha256": "e86eecb196d2c06afc33bf0f1e24f173aa5c97a23e8b4a1b6b61e10cc8085c2c",
+      "byte_length": 729188
     },
     "social-hook-9x16.mp4": {
-      "sha256": "cd5a83b9faba1f0714cc0454ad90eaa2341be4aa63caff213423dbf348a616d8",
-      "byte_length": 1141743
+      "sha256": "c9cb24fc3e155bad7b6d965ce2841854330d57c77ec3645ea27db27fc688b9f7",
+      "byte_length": 1143909
     },
     "warehouse-4-evidence.mp4": {
-      "sha256": "0d9ecd916a6981b48a8111d2554892533870d183cdf186ae5c3ddcc502d5638e",
-      "byte_length": 1132514
+      "sha256": "7bf638bd525cc1bce0125612c79c0f8fd5b3bcb848516fd5045ba74e29b355bf",
+      "byte_length": 1170773
     }
   }
 }

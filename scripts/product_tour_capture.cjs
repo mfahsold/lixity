@@ -583,7 +583,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       const paragraph = readParagraph(DRAFT_SENTENCE);
       await trigger.waitFor({state:'visible'});
       await focus([prose(paragraph)], [], [trigger], {reveal: true, pad: [14, 12], insetPad: [10, 8]});
-      await page.waitForTimeout(650);
+      await page.waitForTimeout(350);
       const openedAt = await click(trigger);
       const modal = page.locator('#teleprompter-modal');
       await modal.waitFor({state:'visible'});
@@ -594,12 +594,12 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       const runway = page.locator('.teleprompter-runway-container');
       await settle();
       await focus([modal], [centerGroup, rightGroup, runway], [], {at: openedAt, reveal: true});
-      await page.waitForTimeout(1050);
+      await page.waitForTimeout(550);
       const record = page.locator('.teleprompter-btn-record');
       const recordedAt = await click(record);
       await page.waitForFunction(() => document.querySelector('.teleprompter-btn-record')?.classList.contains('is-active'));
       await focus([modal], [toolbar, runway], [], {at: recordedAt});
-      await page.waitForTimeout(2150);
+      await page.waitForTimeout(1300);
       const stoppedAt = await click(record);
       const takeCard = page.locator('.teleprompter-take-card');
       await takeCard.waitFor({state:'visible'});
@@ -622,7 +622,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       if (!menuOpen) {
         const menuAt = await click(actions);
         await focus([actions, menu], [], [], {at: menuAt, pad: [10, 10], clamp: actionsBox});
-        await page.waitForTimeout(750);
+        await page.waitForTimeout(500);
       }
       const dialog = page.locator('#modal-site-export .modal-card');
       const footer = dialog.locator('.modal-footer');

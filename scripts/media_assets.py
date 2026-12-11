@@ -32,7 +32,7 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_SCHEMA_VERSION = "lixity-video-assets/1"
 DEFAULT_REPOSITORY = "mfahsold/lixity"
-DEFAULT_RELEASE_TAG = "media-assets-v1"
+DEFAULT_RELEASE_TAG = "media-assets-v2"
 OFFLOADED_VIDEO_SUFFIXES = frozenset({".mp4", ".webm", ".gif"})
 MANIFEST_RELATIVE_PATH = Path("docs/videos/manifest.json")
 
