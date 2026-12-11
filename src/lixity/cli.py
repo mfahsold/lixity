@@ -2026,8 +2026,38 @@ def _build_parser(
     return parser
 
 
+_SERVICE_VALUE_OPTIONS = {
+    "--port", "--host", "--language", "--title", "--research-project",
+    "--backend", "--lines", "--z-mild", "--z-strong", "--fdr-q",
+    "--dim-threshold", "--fdr-method", "--min-chapters", "--flag-min-severity",
+}
+
+
+def _normalize_service_argv(argv: list[str]) -> list[str]:
+    """Move the service project positional before its options.
+
+    Python 3.10's argparse rejects ``service restart --json <path>``
+    (options intermixed with the optional positional), while newer
+    versions accept it. Reordering is a no-op for already-normalized
+    invocations and keeps both spellings working everywhere.
+    """
+    if len(argv) < 3 or argv[0] != "service" or argv[1] not in ("start", "restart"):
+        return argv
+    index = 2
+    while index < len(argv):
+        entry = argv[index]
+        if entry == "--":
+            break
+        if entry.startswith("-"):
+            index += 2 if "=" not in entry and entry in _SERVICE_VALUE_OPTIONS else 1
+            continue
+        normalized = [*argv[:2], entry, *argv[2:index], *argv[index + 1:]]
+        return normalized
+    return argv
+
+
 def _main(argv: list[str] | None = None) -> int:
-    raw_argv = sys.argv[1:] if argv is None else list(argv)
+    raw_argv = _normalize_service_argv(sys.argv[1:] if argv is None else list(argv))
     if raw_argv in (["--version"], ["-V"]):
         print(f"lixity {__version__}")
         raise SystemExit(EXIT_OK)

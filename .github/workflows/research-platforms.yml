@@ -45,6 +45,9 @@ jobs:
       - name: Fetch offloaded video binaries for pipeline tests
         if: inputs.scope == 'full'
         run: python scripts/media_assets.py fetch --verify
+      - name: Install ffmpeg for demo audio decoding
+        if: runner.os == 'Windows' && inputs.scope == 'full'
+        run: choco install ffmpeg -y
       - name: Run selected native research and packaged lifecycle checks
         env:
           NATIVE_SCOPE: ${{ inputs.scope }}

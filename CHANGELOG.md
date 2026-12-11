@@ -12,6 +12,12 @@ Changes in development and the current release. Earlier entries are in the
   AGENT_PROFILE, add a write gate to the Lixity skill, and consolidate browser
   changed-path mapping tests into `test_ci_selection.py` (no assertions removed).
 
+- Accept the project path before or after service options on every
+  supported Python version: `service restart --json <path>` now parses
+  on Python 3.10 as well (its argparse rejects intermixed optionals
+  with the optional project positional). The hosted native workflow
+  also installs ffmpeg on Windows for the demo-audio decode tests.
+
 - Fetch the offloaded video binaries in the hosted test and native
   workflows (and install ffmpeg on the macOS native job), so fresh
   checkouts run the full video pipeline tests again.

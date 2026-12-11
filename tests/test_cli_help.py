@@ -59,6 +59,24 @@ def test_every_published_example_parses_without_dispatch():
             parser.parse_args(arguments)
 
 
+def test_service_project_positional_parses_before_and_after_options():
+    from lixity.cli import _build_parser, _normalize_service_argv
+
+    parser = _build_parser()
+    for argv in (
+        ["service", "restart", "--port", "8765", "--json", "novel-project"],
+        ["service", "restart", "novel-project", "--port", "8765", "--json"],
+        ["service", "start", "--json", "--language", "de", "novel-project"],
+    ):
+        args = parser.parse_args(_normalize_service_argv(list(argv)))
+        assert args.command == "service"
+        assert args.project == "novel-project"
+        assert args.json is True
+    # Other commands and option values are left untouched.
+    assert _normalize_service_argv(["service", "status", "--json"]) == ["service", "status", "--json"]
+    assert _normalize_service_argv(["analyze", "--json", "x.md"]) == ["analyze", "--json", "x.md"]
+
+
 def test_help_presentation_preserves_exclusive_audio_exports(capsys):
     from lixity.cli import _build_parser
 
