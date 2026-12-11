@@ -17,32 +17,31 @@ preview. Observe whether they can open the passage behind a measurement,
 return to their place, and save and reopen an edit without coaching. Use
 the observed obstacles to decide what to fix next.
 
-Until the sessions are complete and the findings have been reviewed, limit
-development to maintenance and fixes for the passage-to-revision workflow.
+The study remains the priority for core product decisions. Maintain the
+passage-to-revision workflow and qualify the desktop installation path.
 Defer mobile ports, additional speech capabilities, publishing formats,
-native analysis kernels, and new promotional formats. Support the audio
+native analysis kernels and new promotional formats. Support the audio
 workflows already in the checkout, including the optional German
-tiny-voca-de passage preview. Keep that preview at passage scale while the
-study evaluates how listening fits the revision workflow.
+tiny-voca-de passage preview.
 
-For work during this period, tie each proposed change to an observed obstacle
-in passage review or to an existing workflow that needs a fix. Keep the public
-examples focused on opening a passage, making a decision, and saving an edit.
-Use the audio and research manuals for engine-specific setup and archive
-operations.
+Alongside the study, evaluate one bounded research improvement. Can
+authors turn an identified passage into a useful dossier entry with fewer
+manual steps, while checking the wording and deciding what to keep?
+Start with place names and movement statements. Keep the public examples
+focused on opening a passage, making a decision and saving an edit.
 
 ## Capability tiers until 4.0
 
 | Tier | Capabilities | Development rule until the stable gates pass |
 | --- | --- | --- |
-| Core | Analysis, passage access, chapter/revision comparison, editing and recovery, review decisions | The only area that gains features, and only against an observed obstacle from the study or the first-session checks. |
-| Adjacent | Research archive and dossiers, PDF and reading-website export, confidentiality agreement | Fixes and corrections only; no new formats or record types. |
-| Studio | Audio engines and teleprompter, story rehearsal, genre corridors, place suggestions | Supported as shipped, but not expanded; new engines or formats need study evidence. |
+| Core | Analysis, passage access, chapter/revision comparison, editing and recovery, review decisions | Prioritize features that address an observed obstacle from the study or the first-session checks. |
+| Adjacent | Research archive and dossiers, PDF and reading-website export, confidentiality agreement | Maintain existing records and formats. Evaluate local passage suggestions in the existing research workflow before broader integration. |
+| Studio | Audio engines and teleprompter, story rehearsal, genre corridors, geographic place lookup | Supported as shipped, but not expanded; new engines or formats need study evidence. |
 | Maintainer ops | Brand assets, screenshots, videos, pages staging, release rehearsals | Kept out of the everyday product path and targets (see `Makefile.ops`). |
 
-This table restates the current priority above; it does not remove shipped
-capabilities. A proposed change names its tier and, for Core, the observed
-obstacle it addresses.
+The core study and the bounded research comparison have separate evidence
+requirements. A feature decision names the author task, the observed
+obstacle and the acceptance evidence.
 
 ## First revision
 
@@ -78,6 +77,29 @@ Use this order in product pages, onboarding and public examples:
 
 Introduce the worked example at the passage. Show an individual count when
 it helps the reader check what the mark means.
+
+### From a passage to a dossier
+
+The author can follow a scene to a pinned source, review the exact wording,
+and decide what belongs in a dossier. Keep the same interaction when
+research suggestions help find names, locations or movement statements.
+A useful suggestion reduces the search and assembly work while preserving
+the context needed to judge it.
+
+Development source includes an optional, explicitly invoked CLI preview
+for selected manuscript paragraphs. It can suggest characters, places and
+movement statements using LangExtract and a local Ollama model. It returns
+unreviewed candidates with exact text selectors. Movement suggestions quote
+the full sentence so reporting, planning and negation can remain visible.
+The author checks the proposed interpretation before recording anything.
+The public release and desktop preview claims remain tied to their exact
+builds. [Local passage suggestions](research/USAGE.md#local-passage-suggestions)
+
+Evaluate the current rules and simpler local model alternatives on the
+same text before retiring a heuristic. The first proposed product step
+is to review place suggestions in the existing dossier composer and
+compare the time and corrections needed to prepare a usable entry.
+[Research workflow](research/USAGE.md#manuscript-driven-dossier-drafts)
 
 ### Confidential editorial handoff
 
@@ -132,6 +154,13 @@ new exports. Use the same passage and task when assessing other tools.
   point to a specific source revision. Review the selected project and file
   inventory when exporting, backing up or restoring.
   [Research guide](research/USAGE.md) · [Project backup](PROJECT_BACKUP.md)
+- **Model suggestions carry evidence for review.** Keep optional extraction
+  separate from deterministic measurements. A literal quote locates an
+  observation. The author decides what the quote supports, whether a
+  statement reports an event, and whether to save it. The CLI preview
+  sends selected displayed paragraphs to a configured loopback daemon
+  and creates no research records.
+  [Local passage suggestions](research/USAGE.md#local-passage-suggestions)
 - **Recording and generated speech have distinct setup needs.** Recording
   needs access to the selected microphone. Synthesis needs the chosen optional
   runtime or a configured provider. The selected engine determines which
@@ -194,6 +223,7 @@ feedback on voice resemblance. [Listening workflow](AUDIO.md#check-narration-con
 | From evidence to editing and back | Ask an author or editor to explain a counted pattern, choose **Open paragraph in editor**, save a change and check the refreshed **Paragraph details**. Repeat with moved, duplicated or deleted text. Record whether the reader returned to an identified passage or explained why it could not. [Writing and return](WORKSPACE.md#write-a-manuscript) |
 | Recheck an earlier review | Save a tense decision, then change the manuscript or analysis settings. Check that the earlier decision and reviewed revision are recognizable and that the current observation still needs an explicit decision. [Review decisions](WORKSPACE.md#save-review-decisions) |
 | Revision and research | Ask an author or editor to make a recoverable change and open a dossier with a pinned source. Include a word replacement that leaves the measured totals unchanged and check that the comparison still shows the wording. Check the saved result after reopening, including interruption, conflict or restore when relevant. [Writing and recovery](WORKSPACE.md#write-a-manuscript) |
+| Passage to dossier | Compare a manual entry with an entry prepared from local suggestions on the same passages. Record elapsed review time, omissions, corrections and unsupported interpretations. Include ambiguous names and reported, planned and negated movements. [Local passage suggestions](research/USAGE.md#local-passage-suggestions) |
 | Audio | Ask the author to replay a microphone take, save a reviewed voice reference and audition a generated paragraph after editing a pronunciation. Ask which of those recordings will be available in a reader export, then check the retained chapter against the manuscript revision. Record runtime and model for synthesis checks. Listen for omitted or repeated words, voice changes and audible joins. [Audio workflow](AUDIO.md#getting-started) · [Audio methods](METHODS.md) |
 | Large projects | Time readiness, readable text, the first evidence jump and return on the same input. Measure archive validation separately from index queries. Keep evidence, saved project data and recovery in the checks when changing implementation. [Desktop and large-project priorities](RUST_EVALUATION_RFC.md#desktop-and-large-project-priorities) |
 
