@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Add a genre profile selector to the project settings and drive the excerpt
+  dialog's marks, formats, marker states and context limit from the engine
+  contract instead of repeating them in JavaScript.
 - Anchor research marks in excerpts by their resolved line as well as the
   paragraph digest, so repeated paragraph text no longer duplicates a claim
   onto every twin.

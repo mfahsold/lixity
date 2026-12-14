@@ -301,6 +301,19 @@ def test_gamma_staccato_tail_monotonic_and_consistent_with_presets() -> None:
         gamma_staccato_tail_pct(12.0, cv=0.0)
 
 
+@pytest.mark.parametrize(("slug", "language"), (("pride-and-prejudice", "en"), ("effi-briest", "de")))
+def test_gamma_staccato_model_tracks_public_domain_novels(slug: str, language: str) -> None:
+    from lixity.analyzer import CorpusAnalyzer
+
+    text = (Path(__file__).resolve().parents[1] / "samples" / f"{slug}.md").read_text(encoding="utf-8")
+    metrics = CorpusAnalyzer(CorpusConfig(language=language), sample_text=text).analyze_text(text)
+    predicted = gamma_staccato_tail_pct(metrics.asl, metrics.sentence_cv)
+    # The Gamma lower tail is an analytic approximation of the discrete
+    # short-sentence share; complete 19th-century novels stay within five
+    # percentage points of it.
+    assert metrics.staccato_pct == pytest.approx(predicted, abs=5.0)
+
+
 def test_derive_and_evaluate_empirical_corridor() -> None:
     observations: list[dict[str, float | None]] = [
         {"asl": 12.0, "dialogue_pct": 30.0, "staccato_pct": 20.0, "avg_scene_words": 1000.0},

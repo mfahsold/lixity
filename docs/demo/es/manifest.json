@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-14T15:35:27.816730+00:00",
+  "created_at": "2026-12-14T15:57:10.553152+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -42,8 +42,8 @@
       "sha256": "6f7156d1e172c71c8ec3dd98779373746ddfc4ce46bca3e649082f79596d9711"
     },
     "assets/report.js": {
-      "byte_length": 1421525,
-      "sha256": "6089459ee1cad1fe39be1e068bc36ea9b45ed1a04e775df961dab199c65fbd35"
+      "byte_length": 1422309,
+      "sha256": "2d783fea874551c53d793301370df2742d0ce67e32d25f7501c39718c608ac4c"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 915257,
-      "sha256": "acde057d1350ae1b40615934b18f9d40b95c63761db01af37509d7dde3bdc3d0"
+      "byte_length": 916186,
+      "sha256": "80a203d454b93c3bb79cf7935c86c354d137464fb4fbe52d8fdcd6c6bf3cd780"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:a32ed633-c6a5-4e6b-ba2a-b6bef629cabc",
+    "id": "urn:uuid:a0610fe4-f244-49b5-9b81-bb4d1423c751",
     "language": "es",
     "title": "La caja del almacén 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "a276d19aaa70fef38138302c34e2917ef6edecf828f36624d5cf4b5dc4db14c2"
+    "snapshot": "2ac794c312832e306975580b46f21c4574aab3e6da72767371394d4b6844dc75"
   },
   "schema_version": "lixity-read-only-site/1"
 }

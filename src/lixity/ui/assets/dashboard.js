@@ -1576,6 +1576,10 @@ async function submitSettings() {
       JSON.stringify(excerptValue.marker_states) !== JSON.stringify(initialExcerpt.marker_states);
     if (excerptChanged) payload[excerptSettings.dataset.excerptKey] = excerptValue;
   }
+  var genreCorridor = settings.querySelector("#set-genre-corridor");
+  if (genreCorridor && genreCorridor.value !== genreCorridor.dataset.initial) {
+    payload.genre_corridor = genreCorridor.value || null;
+  }
   if (locationMode && locationMode.value) {
     var configured = locationNames.value.split("\n").map(function(name) { return name.trim(); }).filter(Boolean);
     var searchNames = locationMode.value === "names";

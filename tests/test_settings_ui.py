@@ -64,6 +64,21 @@ class TestSettingsUi(unittest.TestCase):
         self.assertIn('id="set-fdr-q" value="0.05"', rendered)
         self.assertIn('id="set-fdr-q-help">Standard: 0,05</p>', rendered)
 
+    def test_genre_profile_control_offers_the_engine_corridors(self):
+        from lixity.corridors import GENRE_CORRIDOR_KEYS
+        from lixity.models import CorpusConfig
+
+        rendered = settings_markup(
+            author_setting_enabled=True, project_token="a" * 64,
+            corpus_config=CorpusConfig(genre_corridor="literary"),
+        )
+        self.assertIn('id="settings-genre"', rendered)
+        self.assertIn('id="set-genre-corridor"', rendered)
+        self.assertIn('data-initial="literary"', rendered)
+        self.assertIn('<option value="literary" selected>', rendered)
+        for key in GENRE_CORRIDOR_KEYS:
+            self.assertIn(f'<option value="{key}"', rendered)
+
     def test_project_details_and_analysis_controls_have_separate_accessible_groups(self):
         rendered = settings_markup(author_setting_enabled=True, project_token="a" * 64)
         controls = HtmlControls(rendered)

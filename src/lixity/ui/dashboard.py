@@ -449,9 +449,21 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     esc = html.escape
     edition_position = f'data-edition-position="{esc(options.edition_position_key)}" ' if options.edition_position_key else ""
     evidence_view = f'data-paragraph-evidence-view="{esc(options.paragraph_evidence_view)}" ' if options.paragraph_evidence_view else ""
-    from ..excerpt import resolve_excerpt_options
+    from ..excerpt import (
+        EXCERPT_FORMATS,
+        MARK_SOURCES,
+        MAX_CONTEXT_PARAGRAPHS,
+        resolve_excerpt_options,
+    )
+    from ..markers import MARKER_STATES
 
     excerpt_defaults = attr_json(resolve_excerpt_options(options.excerpt or {}).model_dump(mode="json"))
+    excerpt_contract = attr_json({
+        "marks": list(MARK_SOURCES),
+        "formats": list(EXCERPT_FORMATS),
+        "marker_states": list(MARKER_STATES),
+        "max_context": MAX_CONTEXT_PARAGRAPHS,
+    })
     allowed_actions = set(enabled_actions) if enabled_actions is not None else None
     can_edit = controls and not read_only
     show_project_overview = can_edit and project_overview_enabled
@@ -591,6 +603,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
         "</head>",
         f'<body id="top" class="{body_class}" data-api="{esc(api_base)}" data-ui-labels="{workspace_labels_json}" '
         f'data-excerpt-defaults="{excerpt_defaults}" '
+        f'data-excerpt-contract="{excerpt_contract}" '
         f'data-metric-guide="{esc(guide_base)}" '
         f'data-read-only="{str(read_only).lower()}" '
         f'data-speech-capable="{str(speech_enabled).lower()}" '

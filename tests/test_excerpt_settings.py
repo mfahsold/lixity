@@ -2,11 +2,29 @@
 
 from __future__ import annotations
 
+import html
+import json
+import re
+
 import pytest
+from dashboard_fixtures import full_dashboard
 
 from lixity.config import prepare_project_settings, read_explicit_project_config
+from lixity.excerpt import EXCERPT_FORMATS, MARK_SOURCES, MARKER_STATES, MAX_CONTEXT_PARAGRAPHS
 from lixity.style_fingerprint import FingerprintThresholds
 from lixity.ui.settings import settings_form
+
+
+def test_dashboard_publishes_the_excerpt_option_contract():
+    markup = full_dashboard()
+    match = re.search(r'data-excerpt-contract="([^"]+)"', markup)
+    assert match is not None
+    assert json.loads(html.unescape(match.group(1))) == {
+        "marks": list(MARK_SOURCES),
+        "formats": list(EXCERPT_FORMATS),
+        "marker_states": list(MARKER_STATES),
+        "max_context": MAX_CONTEXT_PARAGRAPHS,
+    }
 
 
 def test_settings_form_renders_excerpt_defaults():

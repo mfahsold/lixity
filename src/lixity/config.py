@@ -62,7 +62,7 @@ PERSISTED_SETTINGS_KEYS = (
     "motif_regexes_by_language",
     "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions",
     "terms", "locations", DOSSIER_DRAFT_SETTINGS_KEY, "register_profiles", "chapter_registers", "audio",
-    AUDIO_RECORDING_SETTINGS_KEY, "excerpt",
+    AUDIO_RECORDING_SETTINGS_KEY, "excerpt", "genre_corridor",
     *CORPUS_DETAIL_KEYS,
 )
 
@@ -246,8 +246,28 @@ class PreparedProjectSettings:
         FileUtils.atomic_write_bytes_if_changed(str(self.path), self.content, before_replace=unchanged)
 
 
+def _remove_project_setting(content: str, key: str, settings: Mapping[str, Any]) -> str:
+    """Remove one scalar assignment while leaving every other setting intact."""
+    if key not in settings:
+        return content
+    if isinstance(settings[key], (dict, list)):
+        raise ValueError(f"Cannot remove structured project setting: {key}")
+    quoted = r'(?:"(?:[^"\\\r\n]|\\.)*"|\'[^\'\r\n]*\')'
+    scalar = rf'(?:{quoted}|true|false|[+-]?(?:[\d_]+(?:\.[\d_]+)?(?:[eE][+-]?[\d_]+)?|inf|nan))'
+    assignment = re.compile(
+        rf"^[ \t]*(?:{key}|\"{key}\"|'{key}')[ \t]*=[ \t]*{scalar}[ \t]*(?:#[^\r\n]*)?(?:\r?\n|$)",
+        re.MULTILINE,
+    )
+    updated, count = assignment.subn("", content)
+    if not count or key in _parse_project_toml(updated):
+        raise ValueError(f"Could not remove project setting: {key}")
+    return updated
+
+
 def _edit_project_setting(content: str, key: str, value: Any) -> str:
     settings = _parse_project_toml(content)
+    if value is None:
+        return _remove_project_setting(content, key, settings)
     expected = {**settings, key: value}
     if key in settings and _same_toml(settings[key], value) and (
         key != "dossier_collections" or list(settings[key].keys()) == list(value.keys())
@@ -468,6 +488,13 @@ def prepare_project_settings(
             resolved = resolve_excerpt_options(raw)
             normalized = resolved.model_dump(mode="json", exclude={"language"})
             value = {name: normalized[name] for name in raw if name in normalized}
+        elif key == "genre_corridor":
+            if raw is None:
+                value = None
+            else:
+                from .corridors import resolve_genre_corridor
+
+                value = resolve_genre_corridor(raw).key
         elif key == "terms":
             from .terms import parse_terms
 

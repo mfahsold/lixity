@@ -69,6 +69,21 @@ def test_partial_analysis_defaults_validate_the_resulting_project(tmp_path: Path
     assert path.read_text() == original
 
 
+def test_genre_profile_roundtrips_and_removes_cleanly(tmp_path: Path) -> None:
+    from lixity.pipeline import resolve_document_config
+
+    (tmp_path / "lixity.toml").write_text("[tool.lixity]\n", encoding="utf-8")
+    prepare_project_settings(tmp_path, {"genre_corridor": "Literary"}).commit()
+    assert read_explicit_project_config(tmp_path)["genre_corridor"] == "literary"
+    config, _resolved = resolve_document_config(
+        "## One\n\nA bird crosses the garden.\n", "en",
+        project_config=load_project_config(tmp_path),
+    )
+    assert config.genre_corridor == "literary"
+    prepare_project_settings(tmp_path, {"genre_corridor": None}).commit()
+    assert "genre_corridor" not in read_explicit_project_config(tmp_path)
+
+
 def test_corpus_limits_validate_against_project_values(tmp_path: Path) -> None:
     path = tmp_path / "lixity.toml"
     original = 'short_sentence_max = 10\nmedium_sentence_max = 14 # Keep\n[custom]\nkeep = true\n'

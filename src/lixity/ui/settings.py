@@ -200,6 +200,35 @@ def _excerpt_settings(labels: Mapping[str, str] | None, value: object) -> str:
     ))
 
 
+def _genre_corridor_settings(labels: Mapping[str, str] | None, config: CorpusConfig) -> str:
+    """Author-facing genre profile; descriptive orientation, never a target."""
+    from ..corridors import GENRE_CORRIDOR_KEYS
+
+    translated = panel_label(labels)
+    current = config.genre_corridor or ""
+    options = [("", translated("settings_genre_none"))]
+    options += [(key, translated("genre_corridor_" + key)) for key in GENRE_CORRIDOR_KEYS]
+    return "".join((
+        '<details class="settings-advanced" id="settings-genre">',
+        f'<summary>{translated("settings_genre")}</summary>',
+        f'<p class="ctl-note">{translated("settings_genre_hint")}</p>',
+        '<div class="settings-grid">',
+        form_field(
+            "set-genre-corridor", translated("settings_genre"),
+            select_control(
+                "set-genre-corridor",
+                "".join(
+                    f'<option value="{esc(key)}"{" selected" if key == current else ""}>{esc(name)}</option>'
+                    for key, name in options
+                ),
+                attributes={"data-initial": current},
+            ),
+            label_class="",
+        ),
+        "</div></details>",
+    ))
+
+
 def _corpus_input_number(value: int | float, decimal_shift: int) -> str:
     """Convert a ratio to percent without first rounding through a binary product."""
     return (format(Decimal(str(value)).scaleb(decimal_shift).normalize(), "f")
@@ -556,6 +585,7 @@ def settings_form(
         f'{translated("settings_save_analysis_hint" if author_setting_enabled and project_token else "settings_save_analysis_unavailable")}</p>',
         _location_names_settings(labels, location_names) if author_setting_enabled and project_token else "",
         _dossier_draft_settings(labels, dossier_drafts) if author_setting_enabled and project_token else "",
+        _genre_corridor_settings(labels, corpus_config or CorpusConfig()) if author_setting_enabled and project_token else "",
         _excerpt_settings(labels, excerpt_settings) if author_setting_enabled and project_token else "",
         _corpus_detail_settings(labels, corpus_config or CorpusConfig(), number_language)
         if author_setting_enabled and project_token else "",

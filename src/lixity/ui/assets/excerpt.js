@@ -6,6 +6,14 @@
   var API = document.body.dataset.api || "";
   var defaults = {};
   try { defaults = JSON.parse(document.body.dataset.excerptDefaults || "{}"); } catch (error) { defaults = {}; }
+  var contract = {marks: ["markers", "analysis", "research"], formats: ["text", "markdown", "json", "html"],
+                  marker_states: ["open", "done"], max_context: 20};
+  try { contract = Object.assign(contract, JSON.parse(document.body.dataset.excerptContract || "{}")); } catch (error) {}
+  var MARK_LABELS = {
+    markers: ["excerpt_mark_markers", "Work markers"],
+    analysis: ["excerpt_mark_analysis", "Style analysis"],
+    research: ["excerpt_mark_research", "Research links"]
+  };
   var dialog = null, selectionNote = null, statusLine = null, previewPre = null, previewHtml = null;
   var dirtyBanner = null, dirtySave = null, dirtyContinue = null;
   var current = null, serial = 0, preview = "", lastFormat = "text", requestTimer = null;
@@ -69,7 +77,7 @@
     var contextInput = document.createElement("input");
     contextInput.type = "number";
     contextInput.min = "0";
-    contextInput.max = "20";
+    contextInput.max = String(Number(contract.max_context) || 20);
     contextInput.step = "1";
     contextInput.value = String(Number(defaults.context || 0));
     contextInput.dataset.excerptContext = "1";
@@ -79,20 +87,19 @@
     var marksField = document.createElement("fieldset");
     marksField.className = "excerpt-marks-options";
     marksField.append(el("legend", "", L("excerpt_marks", "Marks")));
-    [["markers", "excerpt_mark_markers", "Work markers"],
-     ["analysis", "excerpt_mark_analysis", "Style analysis"],
-     ["research", "excerpt_mark_research", "Research links"]].forEach(function (entry) {
+    (contract.marks || []).forEach(function (name) {
+      var entry = MARK_LABELS[name] || [name, name];
       var wrap = el("label", "form-checkbox");
       var box = document.createElement("input");
       box.type = "checkbox";
-      box.value = entry[0];
-      box.dataset.excerptMark = entry[0];
-      box.checked = optionChecked("marks").indexOf(entry[0]) >= 0;
-      if (entry[0] === "research" && document.body.dataset.manuscriptLinks === "0") {
+      box.value = name;
+      box.dataset.excerptMark = name;
+      box.checked = optionChecked("marks").indexOf(name) >= 0;
+      if (name === "research" && document.body.dataset.manuscriptLinks === "0") {
         box.disabled = true;
         box.title = L("excerpt_research_unavailable", "Research marks are unavailable in this project.");
       }
-      wrap.append(box, document.createTextNode(" " + L(entry[1], entry[2])));
+      wrap.append(box, document.createTextNode(" " + L(entry[0], entry[1])));
       marksField.append(wrap);
     });
 
@@ -101,13 +108,14 @@
     var formatSelect = document.createElement("select");
     formatSelect.className = "ctl";
     formatSelect.dataset.excerptFormat = "1";
-    ["text", "markdown", "json", "html"].forEach(function (name) {
+    (contract.formats || []).forEach(function (name) {
       var option = document.createElement("option");
       option.value = name;
       option.textContent = name;
       formatSelect.append(option);
     });
     formatSelect.value = defaults.format || "text";
+    if (!formatSelect.value) formatSelect.selectedIndex = 0;
     formatField.append(formatSelect);
 
     var evidenceField = el("label", "form-checkbox");
@@ -124,7 +132,8 @@
     done.checked = optionChecked("marker_states").indexOf("done") >= 0;
     doneField.append(done, document.createTextNode(" " + L("excerpt_marker_done", "Completed markers")));
 
-    options.append(contextField, marksField, formatField, evidenceField, doneField);
+    options.append(contextField, marksField, formatField, evidenceField);
+    if ((contract.marker_states || []).indexOf("done") >= 0) options.append(doneField);
 
     var previewWrap = el("div", "excerpt-preview-wrap");
     previewWrap.append(el("h3", "", L("excerpt_preview", "Preview")));
@@ -182,7 +191,8 @@
   function options() {
     var marks = Array.from(dialog.querySelectorAll("[data-excerpt-mark]:checked"), function (box) { return box.value; });
     var states = ["open"];
-    if (dialog.querySelector("[data-excerpt-done]").checked) states.push("done");
+    var done = dialog.querySelector("[data-excerpt-done]");
+    if (done && done.checked) states.push("done");
     var language = String(document.documentElement.lang || "en").split("-")[0] || "en";
     return {
       context: Number(dialog.querySelector("[data-excerpt-context]").valueAsNumber || 0),
