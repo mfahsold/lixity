@@ -1122,6 +1122,9 @@
     var fragment = document.createDocumentFragment();
     if (!compact) {
       fragment.appendChild(actionButton("values", "reading_explore_passage", true));
+      if (window.LixityExcerpt) {
+        fragment.appendChild(actionButton("excerpt", "excerpt_action", true));
+      }
       if (document.getElementById("reader-speech") && panel.dataset.paragraphSha256) {
         fragment.appendChild(actionButton("direction", "speech_direction_title", true));
       }
@@ -1170,6 +1173,13 @@
     if ((action === "values" || action === "companion") && document.body.classList.contains("reader-focus")) setFocus(false);
     if (action === "values") {
       inspectValues(panel, point, returnTarget);
+    } else if (action === "excerpt") {
+      if (range) {
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      if (window.LixityExcerpt) window.LixityExcerpt.openForPanel(panel);
     } else if (action === "passage-suggestions") {
       window.LixityPassageSuggestions.open(panel);
     } else if (action === "direction") {

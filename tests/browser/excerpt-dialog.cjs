@@ -33,6 +33,13 @@ async function selectFirstParagraph(page, length) {
   }, length);
 }
 
+async function openExcerpt(page, panel) {
+  await panel.locator('.reader-paragraph-actions').click();
+  const action = page.locator('#manuscript-context-menu [data-reader-action="excerpt"]');
+  await action.waitFor({state: 'visible'});
+  await action.click();
+}
+
 async function waitForRequests(requests, count) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     if (requests.length >= count) return requests[count - 1];
@@ -81,7 +88,7 @@ async function waitForRequests(requests, count) {
     const panel = page.locator('#chapters .ptext').first();
     await panel.waitFor();
     await selectFirstParagraph(page, 10);
-    await panel.locator('[data-excerpt-button]').click();
+    await openExcerpt(page, panel);
     await page.locator('#excerpt-dialog[open]').waitFor();
 
     const first = await waitForRequests(requests, 1);
@@ -101,7 +108,7 @@ async function waitForRequests(requests, count) {
 
     await page.locator('[data-excerpt-format]').selectOption('text');
     await waitForRequests(requests, 2);
-    assert.equal(await page.locator('[data-excerpt-text]').textContent(), 'Synthetic text preview');
+    await page.waitForFunction(() => document.querySelector('[data-excerpt-text]').textContent === 'Synthetic text preview');
 
     await page.locator('[data-excerpt-mark="markers"]').check();
     const marked = await waitForRequests(requests, 3);
@@ -132,7 +139,7 @@ async function waitForRequests(requests, count) {
 
     await page.locator('#excerpt-dialog button', {hasText: 'Close'}).first().click();
     await page.evaluate(() => getSelection().removeAllRanges());
-    await panel.locator('[data-excerpt-button]').click();
+    await openExcerpt(page, panel);
     const whole = await waitForRequests(requests, 6);
     assert.equal(whole.selection.start, 0);
     assert.equal(whole.selection.quote, expected.text);

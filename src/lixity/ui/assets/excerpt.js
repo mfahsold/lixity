@@ -293,7 +293,7 @@
     previewPre.textContent = "";
     previewHtml.innerHTML = "";
     setStatus("");
-    if (window.LixityEditor && window.LixityEditor.isDirty()) {
+    if (window.LixityManuscriptEditor && window.LixityManuscriptEditor.isDirty()) {
       dirtyBanner.hidden = false;
       dirtySave.onclick = function () {
         dirtyBanner.hidden = true;
@@ -308,7 +308,7 @@
           prepare();
         };
         document.addEventListener("lixity:editor-saved", onSaved);
-        window.LixityEditor.saveNow();
+        window.LixityManuscriptEditor.saveNow();
       };
       dirtyContinue.onclick = function () { dirtyBanner.hidden = true; prepare(); };
     } else {
@@ -398,40 +398,53 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
-  function enhance() {
-    document.querySelectorAll("#chapters .ptext").forEach(function (panel) {
-      if (panel.querySelector("[data-excerpt-button]")) return;
-      var inner = panel.querySelector(".ptext-inner");
-      if (!inner) return;
-      var row = inner.querySelector(".marker-row");
-      if (!row) {
-        row = el("div", "row excerpt-controls");
-        inner.append(row);
+  function editorParagraph() {
+    var api = window.LixityManuscriptEditor;
+    var line = api && typeof api.currentLine === "function" ? api.currentLine() : null;
+    if (!Number.isInteger(line)) return null;
+    var panels = Array.from(document.querySelectorAll("#chapters .ptext[data-start][data-end]"));
+    var panel = panels.find(function (candidate) {
+      return Number(candidate.dataset.start) <= line && line <= Number(candidate.dataset.end);
+    });
+    if (!panel) return null;
+    var ordinal = Number(String(panel.id).replace("p-", "")) + 1;
+    if (!Number.isFinite(ordinal)) return null;
+    return {selection: {kind: "paragraph", paragraph: ordinal},
+      detail: F("excerpt_selection_paragraph_short", {ordinal: ordinal, line: line}, "Paragraph " + ordinal + " · line " + line)};
+  }
+
+  function openEditorParagraph() {
+    openWith(function () {
+      var target = editorParagraph();
+      if (target) { proceed(target.selection, target.detail); return; }
+      var chapter = currentChapter();
+      if (chapter != null) {
+        proceed({kind: "chapter", chapter: chapter},
+          F("excerpt_selection_chapter", {chapter: chapter}, "Chapter " + chapter));
+        return;
       }
-      var button = el("button", "ctl ctl-sm", L("excerpt_action", "Excerpt"));
-      button.type = "button";
-      button.dataset.excerptButton = "1";
-      button.title = L("excerpt_action_hint", "Create an exact excerpt of this paragraph or the selected text.");
-      button.setAttribute("aria-haspopup", "dialog");
-      button.addEventListener("click", function () { openForPanel(panel); });
-      row.append(button);
+      setStatus(L("excerpt_unavailable", "Excerpts are unavailable in this view."), "err");
     });
   }
-  var scheduled = false;
-  function scheduleEnhance() {
-    if (scheduled) return;
-    scheduled = true;
-    setTimeout(function () { scheduled = false; enhance(); }, 0);
+
+  function editorVisible() {
+    var section = document.getElementById("manuscript-editor");
+    return Boolean(section && !section.hidden);
   }
-  var chapters = document.getElementById("chapters");
-  if (chapters) {
-    new MutationObserver(scheduleEnhance).observe(chapters, {childList: true, subtree: true});
-    scheduleEnhance();
+
+  var editorToolbar = document.querySelector(".manuscript-editor-toolbar");
+  if (editorToolbar && !editorToolbar.querySelector("[data-excerpt-editor]")) {
+    var editorButton = el("button", "ctl ctl-sm", L("excerpt_action", "Excerpt"));
+    editorButton.type = "button";
+    editorButton.dataset.excerptEditor = "1";
+    editorButton.title = L("excerpt_action_hint", "Create an exact excerpt of this paragraph or the selected text.");
+    editorButton.addEventListener("click", openEditorParagraph);
+    editorToolbar.append(editorButton);
   }
 
   window.LixityExcerpt = {
     openForPanel: openForPanel,
-    openParagraph: function () { openForPanel(targetPanel()); },
+    openParagraph: function () { if (editorVisible()) openEditorParagraph(); else openForPanel(targetPanel()); },
     openChapter: openForChapter
   };
 })();

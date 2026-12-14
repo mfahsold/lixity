@@ -1544,5 +1544,6 @@
     openPassage: (panel, metric, selection) => open(Number(panel.dataset.start), panel, metric, selection),
     isDirty: () => Boolean(dirty || inflight),
     saveNow: () => saveDraft(),
+    currentLine: () => (editor && typeof editor.currentLine === 'function' ? editor.currentLine() : null),
   };
 })();
