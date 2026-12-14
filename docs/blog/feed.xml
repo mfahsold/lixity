@@ -9,6 +9,24 @@
   <icon>https://lixity.de/favicon.ico</icon>
   <author><name>Matthias Fahsold</name><uri>https://github.com/mfahsold</uri></author>
   <entry>
+    <id>https://lixity.de/blog/lixity-096-revising-a-scene.html</id>
+    <title xml:lang="en">Lixity 0.9.6 – How much of a scene does one line need?</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-096-revising-a-scene.html"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="en" type="text">Preview Lixity 0.9.6. See how excerpts with context and work markers you can reopen build on the tools for revising a novel introduced since 0.9.1.</summary>
+  </entry>
+  <entry>
+    <id>https://lixity.de/blog/lixity-096-revising-a-scene-de.html</id>
+    <title xml:lang="de">Lixity 0.9.6 – Wie viel Szene braucht ein Satz?</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-096-revising-a-scene-de.html"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="de" type="text">Vorschau auf Lixity 0.9.6. Wie du Textauszüge fürs Lektorat vorbereitest, Randnotizen wieder öffnest und was sich seit 0.9.1 verändert hat.</summary>
+  </entry>
+  <entry>
     <id>https://lixity.de/blog/lixity-095-corrected-customs-record-de.html</id>
     <title xml:lang="de">Ein berichtigter Zollvermerk verändert die Szene: Lixity 0.9.5</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-095-corrected-customs-record-de.html"/>

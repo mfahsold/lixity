@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="auto">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lixity 0.9.6 – Wie viel Szene braucht ein Satz?</title>
+<meta name="description" content="Vorschau auf Lixity 0.9.6. Wie du Textauszüge fürs Lektorat vorbereitest, Randnotizen wieder öffnest und was sich seit 0.9.1 verändert hat."/>
+<link rel="canonical" href="https://lixity.de/blog/lixity-096-revising-a-scene-de.html"/>
+<link rel="alternate" hreflang="en" href="https://lixity.de/blog/lixity-096-revising-a-scene.html"/>
+<link rel="alternate" hreflang="de" href="https://lixity.de/blog/lixity-096-revising-a-scene-de.html"/>
+<link rel="icon" href="../assets/mark.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<script src="../assets/site.js" defer></script>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Lixity 0.9.6 – Wie viel Szene braucht ein Satz?"/>
+<meta property="og:description" content="Vorschau auf Lixity 0.9.6. Wie du Textauszüge fürs Lektorat vorbereitest, Randnotizen wieder öffnest und was sich seit 0.9.1 verändert hat."/>
+<meta property="og:url" content="https://lixity.de/blog/lixity-096-revising-a-scene-de.html"/>
+<meta property="og:site_name" content="Lixity"/>
+<meta property="og:locale" content="de_DE"/>
+<meta property="og:image" content="https://lixity.de/assets/research/warehouse-4-receipt.png"/>
+<meta property="og:image:secure_url" content="https://lixity.de/assets/research/warehouse-4-receipt.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1100"/>
+<meta property="og:image:height" content="720"/>
+<meta property="og:image:alt" content="Fiktiver Versandschein für Schuppen 4. Mara hat um 20 Uhr die Nummer 17 eingetragen. Die Empfangsunterschrift fehlt."/>
+<meta property="article:author" content="Matthias Fahsold"/>
+<meta property="article:section" content="Schreiben und Überarbeiten"/>
+<meta property="article:published_time" content="2026-12-14T00:00:00Z"/>
+<meta property="article:modified_time" content="2026-12-14T00:00:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Lixity 0.9.6 – Wie viel Szene braucht ein Satz?"/>
+<meta name="twitter:description" content="Vorschau auf Lixity 0.9.6. Wie du Textauszüge fürs Lektorat vorbereitest, Randnotizen wieder öffnest und was sich seit 0.9.1 verändert hat."/>
+<meta name="twitter:image" content="https://lixity.de/assets/research/warehouse-4-receipt.png"/>
+<meta name="twitter:image:alt" content="Fiktiver Versandschein für Schuppen 4. Mara hat um 20 Uhr die Nummer 17 eingetragen. Die Empfangsunterschrift fehlt."/>
+<link rel="alternate" type="text/markdown" href="lixity-096-revising-a-scene-de.html.md" title="Markdown-Fassung dieser Seite"/>
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Automatisierungs-Übersicht"/>
+<link rel="alternate" type="application/atom+xml" href="feed.xml" title="Lixity Blog-Feed"/>
+<link rel="help" href="../AGENTS.md" title="CLI-, Python- und HTTP-Schnittstellen"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": [
+    "BlogPosting",
+    "TechArticle"
+  ],
+  "headline": "Lixity 0.9.6 – Wie viel Szene braucht ein Satz?",
+  "description": "Vorschau auf Lixity 0.9.6. Wie du Textauszüge fürs Lektorat vorbereitest, Randnotizen wieder öffnest und was sich seit 0.9.1 verändert hat.",
+  "url": "https://lixity.de/blog/lixity-096-revising-a-scene-de.html",
+  "mainEntityOfPage": "https://lixity.de/blog/lixity-096-revising-a-scene-de.html",
+  "inLanguage": "de",
+  "datePublished": "2026-12-14",
+  "dateModified": "2026-12-14",
+  "author": {
+    "@type": "Person",
+    "name": "Matthias Fahsold",
+    "url": "https://github.com/mfahsold"
+  },
+  "isPartOf": {
+    "@type": "Blog",
+    "name": "Lixity Blog",
+    "url": "https://lixity.de/blog/index.html"
+  },
+  "image": {
+    "@type": "ImageObject",
+    "url": "https://lixity.de/assets/research/warehouse-4-receipt.png",
+    "width": 1100,
+    "height": 720,
+    "caption": "Fiktiver Versandschein für Schuppen 4. Mara hat um 20 Uhr die Nummer 17 eingetragen. Die Empfangsunterschrift fehlt."
+  }
+}
+</script>
+</head>
+<body id="top" tabindex="-1" class="site-page blog-article">
+<a class="skip-link" href="#content">Zum Artikel springen</a>
+<!-- site-header -->
+<header class="site-header"><div class="header-inner">
+<a class="brand" href="../index-de.html"><img src="../assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
+<nav class="site-nav" aria-label="Lixity">
+<a href="../demo/de/report.html" hreflang="de" id="nav-demo">Beispiel</a>
+<a href="../index-de.html#installation" hreflang="de" id="nav-install">Installation</a>
+<a href="../blog/index.html" hreflang="en" id="nav-articles">Artikel</a>
+<a href="../index-de.html#guides" hreflang="de" id="nav-guides">Anleitungen</a>
+</nav>
+<div class="site-preferences"><button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button></div>
+</div></header>
+<!-- /site-header -->
+<main class="guide" id="content">
+<nav class="site-breadcrumbs" aria-label="Brotkrumennavigation"><ol><li><a href="../index-de.html">Start</a></li><li><a href="index.html">Artikel</a></li><li><span aria-current="page">Lixity 0.9.6</span></li></ol></nav>
+<h1>Lixity 0.9.6 – Wie viel Szene braucht ein Satz?</h1>
+<p class="updated">Von <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Veröffentlicht am <time datetime="2026-12-14">14. Dezember 2026</time> · Vorschau · 5 Minuten · <a href="lixity-096-revising-a-scene.html" hreflang="en" lang="en">English version</a></p>
+
+<p class="article-lede">„Ich habe eine Nummer abgeschrieben.“ Würdest du diesen Satz so an dein Lektorat schicken? Vermutlich möchte deine Lektorin zuerst wissen, was die andere Figur gesagt hat.</p>
+
+<p>Für <strong>Lixity 0.9.6</strong> haben wir deshalb den Auszug mit Kontext entwickelt. Du wählst die Stelle, entscheidest, wie viel davor und danach dazugehört, und kannst deine Anmerkungen getrennt mitgeben. Auch eine erledigte Randnotiz lässt sich wieder öffnen.</p>
+
+<p>Lixity ist eine Schreibwerkstatt für den eigenen Rechner. Seit Version 0.9.1 arbeiten wir daran, dass du beim Überarbeiten den Faden behältst. Wie findest du von einer auffälligen Zahl zurück zum Satz? Was ging in der kürzeren Fassung verloren? Und weißt du nächste Woche noch, warum du die Wiederholung stehen gelassen hast?</p>
+
+<h2 id="auszug">Ein Absatz mehr verändert den Ton</h2>
+<p>Im fünften Kapitel unseres fiktiven Romans <em>Die Kiste an Schuppen 4</em> befragt der Zollbeamte Hansen die Kontorschreiberin Mara. Hier ist der <a href="../demo/de/report.html#p-51">Wortwechsel im Manuskript</a>.</p>
+
+<blockquote>
+<p>„Sie haben für eine Kiste unterschrieben, die Sie nie gesehen haben?“<br/>
+„Ich habe eine Nummer abgeschrieben.“</p>
+</blockquote>
+
+<p>Jetzt hört man, wie genau Mara ihre Worte wählt. Hansen sagt „unterschrieben“. Sie antwortet „abgeschrieben“. Im nächsten Absatz schweigt er. Über die Schreibtischplatte schabt das trocknende Papier.</p>
+
+<p>Wenn ich wissen will, ob Mara zu schroff klingt, würde ich dieses Schweigen mitschicken. In der Leseansicht von 0.9.6 öffnest du am Absatz mit ihrer Antwort <strong>Auszug</strong> und wählst unter <strong>Kontext</strong> einen Absatz. Die Vorschau enthält damit Hansens Frage, Maras Antwort und den Absatz danach. Du kannst sie kopieren oder als Datei speichern. Auch einzelne Wörter oder ein ganzes Kapitel lassen sich auswählen.</p>
+
+<p>Vielleicht möchtest du deiner Lektorin die offene Frage mitgeben, deiner Testleserin aber noch keinen Hinweis darauf, was dir selbst aufgefallen ist. Unter <strong>Markierungen</strong> entscheidest du, ob Arbeitsnotizen, Analysehinweise oder Rechercheverweise im Auszug erscheinen. Der Wortlaut bleibt in beiden Fällen gleich.</p>
+
+<p>Was aber, wenn die Rückfrage lautet, ob Mara die Wahrheit sagt? Dafür reichen die drei Absätze kaum aus.</p>
+
+<h2 id="beleg">Wofür kann Mara mit ihrem Namen einstehen?</h2>
+<p>Auf dem Versandschein steht die Nummer 17. Mara hat sie um 20 Uhr eingetragen. Im Kontorbuch ist Karren 17 schon um 18:40 Uhr als zurückgekehrt vermerkt. Dieselbe Nummer, zwei verschiedene Einträge. Ob es sich um dieselbe Lieferung handelt, bleibt offen.</p>
+
+<figure class="article-media-card">
+<a href="../screenshots/dashboard-dossier-receipt.webp"><img class="site-media" src="../screenshots/dashboard-dossier-receipt.webp" width="1154" height="870" loading="lazy" alt="Lixity zeigt den fiktiven Versandschein. Unter der Nummer 17 steht Maras Name. Das Feld für die Empfangsunterschrift ist leer."/></a>
+<figcaption>Der Versandschein und das <a href="../screenshots/dashboard-dossier-ledger.webp">Kontorbuch</a> sind englisch beschriftete Requisiten der Geschichte. Auf dem Schein sind Eintrag und Empfang zwei verschiedene Dinge.</figcaption>
+</figure>
+
+<p>An die 17 erinnerst du dich vielleicht noch, wenn du nach drei Monaten wieder an der Szene sitzt. Aber auf welcher Seite stand die Uhrzeit? In Lixity kannst du eine Textstelle mit einer gespeicherten Quelle verbinden. Ein Dossier bündelt die Belege und deine Notizen dazu. So kannst du genau die Fassung öffnen, auf die du dich beim Schreiben gestützt hast.</p>
+
+<p>Damit du das ausprobieren kannst, ohne gleich dein Manuskript einzurichten, gibt es seit 0.9.4 eine bearbeitbare Kopie der Geschichte samt Quellen. Seit 0.9.5 führt der Einstieg vom Beispiel oder deinem eigenen Word-Dokument über die Wahl der Sprache zur ersten markierten Stelle. Die <a href="../guides/first-look-de.html#beleg">Kurzanleitung</a> zeigt, wie du beide Belege aus dem Kapitel öffnest.</p>
+
+<h2 id="fassung">Was beim Kürzen verloren geht</h2>
+<p>Ein paar Absätze vor dem Gespräch betrachtet Mara die leere Empfangszeile. Einem Kollegen hat der Vorarbeiter einmal einen ganzen Wochenlohn abgezogen. Maras Miete ist am Freitag fällig.</p>
+
+<p>Der nächste Satz hat 42 Wörter. Bremsen sie die Szene aus oder lassen sie uns spüren, wie Mara zögert? Seit 0.9.1 kannst du von der Anzeige der Satzlänge direkt zu den gezählten Wörtern springen. Hier lohnt sich der Blick ans Satzende. Mara ahnt, dass es für die leere Zeile „noch einen anderen Grund gegeben haben könnte“.</p>
+
+<p>Die <a href="../sandbox/index.html?lang=de&amp;lesson=receipt">kürzere Fassung in der Browserübung</a> kommt mit 15 Wörtern aus.</p>
+<blockquote><p>Erst jetzt fragte sie sich, warum er die Zeile auf dem Schein leer gelassen hatte.</p></blockquote>
+
+<p>Das liest sich leichter. Nur ist der <em>andere</em> Grund verschwunden. In der langen Fassung hatte Mara offenbar schon eine Erklärung. In der kurzen klingt es für mich, als stelle sie die Frage zum ersten Mal. Wenn dir der Verdacht wichtig ist, könntest du eine dritte Fassung versuchen.</p>
+<blockquote><p>Und wenn er die Zeile aus einem ganz anderen Grund leer gelassen hatte?</p></blockquote>
+
+<p>Im Editor kannst du deinen Entwurf mit der gespeicherten Fassung vergleichen und von Änderung zu Änderung gehen. Ob Mara eine Nummer „abgeschrieben“ oder „eingetragen“ hat, ändert die Wortzahl um genau null. Im Vergleich siehst du die Änderung trotzdem.</p>
+
+<h2 id="reihenfolge">Wann soll der Verdacht aufkommen?</h2>
+<p>Vielleicht sitzt der Satz längst. Was dich stört, ist die Reihenfolge. Würden wir Mara mehr glauben, wenn wir das Kontorbuch schon vor dem Gespräch gesehen hätten?</p>
+
+<p>Für solche Versuche gibt es seit 0.9.2 die <strong>Dramaturgische Probe</strong>. Schreib auf eine Karte „Hansen fragt nach der Unterschrift“, auf eine zweite „Mara entdeckt die frühere Rückkehrzeit“. Schieb die Entdeckung im Kontorbuch vor Hansens Frage. Lies den Dialog noch einmal mit diesem Wissen. Du kannst die Karten zurückschieben, ohne auch nur einen Absatz im Manuskript zu verschieben.</p>
+
+<h2 id="hoeren">Dreimal Mara. Bleibt das so?</h2>
+<p>Nach dem Gespräch steht Mara im Flur.</p>
+<blockquote><p>Mara wartete an der Tür. Mara sah auf die Uhr. Mara wartete auf Hansen.</p></blockquote>
+
+<p>Dreimal derselbe Anfang. Beim Vorlesen kann daraus das Ticken der Uhr werden. Oder du verlierst schon beim zweiten „Mara“ die Geduld. Seit 0.9.3 kannst du eine kurze eigene Aufnahme machen, sie anhören und erst dann entscheiden, ob du sie behältst. Mit eingerichteten deutschen Stimmen lässt sich seit 0.9.5 auch ein einzelner Absatz vorhören, bevor du das ganze Kapitel vertonen lässt.</p>
+
+<p>Im deutschen Beispiel steht an der Stelle eine Randnotiz zur Wiederholung. Wenn du alle drei Sätze behalten willst, ist die Arbeit an dieser Stelle trotzdem erledigt. Genau dafür haben wir die Arbeitsmarker in 0.9.6 geändert. Du kannst die Frage abhaken. Sie bleibt bei der Passage und lässt sich wieder öffnen, falls die gekürzte Szene später einen anderen Rhythmus bekommt.</p>
+
+<h2 id="rueckfrage">Zurück ins Lektorat</h2>
+<p>Am Morgen unterschreibt Mara schließlich ihre eigene Notiz darüber, was sie eingetragen hat. Die Empfangszeile lässt sie leer.</p>
+
+<p>Für die nächste Leserunde würde ich den kurzen Auszug aus dem Gespräch schicken und eine einzige Frage dazuschreiben. <strong>Hast du Mara schon geglaubt, bevor du das Kontorbuch gesehen hast?</strong></p>
+
+<p class="updated">Stand vom 14. Dezember 2026. Auszüge und das Abhaken von Arbeitsmarkern gehören zur Entwicklungsversion 0.9.6. Die Browserdemo ist schreibgeschützt. Die <a href="../guides/installation-de.html#desktop">Installationsanleitung</a> zeigt die verfügbaren Downloads.</p>
+
+<!-- site-footer -->
+<footer class="site-footer">
+<nav aria-label="Projektressourcen">
+<a href="../index-de.html#guides">Alle Anleitungen</a>
+<a href="index.html">Artikel</a>
+<a href="https://github.com/mfahsold/lixity">Quellcode</a>
+<a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">Lizenz</a>
+<a href="../index-de.html#website-measurement">Website-Messung</a>
+<a href="../index-de.html#impressum">Impressum</a>
+</nav>
+</footer>
+<!-- /site-footer -->
+</main>
+<!-- site-back-top -->
+<a class="site-back-top" href="#top">Nach oben ↑</a>
+<!-- /site-back-top -->
+</body>
+</html>

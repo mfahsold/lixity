@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lixity 0.9.6 – How much of a scene does one line need?</title>
+<meta name="description" content="Preview Lixity 0.9.6. See how excerpts with context and work markers you can reopen build on the tools for revising a novel introduced since 0.9.1."/>
+<link rel="canonical" href="https://lixity.de/blog/lixity-096-revising-a-scene.html"/>
+<link rel="alternate" hreflang="en" href="https://lixity.de/blog/lixity-096-revising-a-scene.html"/>
+<link rel="alternate" hreflang="de" href="https://lixity.de/blog/lixity-096-revising-a-scene-de.html"/>
+<link rel="icon" href="../assets/mark.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<script src="../assets/site.js" defer></script>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Lixity 0.9.6 – How much of a scene does one line need?"/>
+<meta property="og:description" content="Preview Lixity 0.9.6. See how excerpts with context and work markers you can reopen build on the tools for revising a novel introduced since 0.9.1."/>
+<meta property="og:url" content="https://lixity.de/blog/lixity-096-revising-a-scene.html"/>
+<meta property="og:site_name" content="Lixity"/>
+<meta property="og:image" content="https://lixity.de/assets/research/warehouse-4-receipt.png"/>
+<meta property="og:image:secure_url" content="https://lixity.de/assets/research/warehouse-4-receipt.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1100"/>
+<meta property="og:image:height" content="720"/>
+<meta property="og:image:alt" content="Fictional Warehouse 4 dispatch receipt. Mara entered 17 at 20:00. The receiving signature is missing."/>
+<meta property="article:author" content="Matthias Fahsold"/>
+<meta property="article:section" content="Writing and revision"/>
+<meta property="article:published_time" content="2026-12-14T00:00:00Z"/>
+<meta property="article:modified_time" content="2026-12-14T00:00:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Lixity 0.9.6 – How much of a scene does one line need?"/>
+<meta name="twitter:description" content="Preview Lixity 0.9.6. See how excerpts with context and work markers you can reopen build on the tools for revising a novel introduced since 0.9.1."/>
+<meta name="twitter:image" content="https://lixity.de/assets/research/warehouse-4-receipt.png"/>
+<meta name="twitter:image:alt" content="Fictional Warehouse 4 dispatch receipt. Mara entered 17 at 20:00. The receiving signature is missing."/>
+<link rel="alternate" type="text/markdown" href="lixity-096-revising-a-scene.html.md" title="Markdown version of this page"/>
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Automation summary"/>
+<link rel="alternate" type="application/atom+xml" href="feed.xml" title="Lixity blog feed"/>
+<link rel="help" href="../AGENTS.md" title="CLI, Python and HTTP interface contracts"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": [
+    "BlogPosting",
+    "TechArticle"
+  ],
+  "headline": "Lixity 0.9.6 – How much of a scene does one line need?",
+  "description": "Preview Lixity 0.9.6. See how excerpts with context and work markers you can reopen build on the tools for revising a novel introduced since 0.9.1.",
+  "url": "https://lixity.de/blog/lixity-096-revising-a-scene.html",
+  "mainEntityOfPage": "https://lixity.de/blog/lixity-096-revising-a-scene.html",
+  "inLanguage": "en",
+  "datePublished": "2026-12-14",
+  "dateModified": "2026-12-14",
+  "author": {
+    "@type": "Person",
+    "name": "Matthias Fahsold",
+    "url": "https://github.com/mfahsold"
+  },
+  "isPartOf": {
+    "@type": "Blog",
+    "name": "Lixity blog",
+    "url": "https://lixity.de/blog/index.html"
+  },
+  "image": {
+    "@type": "ImageObject",
+    "url": "https://lixity.de/assets/research/warehouse-4-receipt.png",
+    "width": 1100,
+    "height": 720,
+    "caption": "Fictional Warehouse 4 dispatch receipt. Mara entered 17 at 20:00. The receiving signature is missing."
+  }
+}
+</script>
+</head>
+<body id="top" tabindex="-1" class="site-page blog-article">
+<a class="skip-link" href="#content">Skip to article</a>
+<!-- site-header -->
+<header class="site-header"><div class="header-inner">
+<a class="brand" href="../"><img src="../assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
+<nav class="site-nav" aria-label="Lixity">
+<a href="../demo/report.html" hreflang="en" id="nav-demo">Example</a>
+<a href="../#installation" hreflang="en" id="nav-install">Installation</a>
+<a href="../blog/index.html" hreflang="en" id="nav-articles">Articles</a>
+<a href="../#guides" hreflang="en" id="nav-guides">Guides</a>
+</nav>
+<div class="site-preferences"><button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button></div>
+</div></header>
+<!-- /site-header -->
+<main class="guide" id="content">
+<nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="index.html">Articles</a></li><li><span aria-current="page">Lixity 0.9.6</span></li></ol></nav>
+<h1>Lixity 0.9.6 – How much of a scene does one line need?</h1>
+<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-12-14">14 December 2026</time> · Preview · 5 minutes · <a href="lixity-096-revising-a-scene-de.html" hreflang="de" lang="de">Deutsche Fassung</a></p>
+
+<p class="article-lede">“I copied a number.” Would you send that line to your editor on its own? Chances are the first question back would be “What did the other person say?”</p>
+
+<p>That’s why <strong>Lixity 0.9.6</strong> lets you take an excerpt with as much of the surrounding scene as you need. You can include your notes separately and reopen a question you thought you’d settled.</p>
+
+<p>Lixity is a workspace for revising a novel on your own computer. Since version 0.9.1 we’ve worked on making it easier to pick up where you left off. How do you get from a surprising number to the sentence behind it? What did you lose in the shorter draft? Will you remember next week why you kept that repetition?</p>
+
+<h2 id="excerpt">One more paragraph changes the tone</h2>
+<p>In chapter five of our fictional example, <em>The Crate at Warehouse 4</em>, a customs officer named Hansen is questioning Mara, a clerk. Here’s the <a href="../demo/report.html#p-48">exchange in the manuscript</a>.</p>
+
+<blockquote>
+<p>“You signed for a crate you didn't see?”<br/>
+“I copied a number.”</p>
+</blockquote>
+
+<p>Now you can hear how carefully Mara chooses her verb. Hansen says “signed”. Mara says “copied”. In the next paragraph he says nothing. There’s the sound of paper rasping against the desk.</p>
+
+<p>If I wanted to know whether Mara sounded too abrupt, I’d send my editor that silence, too. In the 0.9.6 reader, open <strong>Excerpt</strong> on Mara’s reply and set <strong>Context</strong> to one paragraph. The preview includes Hansen’s question, Mara’s answer and the paragraph that follows. You can copy the preview or save it as a file. You can also start with a few words or a whole chapter.</p>
+
+<p>You might want your editor to see your question and a first reader to come to the scene cold. Under <strong>Marks</strong>, choose whether to include work markers, style notes or research links. The passage itself reads exactly the same either way.</p>
+
+<p>But what if your editor wants to know whether Mara is telling the truth? Three paragraphs might be a little thin.</p>
+
+<h2 id="evidence">What can Mara put her name to?</h2>
+<p>At eight in the evening, Mara entered the number 17 on a dispatch receipt. The ledger lists cart 17 as having returned at six forty, well over an hour earlier. The numbers match. Whether the entries refer to the same consignment is an open question.</p>
+
+<figure class="article-media-card">
+<a href="../screenshots/dashboard-dossier-receipt.webp"><img class="site-media" src="../screenshots/dashboard-dossier-receipt.webp" width="1154" height="870" loading="lazy" alt="The fictional receipt open in Lixity shows that Mara entered 17 at 20:00. The receiving signature is blank."/></a>
+<figcaption>The receipt and the <a href="../screenshots/dashboard-dossier-ledger.webp">ledger</a> are props from the story. Entering a number and signing for a delivery are two different acts.</figcaption>
+</figure>
+
+<p>If you’ve ever researched a novel, you probably know that feeling. You remember the number. Which page did you get it from? In Lixity you can link a passage to a source you’ve saved. A dossier brings the evidence and your notes together. Come back months later and you can open the version you relied on when you wrote the scene.</p>
+
+<p>To let you try this before setting up your own manuscript, we added an editable copy of the story and its sources in 0.9.4. Since 0.9.5, the welcome screen takes you from the example or your own Word document through the language setting to your first marked passage. You can also <a href="../guides/first-look.html#receipt">check the two records in your browser</a>.</p>
+
+<h2 id="revision">What gets lost in a cut?</h2>
+<p>A few paragraphs before the exchange, Mara looks at the blank line on the receipt. Last winter the foreman docked another clerk a week’s wages. Mara’s rent is due on Friday.</p>
+
+<p>The next sentence runs to 31 words. Does it slow the scene down, or let us feel Mara hesitate? Since 0.9.1 you’ve been able to follow a measurement back to the words Lixity counted. Here it’s worth listening to the way the thought starts. “It was only when she looked at it again that she began to think that there might have been a reason…”</p>
+
+<p>The <a href="../sandbox/index.html?lang=en&amp;lesson=receipt">shorter draft in the browser exercise</a> takes 12 words.</p>
+<blockquote><p>Only then did she wonder why he had left the line blank.</p></blockquote>
+
+<p>That’s easier to follow. It also brings Mara straight to a question she could barely form a moment ago. If you want to keep some of that hesitation, try a third version.</p>
+<blockquote><p>Perhaps he’d left it blank on purpose. She looked again.</p></blockquote>
+
+<p>In the editor you can compare your draft with the saved version and step through the changes. Change “I copied a number” to “I entered a number” and the word count stays exactly the same. The comparison still shows you the change.</p>
+
+<h2 id="order">When should suspicion set in?</h2>
+<p>Maybe the sentence is fine. It’s the order of events that’s bothering you. Would we be more inclined to believe Mara if we’d seen the ledger before Hansen questioned her?</p>
+
+<p>That’s the sort of experiment <strong>Story rehearsal</strong> has supported since 0.9.2. Write “Hansen asks about the signature” on one card and “Mara spots the earlier return time” on another. Move the discovery in the ledger ahead of Hansen’s question. Read the exchange again with that knowledge. You can put the cards back without moving a paragraph of your manuscript.</p>
+
+<h2 id="listening">Three sentences beginning with Mara</h2>
+<p>After the conversation Mara waits outside the office.</p>
+<blockquote><p>Mara waited by the door. Mara watched the clock. Mara waited for Hansen.</p></blockquote>
+
+<p>Read it aloud. You might hear the clock ticking in those three openings. Or you might run out of patience by the second “Mara”. In 0.9.3 we added the option to record a short take in your own voice, play it back and decide whether to keep it. For German projects with local voices set up, 0.9.5 also lets you listen to a single paragraph before turning the whole chapter into audio.</p>
+
+<p>Suppose you leave yourself a marker asking whether the repetition works. You decide to keep all three sentences. The work is done even though you haven’t changed a word. That’s why we changed work markers in 0.9.6. You can check the question off. It stays with the passage, ready to reopen if a later cut changes the rhythm.</p>
+
+<h2 id="question">Back to the editor</h2>
+<p>In the morning Mara signs her own account of what she entered that evening. She leaves the receiving line blank.</p>
+
+<p>For the next round, I’d send the short excerpt from the conversation with one question. <strong>Did you believe Mara before you saw the ledger?</strong></p>
+
+<p class="updated">14 December 2026. The excerpt and work marker features shown here are a preview of 0.9.6. The browser demo is read-only. See the <a href="../guides/installation.html#desktop">installation guide</a> for available downloads.</p>
+
+<!-- site-footer -->
+<footer class="site-footer">
+<nav aria-label="Project resources">
+<a href="../#guides">All guides</a>
+<a href="index.html">Articles</a>
+<a href="https://github.com/mfahsold/lixity">Source code</a>
+<a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">License</a>
+<a href="../#website-measurement">Website measurement</a>
+<a href="../#impressum">Legal notice</a>
+</nav>
+</footer>
+<!-- /site-footer -->
+</main>
+<!-- site-back-top -->
+<a class="site-back-top" href="#top">Back to top ↑</a>
+<!-- /site-back-top -->
+</body>
+</html>
