@@ -19,7 +19,7 @@
   </entry>
   <entry>
     <id>https://lixity.de/blog/whats-new-lixity.html</id>
-    <title xml:lang="en">What's new in Lixity: speech direction, clearer marks and project structure</title>
+    <title xml:lang="en">What's new in Lixity: speech direction and marks</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/whats-new-lixity.html"/>
     <published>2026-10-16T00:00:00Z</published>
     <updated>2026-12-11T00:00:00Z</updated>
@@ -46,7 +46,7 @@
   </entry>
   <entry>
     <id>https://lixity.de/blog/vom-zaehlen-zum-wiederfinden-de.html</id>
-    <title xml:lang="de">Vom Zählen zum Wiederfinden: Wie Lixity aus meinen Fragen an den Text entstand</title>
+    <title xml:lang="de">Vom Zählen zum Wiederfinden: Warum Lixity entstand</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/vom-zaehlen-zum-wiederfinden-de.html"/>
     <published>2026-11-29T00:00:00Z</published>
     <updated>2026-12-07T00:00:00Z</updated>
@@ -82,7 +82,7 @@
   </entry>
   <entry>
     <id>https://lixity.de/blog/from-counting-to-finding-again.html</id>
-    <title xml:lang="en">From counting to finding again: How Lixity grew out of my questions about the text</title>
+    <title xml:lang="en">From counting to finding again: why Lixity exists</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/from-counting-to-finding-again.html"/>
     <published>2026-11-29T00:00:00Z</published>
     <updated>2026-11-29T00:00:00Z</updated>
@@ -91,7 +91,7 @@
   </entry>
   <entry>
     <id>https://lixity.de/blog/lixity-093-manuscript-revision.html</id>
-    <title xml:lang="en">Who sees the scratches first? Manuscript revision in Lixity 0.9.3</title>
+    <title xml:lang="en">Who sees the scratches first? Revision in Lixity</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-093-manuscript-revision.html"/>
     <published>2026-11-26T00:00:00Z</published>
     <updated>2026-11-27T00:00:00Z</updated>
@@ -100,7 +100,7 @@
   </entry>
   <entry>
     <id>https://lixity.de/blog/speech-direction-and-style-space.html</id>
-    <title xml:lang="en">From chapter comparisons to spoken direction: 3D style space and speech-plan export</title>
+    <title xml:lang="en">Speech direction and 3D style space in Lixity</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/speech-direction-and-style-space.html"/>
     <published>2026-11-02T00:00:00Z</published>
     <updated>2026-11-26T00:00:00Z</updated>
@@ -127,7 +127,7 @@
   </entry>
   <entry>
     <id>https://lixity.de/blog/literary-quality-and-editorial-metrics.html</id>
-    <title xml:lang="en">What makes a novel read well? Literary research, editorial craft and manuscript data</title>
+    <title xml:lang="en">What makes a novel read well? Lixity metrics</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/literary-quality-and-editorial-metrics.html"/>
     <published>2026-11-02T00:00:00Z</published>
     <updated>2026-11-26T00:00:00Z</updated>
@@ -136,7 +136,7 @@
   </entry>
   <entry>
     <id>https://lixity.de/blog/leseguete-und-lektoratsmetriken-de.html</id>
-    <title xml:lang="de">Was macht einen Roman sprachlich stark? Literaturforschung, Lektorat und Manuskriptdaten</title>
+    <title xml:lang="de">Was einen Roman sprachlich stark macht: Lixity</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/leseguete-und-lektoratsmetriken-de.html"/>
     <published>2026-11-02T00:00:00Z</published>
     <updated>2026-11-26T00:00:00Z</updated>
