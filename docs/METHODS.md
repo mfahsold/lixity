@@ -1060,6 +1060,44 @@ For example, 9 and 3 give a dominant direction and a mixture. At 9 and 2
 the mixture disappears. A switch may still warrant review. This check
 does not simulate editing, retokenization or moving a cue to another group.
 
+#### Quotation membership bounds
+
+The [narrative context audit](STABILITY.md#narrative-context-audit) asks
+whether the default mixture criterion holds outside recognized quotations.
+This is an offline experiment. It leaves reader priority unchanged.
+
+Partition each lexical cue once via `quotation_context`. Full containment
+in the union of recognized ranges takes precedence. Otherwise a cue
+intersecting a known or unclear range is uncertain. All remaining cues
+count as outside. Nesting cannot add a second copy of the same cue.
+
+Let `p, a` be the outside present and past counts and `u, v` the respective
+uncertain counts. Exclude the fully contained cues. Consider integer pairs
+`p ≤ x ≤ p + u` and `a ≤ y ≤ a + v`. For the default rule a pair is mixed
+when `min(x, y) ≥ 2` and `x + y ≤ 4 × min(x, y)`.
+
+- **All** pairs are mixed exactly when `min(p, a) ≥ 2`, `a + v ≤ 3p`
+  and `p + u ≤ 3a`.
+- **At least one** pair is mixed exactly when `min(p + u, a + v) ≥ 2`,
+  `a ≤ 3(p + u)` and `p ≤ 3(a + v)`.
+- Return `all` if the first condition holds, `none` if the second fails
+  and `undetermined` otherwise.
+
+For example, (3, 0, 0, 3) allows both (3, 0) and (3, 3).
+Removing a quoted majority can also reveal a mixture. Seven present and
+two past cues fail the raw test, but excluding five quoted present cues
+leaves two of each.
+
+`Context.all_mixed_iff` and `Context.some_mixed_iff` in
+[Context.lean](https://github.com/mfahsold/lixity/blob/main/proofs/Context.lean)
+prove both equivalences for all nonnegative integer counts. Several
+ambiguous cues may move together. The rectangle then includes impossible
+assignments. The universal and negative results still hold for every
+feasible assignment, while `undetermined` can be conservative. The proof
+assumes fixed cue buckets and recognized ranges. It establishes nothing
+about [discourse interpretation](NARRATIVE_CONTEXT.md), the accuracy of
+those ranges or a change of narrative time.
+
 #### English tense evidence and reader priority
 
 With default English rules, the lexical matcher keeps original Unicode offsets

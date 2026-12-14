@@ -174,6 +174,56 @@ default uses count-based levels. Differences between these two books
 mix language policy, cue coverage, dialogue patterns and style. Queue
 lengths cannot establish which manuscript needs more editing.
 
+#### Narrative context audit
+
+The [research review](NARRATIVE_CONTEXT.md) describes the language-specific
+limits. Reproduce the offline audit from a development checkout with
+`PYTHONPATH=src python -m scripts.evaluate_narrative_context`. It prints
+JSON with the synthetic observations, public sample hashes and aggregates.
+Run `python -m pytest tests/test_narrative_context.py` in the same environment.
+The tests compare the [quotation bounds](METHODS.md#quotation-membership-bounds)
+to exhaustive calls of the default mixture rule for all 4,096 combinations
+of four counts from 0 to 7. With Lean 4 on PATH or its executable in `LEAN`,
+the tests also compile the proofs and compare their executable predicates
+with Python on those inputs.
+
+The 126 constructed cases use 18 inputs per profile at `c43727cd`. The
+repeated sentences control the two counts. They do not sample literary style.
+
+| Contrast | Observed default lexical behavior |
+| --- | --- |
+| Nine present and two past cues, then add a present auxiliary with a participle | All start below the threshold. DE, EN, ES, FR, IT and NL reach 9 + 3 and priority 2. PT reaches 10 + 2 and stays below the cut. |
+| Three present and three past cues, unmarked | All seven profiles give priority 2 and a mixture outside quotations. |
+| Only the past half in a complete quotation | All report 50% quoted words. No mixture remains outside. English gives priority 1, the other six give 2. |
+| Same opener without a closer | All report 0% quoted words. All three past cues have uncertain membership. The outside result is undetermined. |
+| Paragraph starts with an em dash | With a following space, ES, FR, IT and PT recognize the turn. Without a space only ES does. |
+| Quote continues across a blank line | Both paragraphs are fully quoted. A scene break interrupts the quote. The opener's tail is uncertain. Only the orphan closing glyph is marked unclear on the other side, except for Dutch U+2019, also a possible apostrophe. |
+| Dominant tense changes across paragraphs | The raw switch survives a scene break in all seven tests. A chapter break resets it. |
+| Speech, thought and recollection with a complement | Each speech and thought example produces one indirect pattern. Quoting the thought removes that match. Only the English recollection fixture matches. The isolated time adverb and question examples yield no such matches. |
+
+On the shipped novels, `all` means every assignment in the bounds meets
+the default mixture test outside recognized quotations. `none` means no
+assignment does. Each row partitions its own population. The review subset
+requires both a raw mixture and the default review cut of 2. Switch-only
+reviews are excluded from that subset.
+
+| Sample | Population | Paragraphs | All | None | Undetermined |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Effi Briest | All analyzed | 1,765 | 34 | 1,730 | 1 |
+| Effi Briest | Raw mixtures | 301 | 32 | 269 | 0 |
+| Effi Briest | Flagged mixtures | 206 | 24 | 182 | 0 |
+| Pride and Prejudice | All analyzed | 2,071 | 11 | 2,056 | 4 |
+| Pride and Prejudice | Raw mixtures | 296 | 11 | 281 | 4 |
+| Pride and Prejudice | Flagged mixtures | 6 | 5 | 0 | 1 |
+
+At least one tense cue has uncertain membership in 39 German and 9 English
+paragraphs. Only 1 and 4 respectively have an undetermined mixture.
+Two German paragraphs meet the outside test in every assignment despite
+failing the raw mixture test. The experiment keeps embedded clauses and
+does not recompute reader priority. There are no human labels for desirable
+transitions here. Neither a false alarm rate nor an improvement in recall
+can be derived from these counts.
+
 #### A separate narrative check
 
 [Silvano et al. (2026)](https://aclanthology.org/2026.lrec-1.145/) provide

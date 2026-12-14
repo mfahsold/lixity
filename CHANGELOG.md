@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Document research on narrative time, speech, recollection and thought.
+  Add an offline audit of seven language profiles and Lean proofs for
+  uncertain quotation membership. Reader behavior remains unchanged.
 - Apply the same strict 60% dominance boundary to both tenses. Show both
   shares for mixed paragraphs and explain when one fewer cue would undo
   the mixture. Recheck saved tense decisions, including those made with

@@ -107,6 +107,7 @@ DOCS_ROOT_FILES = {
     "FUNDING.md",
     "LOCALIZATION.md",
     "METHODS.md",
+    "NARRATIVE_CONTEXT.md",
     "ONBOARDING.md",
     "STABILITY.md",
     "USAGE.md",

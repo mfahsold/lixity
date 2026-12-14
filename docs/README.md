@@ -40,6 +40,7 @@ and Dutch. The technical manuals are maintained in English.
 | Information | Maintained reference |
 | --- | --- |
 | Counting rules, limits and tested language coverage | [Methods](METHODS.md) · [Validation and limits](STABILITY.md) · [Language support](LOCALIZATION.md) |
+| What tense cues can tell us about speech, memories and thought | [Narrative context research and offline audit](NARRATIVE_CONTEXT.md) |
 | CLI, project settings and machine-readable responses | [Commands and configuration](USAGE.md) · [Automation](AGENTS.md) · [HTTP](AGENT_HTTP.md) · [Audio contracts](AGENT_AUDIO.md) |
 | Use Lixity from an AI agent | [Lixity skill](https://github.com/mfahsold/lixity/blob/main/skills/lixity/SKILL.md) · [MCP setup and tools](AGENTS.md#model-context-protocol-mcp-server) |
 | Application layers, desktop host and project boundaries | [Architecture](ARCHITECTURE.md) |
