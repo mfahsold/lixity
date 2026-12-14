@@ -46,6 +46,7 @@ def test_tools_list_names_readonly_tools():
         "lixity_motifs",
         "lixity_characters",
         "lixity_markers",
+        "lixity_excerpt",
         "lixity_fingerprint",
         "revision_diff",
         "lixity_manuscript_dossier_drafts",
@@ -339,6 +340,44 @@ def test_prompts_list_and_get():
 def test_call_rejects_missing_text():
     response = _request("tools/call", {"name": "lixity_analyze", "arguments": {}})
     assert response["result"]["isError"] is True
+
+
+def test_call_excerpt_returns_contract():
+    response = _request("tools/call", {"name": "lixity_excerpt", "arguments": {
+        "text": SAMPLE,
+        "selection": {"kind": "paragraph", "paragraph": 1},
+        "options": {"marks": ["markers"]},
+    }})
+    assert response["result"].get("isError", False) is False
+    payload = json.loads(response["result"]["content"][0]["text"])
+    assert payload["schema_version"] == "lixity-excerpt/1"
+    assert payload["selection"]["resolved"][0]["index"] == 0
+
+
+def test_excerpt_reports_research_marks_as_unavailable_without_project():
+    response = _request("tools/call", {"name": "lixity_excerpt", "arguments": {
+        "text": SAMPLE,
+        "selection": {"kind": "paragraph", "paragraph": 1},
+        "options": {"marks": ["research"]},
+    }})
+    assert response["result"].get("isError", False) is False
+    payload = json.loads(response["result"]["content"][0]["text"])
+    assert payload["availability"]["state"] == "unknown"
+    assert payload["availability"]["reasons"][0]["code"] == "research_not_initialized"
+
+
+def test_excerpt_rejects_invalid_arguments():
+    valid = {"kind": "paragraph", "paragraph": 1}
+    for arguments in (
+        {},
+        {"text": SAMPLE},
+        {"text": SAMPLE, "selection": valid, "extra": 1},
+        {"text": SAMPLE, "selection": valid, "options": []},
+        {"text": SAMPLE, "selection": {"kind": "paragraph"}},
+        {"text": SAMPLE, "selection": valid, "options": {"context": 21}},
+    ):
+        response = _request("tools/call", {"name": "lixity_excerpt", "arguments": arguments})
+        assert response["result"]["isError"] is True, arguments
 
 
 def test_call_rejects_unknown_tool():

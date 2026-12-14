@@ -3138,6 +3138,26 @@ document.addEventListener("keydown", function(event) {
           link.download = "storyboard.canvas";
           link.click();
         }
+      },
+      {
+        id: "excerpt-paragraph",
+        category: catExport,
+        title: cmdText("cmd_excerpt_paragraph_title", "Excerpt from Paragraph…"),
+        subtitle: cmdText("cmd_excerpt_paragraph_sub", "Exact text with context and marks"),
+        icon: "file-text",
+        action: function () {
+          if (window.LixityExcerpt) window.LixityExcerpt.openParagraph();
+        }
+      },
+      {
+        id: "excerpt-chapter",
+        category: catExport,
+        title: cmdText("cmd_excerpt_chapter_title", "Excerpt from Chapter…"),
+        subtitle: cmdText("cmd_excerpt_chapter_sub", "The whole current chapter as an exact excerpt"),
+        icon: "book-open",
+        action: function () {
+          if (window.LixityExcerpt) window.LixityExcerpt.openChapter();
+        }
       }
     ]);
 
@@ -3756,7 +3776,7 @@ function jumpToLine(row) {
 // Marker controls (add/resolve/note) live inside jumpable rows; activating
 // them must open the note field only – never also scroll the page.
 function isMarkerControl(el) {
-  return !!el.closest("[data-marker-kind], [data-marker-resolve], .marker-note, .marker-note-slot");
+  return !!el.closest("[data-marker-kind], [data-marker-resolve], [data-marker-reopen], [data-marker-remove], [data-marker-remove-done], [data-marker-filter], .marker-note, .marker-note-slot");
 }
 
 // Unified interaction contract: every content drill-down is a [role="button"]
@@ -4448,25 +4468,45 @@ function openNoteField(button) {
   });
 }
 
+function setMarkerFilter(state) {
+  document.querySelectorAll("#markers [data-marker-state]").forEach(function(row) {
+    row.hidden = state !== "all" && row.dataset.markerState !== state;
+  });
+  document.querySelectorAll("[data-marker-filter]").forEach(function(button) {
+    button.setAttribute("aria-pressed", String(button.dataset.markerFilter === state));
+  });
+}
+if (document.getElementById("markers")) setMarkerFilter("open");
+
 document.addEventListener("click", async function(event) {
+  var filter = event.target.closest("[data-marker-filter]");
+  if (filter) { setMarkerFilter(filter.dataset.markerFilter); return; }
   var add = event.target.closest("[data-marker-kind]");
   if (add) { openNoteField(add); return; }
-  var resolve = event.target.closest("[data-marker-resolve]");
-  if (!resolve || resolve.disabled) return;
-  resolve.disabled = true;
-  resolve.setAttribute("aria-busy", "true");
-  var feedback = resolve.parentElement.querySelector("[data-marker-resolve-feedback]");
+  var action = event.target.closest("[data-marker-resolve], [data-marker-reopen], [data-marker-remove], [data-marker-remove-done]");
+  if (!action || action.disabled) return;
+  var kind = action.hasAttribute("data-marker-resolve") ? "resolve" :
+    action.hasAttribute("data-marker-reopen") ? "reopen" :
+    action.hasAttribute("data-marker-remove") ? "remove" : "remove-done";
+  if ((kind === "remove" && !window.confirm(uiLabel("marker_remove_confirm"))) ||
+      (kind === "remove-done" && !window.confirm(uiLabel("marker_remove_done_confirm")))) return;
+  action.disabled = true;
+  action.setAttribute("aria-busy", "true");
+  var feedback = action.parentElement.querySelector("[data-marker-resolve-feedback]");
   if (!feedback) {
     feedback = document.createElement("span");
     feedback.dataset.markerResolveFeedback = "1";
     feedback.setAttribute("role", "status");
     feedback.setAttribute("aria-live", "polite");
-    resolve.after(feedback);
+    action.after(feedback);
   }
   feedback.textContent = uiLabel("marker_saving");
-  var data = await markerApi({_action: "resolve", id: resolve.dataset.markerResolve});
-  resolve.removeAttribute("aria-busy");
-  resolve.disabled = Boolean(data.ok);
+  var payload = {_action: kind};
+  var id = action.dataset.markerResolve || action.dataset.markerReopen || action.dataset.markerRemove;
+  if (id) payload.id = id;
+  var data = await markerApi(payload);
+  action.removeAttribute("aria-busy");
+  action.disabled = Boolean(data.ok);
   feedback.className = "ctl-status " + (data.ok ? "ok" : "err");
   feedback.textContent = data.ok ? uiLabel("marker_saved") :
     uiFormat("marker_save_failed", {reason: data.message || uiLabel("wizard_unknown_error")});
@@ -5179,6 +5219,26 @@ async function submitSettings() {
     if (Object.keys(draftSettings).some(function(key) { return draftSettings[key] !== initialDraftSettings[key]; })) {
       payload[dossierDrafts.dataset.dossierDraftsKey] = draftSettings;
     }
+  }
+  var excerptSettings = settings.querySelector("[data-excerpt-key]");
+  if (excerptSettings) {
+    var excerptValue = {
+      context: Number(excerptSettings.querySelector('[data-excerpt-field="context"]').valueAsNumber),
+      marks: Array.from(excerptSettings.querySelectorAll("[data-excerpt-mark]:checked"), function(field) {
+        return field.dataset.excerptMark;
+      }),
+      marker_states: ["open"].concat(Array.from(excerptSettings.querySelectorAll("[data-excerpt-state]:checked"), function(field) {
+        return field.dataset.excerptState;
+      })),
+      format: excerptSettings.querySelector('[data-excerpt-field="format"]').value,
+      evidence: excerptSettings.querySelector('[data-excerpt-field="evidence"]').checked
+    };
+    var initialExcerpt = JSON.parse(excerptSettings.dataset.initial || "{}");
+    var excerptChanged = excerptValue.context !== initialExcerpt.context ||
+      excerptValue.format !== initialExcerpt.format || excerptValue.evidence !== initialExcerpt.evidence ||
+      JSON.stringify(excerptValue.marks) !== JSON.stringify(initialExcerpt.marks) ||
+      JSON.stringify(excerptValue.marker_states) !== JSON.stringify(initialExcerpt.marker_states);
+    if (excerptChanged) payload[excerptSettings.dataset.excerptKey] = excerptValue;
   }
   if (locationMode && locationMode.value) {
     var configured = locationNames.value.split("\n").map(function(name) { return name.trim(); }).filter(Boolean);

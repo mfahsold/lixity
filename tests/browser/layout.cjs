@@ -289,9 +289,11 @@ assert.equal(fixture.status, 0, fixture.error ? fixture.error.message : fixture.
         if (selector === '#markers' && (width === 1440 || width === 320)) {
           const marker = page.locator('#markers tbody tr').first();
           assert.equal(await marker.getAttribute('role'), null, 'Markers retain native table rows');
-          assert.equal(await marker.getByRole('button').count(), 2);
+          assert.equal(await marker.getByRole('button').count(), 3);
           const resolve = marker.locator('button[data-marker-resolve]');
           const jump = marker.locator('button[data-line]');
+          assert.equal(await marker.locator('button[data-marker-remove]').count(), 1,
+            'Completed or open work can be cleaned up explicitly');
           assert.match(await jump.textContent(), /\S+ \d+$/);
           await resolve.press('Enter');
           await marker.locator('[data-marker-resolve-feedback].ok').waitFor();

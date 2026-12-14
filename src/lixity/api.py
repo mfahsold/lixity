@@ -399,6 +399,7 @@ def about(*, section: str | None = None) -> dict[str, Any]:
     """Installed metadata and configuration schemas, without project values."""
     from .diagnostics import DOCTOR_SCHEMA
     from .diversity import HD_D_DRAW_SIZE, MIN_TOKENS_LD
+    from .excerpt import SELECTION_KINDS
     from .research._cli_parser import command_metadata
     from .research.models import ENTITY, Manifest
     from .site_contracts import (
@@ -481,6 +482,14 @@ def about(*, section: str | None = None) -> dict[str, Any]:
                     "span_schema_version": "paragraph-evidence/1", "offset_unit": "unicode_codepoint",
                     "reference_scope": "all_measurable_paragraphs_within_each_chapter",
                 },
+            },
+            {
+                "name": "excerpt",
+                "purpose": "exact manuscript excerpt with spans, context and separate marks",
+                "output": "text|json|markdown|html",
+                "schema_version": "lixity-excerpt/1",
+                "offset_unit": "unicode_codepoint",
+                "selection_kinds": list(SELECTION_KINDS),
             },
             {
                 "name": "dialogue",
@@ -687,12 +696,14 @@ def about(*, section: str | None = None) -> dict[str, Any]:
 def markers(text: str) -> list[dict[str, Any]]:
     """
     Lists the work markers of the manuscript (inline HTML comments with
-    stable IDs). Returns JSON-safe marker dicts with 1-based line anchors.
+    stable IDs). Returns JSON-safe marker dicts with 1-based line anchors and
+    an ``open``/``done`` state.
     """
     from .markers import list_markers
 
     return [
-        {"id": m.id, "kind": m.kind, "note": m.note, "line": m.line} for m in list_markers(text)
+        {"id": m.id, "kind": m.kind, "note": m.note, "line": m.line, "state": m.state}
+        for m in list_markers(text)
     ]
 
 
@@ -710,11 +721,53 @@ def add_marker(text: str, kind: str, note: str, line: int) -> tuple[str, dict[st
         "kind": marker.kind,
         "note": marker.note,
         "line": marker.line,
+        "state": marker.state,
     }
 
 
 def resolve_marker(text: str, marker_id: str) -> str:
-    """Removes every marker with the given id. Returns the updated text."""
+    """Marks every marker with the given id as done; the line stays for stable anchors."""
     from .markers import resolve_marker as engine_resolve_marker
 
     return engine_resolve_marker(text, marker_id)
+
+
+def reopen_marker(text: str, marker_id: str) -> str:
+    """Returns a completed marker to open work."""
+    from .markers import reopen_marker as engine_reopen_marker
+
+    return engine_reopen_marker(text, marker_id)
+
+
+def remove_marker(text: str, marker_id: str) -> str:
+    """Deletes every marker with the given id; this shifts later line anchors."""
+    from .markers import remove_marker as engine_remove_marker
+
+    return engine_remove_marker(text, marker_id)
+
+
+def excerpt(
+    text: str,
+    selection: Mapping[str, Any],
+    options: Mapping[str, Any] | None = None,
+    *,
+    language: str | None = None,
+    project_config: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """
+    One excerpt from manuscript text as the ``lixity-excerpt/1`` envelope.
+
+    ``selection`` is paragraph, range, chapter or an exact user selection
+    (paragraph identity plus Unicode codepoint offsets and quote). ``options``
+    carries context, mark sources, marker states, format, evidence and language;
+    an explicit ``language`` argument wins. Project settings provide defaults
+    only when passed explicitly. Offsets are codepoints with an exclusive end.
+    """
+    from .excerpt import excerpt as engine_excerpt
+
+    merged = dict(options or {})
+    if language is not None:
+        merged["language"] = language
+    return engine_excerpt(
+        text, selection, merged, project_config=project_config
+    ).model_dump(mode="json")

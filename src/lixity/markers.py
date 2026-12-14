@@ -8,9 +8,12 @@ import hashlib
 import re
 from dataclasses import dataclass
 from html import escape, unescape
+from typing import Literal
 
 MARKER_PREFIX = "LIXITY-MARKER"
 MARKER_KINDS = ("pruefen", "sachcheck", "todo", "achtung")
+MarkerState = Literal["open", "done"]
+MARKER_STATES: tuple[MarkerState, ...] = ("open", "done")
 
 _MARKER_RE = re.compile(r"<!--\s*LIXITY-MARKER\s+(.*?)\s*-->")
 _LINE_END = re.compile(r"\r\n|[\r\n]")
@@ -20,22 +23,33 @@ _LEGACY_NOTE_RE = re.compile(r'id="([0-9a-f]{8})" kind="([a-z]+)" note="(.*)"')
 
 @dataclass(frozen=True)
 class Marker:
-    """A work marker with the 1-based line number of its comment."""
+    """A work marker with the 1-based line number of its comment.
+
+    ``state`` is ``open`` for active work and ``done`` once it was completed.
+    Completed markers stay in the manuscript so line anchors do not shift;
+    removing them is a separate, explicit cleanup.
+    """
 
     id: str
     kind: str
     note: str
     line: int
+    state: MarkerState = "open"
 
     def render(self) -> str:
         return f"<!-- {MARKER_PREFIX} {self.render_attrs()} -->"
 
     def render_attrs(self) -> str:
         note = _sanitize(self.note)
-        attrs = f'id="{self.id}" kind="{self.kind}"'
+        attrs = f'id="{self.id}" kind="{self.kind}" state="{_state(self.state)}"'
         if '"' in note:
             return f'{attrs} note_encoding="html" note="{escape(note)}"'
         return f'{attrs} note="{note}"'
+
+
+def _state(value: object) -> MarkerState:
+    """Unknown or missing states read as open; never guess 'done'."""
+    return value if value in MARKER_STATES else "open"
 
 
 def _sanitize(note: str) -> str:
@@ -80,6 +94,7 @@ def list_markers(text: str) -> list[Marker]:
                 kind=attrs.get("kind", "pruefen"),
                 note=attrs.get("note", ""),
                 line=line_no,
+                state=_state(attrs.get("state")),
             )
         )
     return markers
@@ -118,8 +133,42 @@ def add_marker(
     return bom + "".join(lines), marker
 
 
+def _set_marker_state(text: str, marker_id_value: str, state: MarkerState) -> str:
+    bom = "\ufeff" if text.startswith("\ufeff") else ""
+    lines = text[len(bom):].splitlines(keepends=True)
+    for idx, line in enumerate(lines):
+        match = _MARKER_RE.search(line)
+        if not match:
+            continue
+        attrs = _parse_attrs(match.group(1))
+        if attrs.get("id") != marker_id_value:
+            continue
+        marker = Marker(
+            id=marker_id_value,
+            kind=attrs.get("kind", "pruefen"),
+            note=attrs.get("note", ""),
+            line=idx + 1,
+            state=state,
+        )
+        lines[idx] = line[:match.start()] + marker.render() + line[match.end():]
+    return bom + "".join(lines)
+
+
 def resolve_marker(text: str, marker_id_value: str) -> str:
-    """Remove matching marker comments while retaining surrounding prose."""
+    """Mark every marker with this id as done; the line stays so anchors do not shift."""
+    return _set_marker_state(text, marker_id_value, "done")
+
+
+def reopen_marker(text: str, marker_id_value: str) -> str:
+    """Return a completed marker to open work."""
+    return _set_marker_state(text, marker_id_value, "open")
+
+
+def remove_marker(text: str, marker_id_value: str) -> str:
+    """Delete matching marker comments while retaining surrounding prose.
+
+    This is the explicit cleanup: removing a line shifts later line anchors.
+    """
     bom = "\ufeff" if text.startswith("\ufeff") else ""
     kept = []
     for line in text[len(bom):].splitlines(keepends=True):
@@ -137,9 +186,12 @@ def resolve_marker(text: str, marker_id_value: str) -> str:
 
 
 def update_marker(
-    text: str, marker_id_value: str, kind: str | None = None, note: str | None = None
+    text: str, marker_id_value: str, kind: str | None = None, note: str | None = None,
+    state: MarkerState | None = None,
 ) -> tuple[str, Marker | None]:
-    """Updates kind/note of the first marker with the given id (id stays stable)."""
+    """Updates kind/note/state of the first marker with the given id (id stays stable)."""
+    if state is not None and state not in MARKER_STATES:
+        raise ValueError(f"Unknown marker state: {state}")
     lines = text.splitlines(keepends=True)
     for idx, line in enumerate(lines):
         match = _MARKER_RE.search(line)
@@ -152,11 +204,13 @@ def update_marker(
         new_note = note if note is not None else attrs.get("note", "")
         if new_kind not in MARKER_KINDS:
             raise ValueError(f"Unknown marker kind: {new_kind}")
-        marker = Marker(id=marker_id_value, kind=new_kind, note=_sanitize(new_note), line=idx + 1)
+        marker = Marker(id=marker_id_value, kind=new_kind, note=_sanitize(new_note), line=idx + 1,
+                        state=_state(state if state is not None else attrs.get("state")))
         lines[idx] = line[:match.start()] + marker.render() + line[match.end():]
         return "".join(lines), marker
     return text, None
 
 
-def count_markers(text: str) -> int:
-    return len(list_markers(text))
+def count_open_markers(text: str) -> int:
+    """Count active work items; completed markers remain in the text."""
+    return sum(1 for marker in list_markers(text) if marker.state == "open")

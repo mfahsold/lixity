@@ -54,6 +54,7 @@ from .pdf_context import project_settings_token
 from .routes_analysis_intents import AnalysisIntentRoutesMixin
 from .routes_analysis_review import AnalysisReviewRoutesMixin
 from .routes_editing import MAX_EDITOR_COMPARISON_PAYLOAD_BYTES, EditingRoutesMixin
+from .routes_excerpt import ExcerptRoutesMixin
 from .routes_manuscript_research import ManuscriptResearchRoutesMixin
 from .routes_markers import MarkerRoutesMixin
 from .routes_motifs import MotifRoutesMixin
@@ -81,6 +82,7 @@ class LixityServerHandler(
     MarkerRoutesMixin,
     MotifRoutesMixin,
     ManuscriptResearchRoutesMixin,
+    ExcerptRoutesMixin,
     NdaRoutesMixin,
     PdfRoutesMixin,
     SiteExportRoutesMixin,
@@ -181,6 +183,10 @@ class LixityServerHandler(
         "rebuild": "_handle_refresh",
         "marker-add": "_handle_marker_add",
         "marker-resolve": "_handle_marker_resolve",
+        "marker-reopen": "_handle_marker_reopen",
+        "marker-remove": "_handle_marker_remove",
+        "marker-remove-done": "_handle_marker_remove_done",
+        "excerpt": "_handle_excerpt",
         "motif-search": "_handle_motif_search",
         "research-zotero": "_handle_zotero_browse",
         "research-zotero-ingest": "_handle_zotero_capture",
@@ -525,6 +531,15 @@ class LixityServerHandler(
 
     def _handle_marker_resolve(self, payload: dict[str, Any]) -> None:
         self._handle_marker("marker-resolve", payload)
+
+    def _handle_marker_reopen(self, payload: dict[str, Any]) -> None:
+        self._handle_marker("marker-reopen", payload)
+
+    def _handle_marker_remove(self, payload: dict[str, Any]) -> None:
+        self._handle_marker("marker-remove", payload)
+
+    def _handle_marker_remove_done(self, payload: dict[str, Any]) -> None:
+        self._handle_marker("marker-remove-done", payload)
 
     def _handle_zotero_browse(self, payload: dict[str, Any]) -> None:
         self._handle_research_zotero(payload, capture=False)

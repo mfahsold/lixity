@@ -388,6 +388,26 @@
           link.download = "storyboard.canvas";
           link.click();
         }
+      },
+      {
+        id: "excerpt-paragraph",
+        category: catExport,
+        title: cmdText("cmd_excerpt_paragraph_title", "Excerpt from Paragraph…"),
+        subtitle: cmdText("cmd_excerpt_paragraph_sub", "Exact text with context and marks"),
+        icon: "file-text",
+        action: function () {
+          if (window.LixityExcerpt) window.LixityExcerpt.openParagraph();
+        }
+      },
+      {
+        id: "excerpt-chapter",
+        category: catExport,
+        title: cmdText("cmd_excerpt_chapter_title", "Excerpt from Chapter…"),
+        subtitle: cmdText("cmd_excerpt_chapter_sub", "The whole current chapter as an exact excerpt"),
+        icon: "book-open",
+        action: function () {
+          if (window.LixityExcerpt) window.LixityExcerpt.openChapter();
+        }
       }
     ]);
 

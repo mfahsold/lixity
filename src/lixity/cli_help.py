@@ -101,6 +101,19 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
         ('lixity profile manuscript.md --language en',
          'lixity profile manuscript.md --layer asl --evidence --json'),
     ),
+    'excerpt': (
+        'AGENTS.md',
+        (
+            'The envelope is lixity-excerpt/1: exact displayed text, source SHA-256, line-anchored '
+            'spans and marks as a separate projection. Paragraph ordinals are 1-based; the reader '
+            'anchor #p-N is 0-based and echoed as index. Offsets are Unicode codepoints, start '
+            'inclusive and end exclusive. Missing optional marks are reported in availability, '
+            'never silently dropped; --strict turns that into a non-zero exit.'
+        ),
+        ('lixity excerpt manuscript.md --paragraph 3 --context 1',
+         'lixity excerpt manuscript.md --chapter 2 --marks analysis --evidence --json',
+         'lixity excerpt manuscript.md --selection-file selection.json --marks research'),
+    ),
     'analysis-review': (
         'USAGE.md#lixity-analysis-review',
         (

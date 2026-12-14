@@ -17,6 +17,7 @@ from . import __version__
 from . import api as _api
 from .dossier_draft_settings import DOSSIER_DRAFT_SETTINGS_KEY, DossierInferenceSettings
 from .env import MAX_SERVICE_PORT, MIN_SERVICE_PORT, valid_service_port
+from .excerpt import EXCERPT_FORMATS, MARK_SOURCES, MARKER_STATES
 from .research.manuscript_drafts import DRAFT_KIND_CHOICES, DRAFT_KINDS
 from .status import (
     ABOUT_SECTIONS,
@@ -76,14 +77,83 @@ _CHARACTERS_DESCRIPTION = (
 _MARKERS_DESCRIPTION = (
     "Extract embedded editorial review markers (pruefen, sachcheck, todo, achtung) with line anchors."
 )
-_FINGERPRINT_DESCRIPTION = (
-    "Stylistic fingerprint: lexical richness, clause complexity, and reading ease reference."
+_EXCERPT_DESCRIPTION = (
+    "One manuscript excerpt as the lixity-excerpt/1 envelope: exact displayed text, source identity, "
+    "line-anchored spans, optional context and marks. Select by 1-based paragraph, inclusive range, "
+    "chapter (0 = preface) or an exact user selection (paragraph identity, Unicode codepoint offsets, quote). "
+    "Marks (markers, analysis) never enter the text. Research marks need a local research project and are "
+    "reported as unavailable here rather than silently dropped."
 )
 _ANALYSIS_LANGUAGE_SCHEMA = {
     "type": "string", "enum": list(LANGUAGE_CHOICES),
     "description": "Analysis language code (default en). Use auto to detect it from the supplied text.",
     "default": "en",
 }
+_EXCERPT_SELECTION_SCHEMA = {
+    "type": "object",
+    "description": "Exactly one selection form; only its own fields are allowed.",
+    "oneOf": [
+        {
+            "type": "object",
+            "properties": {
+                "kind": {"const": "paragraph"},
+                "paragraph": {"type": "integer", "minimum": 1, "description": "1-based displayed paragraph."},
+            },
+            "required": ["kind", "paragraph"], "additionalProperties": False,
+        },
+        {
+            "type": "object",
+            "properties": {
+                "kind": {"const": "range"},
+                "start": {"type": "integer", "minimum": 1},
+                "end": {"type": "integer", "minimum": 1, "description": "Inclusive 1-based end."},
+            },
+            "required": ["kind", "start", "end"], "additionalProperties": False,
+        },
+        {
+            "type": "object",
+            "properties": {
+                "kind": {"const": "chapter"},
+                "chapter": {"type": "integer", "minimum": 0, "description": "Chapter number; 0 is the preface."},
+            },
+            "required": ["kind", "chapter"], "additionalProperties": False,
+        },
+        {
+            "type": "object",
+            "properties": {
+                "kind": {"const": "user_selection"},
+                "start_line": {"type": "integer", "minimum": 1},
+                "end_line": {"type": "integer", "minimum": 1},
+                "paragraph_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "start": {"type": "integer", "minimum": 0, "description": "Codepoint offset, inclusive."},
+                "end": {"type": "integer", "minimum": 1, "description": "Codepoint offset, exclusive."},
+                "quote": {"type": "string", "minLength": 1, "maxLength": 10000},
+            },
+            "required": ["kind", "start_line", "end_line", "paragraph_sha256", "start", "end", "quote"],
+            "additionalProperties": False,
+        },
+    ],
+}
+_EXCERPT_OPTIONS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "context": {"type": "integer", "minimum": 0, "maximum": 20, "default": 0},
+        "marks": {
+            "type": "array", "items": {"enum": list(MARK_SOURCES)}, "uniqueItems": True, "default": [],
+        },
+        "marker_states": {
+            "type": "array", "items": {"enum": list(MARKER_STATES)}, "uniqueItems": True,
+            "default": ["open"],
+        },
+        "format": {"enum": list(EXCERPT_FORMATS), "default": "json"},
+        "evidence": {"type": "boolean", "default": False},
+        "language": _ANALYSIS_LANGUAGE_SCHEMA,
+    },
+    "additionalProperties": False,
+}
+_FINGERPRINT_DESCRIPTION = (
+    "Stylistic fingerprint: lexical richness, clause complexity, and reading ease reference."
+)
 _DOSSIER_DRAFT_PROPERTIES = {
     "text": {"type": "string", "description": "Markdown manuscript text."},
     "language": _ANALYSIS_LANGUAGE_SCHEMA,
@@ -261,6 +331,20 @@ _TOOLS = (
                 "text": {"type": "string", "description": "Markdown manuscript text."},
             },
             "required": ["text"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "lixity_excerpt",
+        "description": _EXCERPT_DESCRIPTION,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string", "description": "Markdown manuscript text."},
+                "selection": _EXCERPT_SELECTION_SCHEMA,
+                "options": _EXCERPT_OPTIONS_SCHEMA,
+            },
+            "required": ["text", "selection"],
             "additionalProperties": False,
         },
     },
@@ -605,6 +689,18 @@ def _call_tool(name: str, arguments: Any) -> dict[str, Any]:
                     "isError": True,
                 }
             payload = _api.markers(arguments["text"])
+        elif name == "lixity_excerpt":
+            if (not isinstance(arguments, dict) or not isinstance(arguments.get("text"), str)
+                    or not isinstance(arguments.get("selection"), dict)
+                    or arguments.keys() - {"text", "selection", "options"}
+                    or ("options" in arguments and not isinstance(arguments["options"], dict))):
+                return {
+                    "content": [{"type": "text", "text": (
+                        "lixity_excerpt requires text, a selection object and an optional options object."
+                    )}],
+                    "isError": True,
+                }
+            payload = _api.excerpt(arguments["text"], arguments["selection"], arguments.get("options"))
         elif name == "lixity_fingerprint":
             if not isinstance(arguments, dict) or not isinstance(arguments.get("text"), str):
                 return {

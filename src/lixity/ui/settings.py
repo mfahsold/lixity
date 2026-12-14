@@ -140,6 +140,66 @@ def _dossier_draft_settings(labels: Mapping[str, str] | None, value: object) -> 
     return "".join(parts)
 
 
+def _excerpt_settings(labels: Mapping[str, str] | None, value: object) -> str:
+    """Defaults for every excerpt surface, persisted as [tool.lixity.excerpt]."""
+    from ..excerpt import EXCERPT_FORMATS, MARK_SOURCES, resolve_excerpt_options
+
+    translated = panel_label(labels)
+    invalid = ""
+    try:
+        settings = resolve_excerpt_options(value if isinstance(value, Mapping) else {})
+    except ValueError:
+        settings = resolve_excerpt_options({})
+        invalid = f'<p class="ctl-note err">{translated("settings_excerpt_invalid")}</p>'
+    initial = settings.model_dump(mode="json")
+    format_options = "".join(
+        f'<option value="{name}"{" selected" if name == initial["format"] else ""}>{name}</option>'
+        for name in EXCERPT_FORMATS
+    )
+    mark_boxes = "".join(
+        checkbox_field(
+            f'<input type="checkbox" data-excerpt-mark="{name}"'
+            f'{" checked" if name in initial["marks"] else ""}/>',
+            translated("settings_excerpt_mark_" + name),
+        )
+        for name in MARK_SOURCES
+    )
+    return "".join((
+        '<details class="settings-advanced" id="settings-excerpt">',
+        f'<summary>{translated("settings_excerpt")}</summary>',
+        f'<p class="ctl-note">{translated("settings_excerpt_hint")}</p>',
+        invalid,
+        f'<div class="settings-grid" data-excerpt-key="excerpt" data-initial="{attr_json(initial)}">',
+        form_field(
+            "set-excerpt-context", translated("settings_excerpt_context"),
+            f'<input class="ctl" type="number" id="set-excerpt-context" data-excerpt-field="context" '
+            f'min="0" max="20" step="1" value="{initial["context"]}"/>',
+            label_class="",
+            note_html=f'<p class="ctl-note">{translated("settings_excerpt_context_hint")}</p>',
+        ),
+        form_field(
+            "set-excerpt-format", translated("settings_excerpt_format"),
+            select_control(
+                "set-excerpt-format", format_options,
+                attributes={"data-excerpt-field": "format"},
+            ),
+            label_class="",
+        ),
+        f'<fieldset class="settings-marks"><legend>{translated("settings_excerpt_marks")}</legend>{mark_boxes}</fieldset>',
+        checkbox_field(
+            '<input type="checkbox" data-excerpt-state="done"'
+            f'{" checked" if "done" in initial["marker_states"] else ""}/>',
+            translated("settings_excerpt_marker_done"),
+        ),
+        checkbox_field(
+            '<input type="checkbox" data-excerpt-field="evidence"'
+            f'{" checked" if initial["evidence"] else ""}/>',
+            translated("settings_excerpt_evidence"),
+        ),
+        "</div></details>",
+    ))
+
+
 def _corpus_input_number(value: int | float, decimal_shift: int) -> str:
     """Convert a ratio to percent without first rounding through a binary product."""
     return (format(Decimal(str(value)).scaleb(decimal_shift).normalize(), "f")
@@ -213,6 +273,7 @@ def settings_form(
     site_publication_context_token: str = "",
     location_names: object = AUTOMATIC_LOCATION_NAMES,
     dossier_drafts: object = None,
+    excerpt_settings: object = None,
     corpus_config: CorpusConfig | None = None,
     language_key: str | None = None,
 ) -> str:
@@ -495,6 +556,7 @@ def settings_form(
         f'{translated("settings_save_analysis_hint" if author_setting_enabled and project_token else "settings_save_analysis_unavailable")}</p>',
         _location_names_settings(labels, location_names) if author_setting_enabled and project_token else "",
         _dossier_draft_settings(labels, dossier_drafts) if author_setting_enabled and project_token else "",
+        _excerpt_settings(labels, excerpt_settings) if author_setting_enabled and project_token else "",
         _corpus_detail_settings(labels, corpus_config or CorpusConfig(), number_language)
         if author_setting_enabled and project_token else "",
         '</fieldset>',

@@ -245,6 +245,7 @@ def build_server_dashboard(
     analysis_finished = time.monotonic()
     paragraphs, chapters = analysis.paragraphs, analysis.chapters
     markers = list_markers(text) if text else []
+    open_markers = [marker for marker in markers if marker.state == "open"]
 
     artifacts = collect_artifacts(exports_dir) if exports_dir else []
     for artifact in artifacts:
@@ -274,8 +275,8 @@ def build_server_dashboard(
         },
         {
             "key": "markers",
-            "state": "warn" if any(m.kind for m in markers) else "ok",
-            "detail": _status_text("status_markers_open", count=sum(1 for m in markers if m.kind)),
+            "state": "warn" if open_markers else "ok",
+            "detail": _status_text("status_markers_open", count=len(open_markers)),
         },
     ]
 
@@ -348,6 +349,7 @@ def build_server_dashboard(
             site_publications=identity_settings.get("site_publications", {}),
             location_names=identity_settings.get("locations", AUTOMATIC_LOCATION_NAMES),
             dossier_drafts=identity_settings.get(DOSSIER_DRAFT_SETTINGS_KEY),
+            excerpt=settings.get("excerpt"),
             corpus_config=config,
             site_publication_context_token=research_context_token(
                 project_root or (Path(source_input).parent if source_input else None)
@@ -375,7 +377,7 @@ def build_server_dashboard(
         "paragraphs": len(paragraphs),
         "flagged": sum(1 for p in paragraphs if p.severity >= resolved_thresholds.flag_min_severity),
         "artifacts": len(artifacts),
-        "markers": len(markers),
+        "markers": len(open_markers),
         "language": resolved.name,
         "language_key": resolved.key,
         "is_empty": is_empty,

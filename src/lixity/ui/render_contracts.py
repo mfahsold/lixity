@@ -98,6 +98,7 @@ class DashboardOptions:
     site_publication_context_token: str = ""
     location_names: object = AUTOMATIC_LOCATION_NAMES
     dossier_drafts: object = None
+    excerpt: Mapping[str, Any] | None = None
     corpus_config: CorpusConfig | None = None
     project_overview_enabled: bool = False
     project_create_base: str = ""

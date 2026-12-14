@@ -275,7 +275,8 @@ The archive audit reads the project explicitly named in its request.
 - `lixity_showing`: Showing-vs-telling heuristics, sensory density, and passive ratio.
 - `lixity_motifs`: Recurring motif and keyword distribution across chapters.
 - `lixity_characters`: Character mentions, co-occurrence matrix, `character_voices`, `character_interactions` (`pairs`, `turn_dominance`), and declared POV chapter-absence gaps.
-- `lixity_markers`: In-line editorial markers (`!PRUEFEN`, `!TODO`, `!ACHTUNG`, `!SACHCHECK`).
+- `lixity_markers`: In-line editorial markers (`!PRUEFEN`, `!TODO`, `!ACHTUNG`, `!SACHCHECK`) with their `open`/`done` state.
+- `lixity_excerpt`: One manuscript excerpt as the `lixity-excerpt/1` envelope (paragraph, range, chapter or exact user selection; context and marks as a separate projection; research marks are reported unavailable without a local research project).
 - `lixity_fingerprint`: Stylistic fingerprint: lexical richness, clause complexity, and reading ease reference.
 - `revision_diff`: Compare two manuscript texts (`base_text`, `target_text`, optional `language="en"`) returning `lixity-diff/1` deltas including `length_entropy`, `sticky_pct`, and `indirect_speech_per_1000`.
 - `lixity_manuscript_dossier_drafts`: Read-only extraction of character, scene
@@ -949,6 +950,78 @@ with its JSD driver words before describing a difference. Use the dedicated
 structure command for dialogue, supplied character names, pacing or repetition.
 A dashboard or PDF provides a human-readable handoff. These are inspection
 workflows, not authorization to edit the manuscript.
+
+### 3.7 Excerpt contract (`lixity-excerpt/1`)
+
+`lixity excerpt FILE`, the MCP tool `lixity_excerpt`, `POST /api/excerpt` and
+`lixity.api.excerpt` return the same envelope. A selection resolves against the
+same displayed paragraph projection as the reader and research anchors. The
+source SHA-256 identifies the file bytes; `paragraph_sha256` identifies the
+UTF-8 of one displayed paragraph text.
+
+```json
+{
+  "schema_version": "lixity-excerpt/1",
+  "selection": {"kind": "paragraph", "requested": {"kind": "paragraph", "paragraph": 3},
+                "resolved": [{"index": 2, "start_line": 40, "end_line": 42, "paragraph_sha256": "…"}]},
+  "options": {"context": 1, "marks": ["markers"], "marker_states": ["open"],
+              "format": "json", "evidence": false, "language": "de"},
+  "source": {"path": "manuscript.md", "sha256": "…"},
+  "spans": [{"index": 2, "role": "selection", "chapter": 2, "chapter_title": "…",
+             "start_line": 40, "end_line": 42, "paragraph_sha256": "…", "offsets": null}],
+  "text": "…exact displayed text…",
+  "context": {"before": "…", "after": "…"},
+  "marks": [],
+  "availability": {"state": "available", "reasons": []}
+}
+```
+
+Select exactly one form; only its fields are allowed:
+
+- `paragraph`: 1-based displayed paragraph. The reader's `#p-N` anchor is
+  0-based and is echoed as `index` in `spans` and `selection.resolved`.
+- `range`: inclusive 1-based `start`/`end`.
+- `chapter`: chapter number as in the reader (`ch-N`); `0` is the preface
+  when the manuscript has one.
+- `user_selection`: `start_line`, `end_line`, `paragraph_sha256`, `start`,
+  `end`, `quote`. It must match exactly one current displayed paragraph.
+
+Offsets are Unicode codepoints, `start` inclusive and `end` exclusive. The
+quote must equal the displayed text exactly; there is no trim, NFC or
+whitespace normalization. A selection that no longer matches is
+`selection_stale` (HTTP 409). Multi-paragraph selections use `range`.
+
+Options:
+
+| Option | Values | Default |
+| --- | --- | --- |
+| `context` | 0–20 paragraphs before and after, clamped at document edges | 0 |
+| `marks` | subset of `markers`, `analysis`, `research`; `none` only alone as an alias for empty | `[]` |
+| `marker_states` | subset of `open`, `done` (only with `markers`) | `["open"]` |
+| `format` | `json`, `text`, `markdown`, `html` | `json` (CLI: `text`) |
+| `evidence` | fuller analysis/research mark details | `false` |
+| `language` | language code or `auto` | `en` |
+
+Marks are a separate projection and never enter `text`. Markers carry their
+`open`/`done` state and a line anchor (`inline` or `preceding`); completed
+markers stay in the manuscript until an explicit cleanup, so line anchors do not
+shift. Analysis marks are the documented tense/style heuristics. Research marks
+are exact claim links from the local archive.
+
+`availability.state` is `available`, `partial` or `unknown`; each reason has a
+stable code such as `research_not_initialized`, `research_link_needs_review`,
+`analysis_unavailable` or `language_unknown`. A missing optional mark source
+never removes the excerpt. `--strict` turns a non-available state into a
+non-zero CLI exit; the HTTP route still returns 200 with the envelope.
+
+`text`, `markdown` and `html` are renderings of the same envelope (the HTTP
+route returns them with their content type). Output is deterministic: no
+timestamps, no random IDs, identical input gives identical bytes.
+
+Project defaults live in `[tool.lixity.excerpt]` (`context`, `marks`,
+`marker_states`, `format`, `evidence`). Precedence is explicit argument >
+project setting > code default. Language is per call and never persisted. MCP
+has no project and never inherits working-directory settings.
 
 ## 4. Interpretation heuristics (documented, not black-box)
 

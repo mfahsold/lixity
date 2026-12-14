@@ -16,9 +16,11 @@ if BASE_DIR not in sys.path:
 from lixity import api  # noqa: E402
 from lixity.markers import (  # noqa: E402
     add_marker,
-    count_markers,
+    count_open_markers,
     list_markers,
     marker_id,
+    remove_marker,
+    reopen_marker,
     resolve_marker,
     update_marker,
 )
@@ -45,10 +47,10 @@ class TestMarkerParsing(unittest.TestCase):
         lines = text.splitlines()
         self.assertIn(marker.render(), lines[4])  # 0-based line 4 = 1-based line 5
 
-    def test_count_markers(self):
+    def test_count_open_markers(self):
         text, _ = add_marker(SAMPLE, "pruefen", "", 5)
         text, _ = add_marker(text, "todo", "", 7)
-        self.assertEqual(count_markers(text), 2)
+        self.assertEqual(count_open_markers(text), 2)
 
 
 class TestMarkerLifecycle(unittest.TestCase):
@@ -57,19 +59,39 @@ class TestMarkerLifecycle(unittest.TestCase):
         twice, marker2 = add_marker(once, "pruefen", "Notiz", 5)
         self.assertEqual(once, twice)
         self.assertEqual(marker.id, marker2.id)
-        self.assertEqual(count_markers(twice), 1)
+        self.assertEqual(count_open_markers(twice), 1)
 
     def test_ids_are_deterministic(self):
         self.assertEqual(marker_id("pruefen", "x", 5), marker_id("pruefen", "x", 5))
         self.assertNotEqual(marker_id("pruefen", "x", 5), marker_id("pruefen", "y", 5))
 
-    def test_resolve_removes_only_that_marker(self):
+    def test_resolve_completes_only_that_marker_and_keeps_its_line(self):
         text, marker = add_marker(SAMPLE, "pruefen", "", 5)
         text, other = add_marker(text, "todo", "", 7)
+        before = {m.id: m.line for m in list_markers(text)}
         resolved = resolve_marker(text, marker.id)
-        found = list_markers(resolved)
-        self.assertEqual(len(found), 1)
-        self.assertEqual(found[0].id, other.id)
+        found = {m.id: m for m in list_markers(resolved)}
+        self.assertEqual(set(found), {marker.id, other.id})
+        self.assertEqual(found[marker.id].state, "done")
+        self.assertEqual(found[other.id].state, "open")
+        self.assertEqual(count_open_markers(resolved), 1)
+        self.assertEqual({m.id: m.line for m in list_markers(resolved)}, before)
+
+    def test_reopen_and_remove_are_explicit(self):
+        text, marker = add_marker(SAMPLE, "pruefen", "", 5)
+        done = resolve_marker(text, marker.id)
+        self.assertEqual(list_markers(done)[0].state, "done")
+        reopened = reopen_marker(done, marker.id)
+        self.assertEqual(list_markers(reopened)[0].state, "open")
+        self.assertEqual(remove_marker(reopened, marker.id), SAMPLE)
+
+    def test_update_can_change_state(self):
+        text, marker = add_marker(SAMPLE, "todo", "x", 5)
+        updated, changed = update_marker(text, marker.id, state="done")
+        self.assertEqual(changed.state, "done")
+        self.assertEqual(list_markers(updated)[0].state, "done")
+        with self.assertRaises(ValueError):
+            update_marker(text, marker.id, state="unknown")
 
     def test_update_changes_note_and_kind_but_keeps_id(self):
         text, marker = add_marker(SAMPLE, "pruefen", "alt", 5)
@@ -99,7 +121,7 @@ class TestMarkerLifecycle(unittest.TestCase):
         self.assertEqual(add_marker(text, "todo", note, 5)[0], text)
         updated, changed = update_marker(text, marker.id, note='"A different note"')
         self.assertEqual(list_markers(updated), [changed])
-        self.assertEqual(resolve_marker(updated, marker.id), SAMPLE)
+        self.assertEqual(remove_marker(updated, marker.id), SAMPLE)
 
     def test_recover_legacy_quoted_note_and_normalize_on_explicit_edit(self):
         raw = '<!-- LIXITY-MARKER id="ab123456" kind="todo" note="Check "this" &quot;" -->'
@@ -109,7 +131,7 @@ class TestMarkerLifecycle(unittest.TestCase):
         updated, changed = update_marker(source, marker.id, kind="achtung")
         self.assertEqual(list_markers(updated), [changed])
         self.assertIn('note_encoding="html"', updated)
-        self.assertEqual(resolve_marker(updated, marker.id), "Heading\r\nParagraph")
+        self.assertEqual(remove_marker(updated, marker.id), "Heading\r\nParagraph")
 
     def test_complete_legacy_attributes_are_not_reinterpreted_as_note_text(self):
         raw = '<!-- LIXITY-MARKER id="ab123456" kind="todo" note="Check" created="earlier" -->'
@@ -124,7 +146,7 @@ class TestMarkerLifecycle(unittest.TestCase):
             for target in (1, 10):
                 with self.subTest(source=source, target=target):
                     marked, marker = add_marker(source, "todo", '"Check"', target)
-                    self.assertEqual(resolve_marker(marked, marker.id), source)
+                    self.assertEqual(remove_marker(marked, marker.id), source)
                     if source.startswith("\ufeff"):
                         self.assertTrue(marked.startswith("\ufeff"))
 
@@ -132,13 +154,13 @@ class TestMarkerLifecycle(unittest.TestCase):
         source = 'Before<!-- LIXITY-MARKER id="old" kind="todo" note="Old" -->after.\r\n'
         updated, marker = update_marker(source, "old", note='"New"')
         self.assertEqual(list_markers(updated), [marker])
-        self.assertEqual(resolve_marker(updated, "old"), "Beforeafter.\r\n")
+        self.assertEqual(remove_marker(updated, "old"), "Beforeafter.\r\n")
 
     def test_prose_is_untouched(self):
         text, _ = add_marker(SAMPLE, "pruefen", "", 5)
         self.assertIn("Ich trinke Kaffee. Ich gehe zum Fenster.", text)
-        resolved = resolve_marker(text, list_markers(text)[0].id)
-        self.assertEqual(resolved, SAMPLE)
+        removed = remove_marker(text, list_markers(text)[0].id)
+        self.assertEqual(removed, SAMPLE)
 
 
 class TestMarkerFacade(unittest.TestCase):
@@ -148,8 +170,10 @@ class TestMarkerFacade(unittest.TestCase):
         new_text, marker = api.add_marker(SAMPLE, "todo", "Noch was", 5)
         self.assertEqual(api.markers(new_text)[0]["id"], marker["id"])
         resolved = api.resolve_marker(new_text, marker["id"])
-        self.assertEqual(api.markers(resolved), [])
-        self.assertEqual(resolved, SAMPLE)
+        self.assertEqual(api.markers(resolved)[0]["state"], "done")
+        reopened = api.reopen_marker(resolved, marker["id"])
+        self.assertEqual(api.markers(reopened)[0]["state"], "open")
+        self.assertEqual(api.remove_marker(reopened, marker["id"]), SAMPLE)
 
 
 if __name__ == "__main__":

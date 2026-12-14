@@ -140,6 +140,7 @@ _COMMANDS: tuple[tuple[str, str], ...] = (
     ("service", "Manage an owned local dashboard process"),
     ("analyze", "Corpus metrics (text/JSON, self-describing meta block)"),
     ("profile", "Paragraph tense/style estimates (JSON; --layer text/JSON)"),
+    ("excerpt", "Exact manuscript excerpts with spans, context and marks (text/JSON)"),
     ("analysis-review", "Review tense observations and save explicit project-local author decisions"),
     ("dialogue", "Recognized quoted passages and word shares (text/JSON)"),
     ("characters", "Curated name mentions and declared POV across chapters (text/JSON)"),
@@ -1304,6 +1305,107 @@ def _run_text_report(args: argparse.Namespace, render: Callable[[], int], *, sou
     return EXIT_OK
 
 
+def _excerpt_selection(args: argparse.Namespace) -> dict[str, Any]:
+    """One normalized selection from the exclusive CLI selectors."""
+    import json
+    from pathlib import Path
+
+    if args.paragraph is not None:
+        return {"kind": "paragraph", "paragraph": args.paragraph}
+    if args.paragraph_range is not None:
+        match = re.fullmatch(r"\s*(\d+)\s*-\s*(\d+)\s*", args.paragraph_range)
+        if not match:
+            raise ValueError("--range expects A-B with non-negative integers")
+        return {"kind": "range", "start": int(match.group(1)), "end": int(match.group(2))}
+    if args.chapter is not None:
+        return {"kind": "chapter", "chapter": args.chapter}
+    raw = args.selection
+    if args.selection_file:
+        try:
+            raw = Path(args.selection_file).expanduser().read_text(encoding="utf-8")
+        except OSError as exc:
+            raise ValueError(f"Cannot read selection file: {exc}") from None
+    try:
+        value = json.loads(raw)
+    except (TypeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"--selection must be JSON: {exc}") from None
+    if not isinstance(value, dict):
+        raise ValueError("--selection must be a JSON object")
+    if "kind" not in value:
+        value = {"kind": "user_selection", **value}
+    if value["kind"] != "user_selection":
+        raise ValueError(
+            "--selection accepts the exact user selection; "
+            "use --paragraph, --range or --chapter for the others"
+        )
+    return value
+
+
+def _cmd_excerpt(args: argparse.Namespace, text: str, source_sha: str | None) -> int:
+    """Resolve one excerpt and render it; marks never change the text."""
+    from .excerpt import ExcerptError, ExcerptReason, render_excerpt, resolve_excerpt_options
+    from .excerpt import excerpt as engine_excerpt
+
+    explicit: dict[str, Any] = {}
+    if args.context is not None:
+        explicit["context"] = args.context
+    if args.marks:
+        explicit["marks"] = ",".join(args.marks)
+    if args.marker_states:
+        explicit["marker_states"] = args.marker_states
+    if args.format:
+        explicit["format"] = args.format
+    if args.json:
+        explicit["format"] = "json"
+    if args.evidence:
+        explicit["evidence"] = True
+    if "format" not in explicit:
+        configured = (args._project_config.get("excerpt") or {}).get("format")
+        explicit["format"] = configured or "text"
+
+    try:
+        selection = _excerpt_selection(args)
+        options = resolve_excerpt_options(explicit, args._project_config)
+    except (ExcerptError, ValueError) as exc:
+        code = getattr(exc, "code", "invalid_options")
+        print(f"{_m('err_prefix')} [{code}] {exc}", file=sys.stderr)
+        return EXIT_ERROR
+
+    research_marks = None
+    research_reasons: list[ExcerptReason] = []
+    if "research" in options.marks:
+        from pathlib import Path
+
+        from .research.excerpt import manuscript_marks
+
+        workspace = getattr(args, "_workspace", None)
+        root = workspace.root if workspace is not None else Path(args.file).resolve().parent
+        try:
+            research_marks, research_reasons = manuscript_marks(
+                root, args.file, language=options.language, project_config=args._project_config,
+            )
+        except (OSError, ValueError) as exc:
+            print(f"{_m('err_prefix')} research: {exc}", file=sys.stderr)
+            return EXIT_ERROR
+
+    def render() -> int:
+        try:
+            result = engine_excerpt(
+                text, selection, options, source_path=args.file, source_sha256=source_sha,
+                project_config=args._project_config, research_marks=research_marks,
+                research_reasons=research_reasons,
+            )
+        except ExcerptError as exc:
+            print(f"{_m('err_prefix')} [{exc.code}] {exc}", file=sys.stderr)
+            return EXIT_ERROR
+        for reason in result.availability.reasons:
+            print(f"warning: {reason.code}: {reason.message}", file=sys.stderr)
+        print(render_excerpt(result, options.format))
+        return EXIT_ERROR if args.strict and result.availability.state != "available" else EXIT_OK
+
+    return _run_text_report(args, render, source_file=args.file)
+
+
 def _cmd_analysis_report(
     args: argparse.Namespace, text: str, config: CorpusConfig, resolved: ResolvedLanguage,
 ) -> int:
@@ -1950,6 +2052,42 @@ def _build_parser(
                 help="Enable verbose request logging, stack traces, and browser devtools debugging",
             )
             continue
+        if name == "excerpt":
+            from .excerpt import EXCERPT_FORMATS
+
+            p.formatter_class = argparse.RawDescriptionHelpFormatter
+            p.epilog = (
+                "Select exactly one source:\n"
+                "  lixity excerpt manuscript.md --paragraph 3 --context 1\n"
+                "  lixity excerpt manuscript.md --range 3-7 --marks markers --format markdown\n"
+                "  lixity excerpt manuscript.md --chapter 2 --marks analysis --evidence --json\n"
+                "  lixity excerpt manuscript.md --selection-file selection.json --marks research\n\n"
+                "Paragraph ordinals are 1-based; the reader's #p-N anchor is 0-based and echoed as index.\n"
+                "A user selection is the exact paragraph identity plus Unicode codepoint offsets\n"
+                "(start inclusive, end exclusive) and the quote; it is never normalized.\n"
+                "Marks are a separate projection and never enter the text. Research marks need a\n"
+                "local research archive; without one the excerpt is still returned and the\n"
+                "availability block explains what is missing. --strict turns that into a non-zero exit.\n"
+                "Project settings under [tool.lixity.excerpt] provide defaults."
+            )
+            selector = p.add_mutually_exclusive_group(required=True)
+            selector.add_argument("--paragraph", type=int, metavar="N", help="1-based displayed paragraph")
+            selector.add_argument("--range", dest="paragraph_range", metavar="A-B", help="Inclusive 1-based paragraph range")
+            selector.add_argument("--chapter", type=int, metavar="N", help="Chapter number (0 = preface)")
+            selector.add_argument("--selection", metavar="JSON", help="Exact user selection JSON")
+            selector.add_argument("--selection-file", metavar="FILE", help="Read the user selection JSON from a file")
+            p.add_argument("--context", type=int, default=None, metavar="N",
+                           help="Context paragraphs before and after (0-20; default: project setting or 0)")
+            p.add_argument("--marks", action="append", metavar="LIST",
+                           help="marks,analysis,research (repeatable or comma-separated)")
+            p.add_argument("--marker-states", metavar="LIST",
+                           help="open,done (default: project setting or open)")
+            p.add_argument("--format", choices=EXCERPT_FORMATS, default=None,
+                           help="Output format (default: project setting or text)")
+            p.add_argument("--evidence", action="store_true", default=None,
+                           help="Include full mark evidence details")
+            p.add_argument("--strict", action="store_true",
+                           help="Non-zero exit when requested marks are unavailable")
         p.add_argument("file", nargs="?", help="Markdown manuscript (default: manuscript in root-local project config)")
         p.add_argument(
             "--language", default=None, help="de|en|fr|es|it|pt|nl|generic|auto (default: project setting or en; auto requests detection)"
@@ -2883,11 +3021,18 @@ def _main(argv: list[str] | None = None) -> int:
             text, source_sha = FileUtils.read_source_snapshot(args.file)
             edition_id, edition = args._edition
             args._analysis_manuscript = {"edition": edition_id, "path": edition["path"], "sha256": source_sha}
+        elif args.command == "excerpt":
+            text, source_sha = FileUtils.read_source_snapshot(args.file)
         else:
             text = FileUtils.read_file(args.file)
     except OSError as exc:
         print(f"{_m('err_prefix')} {_m('err_file', file=args.file, exc=exc)}", file=sys.stderr)
         return EXIT_ERROR
+
+    if args.command == "excerpt":
+        if args.format and args.json:
+            parser.error("--json and --format are mutually exclusive")
+        return _cmd_excerpt(args, text, source_sha)
 
     try:
         from .pipeline import resolve_document_config

@@ -53,14 +53,14 @@ PROJECT_ONLY_KEYS = (
     "motif_regexes_by_language", "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
     "terms", "register_profiles", "chapter_registers", "characters", "locations",
     DOSSIER_DRAFT_SETTINGS_KEY, "manuscript_editions", "manuscript", "audio", AUDIO_RECORDING_SETTINGS_KEY,
-    SIGNAL_KEYWORDS_BY_LANGUAGE,
+    SIGNAL_KEYWORDS_BY_LANGUAGE, "excerpt",
 )
 PERSISTED_SETTINGS_KEYS = (
     "preserve_line_breaks",
     "motif_regexes_by_language",
     "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions",
     "terms", "locations", DOSSIER_DRAFT_SETTINGS_KEY, "register_profiles", "chapter_registers", "audio",
-    AUDIO_RECORDING_SETTINGS_KEY,
+    AUDIO_RECORDING_SETTINGS_KEY, "excerpt",
     *CORPUS_DETAIL_KEYS,
 )
 
@@ -94,6 +94,7 @@ TOOL_KEYS = frozenset(
         "scene_analysis",
         "manuscript",
         "manuscript_editions",
+        "excerpt",
     }
 ) | frozenset(CorpusConfig.model_fields) | UNINTERPRETED_KEYS
 
@@ -457,6 +458,14 @@ def prepare_project_settings(
 
             value = {name: collection.model_dump(exclude_none=True)
                      for name, collection in parse_dossier_collections(raw).items()}
+        elif key == "excerpt":
+            from .excerpt import resolve_excerpt_options
+
+            if not isinstance(raw, dict):
+                raise ValueError("excerpt must be a table")
+            resolved = resolve_excerpt_options(raw)
+            normalized = resolved.model_dump(mode="json", exclude={"language"})
+            value = {name: normalized[name] for name in raw if name in normalized}
         elif key == "terms":
             from .terms import parse_terms
 

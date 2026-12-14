@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any
 
 from ..research import api as research_api
 from ..research.manuscript import ManuscriptLinkExistsError
 from ..research.repository import ResearchConflictError, ResearchError
-from .pdf_context import manuscript_pdf_token
+from .manuscript_context import manuscript_context
 from .routes_research import ResearchRoutesMixin
 
 
@@ -17,18 +16,7 @@ class ManuscriptResearchRoutesMixin(ResearchRoutesMixin):
     """Keep displayed selection, archive context and retention explicit."""
 
     def _manuscript_context(self, token: Any) -> tuple[Path, str, dict[str, Any]]:
-        if not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{64}", token):
-            raise ResearchError("A selected manuscript context token is required")
-        root, source = self.get_research_root(), self.source_input
-        if root is None or not (root / "research").is_dir():
-            raise ResearchError("Research project not initialized")
-        if source is None:
-            raise ResearchError("Select a manuscript inside the research project")
-        current = manuscript_pdf_token(source, project_root=self.workspace_root,
-                                       language=self.language, title=self.title, thresholds=self.thresholds)
-        if token != current:
-            raise ResearchConflictError("Selected manuscript or settings changed; refresh before continuing")
-        return root, source, self._research_manuscript_settings(root)
+        return manuscript_context(self, token, require_research=True)
 
     def _handle_manuscript_claim_link(self, payload: dict[str, Any]) -> None:
         allowed = {"project_id", "research_token", "project_token", "expected_snapshot",

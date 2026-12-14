@@ -238,7 +238,7 @@ def test_configuration_discovery_describes_installed_models_and_threshold_domain
     assert settings["native_settings"]["persisted_keys"] == [
         "preserve_line_breaks",
         "motif_regexes_by_language", "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions", "terms", "locations",
-        "dossier_drafts", "register_profiles", "chapter_registers", "audio", "audio_recording",
+        "dossier_drafts", "register_profiles", "chapter_registers", "audio", "audio_recording", "excerpt",
         "short_sentence_max", "medium_sentence_max", "long_sentence_max", "monotony_min_run",
         "hook_short_sentence", "short_turn_max_words", "long_turn_min_words", "dialogue_paragraph_share",
         "sticky_min_words", "sticky_glue_pct",

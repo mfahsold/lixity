@@ -1,11 +1,11 @@
-"""Inline work-marker routes (``marker-add`` / ``marker-resolve``)."""
+"""Inline work-marker routes (``marker-add``, ``marker-resolve``, ``marker-reopen``, ``marker-remove``)."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from ..io import FileSizeLimitError, FileUtils
-from ..markers import add_marker, resolve_marker
+from ..markers import add_marker, list_markers, remove_marker, reopen_marker, resolve_marker
 from ._base import ResponseMixin
 from .constants import MAX_DASHBOARD_SOURCE_BYTES
 
@@ -67,19 +67,40 @@ class MarkerRoutesMixin(ResponseMixin):
                 "reload": True,
             }
 
-        if action == "marker-resolve":
-            marker_id = str(payload.get("id") or "").strip()
-            if not marker_id:
-                self._json({"ok": False, "message": "Marker ID missing"}, 400)
-                return None
-
-            new_text = resolve_marker(text, marker_id)
+        if action == "marker-remove-done":
+            completed = [marker for marker in list_markers(text) if marker.state == "done"]
+            new_text = text
+            for marker in completed:
+                new_text = remove_marker(new_text, marker.id)
             try:
                 FileUtils.atomic_write_bytes_if_changed(src, new_text.encode("utf-8"))
             except OSError as exc:
                 self._json({"ok": False, "message": f"Failed to write manuscript: {exc}"}, 500)
                 return None
-            return {"ok": True, "message": f"Marker {marker_id} resolved", "reload": True}
+            return {
+                "ok": True,
+                "message": f"Removed {len(completed)} completed marker(s)",
+                "reload": True,
+            }
+
+        if action in ("marker-resolve", "marker-reopen", "marker-remove"):
+            marker_id = str(payload.get("id") or "").strip()
+            if not marker_id:
+                self._json({"ok": False, "message": "Marker ID missing"}, 400)
+                return None
+
+            if action == "marker-resolve":
+                new_text, message = resolve_marker(text, marker_id), f"Marker {marker_id} completed"
+            elif action == "marker-reopen":
+                new_text, message = reopen_marker(text, marker_id), f"Marker {marker_id} reopened"
+            else:
+                new_text, message = remove_marker(text, marker_id), f"Marker {marker_id} removed"
+            try:
+                FileUtils.atomic_write_bytes_if_changed(src, new_text.encode("utf-8"))
+            except OSError as exc:
+                self._json({"ok": False, "message": f"Failed to write manuscript: {exc}"}, 500)
+                return None
+            return {"ok": True, "message": message, "reload": True}
 
         self._json({"ok": False, "message": f"Unknown marker action: {action}"}, 400)
         return None

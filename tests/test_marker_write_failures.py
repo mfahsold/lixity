@@ -103,6 +103,29 @@ def test_marker_http_round_trip_keeps_quoted_note_and_source_bytes(tmp_path):
         assert marker.note == note
         resolved = server.request("/api/marker-resolve", payload={"id": marker.id})
         assert resolved.status == 200
+        completed = source.read_bytes()
+        assert b'state="done"' in completed
+        assert completed.count(b"\n") == marked.count(b"\n")
+        removed = server.request("/api/marker-remove", payload={"id": marker.id})
+        assert removed.status == 200
+        assert source.read_bytes() == original
+
+
+def test_marker_http_reopen_and_remove_done(tmp_path):
+    from lixity.markers import list_markers
+
+    source = tmp_path / "manuscript.md"
+    original = b"## Synthetic\n\nSynthetic paragraph.\n"
+    source.write_bytes(original)
+    with LoopbackServer(make_handler(tmp_path, source_input=source)) as server:
+        assert server.request("/api/marker-add", payload={"line": 3, "kind": "todo", "note": "One"}).status == 200
+        marker, = list_markers(source.read_text(encoding="utf-8"))
+        assert server.request("/api/marker-resolve", payload={"id": marker.id}).status == 200
+        assert list_markers(source.read_text(encoding="utf-8"))[0].state == "done"
+        assert server.request("/api/marker-reopen", payload={"id": marker.id}).status == 200
+        assert list_markers(source.read_text(encoding="utf-8"))[0].state == "open"
+        assert server.request("/api/marker-resolve", payload={"id": marker.id}).status == 200
+        assert server.request("/api/marker-remove-done", payload={}).status == 200
         assert source.read_bytes() == original
 
 

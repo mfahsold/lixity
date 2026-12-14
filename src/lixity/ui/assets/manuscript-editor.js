@@ -1088,6 +1088,7 @@
     }
     finally {
       inflight = null;
+      document.dispatchEvent(new CustomEvent('lixity:editor-saved', {detail: {dirty: dirty}}));
       notifyDesktopDirty();
       if (dirty) scheduleSave();
     }
@@ -1541,5 +1542,7 @@
       await compareVersions({quote, replacement});
     },
     openPassage: (panel, metric, selection) => open(Number(panel.dataset.start), panel, metric, selection),
+    isDirty: () => Boolean(dirty || inflight),
+    saveNow: () => saveDraft(),
   };
 })();

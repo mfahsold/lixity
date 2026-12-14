@@ -64,8 +64,10 @@ def test_surfaces_only_use_shared_token_colours() -> None:
     problems = []
     for name, path in SURFACES.items():
         allowed = {_normalize(k) for k in ALLOWED_LITERALS[name]}
-        for literal in sorted(_literals(path.read_text(encoding="utf-8")) - known - allowed):
-            problems.append(f"{name}: {literal} in {path.relative_to(ROOT)}")
+        problems.extend(
+            f"{name}: {literal} in {path.relative_to(ROOT)}"
+            for literal in sorted(_literals(path.read_text(encoding="utf-8")) - known - allowed)
+        )
     assert not problems, (
         "New colour literals outside design-tokens.css. Use a shared token, or "
         "add the literal to ALLOWED_LITERALS with its reason:\n" + "\n".join(problems)

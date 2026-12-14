@@ -449,6 +449,9 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     esc = html.escape
     edition_position = f'data-edition-position="{esc(options.edition_position_key)}" ' if options.edition_position_key else ""
     evidence_view = f'data-paragraph-evidence-view="{esc(options.paragraph_evidence_view)}" ' if options.paragraph_evidence_view else ""
+    from ..excerpt import resolve_excerpt_options
+
+    excerpt_defaults = attr_json(resolve_excerpt_options(options.excerpt or {}).model_dump(mode="json"))
     allowed_actions = set(enabled_actions) if enabled_actions is not None else None
     can_edit = controls and not read_only
     show_project_overview = can_edit and project_overview_enabled
@@ -587,6 +590,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
         f"<style>{_bundle((_CSS_FILES if controls else _REPORT_CSS_FILES) + (('speech-player.css',) if speech_enabled else ()))}</style>",
         "</head>",
         f'<body id="top" class="{body_class}" data-api="{esc(api_base)}" data-ui-labels="{workspace_labels_json}" '
+        f'data-excerpt-defaults="{excerpt_defaults}" '
         f'data-metric-guide="{esc(guide_base)}" '
         f'data-read-only="{str(read_only).lower()}" '
         f'data-speech-capable="{str(speech_enabled).lower()}" '
@@ -885,6 +889,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 site_publication_context_token=site_publication_context_token,
                 location_names=options.location_names,
                 dossier_drafts=options.dossier_drafts,
+                excerpt_settings=options.excerpt,
                 corpus_config=options.corpus_config,
                 language_key=language_key,
             )

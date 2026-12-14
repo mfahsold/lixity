@@ -459,7 +459,17 @@ selection metadata; file edits alone do not create a content-version lock.
   corpus limits shown in that workspace's dashboard. The unscoped public
   reference uses defaults.
 - `POST /api/marker-add`: `{"kind": "todo", "line": 42, "note": "Check dialogue continuity"}`
-- `POST /api/marker-resolve`: `{"id": "m-abcd1234"}`
+- `POST /api/marker-resolve`: `{"id": "m-abcd1234"}` (marks it done; the line stays)
+- `POST /api/marker-reopen`: `{"id": "m-abcd1234"}`
+- `POST /api/marker-remove`: `{"id": "m-abcd1234"}` (deletes the line; later line anchors shift)
+- `POST /api/marker-remove-done`: `{}` (explicit cleanup of every completed marker)
+- `POST /api/excerpt`: `{"project_token": "…", "expected_source_sha256": "…",
+  "selection": {"kind": "paragraph", "paragraph": 3},
+  "options": {"context": 1, "marks": ["markers"], "format": "json"}}`.
+  Returns the [`lixity-excerpt/1`](AGENTS.md#37-excerpt-contract-lixity-excerpt1)
+  envelope, or the rendered `text`/`markdown`/`html` body with its content type.
+  A stale selection is HTTP 409 with its stable code; missing optional marks
+  stay in `availability` with HTTP 200.
 
 **Since v0.6.0:** `save_analysis_defaults: true` also saves posted
 language/threshold fields through that same transaction. Omitted or false keeps

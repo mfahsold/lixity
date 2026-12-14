@@ -45,24 +45,10 @@
   function same(a, b) { return a.research === b.research && a.project === b.project && a.source === b.source; }
   function live(value) { return same(value, context()); }
   function selection() {
-    var selected = window.getSelection();
-    if (!selected || selected.rangeCount !== 1 || selected.isCollapsed) return null;
-    var range = selected.getRangeAt(0);
-    var start = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
-    var end = range.endContainer.nodeType === Node.ELEMENT_NODE ? range.endContainer : range.endContainer.parentElement;
-    var paragraph = start.closest("#chapters .ptext-inner > p");
-    if (!paragraph || !paragraph.contains(end)) return null;
-    var panel = paragraph.closest(".ptext"), text = bridge.text(panel);
-    if (!text || paragraph.textContent !== text) return null;
-    var prefix = document.createRange(); prefix.selectNodeContents(paragraph); prefix.setEnd(range.startContainer, range.startOffset);
-    var from = Array.from(prefix.toString()).length;
-    prefix.setEnd(range.endContainer, range.endOffset);
-    var to = Array.from(prefix.toString()).length;
-    var quote = Array.from(text).slice(from, to).join("");
-    if (!quote.trim() || to - from > 10000 || quote !== selected.toString()) return null;
-    return {panel: panel, context: context(), anchor: {start_line: Number(panel.dataset.start),
-      end_line: Number(panel.dataset.end), paragraph_sha256: panel.dataset.paragraphSha256,
-      start: from, end: to, quote: quote}};
+    var helper = window.LixityManuscriptSelection;
+    var value = helper && helper.anchor(bridge.text);
+    if (!value) return null;
+    return {panel: value.panel, context: context(), anchor: value.anchor};
   }
   function validClaims(claims) {
     return Array.isArray(claims) && claims.every(function(claim) {

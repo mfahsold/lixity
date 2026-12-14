@@ -5,6 +5,19 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Add one excerpt contract, `lixity-excerpt/1`, shared by the Python API, the
+  new `lixity excerpt` command, the `lixity_excerpt` MCP tool, `POST /api/excerpt`
+  and the reader/editor dialog. Selections are a 1-based paragraph, an inclusive
+  range, a chapter (0 = preface) or an exact user selection (paragraph identity,
+  Unicode codepoint offsets and quote). Text is never normalized or mixed with
+  marks; context, marker/analysis/research marks, availability reasons and the
+  source SHA-256 are explicit. Project defaults live in `[tool.lixity.excerpt]`.
+
+- Work markers now carry an `open`/`done` state: completing a marker keeps its
+  line (so paragraph and research anchors stay stable), completed markers can be
+  reopened, and removing them is an explicit cleanup. Status counts, the MCP
+  listing and the marker panel distinguish open from completed work.
+
 - Converge the web UI on the shared design tokens: the sandbox page now loads
   the canonical `design-tokens.css` and `components.css`, the focused-reading
   paper tones live in the token file (`--reading-bg`, `--reading-surface`), and

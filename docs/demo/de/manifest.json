@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-14T11:34:12.151533+00:00",
+  "created_at": "2026-12-14T12:59:23.583026+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,12 +38,12 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 322385,
-      "sha256": "10fc15a43c06b9c2031e7077e052189c5a6886c3a33fcd3c78956991157a718d"
+      "byte_length": 326962,
+      "sha256": "6f7156d1e172c71c8ec3dd98779373746ddfc4ce46bca3e649082f79596d9711"
     },
     "assets/report.js": {
-      "byte_length": 1398428,
-      "sha256": "c6e44222fa37ac1e1ab57f207bb89521c9884da6f43cacfa9131cd59da6702d0"
+      "byte_length": 1419755,
+      "sha256": "9a771928f660708ffb078453ccf311c7008c5a66413d5c63269781e4547e172f"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -126,8 +126,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 1711695,
-      "sha256": "f298ad02060da6a84ef6aeeba83df1adfb8f01b8cd5cc8a632c39a283ea6aaa2"
+      "byte_length": 1716687,
+      "sha256": "3d2f39e8bd818a3035fa2184c03dd3eabf87a67e7e0b304f48e38df6866cd778"
     }
   },
   "manuscript": {
@@ -137,14 +137,14 @@
   "mode": "review",
   "product_version": "0.9.5",
   "project": {
-    "id": "urn:uuid:f10d48a0-4a87-4abb-821f-bacad3dfd415",
+    "id": "urn:uuid:a18eeb84-d7ca-49e1-b9d4-85655cce0371",
     "language": "de",
     "title": "Die Kiste an Schuppen 4"
   },
   "research": {
     "included": true,
     "revision_count": 89,
-    "snapshot": "2d3d74341de7de77b7f10c35e88002c196b8ba4bdab3e594357bb5be85452b68"
+    "snapshot": "a7790690cc128cf1f1f448949e21dc45ad452af662e79e693ffd4768a871d519"
   },
   "schema_version": "lixity-read-only-site/1"
 }

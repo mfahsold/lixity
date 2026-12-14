@@ -3138,6 +3138,26 @@ document.addEventListener("keydown", function(event) {
           link.download = "storyboard.canvas";
           link.click();
         }
+      },
+      {
+        id: "excerpt-paragraph",
+        category: catExport,
+        title: cmdText("cmd_excerpt_paragraph_title", "Excerpt from Paragraph…"),
+        subtitle: cmdText("cmd_excerpt_paragraph_sub", "Exact text with context and marks"),
+        icon: "file-text",
+        action: function () {
+          if (window.LixityExcerpt) window.LixityExcerpt.openParagraph();
+        }
+      },
+      {
+        id: "excerpt-chapter",
+        category: catExport,
+        title: cmdText("cmd_excerpt_chapter_title", "Excerpt from Chapter…"),
+        subtitle: cmdText("cmd_excerpt_chapter_sub", "The whole current chapter as an exact excerpt"),
+        icon: "book-open",
+        action: function () {
+          if (window.LixityExcerpt) window.LixityExcerpt.openChapter();
+        }
       }
     ]);
 
@@ -4240,7 +4260,7 @@ function jumpToLine(row) {
 // Marker controls (add/resolve/note) live inside jumpable rows; activating
 // them must open the note field only – never also scroll the page.
 function isMarkerControl(el) {
-  return !!el.closest("[data-marker-kind], [data-marker-resolve], .marker-note, .marker-note-slot");
+  return !!el.closest("[data-marker-kind], [data-marker-resolve], [data-marker-reopen], [data-marker-remove], [data-marker-remove-done], [data-marker-filter], .marker-note, .marker-note-slot");
 }
 
 // Unified interaction contract: every content drill-down is a [role="button"]
@@ -4932,25 +4952,45 @@ function openNoteField(button) {
   });
 }
 
+function setMarkerFilter(state) {
+  document.querySelectorAll("#markers [data-marker-state]").forEach(function(row) {
+    row.hidden = state !== "all" && row.dataset.markerState !== state;
+  });
+  document.querySelectorAll("[data-marker-filter]").forEach(function(button) {
+    button.setAttribute("aria-pressed", String(button.dataset.markerFilter === state));
+  });
+}
+if (document.getElementById("markers")) setMarkerFilter("open");
+
 document.addEventListener("click", async function(event) {
+  var filter = event.target.closest("[data-marker-filter]");
+  if (filter) { setMarkerFilter(filter.dataset.markerFilter); return; }
   var add = event.target.closest("[data-marker-kind]");
   if (add) { openNoteField(add); return; }
-  var resolve = event.target.closest("[data-marker-resolve]");
-  if (!resolve || resolve.disabled) return;
-  resolve.disabled = true;
-  resolve.setAttribute("aria-busy", "true");
-  var feedback = resolve.parentElement.querySelector("[data-marker-resolve-feedback]");
+  var action = event.target.closest("[data-marker-resolve], [data-marker-reopen], [data-marker-remove], [data-marker-remove-done]");
+  if (!action || action.disabled) return;
+  var kind = action.hasAttribute("data-marker-resolve") ? "resolve" :
+    action.hasAttribute("data-marker-reopen") ? "reopen" :
+    action.hasAttribute("data-marker-remove") ? "remove" : "remove-done";
+  if ((kind === "remove" && !window.confirm(uiLabel("marker_remove_confirm"))) ||
+      (kind === "remove-done" && !window.confirm(uiLabel("marker_remove_done_confirm")))) return;
+  action.disabled = true;
+  action.setAttribute("aria-busy", "true");
+  var feedback = action.parentElement.querySelector("[data-marker-resolve-feedback]");
   if (!feedback) {
     feedback = document.createElement("span");
     feedback.dataset.markerResolveFeedback = "1";
     feedback.setAttribute("role", "status");
     feedback.setAttribute("aria-live", "polite");
-    resolve.after(feedback);
+    action.after(feedback);
   }
   feedback.textContent = uiLabel("marker_saving");
-  var data = await markerApi({_action: "resolve", id: resolve.dataset.markerResolve});
-  resolve.removeAttribute("aria-busy");
-  resolve.disabled = Boolean(data.ok);
+  var payload = {_action: kind};
+  var id = action.dataset.markerResolve || action.dataset.markerReopen || action.dataset.markerRemove;
+  if (id) payload.id = id;
+  var data = await markerApi(payload);
+  action.removeAttribute("aria-busy");
+  action.disabled = Boolean(data.ok);
   feedback.className = "ctl-status " + (data.ok ? "ok" : "err");
   feedback.textContent = data.ok ? uiLabel("marker_saved") :
     uiFormat("marker_save_failed", {reason: data.message || uiLabel("wizard_unknown_error")});
@@ -5663,6 +5703,26 @@ async function submitSettings() {
     if (Object.keys(draftSettings).some(function(key) { return draftSettings[key] !== initialDraftSettings[key]; })) {
       payload[dossierDrafts.dataset.dossierDraftsKey] = draftSettings;
     }
+  }
+  var excerptSettings = settings.querySelector("[data-excerpt-key]");
+  if (excerptSettings) {
+    var excerptValue = {
+      context: Number(excerptSettings.querySelector('[data-excerpt-field="context"]').valueAsNumber),
+      marks: Array.from(excerptSettings.querySelectorAll("[data-excerpt-mark]:checked"), function(field) {
+        return field.dataset.excerptMark;
+      }),
+      marker_states: ["open"].concat(Array.from(excerptSettings.querySelectorAll("[data-excerpt-state]:checked"), function(field) {
+        return field.dataset.excerptState;
+      })),
+      format: excerptSettings.querySelector('[data-excerpt-field="format"]').value,
+      evidence: excerptSettings.querySelector('[data-excerpt-field="evidence"]').checked
+    };
+    var initialExcerpt = JSON.parse(excerptSettings.dataset.initial || "{}");
+    var excerptChanged = excerptValue.context !== initialExcerpt.context ||
+      excerptValue.format !== initialExcerpt.format || excerptValue.evidence !== initialExcerpt.evidence ||
+      JSON.stringify(excerptValue.marks) !== JSON.stringify(initialExcerpt.marks) ||
+      JSON.stringify(excerptValue.marker_states) !== JSON.stringify(initialExcerpt.marker_states);
+    if (excerptChanged) payload[excerptSettings.dataset.excerptKey] = excerptValue;
   }
   if (locationMode && locationMode.value) {
     var configured = locationNames.value.split("\n").map(function(name) { return name.trim(); }).filter(Boolean);
@@ -19302,6 +19362,47 @@ window.LixityManuscriptLinks = {
   divider.addEventListener("lostpointercapture", finish);
 })();
 
+// Exact selection inside one displayed paragraph, in Unicode codepoints.
+// One implementation shared by research links and excerpts; callers supply
+// the paragraph text for their panel so identity checks stay local.
+(function () {
+  "use strict";
+  function anchor(textOf) {
+    var selected = window.getSelection();
+    if (!selected || selected.rangeCount !== 1 || selected.isCollapsed) return null;
+    var range = selected.getRangeAt(0);
+    var startNode = range.startContainer.nodeType === Node.ELEMENT_NODE
+      ? range.startContainer : range.startContainer.parentElement;
+    var endNode = range.endContainer.nodeType === Node.ELEMENT_NODE
+      ? range.endContainer : range.endContainer.parentElement;
+    var paragraph = startNode && startNode.closest("#chapters .ptext-inner > p");
+    if (!paragraph || !paragraph.contains(endNode)) return null;
+    var panel = paragraph.closest(".ptext");
+    var text = panel && textOf(panel);
+    if (!text || paragraph.textContent !== text) return null;
+    var prefix = document.createRange();
+    prefix.selectNodeContents(paragraph);
+    prefix.setEnd(range.startContainer, range.startOffset);
+    var from = Array.from(prefix.toString()).length;
+    prefix.setEnd(range.endContainer, range.endOffset);
+    var to = Array.from(prefix.toString()).length;
+    var quote = Array.from(text).slice(from, to).join("");
+    if (!quote.trim() || to - from > 10000 || quote !== selected.toString()) return null;
+    return {
+      panel: panel,
+      anchor: {
+        start_line: Number(panel.dataset.start),
+        end_line: Number(panel.dataset.end),
+        paragraph_sha256: panel.dataset.paragraphSha256,
+        start: from,
+        end: to,
+        quote: quote
+      }
+    };
+  }
+  window.LixityManuscriptSelection = {anchor: anchor};
+})();
+
 (function () {
   "use strict";
   var bridge = window.LixityManuscriptLinks;
@@ -19349,24 +19450,10 @@ window.LixityManuscriptLinks = {
   function same(a, b) { return a.research === b.research && a.project === b.project && a.source === b.source; }
   function live(value) { return same(value, context()); }
   function selection() {
-    var selected = window.getSelection();
-    if (!selected || selected.rangeCount !== 1 || selected.isCollapsed) return null;
-    var range = selected.getRangeAt(0);
-    var start = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
-    var end = range.endContainer.nodeType === Node.ELEMENT_NODE ? range.endContainer : range.endContainer.parentElement;
-    var paragraph = start.closest("#chapters .ptext-inner > p");
-    if (!paragraph || !paragraph.contains(end)) return null;
-    var panel = paragraph.closest(".ptext"), text = bridge.text(panel);
-    if (!text || paragraph.textContent !== text) return null;
-    var prefix = document.createRange(); prefix.selectNodeContents(paragraph); prefix.setEnd(range.startContainer, range.startOffset);
-    var from = Array.from(prefix.toString()).length;
-    prefix.setEnd(range.endContainer, range.endOffset);
-    var to = Array.from(prefix.toString()).length;
-    var quote = Array.from(text).slice(from, to).join("");
-    if (!quote.trim() || to - from > 10000 || quote !== selected.toString()) return null;
-    return {panel: panel, context: context(), anchor: {start_line: Number(panel.dataset.start),
-      end_line: Number(panel.dataset.end), paragraph_sha256: panel.dataset.paragraphSha256,
-      start: from, end: to, quote: quote}};
+    var helper = window.LixityManuscriptSelection;
+    var value = helper && helper.anchor(bridge.text);
+    if (!value) return null;
+    return {panel: value.panel, context: context(), anchor: value.anchor};
   }
   function validClaims(claims) {
     return Array.isArray(claims) && claims.every(function(claim) {
@@ -22417,6 +22504,444 @@ window.LixityManuscriptLinks = {
   }
   if (hash && hash.closest("#manuscript-analysis-panels")) openOverview();
   if (hash && hash.closest("#chapters, #manuscript-analysis-panels")) requestAnimationFrame(function() { scrollAndFlash(hash); });
+})();
+
+// Exact manuscript excerpts from the reader and the editor.
+// One dialog, one request shape: the preview is the server's lixity-excerpt/1
+// rendering for the chosen options, and marks never enter the text.
+(function () {
+  "use strict";
+  var API = document.body.dataset.api || "";
+  var defaults = {};
+  try { defaults = JSON.parse(document.body.dataset.excerptDefaults || "{}"); } catch (error) { defaults = {}; }
+  var dialog = null, selectionNote = null, statusLine = null, previewPre = null, previewHtml = null;
+  var dirtyBanner = null, dirtySave = null, dirtyContinue = null;
+  var current = null, serial = 0, preview = "", lastFormat = "text", requestTimer = null;
+
+  function L(key, fallback) {
+    var value = window.uiLabel ? window.uiLabel(key) : "";
+    return value && value !== key ? value : (fallback || key);
+  }
+  function F(key, values, fallback) {
+    if (window.uiFormat) {
+      var formatted = window.uiFormat(key, values);
+      if (formatted && formatted !== key) return formatted;
+    }
+    return String(fallback || key).replace(/\{(\w+)\}/g, function (match, name) {
+      return Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match;
+    });
+  }
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function optionChecked(name) {
+    return Array.isArray(defaults[name]) ? defaults[name] : [];
+  }
+
+  function ensureDialog() {
+    if (dialog) return dialog;
+    dialog = document.createElement("dialog");
+    dialog.id = "excerpt-dialog";
+    dialog.className = "excerpt-dialog";
+    dialog.setAttribute("aria-labelledby", "excerpt-heading");
+    var form = document.createElement("div");
+    form.className = "excerpt-form";
+
+    var head = el("div", "excerpt-head");
+    var title = el("h2", "", L("excerpt_title", "Excerpt"));
+    title.id = "excerpt-heading";
+    var closeTop = el("button", "ctl ctl-icon", "×");
+    closeTop.type = "button";
+    closeTop.setAttribute("aria-label", L("modal_close", "Close"));
+    closeTop.addEventListener("click", function () { dialog.close(); });
+    head.append(title, closeTop);
+
+    selectionNote = el("p", "ctl-note excerpt-selection");
+
+    dirtyBanner = el("div", "excerpt-dirty");
+    dirtyBanner.hidden = true;
+    var dirtyText = el("p", "ctl-note", L("excerpt_unsaved", "There are unsaved changes."));
+    dirtySave = el("button", "ctl", L("excerpt_save_continue", "Save and continue"));
+    dirtySave.type = "button";
+    dirtyContinue = el("button", "ctl", L("excerpt_use_saved", "Use saved state"));
+    dirtyContinue.type = "button";
+    dirtyBanner.append(dirtyText, dirtySave, dirtyContinue);
+
+    var layout = el("div", "excerpt-layout");
+    var options = el("div", "excerpt-options");
+    var contextField = el("label", "excerpt-field");
+    contextField.append(el("span", "", L("excerpt_context", "Context")));
+    var contextInput = document.createElement("input");
+    contextInput.type = "number";
+    contextInput.min = "0";
+    contextInput.max = "20";
+    contextInput.step = "1";
+    contextInput.value = String(Number(defaults.context || 0));
+    contextInput.dataset.excerptContext = "1";
+    contextInput.className = "ctl";
+    contextField.append(contextInput);
+
+    var marksField = document.createElement("fieldset");
+    marksField.className = "excerpt-marks-options";
+    marksField.append(el("legend", "", L("excerpt_marks", "Marks")));
+    [["markers", "excerpt_mark_markers", "Work markers"],
+     ["analysis", "excerpt_mark_analysis", "Style analysis"],
+     ["research", "excerpt_mark_research", "Research links"]].forEach(function (entry) {
+      var wrap = el("label", "form-checkbox");
+      var box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = entry[0];
+      box.dataset.excerptMark = entry[0];
+      box.checked = optionChecked("marks").indexOf(entry[0]) >= 0;
+      if (entry[0] === "research" && document.body.dataset.manuscriptLinks === "0") {
+        box.disabled = true;
+        box.title = L("excerpt_research_unavailable", "Research marks are unavailable in this project.");
+      }
+      wrap.append(box, document.createTextNode(" " + L(entry[1], entry[2])));
+      marksField.append(wrap);
+    });
+
+    var formatField = el("label", "excerpt-field");
+    formatField.append(el("span", "", L("excerpt_format", "Format")));
+    var formatSelect = document.createElement("select");
+    formatSelect.className = "ctl";
+    formatSelect.dataset.excerptFormat = "1";
+    ["text", "markdown", "json", "html"].forEach(function (name) {
+      var option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      formatSelect.append(option);
+    });
+    formatSelect.value = defaults.format || "text";
+    formatField.append(formatSelect);
+
+    var evidenceField = el("label", "form-checkbox");
+    var evidence = document.createElement("input");
+    evidence.type = "checkbox";
+    evidence.dataset.excerptEvidence = "1";
+    evidence.checked = Boolean(defaults.evidence);
+    evidenceField.append(evidence, document.createTextNode(" " + L("excerpt_evidence", "Evidence")));
+
+    var doneField = el("label", "form-checkbox");
+    var done = document.createElement("input");
+    done.type = "checkbox";
+    done.dataset.excerptDone = "1";
+    done.checked = optionChecked("marker_states").indexOf("done") >= 0;
+    doneField.append(done, document.createTextNode(" " + L("excerpt_marker_done", "Completed markers")));
+
+    options.append(contextField, marksField, formatField, evidenceField, doneField);
+
+    var previewWrap = el("div", "excerpt-preview-wrap");
+    previewWrap.append(el("h3", "", L("excerpt_preview", "Preview")));
+    var previewBox = el("div", "excerpt-preview");
+    previewPre = document.createElement("pre");
+    previewPre.dataset.excerptText = "1";
+    previewHtml = el("div", "excerpt-html");
+    previewHtml.dataset.excerptHtml = "1";
+    previewHtml.hidden = true;
+    previewBox.append(previewPre, previewHtml);
+    statusLine = el("p", "ctl-note excerpt-status");
+    statusLine.setAttribute("role", "status");
+    statusLine.setAttribute("aria-live", "polite");
+    previewWrap.append(previewBox, statusLine);
+
+    layout.append(options, previewWrap);
+
+    var foot = el("div", "excerpt-foot");
+    var copy = el("button", "ctl", L("excerpt_copy", "Copy"));
+    copy.type = "button";
+    copy.dataset.excerptCopy = "1";
+    copy.addEventListener("click", copyPreview);
+    var download = el("button", "ctl", L("excerpt_download", "Save as file"));
+    download.type = "button";
+    download.dataset.excerptDownload = "1";
+    download.addEventListener("click", downloadPreview);
+    var close = el("button", "ctl", L("modal_close", "Close"));
+    close.type = "button";
+    close.addEventListener("click", function () { dialog.close(); });
+    foot.append(copy, download, close);
+
+    form.append(head, selectionNote, dirtyBanner, layout, foot);
+    dialog.append(form);
+    document.body.append(dialog);
+    dialog.addEventListener("input", scheduleRequest);
+    dialog.addEventListener("change", scheduleRequest);
+    return dialog;
+  }
+
+  function setStatus(message, kind) {
+    if (!statusLine) return;
+    statusLine.textContent = message || "";
+    statusLine.className = "ctl-note excerpt-status" + (kind ? " " + kind : "");
+  }
+
+  function setPreview(text, format) {
+    preview = text;
+    lastFormat = format;
+    previewPre.hidden = format === "html";
+    previewHtml.hidden = format !== "html";
+    if (format === "html") previewHtml.innerHTML = text;
+    else previewPre.textContent = text;
+  }
+
+  function options() {
+    var marks = Array.from(dialog.querySelectorAll("[data-excerpt-mark]:checked"), function (box) { return box.value; });
+    var states = ["open"];
+    if (dialog.querySelector("[data-excerpt-done]").checked) states.push("done");
+    var language = String(document.documentElement.lang || "en").split("-")[0] || "en";
+    return {
+      context: Number(dialog.querySelector("[data-excerpt-context]").valueAsNumber || 0),
+      marks: marks,
+      marker_states: states,
+      format: dialog.querySelector("[data-excerpt-format]").value,
+      evidence: dialog.querySelector("[data-excerpt-evidence]").checked,
+      language: language
+    };
+  }
+
+  function projectToken() {
+    var host = document.getElementById("workspace-reader");
+    return (host && host.dataset.projectToken) || document.body.dataset.manuscriptProjectToken || "";
+  }
+
+  function scheduleRequest() {
+    clearTimeout(requestTimer);
+    requestTimer = setTimeout(requestPreview, 250);
+  }
+
+  async function requestPreview() {
+    if (!current) return;
+    var token = projectToken();
+    if (!token) { setStatus(L("excerpt_unavailable", "Excerpts are unavailable in this view."), "err"); return; }
+    var mine = ++serial;
+    var chosen = options();
+    setStatus(L("excerpt_loading", "Creating excerpt…"));
+    var payload = {project_token: token, selection: current, options: chosen};
+    if (document.body.dataset.manuscriptSourceSha256) {
+      payload.expected_source_sha256 = document.body.dataset.manuscriptSourceSha256;
+    }
+    try {
+      var response = await window.LixityComponents.request(API + "/excerpt", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+      var body = await response.text();
+      if (mine !== serial) return;
+      if (!response.ok) {
+        var message = body;
+        try { message = JSON.parse(body).message || body; } catch (error) { /* keep raw */ }
+        setStatus(F("excerpt_error", {reason: message}, "Excerpt failed: " + message), "err");
+        return;
+      }
+      setPreview(body, chosen.format);
+      setStatus("");
+    } catch (error) {
+      if (mine === serial) {
+        setStatus(F("excerpt_error", {reason: String(error && error.message || error)},
+          "Excerpt failed: " + error), "err");
+      }
+    }
+  }
+
+  function selectionDetail(anchor) {
+    var id = anchor.panel && anchor.panel.id ? anchor.panel.id : "";
+    var ordinal = Number(String(id).replace("p-", "")) + 1;
+    return F("excerpt_selection_paragraph", {
+      ordinal: Number.isFinite(ordinal) ? ordinal : 1,
+      start: anchor.anchor.start_line,
+      end: anchor.anchor.end_line
+    }, "Paragraph " + (ordinal || 1) + " · lines " + anchor.anchor.start_line + "–" + anchor.anchor.end_line);
+  }
+
+  function wholeParagraph(panel) {
+    var paragraph = panel.querySelector(".ptext-inner > p");
+    var text = paragraph ? paragraph.textContent : "";
+    if (!paragraph || !text) return null;
+    return {
+      panel: panel,
+      anchor: {
+        start_line: Number(panel.dataset.start),
+        end_line: Number(panel.dataset.end),
+        paragraph_sha256: panel.dataset.paragraphSha256,
+        start: 0,
+        end: Array.from(text).length,
+        quote: text
+      }
+    };
+  }
+
+  function panelAnchor(panel) {
+    var paragraph = panel.querySelector(".ptext-inner > p");
+    var text = paragraph ? paragraph.textContent : "";
+    var helper = window.LixityManuscriptSelection;
+    var exact = helper && text ? helper.anchor(function () { return text; }) : null;
+    if (exact && exact.panel === panel) return exact;
+    return wholeParagraph(panel);
+  }
+
+  function proceed(selection, detail) {
+    if (!selection) { setStatus(L("excerpt_unavailable", "Excerpts are unavailable in this view."), "err"); return; }
+    current = selection;
+    selectionNote.textContent = detail || "";
+    preview = "";
+    previewPre.textContent = "";
+    previewHtml.innerHTML = "";
+    requestPreview();
+  }
+
+  function openWith(prepare) {
+    ensureDialog();
+    dirtyBanner.hidden = true;
+    current = null;
+    preview = "";
+    previewPre.textContent = "";
+    previewHtml.innerHTML = "";
+    setStatus("");
+    if (window.LixityEditor && window.LixityEditor.isDirty()) {
+      dirtyBanner.hidden = false;
+      dirtySave.onclick = function () {
+        dirtyBanner.hidden = true;
+        setStatus(L("excerpt_loading", "Creating excerpt…"));
+        var onSaved = function (event) {
+          document.removeEventListener("lixity:editor-saved", onSaved);
+          if (event.detail && event.detail.dirty) {
+            dirtyBanner.hidden = false;
+            setStatus(L("excerpt_unsaved_still", "The manuscript still has unsaved changes."), "err");
+            return;
+          }
+          prepare();
+        };
+        document.addEventListener("lixity:editor-saved", onSaved);
+        window.LixityEditor.saveNow();
+      };
+      dirtyContinue.onclick = function () { dirtyBanner.hidden = true; prepare(); };
+    } else {
+      prepare();
+    }
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function openForPanel(panel) {
+    if (!panel) return;
+    openWith(function () {
+      var anchor = panelAnchor(panel);
+      if (!anchor) { setStatus(L("excerpt_unavailable", "Excerpts are unavailable in this view."), "err"); return; }
+      proceed({kind: "user_selection", ...anchor.anchor}, selectionDetail(anchor));
+    });
+  }
+
+  function currentChapter() {
+    var control = document.getElementById("reader-chapter");
+    var option = control && control.selectedOptions && control.selectedOptions[0];
+    var number = option && option.dataset.chapterNumber;
+    if (number != null && number !== "") return Number(number);
+    var chapter = document.querySelector("#chapters .chapter");
+    var match = chapter && /(\d+)$/.exec(chapter.id || "");
+    return match ? Number(match[1]) : null;
+  }
+
+  function openForChapter() {
+    var chapter = currentChapter();
+    if (chapter == null) { openForPanel(targetPanel()); return; }
+    openWith(function () {
+      proceed({kind: "chapter", chapter: chapter},
+        F("excerpt_selection_chapter", {chapter: chapter}, "Chapter " + chapter));
+    });
+  }
+
+  function targetPanel() {
+    var focused = document.querySelector("#chapters .ptext:focus-within");
+    if (focused) return focused;
+    var selected = window.getSelection();
+    if (selected && selected.rangeCount) {
+      var node = selected.getRangeAt(0).startContainer;
+      var element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+      var panel = element && element.closest("#chapters .ptext");
+      if (panel) return panel;
+    }
+    return Array.from(document.querySelectorAll("#chapters .ptext")).find(function (candidate) {
+      return candidate.getBoundingClientRect().bottom > 0;
+    }) || null;
+  }
+
+  async function copyPreview() {
+    if (!preview) return;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(preview);
+      } else {
+        var area = document.createElement("textarea");
+        area.value = preview;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.append(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+      }
+      setStatus(L("excerpt_copied", "Copied."));
+    } catch (error) {
+      setStatus(L("excerpt_copy_failed", "Copy failed."), "err");
+    }
+  }
+
+  function downloadPreview() {
+    if (!preview) return;
+    var extension = {json: "json", text: "txt", markdown: "md", html: "html"}[lastFormat] || "txt";
+    var type = lastFormat === "html" ? "text/html;charset=utf-8" : "text/plain;charset=utf-8";
+    if (window.LixityComponents && typeof window.LixityComponents.downloadBlob === "function") {
+      window.LixityComponents.downloadBlob(new Blob([preview], {type: type}), "excerpt." + extension, 1000);
+      return;
+    }
+    var url = URL.createObjectURL(new Blob([preview], {type: type}));
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "excerpt." + extension;
+    link.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function enhance() {
+    document.querySelectorAll("#chapters .ptext").forEach(function (panel) {
+      if (panel.querySelector("[data-excerpt-button]")) return;
+      var inner = panel.querySelector(".ptext-inner");
+      if (!inner) return;
+      var row = inner.querySelector(".marker-row");
+      if (!row) {
+        row = el("div", "row excerpt-controls");
+        inner.append(row);
+      }
+      var button = el("button", "ctl ctl-sm", L("excerpt_action", "Excerpt"));
+      button.type = "button";
+      button.dataset.excerptButton = "1";
+      button.title = L("excerpt_action_hint", "Create an exact excerpt of this paragraph or the selected text.");
+      button.setAttribute("aria-haspopup", "dialog");
+      button.addEventListener("click", function () { openForPanel(panel); });
+      row.append(button);
+    });
+  }
+  var scheduled = false;
+  function scheduleEnhance() {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(function () { scheduled = false; enhance(); }, 0);
+  }
+  var chapters = document.getElementById("chapters");
+  if (chapters) {
+    new MutationObserver(scheduleEnhance).observe(chapters, {childList: true, subtree: true});
+    scheduleEnhance();
+  }
+
+  window.LixityExcerpt = {
+    openForPanel: openForPanel,
+    openParagraph: function () { openForPanel(targetPanel()); },
+    openChapter: openForChapter
+  };
 })();
 
 /*!
