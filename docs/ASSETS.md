@@ -73,10 +73,13 @@ that language. Use the image or MP4 when uploading media directly.
 headlines, the master mark and the actual light workspace screenshots. The
 cards are the homepages' social link previews. Article cards keep their own
 images. An article that needs its own preview ships a 1200 × 630 card in
-`assets/brand/`; `article-card-crate-en.png` is the preview of
-[A corrected customs record changes the scene](blog/lixity-095-corrected-customs-record.html),
-composed from the brand mark, its question and the marked passage in the
-public English demo. The other articles use a reviewed screenshot as their
+`assets/brand/`; `article-card-crate-en.png` and `article-card-crate-de.png`
+are the previews of
+[A corrected customs record changes the scene](blog/lixity-095-corrected-customs-record.html)
+and its [German version](blog/lixity-095-corrected-customs-record-de.html),
+each composed from the brand mark, its question and the marked passage in the
+public demo of that language. Check the version badge in the passage capture
+before reusing a card after a release. The other articles use a reviewed screenshot as their
 preview. Run `make docs-sync` after regenerating a card, then check the link and
 preview using `make pages-preview`. Some social platforms cache preview images.
 
