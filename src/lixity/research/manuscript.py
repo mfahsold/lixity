@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import TypeAdapter, ValidationError
 
-from ..config import _load_toml
+from ..config import PROJECT_CONFIG_FILENAMES, _load_toml
 from ..io import FileUtils
 from ..markdown_parser import strip_inline_markup
 from ..pipeline import document_paragraph_texts, paragraph_identity, resolve_document_config
@@ -93,7 +93,7 @@ def _paragraphs(
         if project_config is None:
             with warnings.catch_warnings():
                 warnings.simplefilter("error")
-                for name in ("pyproject.toml", "lixity.toml"):
+                for name in PROJECT_CONFIG_FILENAMES:
                     path = repository.root / name
                     if path.exists():
                         repository.safe(path)

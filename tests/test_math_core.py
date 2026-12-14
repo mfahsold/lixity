@@ -121,7 +121,7 @@ class TestReadabilityFormulas(unittest.TestCase):
         "es": 206.835 - 20.0 - 62.35 * 1.5,
         "it": 217.0 - 1.3 * 20.0 - 60.0 * 1.5,
         "pt": 248.835 - 1.015 * 20.0 - 84.6 * 1.5,
-        "nl": 207.0 - 0.93 * 20.0 - 77.0 * 1.5,
+        "nl": 206.84 - 0.93 * 20.0 - 77.0 * 1.5,
     }
 
     def test_language_formulas(self):

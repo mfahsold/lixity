@@ -478,71 +478,63 @@ _PROMPTS = (
 )
 
 
-def _handle_prompt_pacing(arguments: dict[str, Any]) -> dict[str, Any]:
-    text = arguments.get("text", "")
-    lang = arguments.get("language") or "en"
+def _prompt(description: str, instruction: str, text: str) -> dict[str, Any]:
+    """One MCP prompt envelope; the manuscript is appended verbatim."""
     return {
-        "description": "Examine chapter pacing and sentence cadence without rewriting prose.",
+        "description": description,
         "messages": [
             {
                 "role": "user",
                 "content": {
                     "type": "text",
-                    "text": (
-                        f"Please analyze the prose pacing and sentence rhythms for this manuscript in {lang}. "
-                        "Observe sentence length variations, scene hooks, and acceleration/deceleration. "
-                        "Respect the author's creative intent: present observations as prompts for review, "
-                        "not as quality scores or instructions to rewrite prose.\n\n"
-                        f"Manuscript:\n{text}"
-                    ),
+                    "text": f"{instruction}\n\nManuscript:\n{text}",
                 },
             }
         ],
     }
+
+
+def _handle_prompt_pacing(arguments: dict[str, Any]) -> dict[str, Any]:
+    text = arguments.get("text", "")
+    lang = arguments.get("language") or "en"
+    return _prompt(
+        "Examine chapter pacing and sentence cadence without rewriting prose.",
+        (
+            f"Please analyze the prose pacing and sentence rhythms for this manuscript in {lang}. "
+            "Observe sentence length variations, scene hooks, and acceleration/deceleration. "
+            "Respect the author's creative intent: present observations as prompts for review, "
+            "not as quality scores or instructions to rewrite prose."
+        ),
+        text,
+    )
 
 
 def _handle_prompt_dialogue(arguments: dict[str, Any]) -> dict[str, Any]:
     text = arguments.get("text", "")
     lang = arguments.get("language") or "en"
-    return {
-        "description": "Review dialogue-to-narration ratio and quoted speech balance.",
-        "messages": [
-            {
-                "role": "user",
-                "content": {
-                    "type": "text",
-                    "text": (
-                        f"Please review the dialogue-to-narration distribution for this manuscript in {lang}. "
-                        "Examine dialogue percentage per chapter, character speech tags, and scene balance. "
-                        "Treat statistical metrics as mirrors of structure, never as arbitrary target quotas.\n\n"
-                        f"Manuscript:\n{text}"
-                    ),
-                },
-            }
-        ],
-    }
+    return _prompt(
+        "Review dialogue-to-narration ratio and quoted speech balance.",
+        (
+            f"Please review the dialogue-to-narration distribution for this manuscript in {lang}. "
+            "Examine dialogue percentage per chapter, character speech tags, and scene balance. "
+            "Treat statistical metrics as mirrors of structure, never as arbitrary target quotas."
+        ),
+        text,
+    )
 
 
 def _handle_prompt_showing(arguments: dict[str, Any]) -> dict[str, Any]:
     text = arguments.get("text", "")
     lang = arguments.get("language") or "en"
-    return {
-        "description": "Inspect sensory cues versus perception filter words to deepen immediacy.",
-        "messages": [
-            {
-                "role": "user",
-                "content": {
-                    "type": "text",
-                    "text": (
-                        f"Please evaluate the sensory showing and perception filter signals in this manuscript ({lang}). "
-                        "Highlight visceral details (sight, sound, tactile cues) and locate filter phrases ('she heard', 'he saw') "
-                        "that may create narrative distance. Present these as artistic choices for the author to weigh.\n\n"
-                        f"Manuscript:\n{text}"
-                    ),
-                },
-            }
-        ],
-    }
+    return _prompt(
+        "Inspect sensory cues versus perception filter words to deepen immediacy.",
+        (
+            f"Please evaluate the sensory showing and perception filter signals in this manuscript ({lang}). "
+            "Highlight visceral details (sight, sound, tactile cues) and locate filter phrases ('she heard', 'he saw') "
+            "that may create narrative distance. Present these as artistic choices for the author to weigh."
+        ),
+        text,
+    )
 
 
 _PROMPT_HANDLERS = {

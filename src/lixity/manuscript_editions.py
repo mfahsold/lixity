@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import (
+    PROJECT_CONFIG_FILENAMES,
     SIGNAL_KEYWORDS_ROOT_LANGUAGE,
     load_project_config,
     validate_draft_notice,
@@ -81,7 +82,7 @@ def resolve_edition_settings(
     """Apply the exact registered edition and return its identity with the settings."""
     file = Path(source).resolve()
     for folder in ((Path(root).resolve(),) if root else file.parents):
-        if not any((folder / name).is_file() for name in ("lixity.toml", "pyproject.toml")):
+        if not any((folder / name).is_file() for name in PROJECT_CONFIG_FILENAMES):
             continue
         if folder == file.parent or root is not None:
             project = settings

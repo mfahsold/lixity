@@ -29,6 +29,7 @@ from urllib.parse import urlencode
 from ._version import __version__
 from .characters import presence_report, resolve_character_settings
 from .config import (
+    PROJECT_CONFIG_FILENAMES,
     TOOL_KEYS,
     _load_toml,
     project_config_snapshot,
@@ -243,7 +244,7 @@ _ConfigState = dict[str, tuple[tuple[int, ...] | None, bytes]]
 def _config_state(repository: Repository) -> _ConfigState:
     """Capture each root config's identity and exact bytes in one bounded read."""
     return {name: project_config_snapshot(repository.root / name, maximum_bytes=MAX_SITE_DATA_BYTES)
-            for name in ("pyproject.toml", "lixity.toml")}
+            for name in PROJECT_CONFIG_FILENAMES}
 
 
 def _config_settings(repository: Repository, state: _ConfigState) -> dict[str, Any]:

@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from . import speech_probe
 from .audio_pcm import SPEECH_PCM_FORMAT, read_pcm_wav
 from .io import FileUtils
 from .research.repository import Repository
@@ -29,9 +30,6 @@ if TYPE_CHECKING:
 
 _SCHEMA = "lixity-audio-reference/1"
 _SET_SCHEMA = "lixity-audio-reference-set/1"
-_PROBE_SCHEMA = "lixity-voice-probe-script/1"
-_PROBE_METHOD_VERSION = "lixity-voice-probe-method/1"
-_PROBE_DURATION_METHOD = "word_count_at_130_wpm"
 _SET_AGGREGATION = {"contract": "ordered-independent-parts", "version": 1}
 _IDENTITY = re.compile(r"[0-9a-f]{64}\Z")
 _MAX_RECORD_BYTES = MAX_BASE_REQUEST_BYTES
@@ -346,13 +344,13 @@ def _validate_probe(
 ) -> None:
     if not isinstance(probe, dict) or set(probe) != _PROBE_FIELDS:
         raise ValueError("Malformed voice probe script")
-    if probe["schema_version"] != _PROBE_SCHEMA or probe["language"] != language:
+    if probe["schema_version"] != speech_probe.PROBE_SCHEMA or probe["language"] != language:
         raise ValueError("Unsupported or mismatched voice probe script")
     if probe["status"] != "ready":
         raise ValueError("Voice probe script is not ready for reference publication")
-    if probe["method_version"] != _PROBE_METHOD_VERSION:
+    if probe["method_version"] != speech_probe.PROBE_METHOD_VERSION:
         raise ValueError("Unsupported voice probe method version")
-    if probe["duration_method"] != _PROBE_DURATION_METHOD:
+    if probe["duration_method"] != speech_probe.DURATION_METHOD:
         raise ValueError("Unsupported voice probe duration method")
     if probe["source_sha256"] != source_sha256 or probe["settings_sha256"] != settings_sha256:
         raise ValueError("Voice probe source or settings hash does not match the reference set identity")

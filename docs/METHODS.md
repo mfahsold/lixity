@@ -710,7 +710,7 @@ are fixed and covered by hand-computed tests:
 | es | Szigriszt-Pazos | $206.835 - 1.0\cdot\mathrm{ASL} - 62.35\cdot\mathrm{ASW}$ |
 | it | Franchina-Vacca | $217.0 - 1.3\cdot\mathrm{ASL} - 60.0\cdot\mathrm{ASW}$ |
 | pt | Martins | $248.835 - 1.015\cdot\mathrm{ASL} - 84.6\cdot\mathrm{ASW}$ |
-| nl | Douma | $207.0 - 0.93\cdot\mathrm{ASL} - 77.0\cdot\mathrm{ASW}$ |
+| nl | Douma | $206.84 - 0.93\cdot\mathrm{ASL} - 77.0\cdot\mathrm{ASW}$ |
 
 $\mathrm{ASL}$ = words per sentence; $\mathrm{ASW}$ = syllables per word
 (heuristic syllable counter), not syllables per 100 words. These scores are

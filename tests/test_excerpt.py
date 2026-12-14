@@ -237,6 +237,25 @@ class MarkTests(unittest.TestCase):
         self.assertEqual(elsewhere.marks, [])
 
 
+class BoundaryTests(unittest.TestCase):
+    def test_core_never_imports_the_research_package(self):
+        import ast
+        from pathlib import Path
+
+        source = Path(__file__).resolve().parents[1] / "src/lixity/excerpt.py"
+        imported: set[str] = set()
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imported.add(node.module)
+        self.assertEqual(
+            {name for name in imported
+             if name == "research" or name.startswith(("research.", "lixity.research"))},
+            set(),
+        )
+
+
 class OptionTests(unittest.TestCase):
     def test_project_defaults_and_explicit_precedence(self):
         config = {"excerpt": {"context": 2, "marks": ["research"], "format": "markdown"}}

@@ -11,6 +11,11 @@ Changes in development and the current release. Earlier entries are in the
 - Reuse the profiled paragraphs of one manuscript across excerpt requests
   through a bounded cache, and mount the editor excerpt entry when the editor
   toolbar appears instead of assuming it exists at page load.
+- Use the published Flesch-Douma intercept (206.84) for Dutch readability and
+  count the manuscript-link paragraph limit in Unicode codepoints, matching
+  the excerpt contract.
+- Share the root-local settings-file names and the voice-probe schema
+  constants between their consumers instead of repeating the literals.
 
 ## [0.9.6] - 2026-12-14
 

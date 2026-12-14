@@ -245,7 +245,7 @@ class TestLocalization(unittest.TestCase):
 
     def test_readability_dispatch_uses_language_specific_coefficients(self):
         expected = {"en": 27.485, "de": 53.0, "fr": 49.65, "es": 72.135,
-                    "it": 84.0, "pt": 69.485, "nl": 43.7}
+                    "it": 84.0, "pt": 69.485, "nl": 43.54}
         for language, score in expected.items():
             with self.subTest(language=language):
                 analyzer = CorpusAnalyzer(CorpusConfig(language=language))

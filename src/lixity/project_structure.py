@@ -30,7 +30,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .config import ProjectConfigTooLargeError, read_explicit_project_config
+from .config import (
+    PROJECT_CONFIG_FILENAMES,
+    ProjectConfigTooLargeError,
+    read_explicit_project_config,
+)
 from .workspace import (
     ARCHIVE_DIRNAME,
     EXPORTS_DIRNAME,
@@ -44,7 +48,7 @@ PROJECT_STRUCTURE_SCHEMA = "lixity-project-structure/1"
 MAX_CONFIG_BYTES = 1024 * 1024
 MAX_ARTIFACTS = 200
 MAX_SCANNED_ENTRIES = 2000
-_CONFIG_FILES = ("pyproject.toml", "lixity.toml")
+_CONFIG_FILES = PROJECT_CONFIG_FILENAMES
 Issue = dict[str, Any]
 
 

@@ -399,7 +399,7 @@ def about(*, section: str | None = None) -> dict[str, Any]:
     """Installed metadata and configuration schemas, without project values."""
     from .diagnostics import DOCTOR_SCHEMA
     from .diversity import HD_D_DRAW_SIZE, MIN_TOKENS_LD
-    from .excerpt import SELECTION_KINDS
+    from .excerpt import EXCERPT_SCHEMA, SELECTION_KINDS
     from .research._cli_parser import command_metadata
     from .research.models import ENTITY, Manifest
     from .site_contracts import (
@@ -487,7 +487,7 @@ def about(*, section: str | None = None) -> dict[str, Any]:
                 "name": "excerpt",
                 "purpose": "exact manuscript excerpt with spans, context and separate marks",
                 "output": "text|json|markdown|html",
-                "schema_version": "lixity-excerpt/1",
+                "schema_version": EXCERPT_SCHEMA,
                 "offset_unit": "unicode_codepoint",
                 "selection_kinds": list(SELECTION_KINDS),
             },

@@ -119,7 +119,7 @@ def test_dutch_diaeresis_starts_a_new_nucleus(word, expected):
     ("language", "text", "expected_asw", "expected_readability"),
     [
         ("pt", "Saída. Saúde. País.", 8 / 3, 22.22),
-        ("nl", "Ideeën. Reëel. Creëren.", 8 / 3, 0.7366666666666788),
+        ("nl", "Ideeën. Reëel. Creëren.", 8 / 3, 0.5766666666666788),
     ],
 )
 def test_marked_hiatus_reaches_readability(language, text, expected_asw, expected_readability):
@@ -169,7 +169,7 @@ def test_dutch_ij_nuclei_reach_readability(form):
     metrics = CorpusAnalyzer(CorpusConfig(language="nl")).analyze_text(normalize(form, text))
     assert metrics.tokens == metrics.total_sentences == 6
     assert metrics.asw == pytest.approx(13 / 6)
-    assert metrics.flesch_de == pytest.approx(39.23666666666668)
+    assert metrics.flesch_de == pytest.approx(39.07666666666668)
 
 
 @pytest.mark.parametrize(

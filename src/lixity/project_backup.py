@@ -12,6 +12,7 @@ from contextlib import closing
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .config import PROJECT_CONFIG_FILENAMES
 from .io import FileUtils
 from .manuscript_editing import (
     MAX_TEXT_BYTES,
@@ -192,7 +193,7 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
             edition_files = [edition_file(root, entry).relative_to(root).as_posix() for entry in editions.values()]
         except ValueError as exc:
             raise ResearchError(str(exc)) from exc
-        for config in ("lixity.toml", "pyproject.toml"):
+        for config in reversed(PROJECT_CONFIG_FILENAMES):
             if (root / config).is_file() and config not in selected["settings"]:
                 selected["settings"].append(config)
         reviews = _plain_path(root / "edition-reviews")
@@ -202,7 +203,7 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
         for name in edition_files:
             if name != manuscript and name not in selected["attachments"]:
                 selected["attachments"].append(_selection(name))
-    if any(n not in {'lixity.toml', 'pyproject.toml'} for n in selected['settings']):
+    if any(n not in set(PROJECT_CONFIG_FILENAMES) for n in selected['settings']):
         raise ResearchError('Settings must be root-local lixity.toml or pyproject.toml')
     names = [n for group in selected.values() for n in group]
     if len(set(names)) != len(names) or len(names) >= MAX_FILES:

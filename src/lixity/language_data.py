@@ -2795,7 +2795,7 @@ READABILITY: dict[str, ReadabilityFormula] = {
     "nl": {
         "variant": "Douma",
         "name": "Flesch-Douma",
-        "constant": 207.0,
+        "constant": 206.84,
         "asl_coef": 0.93,
         "asw_coef": 77.0,
         "long_word_min": LIX_LONG_WORD_MIN,

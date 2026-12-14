@@ -514,7 +514,7 @@
       if (!value || value.panel !== panel || !live(value.context)) {
         var paragraph = panel.querySelector(".ptext-inner > p");
         var text = bridge.text(panel);
-        if (paragraph && text && text.trim() && text.length <= 10000) {
+        if (paragraph && text && text.trim() && Array.from(text).length <= 10000) {
           value = {
             panel: panel,
             anchor: {

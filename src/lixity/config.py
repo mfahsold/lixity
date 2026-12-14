@@ -45,6 +45,8 @@ if TYPE_CHECKING:
     from .style_fingerprint import FingerprintThresholds
 
 PROJECT_CONFIG_FILENAME = "lixity.toml"
+# Root-local settings files in discovery order: the later file overrides.
+PROJECT_CONFIG_FILENAMES = ("pyproject.toml", PROJECT_CONFIG_FILENAME)
 SIGNAL_KEYWORDS_BY_LANGUAGE = "signal_keywords_by_language"
 # Edition overlays carry the original language of the unscoped project rules.
 SIGNAL_KEYWORDS_ROOT_LANGUAGE = "_signal_keywords_root_language"
