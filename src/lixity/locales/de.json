@@ -2707,6 +2707,8 @@
   "triage_open": "Prüfentscheidung öffnen",
   "triage_progress": "{shown} / {total} Textstellen sichtbar",
   "triage_read": "Im Manuskript ansehen",
+  "triage_mix_sensitive": "Mit einem Beleg weniger für „{tense}“ wäre die Mischschwelle unterschritten.",
+  "triage_mix_tie": "Bei diesem Gleichstand würde ein Beleg weniger auf einer der beiden Seiten die Mischschwelle unterschreiten.",
   "triage_reason": "Präsens {present} · Vergangenheit {past}. Schwelle für gemischte Zeiten erreicht · {mixed}. Wechsel zum vorigen Absatz · {switch}. Stufe {severity} · Hinweise ab Stufe {threshold}.",
   "triage_reload": "Prüfstand neu laden",
   "triage_save": "Entscheidung speichern",

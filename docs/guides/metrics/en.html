@@ -243,7 +243,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <p>Read the paragraphs on either side of a change. A tense shift may belong to a flashback or a quotation. The check covers tense patterns only.</p>
 <dl>
 <div id="measure-severity"><dt>Notes from severity</dt><dd><p>0 = neutral, 1 = watch, 2 = noticeable, 3 = strong difference (switch and mixture). A heuristic, not an error verdict.</p><p>Tense-hint threshold: 1 = all levels, 2 = default, 3 = strongest deviations only.</p></dd></div>
-<div id="measure-chapter_tense"><dt>Tense</dt><dd><p>Dominant tense from language markers: past, present, mixed or neutral. A heuristic, not a grammatical verdict.</p><p>Neutral: too few tense markers for a statement.</p></dd></div>
+<div id="measure-chapter_tense"><dt>Tense</dt><dd><p>Fewer than 2 cues give a neutral label. Otherwise a tense dominates above 60%. If neither exceeds 60%, the label is “mixed”.</p><p>Paragraph mixtures have separate thresholds. A paragraph can meet them even when one tense dominates.</p></dd></div>
 </dl>
 </section>
 <section id="pacing" aria-labelledby="heading-pacing">

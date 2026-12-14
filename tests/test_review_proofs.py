@@ -43,6 +43,19 @@ def test_margin_uses_only_eligible_paragraphs_and_only_the_filter_layer():
     assert not any(c.zero_majority_near for c in prepare_paragraph_layer(rows, "filter").values())
 
 
+def test_rank_is_the_running_maximum_of_the_previous_combiner():
+    def previous(raw, support, extra):
+        if not raw:
+            return 0
+        if raw == 1 and support and extra:
+            return 2
+        return max(1, min(raw, support))
+
+    for raw, support, extra in product(range(4), range(4), (False, True)):
+        expected = max(previous(i, support, extra) for i in range(raw + 1))
+        assert _contextual_rank(raw, support, extra) == expected
+
+
 def test_rank_limits_and_quarter_boundary():
     for raw, support, extra in product(range(4), range(4), (False, True)):
         level = _contextual_rank(raw, support, extra)
@@ -51,6 +64,10 @@ def test_rank_limits_and_quarter_boundary():
         assert (level > 0) == (raw > 0)
         if support == 0:
             assert level <= 1
+        if raw < 3:
+            assert level <= _contextual_rank(raw + 1, support, extra)
+        if support < 3:
+            assert level <= _contextual_rank(raw, support + 1, extra)
     for minority in range(2, 101):
         assert mixed_tense(minority, 3 * minority, ProfileThresholds())[0]
         assert not mixed_tense(minority, 3 * minority + 1, ProfileThresholds())[0]

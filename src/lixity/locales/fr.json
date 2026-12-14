@@ -2707,6 +2707,8 @@
   "triage_open": "Ouvrir la décision de lecture",
   "triage_progress": "{shown} / {total} passages affichés",
   "triage_read": "Afficher dans le manuscrit",
+  "triage_mix_sensitive": "Avec un indice de moins pour « {tense} », le seuil de mélange ne serait plus atteint.",
+  "triage_mix_tie": "À égalité, un indice de moins pour l’un ou l’autre temps suffirait ici à passer sous le seuil de mélange.",
   "triage_reason": "Présent {present} · Passé {past}. Seuil de mélange atteint · {mixed}. Changement par rapport au paragraphe précédent · {switch}. Niveau {severity} · signalement dès le niveau {threshold}.",
   "triage_reload": "Recharger l'état",
   "triage_save": "Enregistrer la décision",

@@ -5,10 +5,19 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Apply the same strict 60% dominance boundary to both tenses. Show both
+  shares for mixed paragraphs and explain when one fewer cue would undo
+  the mixture. Recheck saved tense decisions, including those made with
+  custom patterns and grammatical models. Other review decisions keep
+  their existing context.
+- Exclude selected English noun and adjective readings, keep quoted clause
+  markers out of narrative support and preserve priority when count evidence
+  increases with context held fixed. Add Lean checks and a paired audit on
+  local Universal Dependencies files.
+- Keep the reading position when the comparison controls close before
+  the next frame on a narrow screen.
 - Count recognized compound tenses once, reduce noun and infinitive matches
-  and leave selected ambiguous forms uncounted. Recheck saved default tense
-  decisions in all seven languages. Custom patterns and grammatical models
-  keep their existing behavior.
+  and leave selected ambiguous forms uncounted in the default lexical matcher.
 - Show the eligible chapter count, required minimum and reason for missing
   comparisons. Use the actual chapter deviations for paired suggestions.
   Distinguish zero observations from undefined dialogue ratios and explain

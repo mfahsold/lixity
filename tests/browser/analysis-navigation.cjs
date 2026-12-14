@@ -395,7 +395,22 @@ async function finish(page, errors, writes) {
           await page.locator('#layer-next').focus(); await page.keyboard.press('Enter'); await settle(page);
           assert.equal(new URL(page.url()).hash, '#' + metric.ids[(middle + 1) % metric.ids.length],
             'Next continues from the current passage in manuscript order');
-          await setAnalysisOption(page, 'analysis-comparison-enabled', false);
+          if (width === 320) {
+            await openAnalysisSettings(page);
+            await settle(page);
+            // Both clicks in one task guarantee the legend closes before the next frame.
+            await page.evaluate(() => {
+              document.getElementById('analysis-comparison-enabled').click();
+              document.querySelector('#reader-analysis-options > summary').click();
+            });
+            await settle(page);
+            await openAnalysisSettings(page);
+            await settle(page);
+            assert.equal(await page.evaluate(() => LixityReader.capture()?.panel.id), metric.ids[middle + 1],
+              'Closing the comparison legend before the next frame keeps the same reading anchor on reopen');
+          } else {
+            await setAnalysisOption(page, 'analysis-comparison-enabled', false);
+          }
           await setAnalysisOption(page, 'analysis-comparison-enabled', true);
           await closeAnalysisSettings(page);
           await page.locator('#layer-prev').focus(); await page.keyboard.press('Space'); await settle(page);

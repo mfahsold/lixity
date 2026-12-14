@@ -68,14 +68,14 @@ but yield no predictions. There were none in these eight files.
 | [Italian-MarkIT](https://universaldependencies.org/treebanks/it_markit/index.html) | 340 | 611/695 (87.91%) | 611/634 (96.37%) | 610/873 (69.87%) | 610/873 (69.87%) |
 | [Dutch-Alpino](https://universaldependencies.org/treebanks/nl_alpino/index.html) | 596 | 592/822 (72.02%) | 591/753 (78.49%) | 587/898 (65.37%) | 586/898 (65.26%) |
 | [Portuguese-Bosque](https://universaldependencies.org/treebanks/pt_bosque/index.html) | 1167 | 1030/1508 (68.30%) | 1218/1416 (86.02%) | 979/1682 (58.20%) | 1139/1682 (67.72%) |
-| [English-EWT](https://universaldependencies.org/treebanks/en_ewt/index.html) | 2077 | 1698/2008 (84.56%) | 1688/1988 (84.91%) | 1608/1828 (87.96%) | 1608/1828 (87.96%) |
-| [English-PUD](https://universaldependencies.org/treebanks/en_pud/index.html) | 1000 | 1366/1548 (88.24%) | 1366/1548 (88.24%) | 1362/1573 (86.59%) | 1362/1573 (86.59%) |
+| [English-EWT](https://universaldependencies.org/treebanks/en_ewt/index.html) | 2077 | 1698/2008 (84.56%) | 1688/1981 (85.21%) | 1608/1828 (87.96%) | 1608/1828 (87.96%) |
+| [English-PUD](https://universaldependencies.org/treebanks/en_pud/index.html) | 1000 | 1366/1548 (88.24%) | 1366/1545 (88.41%) | 1362/1573 (86.59%) | 1362/1573 (86.59%) |
 
 Across these files, duplicated finite carriers fell from 354 extra spans
-to zero. Cues covering no verb fell from 1,510 to 728 and cues covering
-only nonfinite verbs from 2,531 to 2,050. French and Dutch lost three and
+to zero. Cues covering no verb fell from 1,510 to 720 and cues covering
+only nonfinite verbs from 2,531 to 2,048. French and Dutch lost three and
 one indicative matches respectively. English EWT lost ten imperative matches.
-Of the 2,050 remaining nonfinite cases, 1,590 occur in German HDT. A pooled
+Of the 2,048 remaining nonfinite cases, 1,590 occur in German HDT. A pooled
 rate would give this treebank disproportionate weight.
 
 A cue can have a finite carrier yet select the wrong tense. For example,
@@ -99,6 +99,80 @@ PYTHONPATH=src python -m scripts.evaluate_lexical_anchors \
   --release r2.19 --license 'CC BY-SA 4.0' \
   --source https://github.com/UniversalDependencies/UD_English-EWT/tree/r2.19
 ```
+
+Relative to `e779da15`, the additional English object and degree-modifier
+guards removed seven unsupported EWT test spans and three PUD test spans.
+On the 12,544 sentences in the EWT training file, spans without a verb
+fell from 765 to 743. The number of supported spans stayed at 14,013 and
+indicative matches at 13,467. This additional check used the same rules.
+The files are development evidence. Web genres and translations have
+different distributions from novels.
+
+#### Paired tense direction audit
+
+Run the command above with `scripts.evaluate_tense_dominance` in place
+of `scripts.evaluate_lexical_anchors`. Both arms use the current default
+matcher. Only the [direction rule](METHODS.md#tense-direction-and-sensitivity)
+varies, comparing the frozen rule from `e779da15` with the symmetric rule.
+Following the behavioral testing approach of [Ribeiro et al. (2020)](https://aclanthology.org/2020.acl-main.442/),
+swap the two counts and check that present and past exchange labels while
+mixed and neutral stay fixed. A failure in the reversed case need not
+change the observed label.
+
+| Unit | All | At least two cues | Changed labels | Swap failures before → after | Sensitive mixtures / mixtures |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sentences in the eight test files | 25,776 | 5,836 | 12 | 18 → 0 | 51/54 |
+| Explicit EWT paragraphs | 854 | 369 | 8 | 16 → 0 | 36/75 |
+
+Only EWT supplied explicit paragraph starts in these files. The audit
+joins sentences within [CoNLL-U](https://universaldependencies.org/format.html)
+`# newpar` boundaries with one space and never crosses a document boundary.
+Sensitivity concerns one fewer cue from a smaller or tied group. It says
+nothing about whether that cue is wrong or whether a switch survives.
+
+For a separate comparison, take units with at least two annotated indicative
+finite lexical verbs (`VERB`, with the tenses above). Count present versus
+all other eligible tenses. Compare two reference conventions, a strict
+share above 60% and a simple majority, classifying ties as mixed. Project
+only unambiguous single-word matches with exactly the annotated boundaries
+onto these verbs. Units with fewer than two projected matches stay in the
+denominator as missing. Spurious spans outside those words are assessed
+separately in the cue support audit.
+
+| Unit | Eligible | Missing | Agreement above 60% before → after | Simple majority before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Sentences | 3,663 | 2,851 | 734 → 735 | 738 → 737 |
+| EWT paragraphs | 200 | 35 | 144 → 145 | 145 → 142 |
+
+For the strict paragraph reference two agreements were gained and one
+lost. For simple majority three were lost and none gained. These reference
+labels are derived from morphology. The strict one shares the new policy's
+cutoff. Neither provides independent human labels of narrative direction,
+paragraph transitions or editorial usefulness. In particular, symmetry
+alone does not demonstrate improved accuracy.
+
+#### From counts to review in two novels
+
+The shipped Markdown samples give a separate check of the full default
+pipeline. Run `lixity profile samples/effi-briest.md --language de --json`
+and `lixity profile samples/pride-and-prejudice.md --language en --json`
+at `e779da15` and with the current code. Count paragraphs at severity 2
+or above and compare chapter labels in manuscript order.
+
+| Sample | Paragraphs | Mixed before → after | Switches before → after | Review before → after | Chapter labels changed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Effi Briest | 1,765 | 301 → 301 | 211 → 203 | 219 → 216 | 1/36 |
+| Pride and Prejudice | 2,071 | 299 → 296 | 290 → 288 | 6 → 6 | 0/61 |
+
+The small English queue merits scrutiny. Recompute the count-only level
+with `classify_severity(switch, mixed, min(present_hits, past_hits))`.
+Of 178 paragraphs reaching level 2 by counts in the current English run,
+160 have a reported `dialogue_pct` of at least 50. None of those 160
+reaches level 2 after checking narrative support. Six of the remaining
+18 do. This could hide transitions inside a speaker's turn. The German
+default uses count-based levels. Differences between these two books
+mix language policy, cue coverage, dialogue patterns and style. Queue
+lengths cannot establish which manuscript needs more editing.
 
 #### A separate narrative check
 
@@ -549,12 +623,12 @@ have no independent human annotation. They are retained for regression checks.
 | --- | ---: | ---: |
 | Domestic realism | 3/6 | 5/6 |
 | Travel diary | 3/6 | 4/6 |
-| Dialogue | 0/6 | 3/6 |
+| Dialogue | 0/6 | 4/6 |
 | Lyrical prose | 1/6 | 2/6 |
-| Total | 7/24 | 14/24 |
+| Total | 7/24 | 15/24 |
 
 Summing absolute differences per passage, present count error fell from
-24 to 12 and past count error from 8 to 3. The audit includes 29 present and
+24 to 11 and past count error from 8 to 3. The audit includes 29 present and
 36 past groups. It says nothing about other languages or the accuracy of
 optional language models.
 

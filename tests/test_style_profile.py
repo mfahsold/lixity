@@ -345,6 +345,20 @@ class TestParagraphProfiler(unittest.TestCase):
         )
         self.assertEqual(metrics.chapters[0].dominance, TENSE_NEUTRAL)
 
+    def test_exact_three_to_two_has_no_direction_in_either_order(self):
+        config = CorpusConfig(language="en", praesens_regex=r"\bnow\b", praeteritum_regex=r"\bthen\b")
+        for first, second in (("now", "then"), ("then", "now")):
+            text = f"## Sample\n\n{first} {first} {second} {second} {second}."
+            paragraphs, chapters = ParagraphProfiler(config).profile_blocks(parse_markdown_blocks(text))
+            self.assertEqual(paragraphs[0].dominant, TENSE_MIXED)
+            self.assertTrue(paragraphs[0].mixed)
+            self.assertEqual(chapters[0].dominant, TENSE_MIXED)
+            self.assertEqual(CorpusAnalyzer(config).analyze_text(text).chapters[0].dominance, TENSE_MIXED)
+            adjacent = f"## Pair\n\n{first} {first}.\n\n" + text.split("\n\n")[1]
+            pair, _ = ParagraphProfiler(config).profile_blocks(parse_markdown_blocks(adjacent))
+            self.assertFalse(pair[1].switch)
+            self.assertFalse(pair[1].is_flagged)
+
     def test_productive_tense_patterns_de(self):
         # Weak preterite (-te) is not in the curated list but must be detected
         md = "## Kapitel 1\n\nEr machte das Fenster auf. Sie sagte nichts und wartete.\n"

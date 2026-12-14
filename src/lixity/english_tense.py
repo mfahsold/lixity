@@ -92,6 +92,7 @@ _RESULT_STATES = frozenset({
     "closed", "finished", "damaged", "covered", "locked", "lost", "stuck", "broken",
     "married", "done", "built", "made", "known", "called", "named",
 })
+_NEED_OBJECTS = frozenset({"care", "help", "love", "rest", "sleep", "support", "work"})
 
 
 class _Word(NamedTuple):
@@ -286,6 +287,18 @@ def english_spans(
             if raw == "am" and previous.isdecimal():
                 continue
             if raw != "to" and nominal_use(raw, previous, before, following):
+                continue
+            if previous in {"need", "needs", "needed", "needing"} and raw in _NEED_OBJECTS:
+                continue
+            # Degree-modified adjectives and participles can look like past
+            # predicates. Keep verbal intensifiers in "I so wanted" and
+            # "I really enjoyed". Auxiliary groups were consumed earlier.
+            if raw.endswith("ed") and (
+                previous in {"very", "extremely"}
+                or (previous == "so" and (
+                    _helper(before, False) in _BE or before == "quite" or (start == 1 and following == "that")
+                ))
+            ):
                 continue
             if _attributive(words, parts, start):
                 continue

@@ -2707,6 +2707,8 @@
   "triage_open": "Beoordeling openen",
   "triage_progress": "{shown} / {total} passages zichtbaar",
   "triage_read": "In manuscript tonen",
+  "triage_mix_sensitive": "Met één aanwijzing minder voor ‘{tense}’ zou het gemengde tijdgebruik onder de drempel vallen.",
+  "triage_mix_tie": "Bij deze gelijke stand is één aanwijzing minder voor een van beide tijden genoeg om onder de drempel voor gemengd tijdgebruik te komen.",
   "triage_reason": "Tegenwoordige tijd {present} · Verleden tijd {past}. Drempel voor gemengd gebruik bereikt · {mixed}. Wisseling sinds vorige alinea · {switch}. Niveau {severity} · meldingen vanaf niveau {threshold}.",
   "triage_reload": "Beoordeling herladen",
   "triage_save": "Beslissing opslaan",

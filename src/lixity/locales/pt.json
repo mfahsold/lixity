@@ -2707,6 +2707,8 @@
   "triage_open": "Abrir decisão de revisão",
   "triage_progress": "{shown} / {total} trechos visíveis",
   "triage_read": "Mostrar no manuscrito",
+  "triage_mix_sensitive": "Com menos um indício de «{tense}», a mistura ficaria abaixo do limiar.",
+  "triage_mix_tie": "Neste empate, bastaria menos um indício de qualquer dos tempos para a mistura ficar abaixo do limiar.",
   "triage_reason": "Presente {present} · Passado {past}. Limiar de mistura atingido · {mixed}. Mudança em relação ao parágrafo anterior · {switch}. Nível {severity} · avisos a partir do nível {threshold}.",
   "triage_reload": "Recarregar revisão",
   "triage_save": "Salvar decisão",

@@ -2707,6 +2707,8 @@
   "triage_open": "Open review decision",
   "triage_progress": "{shown} / {total} passages shown",
   "triage_read": "Show in manuscript",
+  "triage_mix_sensitive": "With one fewer cue for “{tense}”, the mix would fall below the threshold.",
+  "triage_mix_tie": "With these equal counts, one fewer cue on either side would put the mix below the threshold.",
   "triage_reason": "Present {present} · Past {past}. Mix threshold met · {mixed}. Shift from previous paragraph · {switch}. Level {severity} · flagged from level {threshold}.",
   "triage_reload": "Reload review state",
   "triage_save": "Save decision",

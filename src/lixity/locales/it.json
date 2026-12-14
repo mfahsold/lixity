@@ -2707,6 +2707,8 @@
   "triage_open": "Apri decisione di revisione",
   "triage_progress": "{shown} / {total} passaggi visibili",
   "triage_read": "Mostra nel manoscritto",
+  "triage_mix_sensitive": "Con un indizio in meno per «{tense}» non si raggiungerebbe la soglia di compresenza.",
+  "triage_mix_tie": "In questo caso di parità, un indizio in meno per uno dei due tempi porterebbe sotto la soglia di compresenza.",
   "triage_reason": "Presente {present} · Passato {past}. Soglia di compresenza raggiunta · {mixed}. Cambio rispetto al paragrafo precedente · {switch}. Livello {severity} · segnalazioni dal livello {threshold}.",
   "triage_reload": "Ricarica stato",
   "triage_save": "Salva decisione",

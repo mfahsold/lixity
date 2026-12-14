@@ -2707,6 +2707,8 @@
   "triage_open": "Abrir decisión de revisión",
   "triage_progress": "{shown} / {total} pasajes visibles",
   "triage_read": "Mostrar en el manuscrito",
+  "triage_mix_sensitive": "Con un indicio menos de «{tense}», la mezcla quedaría por debajo del umbral.",
+  "triage_mix_tie": "En este empate, un indicio menos de cualquiera de los dos tiempos dejaría la mezcla por debajo del umbral.",
   "triage_reason": "Presente {present} · Pasado {past}. Umbral de mezcla alcanzado · {mixed}. Cambio respecto al párrafo anterior · {switch}. Nivel {severity} · avisos desde el nivel {threshold}.",
   "triage_reload": "Recargar revisión",
   "triage_save": "Guardar decisión",

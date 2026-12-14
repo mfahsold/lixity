@@ -35,8 +35,7 @@ theorem default_cut (sw mix : Bool) (n : Nat) :
 
 def rank (raw supported : Nat) (reinforced : Bool) : Nat :=
   if raw = 0 then 0
-  else if raw = 1 ∧ supported ≠ 0 ∧ reinforced then 2
-  else max 1 (min raw supported)
+  else max (if supported ≠ 0 ∧ reinforced then 2 else 1) (min raw supported)
 
 theorem no_evidence (support : Nat) (extra : Bool) : rank 0 support extra = 0 := by
   simp [rank]
@@ -57,11 +56,38 @@ theorem top_requires_both (raw support : Nat) (extra : Bool) :
 
 theorem monotone_support (raw a b : Nat) (extra : Bool) (h : a ≤ b) :
     rank raw a extra ≤ rank raw b extra := by
-  by_cases r : raw = 1
-  · subst raw
-    cases extra <;> simp [rank] <;> (repeat' split) <;> omega
-  · simp [rank, r]
-    (repeat' split) <;> omega
+  cases extra <;> simp [rank] <;> (repeat' split) <;> omega
+
+theorem monotone_raw (a b support : Nat) (extra : Bool) (h : a ≤ b) :
+    rank a support extra ≤ rank b support extra := by
+  unfold rank
+  (repeat' split) <;> omega
+
+-- Compare only the rank combiners. Support and reinforcement are fixed inputs.
+def previousRank (raw support : Nat) (extra : Bool) : Nat :=
+  if raw = 0 then 0
+  else if raw = 1 ∧ support ≠ 0 ∧ extra then 2
+  else max 1 (min raw support)
+
+theorem rank_change (raw support : Nat) (extra : Bool) :
+    rank raw support extra =
+      previousRank raw support extra + (if 2 ≤ raw ∧ support = 1 ∧ extra then 1 else 0) := by
+  cases extra <;> simp [rank, previousRank] <;> (repeat' split) <;> omega
+
+-- Among nondecreasing scores that retain or raise every old priority,
+-- the new score is pointwise least. A higher score is never necessary.
+theorem least_monotone_majorant (support : Nat) (extra : Bool) (f : Nat → Nat)
+    (mono : ∀ a b, a ≤ b → f a ≤ f b)
+    (retain : ∀ a, previousRank a support extra ≤ f a) (raw : Nat) :
+    rank raw support extra ≤ f raw := by
+  rw [rank_change]
+  split
+  · next h =>
+      have lower := Nat.le_trans (retain 1) (mono 1 raw (by omega))
+      obtain ⟨le, rfl, rfl⟩ := h
+      simp [previousRank, show raw ≠ 0 by omega, show raw ≠ 1 by omega] at lower ⊢
+      omega
+  · exact retain raw
 
 /- One-based order statistics for a fixed chapter of n eligible paragraphs.
    If z observations are zero then z deviations from a zero median vanish,

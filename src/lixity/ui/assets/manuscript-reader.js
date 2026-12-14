@@ -467,6 +467,13 @@
       return revision === comparisonRestoreRevision && Boolean(pendingComparisonPassage());
     }, function() { pendingComparisonRestore = null; });
   }
+  // An open legend can collapse before the restoration frame. Record the
+  // layer's own sticky edge while the legend is still in the same state.
+  document.addEventListener("lixity:analysis-layer-change", function() {
+    if (pendingComparisonRestore && analysisOptions?.open) {
+      pendingComparisonRestore.anchor.comparisonEdge = readingViewportTop();
+    }
+  });
   // A real window scroll supersedes a pending target even if the reader
   // subsequently returns to the same position. Nested panels do not affect it.
   function clearClampedAnchor() { clampedAnchor = null; }
@@ -600,7 +607,7 @@
       if (prose && Number.isFinite(anchor.proseOffset)) top = prose.getBoundingClientRect().top - anchor.proseOffset;
       var intendedTop = anchor.top;
       if (Number.isFinite(anchor.comparisonBoundary)) {
-        intendedTop += readingViewportTop() - anchor.comparisonBoundary;
+        intendedTop += (anchor.comparisonEdge ?? readingViewportTop()) - anchor.comparisonBoundary;
       }
       if (anchor.keepVisible) intendedTop = Math.max(intendedTop, readingViewportTop() + PASSAGE_SCROLL_GAP);
       var offset = top - intendedTop, before = window.scrollY;

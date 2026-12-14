@@ -33,6 +33,7 @@ _MAX_STATE_BYTES = 4 * 1024 * 1024
 # Marker semantics are part of the review context, even with unchanged settings.
 _LEXICAL_ANCHOR_POLICY = "finite-anchors/1"
 _ANALYSIS_POLICY = "tense-review/6"
+_DIRECTION_POLICY = "symmetric-dominance-and-priority/1"
 _ENGLISH_REVIEW_POLICY = "en-tense-review/verb-groups-and-order-1"
 _GERMAN_LEXICAL_POLICY = "de-tense-cues/conservative-1"
 _SPANISH_LEXICAL_POLICY = "es-tense-cues/haber-perfect-1"
@@ -131,8 +132,10 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
             and config.praesens_regex is None and config.praeteritum_regex is None):
         analysis_context["lexical_policy"] = _SPANISH_LEXICAL_POLICY
     passage_hash = _hash({**analysis_context, "passage_policy": "paragraph-evidence/1"})
-    # Deferred echo and passive observations use the same fingerprint in
-    # both views. The English policy changes only tense decisions.
+    # Direction and priority apply only to tense reviews. Keep deferred
+    # echo and passive observations on their existing fingerprint.
+    if _DIRECTION_POLICY is not None:
+        analysis_context["direction_policy"] = _DIRECTION_POLICY
     if resolved.key == "en" and _ENGLISH_REVIEW_POLICY is not None and (
         config.praesens_regex is None or config.praeteritum_regex is None
     ):

@@ -243,7 +243,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <p>Lee también los párrafos vecinos. Un cambio de tiempo verbal puede formar parte de un recuerdo o de una cita. La revisión se limita a los patrones de tiempo verbal.</p>
 <dl>
 <div id="measure-severity"><dt>Flags por severidad</dt><dd><p>0 = neutro, 1 = vigilar, 2 = notable, 3 = diferencia marcada (cambio y mezcla). Heurística, no un juicio de error.</p><p>Umbral de indicios de tiempo verbal: 1 = todos los niveles, 2 = predeterminado, 3 = solo las desviaciones mayores.</p></dd></div>
-<div id="measure-chapter_tense"><dt>Tiempo verbal</dt><dd><p>Tiempo dominante según marcadores del idioma: pasado, presente, mixto o neutro. Heurística, no juicio gramatical.</p><p>Neutro: demasiados pocos marcadores temporales para decidir.</p></dd></div>
+<div id="measure-chapter_tense"><dt>Tiempo verbal</dt><dd><p>Con menos de 2 indicios, la clasificación es neutra. En los demás casos predomina el tiempo que supere el 60 %. Si ninguno lo supera, la clasificación es «mixto».</p><p>La mezcla de tiempos en un párrafo tiene sus propios umbrales. Puede alcanzarlos aunque predomine un tiempo.</p></dd></div>
 </dl>
 </section>
 <section id="pacing" aria-labelledby="heading-pacing">

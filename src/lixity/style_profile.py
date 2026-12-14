@@ -19,7 +19,7 @@ from .paragraph_evidence import (
     ReaderEvidenceSource,
     reader_evidence_metadata,
 )
-from .quotation import QuotationAnalysis, quotation_context
+from .quotation import QuotationAnalysis, merge_quotation_spans, quotation_context
 from .quotation_projection import QuotedProse, project_quotations
 from .sentences import split_sentence_spans
 from .status import (
@@ -43,27 +43,18 @@ __all__ = [
     "ParagraphText",
     "ProfileThresholds",
     "classify_severity",
+    "default_mix_sensitive",
     "dominance_from_hits",
     "flagged_paragraphs",
 ]
 
-# Re-exported from lixity.status (single source of truth).
-
-
-#: Ratio-band convention of the dominance classification.
-DOMINANCE_EPSILON = 0.001
-DOMINANCE_PRESENT_ABOVE = 1.5
-DOMINANCE_PAST_BELOW = 0.67
-
-
 def dominance_from_hits(present: int, past: int, neutral_max_hits: int = 1) -> str:
-    """Dominant tense from marker counts – shared by chapter and paragraph analysis."""
+    """Require a strict share above 60% in either direction after the count floor."""
     if present + past <= neutral_max_hits:
         return TENSE_NEUTRAL
-    ratio = present / (past + DOMINANCE_EPSILON)
-    if ratio > DOMINANCE_PRESENT_ABOVE:
+    if 2 * present > 3 * past:
         return TENSE_PRESENT
-    if ratio < DOMINANCE_PAST_BELOW:
+    if 2 * past > 3 * present:
         return TENSE_PAST
     return TENSE_MIXED
 
@@ -78,6 +69,17 @@ class ProfileThresholds:
     switch_min_hits: int = 2  # dominant tense requires >= 2 markers
     severe_mix_minority: int = 3  # mixed + >= 3 minority markers = level 2
     flag_min_severity: int = FLAG_MIN_SEVERITY  # editorial cut for the flags panel
+
+
+def _has_switch(
+    previous: str | None, dominant: str, present: int, past: int, thresholds: ProfileThresholds,
+) -> bool:
+    return (
+        previous in (TENSE_PRESENT, TENSE_PAST)
+        and dominant in (TENSE_PRESENT, TENSE_PAST)
+        and dominant != previous
+        and max(present, past) >= thresholds.switch_min_hits
+    )
 
 
 def classify_severity(
@@ -127,6 +129,14 @@ def mixed_tense(
     return mixed, minority_ratio
 
 
+def default_mix_sensitive(present: int, past: int) -> bool:
+    """Would removing one cue from a smaller or tied bucket undo a default mixture?"""
+    minority = min(present, past)
+    total = present + past
+    # Exact one-cue boundary for the standard 2 and 25% cut (proofs/Dominance.lean).
+    return minority >= 2 and total <= 4 * minority and (minority == 2 or 4 * minority < total + 3)
+
+
 @dataclass(frozen=True)
 class _Sequence:
     """English evidence used for prioritisation only, in sentence order."""
@@ -135,10 +145,6 @@ class _Sequence:
     past: int = 0
     leads: int = 0
     changes: int = 0
-
-    @property
-    def dominant(self) -> str:
-        return dominance_from_hits(self.present, self.past)
 
     @property
     def sustained(self) -> bool:
@@ -156,8 +162,16 @@ def _english_sequence(
     """Keep raw spans intact. Look for independent support outside quotations."""
     events = sorted((start, end, kind) for kind, group in enumerate(spans) for start, end in group
                     if quotation_context(start, end, quotation.quote_ranges, quotation.unclear) == "outside_quotation")
-    if len(events) < 2:
+    if not events:
         return _Sequence()
+    # A quoted "why" or comma must not open or close an embedded clause
+    # between two narrative cues. Preserve offsets and the original sentence spans.
+    narrative = text
+    if quotation.quote_ranges or quotation.unclear:
+        characters = list(text)
+        for start, end in merge_quotation_spans((*quotation.quote_ranges, *quotation.unclear)):
+            characters[start:end] = " " * (end - start)
+        narrative = "".join(characters)
     totals = [0, 0]
     index = leads = changes = 0
     previous = None
@@ -174,7 +188,7 @@ def _english_sequence(
                 previous = kind
                 lead = False
             else:
-                gap = text[cursor:start]
+                gap = narrative[cursor:start]
                 # Bound explicit subordinate cues to the clause. Ellipsis and
                 # implicit complements cannot be resolved by this heuristic.
                 boundary = max(gap.rfind(mark) for mark in ",;:–—")
@@ -191,29 +205,36 @@ def _english_sequence(
 def _english_priority(
     severity: int, switch: bool, mixed: bool, dominant: str, previous_dominant: str | None,
     sequence: _Sequence, prior: _Sequence, thresholds: ProfileThresholds,
-) -> int:
+) -> tuple[int, str]:
     """Rank supported transitions independently of raw chapter/paragraph counts."""
     if not severity:
-        return 0
-    supported_switch = switch and prior.dominant == previous_dominant and sequence.dominant == dominant
+        return 0, "counts"
+    prior_direction = dominance_from_hits(prior.present, prior.past, thresholds.neutral_max_hits)
+    direction = dominance_from_hits(sequence.present, sequence.past, thresholds.neutral_max_hits)
+    supported_switch = (
+        switch and prior_direction == previous_dominant and direction == dominant
+        and _has_switch(prior_direction, direction, sequence.present, sequence.past, thresholds)
+    )
     supported_mix = mixed and mixed_tense(sequence.present, sequence.past, thresholds)[0]
     supported = classify_severity(
         supported_switch, supported_mix, min(sequence.present, sequence.past), thresholds,
     )
-    reinforced = (
-        (supported_mix and sequence.changes >= 2)
-        or (supported_switch and not mixed and prior.sustained and sequence.sustained)
-    )
-    return _contextual_rank(severity, supported, reinforced)
+    alternation = supported_mix and sequence.changes >= 2
+    boundary = supported_switch and prior.sustained and sequence.sustained
+    level = _contextual_rank(severity, supported, alternation or boundary)
+    if level < severity:
+        return level, "context"
+    if level > min(severity, supported) and level == 2:
+        return level, "alternation" if alternation else "boundary"
+    return level, "counts"
 
 
 def _contextual_rank(severity: int, supported: int, reinforced: bool) -> int:
     """Combine count and context evidence. See proofs/Review.lean."""
     if not severity:
         return 0
-    if severity == 1 and supported and reinforced:
-        return 2
-    return max(1, min(severity, supported))
+    floor = 2 if supported and reinforced else 1
+    return max(floor, min(severity, supported))
 
 
 @dataclass
@@ -463,25 +484,15 @@ class ParagraphProfiler:
 
             mixed, minority_ratio = mixed_tense(present, past, self.thresholds)
 
-            switch = (
-                prev_dominant in (TENSE_PRESENT, TENSE_PAST)
-                and dominant in (TENSE_PRESENT, TENSE_PAST)
-                and dominant != prev_dominant
-                and max(present, past) >= self.thresholds.switch_min_hits
-            )
+            switch = _has_switch(prev_dominant, dominant, present, past, self.thresholds)
 
             severity = classify_severity(switch, mixed, min(present, past), self.thresholds)
             priority = "counts"
             if english_priority:
-                baseline = severity
                 sequence = _english_sequence(clean, tense_spans, quotation)
-                severity = _english_priority(
+                severity, priority = _english_priority(
                     severity, switch, mixed, dominant, prev_dominant, sequence, previous_sequence, self.thresholds,
                 )
-                if severity < baseline:
-                    priority = "context"
-                elif severity > baseline:
-                    priority = "alternation" if mixed else "boundary"
                 previous_sequence = sequence
 
             dialogue_words = counts.dialogue

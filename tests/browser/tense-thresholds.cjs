@@ -26,10 +26,13 @@ source = '\\n\\n'.join((
     'She is here. He is there. I am late. "She was here. He was there. I was late."',
     'She is here. He was there. I am late. We were there.',
     'I am home. She is home.', 'I was home. She was home.',
+    'She waits. ' * 9 + 'He waited. ' * 3,
+    'She waits. ' * 3 + 'He waited. ' * 3,
 ))
 config, language = resolve_document_config(source, 'en')
 measured = analyze_document(source, config, FingerprintThresholds(), include_evidence=True)
-assert [p.tense_priority for p in measured.paragraphs] == ['counts', 'context', 'alternation', 'counts', 'boundary']
+assert [p.tense_priority for p in measured.paragraphs] == [
+    'counts', 'context', 'alternation', 'counts', 'boundary', 'counts', 'counts']
 journey = render_analysis(measured, language, title='Synthetic tense cues', flag_min_severity=2,
                           options=DashboardOptions(controls=True, corpus_config=config))
 print(json.dumps({'thresholds': fixtures, 'journey': journey}))
@@ -88,7 +91,7 @@ print(json.dumps({'thresholds': fixtures, 'journey': journey}))
       const inspector = page.locator('#reader-inspector');
       const method = await page.evaluate(() => uiLabel('reading_tense_lexical'));
       assert.equal(await page.locator('#triage-method').textContent(), method);
-      for (const [index, priority] of [[0, null], [1, 'context'], [2, 'alternation'], [4, 'boundary']]) {
+      for (const [index, priority] of [[0, null], [1, 'context'], [2, 'alternation'], [4, 'boundary'], [5, null], [6, null]]) {
         const panel = page.locator('#p-' + index);
         const flagged = index >= 2;
         if (flagged) {
@@ -107,8 +110,20 @@ print(json.dumps({'thresholds': fixtures, 'journey': journey}))
           await inspector.locator('.reader-tense-cue').first().waitFor({state: 'visible'});
           if (index === 1) assert.equal(await inspector.locator('.reader-tense-cue').count(), 6,
             'Both sides of the quotation remain inspectable below the review threshold');
-        } else {
+        } else if (!flagged) {
           assert.equal(await inspector.locator('.reader-tense-cue').count(), 0);
+        }
+        if (flagged) {
+          await inspector.locator('.reader-tense-counts > summary').click();
+          const reason = await inspector.locator('.reader-passage-flag-reason').innerText();
+          assert.equal(reason, await page.locator('#tense-reason-p-' + index).textContent());
+          if (index === 2) assert.match(reason, /one fewer cue on either side/);
+          if (index === 5) {
+            assert.match(reason, /Past 3 \(25\.0%\)/);
+            assert.match(reason, /one fewer cue for “Past”/);
+            assert.match(reason, /Shift from previous paragraph · Yes/i);
+          }
+          if (index === 4 || index === 6) assert.doesNotMatch(reason, /one fewer cue/);
         }
         assert.ok(await inspector.evaluate(node => node.scrollWidth <= node.clientWidth), 'Inspector fits at ' + width);
         await page.locator('#reader-inspector-close').click();

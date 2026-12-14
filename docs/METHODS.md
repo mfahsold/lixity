@@ -1008,7 +1008,7 @@ restating formulas.
 | Tense mixed/switch | `mixed`: ≥ 2 present and ≥ 2 past markers and minority share ≥ 25 %; `switch`: the dominant tense changes between consecutive paragraphs (`style_profile.py`) | Lexical cues and language-specific patterns are incomplete and can be ambiguous; they are not grammatical parses. Since v0.7.7, an unknown German `-te/-ten/-test` ending alone is not a past cue; no productive present pattern |
 | Sentence splitter | Language abbreviation tables, digit and initial guards; utterance `no.`/`co.` split; prose splits keep blank-line block boundaries (`split_prose_sentences`) | Tables are curated and incomplete; tokenless fragments are not sentences; an unterminated block stays one fragment unit with its token length |
 | Count-based severity | `classify_severity` truth table; defaults: 3 = switch + mixed + minority ≥ 3, 2 = (switch + minority ≥ 2) or (mixed + minority ≥ 3), 1 = either, 0 = neither | Only `flag_min_severity` reaches CLI/API/config; other `ProfileThresholds` fields need direct `ParagraphProfiler` construction |
-| Dominance | Neutral with at most one marker; otherwise present when `present/(past+ε) > 1.5`, past when `< 0.67`, mixed within the band; ε = 0.001 (`style_profile.py`) | Ratio bands are conventions, not measured boundaries |
+| Dominance | Neutral with at most one marker. Otherwise present when `2 × present > 3 × past`, past when `2 × past > 3 × present`, mixed otherwise (`style_profile.py`) | The strict 60% cutoff is a convention. A mixed dominance label and the paragraph mixture test have different criteria. |
 | Nominal/adjective suffixes | Curated suffix cues; default nominal cues exclude curated function words (`language_data.py`) | Over-include (e.g. `month/health/truth`, `König/Saal`, `Musik/Natur`); adjective cues have no equivalent function-word exclusion |
 | Modal lexicons | Curated forms per language (`modal_density`) | Unequal morphology coverage (German and Dutch include preterite forms; the other five profiles cover present forms only; `generic` has no modal lexicon) — strictly not comparable across languages |
 
@@ -1038,6 +1038,28 @@ not resolve whether an ambiguous participle is adjectival or verbal.
 
 Configured cue patterns override the profile patterns for direct Python calls.
 
+#### Tense direction and sensitivity
+
+The same integer comparison applies to both directions in all languages.
+The former ratio used an offset of 0.001 and cutoffs of 1.5 and 0.67.
+It classified three present and two past cues as mixed but two present
+and three past as past. Both now give a mixed direction. Paragraph switches
+require two opposite dominant directions in the same chapter and at least
+two cues in the current leading group by default. Recheck saved tense
+decisions, including those based on custom patterns or grammatical models.
+The change preserves earlier decisions and the separate echo and passive
+review context.
+
+For a paragraph with `n = present + past` and `m = min(present, past)`,
+the default mixture test requires `m ≥ 2` and `4m ≥ n`. The two displayed
+shares are each group's count divided by n, expressed as percentages.
+They are rounded for display only. For a mixture, removing one cue from
+the smaller group (either group if tied) breaks the test exactly when
+`m = 2` or `4m < n + 3`. This follows by testing `m − 1` against `n − 1`.
+For example, 9 and 3 give a dominant direction and a mixture. At 9 and 2
+the mixture disappears. A switch may still warrant review. This check
+does not simulate editing, retokenization or moving a cue to another group.
+
 #### English tense evidence and reader priority
 
 With default English rules, the lexical matcher keeps original Unicode offsets
@@ -1047,6 +1069,11 @@ infinitival and modal contexts. It allows up to three intervening modifiers.
 A passive normally takes the auxiliary's time bucket. A recognized perfect
 contributes one past cue under the existing two-bucket convention. Some
 unchanged forms such as *read* are left uncounted without a local time cue.
+After *need* and selected inflections the matcher skips likely objects
+such as *help* and *sleep*. It also skips standalone *-ed* candidates
+after *very*, *extremely* and selected uses of *so*. Compare *very tired*
+and *I so wanted that job*. See [Cambridge on degree modification](https://dictionary.cambridge.org/us/grammar/british-grammar/very).
+These local tests can miss a verbal reading.
 The token-level verb diversity proxy still uses the word inventory separately.
 
 For English profiles with both default tense patterns, including the optional
@@ -1057,6 +1084,9 @@ The default mixture test uses the exact integer condition
 
 1. Compute the count-based level R in the table above. Zero stays zero.
 2. Build a support sequence outside recognized or uncertain quotation spans.
+   Mask those spans when checking the gaps between cues, so a quoted
+   *why* or comma cannot open or close an embedded clause. Sentence
+   boundaries still come from the original text.
    After the first eligible cue of a sentence, an explicit subordinator such
    as *what*, *whether* or *because* discounts following cues through the next
    comma, semicolon, colon, dash or sentence boundary. Count changes among
@@ -1064,13 +1094,20 @@ The default mixture test uses the exact integer condition
 3. Recompute the level S with supported counts. A mixture must also have
    been measured in the raw counts. An adjacent switch must keep both raw
    directions, with the previous paragraph in the same chapter.
-4. For positive R, use `max(1, min(R, S))`. Raise level 1 to 2 with positive
-   support if a supported mixture changes lead direction twice or more,
-   or if a supported switch without a raw mixture joins two paragraphs
-   each with at least two supported sentence leads and one supported bucket.
-   The reader explains departures from the count-based level. The configured
+4. For positive R, use `max(floor, min(R, S))`. The floor is normally 1.
+   With positive S it is 2 if a supported mixture changes lead direction
+   at least twice, or if a supported switch joins two paragraphs each
+   with at least two supported sentence leads and only one supported tense.
+   The reader explains when context lowers the level or the higher floor
+   determines it. The configured
    review cut applies last. Custom tense patterns retain independent counting
    and count-based levels. Affected English review decisions require rechecking.
+
+[Ikeo, Shigematsu and Nakao (2024)](https://benjamins.com/catalog/lal.43)
+compare speech, writing and thought presentation in fiction. Quotation
+spans cover only part of that distinction. Unmarked thought, changes in
+viewpoint and deliberate temporal contrast remain open to interpretation.
+The research does not establish either numerical cutoff.
 
 For the filter layer, a chapter with a usable comparison and exactly
 `floor(n/2)` zero densities among n eligible paragraphs displays a sensitivity
@@ -1079,10 +1116,23 @@ zero majority. MAD then vanishes, at least that majority of rows in Sn has
 a zero upper median distance, and the zero pairs meet the Qn rank. The current
 measurements and flags remain available.
 
-The optional Lean 4 specification in `proofs/Review.lean` checks the default
-mixture boundary, count-based review cut, priority bounds, monotonicity in support at fixed raw
-level and reinforcement, and the zero-majority rank inequalities. Run
-`lean proofs/Review.lean` and `python -m pytest tests/test_review_proofs.py`
+The optional Lean 4 specification in `proofs/Dominance.lean` checks direction
+and switch symmetry, the strict boundary, scaling of eligible counts and
+the exact single-cue sensitivity condition. `proofs/Review.lean` checks the
+default mixture boundary, count-based review cut, priority bounds and the
+zero-majority rank inequalities. At fixed reinforcement, priority cannot
+decrease as either R or S increases with the other held fixed. An actual
+text change can alter both inputs and reinforcement.
+
+The earlier combiner gave a reinforced case with S = 1 a priority of
+2 at R = 1 and 1 at R = 2. We chose to preserve the stronger priority.
+For fixed support and reinforcement, the new rule is the least
+nondecreasing function of R that never lowers the previous priority.
+It raises that priority by exactly one only when R ≥ 2, S = 1 and the
+evidence is reinforced. This minimality result applies to the combiner
+alone. Changes to cue detection or reinforcement can move a paragraph
+in either direction. Run
+`python -m pytest tests/test_dominance_proofs.py tests/test_review_proofs.py`
 with Lean on PATH or the test's LEAN variable set to the executable. This
 requires only Lean's standard library. The proofs assume supplied counts and
 roles. Python equivalence is tested on finite inputs. No proof covers word

@@ -32,6 +32,7 @@ from ..style_fingerprint import (
 from ..style_profile import (
     ChapterProfile,
     ParagraphProfile,
+    default_mix_sensitive,
     flagged_paragraphs,
 )
 from ..workspace_labels import workspace_labels_for
@@ -1876,11 +1877,24 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                                 and re.search(r"\bwerden\b", p.text, re.IGNORECASE))
             cue_note = f'<p class="ctl-note">{L("reading_tense_ambiguous_werden")}</p>' if ambiguous_werden else ""
             severity_class = ("badge-neutral" if ambiguous_werden and p.present_hits == 1 else f"sev-{p.severity}")
+            total = p.present_hits + p.past_hits
+            present, past = str(p.present_hits), str(p.past_hits)
+            if p.mixed and total:
+                present += f" ({P(100 * p.present_hits / total)})"
+                past += f" ({P(100 * p.past_hits / total)})"
             reason = label(labels, "triage_reason").format(
-                present=p.present_hits, past=p.past_hits, severity=p.severity, threshold=flag_min_severity,
+                present=present, past=past, severity=p.severity, threshold=flag_min_severity,
                 mixed=label(labels, "research_value_yes" if p.mixed else "research_value_no"),
                 switch=label(labels, "research_value_yes" if p.switch else "research_value_no"),
             )
+            if p.mixed:
+                reason += " " + label(labels, "help_mixed")
+                if default_mix_sensitive(p.present_hits, p.past_hits):
+                    if p.present_hits == p.past_hits:
+                        reason += " " + label(labels, "triage_mix_tie")
+                    else:
+                        smaller = "present" if p.present_hits < p.past_hits else "past"
+                        reason += " " + label(labels, "triage_mix_sensitive").format(tense=label(labels, smaller))
             priority = (f'<p class="ctl-note" id="tense-priority-p-{idx}">'
                         f'{L("reading_tense_priority_" + p.tense_priority)}</p>'
                         if p.tense_priority != "counts" else "")

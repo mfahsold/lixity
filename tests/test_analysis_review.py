@@ -712,6 +712,27 @@ def test_english_rule_revision_marks_saved_decision_stale_without_rewriting_it(p
     assert files(project) == before
 
 
+def test_direction_rule_rechecks_custom_tense_decisions_but_preserves_passage_identity(project, monkeypatch):
+    import lixity.analysis_review as review_module
+
+    (project / "lixity.toml").write_text(
+        'manuscript = "manuscript.md"\nlanguage = "en"\n'
+        'praesens_regex = "walks|waits|watches"\npraeteritum_regex = "walked|waited|watched"\n'
+    )
+    with monkeypatch.context() as old:
+        old.setattr(review_module, "_DIRECTION_POLICY", None)
+        previous = review_analysis(project)
+        save(project, previous)
+        first = previous["observations"][0]
+        scope = review_module.PassageReviewScope(layer="echo", start_line=first["start_line"],
+                                                 paragraph_sha256=first["paragraph_sha256"])
+        passage = review_analysis(project, scope=scope)
+    before = files(project)
+    assert review_analysis(project)["observations"][0]["status"] == "stale"
+    assert review_analysis(project, scope=scope)["analysis_sha256"] == passage["analysis_sha256"]
+    assert files(project) == before
+
+
 @pytest.mark.parametrize("language", ["en", "de", "nl", "es", "pt", "fr", "it"])
 @pytest.mark.parametrize("pattern", ["", 'praesens_regex = "own"', 'praeteritum_regex = "own"'])
 def test_finite_anchor_policy_invalidates_only_default_lexical_tense_reviews(project, monkeypatch, language, pattern):
