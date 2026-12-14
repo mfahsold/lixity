@@ -216,6 +216,26 @@ class MarkTests(unittest.TestCase):
         self.assertEqual(overlapping.marks[0].scope, "selection")
         self.assertEqual(outside.marks, [])
 
+    def test_research_marks_follow_the_anchored_paragraph_when_text_repeats(self):
+        text = "## One\n\nSame paragraph.\n\nSame paragraph.\n"
+        _first, second = paragraphs(text)
+        identity = paragraph_identity(second)
+        supplied = [{
+            "paragraph_sha256": identity["paragraph_sha256"],
+            "line": identity["start_line"],
+            "summary": {"claim_id": "clm1"},
+        }]
+        both = excerpt(
+            text, {"kind": "range", "start": 1, "end": 2}, {"marks": ["research"]},
+            research_marks=supplied,
+        )
+        self.assertEqual([(mark.span, mark.line) for mark in both.marks], [(1, 5)])
+        elsewhere = excerpt(
+            text, {"kind": "paragraph", "paragraph": 1}, {"marks": ["research"]},
+            research_marks=supplied,
+        )
+        self.assertEqual(elsewhere.marks, [])
+
 
 class OptionTests(unittest.TestCase):
     def test_project_defaults_and_explicit_precedence(self):

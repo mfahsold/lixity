@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-14T14:19:02.937063+00:00",
+  "created_at": "2026-12-14T15:13:09.694953+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -42,8 +42,8 @@
       "sha256": "6f7156d1e172c71c8ec3dd98779373746ddfc4ce46bca3e649082f79596d9711"
     },
     "assets/report.js": {
-      "byte_length": 1421015,
-      "sha256": "e0a5c85196b50c6fcb7ae2446a19fae05756b3a2172a03742ffc0a7af7d703ea"
+      "byte_length": 1421513,
+      "sha256": "bc0f04e2d0cd04a6c4c08e1cb4f93acf9aa975ea442d9da7459a9a94decc9570"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -99,7 +99,7 @@
     },
     "report.html": {
       "byte_length": 870532,
-      "sha256": "c0a424186cafc5edbd49d13c51fe9870043464b5c7481df751280fa8bfbb5a5d"
+      "sha256": "b1fbd903d8f03d8b434de54a765be091720082ea80e0ef277ff93adc8042d711"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:c8bacf01-aa6e-44a7-8072-7477d60ebddb",
+    "id": "urn:uuid:b925183a-678c-4648-89ed-dc527d077e34",
     "language": "it",
     "title": "La cassa del magazzino 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "395e0ab21fdd42966cfd1974cfafe3b64fbf44a17de61d6091dc2b7622350424"
+    "snapshot": "d1bb38a3d6aca9cecd487ad6dde889354986ac98dd3ae6aadd76bffa700d03a8"
   },
   "schema_version": "lixity-read-only-site/1"
 }

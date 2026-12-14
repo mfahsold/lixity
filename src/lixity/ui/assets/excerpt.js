@@ -239,20 +239,29 @@
     }
   }
 
+  function paragraphText(panel) {
+    var paragraph = panel.querySelector(".ptext-inner > p");
+    return paragraph ? paragraph.textContent : "";
+  }
+
+  function paragraphOrdinal(panel) {
+    if (!panel || !panel.id) return null;
+    var ordinal = Number(String(panel.id).replace("p-", "")) + 1;
+    return Number.isFinite(ordinal) ? ordinal : null;
+  }
+
   function selectionDetail(anchor) {
-    var id = anchor.panel && anchor.panel.id ? anchor.panel.id : "";
-    var ordinal = Number(String(id).replace("p-", "")) + 1;
+    var ordinal = paragraphOrdinal(anchor.panel);
     return F("excerpt_selection_paragraph", {
-      ordinal: Number.isFinite(ordinal) ? ordinal : 1,
+      ordinal: ordinal || 1,
       start: anchor.anchor.start_line,
       end: anchor.anchor.end_line
     }, "Paragraph " + (ordinal || 1) + " · lines " + anchor.anchor.start_line + "–" + anchor.anchor.end_line);
   }
 
   function wholeParagraph(panel) {
-    var paragraph = panel.querySelector(".ptext-inner > p");
-    var text = paragraph ? paragraph.textContent : "";
-    if (!paragraph || !text) return null;
+    var text = paragraphText(panel);
+    if (!text) return null;
     return {
       panel: panel,
       anchor: {
@@ -267,8 +276,7 @@
   }
 
   function panelAnchor(panel) {
-    var paragraph = panel.querySelector(".ptext-inner > p");
-    var text = paragraph ? paragraph.textContent : "";
+    var text = paragraphText(panel);
     var helper = window.LixityManuscriptSelection;
     var exact = helper && text ? helper.anchor(function () { return text; }) : null;
     if (exact && exact.panel === panel) return exact;
@@ -407,8 +415,8 @@
       return Number(candidate.dataset.start) <= line && line <= Number(candidate.dataset.end);
     });
     if (!panel) return null;
-    var ordinal = Number(String(panel.id).replace("p-", "")) + 1;
-    if (!Number.isFinite(ordinal)) return null;
+    var ordinal = paragraphOrdinal(panel);
+    if (ordinal == null) return null;
     return {selection: {kind: "paragraph", paragraph: ordinal},
       detail: F("excerpt_selection_paragraph_short", {ordinal: ordinal, line: line}, "Paragraph " + ordinal + " · line " + line)};
   }
@@ -432,14 +440,27 @@
     return Boolean(section && !section.hidden);
   }
 
-  var editorToolbar = document.querySelector(".manuscript-editor-toolbar");
-  if (editorToolbar && !editorToolbar.querySelector("[data-excerpt-editor]")) {
-    var editorButton = el("button", "ctl ctl-sm", L("excerpt_action", "Excerpt"));
-    editorButton.type = "button";
-    editorButton.dataset.excerptEditor = "1";
-    editorButton.title = L("excerpt_action_hint", "Create an exact excerpt of this paragraph or the selected text.");
-    editorButton.addEventListener("click", openEditorParagraph);
-    editorToolbar.append(editorButton);
+  function mountEditorButton() {
+    var toolbar = document.querySelector(".manuscript-editor-toolbar");
+    if (!toolbar) return false;
+    if (!toolbar.querySelector("[data-excerpt-editor]")) {
+      var editorButton = el("button", "ctl ctl-sm", L("excerpt_action", "Excerpt"));
+      editorButton.type = "button";
+      editorButton.dataset.excerptEditor = "1";
+      editorButton.title = L("excerpt_action_hint", "Create an exact excerpt of this paragraph or the selected text.");
+      editorButton.addEventListener("click", openEditorParagraph);
+      toolbar.append(editorButton);
+    }
+    return true;
+  }
+
+  if (!mountEditorButton()) {
+    // The editor script loads after the workspace scripts and builds its
+    // toolbar on demand; mount the entry once it exists, then stop observing.
+    var editorMount = new MutationObserver(function () {
+      if (mountEditorButton()) editorMount.disconnect();
+    });
+    editorMount.observe(document.body, {childList: true, subtree: true});
   }
 
   window.LixityExcerpt = {

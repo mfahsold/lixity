@@ -123,6 +123,35 @@ def test_research_marks_without_archive_are_reported_not_dropped(excerpt_server)
     assert response.json["availability"]["reasons"][0]["code"] == "research_not_initialized"
 
 
+def test_repeated_analysis_marks_reuse_profiles(excerpt_server, monkeypatch):
+    from lixity.server import routes_excerpt
+
+    routes_excerpt._ANALYSIS_CACHE.clear()
+    calls = []
+    real = routes_excerpt.paragraph_profiles
+
+    def counted(*args, **kwargs):
+        calls.append(args)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(routes_excerpt, "paragraph_profiles", counted)
+    server, _project, _manuscript, token = excerpt_server
+
+    def request(**options):
+        return server.request("/api/excerpt", payload={
+            "project_token": token,
+            "selection": {"kind": "paragraph", "paragraph": 1},
+            "options": {"marks": ["analysis"], **options},
+        })
+
+    first = request()
+    second = request(context=1)
+    german = request(language="de")
+    assert first.status == second.status == german.status == 200
+    assert first.json["marks"] and second.json["marks"] and german.json["marks"]
+    assert len(calls) == 2, "same source and language reuse; a language change reprofiles"
+
+
 def test_research_marks_with_empty_archive_are_available(tmp_path):
     api.init(tmp_path, title="Synthetic project", language="en")
     manuscript = tmp_path / "manuscript.md"

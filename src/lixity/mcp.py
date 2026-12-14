@@ -17,7 +17,8 @@ from . import __version__
 from . import api as _api
 from .dossier_draft_settings import DOSSIER_DRAFT_SETTINGS_KEY, DossierInferenceSettings
 from .env import MAX_SERVICE_PORT, MIN_SERVICE_PORT, valid_service_port
-from .excerpt import EXCERPT_FORMATS, MARK_SOURCES, MARKER_STATES
+from .excerpt import EXCERPT_FORMATS, MARK_SOURCES
+from .markers import MARKER_STATES
 from .research.manuscript_drafts import DRAFT_KIND_CHOICES, DRAFT_KINDS
 from .status import (
     ABOUT_SECTIONS,

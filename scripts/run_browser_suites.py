@@ -161,6 +161,7 @@ AREAS: dict[str, tuple[str, ...]] = {
         "reader-large.cjs",
         "manuscript-selection.cjs",
         "excerpt-dialog.cjs",
+        "excerpt-editor.cjs",
         "manuscript-search.cjs",
         "workbench.cjs",
         "workbench-transitions.cjs",

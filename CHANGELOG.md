@@ -5,6 +5,13 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Anchor research marks in excerpts by their resolved line as well as the
+  paragraph digest, so repeated paragraph text no longer duplicates a claim
+  onto every twin.
+- Reuse the profiled paragraphs of one manuscript across excerpt requests
+  through a bounded cache, and mount the editor excerpt entry when the editor
+  toolbar appears instead of assuming it exists at page load.
+
 ## [0.9.6] - 2026-12-14
 
 - Add one excerpt contract, `lixity-excerpt/1`, shared by the Python API, the

@@ -6,13 +6,23 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from ..excerpt import ExcerptError, ExcerptReason, excerpt, render_excerpt, resolve_excerpt_options
+from ..excerpt import (
+    ExcerptError,
+    ExcerptReason,
+    excerpt,
+    paragraph_profiles,
+    render_excerpt,
+    resolve_excerpt_options,
+)
 from ..io import FileSizeLimitError, FileUtils
 from ..research.excerpt import manuscript_marks
 from ..research.repository import ResearchConflictError, ResearchError
 from ._base import ResponseMixin
+from .analysis_cache import ParagraphAnalysisCache
 from .constants import MAX_DASHBOARD_SOURCE_BYTES
 from .manuscript_context import manuscript_context
+
+_ANALYSIS_CACHE = ParagraphAnalysisCache()
 
 _CONTENT_TYPES = {
     "text": "text/plain; charset=utf-8",
@@ -91,12 +101,19 @@ class ExcerptRoutesMixin(ResponseMixin):
             source_path = str(relative)
         except ValueError:
             source_path = str(source)
+        analysis = None
+        if "analysis" in options.marks:
+            cache_key = ParagraphAnalysisCache.key(source_sha, options.language, settings)
+            analysis = _ANALYSIS_CACHE.get(cache_key)
+            if analysis is None:
+                analysis = paragraph_profiles(text, options.language, settings)
+                _ANALYSIS_CACHE.put(cache_key, analysis)
         try:
             result = excerpt(
                 text, payload["selection"], options,
                 source_path=source_path, source_sha256=source_sha,
-                project_config=settings, research_marks=research_marks,
-                research_reasons=research_reasons,
+                project_config=settings, analysis=analysis,
+                research_marks=research_marks, research_reasons=research_reasons,
             )
         except ExcerptError as exc:
             code = 409 if exc.code == "selection_stale" else 400

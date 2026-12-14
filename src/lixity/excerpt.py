@@ -26,7 +26,7 @@ from pydantic import (
     model_validator,
 )
 
-from .markers import Marker, list_markers
+from .markers import MARKER_STATES, Marker, list_markers
 from .pipeline import document_paragraph_texts, paragraph_identity, resolve_document_config
 from .status import LANGUAGE_CHOICES
 from .style_profile import ParagraphText
@@ -34,7 +34,6 @@ from .style_profile import ParagraphText
 EXCERPT_SCHEMA: Literal["lixity-excerpt/1"] = "lixity-excerpt/1"
 SELECTION_KINDS = ("paragraph", "range", "chapter", "user_selection")
 MARK_SOURCES = ("markers", "analysis", "research")
-MARKER_STATES = ("open", "done")
 EXCERPT_FORMATS = ("json", "text", "markdown", "html")
 MAX_CONTEXT_PARAGRAPHS = 20
 MAX_QUOTE_CODEPOINTS = 10000
@@ -408,7 +407,17 @@ def _research_marks(
     for raw in supplied:
         if not isinstance(raw, Mapping) or not isinstance(raw.get("paragraph_sha256"), str):
             raise ExcerptError("invalid_options", "research marks require a paragraph_sha256")
-        for position, span in by_identity.get(raw["paragraph_sha256"], ()):
+        line = raw.get("line")
+        candidates = by_identity.get(raw["paragraph_sha256"], ())
+        if isinstance(line, int):
+            # The digest identifies the text, not the position: repeated
+            # paragraphs share it. The resolved line disambiguates them, and a
+            # mark anchored outside the selection is not re-attached to a twin.
+            candidates = [
+                (position, span) for position, span in candidates
+                if span.start_line <= line <= span.end_line
+            ]
+        for position, span in candidates:
             start, end = raw.get("start"), raw.get("end")
             if (span.offsets is not None and isinstance(start, int) and isinstance(end, int)
                     and (start >= span.offsets.end or end <= span.offsets.start)):
@@ -423,7 +432,6 @@ def _research_marks(
             if key in seen:
                 continue
             seen.add(key)
-            line = raw.get("line")
             data = dict(summary)
             data.update(extra)
             marks.append(ExcerptMark(
@@ -447,16 +455,16 @@ def excerpt(
     source_path: str | None = None,
     source_sha256: str | None = None,
     project_config: Mapping[str, Any] | None = None,
-    analysis: Any | None = None,
+    analysis: Sequence[Any] | None = None,
     research_marks: Sequence[Mapping[str, Any]] | None = None,
     research_reasons: Sequence[ExcerptReason] = (),
 ) -> ExcerptResult:
     """Extract one excerpt from manuscript text.
 
-    ``analysis`` is an already computed ``DocumentAnalysis`` (reused by the
-    server); otherwise analysis marks profile the text once on demand.
-    ``research_marks`` is the optional projection supplied by the research
-    adapter. The core never imports ``lixity.research``.
+    ``analysis`` is an already computed sequence of paragraph profiles
+    (reused by the server); otherwise analysis marks profile the text once on
+    demand. ``research_marks`` is the optional projection supplied by the
+    research adapter. The core never imports ``lixity.research``.
     """
     if not isinstance(text, str):
         raise ExcerptError("invalid_selection", "text must be a string")
@@ -506,7 +514,7 @@ def excerpt(
     if "markers" in requested:
         marks.extend(_marker_marks(text, spans, resolved_options.marker_states))
     if "analysis" in requested:
-        profiles = analysis.paragraphs if analysis is not None else _profile_paragraphs(
+        profiles = analysis if analysis is not None else _profile_paragraphs(
             text, config, project_config
         )
         analysis_marks, analysis_reasons = _analysis_marks(
@@ -586,6 +594,16 @@ def _profile_paragraphs(
     return paragraphs
 
 
+def paragraph_profiles(
+    text: str,
+    language: str = "en",
+    project_config: Mapping[str, Any] | None = None,
+) -> list[Any]:
+    """Profile every displayed paragraph once for callers that reuse the result."""
+    config, _resolved = resolve_document_config(text, language, project_config=project_config)
+    return _profile_paragraphs(text, config, project_config)
+
+
 def _availability(reasons: Sequence[ExcerptReason], marks: Sequence[ExcerptMark]) -> ExcerptAvailability:
     if not reasons:
         return ExcerptAvailability(state="available", reasons=[])
@@ -624,6 +642,13 @@ def span_text(result: ExcerptResult, span: ExcerptSpan) -> str:
         ) from None
 
 
+def _mark_detail(mark: ExcerptMark) -> str:
+    """The one short detail every renderer shows for a mark."""
+    return str(
+        mark.data.get("note") or mark.data.get("title") or mark.data.get("dominant_tense") or ""
+    )
+
+
 def _mark_lines(result: ExcerptResult) -> list[str]:
     if not result.marks:
         return ["- none"]
@@ -632,9 +657,16 @@ def _mark_lines(result: ExcerptResult) -> list[str]:
         label = f"- line {mark.line} · {mark.kind}"
         if mark.state:
             label += f" ({mark.state})"
-        detail = mark.data.get("note") or mark.data.get("title") or mark.data.get("dominant_tense")
+        detail = _mark_detail(mark)
         lines.append(label + (f" · {detail}" if detail else ""))
     return lines
+
+
+def _unavailable_lines(result: ExcerptResult) -> list[str]:
+    return [
+        f"Unavailable: {reason.code} - {reason.message}"
+        for reason in result.availability.reasons
+    ]
 
 
 def _render_text(result: ExcerptResult) -> str:
@@ -654,9 +686,7 @@ def _render_text(result: ExcerptResult) -> str:
     if result.options.marks:
         lines.append("Marks:")
         lines.extend(_mark_lines(result))
-    lines.extend(
-        f"Unavailable: {reason.code} - {reason.message}" for reason in result.availability.reasons
-    )
+    lines.extend(_unavailable_lines(result))
     return "\n".join(lines)
 
 
@@ -675,9 +705,7 @@ def _render_markdown(result: ExcerptResult) -> str:
     if result.options.marks:
         parts.append("Marks:")
         parts.extend(_mark_lines(result))
-    parts.extend(
-        f"Unavailable: {reason.code} - {reason.message}" for reason in result.availability.reasons
-    )
+    parts.extend(_unavailable_lines(result))
     return "\n\n".join(parts)
 
 
@@ -701,10 +729,7 @@ def _render_html(result: ExcerptResult) -> str:
             label = f"{mark.kind} · line {mark.line}"
             if mark.state:
                 label += f" · {mark.state}"
-            detail = (
-                mark.data.get("note") or mark.data.get("title")
-                or mark.data.get("dominant_tense") or ""
-            )
+            detail = _mark_detail(mark)
             parts.append(
                 f'<li data-kind="{mark.kind}" data-span="{mark.span}" data-line="{mark.line}">'
                 f'<span class="excerpt-mark-label">{escape(label)}</span>'
