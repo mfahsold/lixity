@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-14
+
 - Add one excerpt contract, `lixity-excerpt/1`, shared by the Python API, the
   new `lixity excerpt` command, the `lixity_excerpt` MCP tool, `POST /api/excerpt`
   and the reader/editor dialog. Selections are a 1-based paragraph, an inclusive
@@ -943,6 +945,7 @@ Changes in development and the current release. Earlier entries are in the
 - Show the Zotero Local Bridge as available when the desktop runtime reports a
   ready or connected local API, matching the existing Zotero status contract.
 
-[Unreleased]: https://github.com/mfahsold/lixity/compare/v0.9.5...HEAD
+[Unreleased]: https://github.com/mfahsold/lixity/compare/v0.9.6...HEAD
+[0.9.6]: https://github.com/mfahsold/lixity/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/mfahsold/lixity/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/mfahsold/lixity/compare/v0.9.3...v0.9.4
