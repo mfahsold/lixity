@@ -21,7 +21,7 @@ use commands::{spawn_desktop_window, DesktopState, WindowLaunchSpec};
 use dirty_state::{AudioJobStatus, CloseAttempt, CloseRequest, DirtyRegistry};
 use downloads::RevealAllowlist;
 use menu::{build_app_menu, labels_for_locale, recent_menu_path, MenuLabels, RECENT_MENU_PREFIX};
-use preferences::{load_preferences, step_zoom, DEFAULT_ZOOM, ZOOM_STEP};
+use preferences::{load_preferences, MenuZoom, ZOOM_STEP};
 use recent::list_recent;
 use sidecar::{log_desktop_event, PythonSidecar};
 use std::collections::VecDeque;
@@ -169,9 +169,11 @@ fn dispatch_desktop_event(window: &WebviewWindow, event_name: &str, detail: impl
     ));
 }
 
-fn apply_menu_zoom(app: &AppHandle, factor: f64) {
-    if commands::set_preference(app.clone(), "zoom".to_string(), serde_json::json!(factor)).is_err() {
-        log_desktop_event("WARN", "Could not save the desktop zoom preference");
+fn apply_menu_zoom(app: &AppHandle, change: MenuZoom) {
+    match change.save() {
+        Ok(Some(zoom)) => window_chrome::zoom_workspaces(app, zoom),
+        Ok(None) => {}
+        Err(_) => log_desktop_event("WARN", "Could not save the desktop zoom preference"),
     }
 }
 
@@ -265,17 +267,9 @@ fn handle_menu_event(app: &AppHandle, id: &str) {
         "file-new-window" => {
             open_fresh_window_async(app.clone(), None);
         }
-        "view-zoom-in" => {
-            let next = step_zoom(load_preferences().zoom, ZOOM_STEP);
-            apply_menu_zoom(app, next);
-        }
-        "view-zoom-out" => {
-            let next = step_zoom(load_preferences().zoom, -ZOOM_STEP);
-            apply_menu_zoom(app, next);
-        }
-        "view-zoom-reset" => {
-            apply_menu_zoom(app, DEFAULT_ZOOM);
-        }
+        "view-zoom-in" => apply_menu_zoom(app, MenuZoom::Step(ZOOM_STEP)),
+        "view-zoom-out" => apply_menu_zoom(app, MenuZoom::Step(-ZOOM_STEP)),
+        "view-zoom-reset" => apply_menu_zoom(app, MenuZoom::Reset),
         _ => {
             dispatch_dom_event_to_window(app, None, "lixity:desktop-menu", id);
         }
@@ -416,9 +410,10 @@ fn handle_window_event(window: &tauri::Window, event: &WindowEvent) {
             }
         }
         WindowEvent::CloseRequested { api, .. } => handle_close_request(window, api),
-        #[cfg(target_os = "macos")]
         WindowEvent::ThemeChanged(theme) => {
-            let _ = window.set_background_color(window_chrome::backdrop(*theme));
+            if let Some(workspace) = window.get_webview_window(window.label()) {
+                window_chrome::apply_backdrop(&workspace, Some(*theme));
+            }
         }
         WindowEvent::Destroyed => {
             if let Some(state) = window.try_state::<DesktopState>() {
@@ -501,6 +496,7 @@ pub fn run() {
 
     let app = tauri::Builder::default()
         .manage(OpenPathRequests::default())
+        .manage(window_chrome::ThemePreference::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(desktop_opener_plugin())
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
@@ -546,7 +542,7 @@ pub fn run() {
             commands::audio_capture_cancel_recording,
         ])
         .setup(move |app| {
-            app.set_theme(window_chrome::preferred_theme(load_preferences().theme.as_deref()));
+            window_chrome::set_app_theme(app.handle(), load_preferences().theme.as_deref());
             let app_menu = build_app_menu(app.handle(), &locale)?;
             app.set_menu(app_menu)?;
 

@@ -107,7 +107,7 @@ from .heatmap import (
     render_register_targets,
     render_style_passport_panel,
 )
-from .manuscript_document import ReaderBlock, reader_block_html
+from .manuscript_document import ReaderBlock, reader_block_html, reader_blocks_with_coverage
 from .manuscript_reader import (
     PARAGRAPH_COMPARISON_LAYERS,
     reading_controls,
@@ -639,15 +639,15 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
             '<nav class="view-navigation" role="tablist" aria-label="' + L("workspace") + '">'
             f'<button type="button" class="view-nav-tab{" active" if default_view == "analysis" else ""}" data-view="analysis" role="tab" id="tab-view-analysis" '
             f'data-help="{L("workspace_analysis_help")}" title="{L("workspace_analysis")}" aria-controls="view-pane-analysis" aria-selected="{"true" if default_view == "analysis" else "false"}">'
-            f"<span>{L('workspace_analysis')}</span>"
+            f"{ui_icon('book-open', size=18)}<span>{L('workspace_analysis')}</span>"
             "</button>"
             f'<button type="button" class="view-nav-tab{" active" if default_view == "research" else ""}" data-view="research" role="tab" id="tab-view-research" {"data-requires-live " if read_only and not research_context_token else ""}'
             f'data-help="{L("workspace_research_help")}" title="{L("workspace_research")}" aria-controls="view-pane-research" aria-selected="{"true" if default_view == "research" else "false"}">'
-            f"<span>{L('workspace_research')}</span>"
+            f"{ui_icon('search', size=18)}<span>{L('workspace_research')}</span>"
             "</button>"
             f'<button type="button" class="view-nav-tab" data-view="project" role="tab" id="tab-view-project" data-requires-write '
             f'data-help="{L("workspace_project_help")}" title="{L("workspace_project")}" aria-controls="view-pane-project" aria-selected="false">'
-            f"<span>{L('workspace_project')}</span>"
+            f"{ui_icon('folder-open', size=18)}<span>{L('workspace_project')}</span>"
             "</button>"
             "</nav>"
         )
@@ -1585,7 +1585,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     if reader_document is not None:
         parts[main_start:] = ['<main id="chapters" role="main" tabindex="-1">']
         section_open = False
-        for block in reader_document:
+        for block, notice in reader_blocks_with_coverage(reader_document, preface_end=None if implicit else first_heading):
             if block.is_chapter:
                 if section_open:
                     parts.append("</section>")
@@ -1608,9 +1608,12 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
             if block.profile_index is not None:
                 parts.append(profile_markup[block.profile_index])
             else:
+                if notice:
+                    coverage = L(notice)
+                    if notice != "reading_coverage":
+                        coverage = L("reading_coverage_area").format(area=f"<span>{coverage}</span>")
+                    parts.append(f'<p class="reader-coverage" role="note">{coverage}</p>')
                 parts.append(reader_block_html(block))
-                if block.kind in {"paragraph", "quote", "code", "note", "list_item"}:
-                    parts.append(f'<p class="reader-coverage">{L("reading_coverage")}</p>')
         if section_open:
             parts.append("</section>")
     parts.append("</main>")

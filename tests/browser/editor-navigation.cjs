@@ -120,6 +120,34 @@ async function checkSplitReturns(browser) {
     const close = page.locator('#manuscript-close');
     const editor = page.locator('.cm-content');
 
+    // Measure the synchronous reader lookup before the first editor request.
+    const search = page.locator('#text-search');
+    const lastLine = 'Synthetic paragraph 40 from the walking notes.';
+    await search.fill(lastLine);
+    await search.press('Enter');
+    const hit = page.locator('#chapters .ptext:visible');
+    assert.equal(await hit.count(), 1);
+    const before = await hit.evaluate(node => node.getBoundingClientRect().top);
+    const reads = await write.evaluate(button => {
+      button.focus({preventScroll: true});
+      const original = Element.prototype.getBoundingClientRect;
+      let count = 0;
+      Element.prototype.getBoundingClientRect = function() {
+        if (this.matches('.ptext')) count++;
+        return original.call(this);
+      };
+      try { button.click(); }
+      finally { Element.prototype.getBoundingClientRect = original; }
+      return count;
+    });
+    await page.waitForFunction(() => document.activeElement.matches('.cm-content'));
+    assert.equal(await page.evaluate(() => getSelection().anchorNode.parentElement.closest('.cm-line').textContent), lastLine);
+    assert.equal(reads, 1, 'Opening Write measures just the matching paragraph');
+    await close.click();
+    assert.ok(Math.abs(await hit.evaluate(node => node.getBoundingClientRect().top) - before) <= 1);
+    await search.press('Escape');
+    await page.reload();
+
     // The first response belongs to the view that requested it.
     const initialRead = await holdEditResponse(page, 'GET');
     await write.click();

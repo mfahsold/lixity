@@ -13,9 +13,25 @@ design tokens and before the views (see _CSS_FILES). */
 [hidden] { display: none !important; }
 /* Inline display:flex toggled by project-ui.js must still reveal initially hidden elements. */
 #import-preview-box[hidden][style*="flex"] { display: flex !important; }
-.reader-setting-field { display: grid; gap: .3rem; }
-.reader-segmented { position: relative; display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.reader-segmented > button.ctl { flex: 1 1 auto; }
+.reader-setting-field { display: grid; min-inline-size: 0; gap: var(--space-1); }
+.reader-setting-label { font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.reader-segmented {
+  position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  padding: .1875rem; gap: .125rem; background: var(--bg-subtle); border-radius: var(--radius);
+}
+.reader-segmented > button.ctl.ctl-sm {
+  min-inline-size: 0; padding-inline: var(--space-1); background: transparent; border-color: transparent;
+}
+.reader-segmented > button.ctl[aria-pressed="false"]:hover { background: var(--surface-hover); }
+.reader-segmented > button.ctl[aria-pressed="true"] {
+  background: var(--surface); color: var(--accent); border-color: var(--line);
+  font-weight: var(--weight-semibold); box-shadow: var(--shadow);
+}
+@media (forced-colors: active) {
+  .reader-segmented > button.ctl[aria-pressed="true"], .lixity-workspace .view-nav-tab.active {
+    outline: 2px solid Highlight; outline-offset: -3px;
+  }
+}
 .reader-settings-body .reader-segmented-native { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; min-height: 0; opacity: 0; pointer-events: none; padding: 0; border: 0; margin: 0; }
 /* Long localized headings and help text may wrap at enlarged text sizes. */
 :where(body) { overflow-wrap: anywhere; }

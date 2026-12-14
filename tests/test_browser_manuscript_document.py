@@ -44,6 +44,15 @@ def test_reader_interleaves_structure_without_duplicating_profile_list_owners():
     assert [chapter.num for chapter in chapters] == [1]
 
 
+@pytest.mark.parametrize("separator", ["\n", "\r\n", "\r", "\u2028"])
+def test_reader_uses_source_lines_for_a_configured_appendix_without_a_heading(separator):
+    from lixity.ui.manuscript_document import reader_blocks
+
+    source = separator.join(["## One", "", "> Quotation.", "", "<!-- Sources -->", "", "Reference."])
+    blocks = reader_blocks(source, CorpusConfig(appendix_marker="<!-- Sources -->"), [])
+    assert [(block.start_line, block.in_appendix) for block in blocks] == [(1, False), (3, False), (7, True)]
+
+
 def test_reader_uses_source_spans_for_repeated_text_and_preserves_input_indices():
     presentation = importlib.import_module("lixity.ui.manuscript_document")
     source = "## One\n\nRepeated prose.\n\nRepeated prose.\n"

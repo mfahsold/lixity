@@ -203,8 +203,9 @@ async function hoverTiming(browser) {
     await focus.scrollIntoViewIfNeeded();
     await page.evaluate(() => document.activeElement.blur());
     await page.mouse.move(0, 0);
-    const now = new Date('2026-10-25T15:00:00Z');
-    await page.clock.install({time: now}); await page.clock.pauseAt(now);
+    // Time advances between the two Playwright calls, especially on a busy host.
+    await page.clock.install({time: new Date('2026-10-25T14:59:00Z')});
+    await page.clock.pauseAt(new Date('2026-10-25T15:00:00Z'));
     const tip = page.locator('#lixity-tooltip');
     await focus.hover();
     assert.equal(await tip.getAttribute('aria-hidden'), 'true', 'Passing over a tool does not immediately open help');
@@ -293,9 +294,8 @@ async function hoverIntent(page) {
 async function touchAfterHoverDeparture(browser) {
   const state = await createPage(browser, fixtures.en, 320), {page} = state;
   try {
-    const now = new Date('2026-10-22T12:00:00Z');
-    await page.clock.install({time: now});
-    await page.clock.pauseAt(now);
+    await page.clock.install({time: new Date('2026-10-22T11:59:00Z')});
+    await page.clock.pauseAt(new Date('2026-10-22T12:00:00Z'));
     await page.evaluate(() => {
       const host = document.createElement('div'); host.id = 'synthetic-hover-departures';
       Object.assign(host.style, {position: 'fixed', inset: '100px 0 auto', height: '150px', zIndex: '10000', background: 'white'});

@@ -4171,7 +4171,7 @@ function setFilter(input, bodyClass, on) {
   if (bodyClass === "only-flags") syncPassageScope();
 }
 
-var clearManuscriptSearch;
+var clearManuscriptSearch, manuscriptSearchHits = null;
 function revealPassageScope(target) {
   if (clearManuscriptSearch && passageBlocker(target) === "search") clearManuscriptSearch(false);
   if (passageBlocker(target) === "tense") setFilter(filter, "only-flags", false);
@@ -4327,7 +4327,6 @@ if (filter) {
   var next = document.getElementById("text-search-next");
   var clear = document.getElementById("text-search-clear");
   var group = input.closest(".text-search-group");
-  var hits = [];
   var cursor = -1;
   var restored = null;
   var query = "";
@@ -4354,7 +4353,7 @@ if (filter) {
   function apply(direction) {
     var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
     query = input.value.trim();
-    hits = [];
+    var hits = [];
     cursor = -1;
     var pattern = literalPattern(query);
     var blocks = Array.prototype.slice.call(
@@ -4386,6 +4385,8 @@ if (filter) {
       var miss = Boolean(query) && !chapter.querySelector(".ptext:not(.text-miss), .reader-structural:not(.text-miss)");
       chapter.classList.toggle("text-miss", miss);
     });
+    // Keep an empty result distinct from an inactive search for reader navigation.
+    manuscriptSearchHits = query ? hits : null;
     document.body.classList.toggle("text-search-active", Boolean(query));
     syncPassageScope();
     [prev, next].forEach(function(button) {
@@ -4423,7 +4424,8 @@ if (filter) {
   }
 
   function step(direction) {
-    if (!hits.length) return;
+    var hits = manuscriptSearchHits;
+    if (!hits || !hits.length) return;
     if (window.LixityWorkbench && window.LixityWorkbench.state().surface === "overview") {
       window.LixityWorkbench.dispatch({type: "surface", value: "document"});
     }
@@ -21070,6 +21072,7 @@ window.LixityManuscriptLinks = {
 
   var panels = Array.from(chapters.querySelectorAll(".ptext"));
   var readingBlocks = Array.from(chapters.querySelectorAll(".ptext, .reader-structural"));
+  var flaggedReadingBlocks;
   var menu = document.getElementById("manuscript-context-menu");
   var selectionTools = document.getElementById("manuscript-selection-tools");
   var inspector = document.getElementById("reader-inspector");
@@ -21221,44 +21224,48 @@ window.LixityManuscriptLinks = {
       rememberAnalysis({comparison: comparisonToggle.checked});
     });
   }
+  function activeReadingBlocks() {
+    // Search suspends the tense filter. Chapter flags are fixed for this analysis,
+    // and folding a chapter leaves the continuous reader's prose in place.
+    if (manuscriptSearchHits) return manuscriptSearchHits;
+    if (!tenseScopeActive()) return readingBlocks;
+    if (!flaggedReadingBlocks) {
+      flaggedReadingBlocks = readingBlocks.filter(function(block) {return !passageBlocker(block);});
+    }
+    return flaggedReadingBlocks;
+  }
+  function visibleReadingAnchor(threshold, paragraphsOnly) {
+    var blocks = activeReadingBlocks();
+    var low = 0, high = blocks.length;
+    while (high - low > 1) {
+      var mid = (low + high) >> 1;
+      var bounds = blocks[mid].getBoundingClientRect();
+      if (!bounds.height) {
+        // Writing hides the entire reader. For an empty structural block,
+        // continue from the lower bound without skipping any visible prose.
+        if (!chapters.getClientRects().length) return null;
+        break;
+      }
+      if (bounds.bottom <= threshold) low = mid + 1;
+      else high = mid;
+    }
+    for (var index = low; index < blocks.length; ++index) {
+      var panel = blocks[index], rect = panel.getBoundingClientRect();
+      if (!rect.height || rect.bottom <= threshold) continue;
+      if (rect.top >= innerHeight) break;
+      if (!paragraphsOnly || panel.matches(".ptext[data-start]")) return {panel: panel, top: rect.top};
+    }
+    return null;
+  }
+  function visibleParagraph(boundary) {
+    return visibleReadingAnchor(boundary, true);
+  }
   function capture() {
     if (workbench.state().view !== "analysis" || workbench.state().surface !== "document") return null;
     if (pendingDockAnchor && pendingDockAnchor.revision === arrangementRevision) return pendingDockAnchor.anchor;
-    var boundary = readingViewportTop();
-    var threshold = boundary + 10;
-    var panel = null;
-    var unfiltered = !document.body.classList.contains("only-flags") &&
-      !document.body.classList.contains("text-search-active") &&
-      !chapters.querySelector(".chapter.collapsed");
-    if (unfiltered && readingBlocks.length > 16) {
-      var low = 0, high = readingBlocks.length - 1, candidateIdx = -1;
-      while (low <= high) {
-        var mid = (low + high) >> 1;
-        var midRect = readingBlocks[mid].getBoundingClientRect();
-        if (midRect.height === 0) { candidateIdx = -1; break; }
-        if (midRect.bottom > threshold) {
-          candidateIdx = mid;
-          high = mid - 1;
-        } else {
-          low = mid + 1;
-        }
-      }
-      if (candidateIdx >= 0) {
-        var candRect = readingBlocks[candidateIdx].getBoundingClientRect();
-        if (candRect.height > 0 && candRect.bottom > threshold && candRect.top < innerHeight) {
-          panel = readingBlocks[candidateIdx];
-        }
-      }
-    }
-    if (!panel) {
-      panel = readingBlocks.find(function(candidate) {
-        var rect = candidate.getBoundingClientRect();
-        return rect.height > 0 && rect.bottom > threshold && rect.top < innerHeight;
-      });
-    }
-    if (!panel) return null;
-    var anchor = {panel: panel, top: panel.getBoundingClientRect().top};
-    var prose = panel.querySelector(".ptext-inner > p");
+    var anchor = visibleReadingAnchor(readingViewportTop() + 10);
+    if (!anchor) return null;
+    var prose = anchor.panel.querySelector(".ptext-inner > p");
     if (prose) anchor.proseOffset = prose.getBoundingClientRect().top - anchor.top;
     return anchor;
   }
@@ -21324,11 +21331,10 @@ window.LixityManuscriptLinks = {
   }, {passive:true});
   function currentMeasuredPassage(anchor) {
     if (anchor && anchor.panel.matches(".ptext")) return anchor.panel;
-    var boundary = readingViewportTop();
-    return panels.find(function(item) {
-      var rect = item.getBoundingClientRect();
-      return rect.height > 0 && rect.bottom > boundary && rect.top < innerHeight;
-    }) || panels.find(function(item) {return item.getClientRects().length;});
+    var measured = visibleParagraph(readingViewportTop());
+    return measured ? measured.panel : activeReadingBlocks().find(function(item) {
+      return item.matches(".ptext") && item.getClientRects().length;
+    });
   }
   var inspectCurrent = document.getElementById("reader-inspect-current");
   if (inspectCurrent) inspectCurrent.addEventListener("click", function() {
@@ -22442,6 +22448,7 @@ window.LixityManuscriptLinks = {
       }});
   }
   window.LixityReader = {fitContext: fitContextDock, requestTool: requestTool, leavePassage: leavePassage, capture: capture, captureForRestore: captureForRestore, restore: restore, retain: retain,
+    visibleParagraph: visibleParagraph,
     connectDesktopPreferences: connectDesktopPreferences,
     cancelRestore: function() { ++passageNavigationRevision; pendingDockAnchor = null; clampedAnchor = null; },
     contextFocusReturnPending: function() { return pendingDockFocusRevision === arrangementRevision; },
@@ -22466,7 +22473,8 @@ window.LixityManuscriptLinks = {
   document.body.classList.add("manuscript-reading");
   panels.forEach(enhanceText);
   document.dispatchEvent(new Event("lixity:reader-ready"));
-  var demoChapter = !window.location.hash && document.getElementById(document.body.dataset.demoEntry || "");
+  var demoEntry = document.body.dataset.demoEntry;
+  var demoChapter = !window.location.hash && demoEntry && document.getElementById(demoEntry);
   if (demoChapter) {
     defaultMetric(true);
     workbench.dispatch({type: "analysis", value: true});

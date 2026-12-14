@@ -653,6 +653,9 @@ surroundings become quieter without lowering manuscript contrast. Subtle color
 transitions respect reduced motion. Text-size, layout and companion changes retain the visible
 source block's position where available. Menus close on scrolling or resizing;
 switching workspace closes temporary menus and reading settings.
+Open **Reading settings** to adjust the text size, text width and line
+spacing. Each row highlights the current choice. The title and footnotes
+scale with the text, and keyboard shortcuts remain available below the controls.
 
 Optional brief feedback marks changed controls, newly visible content and passage
 returns. Visibility, selection and focus changes take effect immediately. The
@@ -664,9 +667,12 @@ running feedback is cancelled and the return gutter remains useful without motio
 The source-backed reader retains supported headings, multi-paragraph quotations,
 list content, literal code, scene/page dividers and note definitions in source
 order. Preface, empty chapters and the configured analysis-excluded appendix
-remain readable. Unprofiled blocks show a coverage note, without paragraph
-measurements or claim-save actions. Documents without measurable prose can still
-be read. The statistical analysis continues to use its existing coverage.
+remain readable. The reader marks the front matter and appendix once each.
+Consecutive footnotes in a chapter share one notice. Other excluded passages
+have a shared notice at the start of each group. The notice describes which
+text contributes to paragraph analysis. It has no effect on editing permissions.
+You can still search these passages. They have no paragraph measurements or
+claim-save actions. Documents without measurable prose can still be read.
 
 Analyzed paragraph text, line spans, hashes and quotation offsets remain exact.
 One analysis paragraph can own several presentation list items, so those items

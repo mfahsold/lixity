@@ -38,7 +38,7 @@ impl StateFile {
     pub(crate) fn write<T: Serialize>(&self, value: &T) -> Result<(), String> {
         let path = self.path()?;
         let _mutation = self.lock()?;
-        self.write_at(&path, value)
+        self.write_at(&path, value, None)
     }
 
     fn path(&self) -> Result<PathBuf, String> {
@@ -69,13 +69,32 @@ impl StateFile {
         apply: impl FnOnce(T) -> Result<T, String>,
     ) -> Result<T, String> {
         let _mutation = self.lock()?;
-        let next = apply(Self::read_at(path))?;
-        self.write_at(path, &next)?;
+        let previous = match fs::read(path) {
+            Ok(bytes) => Some(bytes),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) => return Err(format!("Failed reading {}: {error}", self.label)),
+        };
+        let current = previous
+            .as_deref()
+            .and_then(|bytes| serde_json::from_slice(bytes).ok())
+            .unwrap_or_default();
+        let next = apply(current)?;
+        self.write_at(path, &next, previous.as_deref())?;
         Ok(next)
     }
 
-    fn write_at<T: Serialize>(&self, path: &Path, value: &T) -> Result<(), String> {
+    fn write_at<T: Serialize>(
+        &self,
+        path: &Path,
+        value: &T,
+        previous: Option<&[u8]>,
+    ) -> Result<(), String> {
         let json = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
+        // Only skip a replacement when the bytes on disk already match. Missing
+        // or damaged state must still be repaired even for a default setting.
+        if previous == Some(json.as_slice()) {
+            return Ok(());
+        }
         let stage = path.with_file_name(format!(
             ".lixity-state-{}.part",
             random_token_hex().as_str()
@@ -155,12 +174,61 @@ mod tests {
     }
 
     #[test]
+    fn unchanged_settings_keep_the_existing_file_but_defaults_repair_bad_state() {
+        use crate::preferences::{step_zoom, DesktopPreferences, MAX_ZOOM, ZOOM_STEP};
+        use std::time::{Duration, UNIX_EPOCH};
+
+        let fixture = Fixture::new();
+        let state = StateFile::new("preferences.json", "synthetic preferences");
+        let path = fixture.0.join(state.name);
+        fs::write(&path, b"{").unwrap();
+        state.update_at::<DesktopPreferences>(&path, Ok).unwrap();
+        let repaired: DesktopPreferences =
+            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(repaired, DesktopPreferences::default());
+
+        state
+            .update_at(&path, |mut preferences: DesktopPreferences| {
+                preferences.zoom = MAX_ZOOM;
+                Ok(preferences)
+            })
+            .unwrap();
+        File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(1_000_000_000))
+            .unwrap();
+        let modified = fs::metadata(&path).unwrap().modified().unwrap();
+        let result = state
+            .update_at(&path, |mut preferences: DesktopPreferences| {
+                preferences.zoom = step_zoom(preferences.zoom, ZOOM_STEP);
+                Ok(preferences)
+            })
+            .unwrap();
+        assert_eq!(result.zoom, MAX_ZOOM);
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), modified);
+    }
+
+    #[test]
+    fn unreadable_state_is_not_treated_as_an_empty_store_during_updates() {
+        let fixture = Fixture::new();
+        let state = StateFile::new("state.json", "synthetic state");
+        let path = fixture.0.join(state.name);
+        fs::create_dir(&path).unwrap();
+        let error = state
+            .update_at::<u32>(&path, |_| panic!("cannot update unreadable state"))
+            .unwrap_err();
+        assert!(error.starts_with("Failed reading synthetic state"));
+    }
+
+    #[test]
     fn interrupted_staging_preserves_last_committed_state() {
         let fixture = Fixture::new();
         let state = StateFile::new("state.json", "synthetic state");
         let path = fixture.0.join(state.name);
         let stale = fixture.0.join(".lixity-state-interrupted.part");
-        state.write_at(&path, &1_u32).unwrap();
+        state.write_at(&path, &1_u32, None).unwrap();
         fs::write(&stale, b"{").unwrap();
 
         let value = state.update_at(&path, |value: u32| Ok(value + 1)).unwrap();
@@ -179,7 +247,7 @@ mod tests {
         let original = path.join("retained");
         fs::write(&original, b"keep").unwrap();
 
-        assert!(state.write_at(&path, &1_u32).is_err());
+        assert!(state.write_at(&path, &1_u32, None).is_err());
         assert_eq!(fs::read(original).unwrap(), b"keep");
         assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 1);
     }

@@ -6,12 +6,14 @@ const {pythonFixture} = require('./support/python-fixture.cjs');
 const root = path.resolve(__dirname, '../..');
 const html = pythonFixture(`
 import json
-from dashboard_fixtures import full_dashboard
-from lixity.models import CorpusConfig
-from lixity.ui.manuscript_document import reader_blocks
-full_dashboard.__globals__['SAMPLE'] = '''# A voyage
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from lixity.server.views import build_server_dashboard
+source = '''# A voyage
 
 Preface unique.
+
+Second preface paragraph.
 
 ## Departure
 
@@ -23,26 +25,30 @@ A quiet garden gives this sentence a place to begin.
 
 [^n]: A note unique.
 
+[^m]: Another note.
+
 ## Empty
 
 ## Anmerkungen und Literaturverzeichnis
 
 Appendix unique.
 
+Second reference.
+
 ~~~
 <img src=https://example.test/never>
 ~~~
 '''
-original = full_dashboard.__globals__['render_dashboard']
-def render(*args, **kwargs):
-    return original(*args, **{**kwargs, 'title': 'A voyage', 'reader_document': reader_blocks(full_dashboard.__globals__['SAMPLE'], CorpusConfig(), args[1])})
-full_dashboard.__globals__['render_dashboard'] = render
-print(json.dumps(full_dashboard()))
+with TemporaryDirectory() as root:
+    path = Path(root) / "voyage.md"
+    path.write_text(source, encoding="utf-8")
+    html, _ = build_server_dashboard(str(path), title="A voyage", project_root=root)
+    print(json.dumps(html))
 `, {root});
 (async () => {
   const browser = await launchChromium();
   try {
-    for (const width of [1440, 320]) {
+    for (const width of [2560, 1440, 320]) {
       const page = await browser.newPage({viewport: {width, height: 900}, reducedMotion: 'reduce'});
       const requests = [], errors = [];
       page.on('pageerror', error => errors.push(error.message));
@@ -87,12 +93,21 @@ print(json.dumps(full_dashboard()))
       assert.equal(await main.locator('.ptext').count(), 1);
       assert.equal(await main.locator('img, script').count(), 0);
       assert.equal(await main.locator('.reader-structural [data-reader-paragraph]').count(), 0);
+      const notices = main.locator('.reader-coverage[role="note"]');
+      assert.deepEqual(await notices.locator('span').allTextContents(), ['Front matter', 'Footnotes', 'Appendix']);
+      assert.deepEqual(await notices.evaluateAll(nodes => nodes.map(n => n.nextElementSibling.textContent)),
+        ['Preface unique.', 'İ A quotation unique.', '[n] A note unique.', 'Appendix unique.'],
+        'Each notice precedes its group, including an unmeasured quotation');
+      assert.ok(await notices.evaluateAll(nodes => nodes.every(n => n.scrollWidth <= n.clientWidth)));
       const subheading = main.locator('.reader-heading').filter({hasText: 'At the quay'});
       const fontSize = locator => locator.evaluate(node => parseFloat(getComputedStyle(node).fontSize));
       const normalHeading = await fontSize(subheading);
+      const normalTitle = await fontSize(sourceTitle);
+      assert.ok(normalTitle > normalHeading);
       const normalProse = await fontSize(main.locator('.ptext p'));
       await page.locator('#reader-settings > summary').click();
       await page.locator('#reader-text-larger').click();
+      assert.ok(await fontSize(sourceTitle) > normalTitle, 'The book title follows the reading size');
       assert.ok(await fontSize(subheading) > normalHeading, 'Authored subheadings follow the reading size');
       assert.ok(await fontSize(main.locator('.ptext p')) > normalProse, 'Continuous prose follows the same size setting');
       await page.locator('#reader-text-smaller').click();
@@ -101,11 +116,13 @@ print(json.dumps(full_dashboard()))
       const field = page.locator('#text-search');
       for (const query of ['Preface unique', 'quotation unique', 'note unique', 'Appendix unique']) {
         await field.fill(query); await field.press('Enter');
+        assert.equal(await main.locator('.reader-coverage:visible').count(), 0, 'Search only shows matching blocks');
         assert.equal(await main.locator('.reader-structural:not(.text-miss)').count(), 1);
         assert.equal(await main.locator('.reader-structural:not(.text-miss)').isVisible(), true);
         assert.equal(await main.locator('.reader-structural:not(.text-miss) mark').textContent(), query,
           'Structural search marks the original substring after case-fold-expanding characters');
         await field.press('Escape');
+        assert.equal(await main.locator('.reader-coverage:visible').count(), 4);
       }
       await page.locator('#reader-chapter').selectOption({label: 'Empty'});
       assert.equal(await main.locator('h2').filter({hasText: 'Empty'}).isVisible(), true);
@@ -114,6 +131,6 @@ print(json.dumps(full_dashboard()))
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await page.close();
     }
-    console.log('Source-order structural reader/search/coverage passed at1440/320.');
+    console.log('Source-order structural reader/search/coverage passed at 2560/1440/320.');
   } finally {await browser.close();}
 })().catch(error => {console.error(error); process.exitCode = 1;});

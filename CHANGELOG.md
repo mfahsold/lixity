@@ -5,6 +5,16 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Show one paragraph-analysis notice for the front matter, each group of
+  footnotes and the appendix. Give the manuscript title and notes distinct
+  typography, simplify the sidebar and keep reading choices together on
+  narrow screens.
+- Locate the visible passage among search matches or filtered paragraphs
+  when changing the reading layout or switching to writing. This avoids
+  measuring the hidden parts of long manuscripts.
+- Apply the desktop appearance and zoom before showing a workspace window.
+  Update native window colors when the theme changes and avoid redundant
+  preference writes at the zoom limits.
 - Add a genre profile selector to the project settings and drive the excerpt
   dialog's marks, formats, marker states and context limit from the engine
   contract instead of repeating them in JavaScript.

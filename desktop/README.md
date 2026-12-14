@@ -32,8 +32,11 @@ are available as an alternative.
   requests wait until the workspace is ready. Settings, recent projects and
   window geometry use atomic file replacement. If the saved window cannot be
   reached on the connected displays, it opens centered on the primary display.
-  Reader text size, width,
-  spacing, measurement, counted-text settings and paragraph comparison
+  The Rust host applies the saved zoom and workspace background before
+  showing a window. Window colors follow the selected appearance or the
+  operating system when set to automatic. Menu zoom steps use a single
+  locked preference update and skip writes when the zoom is unchanged.
+  Reader text size, width, spacing, measurement, counted-text settings and paragraph comparison
   preferences survive changes of loopback port. Menus include the shared
   Analysis overview. HTTPS and mail links open through the operating system
   from both current-window and new-window links.

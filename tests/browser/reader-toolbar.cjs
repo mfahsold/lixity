@@ -27,7 +27,7 @@ return fixture.stdout;
   // Geometry is theme-independent; retain both themes at every sampled width.
   // DE/EN cover all breakpoints; other locales cover wide, compact and mobile.
   const widths = process.argv.includes('--exhaustive') || ['de','en'].includes(language)
-    ? [1837,1536,1468,1440,1280,1024,768,390,320] : [1468,1024,320];
+    ? [2560,1837,1536,1468,1440,1280,1024,768,390,375,320] : [1468,1024,390,375,320];
   for(const width of widths) {
    await page.setViewportSize({width,height:900});await page.goto('http://lixity.test');
    await page.addScriptTag({url:'http://lixity.test/api/manuscript-editor.js'});
@@ -35,6 +35,13 @@ return fixture.stdout;
    const toolbar=page.locator('#manuscript-reader-controls');
    if(width>=1024) assert((await toolbar.boundingBox()).height<=64,`All native tools including Write fit one desktop row at ${width}px (${language}, ${theme})`);
    const context = `${language}, ${theme}, ${width}px`;
+   if ([375, 390].includes(width)) {
+     assert((await toolbar.boundingBox()).height <= 104, `The complete mobile toolbar fits two rows (${context})`);
+     const overview = page.locator('#workbench-overview-open');
+     const short = await overview.innerText();
+     assert(short.trim() && (await overview.getAttribute('aria-label')).toLowerCase().includes(short.trim().toLowerCase()),
+       `The visible label belongs to the accessible name (${context})`);
+   }
    await assertSelectGeometry(page.locator('#reader-chapter'), `Chapter picker (${context})`);
    assert(await page.locator('#reader-speech').isVisible());
    assert(await page.locator('#workspace-reader-toggle').isVisible());
@@ -47,6 +54,19 @@ return fixture.stdout;
    if(language==='de' && theme==='dark' && [1468,1024,390].includes(width)) await page.screenshot({path:path.join(captures, `${width}.png`)});
    await page.locator('#reader-settings > summary').click();
    assert(await page.locator('#reader-width').isVisible());
+   assert(await page.locator('#reader-settings .reader-size-controls .reader-setting-label').isVisible());
+   const tracks = await page.locator('#reader-settings .reader-segmented').evaluateAll(groups =>
+     groups.map(group => Array.from(group.querySelectorAll('button'), button => ({
+       top: button.offsetTop, fits: button.scrollWidth <= button.clientWidth,
+       pressed: button.getAttribute('aria-pressed') === 'true',
+     }))));
+   assert.equal(tracks.length, 2);
+   for (const track of tracks) {
+     assert.equal(track.length, 3);
+     assert.equal(track.filter(choice => choice.pressed).length, 1);
+     assert(track.every(choice => choice.top === track[0].top && choice.fits),
+       `All choices share a row without clipping (${context})`);
+   }
    await page.keyboard.press('Escape');
    assert.equal(await page.locator('#reader-settings').evaluate(el=>el.open),false,'Escape closes appearance settings');
    await page.locator('#reader-focus').click();

@@ -2,9 +2,8 @@
 //!
 //! `design-tokens.css` is the canonical colour foundation for the bundled
 //! dashboards, the staged Pages and this native shell. Embedding it with
-//! `include_str!` keeps one source of truth: the values are parsed while the
-//! crate builds, so the shell pays no runtime cost and cannot drift from the
-//! web UI without a failed build.
+//! `include_str!` keeps one source of truth. The native shell parses each
+//! background color on first use and reuses it across workspace windows.
 
 const TOKENS: &str = include_str!("../../../src/lixity/ui/assets/design-tokens.css");
 

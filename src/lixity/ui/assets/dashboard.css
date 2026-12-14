@@ -1284,6 +1284,7 @@ line-height: inherit;
 .view-nav-tab:focus-visible { outline-offset: -3px; }
 .view-nav-tab { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.5rem; padding: .45rem .8rem; font-size: var(--text-control); font-weight: var(--weight-medium); color: var(--fg); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; transition: background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease); white-space: normal; justify-content: center; line-height: var(--line-control); }
 .view-nav-tab:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+.view-nav-tab > .lixity-icon { display: none; }
 .view-pane { display: none; }
 .view-pane.active { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--section-gap); }
 #workspace-analysis-body { display: grid; gap: var(--section-gap); min-width: 0; }
@@ -1348,7 +1349,12 @@ body.lixity-workspace { padding: 1.5rem 1.5rem 3rem 17rem; }
 .lixity-workspace .workspace-shell .project-meta { overflow-wrap: anywhere; }
 .lixity-workspace .view-navigation { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; border: 0; overflow: visible; gap: .35rem; }
 .lixity-workspace .view-nav-tab { justify-content: flex-start; text-align: start; min-height: 3rem; padding-inline: 1rem; }
-.lixity-workspace .view-nav-tab.active { box-shadow: 0 4px 12px color-mix(in srgb, var(--action-bg) 20%, transparent); }
+.lixity-workspace:not(.navigation-collapsed) .view-nav-tab > .lixity-icon { display: block; flex: none; }
+.lixity-workspace .view-nav-tab.active {
+  color: var(--accent); background: var(--surface); border-color: var(--line);
+  font-weight: var(--weight-semibold); box-shadow: var(--shadow);
+}
+.lixity-workspace .view-nav-tab:not(.active):hover { background: var(--surface-hover); }
 .lixity-workspace .workspace-actions { border-top: 1px solid var(--line); padding-top: .5rem; }
 .lixity-workspace .workspace-bar { display: grid; grid-template-columns: minmax(0, 1fr); padding: .5rem 0 0; border: 0; border-radius: 0; gap: .65rem; }
 .lixity-workspace .workspace-bar > .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }

@@ -243,6 +243,38 @@ pub fn update_preference(
     })
 }
 
+pub(crate) enum MenuZoom {
+    Step(f64),
+    Reset,
+}
+
+impl MenuZoom {
+    fn next(self, current: f64) -> Option<f64> {
+        match self {
+            Self::Step(delta) => {
+                let zoom = step_zoom(current, delta);
+                (zoom != current).then_some(zoom)
+            }
+            // Explicit reset also repairs a WebView whose zoom drifted.
+            Self::Reset => Some(DEFAULT_ZOOM),
+        }
+    }
+
+    /// Compute the next menu step from the same locked snapshot that is saved.
+    pub(crate) fn save(self) -> Result<Option<f64>, String> {
+        let mut next = None;
+        PREFERENCES.update(|prefs: DesktopPreferences| {
+            let mut prefs = prefs.sanitized();
+            next = self.next(prefs.zoom);
+            if let Some(zoom) = next {
+                prefs.zoom = zoom;
+            }
+            Ok(prefs)
+        })?;
+        Ok(next)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -267,6 +299,16 @@ mod tests {
         assert!(prefs
             .apply_update("unknown_key", serde_json::json!(1))
             .is_err());
+    }
+
+    #[test]
+    fn menu_zoom_skips_limit_repeats_and_always_reapplies_reset() {
+        assert_eq!(MenuZoom::Step(ZOOM_STEP).next(1.0), Some(1.1));
+        assert_eq!(MenuZoom::Step(-ZOOM_STEP).next(1.1), Some(1.0));
+        assert_eq!(MenuZoom::Step(ZOOM_STEP).next(MAX_ZOOM), None);
+        assert_eq!(MenuZoom::Step(-ZOOM_STEP).next(MIN_ZOOM), None);
+        assert_eq!(MenuZoom::Reset.next(MAX_ZOOM), Some(DEFAULT_ZOOM));
+        assert_eq!(MenuZoom::Reset.next(DEFAULT_ZOOM), Some(DEFAULT_ZOOM));
     }
 
     #[test]

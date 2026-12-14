@@ -4,8 +4,11 @@ import json
 import re
 from html import unescape
 
+import pytest
+
 from lixity import api
 from lixity.ui.render_contracts import DashboardContent, DashboardOptions
+from lixity.workspace_labels import WORKSPACE_LABELS
 
 
 def test_generic_reader_marks_unknown_layers_without_a_false_zero_or_comparison(tmp_path):
@@ -23,6 +26,8 @@ def test_generic_reader_marks_unknown_layers_without_a_false_zero_or_comparison(
     layer_rows = re.findall(r"data-layers='([^']+)'", page)
     assert layer_rows
     assert all("filter" not in json.loads(unescape(row)) for row in layer_rows)
+
+
 def test_dashboard_retains_source_structure_outside_profiles():
     source = '# Voyage\n\nPreface only.\n\n## Departure\n\nA quiet garden.\n\n> Quotation only.\n\n[^n]: Note only.\n\n## Anmerkungen und Literaturverzeichnis\n\nAppendix only.\n'
     page = api.dashboard(source)
@@ -32,6 +37,41 @@ def test_dashboard_retains_source_structure_outside_profiles():
     assert main.count('id="p-0"') == 1
     assert 'reader-coverage' in main
     assert '<img ' not in main
+
+
+@pytest.mark.parametrize("language", WORKSPACE_LABELS)
+def test_reader_groups_exclusions_by_area_without_changing_paragraph_owners(language):
+    source = "\n\n".join((
+        "# Voyage", "Dedication.", "[^a]: Preface note.", "### Foreword", "Opening words.",
+        "## Departure", "The door opens.", "[^b]: First note.", "[^c]: Second note.",
+        "The ship sails.", "[^d]: Third note.", "> A quotation.", "```\n## Sources\n```",
+        "## Sources", "First reference.", "[^e]: Appendix note.", "## Index", "Second reference.",
+    ))
+    page = api.dashboard(source, language, project_config={}, appendix_marker="## Sources")
+    main = page.split('<main id="chapters"', 1)[1].split('</main>', 1)[0]
+    labels = WORKSPACE_LABELS[language]
+    notices = re.findall(r'<p class="reader-coverage" role="note">(.+?)</p>', main)
+    assert notices == [
+        labels["reading_coverage_area"].format(area=f'<span>{labels["reading_coverage_" + area]}</span>')
+        if area else labels["reading_coverage"]
+        for area in ("preface", "footnotes", "footnotes", None, "appendix")
+    ]
+    assert main.index("Voyage") < main.index(notices[0]) < main.index("Dedication.")
+    assert main.index(notices[1]) < main.index("[b] First note.") < main.index("[c] Second note.")
+    assert main.index(notices[-1]) < main.index("First reference.") < main.index("Second reference.")
+    assert re.findall(r'id="p-(\d+)" data-start="(\d+)"', main) == [("0", "13"), ("1", "19")]
+    if language == "de":
+        assert notices[0] == "<span>Vorspann</span> · von der Absatzanalyse ausgenommen"
+        assert "Nur Lesen" not in main
+
+
+def test_reader_avoids_preface_notice_for_implicit_chapter_and_heading_only_sections():
+    source = "The door opens.\n\n> Quotation.\n\n## Empty\n\n## Anmerkungen und Literaturverzeichnis\n"
+    page = api.dashboard(source, project_config={})
+    main = page.split('<main id="chapters"', 1)[1].split('</main>', 1)[0]
+    assert re.findall(r'<p class="reader-coverage" role="note">(.+?)</p>', main) == [
+        "Excluded from paragraph analysis",
+    ]
 
 
 def test_structure_only_document_has_readable_main():

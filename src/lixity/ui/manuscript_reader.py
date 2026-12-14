@@ -165,6 +165,7 @@ def reading_controls(
     overview_btn = compact_control(
         label(labels, "reading_overview"), "layout-grid", control_id="workbench-overview-open",
         css_class="ctl reader-compact-control reader-overview-control",
+        short_label=label(labels, "reading_overview_short"),
         help_text=label(labels, "reading_help_overview"),
     )
     inspector_close_btn = close_button(
@@ -175,7 +176,8 @@ def reading_controls(
         f'{chapter_picker}'
         '<details class="reader-settings" id="reader-settings" name="reader-settings">'
         f'{appearance_summary}<div class="reader-settings-body">'
-        f'<div class="reader-size-controls" role="group" aria-label="{text("reading_size")}">'
+        '<div class="reader-size-controls" role="group" aria-labelledby="reader-size-label">'
+        f'<span class="reader-setting-label" id="reader-size-label">{text("reading_size")}</span>'
         f'<button class="ctl" type="button" id="reader-text-smaller" aria-label="{text("reading_smaller")}">A−</button>'
         f'<output id="reader-size-value" aria-live="polite" data-min="{_READER_SIZE_MIN}" '
         f'data-max="{_READER_SIZE_MAX}" data-step="{_READER_SIZE_STEP}">{_READER_SIZE_DEFAULT}</output>'

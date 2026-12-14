@@ -519,6 +519,7 @@ def compact_control(
     controls_id: str = "",
     keyshortcuts: str = "",
     label_sr_only: bool = False,
+    short_label: str = "",
     disabled: bool = False,
     extra_attrs: str = "",
 ) -> str:
@@ -534,13 +535,19 @@ def compact_control(
     disabled_attr = " disabled" if disabled else ""
     attrs = f" {extra_attrs.strip()}" if extra_attrs.strip() else ""
     label_cls = "reader-control-label sr-only" if label_sr_only else "reader-control-label"
+    visible_label = esc_label
+    if short_label:
+        visible_label = (
+            f'<span class="reader-full-label">{esc_label}</span>'
+            f'<span class="reader-short-label">{esc(short_label)}</span>'
+        )
     icon_html = ui_icon(icon_name, size=icon_size)
     return (
         f'<{tag} class="{esc(css_class, quote=True)}"{type_attr}{id_attr}'
         f'{pressed_attr}{expanded_attr}{controls_attr}{shortcuts_attr}'
         f' aria-label="{esc_label}" title="{esc_label}"{help_attr}{disabled_attr}{attrs}>'
         f'<span class="reader-control-icon" aria-hidden="true">{icon_html}</span>'
-        f'<span class="{label_cls}">{esc_label}</span></{tag}>'
+        f'<span class="{label_cls}">{visible_label}</span></{tag}>'
     )
 
 

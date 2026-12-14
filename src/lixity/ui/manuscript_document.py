@@ -1,13 +1,14 @@
 """Join source presentation to unchanged analysis owners without copying prose."""
 
 from bisect import bisect_left, bisect_right
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from html import escape
+from itertools import groupby
 from typing import Literal
 
 from ..manuscript_document import BlockKind, _protected_source, manuscript_blocks
-from ..markdown_parser import _chapter_spans, _without_comments
+from ..markdown_parser import _chapter_spans, _without_comments, before_appendix
 from ..models import CorpusConfig
 from ..style_profile import ParagraphProfile
 
@@ -30,6 +31,34 @@ class ReaderBlock:
     profile_index: int | None = None
     is_chapter: bool = False
     chapter_num: int | None = None
+    in_appendix: bool = False
+
+
+def reader_blocks_with_coverage(
+    blocks: Sequence[ReaderBlock], *, preface_end: int | None,
+) -> Iterator[tuple[ReaderBlock, str | None]]:
+    """Place one notice at the first content block of each excluded area."""
+    def area(block: ReaderBlock) -> str | None:
+        if block.profile_index is not None:
+            return None
+        if block.in_appendix:
+            return "reading_coverage_appendix"
+        if preface_end is not None and block.start_line < preface_end:
+            return "reading_coverage_preface"
+        if block.kind == "note":
+            return "reading_coverage_footnotes"
+        if block.kind in {"paragraph", "quote", "code", "list_item"}:
+            return "reading_coverage"
+        return None
+
+    for key, group in groupby(blocks, key=area):
+        notice = key
+        for block in group:
+            if block.kind in {"heading", "scene_break", "page_break"}:
+                yield block, None
+            else:
+                yield block, notice
+                notice = None
 
 
 def reader_block_html(block: ReaderBlock, *, heading_level: int = 3,
@@ -85,6 +114,9 @@ def reader_blocks(
     starts = [profile.start_line for _, profile in owners]
     ends = [profile.end_line for _, profile in owners]
     literal_lines: list[str] | None = None
+    boundary = len(before_appendix(text, config))
+    # Include the marker's first character to count its line with the parser's line endings.
+    appendix_line = len(text[:boundary + 1].splitlines()) if boundary < len(text) else None
 
     def retain_literal(first: int, last: int) -> None:
         nonlocal literal_lines
@@ -100,6 +132,7 @@ def reader_blocks(
         if first <= last:
             result.append(ReaderBlock(
                 "paragraph", "\n".join(literal_lines[first - 1:last]), first, last,
+                in_appendix=appendix_line is not None and first >= appendix_line,
             ))
 
     chapter_numbers = {line: number for number, _, _, line in _chapter_spans(text, config)}
@@ -111,6 +144,7 @@ def reader_blocks(
                 block.kind, block.text, block.start_line, block.end_line,
                 level=block.level, is_chapter=block.is_chapter,
                 chapter_num=chapter_numbers.get(block.start_line) if block.is_chapter else None,
+                in_appendix=appendix_line is not None and block.start_line >= appendix_line,
             ))
             continue
         cursor = block.start_line

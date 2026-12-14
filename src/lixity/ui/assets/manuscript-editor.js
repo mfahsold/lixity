@@ -1152,14 +1152,10 @@
     }
   }
   function captureReaderPosition() {
-    const controlsBottom = controls ? controls.getBoundingClientRect().bottom : 0;
-    const visible = Array.from(chapters.querySelectorAll('.ptext[data-start]')).find(node => {
-      const rect = node.getBoundingClientRect();
-      return rect.height > 0 && rect.bottom > controlsBottom && rect.top < window.innerHeight;
-    });
+    const visible = window.LixityReader.visibleParagraph(controls.getBoundingClientRect().bottom);
     return {
-      line: visible ? Number(visible.dataset.start) : 1,
-      offset: visible ? visible.getBoundingClientRect().top : null,
+      line: visible ? Number(visible.panel.dataset.start) : 1,
+      offset: visible ? visible.top : null,
       left: window.scrollX,
       top: window.scrollY,
     };

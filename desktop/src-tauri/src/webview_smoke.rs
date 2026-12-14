@@ -1,11 +1,13 @@
 //! Disposable macOS test of the real workspace WebView and IPC capability.
 
 use crate::commands::DesktopState;
+use crate::preferences::DesktopPreferences;
 use crate::security::{
     bridge_init_script, is_allowed_external_url, random_token_hex, route_webview_navigation,
     DESKTOP_SECRET_HEADER,
 };
 use crate::sidecar::PythonSidecar;
+use crate::window_chrome;
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
@@ -34,6 +36,25 @@ enum Observation {
 #[tauri::command]
 fn get_preferences() -> &'static str {
     "Rust IPC reached"
+}
+
+#[tauri::command]
+fn set_preference(
+    window: tauri::WebviewWindow,
+    key: String,
+    value: serde_json::Value,
+) -> Result<&'static str, String> {
+    // Exercise the real window update without touching the user's preferences.
+    let mut prefs = DesktopPreferences::default();
+    prefs.apply_update(&key, value)?;
+    crate::commands::apply_display_preference(window.app_handle(), &key, &prefs);
+    // Returning the native appearance lets the page check both layers.
+    let theme = window.theme().map_err(|error| error.to_string())?;
+    Ok(if theme == tauri::Theme::Dark {
+        "dark"
+    } else {
+        "light"
+    })
 }
 
 #[tauri::command]
@@ -126,6 +147,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     tauri::Builder::default()
         .plugin(crate::desktop_opener_plugin())
+        .manage(window_chrome::ThemePreference::default())
+        .on_window_event(|window, event| {
+            // Only forward appearance events. Closing a fixture must never save
+            // the dimensions of its hidden window as the user's geometry.
+            if matches!(event, tauri::WindowEvent::ThemeChanged(_)) {
+                crate::handle_window_event(window, event);
+            }
+        })
         .manage(DesktopState {
             sidecar,
             dirty: Default::default(),
@@ -136,6 +165,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         })
         .invoke_handler(tauri::generate_handler![
             get_preferences,
+            set_preference,
             open_external_url,
             crate::commands::get_runtime_environment,
             crate::commands::set_workspace_title,
@@ -146,7 +176,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             app.set_activation_policy(ActivationPolicy::Accessory);
             let navigation = sender.clone();
             let popup = sender.clone();
-            crate::window_chrome::native_title_bar(WebviewWindowBuilder::new(app, "main", WebviewUrl::External(origin)))
+            let window = window_chrome::native_title_bar(WebviewWindowBuilder::new(
+                app, "main", WebviewUrl::External(origin),
+            ))
                 .visible(false)
                 .incognito(true)
                 .initialization_script(bridge_init_script("macos", "smoke"))
@@ -165,6 +197,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                     }
                 })
                 .build()?;
+            window_chrome::apply_backdrop(&window, None);
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 let required = HashSet::from([
@@ -190,7 +223,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                     .as_deref() == Some("A synthetic project — Lixity");
                 if observed == required && title_matches {
                     println!(
-                        "Native WebView smoke passed: authenticated runtime IPC, recording status and external links."
+                        "Native WebView smoke passed: appearance, zoom, authenticated runtime IPC, recording status and external links."
                     );
                     handle.exit(0);
                 } else {

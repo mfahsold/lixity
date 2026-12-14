@@ -6,10 +6,37 @@
 <a id="commercial-license" href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md#when-to-talk-to-the-maintainer" target="_blank" rel="noopener noreferrer">Commercial license</a>
 <a id="same-window" href="https://example.org/contact">Contact</a>
 <script nonce="ipc-smoke">
+async function waitForDisplay(check) {
+  const deadline = performance.now() + 3000;
+  while (!check()) {
+    if (performance.now() > deadline) throw new Error("Display change did not reach the page");
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   try {
     const bridge = window.lixityDesktop;
     if (await bridge.getPreferences() !== "Rust IPC reached") throw new Error("IPC response missing");
+    const scheme = matchMedia("(prefers-color-scheme: dark)");
+    const initialDark = scheme.matches;
+    const opposite = initialDark ? "light" : "dark";
+    let override;
+    window.addEventListener("lixity:desktop-theme", event => { override = event.detail; });
+    const nativeTheme = await bridge.setPreference("theme", opposite);
+    if (nativeTheme !== opposite) throw new Error("Native theme did not follow override");
+    await waitForDisplay(() => override === opposite && scheme.matches !== initialDark);
+    const automatic = await bridge.setPreference("theme", null);
+    if (automatic !== (initialDark ? "dark" : "light")) throw new Error("Native theme did not reset");
+    await waitForDisplay(() => override === null && scheme.matches === initialDark);
+
+    const width = window.innerWidth;
+    if (!width) throw new Error("Missing viewport");
+    await bridge.setPreference("zoom", 1.25);
+    await waitForDisplay(() => Math.abs(window.innerWidth - width / 1.25) < 2);
+    await bridge.setPreference("zoom", 1);
+    await waitForDisplay(() => window.innerWidth === width);
+
     const inventory = await bridge.getRuntimeEnvironment();
     if (inventory.schema_version !== "lixity-desktop-env/1" ||
         inventory.app?.version !== "0.0.0-smoke" || !inventory.app.desktop_mode) {

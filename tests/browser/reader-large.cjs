@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {launchChromium} = require('../../scripts/browser_tools.cjs');
+const {setAnalysisOption} = require('./support/analysis-controls.cjs');
 const {pythonFixture} = require('./support/python-fixture.cjs');
 const root = path.resolve(__dirname, '../..');
 const html = pythonFixture(`
@@ -15,6 +16,8 @@ paragraphs = [('Clara walked through the quiet garden and watched the birds besi
                'She carried a notebook and paused beside the old window. '
                'The courtyard remained still as the distant street slowly filled with people and voices.')
               for _ in range(2000)]
+paragraphs[-2] = ('She walks, he ran, she takes a step. She comes, I came, I saw, she runs, he walked. '
+                  'She goes, he went, she says, he said. ') * 3
 paragraphs[-1] = paragraphs[-1].replace('Clara', 'Clara1999', 1)
 source = '\\n\\n'.join('## Chapter %d\\n\\n' % (index // 100 + 1) + '\\n\\n'.join(paragraphs[index:index + 100])
                        for index in range(0, 2000, 100))
@@ -27,6 +30,25 @@ print(json.dumps(render_analysis(analysis, resolved, title='Synthetic long manus
     options=DashboardOptions(controls=True, enabled_actions=['analyze']),
     content=DashboardContent(reader_document=reader_blocks(source, config, analysis.paragraphs)))))
 `, {root});
+
+async function checkReadingPosition(page, selector, blockCount) {
+  const result = await page.evaluate(selector => {
+    const expected = selector && document.querySelector(selector);
+    if (selector && !expected) throw new Error('Missing reading target: ' + selector);
+    const original = Element.prototype.getBoundingClientRect;
+    let reads = 0, anchor;
+    Element.prototype.getBoundingClientRect = function() {
+      if (this.matches('.ptext, .reader-structural')) reads++;
+      return original.call(this);
+    };
+    try { anchor = LixityReader.capture(); }
+    finally { Element.prototype.getBoundingClientRect = original; }
+    return {reads, correct: expected ? anchor?.panel === expected && anchor.top === expected.getBoundingClientRect().top : !anchor};
+  }, selector);
+  assert.ok(result.correct, 'Capture follows the current reading position: ' + selector);
+  const limit = blockCount < 2 ? blockCount : Math.ceil(Math.log2(blockCount)) + 2;
+  assert.ok(result.reads <= limit, 'Too many block measurements for ' + blockCount + ' results: ' + result.reads);
+}
 
 (async () => {
   const browser = await launchChromium();
@@ -84,6 +106,7 @@ print(json.dumps(render_analysis(analysis, resolved, title='Synthetic long manus
       await search.fill('Clara1999 walked'); await search.press('Enter');
       assert.equal(await page.locator('#chapters .ptext:visible').count(), 1);
       assert.equal(await last.isVisible(), true);
+      await checkReadingPosition(page, '#' + identity.id, 1);
       if (measureSearch) {
         assert.equal(await last.locator('mark.text-hit').textContent(), 'Clara1999 walked');
         const initial = await readSearchWork();
@@ -113,11 +136,14 @@ print(json.dumps(render_analysis(analysis, resolved, title='Synthetic long manus
         const quoteText = await quote.textContent();
         await search.fill('painted compass'); await search.press('Enter');
         assert.equal(await quote.locator('mark.text-hit').textContent(), 'painted compass');
+        await checkReadingPosition(page, '#chapters .reader-quote', 1);
         const quoteHit = await quote.locator('mark.text-hit').elementHandle();
         await search.press('Enter');
         assert.equal(await quote.evaluate((node, mark) => node.querySelector('mark') === mark, quoteHit), true);
         await search.fill('compass'); await search.press('Enter');
         assert.equal(await quote.locator('mark.text-hit').textContent(), 'compass');
+        await search.fill('compass that does not exist'); await search.press('Enter');
+        await checkReadingPosition(page, null, 0);
         await search.press('Escape');
         assert.equal(await quote.textContent(), quoteText);
       }
@@ -130,6 +156,20 @@ print(json.dumps(render_analysis(analysis, resolved, title='Synthetic long manus
       await toggle.click(); await toggle.click();
       assert.deepEqual(await last.evaluate(node => ({id: node.id, hash: node.dataset.paragraphSha256,
         start: node.dataset.start, end: node.dataset.end, text: node.querySelector('.ptext-inner > p').textContent})), identity);
+      if (measureSearch) {
+        await toggle.click();
+        await setAnalysisOption(page, 'filter-flags', true);
+        assert.equal(await page.locator('#chapters .chapter:visible').count(), 1);
+        await search.fill('Clara'); await search.press('Enter');
+        await checkReadingPosition(page, '#chapters .ptext', 1999);
+        await search.press('Escape');
+        const flagged = page.locator('#chapters .chapter.has-flags .ptext').first();
+        await flagged.scrollIntoViewIfNeeded();
+        await checkReadingPosition(page, '#' + await flagged.getAttribute('id'), 101);
+        await toggle.click();
+        await paragraphs.first().scrollIntoViewIfNeeded();
+        await checkReadingPosition(page, '#chapters .ptext', 2001);
+      }
       if (reducedMotion === 'no-preference') {
         await last.scrollIntoViewIfNeeded();
         await toggle.click();

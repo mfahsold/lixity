@@ -18,7 +18,7 @@ use crate::security::{
 };
 use crate::sidecar::{sidecar_log_dir, PythonSidecar};
 use crate::updater::{check_latest_release, UpdateCheckResult};
-use crate::window_chrome::{preferred_theme, workspace_title};
+use crate::window_chrome::{self, workspace_title};
 use crate::window_state::{
     load_window_geometry, WorkArea, DEFAULT_HEIGHT, DEFAULT_WIDTH, MIN_HEIGHT, MIN_WIDTH,
 };
@@ -173,6 +173,7 @@ pub fn spawn_desktop_window(
 
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(target))
         .title(workspace_title(spec.title))
+        .visible(false)
         .min_inner_size(MIN_WIDTH, MIN_HEIGHT)
         .initialization_script(&init_script)
         .on_navigation(move |url| keep_in_webview(&navigation_app, url, port))
@@ -186,7 +187,7 @@ pub fn spawn_desktop_window(
 
     #[cfg(target_os = "macos")]
     {
-        builder = crate::window_chrome::native_title_bar(builder).visible(false);
+        builder = window_chrome::native_title_bar(builder);
     }
 
     if is_main {
@@ -225,14 +226,13 @@ pub fn spawn_desktop_window(
         .map_err(|e| format!("Failed opening desktop window: {e}"))?;
     let prefs = load_preferences();
     if (prefs.zoom - DEFAULT_ZOOM).abs() > f64::EPSILON {
-        let _ = window.set_zoom(prefs.zoom);
+        window_chrome::apply_zoom(&window, prefs.zoom);
     }
-    #[cfg(target_os = "macos")]
-    {
-        if let Ok(theme) = window.theme() {
-            let _ = window.set_background_color(crate::window_chrome::backdrop(theme));
-        }
-        window.show().map_err(|e| format!("Failed showing desktop window: {e}"))?;
+    window_chrome::apply_backdrop(&window, None);
+    if let Err(error) = window.show() {
+        // A hidden workspace would otherwise keep its label and count as open.
+        let _ = window.destroy();
+        return Err(format!("Failed showing desktop window: {error}"));
     }
     Ok(window)
 }
@@ -387,21 +387,24 @@ pub fn set_preference(
     value: serde_json::Value,
 ) -> Result<DesktopPreferences, String> {
     let updated = update_preference(&key, value)?;
+    apply_display_preference(&app, &key, &updated);
+    Ok(updated)
+}
+
+pub(crate) fn apply_display_preference(app: &AppHandle, key: &str, updated: &DesktopPreferences) {
     if key == "zoom" {
-        for window in app.webview_windows().values() {
-            if window.label() != "splashscreen" {
-                let _ = window.set_zoom(updated.zoom);
-            }
-        }
+        window_chrome::zoom_workspaces(app, updated.zoom);
     } else if key == "theme" {
-        app.set_theme(preferred_theme(updated.theme.as_deref()));
+        window_chrome::set_app_theme(app, updated.theme.as_deref());
         for window in app.webview_windows().values() {
             if window.label() != "splashscreen" {
+                // AppKit updates the effective appearance for an app override
+                // without sending a system-wide ThemeChanged notification.
+                window_chrome::apply_backdrop(window, None);
                 crate::dispatch_desktop_event(window, "lixity:desktop-theme", &updated.theme);
             }
         }
     }
-    Ok(updated)
 }
 
 #[tauri::command]

@@ -18,7 +18,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-14T15:57:11.788004+00:00",
+  "created_at": "2026-12-14T17:56:03.713667+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -37,16 +37,16 @@
       "sha256": "3fd34e4dff91fad72a8faec40bf72e8a004efad2ba09f3a274d7d6756013d6ed"
     },
     "assets/analysis.css": {
-      "byte_length": 303524,
-      "sha256": "479082230d4106483c656adb4c8cef71aac3d87258af8d3434b4ddb9d0e28db2"
+      "byte_length": 306584,
+      "sha256": "4932a383c3cc1726b2fe279ce438ae18ae722546d24ae0709ceed1762344173d"
     },
     "assets/publication.css": {
-      "byte_length": 293243,
-      "sha256": "7c4bcd99668e235b2a582b5a291c74e6793f20f40938d4a1c580181044adc7ae"
+      "byte_length": 296303,
+      "sha256": "9e2ae5a72983c9ef68c92326f434b682d01d01fd46d9821bda7582286da1f78b"
     },
     "assets/publication.js": {
-      "byte_length": 821569,
-      "sha256": "9166a2533d7dd7eb381c5421dcce89ba05e4e36bb21648fb97b0bbf16e212596"
+      "byte_length": 821763,
+      "sha256": "b14abc961124ab0b0a6006f6194e10bbc57da2aaec18c6920abf3765ef9af661"
     },
     "assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg": {
       "byte_length": 2809171,
@@ -61,8 +61,8 @@
       "sha256": "cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8"
     },
     "index.html": {
-      "byte_length": 304821,
-      "sha256": "b76934ea232c51f219e1422e2096b148815859470f44b5f24c0c463c2a308f47"
+      "byte_length": 305137,
+      "sha256": "35e363b5eec0f7ebb2e988056435f3c77e03b5e2b8eb6683bc651b1c2ad14984"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -111,7 +111,7 @@
   "mode": "reader",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:e288b99e-61aa-40b5-b3c6-007c41ae4e71",
+    "id": "urn:uuid:ecb400fe-fac4-4405-b764-b102d1714b3f",
     "language": "de",
     "title": "Schuppen 4 – Begleitheft für Leserinnen und Leser"
   },
@@ -120,7 +120,7 @@
       "chapters"
     ],
     "entry_count": 6,
-    "identity": "6a8970a1bb0cbf0c637a7c831fa1aee937a27a8331895c79bf8a7ed351e2f8f1",
+    "identity": "c209f0e8fc9a5043307ceabb8b7a6a25cf01c1f2ac45713903ba46ebcf3de7eb",
     "max_chapter": 7,
     "profile": "readers"
   },

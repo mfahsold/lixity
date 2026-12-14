@@ -23,7 +23,7 @@ function setFilter(input, bodyClass, on) {
   if (bodyClass === "only-flags") syncPassageScope();
 }
 
-var clearManuscriptSearch;
+var clearManuscriptSearch, manuscriptSearchHits = null;
 function revealPassageScope(target) {
   if (clearManuscriptSearch && passageBlocker(target) === "search") clearManuscriptSearch(false);
   if (passageBlocker(target) === "tense") setFilter(filter, "only-flags", false);
@@ -179,7 +179,6 @@ if (filter) {
   var next = document.getElementById("text-search-next");
   var clear = document.getElementById("text-search-clear");
   var group = input.closest(".text-search-group");
-  var hits = [];
   var cursor = -1;
   var restored = null;
   var query = "";
@@ -206,7 +205,7 @@ if (filter) {
   function apply(direction) {
     var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
     query = input.value.trim();
-    hits = [];
+    var hits = [];
     cursor = -1;
     var pattern = literalPattern(query);
     var blocks = Array.prototype.slice.call(
@@ -238,6 +237,8 @@ if (filter) {
       var miss = Boolean(query) && !chapter.querySelector(".ptext:not(.text-miss), .reader-structural:not(.text-miss)");
       chapter.classList.toggle("text-miss", miss);
     });
+    // Keep an empty result distinct from an inactive search for reader navigation.
+    manuscriptSearchHits = query ? hits : null;
     document.body.classList.toggle("text-search-active", Boolean(query));
     syncPassageScope();
     [prev, next].forEach(function(button) {
@@ -275,7 +276,8 @@ if (filter) {
   }
 
   function step(direction) {
-    if (!hits.length) return;
+    var hits = manuscriptSearchHits;
+    if (!hits || !hits.length) return;
     if (window.LixityWorkbench && window.LixityWorkbench.state().surface === "overview") {
       window.LixityWorkbench.dispatch({type: "surface", value: "document"});
     }
