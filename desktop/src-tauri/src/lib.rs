@@ -4,6 +4,7 @@
 pub mod audio_capture;
 pub mod commands;
 mod desktop_state;
+mod design_tokens;
 pub mod dirty_state;
 pub mod downloads;
 pub mod menu;

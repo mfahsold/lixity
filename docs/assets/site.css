@@ -510,7 +510,7 @@ figure.walkthrough { margin: 1.4rem 0; }
   object-fit: contain; object-position: top center; background: var(--surface);
 }
 .frame figcaption, figure.walkthrough figcaption { max-inline-size: var(--measure-reading); }
-figure.walkthrough figcaption { margin-top: .5rem; color: var(--muted, #555); font-size: var(--text-small); }
+figure.walkthrough figcaption { margin-top: .5rem; color: var(--muted); font-size: var(--text-small); }
 
 /* --- Responsive ------------------------------------------------------- */
 /* Touch targets keep the 44px minimum, exactly like the app controls. */

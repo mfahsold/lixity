@@ -870,14 +870,28 @@ def kpi_row(tiles: Sequence[str], *, row_id: str = "") -> str:
     return f'<div class="kpi-row"{attrs}>{"".join(tiles)}</div>'
 
 
-def kpi_group(tiles: Sequence[str], caption: str, *, hint: str = "", footer: str = "") -> str:
-    """Group measurement tiles under escaped display copy and optional rendered content."""
+def kpi_group(tiles: Sequence[str], caption: str, *, hint: str = "", footer: str = "",
+              fold: bool = False, element_id: str = "") -> str:
+    """Group measurement tiles under escaped display copy and optional rendered content.
+
+    ``fold`` turns the group into a native disclosure for the first screen of the
+    interactive overview: the caption becomes the summary, the tiles stay in the
+    DOM below it. Standalone reports keep every group open.
+    """
     if not tiles:
         return ""
     note = panel_guide(esc(hint)) if hint else ""
+    body = f"{note}{kpi_row(tiles)}{footer}"
+    if fold:
+        identifier = f' id="{esc(element_id)}"' if element_id else ""
+        return (
+            f'<details class="panel-disclosure kpi-drawer"{identifier}>'
+            f"<summary>{esc(caption)}</summary>"
+            f'<div class="kpi-group">{body}</div></details>'
+        )
     return (
         f'<div class="kpi-group"><div class="kpi-caption">{esc(caption)}</div>'
-        f'{note}{kpi_row(tiles)}{footer}</div>'
+        f'{body}</div>'
     )
 
 

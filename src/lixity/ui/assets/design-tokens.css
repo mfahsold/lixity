@@ -145,6 +145,9 @@
   --status-warning-fg: light-dark(#854d0e, #fde68a);
   --status-warning-bg: light-dark(#fff7ed, #713f12);
   --status-warning-border: light-dark(#e6bc85, #92400e);
+  /* Focused reading tone: a slightly deeper paper than the dashboard shell. */
+  --reading-bg: light-dark(#e9edf4, #080c13);
+  --reading-surface: light-dark(#ffffff, #111824);
   --status-important-fg: light-dark(#6f39af, #d0afff);
   --status-neutral-fg: var(--muted);
   --status-neutral-bg: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.06));

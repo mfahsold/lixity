@@ -1739,11 +1739,13 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
         parts.append(f'<p class="ctl-note">{metric_reference_link(labels, "measurements")}</p>')
     parts.append(kpi_group(scope_tiles, label(labels, "group_scope")))
     parts.append(kpi_group(rhythm_tiles, label(labels, "group_rhythm"),
-                           hint=label(labels, "measurement_rhythm_guide") if not controls else ""))
+                           hint=label(labels, "measurement_rhythm_guide") if not controls else "",
+                           fold=controls, element_id="kpi-rhythm"))
     parts.append(kpi_group(
         language_tiles, label(labels, "group_language"),
         hint=label(labels, "measurement_language_guide") if metrics is not None and not controls else "",
         footer=_readability_formulas(metrics, labels, language_key) if metrics is not None and not controls else "",
+        fold=controls, element_id="kpi-language",
     ))
     if controls and metrics is not None:
         parts.append(_readability_formulas(metrics, labels, language_key, collapsible=True))

@@ -679,8 +679,8 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
   .reader-analysis-controls .metric-layer-label { overflow-wrap: anywhere; }
 }
 body.lixity-workspace.reader-focus {
-  --bg: light-dark(#e9edf4, #080c13);
-  --surface: light-dark(#fff, #111824);
+  --bg: var(--reading-bg);
+  --surface: var(--reading-surface);
 }
 .reader-focus .manuscript-reader-controls { box-shadow: none; }
 .reader-focus .toolbar { margin-block: .5rem; }

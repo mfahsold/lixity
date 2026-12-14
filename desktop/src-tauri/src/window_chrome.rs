@@ -40,20 +40,12 @@ pub(crate) fn preferred_theme(theme: Option<&str>) -> Option<Theme> {
 
 #[cfg(target_os = "macos")]
 pub(crate) fn backdrop(theme: Theme) -> Option<tauri::window::Color> {
-    const TOKENS: &str = include_str!("../../../src/lixity/ui/assets/design-tokens.css");
     let token = if theme == Theme::Dark {
-        "--bg-dark:"
+        "--bg-dark"
     } else {
-        "--bg-light:"
+        "--bg-light"
     };
-    TOKENS.lines().find_map(|line| {
-        line.trim_start()
-            .strip_prefix(token)?
-            .trim()
-            .trim_end_matches(';')
-            .parse()
-            .ok()
-    })
+    super::design_tokens::value(token)?.parse().ok()
 }
 
 #[cfg(test)]
