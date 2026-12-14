@@ -5,6 +5,20 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Converge the web UI on the shared design tokens: the sandbox page now loads
+  the canonical `design-tokens.css` and `components.css`, the focused-reading
+  paper tones live in the token file (`--reading-bg`, `--reading-surface`), and
+  redundant literal fallbacks were removed from the dashboard and site styles.
+  In the interactive analysis overview, the rhythm and language KPI groups fold
+  behind native disclosures so the scope card row stays on the first screen;
+  standalone reports remain fully open.
+
+- Read design tokens at compile time in the desktop shell: `design_tokens.rs`
+  embeds the shared CSS with `include_str!`, and the macOS window backdrop
+  resolves through it. A token guard test fails on new palette literals outside
+  the shared file, on stale allowlist entries and on Rust lookups of undefined
+  tokens.
+
 ## [0.9.5] - 2026-12-11
 
 - Clarify agent instructions: route social/outreach publishing to the private
