@@ -31,7 +31,11 @@ def _directional_mtld_reference(
         )
         if end is None:
             remainder_ttr = Fraction(len(set(tokens[start:])), n - start)
-            factors += (1 - remainder_ttr) / (1 - threshold)
+            if remainder_ttr <= threshold:
+                # Only a sub-minimum suffix can exhaust the interpolation range.
+                factors += 1
+            else:
+                factors += (1 - remainder_ttr) / (1 - threshold)
             break
         factors += 1
         start = end
@@ -39,6 +43,16 @@ def _directional_mtld_reference(
 
 
 class HypergeometricHDDTests(unittest.TestCase):
+    def test_all_unique_and_disjoint_pairs_match_exact_collision_probability(self) -> None:
+        # A pair costs one distinct type precisely when both its tokens are
+        # drawn. Linearity of expectation gives an independent closed form.
+        for n in (100, 124, 1019, 10_000):
+            for pairs in (0, 1, n // 2):
+                tokens = [str(i) for i in range(n - pairs)] + [str(i) for i in range(pairs)]
+                expected = 1 - Fraction(pairs * (42 - 1), n * (n - 1))
+                with self.subTest(n=n, pairs=pairs):
+                    self.assertEqual(hd_d_stats(tokens), (float(expected), 0.0))
+
     def test_mixed_frequencies_match_exact_combinatorial_expectation(self) -> None:
         fixtures = (
             (100,), (1,) * 100, (100, 100), (60, 25, 10, 4, 1), (59, 25, 10, 4, 2),
@@ -167,12 +181,28 @@ class MTLDTests(unittest.TestCase):
     def test_asymmetric_directions_are_averaged_as_lengths(self) -> None:
         tokens = ["a"] * 50 + [f"unique{i}" for i in range(50)]
         # Forward: 10 five-token factors (min_factor_len=5), then zero-weight unique remainder.
-        # Reverse: one 71-token factor, five 5-token factors, and a 4-token trailing remainder.
+        # Reverse: one 71-token factor, five 5-token factors, and a repeated
+        # four-token remainder whose TTR has already reached the threshold.
         fwd_factors = Fraction(10)
-        bwd_factors = Fraction(1 + 5) + Fraction(3, 4) / Fraction(7, 25)
+        bwd_factors = Fraction(1 + 5 + 1)
         expected = float((Fraction(100) / fwd_factors + Fraction(100) / bwd_factors) / 2)
         self.assertAlmostEqual(mtld(tokens), expected, places=12)
         self.assertAlmostEqual(mtld(tokens[::-1]), expected, places=12)
+
+    def test_subminimum_repeated_tail_contributes_at_most_one_factor(self) -> None:
+        for threshold in (0.72, math.nextafter(1.0, 0.0)):
+            for remainder in range(6):
+                n = 100 + remainder
+                factors = 20 if remainder < 2 else 21
+                with self.subTest(threshold=threshold, remainder=remainder):
+                    self.assertEqual(mtld(["same"] * n, threshold), n / factors)
+
+    def test_long_nearly_unique_partial_factor_retains_the_single_repeat(self) -> None:
+        n = 10_000
+        tokens = [str(i) for i in range(n - 1)] + ["0"]
+        # Both directions have one repeat, no complete factor and weight 1/(0.28*N).
+        expected = float(Fraction(7 * n**2, 25))
+        self.assertAlmostEqual(mtld(tokens), expected, delta=2 * math.ulp(expected))
 
     def test_directional_scores_match_exact_prefix_and_partial_factor_reference(self) -> None:
         exact_boundary = [f"type{i}" for i in range(18)] + ["type0"] * 7

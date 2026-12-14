@@ -40,6 +40,85 @@ Engine tests use synthetic/public samples. Project adapters and optional local
 servers have separate trust boundaries and need their own tests; core test
 success is not a security certification for an arbitrary adapter.
 
+### Default tense cues on external data
+
+This development comparison uses the full test files of [Universal Dependencies
+2.19](https://universaldependencies.org/), one sentence at a time. The baseline
+is `b7459c7f`. Both runs use the same evaluator with the respective engine on
+`PYTHONPATH`. Development files from HDT, AnCora, GSD, Alpino, Bosque and EWT
+informed the rules. Some test prefixes had already been used for the separate
+parser evaluations below. This is a fixed comparison, with no claim of a blind
+benchmark or representative coverage of fiction.
+
+**Cue support** is the number of unique finite words found divided by the
+number of predicted spans. A span must cover whole surface tokens and
+contain exactly one annotated finite verb or auxiliary (`VerbForm=Fin`).
+Repeated use of that carrier receives credit only once. Uncertain morphology,
+partial-token matches, multiple finite words and unsupported spans stay in
+the denominator. Imperatives can have finite support. **Indicative coverage**
+restricts both matched words and gold words to finite `Mood=Ind` with
+`Tense=Pres, Past, Imp` or `Pqp`. Unaligned sentences retain gold words
+but yield no predictions. There were none in these eight files.
+
+| Treebank | Sentences | Supported cues before | Supported cues now | Indicatives before | Indicatives now |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [German-HDT](https://universaldependencies.org/treebanks/de_hdt/index.html) | 18459 | 14426/17102 (84.35%) | 14426/16345 (88.26%) | 13867/24742 (56.05%) | 13867/24742 (56.05%) |
+| [Spanish-AnCora](https://universaldependencies.org/treebanks/es_ancora/index.html) | 1721 | 1694/2049 (82.67%) | 1732/1795 (96.49%) | 1627/3494 (46.57%) | 1666/3494 (47.68%) |
+| [French-GSD](https://universaldependencies.org/treebanks/fr_gsd/index.html) | 416 | 418/602 (69.44%) | 415/447 (92.84%) | 406/591 (68.70%) | 403/591 (68.19%) |
+| [Italian-MarkIT](https://universaldependencies.org/treebanks/it_markit/index.html) | 340 | 611/695 (87.91%) | 611/634 (96.37%) | 610/873 (69.87%) | 610/873 (69.87%) |
+| [Dutch-Alpino](https://universaldependencies.org/treebanks/nl_alpino/index.html) | 596 | 592/822 (72.02%) | 591/753 (78.49%) | 587/898 (65.37%) | 586/898 (65.26%) |
+| [Portuguese-Bosque](https://universaldependencies.org/treebanks/pt_bosque/index.html) | 1167 | 1030/1508 (68.30%) | 1218/1416 (86.02%) | 979/1682 (58.20%) | 1139/1682 (67.72%) |
+| [English-EWT](https://universaldependencies.org/treebanks/en_ewt/index.html) | 2077 | 1698/2008 (84.56%) | 1688/1988 (84.91%) | 1608/1828 (87.96%) | 1608/1828 (87.96%) |
+| [English-PUD](https://universaldependencies.org/treebanks/en_pud/index.html) | 1000 | 1366/1548 (88.24%) | 1366/1548 (88.24%) | 1362/1573 (86.59%) | 1362/1573 (86.59%) |
+
+Across these files, duplicated finite carriers fell from 354 extra spans
+to zero. Cues covering no verb fell from 1,510 to 728 and cues covering
+only nonfinite verbs from 2,531 to 2,050. French and Dutch lost three and
+one indicative matches respectively. English EWT lost ten imperative matches.
+Of the 2,050 remaining nonfinite cases, 1,590 occur in German HDT. A pooled
+rate would give this treebank disproportionate weight.
+
+A cue can have a finite carrier yet select the wrong tense. For example,
+the auxiliary of a perfect can be morphologically present. The separate
+`single_verb_agreement` result compares buckets only for uniquely matched
+single-word indicative lexical verbs. It excludes auxiliaries, multiword
+groups, unmatched words and conflicting duplicates. Empty ratios are null.
+Neither measure estimates how many paragraph warnings a human editor would
+keep. See the [UD verb-form distinction](https://universaldependencies.org/u/feat/VerbForm.html)
+and the [lexical rules](METHODS.md#default-lexical-groups-and-ambiguous-word-forms).
+
+The caller supplies each local CoNLL-U file from tag `r2.19` in the
+corresponding `UniversalDependencies/UD_<treebank>` repository. The report
+includes the byte SHA-256 and caller-supplied provenance. The treebanks
+list CC BY-SA 4.0 except for AnCora and MarkIT (CC BY 4.0) and English PUD
+(CC BY-SA 3.0). Run the evaluator from the checkout, for example
+
+```sh
+PYTHONPATH=src python -m scripts.evaluate_lexical_anchors \
+  --conllu en_ewt-ud-test.conllu --language en --corpus UD_English-EWT \
+  --release r2.19 --license 'CC BY-SA 4.0' \
+  --source https://github.com/UniversalDependencies/UD_English-EWT/tree/r2.19
+```
+
+#### A separate narrative check
+
+[Silvano et al. (2026)](https://aclanthology.org/2026.lrec-1.145/) provide
+discourse and event annotations for fables. Run
+`PYTHONPATH=src python scripts/evaluate_fables_dtr.py fables.zip` with
+the local source ZIP of [this revision](https://github.com/LIAAD/fables/tree/3f0f8d73b0f637decbae297f33cb397281eef640).
+The evaluator checks the inner archive hash, reads only the 15 curated
+Portuguese documents and intersects each event with full-document lexical
+spans. Every positive-length intersection counts. Each event receives one
+of four labels, past only, present only, both or neither.
+
+Of 181 past-labelled events, 83 (45.86%) previously overlapped only a past
+cue and 133 (73.48%) do now. One overlapped only a present cue in each run,
+none overlapped both and 47 now have no match. There were 228 events in all,
+with one future, 46 missing tense labels and **no present-labelled events**.
+Present coverage is therefore unavailable. This is a small, asymmetric
+transfer check. Events can be nonverbal and span boundaries can differ.
+The overlap does not establish cue precision or narrative-time accuracy.
+
 <a id="grammatical-german-tense"></a>
 
 ### Grammatical tense
@@ -56,8 +135,7 @@ from past-tense matches after an auxiliary, including `gelben` in
 ambiguous. These changes can affect counts and dependent results. Regenerate
 analyses and review previous decisions when updating the matcher. The default
 matcher skips some capitalized German nominal forms after fused articles, such
-as `beim Lesen`. Other noun–verb ambiguities still require context. Other
-languages retain their existing patterns. To use the contextual path, explicitly
+as `beim Lesen`. Other noun–verb ambiguities still require context. To use the contextual path, explicitly
 select an installed model as described in
 [Usage](USAGE.md#grammatical-tense).
 
@@ -344,8 +422,8 @@ The audit also reproduces unresolved weaknesses:
 | Area | Observed limitation and interpretation |
 | --- | --- |
 | Unicode | NFC equivalence is corrected, preserving source bytes and offsets. Combining sequences without a precomposed letter can still exceed the word patterns' coverage; the mapper does not claim full grapheme segmentation. See [Unicode UAX #29](https://www.unicode.org/reports/tr29/). |
-| Tense | Curated present-only forms no longer also count as productive past candidates. Listed German perfect/pluperfect pairs count as one construction across chapter, scene and paragraph analysis, with bounded intervening words. Unlicensed auxiliary/participle combinations retain both cues; regional/transitive variants, unlisted forms and other languages can still produce spurious mixed classifications. A `mixed` result is not proof of a grammatical tense switch. English `read` and Portuguese `falamos` require context. |
-| Spanish compound cues | Under the default lexical patterns, adjacent present-tense `haber` plus a detected regular `-ado/-ido` candidate is counted once as past, not again as present. This remains a surface pattern: irregular participles and intervening adverbs may be missed, and the broad past bucket does not establish the construction's temporal reference. French, Italian and Dutch compound cues may still count auxiliary and participle in both categories. Custom patterns and optional contextual models are unchanged. |
+| Tense | The default lexical path counts recognized perfect groups once. Unlisted constructions, homographs, names, omitted subjects and intervening words still cause errors. A mixed count cannot establish a narrative switch. See the [external checks](#default-tense-cues-on-external-data). |
+| Compound cues | Selected forms of *be* plus participle count as perfects. Others can leave only the finite auxiliary. The broad past bucket covers different constructions and cannot determine the time of an event. Custom patterns and optional grammatical models retain their separate behavior. |
 | Dialogue | Romance language profiles (`fr`, `es`, `it`, `pt`) recognize line-initial dialogue dashes (`^[—–]`), but inline mid-paragraph dashes and unclosed quotes remain outside default patterns. Zero detected quotation words does not establish absence of speech. Overlapping custom matches can count the same words in more than one turn. Counts and shares of quoted words use the union of recognized ranges. |
 | Syllables | Italian `count_it()` strips silent `qu`/`gu` and merges rising `[iu]`+vowel diphthongs; unmarked hiatuses (`paura`, `mio` vs. `fiore`) and stress-dependent splits remain heuristic. French `count_fr()` adds exceptions for `-ment` mute verbs, `souvent`, and `-éC+ent`, while remaining orthographic rather than phonological. The corrected Dutch `ij` rule is not a complete pronunciation model. Generic `count_generic()` retains only ASCII `a–z` letters (`[aeiouy]+` nuclei); non-Latin tokens yield zero syllables (causing Flesch/ASW to report unavailable when `asw == 0.0` while LIX remains measured), and non-ASCII Latin diacritics outside the seven language profiles are stripped. |
 | Sentence spans | Sentence-final abbreviations can merge sentences. Paired spaced closers and German single `‚…‘` closers have direct boundary/evidence controls, but quotation pairing and abbreviation tables are incomplete; a matching total does not guarantee correct boundaries. |
@@ -726,6 +804,34 @@ dropped on that set. Incomplete chapters have no dimension scores. Complete-case
 descriptive and do not validate prose quality or simultaneous confidence.
 See [METHODS §5](METHODS.md#5-exploratory-style-dimensions).
 
+#### Sensitivity of chapter selection to estimating the reference
+
+Run `PYTHONPATH=src python scripts/check_null_selection.py`. The control
+uses one feature, independent standard normal chapter values, zero measurement
+SE and nominal $q=0.05$. In each trial the same draws supply two tests, one
+with known centre and scale (0 and 1), one with the sample median and
+$1.4826$ times the sample MAD. The production tail and step-up functions
+are identical. Every null is true, so the false discovery proportion is
+one if anything is selected and zero otherwise.
+
+| Chapters | Known BH | Same-sample BH | Known BY | Same-sample BY |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 | 475 | 3331 | 204 | 2876 |
+| 10 | 525 | 2468 | 175 | 1808 |
+| 26 | 516 | 1814 | 146 | 990 |
+| 100 | 524 | 1107 | 99 | 333 |
+
+Each cell counts trials with at least one selection out of 10,000 per
+row (Python 3.12.16, `random.Random(20261214 + n).gauss(0, 1)`).
+At 26 chapters the same-sample rates are 18.14% for BH and 9.90% for BY,
+with 95% Wilson intervals of 17.40–18.91% and 9.33–10.50% respectively.
+The intervals quantify Monte Carlo variation in the specified experiment.
+These are neither per-chapter probabilities nor estimates for a particular
+book. Actual manuscripts can have nonzero SE, dependent features, repeated
+values, missing measurements and register exclusions. A correct
+[step-up implementation](METHODS.md#step-up-selection)
+cannot by itself justify a calibrated interpretation of its inputs.
+
 ### Lexical diversity
 
 Length, local vocabulary and estimator parameters affect different indices.
@@ -738,6 +844,14 @@ oral-task variants, not Lixity's defaults on German novels. Neither establishes
 genre-wide reliability for the local 100-token policy. Guiraud remains sensitive
 to length; fixed-window MATTR and fixed-draw HD-D still depend on their parameters
 and the supplied vocabulary distribution.
+
+HD-D counts combinations with integers and rounds once at the final division.
+A 124-token all-distinct sample now returns exactly 1.0. MTLD caps an
+unfinished factor at one, even when the five-token minimum prevented
+a reset. For 104 copies of one word the directional count is 20 complete
+factors and one capped remainder, giving $104/21$ in both directions.
+These are arithmetic and boundary checks. They supply no genre-specific
+validation of a sample floor.
 
 HD-D is exact expected TTR for a fixed draw. Exact computation removes Monte Carlo
 error, not population uncertainty. MTLD enforces `DEFAULT_MTLD_MIN_FACTOR_LEN = 5`

@@ -23,6 +23,20 @@ from typing import Any
 from lixity.linguistic_models import model_identity, parse_tokens
 
 
+class CorpusInputError(ValueError):
+    """A fixed diagnostic safe to show without source content or file paths."""
+
+
+def corpus_cli_error(exc: OSError | ValueError) -> str:
+    if isinstance(exc, CorpusInputError):
+        return str(exc)
+    if isinstance(exc, OSError):
+        return "Cannot read the CoNLL-U file. Check its location and permissions."
+    if isinstance(exc, UnicodeError):
+        return "The CoNLL-U file must use UTF-8."
+    return "Could not evaluate the corpus. Check the input and analysis configuration."
+
+
 @dataclass(frozen=True)
 class GoldWord:
     identifier: int
@@ -57,32 +71,42 @@ def _sentence(lines: list[str], number: int) -> GoldSentence:
             continue
         fields = line.split("\t")
         if len(fields) != 10:
-            raise ValueError("CoNLL-U records require 10 tab-separated fields")
+            raise CorpusInputError("CoNLL-U records require 10 tab-separated fields")
         if "." in fields[0]:
             continue  # Empty nodes do not occur in the original surface text.
         rows.append(fields)
     surfaces: list[tuple[list[int], str, bool]] = []
     covered: set[int] = set()
     words: list[list[str]] = []
+    word_count = sum("-" not in row[0] for row in rows)
     for fields in rows:
-        identifier = fields[0]
-        if "-" in identifier:
-            first, last = map(int, identifier.split("-"))
+        try:
+            bounds = [int(part) for part in fields[0].split("-", 1)]
+        except ValueError:
+            raise CorpusInputError("Invalid CoNLL-U word identifier") from None
+        if len(bounds) == 2:
+            first, last = bounds
             if first >= last or first < 1:
-                raise ValueError("Invalid multiword token range")
+                raise CorpusInputError("Invalid multiword token range")
+            # Each component needs a distinct word row. Bound the total before
+            # allocating from file-supplied indices, including repeated ranges.
+            if last - first + 1 > word_count - len(covered):
+                raise CorpusInputError("Multiword token range exceeds available word records")
             ids = list(range(first, last + 1))
+            if not covered.isdisjoint(ids):
+                raise CorpusInputError("Overlapping multiword token ranges")
             surfaces.append((ids, fields[1], "SpaceAfter=No" in fields[9].split("|")))
             covered.update(ids)
         else:
-            i = int(identifier)
+            i = bounds[0]
             words.append(fields)
             if i not in covered:
                 surfaces.append(([i], fields[1], "SpaceAfter=No" in fields[9].split("|")))
-    ids = [int(row[0]) for row in words]
-    if len(set(ids)) != len(ids) or any(i < 1 for i in ids):
-        raise ValueError("Invalid or duplicate word identifiers")
-    if any(i not in ids for i in covered):
-        raise ValueError("Multiword token range has missing word records")
+    word_ids = {int(row[0]) for row in words}
+    if len(word_ids) != len(words) or any(i < 1 for i in word_ids):
+        raise CorpusInputError("Invalid or duplicate word identifiers")
+    if not covered.issubset(word_ids):
+        raise CorpusInputError("Multiword token range has missing word records")
     text = metadata.get("text")
     if text is None:
         text = "".join(surface + ("" if no_space else " ")
@@ -110,12 +134,13 @@ def read_conllu(text: str) -> Iterator[GoldSentence]:
     """Read surface spans without normalizing the authoritative # text field."""
     lines: list[str] = []
     number = 0
-    for line in [*text.splitlines(), ""]:
+    for line in [*text.removeprefix("\ufeff").splitlines(), ""]:
         if line.strip():
             lines.append(line)
         elif lines:
-            number += 1
-            yield _sentence(lines, number)
+            if any(not entry.startswith("#") for entry in lines):
+                number += 1
+                yield _sentence(lines, number)
             lines = []
 
 
@@ -123,14 +148,17 @@ def check_corpus(path: Path, language: str, model: str, *, limit: int,
                  provenance: dict[str, str]) -> dict[str, Any]:
     """Compare exact aligned finite-word features, keeping exclusions visible."""
     if limit < 1:
-        raise ValueError("Sentence limit must be positive")
-    identity = model_identity(model)
+        raise CorpusInputError("Sentence limit must be positive")
+    try:
+        identity = model_identity(model)
+    except ValueError:
+        raise CorpusInputError("Check that the selected local model and parser runtime are installed and compatible.") from None
     if identity.get("language") != language:
-        raise ValueError("Selected model language does not match the corpus language")
+        raise CorpusInputError("Selected model language does not match the corpus language")
     data = path.read_bytes()
     sentences = list(islice(read_conllu(data.decode("utf-8")), limit))
     if not sentences:
-        raise ValueError("Corpus contains no sentences")
+        raise CorpusInputError("Corpus contains no sentences")
     metrics: dict[str, dict[str, Any]] = {
         name: {"eligible": 0, "compared": 0, "correct": 0, "missing_prediction": 0}
                for name in ("POS", "Lemma", "VerbForm", "Mood", "Tense")}
@@ -283,8 +311,8 @@ def main() -> int:
         report = check_corpus(args.conllu, args.language, args.model, limit=args.limit,
                               provenance={label: getattr(args, label)
                                           for label in ("corpus", "release", "license", "source")})
-    except (OSError, UnicodeError, ValueError) as exc:
-        parser.error(str(exc))
+    except (OSError, ValueError) as exc:
+        parser.error(corpus_cli_error(exc))
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0
 

@@ -407,24 +407,58 @@ def dimension_loading_poles(
     return positive, negative
 
 
-def benjamini_hochberg(
-    cells: list[tuple[int, str, float]], q: float = DEFAULT_FDR_Q
+def _probability(value: float) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and 0 <= value <= 1
+
+
+def _step_up(
+    cells: Iterable[tuple[int, str, float]], q: float, *, harmonic: bool,
 ) -> list[tuple[int, str]]:
+    """Choose the largest rank k with p[k] * m * correction <= q * k.
+
+    Compare exact ratios of the supplied numbers. Rounding q*k/m can even
+    exclude the entire family when all p-values equal q at the last rank.
     """
-    Benjamini-Hochberg FDR control over (chapter, feature, p-value) cells.
-    Returns the significant cell set at level q (deterministic ordering).
-    """
-    ordered = sorted(cells, key=lambda c: (c[2], c[0], c[1]))
+    if not _probability(q):
+        raise ValueError("FDR level q must be finite and in [0, 1]")
+    ordered = list(cells)
+    if any(not _probability(p) for _, _, p in ordered):
+        raise ValueError("FDR p-values must be finite and in [0, 1]")
+    ordered.sort(key=lambda c: (c[2], c[0], c[1]))
     m = len(ordered)
-    k_star = 0
-    for k, (_ch, _f, p) in enumerate(ordered, start=1):
-        if p <= q * k / m:
-            k_star = k
-    return [(ch, feat) for ch, feat, _p in ordered[:k_star]]
+    q_num, q_den = q.as_integer_ratio()
+    lower = upper = denominator = 1
+    if harmonic and m:
+        # Bound D*H_m by summing floors. Each term loses less than one unit.
+        # This keeps integers small even for a large family of comparisons.
+        denominator = 1 << 128
+        lower = sum(denominator // i for i in range(1, m + 1))
+        upper = lower + m
+    for k in range(m, 0, -1):
+        p_num, p_den = ordered[k - 1][2].as_integer_ratio()
+        left, right = p_num * m * q_den, q_num * k * p_den
+        if left * lower > right * denominator:
+            continue
+        if left * upper > right * denominator:
+            # Only a boundary case needs the full rational harmonic number.
+            exact = sum((Fraction(1, i) for i in range(1, m + 1)), Fraction(0))
+            lower = upper = exact.numerator
+            denominator = exact.denominator
+            if left * lower > right * denominator:
+                continue
+        return [(ch, feat) for ch, feat, _p in ordered[:k]]
+    return []
+
+
+def benjamini_hochberg(
+    cells: Iterable[tuple[int, str, float]], q: float = DEFAULT_FDR_Q
+) -> list[tuple[int, str]]:
+    """Benjamini-Hochberg step-up selection in deterministic probability order."""
+    return _step_up(cells, q, harmonic=False)
 
 
 def benjamini_yekutieli(
-    cells: list[tuple[int, str, float]], q: float = DEFAULT_FDR_Q
+    cells: Iterable[tuple[int, str, float]], q: float = DEFAULT_FDR_Q
 ) -> list[tuple[int, str]]:
     """
     Benjamini-Yekutieli FDR control: BH step-up with the harmonic factor
@@ -432,20 +466,19 @@ def benjamini_yekutieli(
     dependence. Lixity's manuscript-derived normal-tail values are exploratory;
     their calibration as null p-values has not been established.
     """
-    if not cells:
-        return []
-    m = len(cells)
-    harmonic = sum(1.0 / i for i in range(1, m + 1))
-    return benjamini_hochberg(cells, q=q / harmonic)
+    return _step_up(cells, q, harmonic=True)
 
 
 def fdr_rejects(
-    cells: list[tuple[int, str, float]], q: float = DEFAULT_FDR_Q, method: str = DEFAULT_FDR_METHOD
+    cells: Iterable[tuple[int, str, float]], q: float = DEFAULT_FDR_Q, method: str = DEFAULT_FDR_METHOD
 ) -> list[tuple[int, str]]:
     """Dispatch BH (default) or BY multiplicity control."""
-    if method.lower() in ("by", "benjamini-yekutieli", "benjamini_yekutieli"):
+    name = method.lower() if isinstance(method, str) else ""
+    if name in ("by", "benjamini-yekutieli", "benjamini_yekutieli"):
         return benjamini_yekutieli(cells, q=q)
-    return benjamini_hochberg(cells, q=q)
+    if name in ("bh", "benjamini-hochberg", "benjamini_hochberg"):
+        return benjamini_hochberg(cells, q=q)
+    raise ValueError("FDR method must be bh or by")
 
 
 def _all_finite(values: Iterable[float]) -> bool:
@@ -1162,11 +1195,15 @@ def _weighted_median(items: list[tuple[float, int]], total_weight: int) -> float
 def qn_estimator(values: list[float]) -> float:
     """Qn robust scale estimator (Rousseeuw & Croux 1993).
 
-    Qn = dn · {|xi − xj|; i < j}_(h) where h = ⌊n/2⌋·(⌊n/2⌋+1)/2 ≈ first
-    quartile of all pairwise distances.  Returns 0.0 for fewer than 2 observations.
+    Qn = 2.21914 · {|xi − xj|; i < j}_(h) where h = ⌊n/2⌋·(⌊n/2⌋+1)/2 ≈ first
+    quartile of all pairwise distances. Requires finite observations and
+    returns 0.0 for a sample of size zero or one.
     Uses O(n log n) exact order-statistic selection in O(n) space without
     materializing the O(n²) distance matrix.
     """
+    # NaN distances break the ordering invariant and can stall selection.
+    if any(not isinstance(value, int) and not math.isfinite(value) for value in values):
+        raise ValueError("Qn requires finite observations")
     n = len(values)
     if n < 2:
         return 0.0

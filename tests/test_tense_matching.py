@@ -77,13 +77,13 @@ def test_known_present_only_forms_are_not_also_productive_past(language, sentenc
     ("nl", "Wij moesten vertrekken.", 0, 2),
     ("nl", "Wij praatten zacht.", 0, 2),
     ("de", "Wir haben gesprochen.", 0, 2),
-    ("fr", "Nous avons parlé.", 2, 2),
-    ("it", "Noi abbiamo parlato.", 2, 2),
+    ("fr", "Nous avons parlé.", 0, 2),
+    ("it", "Noi abbiamo parlato.", 0, 2),
     ("es", "Nosotros hemos hablado.", 0, 2),
-    ("nl", "Wij hebben gesproken.", 2, 2),
+    ("nl", "Wij hebben gesproken.", 0, 2),
     ("en", "We have worked.", 0, 2),
-    ("pt", "Nós falamos.", 2, 2),
-    ("de", "Wir sind gewarnt.", 2, 2),
+    ("pt", "Nós falamos.", 0, 0),
+    ("de", "Wir sind gewarnt.", 2, 0),
 ])
 def test_past_forms_compounds_and_ambiguous_forms_keep_their_cues(language, sentence, present, past):
     markdown = "## Reference\n\n" + sentence + " " + sentence

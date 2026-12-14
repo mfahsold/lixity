@@ -18989,7 +18989,7 @@ window.LixityManuscriptLinks = {
     var meta = data.features[feature], chapter = data.chapters[chapterKey];
     text("metric-context-title", meta.label);
     text("metric-context-chapter", chapter.title);
-    text("metric-context-sample", chapter.sample);
+    text("metric-context-sample", chapter.sample + " · " + meta.support);
     text("metric-context-definition", meta.help +
       (chapter.values[feature].reason ? " " + chapter.values[feature].reason : ""));
     if (reference) reference.hash = "measure-" + feature;

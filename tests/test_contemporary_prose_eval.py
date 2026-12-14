@@ -25,14 +25,14 @@ class TestContemporaryProseBenchmark(unittest.TestCase):
         with self.assertRaises(ValueError):
             bench.wilson_interval(-1, 4)
 
-        for k, n in ((0, 1), (1, 1), (0, 10), (5, 10), (10, 10), (22, 24), (49, 54)):
+        for k, n in ((0, 1), (1, 1), (0, 3), (0, 10), (5, 10), (10, 10), (22, 24), (49, 54)):
             lo, hi = bench.wilson_interval(k, n)
             assert lo is not None and hi is not None
             p = k / n
             self.assertGreaterEqual(lo, 0.0)
             self.assertLessEqual(hi, 1.0)
-            self.assertLessEqual(lo, p + 1e-12)
-            self.assertGreaterEqual(hi, p - 1e-12)
+            self.assertLessEqual(lo, p)
+            self.assertGreaterEqual(hi, p)
             self.assertLess(lo, hi)
 
     def test_benchmark_is_deterministic_and_offline(self) -> None:

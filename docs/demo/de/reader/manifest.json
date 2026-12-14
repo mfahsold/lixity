@@ -18,7 +18,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-14T19:41:45.630611+00:00",
+  "created_at": "2026-12-14T20:24:51.742716+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -61,8 +61,8 @@
       "sha256": "cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8"
     },
     "index.html": {
-      "byte_length": 306115,
-      "sha256": "cab1018d7e3c9ff666658672d09b13ad16dad598d0960204d3bd4ccf27438287"
+      "byte_length": 307005,
+      "sha256": "59517d50307c45c3a9d3bcd0444ef9811e91f6d07bfdcb30171c22bb1bbc3cf5"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -111,7 +111,7 @@
   "mode": "reader",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:536f27b4-3d04-4661-997b-5988c8e47971",
+    "id": "urn:uuid:c81db917-9179-4b42-8087-57954f794c75",
     "language": "de",
     "title": "Schuppen 4 – Begleitheft für Leserinnen und Leser"
   },
@@ -120,7 +120,7 @@
       "chapters"
     ],
     "entry_count": 6,
-    "identity": "690737c97f014247245828b9b3dc016c5b1fa1750e8b954287e4b0996e1ffd5b",
+    "identity": "3c78747dadff6c64c361efdef2a1d1eb21c1de475fcc17433dee873d591a3a8e",
     "max_chapter": 7,
     "profile": "readers"
   },

@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ..format import num as format_num
+from ..format import precise_num
 from ..models import ChapterMetrics
 from ..status import FEATURE_LAYERS
 from ..style_fingerprint import (
@@ -14,6 +15,7 @@ from ..style_fingerprint import (
     MIN_COMPARABLE_SENTENCES,
     MIN_COMPARABLE_WORDS,
     REFERENCE_BAND_SIGMA,
+    SENTENCE_DISTRIBUTION_FEATURES,
     Z_COLOR_LIMIT,
     StyleFingerprint,
     z_color,
@@ -68,6 +70,24 @@ _FEATURE_DISPLAY_KEYS = {
 }
 
 
+def _comparison_gap(
+    fingerprint: StyleFingerprint, chapter: ChapterMetrics, field: str, labels: Mapping[str, str] | None,
+) -> str:
+    """Explain a missing score without replacing it with a measured zero."""
+    if fingerprint.values.get(field, {}).get(chapter.num) is None:
+        if chapter.words < MIN_COMPARABLE_WORDS:
+            return label(labels, "metric_context_min_words").format(minimum=MIN_COMPARABLE_WORDS)
+        if field in SENTENCE_DISTRIBUTION_FEATURES and chapter.sentences < MIN_COMPARABLE_SENTENCES:
+            return label(labels, "metric_context_min_sentences").format(minimum=MIN_COMPARABLE_SENTENCES)
+        return label(labels, "metric_context_missing")
+    status = fingerprint.baseline.get(field, {}).get("comparison_status")
+    if status in ("zero_mad_varying", "zero_mad_constant"):
+        return label(labels, "baseline_zero_mad")
+    if status == "insufficient_chapters":
+        return label(labels, "metric_context_too_few").format(minimum=fingerprint.thresholds.min_chapters)
+    return label(labels, "metric_context_missing")
+
+
 def render_metric_context(
     fingerprint: StyleFingerprint,
     chapters: Sequence[ChapterMetrics],
@@ -77,30 +97,35 @@ def render_metric_context(
     """Project existing chapter measurements into one shared, read-only inspector."""
     units = FEATURE_UNITS.get(language_key, FEATURE_UNITS["en"])
     features = {}
+    minimum = fingerprint.thresholds.min_chapters
     for field, key, unit in FEATURES:
         base = fingerprint.baseline.get(field, {})
-        supported = int(base.get("n", 0)) >= fingerprint.thresholds.min_chapters
+        n = int(base.get("n", 0))
+        support = label(labels, "metric_context_support_one" if n == 1 else "metric_context_support")
         features[field] = {
             "label": label(labels, _FEATURE_DISPLAY_KEYS.get(field, key)),
             "unit": units.get(field, unit),
             "help": label(labels, "help_" + FEATURE_HELP_KEYS.get(field, field)),
             "layer": FEATURE_LAYERS.get(field, ""),
-            "median": format_num(float(base["median"]), language_key, 2) if supported else "–",
-            "n": int(base.get("n", 0)),
+            "median": format_num(float(base["median"]), language_key, 2) if n >= minimum else "–",
+            "n": n,
+            "support": support.format(
+                count=format_num(n, language_key, 0), minimum=format_num(minimum, language_key, 0),
+            ),
         }
     chapter_data = {}
     for chapter in chapters:
+        words = label(labels, "words_one" if chapter.words == 1 else "words")
+        sentences = label(labels, "evidence_sentence_unit_one" if chapter.sentences == 1 else "sentences")
         chapter_data[str(chapter.num)] = {
             "title": f"{chapter.num}. {chapter.title}",
-            "sample": f"{chapter.words} {label(labels, 'words')} · {chapter.sentences} {label(labels, 'sentences')}",
+            "sample": (f"{format_num(chapter.words, language_key, 0)} {words} · "
+                       f"{format_num(chapter.sentences, language_key, 0)} {sentences}"),
             "values": {
                 field: {
                     "value": format_num(value, language_key, 2) if value is not None else "–",
                     "z": format_num(z, language_key, 2, signed=True) if z is not None else "–",
-                    "reason": (label(labels, "baseline_zero_mad")
-                               if z is None and value is not None and
-                               fingerprint.baseline.get(field, {}).get("comparison_status")
-                               in ("zero_mad_varying", "zero_mad_constant") else ""),
+                    "reason": _comparison_gap(fingerprint, chapter, field, labels) if z is None else "",
                 }
                 for field, _key, _unit in FEATURES
                 for value in [fingerprint.values.get(field, {}).get(chapter.num)]
@@ -254,8 +279,8 @@ def render_heatmap_panel(
     parts.append(
         details_start(L("heatmap_method"), extra_class="heatmap-method")
         + panel_guide(esc(reading))
-        + f'<p class="analysis-method">{method} · q = {N(fingerprint.thresholds.fdr_q, 2)}'
-        f' · |z*| ≥ {N(z_mild, 1)} · {L("zscore")} ±{N(Z_COLOR_LIMIT, 1)}</p>'
+        + f'<p class="analysis-method">{method} · q = {precise_num(fingerprint.thresholds.fdr_q, language_key)}'
+        f' · |z*| ≥ {precise_num(z_mild, language_key, 1)} · {L("zscore")} ±{N(Z_COLOR_LIMIT, 1)}</p>'
         + panel_guide(f'{L("cockpit_cohesion_summary")} · {consistency}')
         + f'<p class="hint">{help_term(labels, "expected_false_positives", L("expected_false_positives"))}: '
         f'~{N(fingerprint.expected_false_positives, 1)} · {help_term(labels, "fdr", L("fdr_flagged"))}: {fdr_total}</p>'
@@ -370,14 +395,10 @@ def render_heatmap_panel(
                 + ' tabindex="0" role="button"'
             )
             if z is None:
-                status = fingerprint.baseline.get(field_name, {}).get("comparison_status")
-                reason = (label(labels, "baseline_zero_mad")
-                          if fingerprint.values.get(field_name, {}).get(chapter.num) is not None
-                          and status in ("zero_mad_varying", "zero_mad_constant")
-                          else label(labels, "project_identity_unavailable"))
+                reason = _comparison_gap(fingerprint, chapter, field_name, labels)
                 description = esc(
                     f"{feature_name} · {label(labels, 'chapter')} {chapter.num} · "
-                    f"{reason}",
+                    f"{label(labels, 'project_identity_unavailable')} · {reason}",
                     quote=True,
                 )
                 parts.append(f'<td class="z"{cell_attrs} aria-label="{description}">–</td>')
@@ -417,62 +438,56 @@ def render_heatmap_panel(
                 )
         parts.append("</tr>")
     parts.append("</tbody></table></div>")
-    coupled = _render_coupled_style_patterns(
-        fingerprint, metrics.chapters, z_mild, labels, language_key
-    )
-    if coupled:
-        parts.append(coupled)
+    parts.append(_render_coupled_style_patterns(fingerprint, labels, language_key))
     parts.append("</section>")
     return "".join(parts)
 
 
 def _render_coupled_style_patterns(
     fingerprint: StyleFingerprint,
-    chapters: Sequence[ChapterMetrics],
-    z_mild: float,
     labels: Mapping[str, str] | None,
     language_key: str,
 ) -> str:
-    """Render combined multi-metric chapter style patterns when two or more linked z-scores align."""
+    """Link pairs of directional deviations, respecting the core's cutoff and register exemptions."""
     L, _, _ = panel_formatters(labels, language_key)
     patterns: tuple[tuple[str, Any], ...] = (
         (
             "style_pattern_distancing",
-            lambda z: (z.get("perception_verbs") or 0.0) >= z_mild
-            and ((z.get("nominalizations") or 0.0) >= z_mild or (z.get("passive_patterns") or 0.0) >= z_mild),
+            lambda z: z.get("filter_density", 0) > 0
+            and (z.get("nominalization_density", 0) > 0 or z.get("passive_density", 0) > 0),
         ),
         (
             "style_pattern_dense_narrative",
-            lambda z: (z.get("asl") or 0.0) >= z_mild and (z.get("dialogue_ratio") or 0.0) <= -z_mild,
+            lambda z: z.get("asl", 0) > 0 and z.get("dialog_pct", 0) < 0,
         ),
         (
             "style_pattern_fast_dialogue",
-            lambda z: (z.get("asl") or 0.0) <= -z_mild and (z.get("dialogue_ratio") or 0.0) >= z_mild,
+            lambda z: z.get("asl", 0) < 0 and z.get("dialog_pct", 0) > 0,
         ),
         (
             "style_pattern_expository",
-            lambda z: (z.get("function_words") or 0.0) >= z_mild and (z.get("modal_verbs") or 0.0) >= z_mild,
+            lambda z: z.get("function_word_pct", 0) > 0 and z.get("modal_density", 0) > 0,
         ),
     )
     items: list[str] = []
     for label_key, predicate in patterns:
-        matched = [
-            ch.num
-            for ch in chapters
-            if ch.num in fingerprint.z_scores and predicate(fingerprint.z_scores[ch.num])
-        ]
+        matched = [num for num, deviations in fingerprint.deviations.items() if predicate(deviations)]
         if not matched:
             continue
         links = " ".join(
             f'<a class="ctl ctl-sm" href="#ch-{num}" data-jump="#ch-{num}">{L("chapter")} {num}</a>'
             for num in matched
         )
-        items.append(f"<li><strong>{esc(L(label_key))}:</strong> {links}</li>")
+        items.append(f"<li><strong>{L(label_key)}</strong> {links}</li>")
     if not items:
         return ""
+    hint = label(labels, "style_coupled_hint").format(
+        threshold=precise_num(fingerprint.thresholds.z_mild, language_key, 1),
+    )
     return (
         f'<div class="style-coupled-patterns">'
-        f'<h3>{esc(L("style_coupled_patterns"))}</h3>'
+        f'<h3>{L("style_coupled_patterns")}</h3>'
+        f'<p class="ctl-note">{esc(hint)}</p>'
         f'<ul>{"".join(items)}</ul></div>'
     )
 

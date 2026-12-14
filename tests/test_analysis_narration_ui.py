@@ -6,7 +6,8 @@ import pytest
 
 from lixity.analyzer import CorpusAnalyzer
 from lixity.dialogue import dialogue_report
-from lixity.format import pct
+from lixity.diversity import DEFAULT_STRATIFIED_WINDOW
+from lixity.format import num, pct
 from lixity.language import get_language_profile
 from lixity.models import CorpusConfig, CorpusMetrics
 from lixity.pacing import pacing_report
@@ -93,7 +94,50 @@ def test_dialogue_keeps_every_chapter_in_manuscript_order_including_zero_turns(c
     assert chart[-1].findtext("./span[@class='val']") == "0.0% · 0 Recognized spans"
     details = panel.find("./details[@class='panel-disclosure dialogue-measurements']")
     assert details is not None and "open" not in details.attrib
-    assert len(details.findall(".//tbody/tr")) == count
+    rows = details.findall(".//tbody/tr")
+    assert len(rows) == count
+    assert rows[0].findall("td")[1].text == "1 (100.0%)"
+    assert rows[-1].findall("td")[1].text == "0 (—)"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_dialogue_without_spans_keeps_measured_zeros_and_omits_undefined_ratios(locale):
+    labels = get_language_profile(locale).labels
+    config = CorpusConfig(language="en")
+    report = dialogue_report("The garden was silent.", config).to_display_dict(config)
+    panel = ElementTree.fromstring(render_dialogue_panel(report, labels, locale))  # noqa: S314
+    summary = panel.findall("./div[@class='kpi-row']/div")
+    assert [tile.findtext("b") for tile in summary] == ["0", "0", pct(0, locale)]
+    tiles = {
+        "".join(tile.find("span").itertext()): tile.findtext("b")
+        for tile in panel.findall("./details[@id='dialogue-corpus-details']/div/div")
+    }
+    assert tiles[labels["dlg_avg_turn"]] == "—"
+    assert tiles[labels["dlg_short_turns"].format(max_words=config.short_turn_max_words)] == "—"
+    assert tiles[labels["dlg_turns_per_1000"]] == tiles[labels["dlg_tags_per_1000"]] == num(0, locale)
+    assert tiles[labels["dlg_tags"]] == tiles[labels["dlg_adverbial_tags"]] == "0 (—)"
+    assert [cell.text for cell in panel.findall(".//tbody/tr/td")[:4]] == ["0", "0 (—)", "0", "—"]
+
+
+@pytest.mark.parametrize(("text", "summary", "avg", "rate", "short", "tags", "adverbial"), [
+    ("", ["0", "0", "—"], "—", "—", "—", "0 (—)", "0 (—)"),
+    ('"?" She paused.', ["1", "0", "0.0%"], "0.0", "500.0", "0.0%", "0 (0.0%)", "0 (—)"),
+    ('"Come closer. Look."', ["1", "3", "100.0%"], "3.0", "333.3", "0.0%", "0 (0.0%)", "0 (—)"),
+    ('"Try again," he said.', ["1", "2", "50.0%"], "2.0", "250.0", "100.0%", "1 (100.0%)", "0 (0.0%)"),
+])
+def test_dialogue_rates_use_independent_word_span_and_tag_counts(text, summary, avg, rate, short, tags, adverbial):
+    config = CorpusConfig(language="en", short_turn_max_words=2)
+    report = dialogue_report(text, config).to_display_dict(config)
+    panel = ElementTree.fromstring(render_dialogue_panel(report))  # noqa: S314
+    assert [tile.findtext("b") for tile in panel.findall("./div[@class='kpi-row']/div")] == summary
+    tiles = panel.findall("./details[@id='dialogue-corpus-details']/div/div")
+    assert [tile.findtext("b") for tile in tiles[:3]] == [avg, rate, short]
+    tag_tiles = [tile for tile in tiles if tile.findtext("span") in ("Dialogue tags", "Adverbial tags")]
+    assert [tile.findtext("b") for tile in tag_tiles] == [tags, adverbial]
+    if report["chapters"]:
+        cells = panel.findall(".//tbody/tr/td")
+        assert cells[1].text == f'{report["short_turns"]} ({short})'
+        assert cells[3].text == (num(report["dialogue_asl"]) if report["dialogue_words"] else "—")
 
 
 @pytest.mark.parametrize("locale", LOCALES)
@@ -177,6 +221,33 @@ def test_pacing_sticky_examples_explain_measured_counts_without_guessing_a_rule(
     legacy = render_pacing_panel(report, language_key="en")
     assert "The thresholds are unavailable in this report." in legacy
     assert "13 of 17 words are function words (76.47%)" in legacy
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_stratified_mattr_help_uses_windows_of_matching_tokens(locale):
+    labels = get_language_profile(locale).labels
+    metrics = CorpusAnalyzer(CorpusConfig(language="en")).analyze_text(
+        "She walked under a colorful sky. " * DEFAULT_STRATIFIED_WINDOW
+    )
+    panel = ElementTree.fromstring(render_sentence_dist_panel(metrics, labels, locale))  # noqa: S314
+    tips = panel.findall("./details//span[@class='help']")
+    assert [tip.text for tip in tips] == [labels["lex_action_mattr"], labels["lex_desc_mattr"]]
+    for tip, key in zip(tips, ("help_lex_action", "help_lex_desc"), strict=True):
+        assert "{window}" in labels[key]
+        assert tip.attrib["data-help"] == labels[key].format(window=DEFAULT_STRATIFIED_WINDOW)
+
+
+def test_stratified_mattr_keeps_each_minimum_and_resolves_partial_labels():
+    analyzer = CorpusAnalyzer(CorpusConfig(language="en"))
+    text = "She walked home. "
+    short = analyzer.analyze_text(text * (DEFAULT_STRATIFIED_WINDOW - 1))
+    assert "MATTR" not in render_sentence_dist_panel(short)
+    metrics = analyzer.analyze_text(text * DEFAULT_STRATIFIED_WINDOW)
+    labels = {"lex_action_mattr": "Verb matches"}
+    panel = ElementTree.fromstring(render_sentence_dist_panel(metrics, labels))  # noqa: S314
+    tip, = panel.findall("./details//span[@class='help']")
+    assert tip.text == "Verb matches"
+    assert f"{DEFAULT_STRATIFIED_WINDOW} words matching verb patterns" in tip.attrib["data-help"]
 
 
 def test_sentence_distribution_names_the_effective_word_ranges():
@@ -691,3 +762,12 @@ def test_metric_deep_links_include_interpretation_and_counting_floors(locale):
     assert f"{MIN_TOKENS_LD}" in reviews["hd_d"]
     assert f"{DEFAULT_MATTR_WINDOW}" in reviews["hd_d"]
     assert reviews["flesch"] != reviews["lix"]
+
+
+def test_unavailable_generic_dialogue_patterns_do_not_read_as_measured_zero():
+    config = CorpusConfig(language="generic")
+    report = dialogue_report("The garden was silent.", config).to_display_dict(config)
+    panel = ElementTree.fromstring(render_dialogue_panel(report))  # noqa: S314
+    cells = panel.findall(".//tbody/tr/td")
+    assert [cell.text for cell in cells[-2:]] == ["—", "—"]
+    assert cells[0].text == "0"

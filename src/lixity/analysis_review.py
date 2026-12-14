@@ -31,6 +31,7 @@ from .workspace import resolve_manuscript_target
 ReviewStatus = Literal["kept", "changed", "later"]
 _MAX_STATE_BYTES = 4 * 1024 * 1024
 # Marker semantics are part of the review context, even with unchanged settings.
+_LEXICAL_ANCHOR_POLICY = "finite-anchors/1"
 _ANALYSIS_POLICY = "tense-review/6"
 _ENGLISH_REVIEW_POLICY = "en-tense-review/verb-groups-and-order-1"
 _GERMAN_LEXICAL_POLICY = "de-tense-cues/conservative-1"
@@ -136,6 +137,9 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
         config.praesens_regex is None or config.praeteritum_regex is None
     ):
         analysis_context["english_review_policy"] = _ENGLISH_REVIEW_POLICY
+    if (resolved.key in {"de", "en", "es", "fr", "it", "nl", "pt"} and _LEXICAL_ANCHOR_POLICY is not None
+            and config.tense_model is None and config.praesens_regex is None and config.praeteritum_regex is None):
+        analysis_context["anchor_policy"] = _LEXICAL_ANCHOR_POLICY
     analysis_hash = passage_hash if scope else _hash(analysis_context)
     state, state_hash = _read(repository)
     saved = {

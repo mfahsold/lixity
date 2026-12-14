@@ -10,8 +10,11 @@ import json
 from lixity.api import dashboard
 from lixity.language import get_language_profile
 from tests.locales import LOCALES
-text = "\\n\\n".join(f"## Chapter {n}\\n\\n" + (("moss " * length).strip() + ". ") * 20
-                       for n, length in enumerate((8, 9, 10, 11, 70), 1))
+def chapter(n, length, quoted):
+    line = ("moss " * length).strip() + "."
+    return f"## Chapter {n}\\n\\n" + (line + " ") * (20 - quoted) + ("“" + line + "” ") * quoted
+text = "\\n\\n".join(chapter(n, length, quoted)
+                   for n, (length, quoted) in enumerate([(8, 12), (9, 11), (10, 10), (11, 9), (70, 0)], 1))
 settings = {"register_profiles": {'Letters <img src=x onerror="window.scopeInjected=true">': {}},
             "chapter_registers": {"2": 'Letters <img src=x onerror="window.scopeInjected=true">',
                                    "4": 'Letters <img src=x onerror="window.scopeInjected=true">'},
@@ -21,6 +24,7 @@ print(json.dumps({locale: {"html": dashboard(text, language=locale, title="Synth
                          "status": get_language_profile(locale).labels["analysis_scope_status"],
                          "fdr_label": get_language_profile(locale).labels["fdr_flagged"],
                          "fdr_yes": get_language_profile(locale).labels["research_value_yes"],
+                         "pair": get_language_profile(locale).labels["style_pattern_dense_narrative"],
                          "exemption": get_language_profile(locale).labels["analysis_scope_exemption"]}
                   for locale in LOCALES}))
 `, {root});
@@ -73,6 +77,12 @@ print(json.dumps({locale: {"html": dashboard(text, language=locale, title="Synth
         assert.equal(await pov.locator('option').count(), 3, 'Name mentions create no inferred POV group');
         await register.selectOption('r-0');
         assert.deepEqual(await visible(), [2, 4]);
+        const patterns = page.locator('#heatmap .style-coupled-patterns');
+        assert.equal(await patterns.locator('strong').textContent(), fixture.pair);
+        assert.equal(await patterns.locator('a').getAttribute('href'), '#ch-5',
+          'Whole-manuscript exploratory links remain independent of comparison table filters');
+        assert.ok(await patterns.locator('h3, p, strong, a').evaluateAll(nodes =>
+          nodes.every(node => node.scrollWidth <= node.clientWidth)), `${locale}/${width}: pattern labels fit`);
         await pov.selectOption('p-0');
         assert.deepEqual(await visible(), [], 'Independent declarations combine by intersection');
         assert.equal(await page.locator('#heatmap-empty').isVisible(), true);
@@ -116,6 +126,9 @@ print(json.dumps({locale: {"html": dashboard(text, language=locale, title="Synth
           await page.locator('#analysis-scope').scrollIntoViewIfNeeded();
           await page.screenshot({path: path.join(artifacts, `scope-${width}.png`), animations: 'disabled'});
         }
+        await patterns.locator('a').click();
+        await page.locator('#ch-5.flash').waitFor();
+        assert.deepEqual(errors, []);
         await page.close();
       }
     }

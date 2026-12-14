@@ -8,7 +8,7 @@ Pure, deterministic implementations of the established indices:
   length/factor scores, with factors completed at TTR <= 0.72.
 - **MATTR** (Covington & McFall 2010): moving-average TTR over a 50-token window.
 - **Maas a²** (Maas 1972): (log10 N − log10 V) / (log10 N)².
-- **Yule's K** (Yule 1944): 10^4 · (Σ m² V_m − N) / (N(N−1)).
+- **Yule's K** (finite-sample variant): 10^4 · (Σ m² V_m − N) / (N(N−1)).
 
 HD-D, MTLD and Maas use a local short-text policy of at least
 :data:`MIN_TOKENS_LD` tokens. MATTR requires a full window; Yule's K returns
@@ -51,21 +51,16 @@ def hd_d_stats(tokens: list[str]) -> tuple[float | None, float]:
     n = len(tokens)
     if n < MIN_TOKENS_LD:
         return None, 0.0
-    # Types with the same frequency have identical draw-presence probabilities.
+    # All types share a denominator. Count draws containing each type using
+    # integers, rounding only the final ratio. In particular a draw from
+    # all-unique tokens has TTR exactly one, independent of corpus length.
     frequency_counts = Counter(Counter(tokens).values())
-    presence = []
-    for frequency, type_count in frequency_counts.items():
-        if n - frequency < HD_D_DRAW_SIZE:
-            probability = 1.0
-        else:
-            # P(type absent) = product((N - f - i) / (N - i)), i=0..41.
-            # log1p/expm1 retain precision for rare types in long texts.
-            log_absence = math.fsum(
-                math.log1p(-frequency / (n - i)) for i in range(HD_D_DRAW_SIZE)
-            )
-            probability = -math.expm1(log_absence)
-        presence.append(type_count * probability)
-    return math.fsum(presence) / HD_D_DRAW_SIZE, 0.0
+    draws = math.comb(n, HD_D_DRAW_SIZE)
+    type_occurrences = sum(
+        type_count * (draws - math.comb(n - frequency, HD_D_DRAW_SIZE))
+        for frequency, type_count in frequency_counts.items()
+    )
+    return type_occurrences / (HD_D_DRAW_SIZE * draws), 0.0
 
 
 def _mtld_pass(
@@ -80,14 +75,16 @@ def _mtld_pass(
     for tok in seq:
         types.add(tok)
         seg_len += 1
-        ttr = len(types) / seg_len
-        if seg_len >= min_factor_len and ttr <= threshold:
+        if seg_len >= min_factor_len and len(types) / seg_len <= threshold:
             factors += 1.0
             types.clear()
             seg_len = 0
     if seg_len > 0:
-        ttr = len(types) / seg_len
-        factors += (1.0 - ttr) / (1.0 - threshold)
+        # A run shorter than the minimum may already be below the threshold.
+        # Bound its interpolated weight to one factor. Count repeats directly
+        # to avoid cancellation when only a few tokens recur in a long run.
+        repeats = seg_len - len(types)
+        factors += min(1.0, repeats / (seg_len * (1.0 - threshold)))
     return factors
 
 
@@ -98,7 +95,7 @@ def mtld(tokens: list[str], threshold: float = DEFAULT_MTLD_THRESHOLD) -> float 
     Each local pass completes a factor at TTR <= ``threshold`` once at least
     ``DEFAULT_MTLD_MIN_FACTOR_LEN`` (5) tokens have been seen, resets the
     token/type inventory, and counts a trailing run as
-    ``(1 - TTR) / (1 - threshold)`` factors. Returns None below the local
+    ``min(1, (1 - TTR) / (1 - threshold))`` factors. Returns None below the local
     ``MIN_TOKENS_LD`` (100) token floor or for zero factors (all-unique tokens).
 
     Raise ValueError unless threshold is a finite number strictly between 0
@@ -172,8 +169,10 @@ def stratified_mattr(
 
 
 def yules_k(tokens: list[str]) -> float:
-    """Finite-sample Yule's K = 10^4 * (Σ m² V_m − N) / (N (N − 1)) (Yule 1944).
+    """Finite-sample Yule's K = 10^4 * (Σ m² V_m − N) / (N (N − 1)).
 
+    This scales the probability of drawing an equal pair without replacement.
+    For comparison with the N² convention, multiply the result by (N − 1)/N.
     0.0 for fewer than 2 tokens or all-unique tokens (no repetition).
     """
     n = len(tokens)
@@ -181,7 +180,7 @@ def yules_k(tokens: list[str]) -> float:
         return 0.0
     counts = Counter(tokens)
     m2 = sum(c * c for c in counts.values())
-    return 10000.0 * (m2 - n) / (n * (n - 1))
+    return 10_000 * (m2 - n) / (n * (n - 1))
 
 
 def maas_a2(n_tokens: int, v_types: int) -> float | None:

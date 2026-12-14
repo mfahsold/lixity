@@ -70,6 +70,7 @@ def test_heatmap_missing_chapter_value_does_not_claim_zero_mad_caused_it():
                          + r'"[^>]*data-metric-feature="asl"[^>]*>', html)[0]
     assert "Zero MAD comparison" in cell(1)
     assert "Measurement unavailable" in cell(4)
+    assert "at least 100 words" in cell(4)
     assert "Zero MAD comparison" not in cell(4)
 
 

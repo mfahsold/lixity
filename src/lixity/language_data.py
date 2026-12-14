@@ -1099,6 +1099,8 @@ GERMAN_PRODUCTIVE_PARTICIPLE = (
     r"ge(?:[^\W\d_]{2,}t|[^\W\d_]{3,}en)|[^\W\d_]{3,}iert)"
 )
 
+DUTCH_SUBJECT_PAST = r"\b(?:ik|je|jij|hij|zij|ze|wij|we|jullie|u)\s+\w{3,}(?:te|de|ten|den)\b"
+
 # Regular tense candidates complement the curated forms; they remain heuristic.
 # Captures the productive endings/auxiliary constructions of the narrative tense,
 # protected against noun false positives by stop lists.
@@ -1147,7 +1149,7 @@ LANGUAGE_PATTERNS = {
     },
     "nl": {
         "praeteritum": [
-            r"\b(?:ik|je|jij|hij|zij|ze|wij|we|jullie|u)\s+\w{3,}(?:te|de|ten|den)\b",
+            DUTCH_SUBJECT_PAST,
             r"\b(?:heb|hebt|heeft|hebben|had|hadden|ben|bent|is|zijn|was|waren)\s+\w*ge\w+(?:t|d|en)\b",
         ],
     },

@@ -5,6 +5,22 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Count recognized compound tenses once, reduce noun and infinitive matches
+  and leave selected ambiguous forms uncounted. Recheck saved default tense
+  decisions in all seven languages. Custom patterns and grammatical models
+  keep their existing behavior.
+- Show the eligible chapter count, required minimum and reason for missing
+  comparisons. Use the actual chapter deviations for paired suggestions.
+  Distinguish zero observations from undefined dialogue ratios and explain
+  the matching-word window for vocabulary comparisons.
+- Preserve exact BH/BY decision boundaries, correct scale sensitivity in
+  the Huber location helper, reject nonfinite Qn input and improve HD-D,
+  MTLD and Yule arithmetic. Add optional Lean proofs and parity checks.
+- Add offline checks against Universal Dependencies and Portuguese Fables-DTR,
+  and a reproducible simulation of same-sample selection. Document coverage
+  losses and the limits of nominal error rates. Keep Wilson interval
+  endpoints exact when all or none of the observations match.
+- Reduce gaps in crowded PDF tables to keep long tense labels intact.
 - Improve English tense and perception cues for contracted forms, noun
   phrases, auxiliaries and nonfinite verbs. Reuse perception decisions in
   paragraph evidence, chapter counts, showing and scene entry and exit cues.

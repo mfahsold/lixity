@@ -25,7 +25,7 @@ from lixity.tense import TenseMatcher
     ("Die Brücke war renoviert worden.", (0, 1)),
     ("Der Plan ist finanziert worden.", (0, 1)),
     ("Ich habe Bedenken.", (1, 0)),
-    ("Die Tür ist geschlossen.", (1, 1)),
+    ("Die Tür ist geschlossen.", (1, 0)),
     ("Die Tür ist renoviert.", (1, 0)),
     ("Ich habe gewissen Mut.", (1, 0)),
     ("Ich habe geraden Rücken.", (1, 0)),
@@ -39,7 +39,7 @@ from lixity.tense import TenseMatcher
     ("Ich habe und sie haben geschlafen.", (1, 1)),
     ("Ich habe geschlafen, und gehe.", (1, 1)),
     ("geschlafen getroffen gehabt gebaut renoviert", (0, 0)),
-    ("Ich habe ge123t.", (1, 1)),
+    ("Ich habe ge123t.", (1, 0)),
     ("Ich habe gelben Stoff.", (1, 0)),
     ("Ich habe und er renoviert.", (1, 0)),
 ])

@@ -366,7 +366,7 @@ def _column_alignments(rows: list[list[str]]) -> list[str]:
 
 def _column_widths(header: list[str], rows: list[list[str]], text_face: EmbeddedFont,
                    heading_face: EmbeddedFont, size: float, measure: float,
-                   gap: float) -> tuple[list[float], float]:
+                   gap: float) -> tuple[list[float], float, float]:
     """Fit column widths so no word is broken and long cells wrap.
 
     A naive proportional fit squeezes narrow numeric columns until their
@@ -388,14 +388,20 @@ def _column_widths(header: list[str], rows: list[list[str]], text_face: Embedded
                 floor = max(floor, text_width(word, text_face, size))
         floors.append(floor + size * 0.6)
         naturals.append(natural)
+    # Keep words such as a localized tense label intact by using spare
+    # inter-column space before squeezing the widest column below its floor.
+    min_scale = 0.78
+    if columns > 1:
+        fitting_gap = (measure - min_scale * sum(floors)) / (columns - 1)
+        gap = min(gap, max(6.0, fitting_gap))
     available = measure - gap * (columns - 1)
     if available <= 0:
-        return floors, size
+        return floors, size, gap
     if sum(floors) > available:
         # Prefer a slightly smaller table over broken words: a proportional
         # squeeze closes every column by a character and breaks every heading.
         # 0.78 keeps the type legible while the widest columns give way.
-        factor = max(0.78, available / sum(floors))
+        factor = max(min_scale, available / sum(floors))
         size = round(size * factor, 2)
         floors = [width * factor for width in floors]
         naturals = [width * factor for width in naturals]
@@ -423,7 +429,7 @@ def _column_widths(header: list[str], rows: list[list[str]], text_face: Embedded
                       for cap, width, grow in zip(caps, widths, growth, strict=False)]
         else:
             widths = [width + leftover / columns for width in widths]
-    return widths, size
+    return widths, size, gap
 
 
 #: Table type is a step below the body so tables read as reference material.
@@ -446,12 +452,12 @@ def _add_table(document: Document, item: _TableData, size: float, leading: float
     for index, alignment in enumerate(item.alignments[:len(alignments)]):
         if alignment:
             alignments[index] = alignment
-    widths, drawn_size = _column_widths(
+    widths, drawn_size, gap = _column_widths(
         item.header, item.rows, document.fonts.face("text"), document.fonts.face("heading"),
         round(size * _TABLE_SCALE, 1), document.measure, _TABLE_GAP,
     )
     document.add_table(Table(
-        rows=rows, widths=widths, gap=_TABLE_GAP, alignments=alignments,
+        rows=rows, widths=widths, gap=gap, alignments=alignments,
         size=drawn_size, leading=1.32, header=True, repeat_header=True,
         row_rules=len(item.rows) >= 8, row_gap=drawn_size * 0.34,
         space_before=leading * 0.25, space_after=leading,

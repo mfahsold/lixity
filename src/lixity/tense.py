@@ -3,8 +3,8 @@
 Productive endings may collide with explicitly listed present forms. This
 matcher rejects those contradictory past candidates. German perfect constructions
 own their auxiliary and participle instead of double counting: listed pairs or
-productive candidates in a bounded head context. Other compound ambiguities
-remain lexical cues.
+productive candidates in a bounded head context. Unlicensed combinations
+retain the finite auxiliary where available.
 """
 
 import re
@@ -15,12 +15,20 @@ from typing import Any
 from .english_tense import english_spans
 from .language import ResolvedLanguage, compile_pattern
 from .language_data import (
+    DUTCH_SUBJECT_PAST,
     GERMAN_ARTICLE_CONTRACTIONS,
     GERMAN_PERFECT_FORMS,
     GERMAN_PERFECT_PARTICIPLES,
     GERMAN_PRODUCTIVE_PARTICIPLE,
     LANGUAGE_PATTERNS,
     PROFILE_DATA,
+)
+from .lexical_context import (
+    GERMAN_EXTRA_PARTICIPLES,
+    passive_part,
+    perfect_pair,
+    portuguese_preterite,
+    skip_surface,
 )
 from .models import CorpusConfig
 from .quotation import QuotationAnalysis
@@ -29,7 +37,7 @@ _WORD = re.compile(r"\w+")
 _BLANK_LINE = re.compile(r"\n\s*\n")
 _PERFECT_MAX_CLAUSE_WORDS = 12
 _CLAUSE_END = re.compile(r"[.!?,;:]")
-_SPANISH_HABER = frozenset({"he", "has", "ha", "hemos", "habéis", "han"})
+_EXISTENTIAL = {"es": {"hay"}, "pt": {"há"}}
 _GERMAN_GE_ADJECTIVES = frozenset({
     "gelben", "genauen", "gemeinen", "geringen", "gesamten", "gesunden",
     "gewissen", "geraden", "geheimen", "getreuen", "gewohnten",
@@ -47,7 +55,6 @@ _ITALIAN_DETERMINERS = frozenset({
     "mio", "mia", "tuo", "tua", "suo", "sua", "nostro", "nostra", "vostro", "vostra",
 })
 _ITALIAN_ELIDED_DETERMINERS = frozenset({"l", "un", "dell", "all", "dall", "nell", "sull"})
-_COMPOUND_STARTER_RE = re.compile(r"^\\b\(\?:([^)]+)\)\\s\+")
 
 
 def _curated_word_set(pattern: str) -> frozenset[str]:
@@ -89,15 +96,14 @@ class TenseMatcher:
             config.praesens_regex is None and config.praeteritum_regex is None
         )
         curated = PROFILE_DATA[language.key]
-        self._curated_present = compile_pattern(curated["praesens_regex"])
-        self._curated_past = compile_pattern(curated["praeteritum_regex"])
         self._curated_present_words = _curated_word_set(curated["praesens_regex"])
         self._curated_past_words = _curated_word_set(curated["praeteritum_regex"])
         self._pronouns = frozenset(word.lower() for word in language.lexicon.get("pronouns", ()))
-        self._auxiliaries = frozenset(word.lower() for word in language.lexicon.get("auxiliaries", ()))
         self._german = language.key == "de"
         self._english = language.key == "en"
-        self._spanish = language.key == "es"
+        self._language = language.key
+        self._curated_present_words = self._curated_present_words.union(_EXISTENTIAL.get(language.key, ()))
+        self._ambiguous = self._curated_present_words & self._curated_past_words
         self._italian = language.key == "it"
         self._model = config.tense_model
         self._scope = config.tense_scope
@@ -106,28 +112,22 @@ class TenseMatcher:
         if self._model and model_language != language.key:
             raise ValueError("The selected grammatical tense model does not match the explicit analysis language")
         self._perfect_auxiliaries = {
-            form: GERMAN_PERFECT_PARTICIPLES[family]
+            form: GERMAN_PERFECT_PARTICIPLES[family] | GERMAN_EXTRA_PARTICIPLES[family]
             for family, forms in GERMAN_PERFECT_FORMS.items() for form in forms
         }
         self._sein_forms = frozenset(GERMAN_PERFECT_FORMS["sein"])
         self._haben_forms = frozenset(GERMAN_PERFECT_FORMS["haben"])
-        self._known_participles = frozenset().union(*GERMAN_PERFECT_PARTICIPLES.values())
+        self._known_participles = frozenset().union(*self._perfect_auxiliaries.values())
         self._productive_participle = compile_pattern(GERMAN_PRODUCTIVE_PARTICIPLE)
         self._function_words = language.function_words
         self._conjunctions = frozenset(word.lower() for word in language.lexicon.get("conjunctions", ()))
         self._productive_cache: dict[str, bool] = {}
         extras = LANGUAGE_PATTERNS.get(language.key, {}).get("praeteritum", [])
         single_pats = [f"(?:{e})" for e in extras if r"\s" not in e]
-        compound_pats = [f"(?:{e})" for e in extras if r"\s" in e]
         self._single_past_re = compile_pattern("|".join(single_pats)) if single_pats else None
-        self._compound_past_re = compile_pattern("|".join(compound_pats)) if compound_pats else None
-        starters: set[str] = set()
-        for pat in extras:
-            if r"\s" in pat:
-                m = _COMPOUND_STARTER_RE.match(pat)
-                if m is not None:
-                    starters.update(w.lower() for w in m.group(1).split("|"))
-        self._compound_starters = frozenset(starters)
+        # The Dutch weak past has a separate subject-led pattern. Auxiliary
+        # patterns are handled by group licensing, never by a second scan.
+        self._dutch_past = compile_pattern(DUTCH_SUBJECT_PAST) if language.key == "nl" else None
         self._single_past_cache: dict[str, bool] = {}
 
     def _is_productive_participle(self, word: str) -> bool:
@@ -148,7 +148,9 @@ class TenseMatcher:
             return False
         hit = self._single_past_cache.get(word)
         if hit is None:
-            hit = self._single_past_re.fullmatch(word) is not None
+            hit = self._single_past_re.fullmatch(word) is not None or (
+                self._language == "pt" and portuguese_preterite(word)
+            )
             self._single_past_cache[word] = hit
         return hit
 
@@ -169,6 +171,10 @@ class TenseMatcher:
             participles = self._perfect_auxiliaries.get(aux_low)
             if participles is None or (constructions and aux_start < constructions[-1][1]):
                 continue
+            if index and aux_low.endswith("en") and tokens[index - 1][3] == "zu":
+                gap = text[tokens[index - 1][1]:aux_start]
+                if gap.isspace() and not _BLANK_LINE.search(gap):
+                    continue
             previous_end = aux_end
             best: tuple[int, int, bool] | None = None
             stop = min(n_words, index + _PERFECT_MAX_CLAUSE_WORDS + 1)
@@ -319,90 +325,63 @@ class TenseMatcher:
         constructions = self._german_perfect_spans(text, word_tokens) if self._german else []
         starts = [start for start, _, _ in constructions]
 
-        def consumed(start: int, end: int, *, licensed_only: bool = False) -> bool:
+        def consumed(start: int, end: int) -> bool:
             if not starts:
                 return False
             index = bisect_right(starts, start) - 1
             return (index >= 0 and end <= constructions[index][1]
-                    and (not licensed_only or constructions[index][2]))
+                    and constructions[index][2])
 
-        past = [(start, end) for start, end, _ in constructions]
-        spanish_auxiliary_starts: set[int] = set()
-        i = 0
-        n_words = len(word_tokens)
-        while i < n_words:
-            w_start, w_end, w_raw, w_low = word_tokens[i]
-            m_span: tuple[int, int] | None = None
-            m_words: tuple[str, ...] = ()
-            if w_low in self._curated_past_words:
-                m_span = (w_start, w_end)
-                m_words = (w_raw,)
-                i += 1
-            else:
-                if self._is_single_productive_past(w_low):
-                    m_span = (w_start, w_end)
-                    m_words = (w_raw,)
-                    i += 1
-                elif (
-                    w_low in self._compound_starters
-                    and self._compound_past_re is not None
-                    and i + 1 < n_words
-                ):
-                    cm = self._compound_past_re.match(text, w_start)
-                    if cm is not None:
-                        c_end = cm.end()
-                        m_span = (w_start, c_end)
-                        m_words = (w_raw, word_tokens[i + 1][2])
-                        i += 2 if c_end >= word_tokens[i + 1][1] else 1
-                if m_span is None:
-                    i += 1
-                    continue
-            if consumed(m_span[0], m_span[1]):
+        past = [(start, end) for start, end, licensed in constructions if licensed]
+        suppressed: set[int] = set()
+        for i, (start, end, raw, word) in enumerate(word_tokens):
+            if i in suppressed or consumed(start, end):
                 continue
-            # Only single finite candidates and pronoun + finite candidates
-            # are eligible. A compound's participle may share a present-form
-            # spelling, as in German "haben erzählt". Preserve auxiliary-led
-            # candidates, including ambiguous pronoun/auxiliary spellings.
-            if (
-                self._german
-                and len(m_words) > 1
-                and w_low in self._perfect_auxiliaries
-                and (m_words[-1].istitle() or m_words[-1].lower() in _GERMAN_GE_ADJECTIVES)
+            previous = ""
+            if i:
+                gap = text[word_tokens[i - 1][1]:start]
+                if gap.isspace() and not _BLANK_LINE.search(gap):
+                    previous = word_tokens[i - 1][3]
+            # A listed homograph is not evidence for both tenses. An
+            # auxiliary may still license it inside a group ("a dit").
+            if word in self._ambiguous or skip_surface(
+                self._language, raw, word, previous, productive=word not in self._curated_past_words,
             ):
-                # Reject nominal spellings and listed adjectives without rescanning
-                # the rejected phrase for new standalone suffix matches.
-                # Unlisted lowercase forms keep their independent lexical cues:
-                # absence from the inventory must not manufacture present tense.
+                suppressed.add(i)
                 continue
-            finite_candidate = (
-                len(m_words) == 1
-                or (len(m_words) == 2 and w_low in self._pronouns and w_low not in self._auxiliaries)
-            )
-            last_low = m_words[-1].lower()
-            if (
-                finite_candidate
-                and last_low in self._curated_present_words
-                and last_low not in self._curated_past_words
+            if i + 1 < len(word_tokens):
+                next_start, next_end, _, following = word_tokens[i + 1]
+                gap = text[end:next_start]
+                if gap.isspace() and not _BLANK_LINE.search(gap):
+                    if perfect_pair(self._language, word, following, previous):
+                        suppressed.update((i, i + 1))
+                        if i + 2 < len(word_tokens):
+                            third_start, third_end, _, third = word_tokens[i + 2]
+                            sep = text[next_end:third_start]
+                            if (sep.isspace() and not _BLANK_LINE.search(sep)
+                                    and passive_part(self._language, following, third)):
+                                next_end = third_end
+                                suppressed.add(i + 2)
+                        past.append((start, next_end))
+                        continue
+                    if passive_part(self._language, word, following):
+                        suppressed.add(i + 1)
+                    if (self._dutch_past is not None and word in self._pronouns
+                            and following not in self._curated_present_words
+                            and self._dutch_past.fullmatch(text, start, next_end)):
+                        past.append((start, next_end))
+                        suppressed.update((i, i + 1))
+                        continue
+            if word in self._curated_past_words or (
+                word not in self._curated_present_words and self._is_single_productive_past(word)
             ):
-                continue
-            past.append(m_span)
-            # The Spanish default past pattern includes adjacent haber + regular
-            # participle candidates. Count the detected group once, not also
-            # as an isolated present auxiliary. The regex is still lexical, not
-            # a POS tagger, and other languages' have/be ambiguities stay intact.
-            if (
-                self._spanish
-                and len(m_words) == 2
-                and w_low in _SPANISH_HABER
-                and not _BLANK_LINE.search(text[m_span[0]:m_span[1]])
-            ):
-                spanish_auxiliary_starts.add(m_span[0])
+                past.append((start, end))
         present = [
             (w_start, w_end)
             for index, (w_start, w_end, w_raw, w_low) in enumerate(word_tokens)
             if w_low in self._curated_present_words
-            and w_start not in spanish_auxiliary_starts
-            and not consumed(w_start, w_end, licensed_only=True)
+            and index not in suppressed
+            and not consumed(w_start, w_end)
             # A title-case form immediately after a fused preposition and
             # article ("beim Lesen") is a nominal use, not a finite cue.
             and not (self._german and w_raw.istitle() and _after_german_article_contraction(text, word_tokens, index))

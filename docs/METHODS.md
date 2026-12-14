@@ -167,7 +167,7 @@ Per feature $f$ over $n$ measurable chapters with values $x_1,\dots,x_n$:
 
 | Quantity | Definition | Notes |
 | :--- | :--- | :--- |
-| Centre | $\tilde{x} = \mathrm{median}(x_i)$ | robust to single outliers; `huber_location()` provides an IRLS Huber M-estimator ($k=1.345$, MAD scale) |
+| Centre | $\tilde{x} = \mathrm{median}(x_i)$ | The chapter fingerprint uses the median for every feature. |
 | Spread | $\mathrm{MAD} = \mathrm{median}(\lvert x_i - \tilde{x}\rvert)$ | 0 for $n < 2$; `split_mad()` gives asymmetric lower/upper $\sigma_{\mathrm{MAD}}$ around the median |
 | Sigma | $\sigma = 1.4826 \cdot \mathrm{MAD}$ | rounded normal-consistency factor $1/\Phi^{-1}(0.75)$; `mad_finite_sample_factor(n)` provides Croux & Rousseeuw (1992) small-sample $b_n$ |
 | Skew & fences | $\mathrm{MC} \in [-1, 1]$ (`medcouple()`) | Brys et al. (2004) non-parametric skewness; `adjusted_boxplot_fences()` uses Hubert & Vandervieren (2008) fences ($Q_1 - 1.5 e^{-4\mathrm{MC}}\mathrm{IQR}$, $Q_3 + 1.5 e^{3\mathrm{MC}}\mathrm{IQR}$ for $\mathrm{MC} \ge 0$, swapped exponents for $\mathrm{MC} < 0$) |
@@ -180,6 +180,24 @@ also preserves cancellation residuals that could disappear if each observation
 were scaled first. MAD reuses the shared median. Ordinary finite rounding,
 signed-zero and empty-input conventions are unchanged; this is not a claim of
 exact arithmetic throughout every downstream statistic.
+
+The separate `huber_location()` helper uses the clipped score from
+[Huber's location estimator (1964)](https://doi.org/10.1214/aoms/1177703732).
+Lixity starts at the median and fixes $s=1.4826\cdot\mathrm{MAD}$ there.
+For $s>0$ the iteratively reweighted least-squares update uses
+$r_i=(x_i-\mu)/s$, $\psi_k(r)=\max(-k,\min(k,r))$ and
+$w_i=\psi_k(r_i)/r_i$ with $w_i=1$ at zero.
+
+$$
+\Delta=\frac{\sum_i\psi_k(r_i)}{\sum_i w_i},\qquad \mu\gets\mu+s\Delta.
+$$
+
+Clipping residuals directly preserves a remote outlier's bounded contribution
+even if its weight rounds to zero. Lixity uses $k=1.345$ and stops at
+$|\Delta|\le10^{-6}$ in scale units, an unchanged floating-point estimate
+or 50 iterations by default. A zero scale returns the median. These are local
+numerical choices. The helper requires finite observations, finite $k>0$ and
+a finite nonnegative tolerance.
 
 A standardized chapter–feature comparison requires at least
 `FingerprintThresholds.min_chapters` observations and a nonzero scale $\sigma$.
@@ -194,24 +212,25 @@ In `StyleFingerprint.passport()`, non-negative features (`NON_NEGATIVE_FEATURES`
 clamp their lower reference band $\tilde{x} - 2\sigma$ at `0.0`.
 
 Text passports show unavailable reference bands and their reason. JSON uses
-`null` for the band when MAD is zero and for median, sigma and band when there
+`null` for the band when the usable scale is zero and for median, sigma and band when there
 are too few observations. The legacy numeric consistency sentinel is qualified
 by `measured_cells` and is not a measurement when that count is zero.
 
 ## 2. Noise-adjusted deviation (z*)
 
-Plain robust z:
+With a positive MAD the plain robust score is
 
 $$
 z_{\text{raw}} = \frac{1}{1.4826} \cdot \frac{x - \tilde{x}}{\mathrm{MAD}}
 \quad (0.6745 \approx 1/1.4826\text{; implemented as the exact inverse})
 $$
 
-Lixity combines the descriptive manuscript spread with an estimated measurement
-error:
+In general, $z_{\text{raw}}=(x-\tilde{x})/\sigma$, using the applicable
+positive scale from section 1. Lixity combines that scale with an estimated
+measurement error in the chapter score
 
 $$
-z^* = \frac{x - \tilde{x}}{\sqrt{\sigma_{\mathrm{MAD}}^2 + \mathrm{SE}^2}}
+z^* = \frac{x - \tilde{x}}{\sqrt{\sigma^2 + \mathrm{SE}^2}}
 $$
 
 Standard errors per feature (plug-in estimators, fixed constants, see
@@ -224,7 +243,7 @@ Standard errors per feature (plug-in estimators, fixed constants, see
 | ASL | Sample-SD standard error of the mean: $\mathrm{SE} = \sigma_s/\sqrt{N_s - 1} = s/\sqrt{N_s}$ for $N_s > 1$ (0 for $N_s \le 1$), where $\sigma_s^2 = \sum_i (l_i-\bar l)^2/N_s$ |
 | Sentence-length CV | delta method: $\mathrm{SE} = \frac{\mathrm{CV}}{\sqrt{2N_s}}\sqrt{1+2\,\mathrm{CV}^2}$ |
 | Start entropy | plug-in variance $(H_2 - H^2)/N$ with $H_2=\sum p\log_2^2 p$; negative values clamp to 0 |
-| Guiraud R | relative-error approximation $\mathrm{SE} = 0.5\,R/\sqrt{N}$ over $N$ content tokens |
+| Guiraud R | relative-error approximation $\mathrm{SE} = 0.5\,R/\sqrt{N}$ over $N$ counted words |
 
 Larger standard errors reduce the magnitude of $z^*$, limiting noise-driven
 flags. Exact HD-D has no independent window-sampling SE: its `style_se` entry
@@ -278,6 +297,13 @@ dimensions and FDR calculations.
 | Sentences | `MIN_COMPARABLE_SENTENCES` = 5 | sentence-distribution features: staccato share, cascade share, sentence-length CV, start entropy and first-person starts; shares, variance and entropy from fewer sentences are bound to the sample size. The sentence-length mean (`asl`) stays measurable above the word floor. |
 | Sentences for variation (scenes) | 2 | scene-table sentence CV; a single-sentence unit has no variation. |
 
+Open a heatmap cell to see the chapter's word and sentence counts, the number
+of eligible chapters **for this feature** and the configured minimum. A chapter
+below a floor has a gap for that comparison. If too few chapters qualify, a
+measured value can still appear without a reference median. A supported median
+can also appear without a score when the reference lacks spread. A measured
+zero remains visible in both cases.
+
 ## 3. Thresholds (`FingerprintThresholds`)
 
 | Key | Default | Meaning |
@@ -311,14 +337,47 @@ dimensions and FDR calculations.
 - Every passport reports the **active** values under `meta.*` — never
   re-hardcode the defaults.
 
+<a id="step-up-selection"></a>
+
 ## 4. Multiple testing (Benjamini–Hochberg / Benjamini–Yekutieli)
 
-Input: one $p$-value per measured cell, $p = P(\lvert Z \rvert \ge \lvert z^* \rvert)$
-(two-sided normal tail). Sort ascending, find the largest $k$ with
-$p_{(k)} \le (k/m) \cdot q / c$, reject $p_{(1)},\dots,p_{(k)}$.
-Deterministic tie-break by $(\text{chapter}, \text{feature})$. The rejected
-set is `fdr_flagged`. This records selection under the implemented model,
-not confirmed errors or validated statistical significance in prose.
+For each eligible cell Lixity computes a two-sided standard-normal tail
+$p=P(\lvert Z\rvert\ge\lvert z^*\rvert)$. Sort the $m$ values in ascending
+order, breaking ties by chapter and feature. The step-up rule takes the
+largest $k$ satisfying $m\,c\,p_{(k)}\le qk$. It selects **all** ranks
+through $k$, including any earlier ranks that failed their own inequality.
+If no rank passes, the selection is empty. The result is `fdr_flagged`.
+
+The theoretical false discovery rate is the expected fraction of false
+discoveries among the selected items, counting an empty selection as zero.
+Its control requires valid null probabilities
+($P(p\le t)\le t$ under each true null). With $c=1$, BH applies under
+independence or suitable positive regression dependence on the true nulls
+(PRDS). BY uses $c=H_m=\sum_{i=1}^{m}1/i$ to allow arbitrary dependence.
+See [Benjamini & Yekutieli (2001), Theorems 1.2–1.3](https://www.math.tau.ac.il/~ybenja/MyPapers/benjamini_yekutieli_ANNSTAT2001.pdf)
+and [Wang (2025), sections 1–3 and 5](https://arxiv.org/pdf/2201.09350).
+
+**Numerical boundary.** Lixity cross-multiplies the exact integer ratios
+of the supplied numbers. For example, with 43 equal inputs $p=q=0.05$, BH
+selects all 43. Evaluating `(q * 43) / 43` in binary floating point can
+round below $q$ and drop the entire selection. For BY the implementation
+uses $D=2^{128}$ and $L=\sum_{i=1}^{m}\lfloor D/i\rfloor$. Each floor
+loses less than one unit, giving $L\le D H_m\le L+m$. Only an undecided
+comparison needs the full rational harmonic sum. This arithmetic preserves
+the boundary for the supplied numbers. The normal tails themselves are still
+floating-point estimates. The direct selectors reject nonfinite probabilities
+and values outside $[0,1]$. Project settings require $0<q<1$ and a recognized
+method.
+
+The optional Lean 4 specification in `proofs/StepUp.lean` checks the
+cross-multiplication, harmonic bounds and largest-rank rule. For sorted
+inputs in common integer units it also shows that increasing $q$ cannot
+shrink the selection, BY selects a subset of BH at the same $q$, and the
+cutoff never splits equal values. `tests/test_step_up_proofs.py` compares
+the Lean and Python selections on finite fixtures, including numbers just
+above and below a cutoff. This comparison tests the Python implementation
+on those cases. The proofs concern the mathematical rule for supplied
+inputs and establish no calibration of manuscript features.
 
 **Since v0.5.0:** chapters explicitly assigned through
 `chapter_registers` retain their measured values, z-scores and membership in
@@ -330,23 +389,13 @@ family. Here $m$ is the number of eligible cells after that exclusion.
 they supply neither a sampling distribution nor statistical significance.
 See [Chapter register settings](USAGE.md#chapter-register-settings).
 
-- **BH** ($c = 1$): controls FDR for valid null probabilities under
-  independence or the specified positive-dependence conditions.
-- **BY** ($c = \sum_{i=1}^{m} 1/i$): accommodates arbitrary dependence
-  between valid null probabilities. It does not repair invalid probabilities.
-
-**Self-calibration circularity:** Lixity estimates the manuscript's median and
-MAD from the same chapters it then scores, and converts the resulting custom
-$z^*$ to two-sided standard-normal tail probabilities. Because each chapter
-influences its own reference center and scale, the resulting $z^*$ values are
-mutually dependent and their finite-sample null distribution is not calibrated
-to $\mathcal{N}(0, 1)$. Running BH or BY over these same-sample tail
-probabilities—or consulting runs/lag diagnostics—does not remove that
-circularity; `fdr_flagged` is an **uncalibrated descriptive selection**, not a
-validated false-discovery-rate guarantee. Leave-one-out chapter baselines and
-constrained block or chapter-order permutation schemes (see the conditional
-complete-null boundary below; naive chapter-label permutation preserves
-unordered outlier scores) mark the boundary for future inferential calibration.
+**Limit of self-comparison.** Each chapter influences the median and scale
+used to score it. Lixity has no calibrated finite-sample null distribution
+for $z^*$ and no evidence that these tails satisfy the validity condition
+above. Both methods therefore provide an **exploratory shortlist**.
+Future calibration would need an appropriate null model. Leave-one-out
+baselines or constrained block permutations are possible research designs.
+Merely reordering chapter labels preserves the unordered outlier scores.
 
 <a id="decision-legend-and-small-chapter-sets-unreleased"></a>
 <a id="decision-legend-and-small-chapter-sets"></a>
@@ -369,6 +418,16 @@ The reference panel, text passport and additive
 Register-assigned chapters remain in the manuscript reference and consistency
 ratio but are excluded from deviation/FDR shortlists; the contract lists them
 in `register_excluded_chapters`.
+
+The links below the heatmap combine **directional** entries in `deviations`.
+They show longer mean sentences with a lower quoted-word share, the reverse
+pair, higher perception-cue density with higher passive or nominal pattern
+density, or a higher function-word share with higher modal density. Each
+component must reach the configured absolute deviation cutoff and lie on
+the indicated side of its median. Exact ties have no direction even at a
+zero cutoff. These four combinations are local reading aids across the whole
+manuscript. Table filters and BH/BY marks leave them unchanged. They make
+no claim about narrative voice, causation or joint significance.
 
 These rules intentionally remain distinct. Changing a label or raising a minimum
 sample count cannot supply their missing statistical calibration.
@@ -519,6 +578,8 @@ Sn's low/high medians follow the
 Qn uses the modern rounded Gaussian factor 2.21914 instead of historical
 2.2219, preserving its order-statistic rank. These normalizations remain
 separate from finite-sample bias correction; neither estimator applies it.
+`qn_estimator()` rejects nonfinite observations before selecting the ranked
+distance. A NaN would break the ordering required by that selection.
 
 Wasserstein distance integrates $|F_{\mathrm{early}}-F_{\mathrm{late}}|$ over
 the distinct empirical-CDF knots. KS $D$ is the maximum CDF difference on the
@@ -652,36 +713,59 @@ at the ten strongest pairs.
 
 ## 6. Lexical diversity indices
 
+Let $N$ be the number of counted tokens, $V$ the number of distinct
+lowercased forms and $V_m$ the number of forms occurring exactly $m$ times.
+For $N>0$, the type-token ratio is $\mathrm{TTR}=V/N$. A text can keep
+adding distinct words while its TTR falls. Compare similar kinds of prose
+and check the sample lengths and parameter settings.
+
 | Index | Definition sketch | Guard |
 | :--- | :--- | :--- |
-| Guiraud $R$ | $\mathrm{TTR} \sqrt{N}$ | length-dependent; prefer with HD-D |
+| Guiraud $R$ | $\mathrm{TTR} \sqrt{N}$ | remains length-dependent |
 | HD-D | hypergeometric expected TTR of one 42-token draw without replacement from whole-text type frequencies | $\ge 100$ tokens else `null` |
-| MTLD | arithmetic mean $\tfrac12(N/F_{\mathrm{forward}}+N/F_{\mathrm{reverse}})$; factor completes at TTR ≤0.72 with minimum-run guard `DEFAULT_MTLD_MIN_FACTOR_LEN = 5`; trailing weight $(1-\mathrm{TTR})/(1-0.72)$ | $\ge100$ tokens; zero factors/all-unique input → `null` |
+| MTLD | arithmetic mean $\tfrac12(N/F_{\mathrm{forward}}+N/F_{\mathrm{reverse}})$ of two directional scores | At least 100 tokens and a positive factor count in each direction. All-unique input gives `null`. |
 | MATTR | mean TTR over sliding 50-token windows (`mattr()`) | returns `null` below window length |
-| Maas $a^2$ | $a^2 = (\log_{10} N - \log_{10} V)/(\log_{10} N)^2$ | $\ge 100$ tokens; base 10 as in the implementation |
-| Yule $K$ | $10^4 \cdot (\sum m^2 V_m - N)/(N(N-1))$ | finite-sample denominator $N(N-1)$; `0.0` for $N \le 1$ or all-unique tokens |
+| Maas $a^2$ | $a^2 = (\log_{10} N - \log_{10} V)/(\log_{10} N)^2$ | At least 100 tokens and one type. Lixity uses base 10. |
+| Yule $K$, finite-sample variant | $10^4 \cdot (\sum m^2 V_m - N)/(N(N-1))$ | `0.0` for $N \le 1$ or all-unique tokens |
 
-MTLD now averages directional $N/F$ scores arithmetically, following the
-original-style `mtldo` aggregation in the
-[author-lab TAALED reference](https://github.com/LCR-ADS-Lab/TAALED/blob/f3c39692b01efa84e39e4de69f8ac109ac1c4bcd/taaled/ld.py).
-The previous combination averaged factors first, yielding the harmonic mean
-of directional scores. Lixity retains its inclusive threshold and fractional
-remainder while enforcing `DEFAULT_MTLD_MIN_FACTOR_LEN = 5` tokens per completed
-factor so tiny initial repetitions cannot trigger premature resets. TAALED's
-segmentation conventions differ, so complete tool equivalence is not claimed.
-The original McCarthy–Jarvis full paper was unavailable for this review; the
-author-lab source supports the narrower aggregation claim. See
-[STABILITY.md](STABILITY.md#lexical-diversity) for comparison limits.
+**MTLD.** In each direction start a new run after a full factor. Lixity
+counts a full factor when the run has at least five tokens and its TTR
+reaches or falls below $\tau=0.72$. If $r>0$ tokens with $v$ different forms
+remain, add the following weight to that direction's factor count $F$.
 
-The 100-token floor is a local short-text policy, not a universal reliability
-threshold. Maas is defined for a one-type text: $N=100$, $V=1$ gives $a^2=0.5$.
+$$
+F_{\mathrm{tail}}=\min\left(1,\frac{r-v}{r(1-\tau)}\right).
+$$
+
+The five-token guard prevents very early resets. It also lets a short final
+run fall below the threshold. For example, two identical remaining tokens
+would contribute $0.5/0.28\approx1.79$ factors without the cap. They count
+as one. Computing $r-v$ directly avoids cancellation when few tokens repeat.
+
+[TAALED's guide](https://lcr-ads-lab.github.io/TAALED/ld_indices/1.%20Revised_LD_indices/)
+distinguishes `.mtldo` from `.mtld`. Lixity follows the arithmetic average
+of directional ratios in the [`.mtldo` implementation](https://github.com/LCR-ADS-Lab/TAALED/blob/f3c39692b01efa84e39e4de69f8ac109ac1c4bcd/taaled/ld.py#L169-L217).
+The five-token guard, inclusive comparison and cap are Lixity's rules.
+Differences in segmentation can change results even at the same threshold.
+Older Lixity outputs also averaged the factor counts before dividing,
+yielding the harmonic mean of directional scores. Recompute both texts
+with the same version before comparing them.
+
+**Yule's K.** For $N>1$, dividing Lixity's value by 10,000 gives the
+probability that two tokens drawn without replacement have the same form.
+For comparison with the $N^2$ denominator convention, multiply the displayed
+$K$ by $(N-1)/N$. For $N\le1$ the returned zero is a software convention
+because a two-token draw is impossible.
+
+**Sample size.** The 100-token floor is a local short-text policy. Reaching
+it does not establish reliability. For Maas, $N=100$ and $V=1$ give $a^2=0.5$.
 The direct API rejects negative or inconsistent counts. A zero type count or
 an input below the token floor returns `null`. Guiraud $R=V/\sqrt{N}$ remains
 length-dependent and does not make arbitrary texts directly comparable.
 When $N$ and $V$ are close, the direct Maas calculation evaluates the
 logarithm of the ratio with `log1p` to keep the difference resolvable.
 
-For $N$ tokens, type counts $f_t$, and draw size $d=42$, the implemented
+**HD-D.** For $N$ tokens, type counts $f_t$, and draw size $d=42$, the implemented
 expectation is
 
 $$
@@ -689,13 +773,14 @@ $$
 \left(1-\frac{\binom{N-f_t}{d}}{\binom{N}{d}}\right),
 $$
 
-where $\binom{N-f_t}{d}=0$ if fewer than $d$ non-$t$ tokens remain. The
-frequency histogram makes the result independent of token order. The public
-`seed` and `min_samples` arguments remain accepted legacy no-ops that emit a
-`DeprecationWarning` when explicitly supplied. Ordinary calls omit them and
-remain warning-free. The second value of `hd_d_stats` is `0.0` because this
-exact expectation has no Monte Carlo sampling error; it does not estimate
-uncertainty about a population of possible texts.
+where $\binom{N-f_t}{d}=0$ if fewer than $d$ non-$t$ tokens remain. Lixity
+groups types by frequency and sums integer counts of draws containing
+each type. Only the final division by $d\binom{N}{d}$ rounds to floating
+point. Token order is irrelevant. An all-unique input meeting the floor gives
+exactly 1. The second value of `hd_d_stats` is `0.0` for Monte Carlo error
+because no simulation is involved. Population uncertainty remains unknown.
+Both `hd_d` and `hd_d_stats` take the tokens alone. The removed sampling
+arguments `seed` and `min_samples` raise `TypeError`.
 
 Before version 1.16.0, the `hd_d` key held mean Gini–Simpson diversity over
 sampled, contiguous 35-token windows, with a window-based plug-in SE. Those
@@ -1003,76 +1088,72 @@ requires only Lean's standard library. The proofs assume supplied counts and
 roles. Python equivalence is tested on finite inputs. No proof covers word
 sense, author intention, the end-to-end parser or floating-point accuracy.
 
-**Since v0.7.6:** `lixity.tense.TenseMatcher` owns tense counting for chapters,
-scenes and paragraph profiles. With default patterns, a standalone productive
-past candidate, or a pronoun-plus-finite candidate, is rejected when the finite
-word is explicitly listed as present and not past in the curated inventory.
-Auxiliary-plus-participle candidates are preserved, including participles that
-also occur as finite forms (`haben erzählt`, `a écrit`). This corrects collisions such as
-German `halten` and Dutch `Wij moeten`; it does not infer syntax from endings.
-**Since v0.7.7:** German removes the unrestricted weak-past suffix rule used in
-v0.7.6: `feuchten` and `kunstvollsten` no longer become past cues merely from
-their endings. Selected forms of `üben` and `singen` have been added to the
-lexicon, including `übt`; unknown regular past forms such as `flatterten` can
-now be missed. Listed forms can still be ambiguous, as can auxiliary/participle
-matches. This intentionally changes the counts and dependent results; regenerate
-analyses before comparison and review old decisions against the new evidence.
-The default German present matcher skips capitalized cue spellings immediately
-after selected fused prepositions and articles, such as `beim Lesen`. This uses
-the spelling of a nominalized form as a bounded cue. Sentence-initial finite
-forms and explicit user patterns retain their matching behavior.
-[Official German spelling rules, §55](https://grammis.ids-mannheim.de/rechtschreibung/6193)
-In German, listed auxiliary/participle pairs additionally form one past cue;
-their contained lexical matches are consumed, so three recognized perfect
-constructions give three past cues and no present-auxiliary double count.
-Productive lowercase `ge-…-t/-en` and `-iert` candidates can additionally resolve
-with a form of `haben` at a bounded punctuation/end-of-text predicate-head edge.
-Weak `ge-…-t` stems require at least two letters (`geübt`, `geölt`); strong
-`ge-…-en` and `-iert` stems require at least three. A bounded inventory of
-separable preverbs also admits forms such as `eingekauft`, `aufgeräumt` and
-`abgeholt`. Curated finite forms and function words remain excluded. This covers `habe geschlafen/getroffen/gehabt`
-without expanding the participle inventory. An immediately following `worden`
-also licenses the passive perfect with `sein`, including `ist renoviert worden`.
-An unlisted `sein` + participle without `worden` remains unresolved. This is
-incomplete morphology: unlisted/combined preverbs and inseparable-prefix forms
-such as `wiedergutgemacht` and `vorbereitet` remain outside the new productive rule.
-No new `sein` licensing is inferred from a recognized prefix. Nominal/adjectival continuations
-are not resolved merely because a word has a matching ending.
-The German display label is therefore `Vergangenheit`, not the narrower
-grammatical form `Präteritum`.
-Up to three intervening words are allowed in a bounded word window. Punctuation, blank
-lines, conjunctions and intervening listed finite verbs/auxiliaries stop the scan.
-The rightmost listed candidate within that window owns the span, so a preceding
-participial modifier does not create a second past cue (`geschlossen gehalten`).
-Listed `sein … worden` passive-perfect patterns follow the same span ownership.
-The auxiliary selection follows the distinction described by
-[IDS grammis](https://grammis.ids-mannheim.de/fragen/86), which also documents
-regional and object-dependent variants. Inventory absence is not proof of
-incompatibility: unresolved pairs retain lexical ambiguity, including state,
-regional and transitive readings. Unlisted compounds, longer gaps and other
-languages are not a complete grammatical tense analysis. German nominal
-capitalization rejects broad compound guesses such as `habe Bedenken`;
-it is a cue guard, not part-of-speech tagging.
+#### Default lexical groups and ambiguous word forms
 
-Explicitly overriding either tense pattern preserves
-independent pattern counting, including empty patterns. The review-policy identity
-changes with these semantics, so saved decisions require renewed review rather
-than silently carrying over to a changed measurement.
+The unit of evidence can span more than one word. A participle, a finite
+auxiliary and an event have different properties. [Ramm et al. (2017)](https://aclanthology.org/P17-4001/)
+analyse verbal complexes for tense, mood and voice. [Coneglian, Nivre and
+Croft (2026)](https://universaldependencies.org/udw26/papers/3_Paper.pdf)
+discuss eventive and stative complex predicates. The following inventories,
+windows and two-bucket decisions are Lixity heuristics. Neither paper
+validates them.
 
-**Since 0.8.1:** With the default Spanish lexical patterns, an adjacent
-`he/has/ha/hemos/habéis/han` plus a detected regular `-ado/-ido` participle
-candidate counts as one past cue, without a separate present cue for the same
-auxiliary. A blank paragraph boundary prevents that suppression; the pre-existing
-past regex can still span such a boundary when whole text is counted. RAE's
-[verb tables](https://www.rae.es/sites/default/files/biblioteca/pdf/23_VII_50/23_VII_50.pdf)
-describe `haber` plus a participle as a compound form. The rule remains a
-surface-pattern heuristic: irregular participles, intervening adverbs (see
-[Felíu Arquiola and Pato, 2015, p. 69](https://revistas.rae.es/brae/article/view/37/113)),
-regional interpretation and other constructions are not resolved by
-this rule. A detected compound is assigned to Lixity's broad past bucket, not
-an assertion that its temporal reference is always past. Custom patterns and
-contextual models keep their own behavior. The Spanish review context changes
-when the default lexical rule is used; saved decisions then require renewed review.
+The same `TenseMatcher` supplies paragraph, scene and chapter counts.
+Overriding either tense pattern retains independent regex matching, including
+empty patterns. The optional grammatical model has its own composition rules.
+A new policy fingerprint marks previous default lexical tense decisions for
+rechecking across the seven languages. It leaves the stored decisions intact.
+The independent word-pattern inventory used by the vocabulary measures
+does not inherit these group decisions.
+
+- An isolated spelling in both finite lists, such as Spanish *hablamos*,
+  Portuguese *falamos* or French *dit*, contributes to neither bucket.
+  A preceding auxiliary can still license a participle in *a dit*.
+  For a single productive past candidate or Dutch pronoun plus weak past,
+  the curated present inventory takes precedence over an ending.
+- In Spanish, French, Italian and Dutch a recognized adjacent perfect
+  contributes **one** past span, covering the auxiliary and participle.
+  The lexical rule uses selected auxiliary forms, regular endings and
+  listed irregulars. It accepts a line wrap, stops at punctuation or a blank
+  line and can include a third participle in a passive such as *a été écrit*.
+  With forms of *be*, a motion or change-of-state list licenses perfects
+  such as *è arrivata* and *is gekomen*. An unlisted reading can leave only
+  the finite auxiliary, including in a genuine perfect. Intervening adverbs
+  can defeat the rule. See the [RAE tables](https://www.rae.es/sites/default/files/biblioteca/pdf/23_VII_50/23_VII_50.pdf)
+  and [Felíu Arquiola and Pato (2015), p. 69](https://revistas.rae.es/brae/article/view/37/113).
+- Local exclusions cover selected German [infinitives with *zu*](https://grammis.ids-mannheim.de/fragen/3266),
+  Dutch [infinitives with *te*](https://universaldependencies.org/nl/),
+  German nominal capitalization after articles, French noun plurals in
+  *-ions*, some Italian adjective endings and Spanish/Portuguese forms in
+  *-ía/-ia*. Spanish and Portuguese *como* require a nearby subject or a
+  listed modifier. This can miss subjectless first-person clauses. Spanish
+  *hay* and Portuguese *há* enter the present list. Portuguese third-person
+  past candidates include *-ou, -eu, -iu, -aram, -eram, -iram* with a
+  two-letter stem and exclusions. Names and nouns can still match.
+- German recognizes bounded pairs with *haben* and *sein* in both main
+  and subordinate word order. It searches up to 12 following words and
+  can look back up to 12 words from a clause-final auxiliary. Punctuation,
+  blank lines and recognized intervening clause boundaries limit a scan.
+  Listed pairs and productive candidates at a predicate edge with *haben*
+  can supply one past span. The rule suppresses contained matches. It
+  accepts selected separable prefixes and lowercase *ge-…-t*, *ge-…-en*
+  and *-iert* spellings, subject to stem length and lexical exclusions.
+  A following *worden* can license a passive perfect. Thus *ist geschlossen*
+  gives one present cue and *ist geschlossen worden* one past cue. There
+  is no second broad regex pass to assign a conflicting past to an
+  unlicensed combination. Regional *bin gesessen* and transitive *habe
+  die Strecke geflogen* are among the explicit lexical allowances.
+  [IDS grammis](https://grammis.ids-mannheim.de/fragen/86) explains
+  auxiliary variation. [Official spelling rules, §55](https://grammis.ids-mannheim.de/rechtschreibung/6193)
+  motivate the capitalization guard. Productive weak preterites outside
+  the inventory can still be missed.
+- English also discounts *am* after a number, initial *please* with selected
+  imperatives and certain false adverbs in *-ly*. A short participle list
+  can license a contracted auxiliary after a name. Possessive forms and
+  ellipses remain ambiguous.
+
+[External evidence and limitations](STABILITY.md#default-tense-cues-on-external-data)
+distinguish finite support, indicative coverage and narrative event overlap.
 
 Passive patterns retain auxiliary context while allowing shorter regular stems
 and selected irregular forms (`rotas`, `rotte`, `lette`, `lues`, `lidas`) and
@@ -1226,26 +1307,29 @@ that would mix a browser session with an unrelated CLI process.
 
 ## Method currency and recent literature
 
-The lexical-diversity and readability choices follow the current methodological
-literature and are re-checked when it changes:
-
-- **Length dependence.** Bestgen's 2024 methodological review confirms that the
-  classic length problem of lexical diversity is addressed by length-reducing
-  indices, but that the reduction parameter itself becomes a source of
-  variance. The review recommends HD-D for an overall score and MATTR/MTLD for
-  local trajectories, with a fixed parameter for cross-text comparability.
-  Lixity computes HD-D on a 42-token draw — the review's preferred value for
-  comparability — reports MTLD and MATTR with fixed windows, and treats
-  per-chapter values as short-text estimates. The same review shows that MATTR
-  weights tokens by position, which is why Lixity reports it as a local measure
-  and keeps HD-D as the corpus-level index.
-- **Minimum text lengths.** Koizumi & In'nami (2012) and Zenker & Kyle (2020)
-  quantify when lexical-diversity indices stabilise. Lixity states these limits
-  in the interface and marks unavailable results instead of hiding them.
-- **Measurement noise.** Kyle et al. (2024) evaluate reliability and validity of
-  lexical-diversity indices against proficiency scores. Lixity follows the same
-  principle with its standard-error approximations (`style_se`) and the
-  noise-adjusted deviation `z*` rather than presenting a bare rank.
+- **Length and parameter choice.** [Bestgen (2024)](https://doi.org/10.1111/lang.12630)
+  distinguishes sensitivity to text length from sensitivity to the draw or
+  window size. In English learner data, reducing samples to a common length
+  addressed the first problem while leaving the second. The paper discusses
+  42 tokens for HD-D when comparability with earlier studies takes priority.
+  Lixity fixes the draw at 42, the general MATTR window at 50 and the
+  pattern-specific window at 25 matches. MTLD uses variable-length runs.
+  As [Bestgen (2025)](https://doi.org/10.1016/j.rmal.2024.100168) explains,
+  tokens near a text boundary can occur in fewer MATTR windows than those
+  near the middle. Reordering the same words can therefore change MATTR.
+- **Minimum lengths.** [Koizumi & In'nami (2012)](https://doi.org/10.1016/j.system.2012.10.012)
+  studied short samples of spoken learner English.
+  [Zenker & Kyle (2021)](https://doi.org/10.1016/j.asw.2020.100505) investigated
+  minimum lengths in writing. The appropriate length depends on the index,
+  task and population. See [Lexical diversity](STABILITY.md#lexical-diversity)
+  for the limits of transferring those results to manuscripts.
+- **What the studies predict.** [Kyle et al. (2024)](https://doi.org/10.1017/S0272263123000402)
+  evaluated diversity measures on spoken language tasks.
+  [Brown, Hashimoto & Brown (2026)](https://doi.org/10.1017/S0272263126101715)
+  found that a composite of multiple indices best predicted receptive
+  lexico-grammatical ability in their analysis of 1,225 written responses
+  by learners of Spanish. These outcomes do not establish a literary quality
+  scale or calibrate Lixity's chapter standard errors and selection rules.
 
 Adjacent tasks are deliberately out of scope. Authorship attribution and
 LLM-generated-text detection are separate research fields with their own
@@ -1486,10 +1570,15 @@ pronunciations or another speaker; listening review remains necessary.
 
 References:
 
-- Bestgen, Y. (2024). *Measuring lexical diversity in texts: The twofold length
-  problem.* *Language Learning* 74(3), 638–671. doi:10.1111/lang.12630
-- Bestgen, Y. (2024). *Estimating lexical diversity using the moving average
-  type-token ratio (MATTR): Pros and cons.* (Positional weighting of MATTR.)
+- Bestgen, Y. (2024). [Measuring lexical diversity in texts: The twofold length
+  problem](https://doi.org/10.1111/lang.12630). *Language Learning* 74(3), 638–671.
+- Bestgen, Y. (2025). [Estimating lexical diversity using the moving average
+  type-token ratio (MATTR): Pros and cons](https://doi.org/10.1016/j.rmal.2024.100168).
+  *Research Methods in Applied Linguistics* 4(1), 100168.
+- Brown, E. K., Hashimoto, B., & Brown, A. V. (2026).
+  [Predicting lexico-grammatical competence in L2 Spanish writing through multiple
+  lexical diversity measures](https://doi.org/10.1017/S0272263126101715).
+  *Studies in Second Language Acquisition*.
 - Covington, M. A., & McFall, J. D. (2010). Cutting the Gordian knot: The
   moving-average type-token ratio (MATTR). *Journal of Quantitative
   Linguistics* 17(2), 94–100. doi:10.1080/09296171003643098
@@ -1497,15 +1586,16 @@ References:
   Problems, methodologies, and challenges.* arXiv:2408.08946.
 - Koizumi, R., & In'nami, Y. (2012). Effects of text length on lexical
   diversity measures. *System* 40(4), 554–564. doi:10.1016/j.system.2012.10.012
-- Kyle, K., Sung, H., Eguchi, M., & Zenker, F. (2024). Evaluating evidence for
-  the reliability and validity of lexical diversity indices. *Studies in Second
-  Language Acquisition* 46(1), 278–299. doi:10.1017/S0272263123000402
+- Kyle, K., Sung, H., Eguchi, M., & Zenker, F. (2024). [Evaluating evidence for
+  the reliability and validity of lexical diversity indices in L2 oral task
+  responses](https://doi.org/10.1017/S0272263123000402). *Studies in Second
+  Language Acquisition* 46(1), 278–299.
 - McCarthy, P. M., & Jarvis, S. (2010). MTLD, vocd-D, and HD-D: A validation
   study. *Behavior Research Methods* 42(2), 381–392. doi:10.3758/BRM.42.2.381
 - Weerasinghe, J., et al. (2025). Be sure to use the same writing style:
   Applying authorship verification on large-language-model-generated texts.
   *Applied Sciences* 15(5), 2467. doi:10.3390/app15052467
-- Zenker, F., & Kyle, K. (2020). Investigating minimum text lengths for lexical
+- Zenker, F., & Kyle, K. (2021). Investigating minimum text lengths for lexical
   diversity indices. *Assessing Writing* 47, 100505.
   doi:10.1016/j.asw.2020.100505
 
@@ -1521,12 +1611,12 @@ they do not estimate literary quality or a reader's experienced immersion.
   returns `null`, not an infinite or ideal score. Showing-report means use the
   comparable chapters, omitting unavailable ratios.
 - `verb_mattr` and `desc_mattr` apply MATTR to ordered, lowercased token subsets.
-  Verb candidates match present/past morphology; descriptive candidates match
-  adjective or nominal morphology with nominal exclusions. These are heuristic
-  categories, not contextual POS tags. For a category sequence of length N and
-  window w, MATTR is the mean of `unique(window) / w` over its N-w+1 windows.
-  Fewer than w category tokens returns `null`. The implementation's default
-  category window is defined by `DEFAULT_STRATIFIED_WINDOW` in `diversity.py`.
+  The first uses verb-form patterns. The second uses adjective or nominal
+  patterns with the configured exclusions. Each window contains 25 matching
+  tokens (`DEFAULT_STRATIFIED_WINDOW`), skipping intervening words. With
+  $N\ge25$ matches, average `unique(window) / 25` over $N-24$ windows.
+  Fewer matches give `null`. The patterns can miss or misclassify word forms.
+  They provide no direct measure of narrative action or descriptive nuance.
 - For sentence token lengths L, `sentence_cv = population_stddev(L) / mean(L)`.
   `compute_rhythm_profile()` (`pacing.py`) also computes `asl_iqr`, three-bucket
   Shannon entropy (`length_entropy`, `normalized_entropy`), and finite-sample
@@ -1595,6 +1685,9 @@ they do not estimate literary quality or a reader's experienced immersion.
   corpus reports expose `dialogue_tags`,
   `dialogue_tag_pct = min(100.0, 100 * dialogue_tags / turns)` (when `turns > 0`),
   and `dialogue_tags_per_1000 = 1000 * dialogue_tags / words` (when `words > 0`).
+  The dialogue panel checks each denominator separately. It displays a dash
+  for an undefined ratio, retains measured zero counts and keeps zero rates
+  when their denominator is positive. The JSON fields are unchanged.
 - **Scene entry/exit hooks (`pacing.py`, `scenes.py`):** `classify_scene_hook`
   classifies the first (`entry_hook_type`) and last (`exit_hook_type`) non-empty
   prose sentence of each scene as `"dialogue"` (matches `dialogue_re` or begins

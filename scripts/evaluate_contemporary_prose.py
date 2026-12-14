@@ -598,7 +598,10 @@ def wilson_interval(successes: int, total: int, *, z: float = WILSON_Z_95) -> tu
     denom = 1.0 + z2 / total
     center = (p + z2 / (2.0 * total)) / denom
     half = (z * math.sqrt((p * (1.0 - p)) / total + z2 / (4.0 * total * total))) / denom
-    return max(0.0, center - half), min(1.0, center + half)
+    # At the two endpoints cancellation can exclude the observed rate by an ulp.
+    low = 0.0 if successes == 0 else max(0.0, center - half)
+    high = 1.0 if successes == total else min(1.0, center + half)
+    return low, high
 
 
 def prf_metrics(tp: int, fp: int, fn: int) -> dict[str, Any]:

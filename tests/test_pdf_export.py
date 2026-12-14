@@ -13,13 +13,14 @@ from pathlib import Path
 
 import pytest
 
-from lixity.pdf_document import Block, Document, FontSet, PdfError, break_lines
+from lixity.pdf_document import Block, Document, FontSet, PdfError, break_lines, text_width
 from lixity.pdf_font import FontError, subset_font
 from lixity.pdf_layouts import (
     NORM_COLUMNS,
     NORM_LINES,
     FontChoice,
     FontUnavailable,
+    _column_widths,
     book_pdf,
     manuscript_pdf,
     report_pdf,
@@ -368,6 +369,20 @@ def _character_count(hexed: str) -> int:
 
 @needs_fonts
 class TypesettingTest(unittest.TestCase):
+    def test_tense_table_can_trade_column_spacing_for_intact_words(self):
+        words = ["Kapitel", "Vergangenheit", "Filterverben"]
+        fonts = FontSet({"text": str(SERIF)})
+        fonts.collect("text", " ".join(words) + " Zeit")
+        face = fonts.face("text")
+        measure = 0.78 * sum(text_width(word, face, 10.0) + 6.0 for word in words) + 16.0
+        widths, size, gap = _column_widths(
+            ["Kapitel", "Zeit", "Filterverben"], [words], face, face, 10.0, measure, 12.0,
+        )
+        self.assertAlmostEqual(gap, 8.0)
+        self.assertAlmostEqual(sum(widths) + 2 * gap, measure)
+        for word, width in zip(words, widths, strict=True):
+            self.assertGreaterEqual(width, text_width(word, face, size))
+
     def _lines(self, text, size=10.0, measure=300.0):
         from lixity.pdf_document import FontSet, fit_paragraph
 

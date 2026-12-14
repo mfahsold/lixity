@@ -293,11 +293,6 @@ def adjusted_boxplot_fences(values: Sequence[float]) -> tuple[float, float]:
     return q1 + lower_offset, q3 + upper_offset
 
 
-def _huber_weight(value: float, centre: float, scale: float, k: float) -> float:
-    residual = abs(_standardized_difference(value, centre, scale))
-    return 1.0 if residual <= k else k / residual
-
-
 def huber_location(
     values: Sequence[float],
     *,
@@ -305,37 +300,43 @@ def huber_location(
     tol: float = 1e-6,
     max_iter: int = 50,
 ) -> float:
-    """IRLS Huber M-estimator of location with MAD scale."""
+    """IRLS Huber location with fixed MAD scale and tolerance in scale units."""
     if not values:
         raise statistics.StatisticsError("no huber_location for empty data")
+    if not math.isfinite(k) or k <= 0.0:
+        raise ValueError("Huber clipping constant must be finite and positive")
+    if not math.isfinite(tol) or tol < 0.0:
+        raise ValueError("Huber tolerance must be finite and nonnegative")
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError("Huber location requires finite observations")
     if len(values) == 1:
         return float(values[0])
     mu = float(median(values))
     scale = robust_scale(values, mu)
     if scale == 0.0:
         return mu
-    if math.isinf(scale) and all(math.isfinite(value) for value in values):
+    if math.isinf(scale):
         # A finite sample can yield an unrepresentable MAD scale. Working
         # at a quarter of the original units makes the scale representable.
         return 4.0 * huber_location([value * 0.25 for value in values], k=k, tol=tol, max_iter=max_iter)
     for _ in range(max_iter):
-        weighted_sum = 0.0
-        weight_total = 0.0
-        for value in values:
-            weight = _huber_weight(value, mu, scale, k)
-            weighted_sum += weight * value
-            weight_total += weight
-        if weight_total == 0.0:
-            break
-        mu_new = weighted_sum / weight_total
-        if not math.isfinite(mu_new) and k > 0.0 and all(math.isfinite(value) for value in values):
-            # The convex weighted mean is finite even when its total is not.
-            # Accumulate exactly on this path to retain cancelled contributions.
-            exact_weights = [Fraction(_huber_weight(value, mu, scale, k)) for value in values]
-            total = sum(weight * Fraction(value) for weight, value in zip(exact_weights, values, strict=True))
-            mu_new = float(total / sum(exact_weights))
-        if abs(mu_new - mu) <= tol * max(1.0, abs(mu)):
-            mu = mu_new
-            break
+        # In scale units the IRLS increment is sum(psi(r)) / sum(w(r)).
+        # Clip residuals directly so a very remote outlier still contributes
+        # its bounded score even if its floating-point weight rounds to zero.
+        residuals = [_standardized_difference(value, mu, scale) for value in values]
+        if all(abs(r) <= k for r in residuals):
+            # Summing centered residuals can lose small terms when much
+            # larger observations cancel. Recheck clipping at the new mean.
+            mu_new = float(statistics.mean(values))
+            step = _standardized_difference(mu_new, mu, scale)
+        else:
+            weight_total = math.fsum(1.0 if abs(r) <= k else k / abs(r) for r in residuals)
+            if weight_total == 0.0:
+                break
+            # Normalize before adding, even for a very large clipping constant.
+            step = math.fsum(max(-k, min(k, r)) / weight_total for r in residuals)
+            mu_new = mu + step * scale
+        if abs(step) <= tol or mu_new == mu:
+            return mu_new
         mu = mu_new
     return mu

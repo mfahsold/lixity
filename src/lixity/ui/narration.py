@@ -7,7 +7,7 @@ from itertools import pairwise
 from typing import Any
 
 from ..dialogue import LONG_TURN_MIN_WORDS, SHORT_TURN_MAX_WORDS
-from ..diversity import MIN_TOKENS_LD
+from ..diversity import DEFAULT_STRATIFIED_WINDOW, MIN_TOKENS_LD
 from ..format import pct as format_pct
 from ..models import CorpusMetrics
 from ..motifs import MAX_DISPLAY_OCCURRENCES
@@ -345,10 +345,11 @@ def render_sentence_dist_panel(
     desc_mattr = getattr(metrics, "desc_mattr", None)
     if verb_mattr is not None or desc_mattr is not None:
         tiles = []
+        fields = {"window": N(DEFAULT_STRATIFIED_WINDOW, 0)}
         if verb_mattr is not None:
-            tiles.append(kpi(N(verb_mattr, 3), help_term(labels, "lex_action", L("lex_action_mattr"))))
+            tiles.append(kpi(N(verb_mattr, 3), help_term(labels, "lex_action", L("lex_action_mattr"), fields)))
         if desc_mattr is not None:
-            tiles.append(kpi(N(desc_mattr, 3), help_term(labels, "lex_desc", L("lex_desc_mattr"))))
+            tiles.append(kpi(N(desc_mattr, 3), help_term(labels, "lex_desc", L("lex_desc_mattr"), fields)))
         parts.extend((details_start(L("analysis_sentence_dist_vocabulary")), kpi_row(tiles), "</details>"))
     parts.append("</div>" if embedded else "</section>")
     return "".join(parts)
@@ -367,11 +368,22 @@ def render_dialogue_panel(
 
     L, N, P = panel_formatters(labels, language_key)
 
+    def ratio(row: Mapping[str, Any], key: str, denominator: str, display: Callable[[float], str]) -> str:
+        # Partial reports may supply only a value. Full reports can encode
+        # an unsupported measurement or an undefined ratio as zero.
+        if ((key == "dialogue_tags_per_1000" and row.get("dialogue_tag_available") is False)
+                or (key == "indirect_speech_per_1000" and row.get("indirect_speech_available") is False)):
+            return "—"
+        value = row.get(key)
+        if value is None or row.get(denominator) == 0:
+            return "—"
+        return display(float(value))
+
     summary_tiles = [kpi(N(dialogue.get("turns", 0), 0), L("dlg_turns"))]
     if "dialogue_words" in dialogue:
         summary_tiles.append(kpi(N(dialogue["dialogue_words"], 0), L("measurement_quoted_words")))
     summary_tiles.append(
-        kpi(P(dialogue.get("dialogue_pct", 0.0)),
+        kpi(ratio(dialogue, "dialogue_pct", "words", P),
             help_term(labels, "dialogue", L("analysis_dialogue_share"))),
     )
     parts = [
@@ -380,8 +392,8 @@ def render_dialogue_panel(
         kpi_row(summary_tiles),
     ]
     tiles = [
-        kpi(N(dialogue.get("avg_turn_words", 0.0), 1), L("dlg_avg_turn"), jump="#chapters"),
-        kpi(N(dialogue.get("turns_per_1000", 0.0), 1), L("dlg_turns_per_1000"), jump="#chapters"),
+        kpi(ratio(dialogue, "avg_turn_words", "turns", N), L("dlg_avg_turn"), jump="#chapters"),
+        kpi(ratio(dialogue, "turns_per_1000", "words", N), L("dlg_turns_per_1000"), jump="#chapters"),
     ]
     short_words = N(dialogue.get("short_turn_max_words", SHORT_TURN_MAX_WORDS), 0)
     long_words = N(dialogue.get("long_turn_min_words", LONG_TURN_MIN_WORDS), 0)
@@ -390,7 +402,7 @@ def render_dialogue_panel(
     if "short_turn_pct" in dialogue:
         tiles.append(
             kpi(
-                P(float(dialogue.get("short_turn_pct", 0.0))),
+                ratio(dialogue, "short_turn_pct", "turns", P),
                 help_term(
                     labels,
                     "dlg_short_turns",
@@ -425,20 +437,20 @@ def render_dialogue_panel(
     if dialogue.get("dialogue_tag_available"):
         tiles.append(
             kpi(
-                N(float(dialogue.get("dialogue_tags_per_1000", 0.0)), 1),
+                ratio(dialogue, "dialogue_tags_per_1000", "words", N),
                 L("dlg_tags_per_1000"),
             )
         )
         tiles.append(
             kpi(
-                f'{N(int(dialogue.get("dialogue_tags", 0)), 0)} ({P(float(dialogue.get("dialogue_tag_pct", 0.0)))})',
+                f'{N(int(dialogue.get("dialogue_tags", 0)), 0)} ({ratio(dialogue, "dialogue_tag_pct", "turns", P)})',
                 L("dlg_tags"),
             )
         )
     if dialogue.get("adverbial_tag_available"):
         tiles.append(
             kpi(
-                f'{N(int(dialogue.get("adverbial_tags", 0)), 0)} ({P(float(dialogue.get("adverbial_tag_pct", 0.0)))})',
+                f'{N(int(dialogue.get("adverbial_tags", 0)), 0)} ({ratio(dialogue, "adverbial_tag_pct", "dialogue_tags", P)})',
                 L("dlg_adverbial_tags"),
             )
         )
@@ -451,7 +463,7 @@ def render_dialogue_panel(
         )
         tiles.append(
             kpi(
-                N(float(dialogue.get("indirect_speech_per_1000", 0.0)), 1),
+                ratio(dialogue, "indirect_speech_per_1000", "words", N),
                 L("dlg_indirect_speech_per_1000"),
             )
         )
@@ -478,14 +490,14 @@ def render_dialogue_panel(
             num = int(chapter.get("chapter_num", 0))
             turns = int(chapter.get("turns", 0))
             turns_label = L("dlg_turns_one" if turns == 1 else "dlg_turns")
-            share = float(chapter.get("dialogue_pct", 0.0))
+            share = ratio(chapter, "dialogue_pct", "words", P)
             chapter_label = f'{label(labels, "chapter")} {num} · {chapter.get("title", "")}'
             parts.append(
                 dist_row(
                     num,
                     chapter_label,
-                    min(100.0, share),
-                    f"{P(share)} · {turns} {turns_label}",
+                    min(100.0, float(chapter.get("dialogue_pct") or 0.0)),
+                    f"{share} · {turns} {turns_label}",
                     layer="dialogue",
                     title_text=chapter.get("title", ""),
                 )
@@ -515,7 +527,7 @@ def render_dialogue_panel(
                 num = int(chapter.get("chapter_num", 0))
                 turns = int(chapter.get("turns", 0))
                 short_turns = int(chapter.get("short_turns", 0))
-                short_pct = float(chapter.get("short_turn_pct", 0.0))
+                short_pct = ratio(chapter, "short_turn_pct", "turns", P)
                 long_turns = int(chapter.get("long_turns", 0))
                 dlg_asl = float(chapter.get("dialogue_asl", 0.0))
                 nar_asl = float(chapter.get("narration_asl", 0.0))
@@ -528,12 +540,12 @@ def render_dialogue_panel(
                 else:
                     contrast_cell = '<span class="text-muted">–</span>'
                 tags_cell = (
-                    f'<td class="num">{N(float(chapter["dialogue_tags_per_1000"]), 1) if chapter.get("dialogue_tags_per_1000") is not None else "–"}</td>'
+                    f'<td class="num">{ratio(chapter, "dialogue_tags_per_1000", "words", N)}</td>'
                     if has_ch_tags
                     else ""
                 )
                 indirect_cell = (
-                    f'<td class="num">{N(float(chapter["indirect_speech_per_1000"]), 1) if chapter.get("indirect_speech_per_1000") is not None else "–"}</td>'
+                    f'<td class="num">{ratio(chapter, "indirect_speech_per_1000", "words", N)}</td>'
                     if has_ch_indirect
                     else ""
                 )
@@ -541,9 +553,9 @@ def render_dialogue_panel(
                     f"<tr>"
                     f'<th scope="row">{chapter_link(num, chapter_label, layer="dialogue")}</th>'
                     f'<td class="num">{N(turns, 0)}</td>'
-                    f'<td class="num">{N(short_turns, 0)} ({P(short_pct)})</td>'
+                    f'<td class="num">{N(short_turns, 0)} ({short_pct})</td>'
                     f'<td class="num">{N(long_turns, 0)}</td>'
-                    f'<td class="num">{N(dlg_asl, 1) if turns > 0 else "–"}</td>'
+                    f'<td class="num">{N(dlg_asl, 1) if turns > 0 and dlg_asl > 0 else "—"}</td>'
                     f'<td class="num">{N(nar_asl, 1) if nar_asl > 0 else "–"}</td>'
                     f'<td class="num">{contrast_cell}</td>'
                     f"{tags_cell}{indirect_cell}"

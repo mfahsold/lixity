@@ -1000,6 +1000,9 @@ class TestShowDontTellComponents(unittest.TestCase):
                         self.assertEqual(payload["chapters"][str(chapter.num)]["values"][field]["value"],
                                          num(raw, locale, 2) if raw is not None else "–")
                 self.assertEqual(payload["chapters"]["1"]["values"]["dialog_pct"]["value"], num(0, locale, 2))
+                self.assertEqual(payload["features"]["dialog_pct"]["support"],
+                                 WORKSPACE_LABELS[locale]["metric_context_support_one"].format(
+                                     count=1, minimum=fingerprint.thresholds.min_chapters))
                 self.assertEqual(payload["chapters"]["2"]["values"]["hd_d"]["value"], "–")
 
         complete = "\n\n".join(f"## Chapter {index}\n\n" + "The garden waits. " * 90
@@ -1017,6 +1020,44 @@ class TestShowDontTellComponents(unittest.TestCase):
                              num(score, "en", 2, signed=True) if score is not None else "–")
             if base["comparison_status"] in ("zero_mad_varying", "zero_mad_constant"):
                 self.assertTrue(payload["chapters"]["1"]["values"][field]["reason"])
+
+    def test_coupled_patterns_link_only_paired_directional_deviations(self):
+        from types import SimpleNamespace
+
+        from lixity.style_fingerprint import FingerprintThresholds, StyleFingerprint
+        from lixity.ui.heatmap import render_heatmap_panel
+
+        metrics = SimpleNamespace(chapters=[
+            SimpleNamespace(num=i, title=f"Chapter {i}", words=1000, sentences=40, asl=i,
+                            dialog_pct=6-i, filter_density=i, passive_density=i,
+                            function_word_pct=i, modal_density=i)
+            for i in range(1, 6)
+        ])
+
+        def render(cutoff, config=None):
+            thresholds = FingerprintThresholds(z_mild=cutoff, fdr_q=0.0015)
+            fp = StyleFingerprint.from_metrics(metrics, thresholds, config)
+            self.assertFalse(fp.fdr_flagged, "The exploratory pairs do not require a selection mark")
+            return render_heatmap_panel(fp, metrics, language_key="en")
+
+        html = render(1.0125)
+        self.assertIn("q = 0.0015", html)
+        self.assertEqual(html.count("|z*| ≥ 1.0125"), 2, "Pair and method explanations use the actual cutoff")
+        observed = dict(re.findall(r'<li><strong>([^<]+)</strong> <a [^>]+href="#ch-(\d+)"', html))
+        self.assertEqual(observed, {
+            WORKSPACE_LABELS["en"][f"style_pattern_{key}"]: chapter
+            for key, chapter in (("fast_dialogue", "1"), ("dense_narrative", "5"),
+                                 ("distancing", "5"), ("expository", "5"))
+        })
+        self.assertNotIn("style-coupled-patterns", render(1.5))
+        config = CorpusConfig(language="en", register_profiles={"Letters": {}}, chapter_registers={"5": "Letters"})
+        self.assertNotIn('href="#ch-5"', render(1, config).split("style-coupled-patterns")[1])
+        for chapter in metrics.chapters:
+            chapter.nominalization_density = chapter.passive_density
+            chapter.passive_density = None
+        links = render(0).split("style-coupled-patterns")[1]
+        self.assertNotIn('href="#ch-3"', links, "Exact ties have no direction at cutoff zero")
+        self.assertIn(WORKSPACE_LABELS["en"]["style_pattern_distancing"], links)
 
     def test_metric_context_is_rendered_once_and_empty_workspace_remains_valid(self):
         rendered = _full_dashboard()

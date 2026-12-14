@@ -710,3 +710,16 @@ def test_english_rule_revision_marks_saved_decision_stale_without_rewriting_it(p
     assert fresh["observations"][0]["status"] == "stale"
     assert fresh["observations"][0]["previous_status"] == "kept"
     assert files(project) == before
+
+
+@pytest.mark.parametrize("language", ["en", "de", "nl", "es", "pt", "fr", "it"])
+@pytest.mark.parametrize("pattern", ["", 'praesens_regex = "own"', 'praeteritum_regex = "own"'])
+def test_finite_anchor_policy_invalidates_only_default_lexical_tense_reviews(project, monkeypatch, language, pattern):
+    import lixity.analysis_review as review_module
+
+    (project / "lixity.toml").write_text(f'manuscript = "manuscript.md"\nlanguage = "{language}"\n{pattern}\n')
+    with monkeypatch.context() as old:
+        old.setattr(review_module, "_LEXICAL_ANCHOR_POLICY", None)
+        previous = review_module.review_analysis(project)
+    changed = review_module.review_analysis(project)["analysis_sha256"] != previous["analysis_sha256"]
+    assert changed == (not pattern)

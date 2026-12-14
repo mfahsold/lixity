@@ -171,7 +171,8 @@ def _after_modifiers(words: list[str], start: int) -> int:
     pos = start
     while pos < min(len(words), start + 3):
         word = words[pos]
-        if word not in _ADVERBS and not (len(word) > 4 and word.endswith("ly")):
+        if word not in _ADVERBS and not (len(word) > 4 and word.endswith("ly")
+                                         and word not in {"family", "supply", "reply", "apply"}):
             break
         pos += 1
     return pos
@@ -282,6 +283,8 @@ def english_spans(
             before = words[i - 2] if i > 1 else ""
             following = words[i + 1] if i + 1 < size else ""
             i += 1
+            if raw == "am" and previous.isdecimal():
+                continue
             if raw != "to" and nominal_use(raw, previous, before, following):
                 continue
             if _attributive(words, parts, start):
@@ -317,6 +320,12 @@ def english_spans(
                 ))
             )
             word = _helper(raw, part and not (raw.endswith("'s") and is_passive))
+            # A possessive by itself is insufficient ("Mara's book").
+            if (raw.endswith("'s") and word == raw and part and words[head] in {
+                "been", "seen", "heard", "gone", "begun", "done", "taken", "spoken", "eaten",
+            } and (words[head] != "spoken" or head + 1 == size
+                   or words[head + 1] == "to" or words[head + 1] in _PREPOSITIONS)):
+                word = "is" if is_passive else "has"
             if word == "modal_perfect":
                 last_nonfinite = _verb_end(words, parts, "have", start, head)
                 i = last_nonfinite + 1
@@ -340,6 +349,9 @@ def english_spans(
                 if word in _BE and end > start and parts[end]:
                     last_passive = end
             if word in {"be", "been", "being"}:
+                continue
+            if start == 1 and previous == "please" and (bare(raw) or word == "do"):
+                last_nonfinite = max(start, i - 1)
                 continue
             if raw in _UNCHANGED:
                 tense = _unchanged_tense(words, start, last_past)
