@@ -12,6 +12,7 @@ from bisect import bisect_right
 from collections.abc import Sequence
 from typing import Any
 
+from .english_tense import english_spans
 from .language import ResolvedLanguage, compile_pattern
 from .language_data import (
     GERMAN_ARTICLE_CONTRACTIONS,
@@ -27,7 +28,6 @@ from .quotation import QuotationAnalysis
 _WORD = re.compile(r"\w+")
 _BLANK_LINE = re.compile(r"\n\s*\n")
 _PERFECT_MAX_CLAUSE_WORDS = 12
-_EN_PERFECT_MAX_GAP_WORDS = 3
 _CLAUSE_END = re.compile(r"[.!?,;:]")
 _SPANISH_HABER = frozenset({"he", "has", "ha", "hemos", "habéis", "han"})
 _GERMAN_GE_ADJECTIVES = frozenset({
@@ -47,21 +47,6 @@ _ITALIAN_DETERMINERS = frozenset({
     "mio", "mia", "tuo", "tua", "suo", "sua", "nostro", "nostra", "vostro", "vostra",
 })
 _ITALIAN_ELIDED_DETERMINERS = frozenset({"l", "un", "dell", "all", "dall", "nell", "sull"})
-_EN_PERFECT_AUX = frozenset({"have", "has", "had"})
-_EN_PRETERITE_ONLY = frozenset({
-    "went", "saw", "drank", "spoke", "wrote", "ate", "ran", "drove", "took", "gave",
-    "knew", "fell", "grew", "forgot", "chose", "wore", "rode", "rang", "sang",
-    "swam", "threw", "began", "became",
-})
-_EN_IRREGULAR_PARTICIPLES = frozenset({
-    "been", "done", "gone", "seen", "written", "spoken", "taken", "given", "known",
-    "eaten", "driven", "ridden", "risen", "chosen", "broken", "stolen", "frozen",
-    "woken", "fallen", "forgotten", "hidden", "bitten", "beaten", "blown", "drawn",
-    "flown", "grown", "shown", "thrown", "worn", "torn", "sworn", "born", "borne",
-    "begun", "drunk", "rung", "sung", "sunk", "sprung", "stunk", "swum", "run",
-    "come", "become", "laid", "lain", "shaken", "mistaken", "undertaken",
-    "forgiven", "forbidden", "proven", "gotten",
-})
 _COMPOUND_STARTER_RE = re.compile(r"^\\b\(\?:([^)]+)\)\\s\+")
 
 
@@ -280,42 +265,6 @@ class TenseMatcher:
                 constructions.append(best)
         return constructions
 
-    def _english_perfect_spans(
-        self,
-        text: str,
-        word_tokens: Sequence[tuple[int, int, str, str]],
-    ) -> list[tuple[int, int, bool]]:
-        """Consume have/has/had + VBN so compounds count as one past cue."""
-        n_words = len(word_tokens)
-        constructions: list[tuple[int, int, bool]] = []
-        for index, (aux_start, aux_end, _aux_raw, aux_low) in enumerate(word_tokens):
-            if aux_low not in _EN_PERFECT_AUX or (constructions and aux_start < constructions[-1][1]):
-                continue
-            previous_end = aux_end
-            stop = min(n_words, index + _EN_PERFECT_MAX_GAP_WORDS + 2)
-            for position in range(index + 1, stop):
-                c_start, c_end, c_raw, word = word_tokens[position]
-                separator = text[previous_end:c_start]
-                if not separator.isspace() or ("\n\n" in separator or ("\n" in separator and _BLANK_LINE.search(separator))):
-                    break
-                is_vbn = c_raw.islower() and (
-                    word in _EN_IRREGULAR_PARTICIPLES
-                    or (word in self._curated_past_words and word not in _EN_PRETERITE_ONLY)
-                    or self._is_single_productive_past(word)
-                )
-                if is_vbn:
-                    constructions.append((aux_start, c_end, True))
-                    break
-                if (
-                    word in _EN_PERFECT_AUX
-                    or word in self._conjunctions
-                    or word in self._curated_present_words
-                    or word in self._curated_past_words
-                ):
-                    break
-                previous_end = c_end
-        return constructions
-
     def count(self, text: str, *, quotation: QuotationAnalysis | None = None) -> tuple[int, int]:
         """Return present/past counts, preserving custom capture/zero-width cues."""
         present, past = self.spans(text, quotation=quotation)
@@ -362,14 +311,12 @@ class TenseMatcher:
         if not self._protect_finite_forms:
             return ([match.span() for match in self._present.finditer(text)],
                     [match.span() for match in self._past.finditer(text)])
+        if self._english:
+            return english_spans(text, self._curated_present_words, self._curated_past_words,
+                                 self._is_single_productive_past)
         word_tokens = [(m.start(), m.end(), raw, raw.lower())
                        for m in _WORD.finditer(text) for raw in (m.group(),)]
-        if self._german:
-            constructions = self._german_perfect_spans(text, word_tokens)
-        elif self._english:
-            constructions = self._english_perfect_spans(text, word_tokens)
-        else:
-            constructions = []
+        constructions = self._german_perfect_spans(text, word_tokens) if self._german else []
         starts = [start for start, _, _ in constructions]
 
         def consumed(start: int, end: int, *, licensed_only: bool = False) -> bool:

@@ -144,10 +144,10 @@ def test_default_cues_keep_matches_when_word_denominator_or_other_cues_change(ov
     chapter = analysis.metrics.chapters[0]
     layers = analysis.evidence[0]["layers"]
     assert paragraph.words == chapter.words == analysis.metrics.tokens == 4
-    assert analysis.metrics.filter_count == 2
-    assert paragraph.filter_density == chapter.filter_density == 500.0
+    assert analysis.metrics.filter_count == 3
+    assert paragraph.filter_density == chapter.filter_density == 750.0
     assert paragraph.sensory_density == chapter.sensory_density == 250.0
-    assert slices(paragraph, layers["filter"]) == [("THINK", 1), ("THİNK", 1)]
+    assert slices(paragraph, layers["filter"]) == [("THINK", 1), ("THİNK", 1), ("hear", 1)]
     assert slices(paragraph, layers["sensory"]) == [("whİsper", 1)]
     if "nominal_regex" in overrides:
         assert slices(paragraph, layers["nominal"]) == [("I can", 1)]

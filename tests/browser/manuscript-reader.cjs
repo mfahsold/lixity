@@ -28,13 +28,14 @@ for locale in ('en', 'de', 'fr', 'es', 'it', 'pt', 'nl'):
         fixtures[locale] = {'text': [paragraph.text for paragraph in args[1]]}
         # Transport-only annotation fixture; counts remain those of the shared
         # profiler. Optional model composition is verified independently.
-        for evidence in (kwargs.get('paragraph_evidence') or {}).values():
+        for index, evidence in (kwargs.get('paragraph_evidence') or {}).items():
             if 'tense' in evidence:
-                evidence['tense']['grammar'] = {'schema_version':'grammatical-tense/1', 'groups':[
+                grammar = {'schema_version':'grammatical-tense/1', 'scope':'narration', 'groups':[
                     {'selected':True,'bucket':'present','tense':'present','scope':'narration'},
                     {'selected':False,'bucket':'past','tense':'preterite','scope':'quotation'},
                     {'selected':True,'bucket':None,'tense':'future','scope':'narration'},
                     {'selected':True,'bucket':None,'tense':'unresolved','scope':'narration'}]}
+                evidence['tense']['grammar'] = args[1][index].tense_analysis = grammar
         return original(*args, **{**kwargs, 'labels': labels, 'language_key': locale,
             'enabled_actions': ['analyze', 'research-reader', 'research-manuscript-link'],
             'manuscript_pdf_token': 'synthetic-project-token', 'research_context_token': 'synthetic-research-token',
@@ -301,6 +302,10 @@ async function settleGeometry(page) {
       await flagged.locator('[data-layout-probe]').evaluate(button => button.remove());
       await flagged.locator('.reader-review-flag').click();
       const tenseCard = inspector.locator('.reader-passage-flag');
+      const method = await page.evaluate(() => uiLabel('reading_tense_grammar_narration'));
+      assert.equal(await page.locator('#triage-method').textContent(), method);
+      assert.ok((await tenseCard.innerText()).includes(method));
+      assert.ok(await tenseCard.evaluate(node => node.scrollWidth <= node.clientWidth));
       assert.equal(await tenseCard.locator('.reader-passage-flag-title').textContent(),
         await page.evaluate(() => uiLabel('reading_tense_mixed')), 'The passage names its actual mixed-tense trigger');
       const cue = tenseCard.locator('.reader-tense-cue').first();

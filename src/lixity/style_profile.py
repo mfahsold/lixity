@@ -4,6 +4,7 @@ Classifies narrative tense (present / past / mixed / neutral), detects tense fri
 and switches between consecutive paragraphs, and tracks paragraph-level style densities.
 """
 
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -18,7 +19,9 @@ from .paragraph_evidence import (
     ReaderEvidenceSource,
     reader_evidence_metadata,
 )
+from .quotation import QuotationAnalysis, quotation_context
 from .quotation_projection import QuotedProse, project_quotations
+from .sentences import split_sentence_spans
 from .status import (
     FLAG_MIN_SEVERITY,
     TENSE_MIXED,
@@ -118,12 +121,99 @@ def mixed_tense(
     """
     total = present + past
     minority_ratio = (min(present, past) / total) if total else 0.0
-    mixed = (
-        present >= thresholds.mix_min_hits
-        and past >= thresholds.mix_min_hits
-        and minority_ratio >= thresholds.mix_min_ratio
-    )
+    share_met = (4 * min(present, past) >= total if thresholds.mix_min_ratio == 0.25
+                 else minority_ratio >= thresholds.mix_min_ratio)
+    mixed = present >= thresholds.mix_min_hits and past >= thresholds.mix_min_hits and share_met
     return mixed, minority_ratio
+
+
+@dataclass(frozen=True)
+class _Sequence:
+    """English evidence used for prioritisation only, in sentence order."""
+
+    present: int = 0
+    past: int = 0
+    leads: int = 0
+    changes: int = 0
+
+    @property
+    def dominant(self) -> str:
+        return dominance_from_hits(self.present, self.past)
+
+    @property
+    def sustained(self) -> bool:
+        return self.leads >= 2 and min(self.present, self.past) == 0
+
+
+_EMBEDDED = re.compile(
+    r"\b(?:what|why|whether|how|where|when|who|whom|which|that|if|because|while|although)\b", re.I
+)
+
+
+def _english_sequence(
+    text: str, spans: tuple[list[tuple[int, int]], list[tuple[int, int]]], quotation: QuotationAnalysis,
+) -> _Sequence:
+    """Keep raw spans intact. Look for independent support outside quotations."""
+    events = sorted((start, end, kind) for kind, group in enumerate(spans) for start, end in group
+                    if quotation_context(start, end, quotation.quote_ranges, quotation.unclear) == "outside_quotation")
+    if len(events) < 2:
+        return _Sequence()
+    totals = [0, 0]
+    index = leads = changes = 0
+    previous = None
+    for left, right in split_sentence_spans(text, "en"):
+        lead = True
+        embedded = False
+        cursor = left
+        while index < len(events) and events[index][0] < right:
+            start, end, kind = events[index]
+            index += 1
+            if lead:
+                leads += 1
+                changes += int(previous is not None and kind != previous)
+                previous = kind
+                lead = False
+            else:
+                gap = text[cursor:start]
+                # Bound explicit subordinate cues to the clause. Ellipsis and
+                # implicit complements cannot be resolved by this heuristic.
+                boundary = max(gap.rfind(mark) for mark in ",;:–—")
+                if boundary >= 0:
+                    embedded = False
+                if _EMBEDDED.search(gap, boundary + 1):
+                    embedded = True
+            if not embedded:
+                totals[kind] += 1
+            cursor = end
+    return _Sequence(totals[0], totals[1], leads, changes)
+
+
+def _english_priority(
+    severity: int, switch: bool, mixed: bool, dominant: str, previous_dominant: str | None,
+    sequence: _Sequence, prior: _Sequence, thresholds: ProfileThresholds,
+) -> int:
+    """Rank supported transitions independently of raw chapter/paragraph counts."""
+    if not severity:
+        return 0
+    supported_switch = switch and prior.dominant == previous_dominant and sequence.dominant == dominant
+    supported_mix = mixed and mixed_tense(sequence.present, sequence.past, thresholds)[0]
+    supported = classify_severity(
+        supported_switch, supported_mix, min(sequence.present, sequence.past), thresholds,
+    )
+    reinforced = (
+        (supported_mix and sequence.changes >= 2)
+        or (supported_switch and not mixed and prior.sustained and sequence.sustained)
+    )
+    return _contextual_rank(severity, supported, reinforced)
+
+
+def _contextual_rank(severity: int, supported: int, reinforced: bool) -> int:
+    """Combine count and context evidence. See proofs/Review.lean."""
+    if not severity:
+        return 0
+    if severity == 1 and supported and reinforced:
+        return 2
+    return max(1, min(severity, supported))
 
 
 @dataclass
@@ -154,6 +244,7 @@ class ParagraphProfile:
     text: str = ""
     flag_min: int = FLAG_MIN_SEVERITY
     tense_analysis: dict[str, Any] | None = None
+    tense_priority: str = "counts"
 
     @property
     def is_flagged(self) -> bool:
@@ -164,6 +255,10 @@ class ParagraphProfile:
     def tense_trigger(self) -> str:
         """Describe the measured trigger without diagnosing an author error."""
         return "mixed_switch" if self.mixed and self.switch else "mixed" if self.mixed else "switch" if self.switch else "none"
+
+    def public_fields(self) -> dict[str, Any]:
+        """Keep UI explanations and the passage out of existing profile payloads."""
+        return {key: value for key, value in vars(self).items() if key not in {"text", "tense_priority"}}
 
 
 @dataclass(frozen=True)
@@ -304,6 +399,11 @@ class ParagraphProfiler:
         chapter_dialogue_words = 0
         chapter_function_words = 0
         prev_dominant: str | None = None
+        previous_sequence = _Sequence()
+        english_priority = (
+            self.lang.key == "en" and self.config.praesens_regex is None
+            and self.config.praeteritum_regex is None
+        )
 
         def close_chapter() -> None:
             if chapter is None or not chapter_paragraphs:
@@ -342,6 +442,7 @@ class ParagraphProfiler:
                 chapter_dialogue_words = 0
                 chapter_function_words = 0
                 prev_dominant = None
+                previous_sequence = _Sequence()
 
             clean = counting_inline_text(raw_text)
             quotation = quoted.paragraph_analysis(paragraph.start_line)
@@ -370,6 +471,18 @@ class ParagraphProfiler:
             )
 
             severity = classify_severity(switch, mixed, min(present, past), self.thresholds)
+            priority = "counts"
+            if english_priority:
+                baseline = severity
+                sequence = _english_sequence(clean, tense_spans, quotation)
+                severity = _english_priority(
+                    severity, switch, mixed, dominant, prev_dominant, sequence, previous_sequence, self.thresholds,
+                )
+                if severity < baseline:
+                    priority = "context"
+                elif severity > baseline:
+                    priority = "alternation" if mixed else "boundary"
+                previous_sequence = sequence
 
             dialogue_words = counts.dialogue
             dialogue_pct = (dialogue_words / words * 100.0) if words else 0.0
@@ -410,6 +523,7 @@ class ParagraphProfiler:
                 text=paragraph.text,
                 flag_min=self.thresholds.flag_min_severity,
                 tense_analysis=observation,
+                tense_priority=priority,
             )
             if evidence is not None:
                 index = len(paragraphs)

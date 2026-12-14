@@ -17,6 +17,7 @@ from .dialogue import (
     find_indirect_speech_spans,
     indirect_speech_available,
 )
+from .filter_cues import FilterMatcher
 from .language import (
     CUE_WORD_RE,
     ResolvedLanguage,
@@ -241,6 +242,7 @@ class _ParagraphScan:
     asl_spans: list[EvidenceSpan]
     sticky_spans: list[EvidenceSpan]
     words: _WordScan
+    filter_spans: list[Range]
     quote_ranges: tuple[Range, ...]
     unclear_ranges: tuple[Range, ...]
     dialogue_tags: list[Range]
@@ -256,7 +258,7 @@ class ParagraphMatcher:
         self.available_layers = available_paragraph_layers(language, config=config)
         self.word = compile_word_pattern(language.word_regex)
         self.dialogue = compile_pattern(config.dialogue_regex) if config.dialogue_regex is not None else None
-        self.filter = compile_pattern(language.filter_verbs_regex)
+        self.filter = FilterMatcher(config, language)
         self.sensory = compile_pattern(language.sensory_regex)
         self.passive = compile_pattern(language.passive_regex)
         self.nominal = compile_pattern(language.nominal_regex)
@@ -268,19 +270,14 @@ class ParagraphMatcher:
         self.dialogue_tag = dialogue_tag_pattern(language.key)
         self.dialogue_tag_available = "dialogue_tag" in self.available_layers
         self.indirect_speech_available = "indirect_speech" in self.available_layers
-        self._fast_cues = (
-            config.filter_verbs_regex is None
-            and config.sensory_regex is None
-            and config.nominal_regex is None
-        )
-        self._cue_cache: dict[str, tuple[bool, bool, bool]] = {}
+        self._fast_cues = config.sensory_regex is None and config.nominal_regex is None
+        self._cue_cache: dict[str, tuple[bool, bool]] = {}
         self._last_scan: _ParagraphScan | None = None
 
-    def _classify_cue(self, token: str) -> tuple[bool, bool, bool]:
+    def _classify_cue(self, token: str) -> tuple[bool, bool]:
         hit = self._cue_cache.get(token)
         if hit is None:
             hit = (
-                self.filter.fullmatch(token) is not None,
                 self.sensory.fullmatch(token) is not None,
                 self.nominal.fullmatch(token) is not None and token.lower() not in self.nominal_exclusions,
             )
@@ -372,18 +369,16 @@ class ParagraphMatcher:
                 asl_spans.append({"start": s_start, "end": s_end, "count": 1, "words": w_count})
                 if self._is_sticky_sentence(s_tokens):
                     sticky_spans.append({"start": s_start, "end": s_end, "count": 1, "words": w_count})
+        filter_spans = [match.span() for match in self.filter.finditer(clean)]
         if self._fast_cues:
-            f_cnt = s_cnt = n_cnt = 0
+            s_cnt = n_cnt = 0
             for word in CUE_WORD_RE.findall(clean):
-                is_f, is_s, is_n = self._classify_cue(word)
-                if is_f:
-                    f_cnt += 1
+                is_s, is_n = self._classify_cue(word)
                 if is_s:
                     s_cnt += 1
                 if is_n:
                     n_cnt += 1
         else:
-            f_cnt = len(self.filter.findall(clean))
             s_cnt = len(self.sensory.findall(clean))
             n_cnt = count_nominal_matches(clean, self.nominal, self.nominal_exclusions)
 
@@ -392,13 +387,14 @@ class ParagraphMatcher:
         tags, indirect = self._quotation_cues(clean, context)
         quote_counts = quoted_word_counts(clean, self.word, quoted_spans)
         self._last_scan = _ParagraphScan(
-            clean, asl_spans, sticky_spans, words, quoted_spans, tuple(context.unclear), tags, indirect, quote_counts,
+            clean, asl_spans, sticky_spans, words, filter_spans, quoted_spans,
+            tuple(context.unclear), tags, indirect, quote_counts,
         )
         return ParagraphCounts(
             words=words.count, sentences=sentences, sentence_words=sentence_words,
             dialogue=sum(quote_counts),
             function=len(words.function),
-            filter=f_cnt,
+            filter=len(filter_spans),
             sensory=s_cnt,
             modal=len(words.modal),
             nominal=n_cnt,
@@ -463,11 +459,12 @@ class ParagraphMatcher:
                     echo_span["echo_group"] = index
                 spans["echo"].append(echo_span)
         spans["echo"].sort(key=lambda span: (span["start"], span["end"]))
+        filter_spans = (last_scan.filter_spans if last_scan is not None
+                        else [match.span() for match in self.filter.finditer(clean)])
+        spans["filter"] = [{"start": start, "end": end, "count": 1} for start, end in filter_spans]
         if self._fast_cues:
             for match in CUE_WORD_RE.finditer(clean):
-                is_f, is_s, is_n = self._classify_cue(match.group())
-                if is_f:
-                    spans["filter"].append({"start": match.start(), "end": match.end(), "count": 1})
+                is_s, is_n = self._classify_cue(match.group())
                 if is_s:
                     spans["sensory"].append({"start": match.start(), "end": match.end(), "count": 1})
                 if is_n:
@@ -475,8 +472,7 @@ class ParagraphMatcher:
             for match in self.passive.finditer(clean):
                 spans["passive"].append({"start": match.start(), "end": match.end(), "count": 1})
         else:
-            for key, pattern in (("filter", self.filter), ("sensory", self.sensory),
-                                 ("passive", self.passive), ("nominal", self.nominal)):
+            for key, pattern in (("sensory", self.sensory), ("passive", self.passive), ("nominal", self.nominal)):
                 for match in pattern.finditer(clean):
                     if key == "nominal" and match.group().lower() in self.nominal_exclusions:
                         continue

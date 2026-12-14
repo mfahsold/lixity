@@ -553,6 +553,16 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
         )
     if flag_min_severity not in (1, 2, 3):
         flag_min_severity = int(FLAG_MIN_SEVERITY)
+    # The analysis language and method belong to the measured edition, even
+    # when the author uses a different language for the workspace controls.
+    analysis_language = options.corpus_config.language if options.corpus_config else language_key
+    grammar = paragraphs[0].tense_analysis if paragraphs else None
+    tense_method = "reading_tense_lexical"
+    if grammar is not None:
+        tense_method = ("reading_tense_grammar_narration" if grammar.get("scope") == "narration"
+                        else "reading_tense_grammar_all")
+    elif options.corpus_config and options.corpus_config.tense_model:
+        tense_method = "reading_tense_grammar_" + options.corpus_config.tense_scope
     total_flagged = sum(1 for p in paragraphs if p.severity >= flag_min_severity)
     scale = max(1, max((p.words for p in paragraphs), default=1))
 
@@ -1375,7 +1385,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
         if paragraphs:
             parts.append(metric_control)
     parts.append('<span class="legend">')
-    parts.append(f'<strong>{L("reading_tense_flag")}</strong>')
+    parts.append(f'<strong>{L("cmd_layer_tense_hint")}</strong>')
     for key, color in (
         ("present", "var(--present)"),
         ("past", "var(--past)"),
@@ -1387,7 +1397,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
         )
     parts.append(
         f'<span><span class="swatch" style="background:var(--flag)"></span>'
-        f"{L('severity_2')} / {L('severity_3')}</span>"
+        f"{L('flag_min_severity')} {flag_min_severity}</span>"
     )
     parts.append("</span>")
     parts.append(f'<a class="totop" href="#top">↑ {L("top")}</a>')
@@ -1463,15 +1473,17 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 "",
             ))
             chapter_gaps: dict[str, str | None] = {}
+            near_zero_majority = ""
             for idx, p in chapter_paras:
                 sev = f" sev-{p.severity}" if p.severity >= flag_min_severity else ""
                 width = max(1.0, p.words / scale * 100.0)
                 dom_label = tense_label(labels, p.dominant)
                 sev_label = label(labels, f"severity_{p.severity}")
                 tooltip = (
-                    f"{line_label(labels, p)} · {label(labels, 'reading_tense_flag')} · {dom_label} · "
+                    f"{line_label(labels, p)} · {label(labels, 'cmd_layer_tense_hint')} · {dom_label} · "
                     f"{label(labels, 'present')} {p.present_hits} / "
                     f"{label(labels, 'past')} {p.past_hits} · {sev_label}"
+                    if tense_available else f"{line_label(labels, p)} · {label(labels, 'no_tense')}"
                 )
                 layer_payload: dict[str, list[Any]] = {}
                 for key in PARAGRAPH_COMPARISON_LAYERS:
@@ -1487,6 +1499,8 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                         layer_payload[key] = [N(value, 1), info.reason, reference]
                         continue
                     chapter_gaps[key] = None
+                    if info.zero_majority_near:
+                        near_zero_majority = key
                     # Use the same scale and reference as the evidence card.
                     colour = z_color(info.raw_z if info.raw_z is not None else z)
                     position = max(0.0, min(100.0, 50.0 + z / Z_COLOR_LIMIT * 50.0))
@@ -1503,7 +1517,10 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 )
             gaps = {key: "too_few_paragraphs" if reason == "short_paragraph" else reason
                     for key, reason in chapter_gaps.items() if reason is not None}
-            parts[strip_start + 1] = f"<div class=\"strip\" data-comparison-gaps='{attr_json(gaps, single_quoted=True)}'>"
+            caution = f' data-near-zero-majority="{near_zero_majority}"' if near_zero_majority else ""
+            parts[strip_start + 1] = (
+                f"<div class=\"strip\" data-comparison-gaps='{attr_json(gaps, single_quoted=True)}'{caution}>"
+            )
             parts.append("</div>")
             if chapter is implicit:
                 implicit_strip = "".join(parts[strip_start:])
@@ -1520,19 +1537,22 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                         f' data-severity="{p.severity}"'
                         f' data-pre="{p.present_hits}"'
                         f' data-pas="{p.past_hits}"'
-                        f' data-mix="{int(p.mixed)}"'
-                        f' data-swi="{int(p.switch)}"'
                         f' data-tense-trigger="{p.tense_trigger}"'
                     )
                     flag_cls = f" flagged sev-{p.severity}"
-                elif p.tense_analysis is not None:
+                elif p.tense_analysis is not None or (
+                    tense_available and has_paragraph_evidence and (p.present_hits or p.past_hits)
+                ):
                     flag_attrs = f' data-pre="{p.present_hits}" data-pas="{p.past_hits}"'
                 parts.append(
                     f'<div class="ptext{flag_cls}" id="p-{idx}" data-start="{p.start_line}" '
                     f'data-end="{p.end_line}" data-paragraph-sha256="{paragraph_identity(p)["paragraph_sha256"]}" '
                     f'data-markers="{int(can_edit)}"{flag_attrs}>'
                 )
-                anchor = f"{line_label(labels, p)} · {label(labels, 'reading_tense_flag')} · {dom_label} · {sev_label}"
+                anchor = (f"{line_label(labels, p)} · {label(labels, tense_method)} · {dom_label} · {sev_label}"
+                          if tense_available else f"{line_label(labels, p)} · {label(labels, 'no_tense')}")
+                if p.severity < flag_min_severity and p.tense_priority != "counts":
+                    anchor += " · " + label(labels, "reading_tense_priority_" + p.tense_priority)
                 stats = " · ".join((
                     f"{label(labels, 'present')} {p.present_hits if tense_available else '–'}",
                     f"{label(labels, 'past')} {p.past_hits if tense_available else '–'}",
@@ -1797,7 +1817,11 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
             extra_attrs=f'data-review-capable="{str(review_capable).lower()}"',
         )
     )
-    parts.append(panel_guide(L("triage_intro")))
+    if tense_available:
+        parts.append(panel_guide(
+            f'<strong id="triage-method">{L(tense_method)}</strong> · {L("flag_min_severity")} {flag_min_severity}. '
+            + L("triage_intro")
+        ))
     if flagged:
         parts.append('<div class="row triage-controls">')
         parts.append(f'<label>{L("chapter")} <select class="ctl" id="triage-chapter">'
@@ -1848,10 +1872,18 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 if p.chapter_title
                 else f"{L('chapter')} {p.chapter_num}"
             )
-            ambiguous_werden = (language_key == "de" and p.tense_analysis is None and p.present_hits
+            ambiguous_werden = (analysis_language == "de" and p.tense_analysis is None and p.present_hits
                                 and re.search(r"\bwerden\b", p.text, re.IGNORECASE))
             cue_note = f'<p class="ctl-note">{L("reading_tense_ambiguous_werden")}</p>' if ambiguous_werden else ""
             severity_class = ("badge-neutral" if ambiguous_werden and p.present_hits == 1 else f"sev-{p.severity}")
+            reason = label(labels, "triage_reason").format(
+                present=p.present_hits, past=p.past_hits, severity=p.severity, threshold=flag_min_severity,
+                mixed=label(labels, "research_value_yes" if p.mixed else "research_value_no"),
+                switch=label(labels, "research_value_yes" if p.switch else "research_value_no"),
+            )
+            priority = (f'<p class="ctl-note" id="tense-priority-p-{idx}">'
+                        f'{L("reading_tense_priority_" + p.tense_priority)}</p>'
+                        if p.tense_priority != "counts" else "")
             parts.append(
                 f'<tr class="flag-row" data-review-line="{p.start_line}" '
                 f'data-target="p-{idx}" data-flags="1" '
@@ -1860,9 +1892,9 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 f'<td>{badge(label(labels, f"severity_{p.severity}"), variant="", css_class=severity_class)}</td>'
                 f"<td>{chapter_cell}</td>"
                 f'<td class="num">{esc(line_label(labels, p))}</td>'
-                f'<td class="flag-excerpt">{esc(excerpt)}{cue_note}'
+                f'<td class="flag-excerpt">{esc(excerpt)}{cue_note}{priority}'
                 f'<details class="triage-reason"><summary>{L("reading_tense_" + p.tense_trigger if p.tense_trigger != "none" else "reading_tense_flag")}</summary>'
-                f'<p>{esc(label(labels, "triage_reason").format(present=p.present_hits, past=p.past_hits, mixed=L("research_value_yes" if p.mixed else "research_value_no"), switch=L("research_value_yes" if p.switch else "research_value_no")))}</p>'
+                f'<p id="tense-reason-p-{idx}">{esc(reason)}</p>'
                 '</details></td>'
             )
             parts.append(f'<td class="triage-read-cell"><button type="button" class="ctl" data-line="{p.start_line}" '

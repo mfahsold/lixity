@@ -90,7 +90,10 @@ print(json.dumps({language: {**{str(partial): render(language, partial) for part
       await cell.evaluate(element => window.LixityMetricContext.open(element));
       const dialog = page.locator('#analysis-metric-context');
       assert.ok(await dialog.isVisible());
+      assert.match(await dialog.locator('#metric-context-value').textContent(), /^4[.,]00\b/);
+      assert.match(await dialog.locator('#metric-context-typical').textContent(), /^3[.,]00\b/);
       assert.ok((await dialog.locator('#metric-context-definition').textContent()).includes(modes.zero.reason));
+      assert.ok(await dialog.locator('#metric-context-definition').evaluate(node => node.scrollWidth <= node.clientWidth));
       assert.ok((await dialog.locator('[data-metric-row="asl"] td:last-child').textContent()).includes(modes.zero.reason));
       if (language === 'de') await dialog.screenshot({path: path.join(artifacts, `${language}-${width}-zero-mad.png`)});
       await page.close();

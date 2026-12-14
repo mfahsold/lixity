@@ -325,8 +325,10 @@ async function verifyComparisonRegressions(browser) {
       await page.locator('#workbench-overview-open').click();
       assert.equal(await page.locator('body').evaluate(node => node.classList.contains('comparison-on')), false);
       const base = await chip.getAttribute('title');
-      assert.ok(base && base !== metric && base.includes(fixtures.en.labels.reading_tense_flag),
+      assert.ok(base && base !== metric && base.includes(fixtures.en.labels.cmd_layer_tense_hint),
         'Comparison-off changes the chip from a reading metric to a tense description');
+      assert.ok(!base.includes(fixtures.en.labels.reading_tense_flag),
+        'An ordinary measurement does not ask the author to review a flag');
       assert.equal(await chip.getAttribute('aria-label'), base, 'Comparison-off chips describe their displayed tense colors');
       assert.equal(await chip.getAttribute('title'), base);
       assert.equal(await chip.getAttribute('data-tip'), null);
@@ -410,8 +412,11 @@ async function verifyComparisonRegressions(browser) {
       assert.equal(await question.textContent(), labels.evidence_review_filter);
       await closeAnalysisSettings(page);
       await status.waitFor({state: 'visible'});
-      assert.equal(await page.locator('.chapter-comparison-status:visible').count(), 1);
+      assert.equal(await page.locator('.chapter-comparison-status:visible').count(), 2);
       assert.ok((await status.textContent()).includes(labels.paragraph_comparison_zero_spread));
+      const caution = page.locator('#ch-2 .chapter-comparison-status');
+      assert.equal(await caution.locator('p').textContent(), labels.paragraph_comparison_near_zero_majority);
+      assert.equal(await caution.evaluate(node => node.scrollWidth <= node.clientWidth), true);
       assert.equal(await chapter.locator('.chip.has-layer').count(), 0);
       assert.equal(await page.locator('#ch-2 .chip.has-layer').count(), 5);
       assert.match(await chapter.locator('.chip[data-target="p-0"]').getAttribute('data-tip'), /\b0,0\b/);
@@ -441,6 +446,7 @@ async function verifyComparisonRegressions(browser) {
       await page.keyboard.press('Escape');
       await selectMetric(page, 'asl');
       assert.equal(await status.isVisible(), false);
+      assert.equal(await caution.isVisible(), false, 'The warning belongs only to the affected measure');
       assert.equal(await chapter.locator('.chip.has-layer').count(), 5);
       await openAnalysisSettings(page);
       assert.equal(await question.isVisible(), true);
@@ -479,7 +485,7 @@ async function verifyComparisonRegressions(browser) {
       assert.equal(await counted.isChecked(), false);
       await assertCount(allResults, total);
       await assertCount(chapterResults, chapterTotal);
-      assert.equal(await page.locator('#ch-2 button[data-chapter-counted-results]').isVisible(), false);
+      await assertCount(page.locator('#ch-2 button[data-chapter-counted-results]'), total - chapterTotal);
       await chapterResults.scrollIntoViewIfNeeded(); await frames(page);
       await chapterResults.press('Enter');
       await assertJump(1, chapterTotal, 'spüre');
@@ -492,6 +498,10 @@ async function verifyComparisonRegressions(browser) {
       await assertJump(1, total, 'spüre');
       await card.getByRole('button', {name: fixtures.de.labels.evidence_next, exact: true}).press('Enter');
       await assertJump(2, total, 'spüre');
+      // The first two results share the same spelling. Wait for the new chapter's evidence.
+      await card.getByText(fixtures.de.labels.paragraph_comparison_near_zero_majority).waitFor({state: 'visible'});
+      assert.equal(await card.locator('.analysis-evidence-scale').isVisible(), true,
+        'A comparison near the zero majority still has its calculated scale');
       await next.press('Enter');
       await assertJump(3, total, 'höre');
       await close.press('Enter');

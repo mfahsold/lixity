@@ -1,0 +1,146 @@
+[
+  {
+    "style": "domestic realism",
+    "text": "Every Friday, June weighs the flour while her brother peels the apples. They argue about the size of the slices.",
+    "present": 3,
+    "past": 0
+  },
+  {
+    "style": "domestic realism",
+    "text": "The washing machine stopped halfway through the rinse. A red sock floated to the top, and a queue formed in the hall.",
+    "present": 0,
+    "past": 3
+  },
+  {
+    "style": "domestic realism",
+    "text": "Dad is mending the kitchen chair. He has borrowed a clamp from the woman who lives upstairs.",
+    "present": 2,
+    "past": 1
+  },
+  {
+    "style": "domestic realism",
+    "text": "The good plates are kept above the fridge. Before we moved here, they were kept in a suitcase under the bed.",
+    "present": 1,
+    "past": 2
+  },
+  {
+    "style": "domestic realism",
+    "text": "To save a trip, I took the bins out in my slippers. Now my feet are wet and the front door won’t open.",
+    "present": 1,
+    "past": 1
+  },
+  {
+    "style": "domestic realism",
+    "text": "By the time the baby woke, Len had folded all the towels. He was trying to fit the last one into the drawer when the doorbell rang.",
+    "present": 0,
+    "past": 4
+  },
+  {
+    "style": "travel diary",
+    "text": "I crossed the salt flats at noon. Even now I can taste the dust.",
+    "present": 0,
+    "past": 1
+  },
+  {
+    "style": "travel diary",
+    "text": "The ferry leaves at six, or so the timetable says. I have already missed it twice.",
+    "present": 2,
+    "past": 1
+  },
+  {
+    "style": "travel diary",
+    "text": "At the little station beyond Parma, a porter handed me a pear. I ate it on the platform and saved the seeds.",
+    "present": 0,
+    "past": 3
+  },
+  {
+    "style": "travel diary",
+    "text": "I am writing this on a bench in the shade. Across the square, a man is teaching his daughter to ride a bicycle.",
+    "present": 2,
+    "past": 0
+  },
+  {
+    "style": "travel diary",
+    "text": "We had been walking for an hour when the fog lifted. Below us lay a town that nobody had marked on the map.",
+    "present": 0,
+    "past": 4
+  },
+  {
+    "style": "travel diary",
+    "text": "Tomorrow we will hire a canoe. Today there is too much wind, and the river looks like crumpled tin.",
+    "present": 2,
+    "past": 0
+  },
+  {
+    "style": "dialogue",
+    "text": "“Where did you put the tickets?” Bea asked. “I left them in the pocket of your blue coat.”",
+    "present": 0,
+    "past": 3
+  },
+  {
+    "style": "dialogue",
+    "text": "“Take the long way home,” he says. “The bridge is being painted.”",
+    "present": 2,
+    "past": 0
+  },
+  {
+    "style": "dialogue",
+    "text": "“I don’t like the new curtains.” “You chose them.” “I was joking.”",
+    "present": 1,
+    "past": 2
+  },
+  {
+    "style": "dialogue",
+    "text": "“Has anyone seen my glasses?” she asks. “You’re wearing them,” I tell her.",
+    "present": 3,
+    "past": 1
+  },
+  {
+    "style": "dialogue",
+    "text": "“I’ll wait here. You can go ahead.” “Please don’t wander off.”",
+    "present": 0,
+    "past": 0
+  },
+  {
+    "style": "dialogue",
+    "text": "“It’s quiet in here,” said Eli. “Even the clock has stopped.”",
+    "present": 1,
+    "past": 2
+  },
+  {
+    "style": "lyrical prose",
+    "text": "Rain stitches the sky to the lake. On the far bank a single light flickers, then steadies.",
+    "present": 3,
+    "past": 0
+  },
+  {
+    "style": "lyrical prose",
+    "text": "All night the branches scraped the roof. By dawn the wind had dropped, but the sound lingered in my dreams.",
+    "present": 0,
+    "past": 3
+  },
+  {
+    "style": "lyrical prose",
+    "text": "A ribbon of smoke curls above the orchard where the old mill stood. Nothing else moves.",
+    "present": 2,
+    "past": 1
+  },
+  {
+    "style": "lyrical prose",
+    "text": "Seen from the hill, the fields resemble squares of faded silk. A pale seam runs through them.",
+    "present": 2,
+    "past": 0
+  },
+  {
+    "style": "lyrical prose",
+    "text": "Once there were swallows under these eaves. Now a pair of sparrows has built a nest in the drainpipe.",
+    "present": 0,
+    "past": 2
+  },
+  {
+    "style": "lyrical prose",
+    "text": "The tide has carried off the path we took in the morning. As the water rises, our island grows smaller.",
+    "present": 2,
+    "past": 2
+  }
+]

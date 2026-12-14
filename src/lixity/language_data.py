@@ -261,7 +261,21 @@ PROFILE_DATA: dict[str, dict[str, Any]] = {
             "sleep|sleeps|wake|wakes|wait|waits|watch|watches|"
             "play|plays|hold|holds|keep|keeps|leave|leaves|"
             "meet|meets|send|sends|understand|understands|wear|wears|"
-            "win|wins"
+            "win|wins|notice|notices|sense|senses|seem|seems|"
+            "sound|sounds|smell|smells|taste|tastes|check|checks|"
+            "rise|rises|shake|shakes|cut|cuts|set|sets|remain|remains|"
+            "hurry|hurries|wipe|wipes|hum|hums|click|clicks|warm|warms|"
+            "rattle|rattles|cross|crosses|run|runs|move|moves|"
+            "fall|falls|ring|rings|bring|brings|"
+            "pick|picks|pull|pulls|push|pushes|decide|decides|"
+            "reach|reaches|answer|answers|nod|nods|step|steps|"
+            "return|returns|change|changes|begin|begins|end|ends|"
+            "believe|believes|mean|means|happen|happens|wonder|wonders|"
+            "breathe|breathes|whisper|whispers|"
+            "catch|catches|pass|passes|arrive|arrives|pause|pauses|"
+            "drop|drops|break|breaks|follow|follows|"
+            "cry|cries|wish|wishes|stay|stays|"
+            "get|gets|use|uses|help|helps|hope|hopes"
             r")\b"
         ),
         "praeteritum_regex": (
@@ -276,10 +290,15 @@ PROFILE_DATA: dict[str, dict[str, Any]] = {
             "met|sent|understood|wore|won|got|became|began|"
             "brought|bought|caught|chose|fell|fought|forgot|grew|"
             "hung|hit|hurt|lost|paid|rose|sang|shot|"
-            "showed|shut|spent|taught|threw|rang|rode|swam"
+            "showed|shut|spent|taught|threw|rang|rode|swam|shook|broke|meant"
             r")\b"
         ),
-        "filter_verbs_regex": r"\b(feel|felt|notice|noticed|sense|sensed|think|thought)\b",
+        # Candidate spellings. FilterMatcher checks each occurrence in its local context.
+        "filter_verbs_regex": (
+            r"\b(feel|feels|feeling|felt|notice|notices|noticing|noticed|"
+            r"sense|senses|sensing|sensed|think|thinks|thinking|thought|"
+            r"see|sees|seeing|saw|seen|hear|hears|hearing|heard)\b"
+        ),
         # Signal keywords: project-neutral (configure via CorpusConfig.signal_keywords).
         "signal_keywords": {},
         "stopwords": (

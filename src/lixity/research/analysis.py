@@ -147,7 +147,7 @@ def analyze(
             if pass_rec.start < p_end and pass_rec.end > p_start
         ]
 
-        para_dict = {k: v for k, v in p.__dict__.items() if k != "text"}
+        para_dict = p.public_fields()
         para_dict["evidence"] = {
             "start": p_start,
             "end": p_end,

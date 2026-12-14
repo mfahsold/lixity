@@ -350,7 +350,10 @@ async function checkGrammaticalModels(browser) {
   for (const fixture of grammarFixtures) {
     const {language, scope, evidence} = fixture;
     const expectedPast = scope === 'all' ? 3 : 0;
-    assert.deepEqual([fixture.present, fixture.past, fixture.flagged], [3, expectedPast, scope === 'all'],
+    // In the English fixture, every past cue is in a quotation. It still
+    // contributes to the all-scope count but falls below the review threshold.
+    const expectedFlag = scope === 'all' && language !== 'en';
+    assert.deepEqual([fixture.present, fixture.past, fixture.flagged], [3, expectedPast, expectedFlag],
       `${language}/${scope}: actual model classification vs hand-written synthetic reference`);
     assert.deepEqual(fixture.cli, evidence, `${language}/${scope}: explicit CLI model/scope matches backend evidence`);
     assert.equal(evidence.grammar.scope, scope);
@@ -393,11 +396,14 @@ async function checkGrammaticalModels(browser) {
         });
         assert.equal(await panel.getAttribute('data-pre'), '3');
         assert.equal(await panel.getAttribute('data-pas'), String(expectedPast));
-        assert.equal(await panel.locator('.reader-review-flag').count(), scope === 'all' ? 1 : 0);
+        assert.equal(await panel.locator('.reader-review-flag').count(), expectedFlag ? 1 : 0);
         await panel.locator('.reader-paragraph-actions').click();
         await page.locator('#manuscript-context-menu [data-reader-action="values"]').click();
         const host = page.locator('#reader-inspector .reader-tense-evidence');
         await page.waitForFunction(() => document.querySelector('#reader-inspector .reader-tense-evidence')?.getAttribute('aria-busy') === 'false');
+        const method = await page.evaluate(scope => uiLabel('reading_tense_grammar_' + scope), scope);
+        assert.equal(await page.locator('#triage-method').textContent(), method);
+        assert.ok((await page.locator('#reader-inspector').innerText()).includes(method));
         const summary = await page.evaluate(excluded => uiFormat('reading_tense_grammar_summary',
           {groups:6, excluded, other:0, unresolved:0}), scope === 'all' ? 0 : 3);
         const summaryNote = host.getByText(summary, {exact:true});

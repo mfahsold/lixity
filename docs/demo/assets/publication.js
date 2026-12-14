@@ -4284,10 +4284,12 @@ function applyLayer() {
   }
   comparisonStrips.forEach(function(chapter) {
     var gap = comparing && chapter.gaps[key];
+    var caution = comparing && chapter.strip.dataset.nearZeroMajority === key;
     chapter.strip.classList.toggle("comparison-gap", Boolean(gap));
-    chapter.status.hidden = !gap;
+    chapter.status.hidden = !gap && !caution;
     if (gap) chapter.note.textContent = uiLabel("paragraph_comparison_chapter_unavailable") + " " +
       uiLabel("paragraph_comparison_" + gap);
+    else if (caution) chapter.note.textContent = uiLabel("paragraph_comparison_near_zero_majority");
   });
   var nextOutliers = [];
   allChips.forEach(function (chip) {

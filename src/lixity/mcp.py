@@ -469,7 +469,7 @@ _PROMPTS = (
     },
     {
         "name": "manuscript_showing_triage",
-        "description": "Inspect sensory cues versus perception filter words to help the author deepen immediacy.",
+        "description": "Review sensory details and possible perception verbs in context.",
         "arguments": [
             {"name": "text", "description": "Markdown manuscript text", "required": True},
             {"name": "language", "description": "Analysis language code (default: en)", "required": False},
@@ -526,12 +526,14 @@ def _handle_prompt_dialogue(arguments: dict[str, Any]) -> dict[str, Any]:
 def _handle_prompt_showing(arguments: dict[str, Any]) -> dict[str, Any]:
     text = arguments.get("text", "")
     lang = arguments.get("language") or "en"
+    examples = " For example, compare 'she heard' with 'a hearing'." if lang == "en" else ""
     return _prompt(
-        "Inspect sensory cues versus perception filter words to deepen immediacy.",
+        "Review sensory details and possible perception verbs in context.",
         (
-            f"Please evaluate the sensory showing and perception filter signals in this manuscript ({lang}). "
-            "Highlight visceral details (sight, sound, tactile cues) and locate filter phrases ('she heard', 'he saw') "
-            "that may create narrative distance. Present these as artistic choices for the author to weigh."
+            f"Review sensory details and possible perception verbs in this manuscript ({lang}). "
+            f"Check each candidate in its sentence and distinguish verbs from nouns.{examples} "
+            "Identify whether the words occur in dialogue or narration. Describe any effect on "
+            "narrative distance in context and leave revision choices to the author."
         ),
         text,
     )

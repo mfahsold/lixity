@@ -5,6 +5,16 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Improve English tense and perception cues for contracted forms, noun
+  phrases, auxiliaries and nonfinite verbs. Reuse perception decisions in
+  paragraph evidence, chapter counts, showing and scene entry and exit cues.
+- Adjust English review priority using sentence order, quotation boundaries
+  and explicit subordinate clauses. Show the method, threshold and reason in
+  the reader. Keep measured values visible for sparse chapter comparisons
+  and flag comparisons that would lose their scale with one more zero.
+- Add paired review controls and a separate English count audit by prose
+  style. Include optional Lean proofs and Python parity checks for the
+  arithmetic rules. Existing English tense decisions may require rechecking.
 - Keep reading menus and text match explanations clear of the desktop
   sidebar. Keep the dossier section link below its tabs, prevent map controls
   from covering it and let clicks reach the text when toolbars fade out.

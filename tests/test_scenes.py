@@ -109,7 +109,7 @@ class SceneContracts(unittest.TestCase):
         text = "## Sample\n\nI see rain. Doors close."
         cases = (
             ("en", "5 words · 2 sentences", "2.50 words per sentence · within range [2.00 – 6.00]",
-             "0.00 per 1,000 words · within range [… – 2.00]", "Set registers and target ranges in lixity.toml."),
+             "200.00 per 1,000 words · above [… – 2.00]", "Set registers and target ranges in lixity.toml."),
             ("de", "5 Wörter · 2 Sätze", "2,50 Wörter je Satz · im Bereich [2,00 – 6,00]",
              "0,00 je 1.000 Wörter · im Bereich [… – 2,00]", "Register und Zielbereiche legst du in lixity.toml fest."),
         )

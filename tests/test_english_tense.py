@@ -1,0 +1,123 @@
+"""Synthetic English minimal pairs for the default lexical matcher."""
+
+import pytest
+
+from lixity.language import resolve_language
+from lixity.models import CorpusConfig
+from lixity.pipeline import analyze_document
+from lixity.style_fingerprint import FingerprintThresholds
+from lixity.tense import TenseMatcher
+
+
+@pytest.fixture
+def english():
+    config = CorpusConfig(language="en")
+    return TenseMatcher(config, resolve_language(config))
+
+
+@pytest.mark.parametrize(("expanded", "contracted", "expected"), [
+    ("I am ready.", "I'm ready.", (1, 0)),
+    ("We are waiting.", "We’re waiting.", (1, 0)),
+    ("It is closed.", "It’s closed.", (1, 0)),
+    ("She is loved by all.", "She's loved by all.", (1, 0)),
+    ("She is not here.", "She isn’t here.", (1, 0)),
+    ("They were not invited.", "They weren't invited.", (0, 1)),
+    ("You do not know.", "You don’t know.", (1, 0)),
+    ("He did not leave.", "He didn't leave.", (0, 1)),
+    ("They have hardly slept.", "They’ve hardly slept.", (0, 1)),
+    ("He has already gone.", "He's already gone.", (0, 1)),
+    ("She has not left.", "She hasn’t left.", (0, 1)),
+    ("I had been waiting.", "I’d been waiting.", (0, 1)),
+    ("I would go.", "I'd go.", (0, 0)),
+    ("They will try.", "They’ll try.", (0, 0)),
+    ("I will not go.", "I won't go.", (0, 0)),
+    ("You cannot see.", "You can’t see.", (0, 0)),
+    ("She would have helped.", "She would've helped.", (0, 0)),
+    ("We should have been asked.", "We should’ve been asked.", (0, 0)),
+])
+def test_contraction_preserves_bucket_and_cardinality(english, expanded, contracted, expected):
+    assert english.count(expanded) == english.count(contracted) == expected
+
+
+@pytest.mark.parametrize(("text", "present", "past"), [
+    ("I have a hundred coins. He has a striped hat.", ["have", "has"], []),
+    ("She had a locked suitcase. She had locked the suitcase.", [], ["had", "had locked"]),
+    ("We have never actually seen it. He has put it away.", [], ["have never actually seen", "has put"]),
+    ("I have had a chance. They had been told.", [], ["have had", "had been told"]),
+    ("I’ve seen it. I've seen it.", [], ["I’ve seen", "I've seen"]),
+    ("Did she know? Has he gone?", [], ["Did she know", "Has he gone"]),
+    ("She was looking at the sea. She is looking at it.", ["is looking"], ["was looking"]),
+    ("The gate is closed. The gate was closed.", ["is closed"], ["was closed"]),
+    ("It is being painted. It has been painted.", ["is being painted"], ["has been painted"]),
+    ("I will have been asked. She would write a note.", [], []),
+    ("They may be told. They might have been told. I can see.", [], []),
+    ("I would go and sleep. I do go and sleep.", ["do go"], []),
+    ("I wanted to sit by the fire and sleep. I tried to speak.", [], ["wanted", "tried"]),
+    ("I wanted to go home. I took a walk and had a drink. I could see that she had left.",
+     [], ["wanted", "took", "had", "had left"]),
+    ("She heard me speak. She made the child laugh. She let the water run.",
+     [], ["heard", "made", "let"]),
+    ("I see and hear. We watch the child and she smiles.", ["see", "hear", "watch", "smiles"], []),
+    ("He was invited and left early. He left the room.", [], ["was invited", "left", "left"]),
+    ("I was walking and stopped.", [], ["was walking", "stopped"]),
+    ("The doors are opened and closed every day.", ["are opened"], []),
+    ("The lights are checked and tested by staff.", ["are checked"], []),
+    ("The damaged frame is covered in chipped paint and faded stickers.", ["is covered"], []),
+    ("He passed a closed door and checked his watch.", [], ["passed", "checked"]),
+    ("A bad thought. A kind thought. A silly thought. My father's watch.", [], []),
+    ("No one noticed. Her mother thought of him. The child saw a wooden saw.",
+     [], ["noticed", "thought", "saw"]),
+    ("She looks like me. They look at her.", ["looks", "look"], []),
+    ("I read. I put it away. They hit the ball.", [], []),
+    ("I read every day. She reads the paper.", ["read", "reads"], []),
+    ("He put the key down. Yesterday they hit the target.", [], ["put", "hit"]),
+    ("I read the file yesterday. He shut the lid and let go.", [], ["read", "shut", "let"]),
+    ("I have. She walked. I have, he said. I have\n\nwaited.", ["have", "have", "have"],
+     ["walked", "said", "waited"]),
+    ("I said, “I am here.” She said, “I'll go.”", ["am"], ["said", "said"]),
+    ("“I’m waiting,” she murmured. “I’ve been waiting all morning.”",
+     ["I’m waiting"], ["murmured", "I’ve been waiting"]),
+    ("He is not being followed. Has the package been delivered?",
+     ["is not being followed"], ["Has the package been delivered"]),
+    ("I wanted to eat, drink, and sleep. I helped her to sit.", [], ["wanted", "helped"]),
+    ("She had the lock changed. She held the door open.", [], ["had", "held"]),
+    ("They are at work. We work at night. He fell in love.", ["are", "work"], ["fell"]),
+    ("This old watch belonged to a red-haired man.", [], ["belonged"]),
+    ("I took notice. It made sense. I notice the noise. I sense a change.",
+     ["notice", "sense"], ["took", "made"]),
+    ("They take turns. We're taking turns. Common sense helps. She turns back.",
+     ["take", "We're taking", "helps", "turns"], []),
+])
+def test_effective_english_ranges(english, text, present, past):
+    groups = english.spans(text)
+    assert [[text[a:b] for a, b in spans] for spans in groups] == [present, past]
+    assert english.count(text) == (len(present), len(past))
+    spans = sorted(groups[0] + groups[1])
+    assert all(0 <= start < end <= len(text) for start, end in spans)
+    assert all(spans[i - 1][1] <= spans[i][0] for i in range(1, len(spans)))
+
+
+def test_offset_mapping_for_repeated_contracted_forms():
+    text = "## Test\n\n🦉 I’m here. I’ve seen it. I’m here. I’ve seen it.\n"
+    analysis = analyze_document(text, CorpusConfig(language="en"), FingerprintThresholds(),
+                                include_evidence=True)
+    paragraph = analysis.paragraphs[0]
+    assert (paragraph.present_hits, paragraph.past_hits) == (2, 2)
+    for bucket, cue in (("present", "I’m"), ("past", "I’ve seen")):
+        evidence = analysis.evidence[0]["tense"][bucket]
+        assert evidence["count"] == evidence["mapped_count"] == 2
+        assert [item["start"] for item in evidence["spans"]] == [
+            paragraph.text.index(cue), paragraph.text.rindex(cue),
+        ]
+        for item in evidence["spans"]:
+            assert paragraph.text[item["start"]:item["end"]] == cue
+
+
+@pytest.mark.parametrize("override", [
+    {"praesens_regex": r"\b(go|will)\b"},
+    {"praeteritum_regex": r"\b(asked)\b"},
+])
+def test_one_regex_override_keeps_both_patterns_literal(override):
+    config = CorpusConfig(language="en", **override)
+    matcher = TenseMatcher(config, resolve_language(config))
+    assert matcher.count("I will go. She asked.") == (2, 1)

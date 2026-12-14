@@ -22,7 +22,8 @@ from hashlib import sha256
 from itertools import pairwise
 from typing import Any
 
-from .language import compile_pattern, compile_word_pattern, resolve_language
+from .filter_cues import FilterMatcher
+from .language import compile_word_pattern, resolve_language
 from .markdown_parser import SCENE_BREAK_RE as SCENE_BREAK_RE
 from .markdown_parser import split_chapters, split_scenes
 from .models import (
@@ -145,9 +146,14 @@ def compute_rhythm_profile(
         },
     }
 
+_REFLECTION_WORDS = (
+    r"wonder(?:ed|s|ing)?|realized?|remember(?:ed|s)?|knew|know|believe[ds]?|seemed?|recalled?"
+)
+# English thought and perception forms belong to FilterMatcher. Searching for
+# them again here would turn rejected nouns and disabled filters into hooks.
+_EN_REFLECTION_CUE_RE = re.compile(rf"\b(?:{_REFLECTION_WORDS})\b", re.IGNORECASE)
 _REFLECTION_CUE_RE = re.compile(
-    r"\b(?:wonder(?:ed|s|ing)?|realized?|remember(?:ed|s)?|knew|know|believe[ds]?|"
-    r"seemed?|recalled?|thought|think|felt|feel|dachte|fühlte|wusste|schien|"
+    rf"\b(?:{_REFLECTION_WORDS}|thought|think|felt|feel|dachte|fühlte|wusste|schien|"
     r"erinnerte|ahnte|glaubte|pensait|savait|sentait|pensaba|sabía|sentía|"
     r"pensava|sapeva|sentiva|dacht|voelde|wist)\b",
     re.IGNORECASE | re.UNICODE,
@@ -157,7 +163,7 @@ _REFLECTION_CUE_RE = re.compile(
 def classify_scene_hook(
     sentence: str,
     *,
-    filter_verbs_re: re.Pattern[str],
+    filter_verbs_re: re.Pattern[str] | FilterMatcher,
     dialogue_re: re.Pattern[str] | None = None,
     is_dialogue: bool | None = None,
 ) -> str:
@@ -178,7 +184,9 @@ def classify_scene_hook(
         return "dialogue"
     if stripped.rstrip("\"'»«“”\u2018\u2019)] \t").endswith("?"):
         return "question"
-    if filter_verbs_re.search(stripped) or _REFLECTION_CUE_RE.search(stripped):
+    english = isinstance(filter_verbs_re, FilterMatcher) and filter_verbs_re.language == "en"
+    reflection = _EN_REFLECTION_CUE_RE if english else _REFLECTION_CUE_RE
+    if filter_verbs_re.search(stripped) or reflection.search(stripped):
         return "reflection"
     return "action"
 
@@ -379,7 +387,7 @@ def _scene_stats(
     index: int,
     chapter_num: int,
     word_re: re.Pattern[str],
-    filter_verbs_re: re.Pattern[str],
+    filter_verbs_re: FilterMatcher,
     function_words: frozenset[str],
     *,
     short_sentence_max: int = SHORT_SENTENCE_MAX,
@@ -469,7 +477,7 @@ def _span_overlaps_quotation(bounds: tuple[int, int], quotation: QuotationAnalys
 
 def _classify_span_hook(
     text: str, bounds: tuple[int, int], quotation: QuotationAnalysis,
-    filter_verbs_re: re.Pattern[str],
+    filter_verbs_re: FilterMatcher,
 ) -> str:
     """Classify a passage from the projected quote and uncertainty ranges."""
     start, end = bounds
@@ -566,7 +574,7 @@ def pacing_report(
     resolved = resolve_language(config, sample_text=text)
     word_re = compile_word_pattern(resolved.word_regex)
     read_prose = _read_prose or partial(quoted_prose, config=config, language=resolved, chapter_body=True)
-    filter_verbs_re = compile_pattern(resolved.filter_verbs_regex)
+    filter_verbs_re = FilterMatcher(config, resolved)
     sticky_available = bool(resolved.function_words)
 
     chapter_list: list[ChapterPacing] = []

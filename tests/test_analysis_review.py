@@ -682,6 +682,7 @@ def test_passage_decision_matches_reader_evidence_and_retained_source(project, l
         tense_report = review_analysis(project)
         assert tense_report["unmatched_decisions"] == 0
         assert [row["id"] for row in tense_report["deferred_passages"]] == [first["id"]]
+        assert tense_report["deferred_passages"][0]["analysis_changed"] is False
         assert source.read_text() == original
     store = ManuscriptStore(project, source)
     updated = original + "\nThe garden fell quiet.\n"
@@ -694,3 +695,18 @@ def test_passage_decision_matches_reader_evidence_and_retained_source(project, l
     assert history["state"] == "ready"
     assert history["reviewed_text"] == original
     assert history["anchor"]["start"] == first["start"]
+
+
+def test_english_rule_revision_marks_saved_decision_stale_without_rewriting_it(project, monkeypatch):
+    import lixity.analysis_review as review_module
+
+    with monkeypatch.context() as old:
+        old.setattr(review_module, "_ENGLISH_REVIEW_POLICY", None)
+        prior = review_analysis(project)
+        save(project, prior)
+    before = files(project)
+    fresh = review_analysis(project)
+    assert fresh["analysis_sha256"] != prior["analysis_sha256"]
+    assert fresh["observations"][0]["status"] == "stale"
+    assert fresh["observations"][0]["previous_status"] == "kept"
+    assert files(project) == before

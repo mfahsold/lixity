@@ -2343,9 +2343,15 @@ class ParagraphLayerCell:
     raw_z: float | None = None
     chapter_median: float | None = None
     reason: Literal["short_paragraph", "too_few_paragraphs", "zero_spread"] | None = None
+    zero_majority_near: bool = False
 
 
 ParagraphLayerData = dict[str, dict[int, ParagraphLayerCell]]
+
+
+def _zero_majority_near(size: int, zero_count: int) -> bool:
+    """One more zero at fixed n would occupy both median ranks."""
+    return zero_count == size // 2
 
 
 def prepare_paragraph_layer(paragraphs: Sequence[Any], layer: str) -> dict[int, ParagraphLayerCell]:
@@ -2386,10 +2392,15 @@ def prepare_paragraph_layer(paragraphs: Sequence[Any], layer: str) -> dict[int, 
                 for index, value in pairs
             )
             continue
+        # A strict majority of identical zeros makes MAD, Sn and Qn zero.
+        # Preserve the measured comparison while drawing attention to its margin.
+        near = layer == "filter" and _zero_majority_near(len(obs), obs.count(0.0))
         for index, value in pairs:
             raw_z = robust_z(value, centre, spread) if spread > 0.0 else (value - centre) / fallback_sigma
             z = round(raw_z, PARAGRAPH_LAYER_Z_DECIMALS)
-            cells[index] = ParagraphLayerCell(value, z, abs(z) >= PARAGRAPH_LAYER_Z_CUTOFF, raw_z, centre)
+            cells[index] = ParagraphLayerCell(
+                value, z, abs(z) >= PARAGRAPH_LAYER_Z_CUTOFF, raw_z, centre, zero_majority_near=near,
+            )
     return cells
 
 

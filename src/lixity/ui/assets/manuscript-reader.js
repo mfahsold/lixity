@@ -765,6 +765,11 @@
     host.setAttribute("aria-busy", "false");
     if (evidence && evidence.grammar) {
       var groups = evidence.grammar.groups;
+      if (!panel.classList.contains("flagged")) {
+        var grammarMethod = document.createElement("p"); grammarMethod.className = "ctl-note";
+        grammarMethod.textContent = uiLabel("reading_tense_grammar_" + evidence.grammar.scope);
+        host.appendChild(grammarMethod);
+      }
       var grammarNote = document.createElement("p"); grammarNote.className = "ctl-note";
       grammarNote.textContent = uiFormat("reading_tense_grammar_summary", {
         groups:groups.length,
@@ -927,23 +932,22 @@
       flagTitle.textContent = tenseTitle(panel);
       flagHeader.appendChild(flagBadge); flagHeader.appendChild(flagTitle);
       var reviewHint = document.createElement("p"); reviewHint.className = "ctl-note";
-      reviewHint.textContent = uiLabel("reading_tense_flag_help");
+      reviewHint.textContent = document.getElementById("triage-method")?.textContent || "";
+      var priority = document.getElementById("tense-priority-" + panel.id);
+      if (priority) reviewHint.append(document.createElement("br"), priority.textContent);
       var cueHost = document.createElement("div"); cueHost.className = "reader-tense-evidence";
       var counts = document.createElement("details"); counts.className = "reader-tense-counts";
       var countsTitle = document.createElement("summary"); countsTitle.textContent = uiLabel("reading_tense_counts");
       counts.appendChild(countsTitle);
       var flagBody = document.createElement("p"); flagBody.className = "reader-passage-flag-reason";
-      flagBody.textContent = uiFormat("triage_reason", {
-        present: panel.dataset.pre || "0",
-        past: panel.dataset.pas || "0",
-        mixed: uiLabel(panel.dataset.mix === "1" ? "research_value_yes" : "research_value_no"),
-        switch: uiLabel(panel.dataset.swi === "1" ? "research_value_yes" : "research_value_no")
-      });
+      // Use the same threshold and trigger explanation as the overview row.
+      flagBody.textContent = document.getElementById("tense-reason-" + panel.id).textContent;
       counts.appendChild(flagBody);
       var help = document.createElement("details"), helpTitle = document.createElement("summary");
       help.className = "reader-tense-help"; helpTitle.textContent = uiLabel("reading_tense_help");
       var guidance = document.createElement("p"); guidance.className = "ctl-note";
-      guidance.textContent = uiLabel("triage_author_guidance"); help.append(helpTitle, guidance);
+      guidance.textContent = uiLabel("reading_tense_flag_help") + " " + uiLabel("triage_author_guidance");
+      help.append(helpTitle, guidance);
       flagCard.append(flagHeader, reviewHint, cueHost, counts, help);
       context.appendChild(flagCard);
       // Verification is asynchronous; the context identity is checked before display.
@@ -952,6 +956,15 @@
       var grammarHost = document.createElement("div"); grammarHost.className = "reader-tense-evidence";
       context.appendChild(grammarHost);
       Promise.resolve().then(function() {renderTenseCues(panel, grammarHost);});
+    } else if (panel.hasAttribute("data-pre") && window.LixityAnalysisEvidence?.available()) {
+      // Keep ordinary word matches inspectable without adding a review flag
+      // or requesting paragraph evidence before the author opens Values.
+      copy.addEventListener("toggle", function() {
+        if (!copy.open || inspectorTarget !== panel) return;
+        var lexicalHost = document.createElement("div"); lexicalHost.className = "reader-tense-evidence";
+        copy.appendChild(lexicalHost);
+        renderTenseCues(panel, lexicalHost);
+      }, {once:true});
     }
     var tools = document.createElement("div"); tools.className = "reader-passage-tools";
     tools.setAttribute("role", "group"); tools.setAttribute("aria-label", uiLabel("reading_actions"));

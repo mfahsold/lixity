@@ -337,6 +337,17 @@ def test_prompts_list_and_get():
     assert SAMPLE in get_res["result"]["messages"][0]["content"]["text"]
 
 
+def test_showing_prompt_uses_english_examples_only_for_english():
+    for language in ("en", "de"):
+        reply = _request("prompts/get", {
+            "name": "manuscript_showing_triage", "arguments": {"text": SAMPLE, "language": language},
+        })
+        prompt = reply["result"]["messages"][0]["content"]["text"]
+        assert ("'she heard' with 'a hearing'" in prompt) == (language == "en")
+        assert "distinguish verbs from nouns" in prompt
+        assert prompt.endswith(SAMPLE)
+
+
 def test_call_rejects_missing_text():
     response = _request("tools/call", {"name": "lixity_analyze", "arguments": {}})
     assert response["result"]["isError"] is True

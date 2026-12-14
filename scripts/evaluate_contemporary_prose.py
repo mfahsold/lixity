@@ -1,7 +1,7 @@
 """Offline, deterministic contemporary-style prose benchmark for Lixity (EN & DE).
 
 Evaluates Lixity's default heuristic engine (no optional spaCy/Stanza models)
-on a freshly authored, synthetic held-out contemporary-style prose set covering:
+on a synthetic contemporary-style calibration set covering:
 
 1. Sentence boundaries (``lixity.sentences.split_sentence_spans``)
    Scored on internal sentence boundaries (excluding forced passage-final ends)
@@ -69,7 +69,7 @@ class TenseCase:
 
 
 # ---------------------------------------------------------------------------
-# Held-out contemporary-style prose benchmark: English (EN)
+# Contemporary-style prose calibration: English (EN)
 # ---------------------------------------------------------------------------
 
 EN_SENTENCE_CASES: tuple[SentenceCase, ...] = (
@@ -324,7 +324,7 @@ EN_TENSE_CASES: tuple[TenseCase, ...] = (
 
 
 # ---------------------------------------------------------------------------
-# Held-out contemporary-style prose benchmark: German (DE)
+# Contemporary-style prose calibration: German (DE)
 # ---------------------------------------------------------------------------
 
 DE_SENTENCE_CASES: tuple[SentenceCase, ...] = (
@@ -844,7 +844,7 @@ def evaluate_tense(language: str, cases: Sequence[TenseCase]) -> dict[str, Any]:
 
 
 def run_benchmark() -> dict[str, Any]:
-    """Run the complete EN + DE held-out contemporary-style prose benchmark."""
+    """Run the complete EN + DE contemporary-style prose calibration."""
     return {
         "benchmark": "contemporary-style-prose-heldout/1",
         "ci_method": "wilson-95",
@@ -874,7 +874,7 @@ def _fmt_rate(value: float | None, ci: Sequence[float] | None = None) -> str:
 def format_markdown(report: dict[str, Any]) -> str:
     """Format the benchmark report as human-readable Markdown tables."""
     lines = [
-        "# Contemporary-Style Prose Benchmark (Synthetic Held-Out Set)",
+        "# Contemporary-Style Prose Benchmark (Synthetic Calibration Set)",
         "",
         "| Language | Task | Sample | TP / FP / FN | Precision (95% Wilson CI) | Recall (95% Wilson CI) | F1 |",
         "| --- | --- | --- | ---: | --- | --- | ---: |",

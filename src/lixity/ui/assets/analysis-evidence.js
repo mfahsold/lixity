@@ -449,6 +449,7 @@
     var unit = counted === 1 ? message(unitKey === "words" ? "words_one" : unitKey + "_one") : message(unitKey);
     var comparison = valueAllowed && info && Number.isFinite(info[2]) ? info : null;
     var comparisonGap = valueAllowed && info && info[1];
+    var nearZeroMajority = comparison && chip.closest(".strip")?.dataset.nearZeroMajority === key;
     var comparisonValues = valueAllowed && info && typeof info[6] === "string";
     var comparisonUnit = option.dataset.unit ? " " + option.dataset.unit : "";
     var valuePair = comparisonValues ? html`<dl class="metric-context-comparison">
@@ -510,6 +511,7 @@
             style=${{"--evidence-comparison-position":marker + "%"}}><span></span></div>` : null}
         </div>` : valuePair}
         ${comparisonGap ? html`<p class="analysis-evidence-unavailable">${message("paragraph_comparison_" + comparisonGap)}</p>` : null}
+        ${nearZeroMajority ? html`<p class="ctl-note">${message("paragraph_comparison_near_zero_majority")}</p>` : null}
         ${allParagraphValues ? html`<details class="analysis-evidence-all-values" onToggle=${function() {if (card) position(card.rect);}}><summary>${message("evidence_all_values")}</summary>
           <p class="analysis-evidence-value">${allParagraphValues}</p></details>` : null}
       </section>` : null}

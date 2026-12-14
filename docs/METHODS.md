@@ -133,6 +133,14 @@ attribute speakers. Treat a high density together with the chapter's
 A narrative-only variant of these densities is a documented candidate for a
 future schema, not part of the current contract.
 
+The English default tests each occurrence of 25 forms from the families
+*feel*, *hear*, *notice*, *see*, *sense* and *think*. Local noun, compound and
+idiom checks suppress candidates such as *a notice* and *common sense*. A
+nonfinite perception verb can contribute. Counts, evidence, scene measurements
+and the filter component of entry and exit labels share this decision. The
+labels also have independent dialogue, question and reflective cues. A custom
+filter expression takes precedence, including an empty expression.
+
 Since v0.7.2 the German cue list includes the indicative present and simple-past
 forms of **hören** and **riechen**, alongside the existing listed forms. Their
 spellings follow Duden's [hören](https://www.duden.de/konjugation/hoeren) and
@@ -914,7 +922,7 @@ restating formulas.
 | Dialogue cadence & voice contrast | `short_turns` / `short_turn_pct`: quoted spans with 1–`SHORT_TURN_MAX_WORDS` (12) words; `long_turns`: quoted spans with ≥ `LONG_TURN_MIN_WORDS` (80) words; `dialogue_asl` vs. `narration_asl` and `asl_contrast = dialogue_asl - narration_asl` over recognized quoted spans vs. chapter prose outside unioned quoted spans (`dialogue.py`) | Split quotes around a reporting clause count as separate spans (`"Alpha," she said, "and beta."`); `asl_contrast` is `null` when either quoted speech or unquoted narration is absent |
 | Tense mixed/switch | `mixed`: ≥ 2 present and ≥ 2 past markers and minority share ≥ 25 %; `switch`: the dominant tense changes between consecutive paragraphs (`style_profile.py`) | Lexical cues and language-specific patterns are incomplete and can be ambiguous; they are not grammatical parses. Since v0.7.7, an unknown German `-te/-ten/-test` ending alone is not a past cue; no productive present pattern |
 | Sentence splitter | Language abbreviation tables, digit and initial guards; utterance `no.`/`co.` split; prose splits keep blank-line block boundaries (`split_prose_sentences`) | Tables are curated and incomplete; tokenless fragments are not sentences; an unterminated block stays one fragment unit with its token length |
-| Severity | `classify_severity` truth table; defaults: 3 = switch + mixed + minority ≥ 3, 2 = (switch + minority ≥ 2) or (mixed + minority ≥ 3), 1 = either, 0 = neither | Only `flag_min_severity` reaches CLI/API/config; other `ProfileThresholds` fields need direct `ParagraphProfiler` construction |
+| Count-based severity | `classify_severity` truth table; defaults: 3 = switch + mixed + minority ≥ 3, 2 = (switch + minority ≥ 2) or (mixed + minority ≥ 3), 1 = either, 0 = neither | Only `flag_min_severity` reaches CLI/API/config; other `ProfileThresholds` fields need direct `ParagraphProfiler` construction |
 | Dominance | Neutral with at most one marker; otherwise present when `present/(past+ε) > 1.5`, past when `< 0.67`, mixed within the band; ε = 0.001 (`style_profile.py`) | Ratio bands are conventions, not measured boundaries |
 | Nominal/adjective suffixes | Curated suffix cues; default nominal cues exclude curated function words (`language_data.py`) | Over-include (e.g. `month/health/truth`, `König/Saal`, `Musik/Natur`); adjective cues have no equivalent function-word exclusion |
 | Modal lexicons | Curated forms per language (`modal_density`) | Unequal morphology coverage (German and Dutch include preterite forms; the other five profiles cover present forms only; `generic` has no modal lexicon) — strictly not comparable across languages |
@@ -944,6 +952,57 @@ The lightweight passive measurement therefore remains a cue count; a match does
 not resolve whether an ambiguous participle is adjectival or verbal.
 
 Configured cue patterns override the profile patterns for direct Python calls.
+
+#### English tense evidence and reader priority
+
+With default English rules, the lexical matcher keeps original Unicode offsets
+and normalizes common contractions internally. A bounded clause scan groups
+auxiliaries with participles or progressives and discounts common nominal,
+infinitival and modal contexts. It allows up to three intervening modifiers.
+A passive normally takes the auxiliary's time bucket. A recognized perfect
+contributes one past cue under the existing two-bucket convention. Some
+unchanged forms such as *read* are left uncounted without a local time cue.
+The token-level verb diversity proxy still uses the word inventory separately.
+
+For English profiles with both default tense patterns, including the optional
+grammar path, reader priority also evaluates the selected spans in order.
+The raw counts, mixed flag, adjacent switch flag and dominance stay visible.
+The default mixture test uses the exact integer condition
+`4 × min(present, past) ≥ present + past` with at least two of each.
+
+1. Compute the count-based level R in the table above. Zero stays zero.
+2. Build a support sequence outside recognized or uncertain quotation spans.
+   After the first eligible cue of a sentence, an explicit subordinator such
+   as *what*, *whether* or *because* discounts following cues through the next
+   comma, semicolon, colon, dash or sentence boundary. Count changes among
+   first eligible cues of successive sentences with evidence.
+3. Recompute the level S with supported counts. A mixture must also have
+   been measured in the raw counts. An adjacent switch must keep both raw
+   directions, with the previous paragraph in the same chapter.
+4. For positive R, use `max(1, min(R, S))`. Raise level 1 to 2 with positive
+   support if a supported mixture changes lead direction twice or more,
+   or if a supported switch without a raw mixture joins two paragraphs
+   each with at least two supported sentence leads and one supported bucket.
+   The reader explains departures from the count-based level. The configured
+   review cut applies last. Custom tense patterns retain independent counting
+   and count-based levels. Affected English review decisions require rechecking.
+
+For the filter layer, a chapter with a usable comparison and exactly
+`floor(n/2)` zero densities among n eligible paragraphs displays a sensitivity
+notice. Replacing one positive value by zero at fixed n would make a strict
+zero majority. MAD then vanishes, at least that majority of rows in Sn has
+a zero upper median distance, and the zero pairs meet the Qn rank. The current
+measurements and flags remain available.
+
+The optional Lean 4 specification in `proofs/Review.lean` checks the default
+mixture boundary, count-based review cut, priority bounds, monotonicity in support at fixed raw
+level and reinforcement, and the zero-majority rank inequalities. Run
+`lean proofs/Review.lean` and `python -m pytest tests/test_review_proofs.py`
+with Lean on PATH or the test's LEAN variable set to the executable. This
+requires only Lean's standard library. The proofs assume supplied counts and
+roles. Python equivalence is tested on finite inputs. No proof covers word
+sense, author intention, the end-to-end parser or floating-point accuracy.
+
 **Since v0.7.6:** `lixity.tense.TenseMatcher` owns tense counting for chapters,
 scenes and paragraph profiles. With default patterns, a standalone productive
 past candidate, or a pronoun-plus-finite candidate, is rejected when the finite
@@ -1054,7 +1113,7 @@ punctuation.
 **Since v0.9.1 (prosody, segmentation, tense, dialogue & scene guards):**
 - **Syllables (`syllables.py`):** `count_it()` strips silent `u` in `que/qui/gue/gui` and merges rising `[iu]` + vowel diphthongs; `count_de()` applies `DE_CLEAN` with an empty-word guard and normalizes `qu -> k`; `count_fr()` adds exceptions for `-ment` mute-verb forms (`FR_MENT_MUTE_VERBS`), `souvent` (`FR_NON_MUTE_ENT`), and `-éC+ent` endings (`FR_PENULTIMATE_E_ACUTE_ENT`); `count_en()` preserves `-Cle(d|s)` syllabic `l` endings (`table`/`bottled`/`handles`).
 - **Sentences (`sentences.py`):** protects spaced multi-part abbreviations (`z. B.`, `d. h.`, `u. a.`, `o. ä.`, `p. ex.`, `d. w. z.`), accented single-letter initials (`É. Zola`), ellipses, and post-quote lowercase dialogue tags (`"Hello." she said`).
-- **Tense spans (`tense.py`):** German `_german_perfect_spans()` extends the bounded clause window to `_PERFECT_MAX_CLAUSE_WORDS = 12` tokens and supports subordinate clause-final backward scans (`..., weil er das Buch gelesen hat`); English `_english_perfect_spans()` consumes `have/has/had + VBN` (regular `-ed` or `_EN_IRREGULAR_PARTICIPLES`) as a single past cue without double-counting the auxiliary.
+- **Tense spans (`tense.py`):** German `_german_perfect_spans()` extends the bounded clause window to `_PERFECT_MAX_CLAUSE_WORDS = 12` tokens and supports subordinate clause-final backward scans (`..., weil er das Buch gelesen hat`); English perfect grouping now runs in `english_tense.py` as described above.
 - **Dialogue, indirect speech, scenes & characters (`dialogue.py`, `scenes.py`, `characters.py`):** Romance dialogue defaults (`fr`, `es`, `it`, `pt`) recognize line-initial dialogue dashes (`^[—–]`); `find_dialogue_tag_spans()` clamps tag searches at sentence terminators (`.`, `!`, `?`) and adjacent quote boundaries; German indirect-speech cues cover reporting/cognitive verbs with `dass`/`daß`/`ob`, third-person pronoun + *Konjunktiv I*, and reporting/cognitive verb + comma + pronoun + *Konjunktiv II*; French non-manner `-ment` nouns are excluded from `adverbial_tags`; unconfigured `scenes.py` character cues guard against German sentence-internal capitalized nouns; and `characters.py` supports optional `case_sensitive` matching.
 
 - `python -W error` test run + `mypy --strict` + ruff gate every change.

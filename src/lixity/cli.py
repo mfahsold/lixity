@@ -1079,9 +1079,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
             _meta_payload(
                 resolved.key,
                 chapters=[c.__dict__ for c in chapters],
-                paragraphs=[
-                    {k: v for k, v in p.__dict__.items() if k != "text"} for p in paragraphs
-                ],
+                paragraphs=[p.public_fields() for p in paragraphs],
             ),
             indent=True,
         )
@@ -1590,7 +1588,7 @@ def _cmd_analysis_report(
         payload = _meta_payload(
             resolved.key,
             chapters=[c.__dict__ for c in chapters],
-            paragraphs=[{k: v for k, v in p.__dict__.items() if k != "text"} for p in paragraphs],
+            paragraphs=[p.public_fields() for p in paragraphs],
         )
         print(_json(payload, indent=True))
         return EXIT_OK

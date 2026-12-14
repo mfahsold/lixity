@@ -31,6 +31,7 @@ from .diversity import (
 from .diversity import (
     yules_k as yules_k_value,
 )
+from .filter_cues import FilterMatcher
 from .language import (
     CUE_WORD_RE,
     compile_pattern,
@@ -110,7 +111,7 @@ class CorpusAnalyzer:
             return
         self._chapter_config = self.config.model_copy(update={"language": self.lang.key}) if automatic else self.config
         self._tense = TenseMatcher(self.config, self.lang)
-        self._filter_re = compile_pattern(self.lang.filter_verbs_regex)
+        self._filter = FilterMatcher(self.config, self.lang)
         self._word_re = compile_word_pattern(self.lang.word_regex)
         # Style heuristics (self-calibrating house-style fingerprint)
         self._passive_re = compile_pattern(self.lang.passive_regex)
@@ -142,19 +143,17 @@ class CorpusAnalyzer:
         self._verb_cache: dict[str, bool] = {}
         self._desc_cache: dict[str, bool] = {}
         self._fast_cues = (
-            self.config.filter_verbs_regex is None
-            and self.config.sensory_regex is None
+            self.config.sensory_regex is None
             and self.config.nominal_regex is None
             and self.config.adjective_regex is None
         )
-        self._cue_cache: dict[str, tuple[bool, bool, bool, bool]] = {}
+        self._cue_cache: dict[str, tuple[bool, bool, bool]] = {}
 
-    def _classify_cue_token(self, token: str) -> tuple[bool, bool, bool, bool]:
-        """Classify a cue word as (filter, sensory, nominal, adjective)."""
+    def _classify_cue_token(self, token: str) -> tuple[bool, bool, bool]:
+        """Cache context-independent sensory, nominal and adjective cues."""
         hit = self._cue_cache.get(token)
         if hit is None:
             hit = (
-                self._filter_re.fullmatch(token) is not None,
                 self._sensory_re.fullmatch(token) is not None,
                 self._nominal_re.fullmatch(token) is not None and token.lower() not in self._nominal_exclusions,
                 self._adjective_re.fullmatch(token) is not None,
@@ -164,18 +163,17 @@ class CorpusAnalyzer:
 
     def _count_cue_tokens(self, text: str) -> tuple[int, int, int, int]:
         """Return (filter, sensory, nominal, adjective) match counts for text."""
+        f_cnt = self._filter.count(text)
         if not self._fast_cues:
             return (
-                len(self._filter_re.findall(text)),
+                f_cnt,
                 len(self._sensory_re.findall(text)),
                 count_nominal_matches(text, self._nominal_re, self._nominal_exclusions),
                 len(self._adjective_re.findall(text)),
             )
-        f_cnt = s_cnt = n_cnt = a_cnt = 0
+        s_cnt = n_cnt = a_cnt = 0
         for word, count in Counter(CUE_WORD_RE.findall(text)).items():
-            is_f, is_s, is_n, is_a = self._classify_cue_token(word)
-            if is_f:
-                f_cnt += count
+            is_s, is_n, is_a = self._classify_cue_token(word)
             if is_s:
                 s_cnt += count
             if is_n:
@@ -204,7 +202,7 @@ class CorpusAnalyzer:
             is_verb = False
         if self.lang.adjective_regex or self.lang.nominal_regex:
             if self._fast_cues:
-                _f, _s, is_n, is_a = self._classify_cue_token(token)
+                _s, is_n, is_a = self._classify_cue_token(token)
                 is_desc = is_a or is_n
             else:
                 is_desc = bool(

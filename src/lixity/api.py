@@ -80,7 +80,7 @@ def profile(
     return {
         "meta": _meta(resolved.key),
         "chapters": [c.__dict__ for c in chapters],
-        "paragraphs": [{k: v for k, v in p.__dict__.items() if k != "text"} for p in paragraphs],
+        "paragraphs": [p.public_fields() for p in paragraphs],
     }
 
 

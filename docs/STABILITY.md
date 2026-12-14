@@ -391,7 +391,7 @@ disagreements even when the quotation cue is correct. Excerpt boundaries,
 historical conventions, tokenization and annotation scope matter, and the
 inspected corpus is not a held-out or representative contemporary evaluation.
 
-#### Synthetic held-out contemporary-style prose benchmark (EN & DE)
+#### Synthetic contemporary-style prose calibration (EN & DE)
 
 To evaluate default heuristics on contemporary-style literary prose (distinct
 from the 19th-century public-domain excerpts and development fixtures),
@@ -409,13 +409,13 @@ verbs). Internal sentence boundaries exclude forced passage-final ends.
 | --- | --- | --- | ---: | --- | --- | ---: |
 | EN | Sentence boundaries | 15 passages / 39 sents / 24 bounds | 22 / 1 / 2 | 95.7% [79.0%, 99.2%] | 91.7% [74.2%, 97.7%] | 93.6% |
 | EN | Dialogue cues (all) | 16 passages / 217 tokens | 49 / 5 / 77 | 90.7% [80.1%, 96.0%] | 38.9% [30.8%, 47.6%] | 54.4% |
-| EN | Tense cues (combined) | 32 passages / 64 cues | 48 / 4 / 16 | 92.3% [81.8%, 97.0%] | 75.0% [63.2%, 84.0%] | 82.8% |
-| EN | Tense cues (past) | 39 gold cues | 36 / 2 / 3 | 94.7% [82.7%, 98.5%] | 92.3% [79.7%, 97.3%] | 93.5% |
-| EN | Tense cues (present) | 25 gold cues | 12 / 2 / 13 | 85.7% [60.1%, 96.0%] | 48.0% [30.0%, 66.5%] | 61.5% |
+| EN | Tense cues (combined) | 32 passages / 64 cues | 64 / 0 / 0 | 100.0% [94.3%, 100.0%] | 100.0% [94.3%, 100.0%] | 100.0% |
+| EN | Tense cues (past) | 39 gold cues | 39 / 0 / 0 | 100.0% [91.0%, 100.0%] | 100.0% [91.0%, 100.0%] | 100.0% |
+| EN | Tense cues (present) | 25 gold cues | 25 / 0 / 0 | 100.0% [86.7%, 100.0%] | 100.0% [86.7%, 100.0%] | 100.0% |
 | DE | Sentence boundaries | 15 passages / 40 sents / 25 bounds | 23 / 1 / 2 | 95.8% [79.8%, 99.3%] | 92.0% [75.0%, 97.8%] | 93.9% |
 | DE | Dialogue cues (all) | 16 passages / 199 tokens | 44 / 3 / 71 | 93.6% [82.8%, 97.8%] | 38.3% [29.9%, 47.4%] | 54.3% |
-| DE | Tense cues (combined) | 32 passages / 61 cues | 35 / 5 / 26 | 87.5% [73.9%, 94.5%] | 57.4% [44.9%, 69.0%] | 69.3% |
-| DE | Tense cues (past) | 34 gold cues | 22 / 1 / 12 | 95.7% [79.0%, 99.2%] | 64.7% [47.9%, 78.5%] | 77.2% |
+| DE | Tense cues (combined) | 32 passages / 61 cues | 35 / 4 / 26 | 89.7% [76.4%, 95.9%] | 57.4% [44.9%, 69.0%] | 70.0% |
+| DE | Tense cues (past) | 34 gold cues | 22 / 0 / 12 | 100.0% [85.1%, 100.0%] | 64.7% [47.9%, 78.5%] | 78.6% |
 | DE | Tense cues (present) | 27 gold cues | 13 / 4 / 14 | 76.5% [52.7%, 90.4%] | 48.1% [30.7%, 66.0%] | 59.1% |
 
 Dialogue breakdown by category shows why aggregate dialogue recall is low on
@@ -433,12 +433,52 @@ incomplete default lexicons (no productive present-tense rule in either
 language, and German's v0.7.7 removal of the unrestricted `-te/-ten` suffix
 rule so unlisted regular preterites are missed) plus ambiguous verb forms.
 
-**Explicit limitations:** this benchmark is a small, synthetic, author-constructed
-held-out set, not a representative sample of published contemporary fiction.
-The wide 95% Wilson intervals reflect small sample sizes, dialogue recall
-depends directly on the chosen proportion of quoted vs. unmarked speech and
-thought, and only the default offline heuristic path (without optional
-spaCy/Stanza models) is evaluated here.
+The synthetic cases were inspected during development and now serve as
+calibration data. The historical JSON identifier is retained for compatibility.
+Wilson intervals describe the annotated sample only. The English matcher
+covered all 64 tense cues here after tuning. No case in this set can test a
+default mixture with its annotations alone. Unknown verbs, short clauses and
+homographs remain difficult. Dialogue recall depends on the chosen mixture of
+speech and thought. These runs exercise the offline default.
+
+#### English review controls and separate count audit
+
+Run `PYTHONPATH=src python scripts/evaluate_english_review.py` from the checkout.
+The script measures the final paragraph at the default cut of 2. A positive
+case requires review by the specified structural rule, without judging prose.
+For each pattern and grammatical person, precision is TP/(TP+FP), recall is
+TP/(TP+FN) and false alarm rate is FP/(FP+TN). Zero denominators yield null.
+
+| Paired synthetic controls | TP | FP | FN | TN |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline 6d0e50a1 | 8 | 24 | 16 | 32 |
+| Context and order | 24 | 0 | 0 | 56 |
+
+The 80 cases repeat a small vocabulary across four voices, two directions
+and explicit controls. They check policy consistency. Real editorial
+precision cannot be inferred from them. A speaker change can be unmarked,
+a subordinator can have another function and temporal contrast can be
+intentional. The sensitivity notice covers one specific change to the zero
+count. Other perturbations may also affect a chapter comparison.
+
+A separate AI-authored set of 24 passages was written without seeing the
+matcher, development cases or diagnostic results. The table counts passages
+where **both** present and past totals match the annotations. A correct pair
+can conceal wrong offsets or compensating errors. The samples are tiny and
+have no independent human annotation. They are retained for regression checks.
+
+| Synthetic style | Baseline 6d0e50a1 | Revised English rules |
+| --- | ---: | ---: |
+| Domestic realism | 3/6 | 5/6 |
+| Travel diary | 3/6 | 4/6 |
+| Dialogue | 0/6 | 3/6 |
+| Lyrical prose | 1/6 | 2/6 |
+| Total | 7/24 | 14/24 |
+
+Summing absolute differences per passage, present count error fell from
+24 to 12 and past count error from 8 to 3. The audit includes 29 present and
+36 past groups. It says nothing about other languages or the accuracy of
+optional language models.
 
 ### Voice-reference diagnostics limits
 

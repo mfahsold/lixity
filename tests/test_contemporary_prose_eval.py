@@ -94,10 +94,12 @@ class TestContemporaryProseBenchmark(unittest.TestCase):
 
             tense = lang_data["tense_cues"]
             self.assertGreaterEqual(tense["n_passages"], 30)
-            combined = tense["combined"]
-            self.assertGreater(combined["tp"], 0)
-            self.assertGreater(combined["fp"], 0)
-            self.assertGreater(combined["fn"], 0)
+            # Guard each class on the fixed calibration cases. Correcting a
+            # known miss or false alarm must never fail the benchmark.
+            bounds = {"en": ((23, 2), (37, 2)), "de": ((13, 4), (22, 0))}
+            for bucket, (min_tp, max_fp) in zip(("present", "past"), bounds[lang], strict=True):
+                self.assertGreaterEqual(tense[bucket]["tp"], min_tp, (lang, bucket))
+                self.assertLessEqual(tense[bucket]["fp"], max_fp, (lang, bucket))
 
     def test_cli_json_and_markdown_outputs(self) -> None:
         buf_json = io.StringIO()

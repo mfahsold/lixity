@@ -8,7 +8,8 @@ from typing import Any, TypedDict
 
 from .analyzer import CorpusAnalyzer
 from .diversity import MIN_TOKENS_LD
-from .language import compile_pattern, compile_word_pattern, resolve_language
+from .filter_cues import FilterMatcher
+from .language import compile_word_pattern, resolve_language
 from .markdown_parser import split_chapters, split_scenes
 from .math_core import mad, median
 from .models import ChapterMetrics, CorpusConfig
@@ -411,7 +412,7 @@ def scene_report(
     word_re = compile_word_pattern(resolved.word_regex)
     read_prose = _read_prose or partial(quoted_prose, config=config, language=resolved, chapter_body=True)
     content_blacklist = resolved.function_words | resolved.stopwords
-    filter_verbs_re = compile_pattern(resolved.filter_verbs_regex)
+    filter_verbs_re = FilterMatcher(config, resolved)
     measured_chapters = {chapter.num: chapter for chapter in (_premeasured_chapters or ())}
     items: list[dict[str, Any]] = []
     entry_counts = dict.fromkeys(HOOK_TYPES, 0)
