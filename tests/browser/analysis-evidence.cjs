@@ -467,6 +467,18 @@ server.serve_forever()
     assert.equal(await returning.locator('#analysis-evidence-enabled').isChecked(), true, 'an existing enabled preference is retained');
     assert.equal(await returning.locator('#analysis-comparison-enabled').isChecked(), false, 'an existing disabled comparison is retained');
     await returning.waitForFunction(() => CSS.highlights.get('lixity-analysis-evidence')?.size > 0);
+    await returning.locator('#reader-counted-results').click();
+    const result = returning.locator('#analysis-evidence-card');
+    await result.waitFor({state:'visible'});
+    await settle(returning);
+    const shell = await returning.locator('.workspace-shell').boundingBox();
+    const toolbar = await returning.locator('#view-pane-analysis .toolbar').boundingBox();
+    const box = await result.boundingBox();
+    assert.ok(box.x >= shell.x + shell.width && box.x + box.width <= returning.viewportSize().width,
+      'A result opened from the toolbar leaves the desktop sidebar clear');
+    assert.ok(box.y >= toolbar.y + toolbar.height, 'The search and results rows stay usable');
+    assert.equal(await returning.locator('#lixity-tooltip').getAttribute('aria-hidden'), 'true',
+      'Moving focus to Close after a click does not put a tooltip over the result');
     await returning.close();
     for (const width of [1440, 320]) {
       const page = await browser.newPage({viewport:{width,height:width === 320 ? 480 : 950}, hasTouch:width === 320, reducedMotion:'reduce'});

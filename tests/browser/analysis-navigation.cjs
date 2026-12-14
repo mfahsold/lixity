@@ -379,9 +379,19 @@ async function finish(page, errors, writes) {
           assert.ok(metric, 'The synthetic manuscript has multiple abnormal paragraphs for one metric');
           await page.locator('#style-layer').selectOption(metric.key);
           const middle = Math.floor(metric.ids.length / 2);
+          const label = page.locator('#layer-position');
+          const ordinary = await page.locator('#chapters .ptext').evaluateAll((nodes, ids) =>
+            nodes.find(node => !ids.includes(node.id) && node.getClientRects().length).id, metric.ids);
+          await page.evaluate(id => scrollAndFlash(document.getElementById(id)), ordinary);
+          await settle(page);
+          assert.match(await label.textContent(), /Differing paragraphs/);
+          const pending = await label.boundingBox();
           await page.evaluate(id => scrollAndFlash(document.getElementById(id)), metric.ids[middle]);
           await settle(page);
           assert.equal((await page.locator('#layer-position').textContent()).trim(), `Difference ${middle + 1} of ${metric.ids.length}`);
+          const numbered = await label.boundingBox();
+          assert.deepEqual([numbered.width, numbered.height], [pending.width, pending.height],
+            'Switching the position label cannot reflow the toolbar and change which passage is current');
           await page.locator('#layer-next').focus(); await page.keyboard.press('Enter'); await settle(page);
           assert.equal(new URL(page.url()).hash, '#' + metric.ids[(middle + 1) % metric.ids.length],
             'Next continues from the current passage in manuscript order');

@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep reading menus and text match explanations clear of the desktop
+  sidebar. Keep the dossier section link below its tabs, prevent map controls
+  from covering it and let clicks reach the text when toolbars fade out.
+- Keep the comparison counter the same size as the current paragraph
+  changes so the toolbar stays still while reading or choosing filters.
 - Show one paragraph-analysis notice for the front matter, each group of
   footnotes and the appendix. Give the manuscript title and notes distinct
   typography, simplify the sidebar and keep reading choices together on

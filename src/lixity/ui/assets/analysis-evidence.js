@@ -221,14 +221,23 @@
     var dock = document.getElementById("workspace-context-panel");
     var dockRect = dock && !dock.hidden && dock.getBoundingClientRect();
     var visual = window.visualViewport;
-    var viewportLeft = visual ? visual.offsetLeft : 0;
+    var sidebar = LixityComponents.workspaceLeft();
+    var viewportLeft = Math.max(sidebar, visual ? visual.offsetLeft : 0);
     var viewportTop = visual ? visual.offsetTop : 0;
-    var width = visual ? visual.width : document.documentElement.clientWidth;
-    var height = visual ? visual.height : document.documentElement.clientHeight;
+    var right = visual ? visual.offsetLeft + visual.width : document.documentElement.clientWidth;
+    var bottom = visual ? visual.offsetTop + visual.height : document.documentElement.clientHeight;
+    // Keep desktop search and results usable. On small screens the card
+    // needs the full viewport to show the quotation and reading question.
+    var toolsBottom = sidebar && readingViewportTop();
+    if (toolsBottom && bottom - toolsBottom >= 320) viewportTop = Math.max(viewportTop, toolsBottom);
+    var height = bottom - viewportTop;
+    host.style.maxWidth = Math.max(0, right - viewportLeft - 16) + "px";
+    host.style.maxHeight = sidebar ? "min(30rem, " + Math.max(0, height - 16) + "px)" : "";
     var floatingWidth = host.getBoundingClientRect().width;
     var dockOffset = dockRect && dockRect.left - viewportLeft;
     var reserveDock = dockOffset > floatingWidth + 24;
-    var boundary = new DOMRect(viewportLeft, viewportTop, reserveDock ? dockOffset - 4 : width, height);
+    var boundaryRight = reserveDock ? Math.min(right, dockRect.left - 4) : right;
+    var boundary = new DOMRect(viewportLeft, viewportTop, boundaryRight - viewportLeft, height);
     var anchor = rect;
     var placement = "bottom-start";
     var prose = current.record.panel.getBoundingClientRect();
@@ -246,13 +255,17 @@
       placement = "left-start";
     } else if (pointerX !== undefined) {
       anchor = new DOMRect(pointerX + 12, rect.top, 0, rect.height);
+    } else if (boundary.right - rect.right >= floatingWidth + 22) {
+      placement = "right-start";
+    } else if (rect.left - boundary.left >= floatingWidth + 22) {
+      placement = "left-start";
     }
     var {computePosition, offset, flip, shift} = window.FloatingUIDOM;
     var overflow = {rootBoundary: boundary, padding: 8};
     computePosition({getBoundingClientRect: function() {return anchor;}}, host, {
       strategy: "fixed",
       placement: placement,
-      middleware: [offset(8), flip(overflow), shift({...overflow, crossAxis: true})],
+      middleware: [offset(8), flip({...overflow, flipAlignment: false}), shift({...overflow, crossAxis: true})],
     }).then(function(result) {
       if (ticket !== placementRequest || current !== card) return;
       host.style.left = result.x + "px";

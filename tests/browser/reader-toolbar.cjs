@@ -14,6 +14,48 @@ const fixture = spawnSync(process.env.PYTHON_BIN || path.join(root,'.venv/bin/py
 assert.equal(fixture.status,0,fixture.stderr);
 return fixture.stdout;
 }
+async function checkScrolledControls(page, width) {
+  const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.locator('#manuscript-analysis-toggle').click();
+  await page.locator('#chapters .ptext').nth(7).evaluate(node => node.scrollIntoView({block:'center', behavior:'instant'}));
+  await settle();
+  assert.ok(await page.evaluate(() => scrollY > 0), 'The reader is scrolled into the book');
+  if (width > 600) {
+    const gap = await page.evaluate(() => document.querySelector('.toolbar').getBoundingClientRect().top -
+      document.getElementById('manuscript-reader-controls').getBoundingClientRect().bottom);
+    assert.ok(Math.abs(gap) <= 1, 'No manuscript text shows between the pinned controls and search');
+  }
+  await page.locator('#reader-analysis-guide > summary').click();
+  await settle();
+  const guide = page.locator('#reader-analysis-guide .reader-settings-body');
+  assert.ok(await guide.locator('.ctl.primary:visible').evaluate(button => {
+    const box = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+  }), `The guide opens with its primary action reachable at ${width}px`);
+  await page.keyboard.press('Escape');
+  await page.locator('#reader-analysis-options > summary').click();
+  await settle();
+  assert.ok(await page.locator('#filter-flags').evaluate(input => {
+    const box = input.getBoundingClientRect();
+    return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === input;
+  }), `The last reading option clears the toolbar edge at ${width}px`);
+  if (width === 1440) {
+    assert.ok(await page.locator('#reader-analysis-options .reader-settings-body').evaluate(body =>
+      body.getBoundingClientRect().bottom <= document.querySelector('.toolbar').getBoundingClientRect().top),
+    'The expanded legend ends above search');
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({width:1100, height:720});
+    await page.evaluate(() => {document.documentElement.style.fontSize = '200%';});
+    await settle();
+    await page.locator('#reader-settings > summary').click();
+    await settle();
+    assert.ok(await page.locator('#reader-settings .reader-settings-body').evaluate(body => {
+      const box = body.getBoundingClientRect(), sidebar = document.querySelector('.workspace-shell').getBoundingClientRect();
+      return box.left >= sidebar.right && box.right <= innerWidth &&
+        body.contains(document.elementFromPoint(box.left + 8, box.top + 10));
+    }), 'Enlarged reading settings clear the fixed sidebar and accept pointer input');
+  }
+}
 (async()=>{
  const browser=await (process.argv.includes('--firefox') ? launchFirefox : launchChromium)();
  try {
@@ -34,6 +76,12 @@ return fixture.stdout;
    assert(await page.locator('#manuscript-write').isVisible());
    const toolbar=page.locator('#manuscript-reader-controls');
    if(width>=1024) assert((await toolbar.boundingBox()).height<=64,`All native tools including Write fit one desktop row at ${width}px (${language}, ${theme})`);
+   if(width===1468 && theme==='light') {
+     // Match the native toolbar's available space beside a dossier on a laptop.
+     await toolbar.evaluate(node => {node.style.width='710px';});
+     assert.ok((await toolbar.boundingBox()).height<=64, `The dossier toggle fits one row at 710px (${language})`);
+     await toolbar.evaluate(node => {node.style.width='';});
+   }
    const context = `${language}, ${theme}, ${width}px`;
    if ([375, 390].includes(width)) {
      assert((await toolbar.boundingBox()).height <= 104, `The complete mobile toolbar fits two rows (${context})`);
@@ -82,6 +130,7 @@ return fixture.stdout;
    const centers=await actions.locator('button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return r.y+r.height/2;}));
    if(width>=1440) assert(Math.max(...centers)-Math.min(...centers)<1,'Dossier actions share a vertical center');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   if(language==='de' && theme==='dark' && [1440,390,320].includes(width)) await checkScrolledControls(page, width);
   }
   }
   }

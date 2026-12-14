@@ -740,6 +740,31 @@ server.serve_forever()
     await page.locator('#workspace-reader-dossier').selectOption(id);
     await expect(page.locator('#workspace-reader-body .dossier-geography')).toContainText('Reviewed dateline area');
     assert.equal(await page.locator('#workspace-reader-body [data-geo-add]').count(), 0);
+    // Scroll a real Leaflet control underneath the sticky dossier navigation.
+    // Its high internal layer must not intercept clicks on the section link.
+    const companionViewport = page.viewportSize();
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({width, height: 640});
+      const companion = page.locator('#workspace-reader-body .dossier-geography');
+      await companion.scrollIntoViewIfNeeded();
+      const zoom = companion.locator('.leaflet-control-zoom-in');
+      await zoom.scrollIntoViewIfNeeded();
+      const hit = await zoom.evaluate(async control => {
+        const panel = control.closest('.workspace-context-panel');
+        const link = panel.querySelector('.research-dossier-location');
+        const center = node => {
+          const box = node.getBoundingClientRect();
+          return {x: box.left + box.width / 2, y: box.top + box.height / 2};
+        };
+        panel.scrollTop += center(control).y - center(link).y;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const {x, y} = center(control);
+        const stack = document.elementsFromPoint(x, y);
+        return {overlap: stack.includes(control) && stack.includes(link), linkFirst: link.contains(stack[0])};
+      });
+      assert.deepEqual(hit, {overlap: true, linkFirst: true}, `${width}px: the sticky section link stays above map zoom`);
+    }
+    await page.setViewportSize(companionViewport);
     for (const language of ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl']) {
       assert.equal((await page.request.post(fixture.url + '/api/settings', {data: {language}})).ok(), true);
       await page.reload();

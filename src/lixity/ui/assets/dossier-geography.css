@@ -32,7 +32,8 @@
 .geography-feature-list li { padding: .5rem .65rem; border-inline-start: 3px solid transparent; }
 .geography-feature-list li.is-selected { background: var(--accent-light); border-inline-start-color: var(--accent); }
 .geography-feature-select { text-align: start; white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
-.geography-map { height: 20rem; max-width: 100%; margin: .75rem 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); font-family: inherit; }
+/* Keep Leaflet panes and zoom controls below sticky dossier navigation. */
+.geography-map { isolation: isolate; height: 20rem; max-width: 100%; margin: .75rem 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); font-family: inherit; }
 .geography-map-active > .geography-sketch { display: none; }
 .geography-map-active > .geography-sketch-hint { display: none; }
 .geography-projection-hint { display: none; }

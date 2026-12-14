@@ -41,9 +41,14 @@
 .reader-guide-actions { display: flex; flex-direction: column; gap: var(--space-1); }
 .reader-guide-actions .ctl { justify-content: flex-start; text-align: start; }
 .reader-analysis-guide[hidden], .reader-focus .reader-analysis-guide { display: none; }
+.manuscript-reader-controls:has(.reader-analysis-options[open]) {
+  /* Let the expanded legend clear the search bar while keeping prose in view. */
+  max-height: calc((100dvh - var(--workbench-return-height, 0px)) * .8);
+}
 @media (max-width: 36rem), (max-height: 34rem) {
   .manuscript-reader-controls:has(.reader-analysis-guide[open]) {
-    position: relative; max-height: none; overflow: visible;
+    /* Keep the trigger and inline guide together when opened deep in the book. */
+    max-height: calc(100dvh - var(--workbench-return-height, 0px) - var(--space-2));
   }
   .reader-analysis-toggle-controls:has(.reader-analysis-guide[open]) {
     flex-wrap: wrap; flex-basis: 100%; min-width: 0;
@@ -87,7 +92,7 @@
 .reader-settings[open] > summary::after { transform: translateY(-30%) rotate(225deg); }
 .reader-settings-body {
   position: fixed; z-index: 15;
-  display: grid; gap: .55rem; width: 16rem; max-width: calc(100vw - 2rem);
+  display: grid; gap: .55rem; width: 16rem; max-width: min(100cqi, calc(100vw - 2rem));
   padding: var(--overlay-inset); font-size: var(--text-small);
   max-height: calc(100dvh - 1rem); overflow: auto; overscroll-behavior: contain;
 }
@@ -219,9 +224,9 @@
   min-width: 5ch;
   align-self: stretch;
   padding-inline: .5rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
+  overflow-wrap: anywhere;
   text-align: center;
   color: var(--fg-secondary);
   font: var(--text-micro)/var(--line-compact) var(--font-mono, monospace);
@@ -231,6 +236,11 @@
   border-inline: 1px solid var(--line);
   user-select: none;
 }
+.reader-outlier-navigation output::before { content: attr(data-pending); }
+.reader-outlier-navigation output::after { content: attr(data-numbered); }
+.reader-outlier-navigation output::before,
+.reader-outlier-navigation output::after { grid-area: 1 / 1; visibility: hidden; }
+.reader-outlier-navigation output > span { grid-area: 1 / 1; }
 @media (max-width: 36rem), (max-height: 34rem) {
   .manuscript-reading.text-search-active .manuscript-reader-controls { position: relative; }
 }
@@ -278,7 +288,7 @@ body.manuscript-reading.only-flags:not(.text-search-active) .chip.sev-1 { displa
 .manuscript-reading .reader-controls .ctl-note { display: none !important; }
 .manuscript-reading:not(.workbench-overview) .analysis-outline-layout { display: block; }
 .manuscript-reading .toolbar {
-  position: sticky; top: calc(var(--workbench-return-height, 0px) + var(--reader-controls-height, 0px) + var(--space-2));
+  position: sticky; top: calc(var(--workbench-return-height, 0px) + var(--reader-controls-height, 0px));
   z-index: 11;
   display: flex;
   align-items: center;
@@ -689,6 +699,12 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
     .reader-outlier-navigation output { max-inline-size: 9rem; }
   }
 }
+/* Keep the dossier toggle on the same row when a companion narrows the reader. */
+@container reader-tools (max-width: 52rem) {
+  .manuscript-reader-controls #reader-analysis-guide .reader-control-label,
+  .reader-full-label { display: none; }
+  .reader-short-label { display: inline; }
+}
 @container reader-tools (max-width: 46rem) {
   .reader-chapter { max-inline-size: 7.5rem; }
   .manuscript-reader-controls :is(#reader-focus, #reader-teleprompter, #reader-direct-speech, #reader-speech, #workbench-overview-open, #manuscript-write, #workspace-reader-toggle),
@@ -698,13 +714,10 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
   .manuscript-reader-controls .analysis-toggle { padding-inline: .45rem; gap: .3rem; }
 }
 @container reader-tools (max-width: 32rem) {
-  .manuscript-reader-controls #reader-analysis-guide .reader-control-label,
   .manuscript-reader-controls #workbench-overview-open .reader-control-icon { display: none; }
   .manuscript-reader-controls #reader-analysis-guide > summary {
     min-width: var(--control-touch-size); padding-inline: var(--space-1);
   }
-  .reader-full-label { display: none; }
-  .reader-short-label { display: inline; }
   .manuscript-reader-controls #workbench-overview-open { flex: 1 1 5.5rem; padding-inline: var(--space-1); }
 }
 @container reader-tools (max-width: 14rem) {

@@ -432,11 +432,20 @@ async function dossierRibbon(page, compact) {
    await expect.poll(()=>location.evaluate(node=>node.getBoundingClientRect().y-Math.max(0,node.closest('.workspace-context-panel').getBoundingClientRect().y))).toBeGreaterThanOrEqual(-1);
    const orientation=await location.evaluate(node=>{
     const bar=node.getBoundingClientRect(), root=node.closest('.workspace-context-panel');
+    const tabs=root.querySelector('.context-tool-tabs');
+    const receivesPointer=control=>{
+     const box=control.getBoundingClientRect();
+     return control.contains(document.elementFromPoint(box.x+box.width/2, box.y+box.height/2));
+    };
     const target=document.getElementById(node.parentElement.querySelector('[aria-current=true]').dataset.sectionLink).getBoundingClientRect();
-    return {bar:bar.toJSON(),target:target.toJSON(),root:root.getBoundingClientRect().toJSON()};
+    return {bar:bar.toJSON(),target:target.toJSON(),root:root.getBoundingClientRect().toJSON(),
+     tabsBottom:tabs.getBoundingClientRect().bottom,linkHit:receivesPointer(node),
+     tabsHit:[...tabs.querySelectorAll('button')].filter(button=>button.getClientRects().length &&
+      button.getBoundingClientRect().top>=0).every(receivesPointer)};
    });
    assert.ok(orientation.bar.height>=44 && orientation.bar.height<=45);
-   assert.ok(orientation.bar.y>=Math.max(0,orientation.root.y)-1);
+   assert.ok(orientation.bar.y>=Math.max(0,orientation.tabsBottom)-1,'Section link clears the companion tabs');
+   assert.ok(orientation.linkHit && orientation.tabsHit,'The section link and visible companion tabs receive clicks independently');
    assert.ok(orientation.target.y>=orientation.bar.bottom-1,'Destination clears persistent orientation');
    await page.screenshot({path:path.join(artifacts,`location-${locale}-${width}-${motion}.png`)});
    const scrollHeight=await folder.evaluate(node=>node.closest('.workspace-context-panel').scrollHeight);

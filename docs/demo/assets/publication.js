@@ -812,6 +812,10 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
       }
       return fallback;
     },
+    workspaceLeft: function () {
+      var shell = document.querySelector(".workspace-shell");
+      return shell && getComputedStyle(shell).position === "fixed" ? shell.getBoundingClientRect().right : 0;
+    },
     overlaySpace: function (node) {
       var host = node.offsetParent;
       if (!host) return {left: 0, top: 0, bounds: null};
@@ -830,11 +834,12 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
       var gutter = typeof opts.gutter === "number" ? opts.gutter : 8;
       var bounds = opts.bounds || node.getBoundingClientRect();
       var space = opts.space || this.overlaySpace(node);
+      var minLeft = this.workspaceLeft() + gutter;
       var maxLeft = Math.max(gutter, window.innerWidth - bounds.width - gutter);
       var maxTop = Math.max(gutter, window.innerHeight - bounds.height - gutter);
       this.placeOverlay(
         node,
-        Math.max(gutter, Math.min(maxLeft, left)),
+        Math.min(maxLeft, Math.max(minLeft, left)),
         Math.max(gutter, Math.min(maxTop, top)),
         space
       );
@@ -1151,6 +1156,13 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
       document.addEventListener("pointermove", function (event) {
         var nearTop = typeof event.clientY === "number" && event.clientY <= TOP_HOVER_ZONE;
         var inBar = event.target && event.target.closest && event.target.closest(CHROME_SELECTOR);
+        if (hidden && nearTop && !inBar) {
+          // Keep the compact Sections link under the pointer as it approaches
+          // through the reveal zone. Scrolling up still restores the ribbon.
+          var dossier = event.target?.closest?.(".research-tab-pane .research-dossier-layout");
+          var sections = dossier?.querySelector("[data-section-location]")?.getBoundingClientRect();
+          if (sections?.height && sections.top <= TOP_HOVER_ZONE) return;
+        }
         if (nearTop || inBar) {
           show();
         }
@@ -1834,6 +1846,9 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
 
   document.addEventListener("focusin", function(e) {
     if (activatingAction && dismissAction(e.target)) return;
+    // Opening a panel can transfer focus after the click has completed.
+    // Leave its first line clear until the user actually points at Close.
+    if (e.target.matches(".ctl-dismiss:not(:focus-visible)") && dismissAction(e.target)) return;
     var el = e.target.closest(HELP_TRIGGER_SELECTOR);
     if (Date.now() >= touchUntil) touchFocusEl = null;
     // Touch can restore button focus without requesting another explanation.
@@ -4069,6 +4084,7 @@ var layerOnly = document.getElementById("layer-only");
 var layerPrevious = document.getElementById("layer-prev");
 var layerNext = document.getElementById("layer-next");
 var layerPosition = document.getElementById("layer-position");
+var layerPositionText = layerPosition && layerPosition.appendChild(document.createElement("span"));
 var layerCount = document.getElementById("layer-legend-count");
 var comparisonToggle = document.getElementById("analysis-comparison-enabled");
 var comparisonCandidates = [], reachableOutliers = [];
@@ -4134,8 +4150,15 @@ function syncOutlierNavigation() {
   var chips = reachableOutliers, panel = comparing && chips.length && layerPosition ? currentOutlierPassage() : null;
   var position = panel ? chips.findIndex(function(chip) { return chip.dataset.target === panel.id; }) + 1 : 0;
   if (layerPosition) {
-    var text = uiFormat(position ? "layer_position" : "layer_position_pending", {current: position, total: chips.length});
-    if (layerPosition.textContent !== text) layerPosition.textContent = text;
+    // Both labels must occupy the same space. Wrapping the toolbar changes
+    // the first visible passage, which would otherwise change this label again.
+    if (layerPosition.dataset.total !== String(chips.length)) {
+      layerPosition.dataset.total = chips.length;
+      layerPosition.dataset.pending = uiFormat("layer_position_pending", {total: chips.length});
+      layerPosition.dataset.numbered = uiFormat("layer_position", {current: chips.length, total: chips.length});
+    }
+    var text = position ? uiFormat("layer_position", {current: position, total: chips.length}) : layerPosition.dataset.pending;
+    if (layerPositionText.textContent !== text) layerPositionText.textContent = text;
     if (layerPosition.getAttribute("aria-label") !== text) layerPosition.setAttribute("aria-label", text);
   }
   var layerNav = layerPosition && layerPosition.closest(".layer-nav, .reader-outlier-navigation");

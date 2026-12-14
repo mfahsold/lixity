@@ -56,6 +56,51 @@ async function assertDesktopGeometry(page, context) {
   }
 }
 
+async function assertDossierLayers(page) {
+  const pane = page.locator('#rtab-dossiers');
+  const summary = pane.locator('[data-research-detail=dossier]').first();
+  await summary.click();
+  const ribbon = pane.locator('.research-pane-navigation');
+  const location = pane.locator('[data-section-location]');
+  const paragraph = pane.locator('.research-dossier-body-rendered p').first();
+  const read = () => paragraph.evaluate(node => node.scrollIntoView({block:'start', behavior:'instant'}));
+  const locationTop = () => location.evaluate(node => node.getBoundingClientRect().top);
+  const viewport = page.viewportSize();
+  await read();
+  await expect(ribbon).toHaveCSS('position', 'static');
+  await expect.poll(locationTop, {message:'A scrolled-away ribbon leaves Sections at the viewport edge'}).toBe(0);
+
+  await page.setViewportSize({width:840, height:760});
+  await expect(ribbon).toHaveCSS('position', 'sticky');
+  await read();
+  await page.mouse.move(350, 520);
+  await page.mouse.wheel(0, 250);
+  await expect(ribbon).toHaveCSS('opacity', '0');
+  await expect.poll(locationTop, {message:'A hidden ribbon leaves no strip of text above Sections'}).toBe(0);
+  const create = ribbon.locator('[aria-controls="r-dos-composer"]');
+  const point = await create.evaluate(button => {
+    const box = button.getBoundingClientRect(), x = box.left + box.width / 2, y = box.bottom - 3;
+    return {x, y, prose:!!document.elementFromPoint(x, y)?.closest('.research-dossier-document')};
+  });
+  assert.ok(point.prose, 'The hidden New dossier button allows touches through to the visible document');
+  await page.touchscreen.tap(point.x, point.y);
+  await expect(page.locator('#r-dos-composer')).not.toHaveAttribute('open', '');
+  await page.mouse.wheel(0, -80);
+  await expect(ribbon).toHaveCSS('opacity', '1');
+  await expect.poll(locationTop).toBe(await ribbon.evaluate(node => node.getBoundingClientRect().bottom));
+  await create.click({trial:true});
+
+  // Approach Sections through the top-edge reveal zone, just as a pointer would.
+  await page.mouse.move(point.x, 140);
+  await page.mouse.wheel(0, 250);
+  await expect(ribbon).toHaveCSS('opacity', '0');
+  await page.mouse.move(point.x, 24, {steps:12});
+  await page.mouse.click(point.x, 24);
+  await expect(pane.locator('[data-section-contents] > summary')).toBeFocused();
+  await page.setViewportSize(viewport);
+  await summary.click();
+}
+
 async function assertPaneRibbon(page, context, width, verifyCompactTooltip) {
   await page.locator('[data-view=project]').click();
   const settings = page.locator('#settings-form');
@@ -134,12 +179,18 @@ async function assertPaneRibbon(page, context, width, verifyCompactTooltip) {
   const browser = await launchChromium();
   try {
     for (const [locale, html] of Object.entries(fixtures)) for (const width of [1440, 320]) for (const colorScheme of ['light', 'dark']) {
-      const page = await browser.newPage({viewport:{width, height:900}, colorScheme, reducedMotion:'reduce'});
+      const touchDossier = locale === 'de' && width === 320 && colorScheme === 'light';
+      const page = await browser.newPage({viewport:{width, height:900}, colorScheme, reducedMotion:'reduce', hasTouch:touchDossier});
       const errors = [], writes = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.route('http://lixity.test/**', route => {
         const request = route.request(), url = new URL(request.url());
         if (request.method() !== 'GET') writes.push(url.pathname);
+        if (url.pathname === '/api/research/dossiers' && url.searchParams.has('id')) {
+          return route.fulfill({json:{ok:true, project_id:'synthetic-project', id:url.searchParams.get('id'),
+            title:'Synthetic dossier', revision:1, sections:[], citations:[], tags:[],
+            body:'# Observations\n\n' + 'Long synthetic dossier passage. '.repeat(250)}});
+        }
         if (url.pathname.startsWith('/api/')) return route.fulfill({json:{ok:true, initialized:true,
           project_id:'synthetic-project', project_root:'/synthetic-project', records:[], sources:[],
           dossiers:[], claims:[], decisions:[], links:[], rows:[], hits:[], snapshot:'synthetic-snapshot'}});
@@ -288,6 +339,7 @@ async function assertPaneRibbon(page, context, width, verifyCompactTooltip) {
       assert.deepEqual(errors, []);
       if (locale === 'en' || locale === 'de') await page.locator('#research-manager').screenshot({
         path:path.join(artifacts, `${locale}-${width}-${colorScheme}.png`)});
+      if (touchDossier) await assertDossierLayers(page);
       if (['de', 'pt'].includes(locale) && width === 320 && colorScheme === 'light') {
         await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
         for (const enlargedWidth of [390, 320]) {

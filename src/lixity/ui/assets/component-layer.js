@@ -525,6 +525,10 @@
       }
       return fallback;
     },
+    workspaceLeft: function () {
+      var shell = document.querySelector(".workspace-shell");
+      return shell && getComputedStyle(shell).position === "fixed" ? shell.getBoundingClientRect().right : 0;
+    },
     overlaySpace: function (node) {
       var host = node.offsetParent;
       if (!host) return {left: 0, top: 0, bounds: null};
@@ -543,11 +547,12 @@
       var gutter = typeof opts.gutter === "number" ? opts.gutter : 8;
       var bounds = opts.bounds || node.getBoundingClientRect();
       var space = opts.space || this.overlaySpace(node);
+      var minLeft = this.workspaceLeft() + gutter;
       var maxLeft = Math.max(gutter, window.innerWidth - bounds.width - gutter);
       var maxTop = Math.max(gutter, window.innerHeight - bounds.height - gutter);
       this.placeOverlay(
         node,
-        Math.max(gutter, Math.min(maxLeft, left)),
+        Math.min(maxLeft, Math.max(minLeft, left)),
         Math.max(gutter, Math.min(maxTop, top)),
         space
       );
@@ -864,6 +869,13 @@
       document.addEventListener("pointermove", function (event) {
         var nearTop = typeof event.clientY === "number" && event.clientY <= TOP_HOVER_ZONE;
         var inBar = event.target && event.target.closest && event.target.closest(CHROME_SELECTOR);
+        if (hidden && nearTop && !inBar) {
+          // Keep the compact Sections link under the pointer as it approaches
+          // through the reveal zone. Scrolling up still restores the ribbon.
+          var dossier = event.target?.closest?.(".research-tab-pane .research-dossier-layout");
+          var sections = dossier?.querySelector("[data-section-location]")?.getBoundingClientRect();
+          if (sections?.height && sections.top <= TOP_HOVER_ZONE) return;
+        }
         if (nearTop || inBar) {
           show();
         }

@@ -428,6 +428,9 @@
 
   document.addEventListener("focusin", function(e) {
     if (activatingAction && dismissAction(e.target)) return;
+    // Opening a panel can transfer focus after the click has completed.
+    // Leave its first line clear until the user actually points at Close.
+    if (e.target.matches(".ctl-dismiss:not(:focus-visible)") && dismissAction(e.target)) return;
     var el = e.target.closest(HELP_TRIGGER_SELECTOR);
     if (Date.now() >= touchUntil) touchFocusEl = null;
     // Touch can restore button focus without requesting another explanation.

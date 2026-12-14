@@ -518,6 +518,11 @@ for text size (16–28 nominal pixels), narrow/standard/wide text and
 compact/standard/relaxed line spacing. Appearance and the desktop split are local
 browser preferences; display changes do not edit the source.
 
+Open **Reading settings** or **Analysis help** from your current passage.
+On small screens, scroll within the open controls to reach the rest of the
+help. In a long companion dossier, **Sections** stays below the tool tabs.
+Select it to return to the dossier outline.
+
 The local overview starts on **Manuscript measurements**. The four choices
 above it switch between the measurements and the three report tasks.
 The suggested passage appears with the measurements. **How it’s measured**

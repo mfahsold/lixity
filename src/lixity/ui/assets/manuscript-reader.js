@@ -1237,16 +1237,19 @@
         return;
       }
       var summary = panel.querySelector("summary").getBoundingClientRect();
-      var limit = Math.max(0, innerHeight - gutter * 2);
+      var column = controls.getBoundingClientRect();
+      var returnHeight = parseFloat(getComputedStyle(controls).top) || 0;
+      var limit = Math.max(0, innerHeight - returnHeight - gutter * 2);
       // Measure afresh after a resize; a previous placement may have capped height.
       body.style.maxHeight = limit + "px";
       // Enlarged chrome can move the anchor offscreen without adding usable space.
       var below = Math.max(0, Math.min(limit, innerHeight - summary.bottom - gap - gutter));
-      var above = Math.max(0, Math.min(limit, summary.top - gap - gutter));
+      var above = Math.max(0, Math.min(limit, summary.top - returnHeight - gap - gutter));
       var downward = body.getBoundingClientRect().height <= below || below >= above;
       body.style.maxHeight = (downward ? below : above) + "px";
-      var height = body.getBoundingClientRect().height;
-      place(body, summary.left, downward ? summary.bottom + gap : summary.top - gap - height);
+      var bounds = body.getBoundingClientRect();
+      place(body, Math.min(summary.left, column.right - bounds.width),
+        downward ? summary.bottom + gap : summary.top - gap - bounds.height);
     });
   }
   settingsPanels.forEach(function(panel) {

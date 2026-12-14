@@ -1038,6 +1038,7 @@ body.chrome-autohidden :is(
   .research-pane-navigation
 ):not(:focus-within) {
   opacity: 0;
+  pointer-events: none;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;

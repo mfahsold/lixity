@@ -405,6 +405,7 @@ var layerOnly = document.getElementById("layer-only");
 var layerPrevious = document.getElementById("layer-prev");
 var layerNext = document.getElementById("layer-next");
 var layerPosition = document.getElementById("layer-position");
+var layerPositionText = layerPosition && layerPosition.appendChild(document.createElement("span"));
 var layerCount = document.getElementById("layer-legend-count");
 var comparisonToggle = document.getElementById("analysis-comparison-enabled");
 var comparisonCandidates = [], reachableOutliers = [];
@@ -470,8 +471,15 @@ function syncOutlierNavigation() {
   var chips = reachableOutliers, panel = comparing && chips.length && layerPosition ? currentOutlierPassage() : null;
   var position = panel ? chips.findIndex(function(chip) { return chip.dataset.target === panel.id; }) + 1 : 0;
   if (layerPosition) {
-    var text = uiFormat(position ? "layer_position" : "layer_position_pending", {current: position, total: chips.length});
-    if (layerPosition.textContent !== text) layerPosition.textContent = text;
+    // Both labels must occupy the same space. Wrapping the toolbar changes
+    // the first visible passage, which would otherwise change this label again.
+    if (layerPosition.dataset.total !== String(chips.length)) {
+      layerPosition.dataset.total = chips.length;
+      layerPosition.dataset.pending = uiFormat("layer_position_pending", {total: chips.length});
+      layerPosition.dataset.numbered = uiFormat("layer_position", {current: chips.length, total: chips.length});
+    }
+    var text = position ? uiFormat("layer_position", {current: position, total: chips.length}) : layerPosition.dataset.pending;
+    if (layerPositionText.textContent !== text) layerPositionText.textContent = text;
     if (layerPosition.getAttribute("aria-label") !== text) layerPosition.setAttribute("aria-label", text);
   }
   var layerNav = layerPosition && layerPosition.closest(".layer-nav, .reader-outlier-navigation");

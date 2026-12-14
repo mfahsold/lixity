@@ -812,6 +812,10 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
       }
       return fallback;
     },
+    workspaceLeft: function () {
+      var shell = document.querySelector(".workspace-shell");
+      return shell && getComputedStyle(shell).position === "fixed" ? shell.getBoundingClientRect().right : 0;
+    },
     overlaySpace: function (node) {
       var host = node.offsetParent;
       if (!host) return {left: 0, top: 0, bounds: null};
@@ -830,11 +834,12 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
       var gutter = typeof opts.gutter === "number" ? opts.gutter : 8;
       var bounds = opts.bounds || node.getBoundingClientRect();
       var space = opts.space || this.overlaySpace(node);
+      var minLeft = this.workspaceLeft() + gutter;
       var maxLeft = Math.max(gutter, window.innerWidth - bounds.width - gutter);
       var maxTop = Math.max(gutter, window.innerHeight - bounds.height - gutter);
       this.placeOverlay(
         node,
-        Math.max(gutter, Math.min(maxLeft, left)),
+        Math.min(maxLeft, Math.max(minLeft, left)),
         Math.max(gutter, Math.min(maxTop, top)),
         space
       );
@@ -1151,6 +1156,13 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
       document.addEventListener("pointermove", function (event) {
         var nearTop = typeof event.clientY === "number" && event.clientY <= TOP_HOVER_ZONE;
         var inBar = event.target && event.target.closest && event.target.closest(CHROME_SELECTOR);
+        if (hidden && nearTop && !inBar) {
+          // Keep the compact Sections link under the pointer as it approaches
+          // through the reveal zone. Scrolling up still restores the ribbon.
+          var dossier = event.target?.closest?.(".research-tab-pane .research-dossier-layout");
+          var sections = dossier?.querySelector("[data-section-location]")?.getBoundingClientRect();
+          if (sections?.height && sections.top <= TOP_HOVER_ZONE) return;
+        }
         if (nearTop || inBar) {
           show();
         }
@@ -1834,6 +1846,9 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
 
   document.addEventListener("focusin", function(e) {
     if (activatingAction && dismissAction(e.target)) return;
+    // Opening a panel can transfer focus after the click has completed.
+    // Leave its first line clear until the user actually points at Close.
+    if (e.target.matches(".ctl-dismiss:not(:focus-visible)") && dismissAction(e.target)) return;
     var el = e.target.closest(HELP_TRIGGER_SELECTOR);
     if (Date.now() >= touchUntil) touchFocusEl = null;
     // Touch can restore button focus without requesting another explanation.
@@ -4553,6 +4568,7 @@ var layerOnly = document.getElementById("layer-only");
 var layerPrevious = document.getElementById("layer-prev");
 var layerNext = document.getElementById("layer-next");
 var layerPosition = document.getElementById("layer-position");
+var layerPositionText = layerPosition && layerPosition.appendChild(document.createElement("span"));
 var layerCount = document.getElementById("layer-legend-count");
 var comparisonToggle = document.getElementById("analysis-comparison-enabled");
 var comparisonCandidates = [], reachableOutliers = [];
@@ -4618,8 +4634,15 @@ function syncOutlierNavigation() {
   var chips = reachableOutliers, panel = comparing && chips.length && layerPosition ? currentOutlierPassage() : null;
   var position = panel ? chips.findIndex(function(chip) { return chip.dataset.target === panel.id; }) + 1 : 0;
   if (layerPosition) {
-    var text = uiFormat(position ? "layer_position" : "layer_position_pending", {current: position, total: chips.length});
-    if (layerPosition.textContent !== text) layerPosition.textContent = text;
+    // Both labels must occupy the same space. Wrapping the toolbar changes
+    // the first visible passage, which would otherwise change this label again.
+    if (layerPosition.dataset.total !== String(chips.length)) {
+      layerPosition.dataset.total = chips.length;
+      layerPosition.dataset.pending = uiFormat("layer_position_pending", {total: chips.length});
+      layerPosition.dataset.numbered = uiFormat("layer_position", {current: chips.length, total: chips.length});
+    }
+    var text = position ? uiFormat("layer_position", {current: position, total: chips.length}) : layerPosition.dataset.pending;
+    if (layerPositionText.textContent !== text) layerPositionText.textContent = text;
     if (layerPosition.getAttribute("aria-label") !== text) layerPosition.setAttribute("aria-label", text);
   }
   var layerNav = layerPosition && layerPosition.closest(".layer-nav, .reader-outlier-navigation");
@@ -22077,16 +22100,19 @@ window.LixityManuscriptLinks = {
         return;
       }
       var summary = panel.querySelector("summary").getBoundingClientRect();
-      var limit = Math.max(0, innerHeight - gutter * 2);
+      var column = controls.getBoundingClientRect();
+      var returnHeight = parseFloat(getComputedStyle(controls).top) || 0;
+      var limit = Math.max(0, innerHeight - returnHeight - gutter * 2);
       // Measure afresh after a resize; a previous placement may have capped height.
       body.style.maxHeight = limit + "px";
       // Enlarged chrome can move the anchor offscreen without adding usable space.
       var below = Math.max(0, Math.min(limit, innerHeight - summary.bottom - gap - gutter));
-      var above = Math.max(0, Math.min(limit, summary.top - gap - gutter));
+      var above = Math.max(0, Math.min(limit, summary.top - returnHeight - gap - gutter));
       var downward = body.getBoundingClientRect().height <= below || below >= above;
       body.style.maxHeight = (downward ? below : above) + "px";
-      var height = body.getBoundingClientRect().height;
-      place(body, summary.left, downward ? summary.bottom + gap : summary.top - gap - height);
+      var bounds = body.getBoundingClientRect();
+      place(body, Math.min(summary.left, column.right - bounds.width),
+        downward ? summary.bottom + gap : summary.top - gap - bounds.height);
     });
   }
   settingsPanels.forEach(function(panel) {
@@ -23281,14 +23307,23 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     var dock = document.getElementById("workspace-context-panel");
     var dockRect = dock && !dock.hidden && dock.getBoundingClientRect();
     var visual = window.visualViewport;
-    var viewportLeft = visual ? visual.offsetLeft : 0;
+    var sidebar = LixityComponents.workspaceLeft();
+    var viewportLeft = Math.max(sidebar, visual ? visual.offsetLeft : 0);
     var viewportTop = visual ? visual.offsetTop : 0;
-    var width = visual ? visual.width : document.documentElement.clientWidth;
-    var height = visual ? visual.height : document.documentElement.clientHeight;
+    var right = visual ? visual.offsetLeft + visual.width : document.documentElement.clientWidth;
+    var bottom = visual ? visual.offsetTop + visual.height : document.documentElement.clientHeight;
+    // Keep desktop search and results usable. On small screens the card
+    // needs the full viewport to show the quotation and reading question.
+    var toolsBottom = sidebar && readingViewportTop();
+    if (toolsBottom && bottom - toolsBottom >= 320) viewportTop = Math.max(viewportTop, toolsBottom);
+    var height = bottom - viewportTop;
+    host.style.maxWidth = Math.max(0, right - viewportLeft - 16) + "px";
+    host.style.maxHeight = sidebar ? "min(30rem, " + Math.max(0, height - 16) + "px)" : "";
     var floatingWidth = host.getBoundingClientRect().width;
     var dockOffset = dockRect && dockRect.left - viewportLeft;
     var reserveDock = dockOffset > floatingWidth + 24;
-    var boundary = new DOMRect(viewportLeft, viewportTop, reserveDock ? dockOffset - 4 : width, height);
+    var boundaryRight = reserveDock ? Math.min(right, dockRect.left - 4) : right;
+    var boundary = new DOMRect(viewportLeft, viewportTop, boundaryRight - viewportLeft, height);
     var anchor = rect;
     var placement = "bottom-start";
     var prose = current.record.panel.getBoundingClientRect();
@@ -23306,13 +23341,17 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       placement = "left-start";
     } else if (pointerX !== undefined) {
       anchor = new DOMRect(pointerX + 12, rect.top, 0, rect.height);
+    } else if (boundary.right - rect.right >= floatingWidth + 22) {
+      placement = "right-start";
+    } else if (rect.left - boundary.left >= floatingWidth + 22) {
+      placement = "left-start";
     }
     var {computePosition, offset, flip, shift} = window.FloatingUIDOM;
     var overflow = {rootBoundary: boundary, padding: 8};
     computePosition({getBoundingClientRect: function() {return anchor;}}, host, {
       strategy: "fixed",
       placement: placement,
-      middleware: [offset(8), flip(overflow), shift({...overflow, crossAxis: true})],
+      middleware: [offset(8), flip({...overflow, flipAlignment: false}), shift({...overflow, crossAxis: true})],
     }).then(function(result) {
       if (ticket !== placementRequest || current !== card) return;
       host.style.left = result.x + "px";

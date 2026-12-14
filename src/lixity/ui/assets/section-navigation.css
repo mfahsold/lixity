@@ -41,8 +41,14 @@
 /* A document's available width decides whether its full outline fits beside it.
    Accepted source and native disclosure nodes keep their owners in both modes. */
 .research-dossier-folder { container: dossier-reading / inline-size; min-width: 0; }
-.research-tab-pane:where(:has(> .research-pane-navigation)) .research-dossier-folder {
-  --dossier-ribbon-inset: calc(var(--workbench-return-height, 0px) + var(--space-2) + var(--pane-ribbon-height, 0px));
+.research-tab-pane .research-dossier-folder {
+  --dossier-ribbon-inset: calc(var(--workbench-return-height, 0px) + var(--dossier-ribbon-space, 0px));
+}
+/* A wrapped, mobile or auto-hidden ribbon leaves the top of the document clear. */
+@media (width > 600px) {
+  body:not(.chrome-autohidden) .research-tab-pane:has(> .research-pane-navigation:not([data-ribbon-wrap="true"])) {
+    --dossier-ribbon-space: calc(var(--space-2) + var(--pane-ribbon-height, 0px));
+  }
 }
 .research-dossier-layout, .research-dossier-document { min-width: 0; }
 .research-dossier-document { display: grid; gap: var(--space-4); align-content: start; }
@@ -65,7 +71,7 @@
 }
 /* The side tool and two-document review keep their existing compact scrollport. */
 :is(.workspace-context-panel, .research-decision-review) .research-dossier-folder {
-  container-type: normal; --dossier-ribbon-inset: 0px;
+  container-type: normal; --dossier-ribbon-inset: var(--context-tabs-height, 0px);
 }
 :is(.workspace-context-panel, .research-decision-review) .research-dossier-layout { display: block; }
 :is(.workspace-context-panel, .research-decision-review) .research-dossier-contents {
