@@ -145,6 +145,9 @@
   --status-warning-fg: light-dark(#854d0e, #fde68a);
   --status-warning-bg: light-dark(#fff7ed, #713f12);
   --status-warning-border: light-dark(#e6bc85, #92400e);
+  /* Focused reading tone: a slightly deeper paper than the dashboard shell. */
+  --reading-bg: light-dark(#e9edf4, #080c13);
+  --reading-surface: light-dark(#ffffff, #111824);
   --status-important-fg: light-dark(#6f39af, #d0afff);
   --status-neutral-fg: var(--muted);
   --status-neutral-bg: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.06));
@@ -2128,7 +2131,7 @@ mark.search-hit { background: rgba(255, 214, 0, 0.35); color: inherit; font-weig
 .research-passage-head { display: flex; align-items: center; gap: .4rem; margin-bottom: .2rem; }
 .research-passage-title-note { font-size: var(--text-note); }
 .research-chapter-table { width: 100%; font-size: var(--text-small); }
-.research-warning-box { margin: .5rem 0 .8rem; padding: .55rem .85rem; font-size: var(--text-small); background: rgba(217, 119, 6, 0.1); border-left: 3px solid var(--past, #d97706); border-radius: var(--radius-xs); }
+.research-warning-box { margin: .5rem 0 .8rem; padding: .55rem .85rem; font-size: var(--text-small); background: rgba(217, 119, 6, 0.1); border-left: 3px solid var(--past); border-radius: var(--radius-xs); }
 .research-timeline {
 list-style: none; margin: .8rem 0; padding-left: 1.2rem; border-left: 2px solid var(--line);
 & > li {
@@ -2296,7 +2299,7 @@ border-radius: 0; text-align: left; overflow-wrap: anywhere;
 #open-project-chooser-status.err { color: var(--flag); }
 .research-record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-start: var(--space-2); }
 .research-revision-meta, #research-revision-status { margin: var(--space-3) var(--space-4); overflow-wrap: anywhere; }
-.research-revision-updates { margin: 0 var(--space-4) var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-left: 3px solid var(--status-warning-border, #b7791f); border-radius: var(--radius-sm); background: var(--bg); font-size: var(--text-small); }
+.research-revision-updates { margin: 0 var(--space-4) var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-left: 3px solid var(--status-warning-border); border-radius: var(--radius-sm); background: var(--bg); font-size: var(--text-small); }
 .research-revision-updates p { margin: 0 0 .3rem; }
 .research-revision-updates ul { margin: 0; padding-left: 1.2rem; }
 .research-revision-updates li { overflow-wrap: anywhere; }
@@ -2807,7 +2810,7 @@ body[data-read-only="true"] [data-requires-live] { display: none !important; }
 .voice-record-state[data-state="recording"] { color: var(--accent); font-weight: var(--weight-semibold); }
 .voice-record-state[data-state="failed"] { color: var(--flag); font-weight: var(--weight-semibold); }
 .voice-record-error { margin: 0; padding: var(--space-3); border-inline-start: 3px solid var(--flag); border-radius: var(--radius-xs); background: var(--flag-light); color: var(--fg); font-size: var(--text-control); overflow-wrap: anywhere; }
-.voice-rec-timer { font-family: var(--font-mono); font-size: var(--text-subhead); font-weight: var(--weight-semibold); color: var(--flag, #cf222e); }
+.voice-rec-timer { font-family: var(--font-mono); font-size: var(--text-subhead); font-weight: var(--weight-semibold); color: var(--flag); }
 .voice-take-card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: .85rem; display: flex; flex-direction: column; gap: .6rem; }
 .voice-take-stats { font-size: var(--text-micro); color: var(--muted); display: flex; gap: var(--space-4); flex-wrap: wrap; }
 .voice-save-btn { width: 100%; justify-content: center; font-weight: var(--weight-semibold); }
@@ -5113,8 +5116,8 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
   .reader-analysis-controls .metric-layer-label { overflow-wrap: anywhere; }
 }
 body.lixity-workspace.reader-focus {
-  --bg: light-dark(#e9edf4, #080c13);
-  --surface: light-dark(#fff, #111824);
+  --bg: var(--reading-bg);
+  --surface: var(--reading-surface);
 }
 .reader-focus .manuscript-reader-controls { box-shadow: none; }
 .reader-focus .toolbar { margin-block: .5rem; }
