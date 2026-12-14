@@ -562,6 +562,7 @@ class TestJsDomContract(unittest.TestCase):
         ids.discard("lixity-site-data")  # injected only by the prepared website exporter
         ids.discard("speech-chapter")  # created dynamically by the speech dialog
         ids.discard("reader-speech")  # added to the reader toolbar when native speech is available
+        ids.discard("manuscript-editor")  # created by the editor script itself
         self.assertTrue(ids)
         # Onboarding controls exist only in the empty/research-only state.
         html = (
