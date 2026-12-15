@@ -11,11 +11,11 @@ import pytest
 from lixity.paragraph_evidence import ReaderEvidenceSource
 from lixity.quotation import QuotationAnalysis, QuotationSpan
 from lixity.style_profile import ProfileThresholds, mixed_tense
+from lixity.tense_context import mixture_bounds
 from scripts.evaluate_narrative_context import (
     CONTROLS,
     controls,
     measure,
-    mixture_bounds,
     partition,
     sample,
 )

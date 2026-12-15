@@ -48,6 +48,7 @@ class QuotedProse:
     regions: tuple[tuple[int, int], ...]
     blocks: Mapping[int, tuple[int, int]]
     language_key: str
+    boundary_before: Mapping[int, str] = field(default_factory=dict)
     _span_ends: tuple[int, ...] = field(init=False, repr=False)
     _unclear_ends: tuple[int, ...] = field(init=False, repr=False)
 
@@ -95,6 +96,21 @@ class QuotedProse:
         bounds = self.blocks.get(line)
         return self.slice_analysis(*bounds) if bounds is not None else QuotationAnalysis()
 
+    def unclosed_start(self, line: int) -> int | None:
+        """Return a single verified opener in document coordinates, even across paragraphs."""
+        if not self.analysis.unclosed or line not in self.blocks:
+            return None
+        start, end = self.blocks[line]
+        index = bisect_left(self.analysis.unclosed, (end,)) - 1
+        if index < 0:
+            return None
+        opening, limit = self.analysis.unclosed[index]
+        if limit <= start:
+            return None
+        left = bisect_right(self._unclear_ends, start)
+        right = bisect_left(self.analysis.unclear, end, key=lambda span: span[0])
+        return opening if self.analysis.unclear[left:right] == ((opening, limit),) else None
+
 
 def project_quotations(
     blocks: Sequence[Mapping[str, Any]], config: CorpusConfig, language: ResolvedLanguage,
@@ -105,9 +121,12 @@ def project_quotations(
     scan_parts: list[str] = []
     spans: list[QuotationSpan] = []
     unclear: list[tuple[int, int]] = []
+    unclosed: list[tuple[int, int]] = []
     empty: list[int] = []
     regions: list[tuple[int, int]] = []
     by_line: dict[int, tuple[int, int]] = {}
+    boundaries: dict[int, str] = {}
+    boundary = ""
     end = start = 0
 
     def flush() -> None:
@@ -117,6 +136,7 @@ def project_quotations(
             result = scan(scope, language.key, pattern=pattern)
             spans.extend(replace(span, start=span.start + start, end=span.end + start) for span in result.spans)
             unclear.extend((a + start, b + start) for a, b in result.unclear)
+            unclosed.extend((a + start, b + start) for a, b in result.unclosed)
             empty.extend(pos + start for pos in result.empty_matches)
             regions.append((start, end))
             scan_parts.clear()
@@ -126,6 +146,14 @@ def project_quotations(
         body = kind in ("p", "list_item")
         if not body:
             flush()
+            # A chapter reset takes precedence over any introductory material.
+            if kind == "h2":
+                boundary = "chapter"
+            elif boundary != "chapter":
+                if kind == "divider":
+                    boundary = "scene"
+                elif boundary != "scene":
+                    boundary = "quote_block" if kind == "quote_block" else boundary or "other"
         values = [block["text"]] if body else block["paras"] if kind == "quote_block" else ()
         breaks = block.get("quote_breaks", [()] * len(values))
         for raw, soft_breaks in zip(values, breaks, strict=True):
@@ -139,13 +167,16 @@ def project_quotations(
             parts.append(clean)
             scan_parts.append(_physical_projection(raw, clean, soft_breaks) if pattern is None else clean)
             if body:
+                if not by_line or boundary:
+                    boundaries[block["start_line"]] = boundary if by_line else "first"
+                boundary = ""
                 by_line[block["start_line"]] = (left, end)
         if not body:
             flush()
     flush()
     return QuotedProse(
-        "\n\n".join(parts), tuple(parts), QuotationAnalysis(tuple(spans), tuple(unclear), tuple(empty)),
-        tuple(regions), MappingProxyType(by_line), language.key,
+        "\n\n".join(parts), tuple(parts), QuotationAnalysis(tuple(spans), tuple(unclear), tuple(empty), tuple(unclosed)),
+        tuple(regions), MappingProxyType(by_line), language.key, MappingProxyType(boundaries),
     )
 
 

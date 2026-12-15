@@ -26,17 +26,169 @@ source = '\\n\\n'.join((
     'She is here. He is there. I am late. "She was here. He was there. I was late."',
     'She is here. He was there. I am late. We were there.',
     'I am home. She is home.', 'I was home. She was home.',
-    'She waits. ' * 9 + 'He waited. ' * 3,
+    'She waits. ' * 9 + 'He waited. ' * 2 + 'He has arrived.',
     'She waits. ' * 3 + 'He waited. ' * 3,
+    '## A chapter', '🧭 Café. She waits. She waits. She waits. “He waited. He waited. He waited.',
+    '* * *', 'She waits. She waits. She waits.', '* * *', 'He waited. He waited. He waited.',
+    '## Next', '🧭 “Then', 'He waited. I waited. She waited.',
 ))
 config, language = resolve_document_config(source, 'en')
 measured = analyze_document(source, config, FingerprintThresholds(), include_evidence=True)
-assert [p.tense_priority for p in measured.paragraphs] == [
+assert [p.tense_priority for p in measured.paragraphs[:7]] == [
     'counts', 'context', 'alternation', 'counts', 'boundary', 'counts', 'counts']
-journey = render_analysis(measured, language, title='Synthetic tense cues', flag_min_severity=2,
-                          options=DashboardOptions(controls=True, corpus_config=config))
-print(json.dumps({'thresholds': fixtures, 'journey': journey}))
+contexts = {locale: render_analysis(measured, language, title='Synthetic tense cues', flag_min_severity=2,
+                          options=DashboardOptions(controls=True, corpus_config=config, interface_language=locale))
+            for locale in ('de', 'en', 'fr', 'es', 'it', 'pt', 'nl')}
+print(json.dumps({'thresholds': fixtures, 'contexts': contexts}))
 `, {root});
+
+async function checkContext(page, width, locale) {
+  const inspector = page.locator('#reader-inspector');
+  const evidence = inspector.locator('.reader-tense-evidence');
+  const label = key => page.evaluate(key => uiLabel('reading_tense_' + key), key);
+  async function open(index, flagged) {
+    const panel = page.locator('#p-' + index);
+    if (flagged) await panel.locator('[data-reader-flag]').click();
+    else {
+      await panel.locator('.reader-paragraph-actions').click();
+      await page.locator('#manuscript-context-menu [data-reader-action=values]').click();
+      assert.equal(await evidence.count(), 0, 'Lexical evidence is deferred until Values opens');
+      await inspector.locator('.paragraph-values summary').click();
+    }
+    await inspector.locator('.reader-tense-counts > summary').click();
+    await inspector.locator('.reader-tense-positions').waitFor();
+    assert.ok(await inspector.evaluate(node => [...node.querySelectorAll(
+      '.reader-tense-group, .reader-tense-positions, .reader-tense-positions th, .reader-tense-jump, .reader-tense-counts'
+    )].every(el => el.scrollWidth <= el.clientWidth)), 'Localized evidence fits at ' + width);
+    assert.doesNotMatch(await inspector.innerText(), /reading_tense_|\{number\}|\{total\}/);
+  }
+  const close = () => page.locator('#reader-inspector-close').click();
+  async function activate(button, index, text) {
+    await button.focus();
+    await button.press('Enter');
+    await page.waitForFunction(([index, text]) => {
+      const range = [...(CSS.highlights.get('lixity-tense-current') || [])][0];
+      return range?.toString() === text && document.querySelector('#p-' + index).contains(range.startContainer);
+    }, [index, text]);
+    assert.ok(await button.evaluate(el => el === document.activeElement));
+  }
+  await open(1, false);
+  assert.deepEqual(await inspector.locator('.reader-tense-positions td').allTextContents(),
+    ['3', '0', '0', '3', '0', '0', '3', '3']);
+  assert.equal(await inspector.locator('.reader-tense-result').innerText(), await label('outside_none'));
+  const identical = evidence.locator('.reader-tense-group').last().locator('button');
+  assert.equal((new Set(await identical.evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label'))))).size, 3);
+  await activate(identical.last(), 1, 'was');
+  assert.ok(await page.evaluate(() => {
+    const range = [...CSS.highlights.get('lixity-tense-current')][0];
+    return range.startOffset === range.startContainer.textContent.lastIndexOf('was');
+  }), 'The third occurrence is selected exactly');
+  await close();
+  await open(4, true);
+  assert.equal(await inspector.locator('.reader-tense-result').count(), 0, 'A switch is independent of the mixture test');
+  await activate(inspector.locator('[data-tense-anchor=previous]'), 3, 'I am home. She is home.');
+  await close();
+  await open(5, true);
+  const perfect = evidence.getByText('has arrived', {exact:true});
+  await activate(perfect, 5, 'has arrived');
+  const selected = evidence.locator('.reader-tense-selection:not(:empty)');
+  assert.ok((await selected.innerText()).includes(await label('present_perfect')));
+  assert.ok((await selected.innerText()).includes(await page.evaluate(() => uiFormat('triage_mix_sensitive', {tense:uiLabel('past')}))));
+  assert.ok(await selected.evaluate(node => node.scrollWidth <= node.clientWidth));
+  await close();
+  await open(6, true);
+  assert.equal(await inspector.locator('.reader-tense-result').innerText(), await label('outside_all'));
+  await close();
+  await open(7, false);
+  assert.equal(await inspector.locator('.reader-tense-result').innerText(), await label('outside_undetermined'));
+  await activate(inspector.locator('[data-tense-anchor=opener]'), 7, '“');
+  await close();
+  await open(9, true);
+  assert.ok((await evidence.innerText()).includes(await label('boundary_scene')));
+  assert.equal(await inspector.locator('.reader-tense-jump').count(), 0);
+  await close();
+  await open(11, false);
+  await activate(inspector.locator('[data-tense-anchor=opener]'), 10, '“');
+  await close();
+  if (locale !== 'en') return;
+
+  // A mapping gap doesn't renumber later cues or change the denominator.
+  await page.evaluate(() => {
+    const data = paragraphContent['p-5'];
+    data[3] = structuredClone(data[3]);
+    const past = data[3].tense.past;
+    past.status = 'partial';
+    past.mapped_count--;
+    past.spans.shift();
+  });
+  await open(5, true);
+  assert.equal(await evidence.locator('.reader-tense-group').last().locator('button').count(), 2);
+  await activate(perfect, 5, 'has arrived');
+  assert.match(await selected.innerText(), /Cue 3 of 3/);
+  assert.deepEqual(await inspector.locator('.reader-tense-positions tfoot td').allTextContents(), ['9', '3']);
+  await close();
+
+  // Changing the destination after the link appears invalidates the jump.
+  await open(4, true);
+  await page.locator('#p-3 .ptext-inner > p').evaluate(el => {el.textContent = 'New text.';});
+  await inspector.locator('[data-tense-anchor=previous]').click();
+  await inspector.getByText(await label('anchor_unavailable'), {exact:true}).waitFor();
+  assert.equal(await page.evaluate(() => CSS.highlights.has('lixity-tense-current')), false);
+  await close();
+  await page.evaluate(() => {
+    const data = paragraphContent['p-11'];
+    data[3] = structuredClone(data[3]);
+    data[3].tense.context.opener.paragraph_sha256 = 'f'.repeat(64);
+  });
+  await open(11, false);
+  assert.equal(await inspector.locator('[data-tense-anchor=opener]').count(), 0);
+  assert.ok((await inspector.innerText()).includes(await label('anchor_unavailable')));
+  await close();
+
+  // Unsupported or inconsistent optional fields cannot invalidate raw counts.
+  for (const kind of ['mismatch', 'version', 'missing', 'unsupported']) {
+    await page.evaluate(kind => {
+      const data = paragraphContent['p-6'];
+      window.originalEvidence ||= data[3];
+      data[3] = structuredClone(window.originalEvidence);
+      const tense = data[3].tense;
+      if (kind === 'mismatch') tense.context.past.inside++;
+      if (kind === 'version') tense.context.schema_version = 'unknown';
+      if (kind === 'missing') delete tense.context;
+      if (kind === 'unsupported') Object.assign(tense.context, {status:'unavailable', reason:'unsupported_criterion'});
+    }, kind);
+    await page.locator('#p-6 [data-reader-flag]').click();
+    await evidence.locator('.reader-tense-cue').first().waitFor();
+    assert.equal(await inspector.locator('.reader-tense-positions, .reader-tense-result').count(), 0);
+    assert.equal(await evidence.locator('.reader-tense-cue').count(), 6);
+    if (kind === 'unsupported') assert.ok((await evidence.innerText()).includes(await label('outside_unavailable')));
+    await close();
+  }
+
+  // Resolve a request for the old paragraph after a different inspector opens.
+  await page.evaluate(() => {
+    const previous = LixityAnalysisEvidence.tense;
+    LixityAnalysisEvidence.tense = async panel => {
+      if (panel.id === 'p-2') await new Promise(resolve => {window.releaseTense = resolve;});
+      return previous(panel);
+    };
+  });
+  await page.locator('#p-2 [data-reader-flag]').click();
+  await page.waitForFunction(() => Boolean(window.releaseTense));
+  await close();
+  await open(5, true);
+  await page.evaluate(() => window.releaseTense());
+  await activate(perfect, 5, 'has arrived');
+  assert.equal(await inspector.locator('.reader-tense-positions').count(), 1);
+  await page.evaluate(() => {
+    document.body.dataset.paragraphEvidenceView = 'different-view';
+  });
+  assert.equal(await page.evaluate(() => CSS.highlights.has('lixity-tense-current')), false);
+  await perfect.press('Enter');
+  assert.equal(await page.evaluate(() => CSS.highlights.has('lixity-tense-current')), false);
+  await close();
+}
+
 (async () => {
   const browser = await launchChromium();
   try {
@@ -84,7 +236,7 @@ print(json.dumps({'thresholds': fixtures, 'journey': journey}))
       const page = await browser.newPage({viewport: {width, height: 900}, reducedMotion: 'reduce'});
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.route('http://localhost/**', route => route.fulfill({contentType: 'text/html', body: fixtures.journey}));
+      await page.route('http://localhost/**', route => route.fulfill({contentType: 'text/html', body: fixtures.contexts.en}));
       await page.goto('http://localhost/');
       await page.locator('#tab-view-analysis').click();
       await page.locator('#manuscript-analysis-toggle').click();
@@ -129,6 +281,19 @@ print(json.dumps({'thresholds': fixtures, 'journey': journey}))
         await page.locator('#reader-inspector-close').click();
       }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+    for (const [locale, width] of [['de', 320], ['en', 390], ['fr', 768], ['es', 1024], ['it', 1440], ['pt', 2560], ['nl', 320]]) {
+      const page = await browser.newPage({viewport: {width, height: 900}, reducedMotion: 'reduce', hasTouch: width < 400,
+        colorScheme: ['de', 'es', 'pt'].includes(locale) ? 'dark' : 'light'});
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.route('http://localhost/**', route => route.fulfill({contentType: 'text/html', body: fixtures.contexts[locale]}));
+      await page.goto('http://localhost/');
+      await page.locator('#tab-view-analysis').click();
+      await page.locator('#manuscript-analysis-toggle').click();
+      await checkContext(page, width, locale);
       assert.deepEqual(errors, []);
       await page.close();
     }

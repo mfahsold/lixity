@@ -250,6 +250,8 @@ def english_spans(
     present_words: frozenset[str],
     past_words: frozenset[str],
     productive_past: Callable[[str], bool],
+    *,
+    constructions: dict[tuple[str, int, int], str] | None = None,
 ) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
     """Return original Unicode spans, once per recognized finite construction."""
     present: list[tuple[int, int]] = []
@@ -382,10 +384,19 @@ def english_spans(
                 tense = "past"
             else:
                 continue
+            span = (segment[start].start, segment[end].end)
             if tense == "past":
                 last_past = end
-                past.append((segment[start].start, segment[end].end))
+                past.append(span)
             elif tense == "present":
-                present.append((segment[start].start, segment[end].end))
+                present.append(span)
+            if constructions is not None and end > start:
+                # Label the accepted auxiliary group once. A be + participle
+                # pattern may also describe a state, as in "is closed".
+                key = (tense, span[0], span[1])
+                if word in _HAVE:
+                    constructions[key] = "past_perfect" if word == "had" else "present_perfect"
+                elif word in _BE:
+                    constructions[key] = "passive" if last_passive == end else "progressive"
         list_end = segment[-1].end if size - last_nonfinite <= 5 else -1
     return present, past

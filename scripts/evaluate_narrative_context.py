@@ -19,6 +19,7 @@ from lixity.pipeline import profile_document, resolve_document_config
 from lixity.quotation import quotation_context
 from lixity.style_fingerprint import FingerprintThresholds
 from lixity.style_profile import ProfileThresholds
+from lixity.tense_context import mixture_bounds
 
 
 class Contrast(NamedTuple):
@@ -83,15 +84,6 @@ def cases(c: Contrast) -> dict[str, str]:
         "earlier": c.earlier,
         "question": c.question,
     }
-
-
-def mixture_bounds(p: int, a: int, u: int, v: int) -> tuple[bool, bool]:
-    """All and some completions meet the default mix test. See proofs/Context.lean."""
-    if min(p, a, u, v) < 0:
-        raise ValueError("Counts must be nonnegative")
-    all_mixed = min(p, a) >= 2 and a + v <= 3 * p and p + u <= 3 * a
-    some_mixed = min(p + u, a + v) >= 2 and a <= 3 * (p + u) and p <= 3 * (a + v)
-    return all_mixed, some_mixed
 
 
 def partition(source: ReaderEvidenceSource) -> dict[str, list[int]]:

@@ -39,6 +39,9 @@ class QuotationAnalysis:
     unclear: tuple[Range, ...] = ()
     # Preserve the identity of configured matches with an empty first capture.
     empty_matches: tuple[int, ...] = ()
+    # Only open pairs left on the stack at a region end have a reliable
+    # originating delimiter. Other unclear ranges can be dashes or closers.
+    unclosed: tuple[Range, ...] = ()
 
     @cached_property
     def quote_ranges(self) -> tuple[Range, ...]:
@@ -247,7 +250,7 @@ def _escaped(text: str, index: int) -> bool:
 
 def _paired_quotes(
     text: str, language: str, lines: dict[int, _Line],
-) -> tuple[list[QuotationSpan], list[Range]]:
+) -> tuple[list[QuotationSpan], list[Range], tuple[Range, ...]]:
     pairs = _PAIRS.get(language, _GENERIC_PAIRS)
     spans: list[QuotationSpan] = []
     unclear: list[Range] = []
@@ -295,9 +298,9 @@ def _paired_quotes(
         elif character not in _APOSTROPHES and character != '"' and closer != character:
             # A closing quotation mark without an established opening range.
             unclear.append((index, index + 1))
-    if stack:
-        unclear.append((stack[0].position, len(text)))
-    return spans, unclear
+    unclosed = ((stack[0].position, len(text)),) if stack else ()
+    unclear.extend(unclosed)
+    return spans, unclear, unclosed if len(stack) == 1 else ()
 
 
 def _inside(index: int, ranges: tuple[Range, ...], starts: tuple[int, ...]) -> bool:
@@ -425,7 +428,7 @@ def scan_quotations(
     ):
         return QuotationAnalysis()
     lines = {line.start: line for line in _physical_lines(text)}
-    spans, unclear = _paired_quotes(text, language, lines)
+    spans, unclear, unclosed = _paired_quotes(text, language, lines)
     if language in _DASH_LANGUAGES:
         spans.extend(_marked_speech(text, language, lines.values(), merge_quotation_spans(spans), unclear))
-    return QuotationAnalysis(tuple(sorted(spans)), merge_quotation_spans(unclear))
+    return QuotationAnalysis(tuple(sorted(spans)), merge_quotation_spans(unclear), unclosed=unclosed)

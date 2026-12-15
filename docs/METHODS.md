@@ -1064,12 +1064,30 @@ does not simulate editing, retokenization or moving a cue to another group.
 
 The [narrative context audit](STABILITY.md#narrative-context-audit) asks
 whether the default mixture criterion holds outside recognized quotations.
-This is an offline experiment. It leaves reader priority unchanged.
+The reader and the audit use the same integer calculation. The result
+leaves priority, raw switches and saved decisions unchanged.
 
 Partition each lexical cue once via `quotation_context`. Full containment
 in the union of recognized ranges takes precedence. Otherwise a cue
 intersecting a known or unclear range is uncertain. All remaining cues
 count as outside. Nesting cannot add a second copy of the same cue.
+The partition precedes mapping to displayed text. A known contribution
+may lack a safe click target. A zero-width match prevents a verdict.
+
+For grammatical evidence, use each selected group with a counted bucket
+once. All components inside recognized quotes give one inside cue. Any
+remaining intersection with a known or unclear range is uncertain.
+Otherwise the group is outside, even if its components surround a quote.
+With narration scope, excluded groups stay excluded. The denominator is
+the selected count. With a nonstandard mixture rule the comparison is
+unavailable.
+
+Construction names come from the accepting rule or the observed grammatical
+group. For example, English *has arrived* contributes once to past. In
+a 9 + 3 paragraph each of the three past cues has the same numerical
+influence. The Portuguese lexical profile can count *tem* in *tem chegado*
+as present without establishing a compound. Custom patterns supply no
+construction label.
 
 Let `p, a` be the outside present and past counts and `u, v` the respective
 uncertain counts. Exclude the fully contained cues. Consider integer pairs
@@ -1090,13 +1108,23 @@ leaves two of each.
 
 `Context.all_mixed_iff` and `Context.some_mixed_iff` in
 [Context.lean](https://github.com/mfahsold/lixity/blob/main/proofs/Context.lean)
-prove both equivalences for all nonnegative integer counts. Several
+prove both equivalences for all nonnegative integer counts.
+`Context.conserved` proves that assigning each contribution one position
+preserves the total. `Context.narrower` proves that shrinking the count
+rectangle preserves a definite positive or negative verdict. Several
 ambiguous cues may move together. The rectangle then includes impossible
 assignments. The universal and negative results still hold for every
 feasible assignment, while `undetermined` can be conservative. The proof
 assumes fixed cue buckets and recognized ranges. It establishes nothing
 about [discourse interpretation](NARRATIVE_CONTEXT.md), the accuracy of
 those ranges or a change of narrative time.
+
+The adjacent comparison uses the Markdown quotation regions. Blank lines
+alone allow continuity. A new chapter resets the raw switch. A scene
+divider, block quotation or another non-body block stops navigation
+between paragraphs while a raw switch can still be counted. When several
+breaks coincide, chapter takes precedence, then scene, then block quotation.
+The previous paragraph must be identifiable in the same region.
 
 #### English tense evidence and reader priority
 

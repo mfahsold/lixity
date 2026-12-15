@@ -452,6 +452,21 @@ needs at least two markers per tense and a ≥25% minority share. `switch`
 compares consecutive dominant tenses. Severity 0–3 ranks observations for review.
 See the [classification contract](AGENTS.md) for the truth table and library controls.
 
+Open **Paragraph details** for a tense observation. Select a counted
+form to locate that occurrence in the text. Repeated words have distinct
+positions. For a recognized verb group, check how the whole group counted.
+Expand **Counts and comparison** to see how many cues fall inside,
+outside or at uncertain boundaries of recognized quotations and marked
+speech. An open quotation can link back to its original opening mark.
+
+For a switch, compare the previous paragraph when the reader offers a
+verified link. A scene break can prevent this comparison while leaving
+the switch visible. For a mixture, the outside check retains embedded
+clauses. The English priority rule also considers clause structure.
+A result of “undetermined” leaves the question open. Reading the evidence
+never saves a decision. See [the method](METHODS.md#quotation-membership-bounds)
+and [test coverage](STABILITY.md#narrative-context-audit).
+
 Since v0.7.7, German cues drop unknown `-te/-ten/-test` endings as sufficient
 past evidence and add forms such as `übt`. This avoids some adjective matches
 but misses some regular past forms such as `flatterten`. Ambiguities remain.

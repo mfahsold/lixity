@@ -293,13 +293,20 @@ class TenseMatcher:
         return grammatical_observation(text, self._model, self._scope, self._quotation,
                                        quotation_spans=quotation.quote_ranges, unclear_spans=quotation.unclear)
 
-    def spans(self, text: str, *, observation: dict[str, Any] | None = None,
-              quotation: QuotationAnalysis | None = None) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+    def spans(
+        self, text: str, *, observation: dict[str, Any] | None = None,
+        quotation: QuotationAnalysis | None = None,
+        constructions: dict[tuple[str, int, int], str] | None = None,
+    ) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
         """Return effective cue ranges, including undrawable zero-width cues.
 
         Ranges address the supplied counting text. A perfect construction owns
         one past cue; lexical ambiguities retain the existing counting policy.
+        The optional output map records only recognized lexical groups in this
+        text, keyed by their counted bucket and the same half-open range.
         """
+        if constructions is not None:
+            constructions.clear()
         if self._model is not None:
             spans: dict[str, list[tuple[int, int]]] = {"present": [], "past": []}
             parts = text.split("\n\n")
@@ -319,20 +326,25 @@ class TenseMatcher:
                     [match.span() for match in self._past.finditer(text)])
         if self._english:
             return english_spans(text, self._curated_present_words, self._curated_past_words,
-                                 self._is_single_productive_past)
+                                 self._is_single_productive_past, constructions=constructions)
         word_tokens = [(m.start(), m.end(), raw, raw.lower())
                        for m in _WORD.finditer(text) for raw in (m.group(),)]
-        constructions = self._german_perfect_spans(text, word_tokens) if self._german else []
-        starts = [start for start, _, _ in constructions]
+        german_groups = self._german_perfect_spans(text, word_tokens) if self._german else []
+        starts = [start for start, _, _ in german_groups]
 
         def consumed(start: int, end: int) -> bool:
             if not starts:
                 return False
             index = bisect_right(starts, start) - 1
-            return (index >= 0 and end <= constructions[index][1]
-                    and constructions[index][2])
+            return (index >= 0 and end <= german_groups[index][1]
+                    and german_groups[index][2])
 
-        past = [(start, end) for start, end, licensed in constructions if licensed]
+        past = []
+        for start, end, licensed in german_groups:
+            if licensed:
+                past.append((start, end))
+                if constructions is not None:
+                    constructions["past", start, end] = "perfect"
         suppressed: set[int] = set()
         for i, (start, end, raw, word) in enumerate(word_tokens):
             if i in suppressed or consumed(start, end):
@@ -363,6 +375,8 @@ class TenseMatcher:
                                 next_end = third_end
                                 suppressed.add(i + 2)
                         past.append((start, next_end))
+                        if constructions is not None:
+                            constructions["past", start, next_end] = "perfect"
                         continue
                     if passive_part(self._language, word, following):
                         suppressed.add(i + 1)

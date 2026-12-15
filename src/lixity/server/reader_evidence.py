@@ -61,6 +61,7 @@ class ReaderEvidenceBatches:
                     counts = matcher.count(source.clean, quotation=source.quotation)
                     detail = matcher.evidence(
                         source.clean, paragraph.text, counts, tense_spans=source.tense_spans,
+                        grammar=paragraph.tense_analysis, constructions=source.constructions, links=source.links,
                         include_reader_details=True, quotation=source.quotation,
                     )
                     detail["tense"]["trigger"] = paragraph.tense_trigger

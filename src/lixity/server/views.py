@@ -17,6 +17,7 @@ from pathlib import Path
 from threading import BoundedSemaphore
 from typing import Any
 
+from .._json import dumps_bytes
 from ..analysis_intents import has_retained_scene_intents, scene_intent_context
 from ..characters import presence_report, resolve_character_settings
 from ..config import (
@@ -41,6 +42,7 @@ from ..project_identity import manuscript_identity_check, project_title
 from ..publication_metadata import load_publication
 from ..sentences import reuse_sentence_spans
 from ..style_fingerprint import FingerprintThresholds
+from ..tense_context import SCHEMA as TENSE_CONTEXT_SCHEMA
 from ..ui import render_analysis
 from ..ui.dashboard import render_analysis_utf8
 from ..ui.manuscript_document import reader_blocks
@@ -304,6 +306,13 @@ def build_server_dashboard(
     if evidence_batches:
         identity = sha256(f"reader/1\0{api_base}\0{selected_token}\0{manuscript_source_sha256}".encode())
         identity.update(config.model_dump_json().encode())
+        identity.update(TENSE_CONTEXT_SCHEMA.encode())
+        grammar = paragraphs[0].tense_analysis
+        if grammar is not None:
+            # Use the model already measured, without invoking the parser again.
+            identity.update(dumps_bytes({k: grammar.get(k) for k in (
+                "schema_version", "policy", "model", "version", "runtime", "runtime_version", "language",
+            )}))
         evidence_view = identity.hexdigest()
     render_started = time.monotonic()
     renderer = render_analysis_utf8 if encode_html else render_analysis

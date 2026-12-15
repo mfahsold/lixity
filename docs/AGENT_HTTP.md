@@ -151,8 +151,12 @@ process runs up to two native dashboard builds concurrently.
 
 **Live paragraph evidence:** `GET <prefix>/paragraph-evidence?view=…&batch=…`
 reads one batch from the selected rendered view. Use the issued view and batch
-identifiers. The view identifier covers the selected source and the exact
-evidence bytes. Reapplying identical settings keeps the identifier valid.
+identifiers. The view identifier incorporates the selected source, settings,
+context schema and captured model identity when applicable. Reapplying
+identical settings with the same inputs keeps the identifier valid. The
+optional [tense context](AGENTS.md) travels with the existing batch. A
+batch covers up to 64 paragraphs in one chapter. The per-view byte cache
+holds up to 1 MiB and serves larger single batches without retaining them.
 The response uses `lixity-paragraph-evidence-batch/1` and returns
 `paragraphs` keyed by displayed paragraph ID; records retain the
 `paragraph-evidence/1` text hashes and Unicode code-point offsets. A replaced

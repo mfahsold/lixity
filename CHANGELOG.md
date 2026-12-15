@@ -5,9 +5,13 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Explain tense cues in paragraph details and opt-in evidence across all
+  seven languages. Locate repeated forms, inspect recognized verb groups
+  and compare counts inside and outside quotations. Show uncertain
+  boundaries and explain when a break prevents comparison with the
+  previous paragraph. Review priorities and saved decisions stay intact.
 - Document research on narrative time, speech, recollection and thought.
-  Add an offline audit of seven language profiles and Lean proofs for
-  uncertain quotation membership. Reader behavior remains unchanged.
+  Add a reproducible audit and Lean proofs for quotation membership bounds.
 - Apply the same strict 60% dominance boundary to both tenses. Show both
   shares for mixed paragraphs and explain when one fewer cue would undo
   the mixture. Recheck saved tense decisions, including those made with

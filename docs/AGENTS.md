@@ -548,8 +548,33 @@ with `present` and `past` entries using the existing layer shape, and a `trigger
 of `none`, `mixed`, `switch` or `mixed_switch`. This is an additive optional
 field of `paragraph-evidence/1`. Effective cues use the same finite-form
 precedence and German perfect-construction ownership as the counters. These
-are lexical cues, not grammatical error annotations. Consumers can ignore
-`tense`; absent or unmappable evidence must never be guessed from counts.
+are observations for review. Consumers can ignore `tense`. Never reconstruct
+a missing span from the count. A configured grammatical model also returns
+its existing `tense.grammar` observation.
+
+**Optional tense context.** In full evidence, `tense.context.schema_version`
+is `tense-context/1`. Older reports and summaries can omit this object.
+Ignore unrecognized versions. The existing paragraph and batch envelopes
+and the count-only profile stay unchanged.
+
+| Field | Meaning |
+| --- | --- |
+| `basis`, `scope` | `lexical`, `custom` or `grammar`. Scope is `all` or the grammatical selection `narration`. |
+| `present`, `past` | Each verified bucket has nonnegative integer `outside`, `inside` and `uncertain` counts summing to its raw count, including unmapped contributions. |
+| `status`, `reason` | `available` or `unavailable`. On failure the reason is `language_unavailable`, `zero_width_matches`, `invalid_group`, `source_mismatch`, `count_mismatch` or `unsupported_criterion`. Only verified subtotals are retained. The layer's own mapping status is separate. |
+| `criterion`, `outside_mix` | `minimum-2-share-1-of-4` or null for a different cut. The [bounds](METHODS.md#quotation-membership-bounds) yield `all`, `none`, `undetermined` or null when unavailable. |
+| `sensitive` | Removing one raw contribution from `present`, `past` or either bucket (`both`) would undo the default mixture. Null if inapplicable. |
+| `adjacency` | `first`, `same_region`, `chapter`, `scene`, `quote_block`, `other` or `unavailable`. Read the raw `trigger` independently. |
+| `previous`, `opener` | Optional targets with one-based `start_line`, `end_line` and displayed `paragraph_sha256`. A previous target requires a switch within one prose region. A verified opening mark also has half-open `start`, `end` in Unicode code points of its own paragraph. Check the target lines, hash and offsets before navigating. |
+
+Mapped tense spans may include `ordinal`, their zero-based index in the
+original bucket before projection losses. `quotation_context` is
+`in_quotation`, `outside_quotation` or `overlaps_quotation`. Uncertain
+positions add `context_reason` of `crossing`, `mixed_components` or
+`unclear_boundary`. The last has no definite quotation context.
+Optional `construction` values are `present_perfect`, `past_perfect`,
+`perfect`, `passive` and `progressive`. The selected bucket remains
+authoritative. No additional paragraph text is included.
 
 `available` means all counted contributions map, including a measured zero.
 `partial` preserves a mapped subset. With `unavailable`, `spans` is empty and

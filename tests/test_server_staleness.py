@@ -611,3 +611,33 @@ def test_deferred_evidence_matches_full_projection_without_reading_source(tmp_pa
         found.update(json.loads(body)["paragraphs"])
         assert batches.get(batch_id) is body
     assert found == json.loads(json.dumps({f"p-{i}": item for i, item in full.evidence.items()}))
+
+
+def test_deferred_evidence_identity_binds_schema_and_measured_model(tmp_path, monkeypatch):
+    from lixity import grammatical_tense
+    from lixity.server import views
+
+    source = tmp_path / "draft.md"
+    source.write_text("## A\n\nEr war hier.")
+    identity = {"model": "de_test", "version": "1", "policy": "test", "language": "de"}
+    monkeypatch.setattr(grammatical_tense, "model_identity", lambda _: identity.copy())
+    monkeypatch.setattr(grammatical_tense, "analyze_verbs", lambda *_: (
+        grammatical_tense.VerbGroup(((3, 6),), "preterite", "indicative", "active"),
+    ))
+
+    def render():
+        _, info = build_server_dashboard(str(source), language="de", project_root=tmp_path,
+                                         identity_settings_override={"tense_model": "de_test"})
+        return info["paragraph_evidence_view"], info["paragraph_evidence_batches"]
+
+    original, batches = render()
+    assert render()[0] == original
+    identity["version"] = "2"
+    changed = render()[0]
+    assert changed != original
+    monkeypatch.setattr(views, "TENSE_CONTEXT_SCHEMA", "test-other-context")
+    assert render()[0] not in {original, changed}
+    monkeypatch.setattr(grammatical_tense, "model_identity", lambda _: pytest.fail("Model queried again"))
+    row = json.loads(batches.get("0"))["paragraphs"]["p-0"]["tense"]
+    assert row["grammar"]["version"] == "1"
+    assert row["context"]["past"]["outside"] == 1

@@ -39,6 +39,33 @@ theorem some_mixed_iff (p a u v : Nat) :
   · rintro ⟨x, y, bounds, mix⟩
     omega
 
+-- Refining only membership uncertainty cannot reverse a definite conclusion.
+theorem narrower (p a u v p' a' u' v' : Nat)
+    (bounds : p ≤ p' ∧ a ≤ a' ∧ p' + u' ≤ p + u ∧ a' + v' ≤ a + v) :
+    (allMixed p a u v = true → allMixed p' a' u' v' = true) ∧
+    (someMixed p a u v ≠ true → someMixed p' a' u' v' ≠ true) := by
+  simp only [Ne, all_mixed_iff, some_mixed_iff, completion]
+  constructor
+  · intro h x y box
+    exact h x y (by omega)
+  · intro h candidate
+    obtain ⟨x, y, box, score⟩ := candidate
+    exact h ⟨x, y, by omega, score⟩
+
+inductive Position where
+  | inside
+  | outside
+  | uncertain
+  deriving DecidableEq
+
+-- Once each cue has a position, the partition preserves the total.
+theorem conserved (xs : List Position) :
+    xs.count .inside + xs.count .outside + xs.count .uncertain = xs.length := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    cases x <;> simp <;> omega
+
 end Context
 
 def main : IO Unit := do

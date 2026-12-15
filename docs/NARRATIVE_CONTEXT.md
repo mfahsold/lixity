@@ -1,9 +1,10 @@
 # Narrative time, speech, recollection and thought
 
-Evidence review and implementation options, 14 December 2026.
+Evidence review of 14 December 2026, implementation updated 15 December 2026.
 The [offline audit](STABILITY.md#narrative-context-audit) measures the lexical
-pipeline at `c43727cd`. The [bounds](METHODS.md#quotation-membership-bounds)
-are experimental. The application still uses its existing review policy.
+pipeline at `c43727cd`. The reader now uses the
+[bounds](METHODS.md#quotation-membership-bounds) to explain counts.
+The review policy is unchanged.
 
 ## What can a deterministic reader establish?
 
@@ -163,11 +164,11 @@ isolate four different sources of disagreement.
    descriptions. Preserve the auxiliary, construction and assigned
    bucket separately so a reader can see why a single cue matters.
 
-## Proposed deterministic procedure
+## Deterministic procedure and research questions
 
-This design can run offline with the standard library. The audit implements
-the quotation partition and the count bounds only. The remaining operations
-are proposals for testing.
+Steps 1 and 2 run locally in the reader. Step 5 currently checks the
+Markdown region boundary only. The reporting frames, temporal relations
+and comparisons within frames in steps 3–5 remain research proposals.
 
 1. **Preserve coordinates.** Use the resolved profile and the existing
    projection onto `counting_inline_text`. Keep half-open Unicode code point
@@ -212,27 +213,20 @@ are proposals for testing.
 
 ### Reader and review decisions
 
-In paragraph details, retain the two raw totals and the existing priority
-reason. Under **Counts and comparison**, offer the inside, outside and
-uncertain counts for each tense. Label them as positions relative to
-recognized quotation marks or dashes. Let the reader open each cue,
-inspect the reporting words and compare the adjacent sentences. A missing
-closing mark should lead directly to its opener. A scene boundary should
-explain why the adjacent comparison stops. Keep the original cue list
-reachable even when the outside counts alone cannot meet the threshold.
+The reader shows the two raw totals and the existing priority reason.
+**Counts and comparison** adds the position counts and explains the
+threshold outside quotations. A switch on its own prompts a comparison
+with the preceding paragraph. The raw switch can survive a scene break
+even when the previous paragraph link is unavailable.
 
-The present `paragraph_evidence.py` quotation annotations for other layers
-do not automatically reach lexical tense spans. Extend the same source
-mapping via `view.source_span`. In `analysis-evidence.js`, `tenseEvidence`
-currently passes the matched text and index to `manuscript-reader.js`.
-Carry the verified context alongside it and use the existing `revealTense`
-range check. On a stale or unmappable span, show the reason and withhold
-navigation. Test keyboard, narrow screens and repeated identical words.
-Keep research actions opt-in. No excerpt needs to leave the machine.
-
-Version any changed evidence contract and include the rule set, profile,
-scope and relevant context in the comparison identity. Recheck affected
-saved decisions only if their basis changes. The audit writes no decisions.
+The optional [tense context](AGENTS.md) carries the counting method,
+selected scope, ordinal, recognized construction and quotation position.
+The reader checks the display hash and offsets before revealing a span.
+If a single unclosed opening mark can be verified, its link may point to
+an earlier paragraph. An ambiguous delimiter can leave no safe target.
+The reader can still inspect the affected cues. This uses the captured
+analysis and the existing batch request. Opening the evidence has no
+effect on review identities and starts no research operation.
 
 ## How to measure whether this helps
 

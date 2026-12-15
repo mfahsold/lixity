@@ -75,7 +75,114 @@ def test_parser_backed_profile_and_evidence_use_one_group_result(monkeypatch):
     assert analysis.evidence[0]["tense"]["grammar"]["groups"][1]["scope"] == "quotation"
     assert analysis.evidence[0]["tense"]["grammar"]["groups"][1]["selected"] is False
     assert analysis.evidence[0]["tense"]["present"]["spans"] == [
-        {"start": 4, "end": 7, "count": 1}]
+        {"start": 4, "end": 7, "count": 1, "ordinal": 0, "quotation_context": "outside_quotation"}]
+
+
+@pytest.mark.parametrize("scope", ["all", "narration"])
+def test_evidence_tracks_selected_components_across_quotations_and_projections(monkeypatch, scope):
+    from lixity import _json, grammatical_tense
+    from lixity.grammatical_tense import VerbGroup
+    from lixity.language import resolve_language
+    from lixity.paragraph_evidence import paragraph_evidence
+    from lixity.pipeline import analyze_document
+    from lixity.server.reader_evidence import ReaderEvidenceBatches
+    from lixity.style_fingerprint import FingerprintThresholds
+
+    # Keep decomposed input before the discontinuous group. Its two components
+    # surround a quotation, while the next group has a quoted participle.
+    text = ('## Test\n\n„Sie hatte geu\u0308bt.“ Er hat „ja“ gesagt. Sie ist „geflogen“. '
+            'Er spricht. Sie wartet. Ich höre. Wir werden gehen.\n')
+
+    def annotate(clean, _model):
+        cursor = 0
+
+        def group(tense, *words):
+            nonlocal cursor
+            components = []
+            for word in words:
+                start = clean.index(word, cursor)
+                cursor = start + len(word)
+                components.append((start, cursor))
+            return VerbGroup(tuple(components), tense, "indicative", "active")
+
+        return (
+            group("pluperfect", "hatte", "geübt"), group("perfect", "hat", "gesagt"),
+            group("perfect", "ist", "geflogen"), group("present", "spricht"),
+            group("present", "wartet"), group("present", "höre"), group("future", "werden", "gehen"),
+        )
+
+    monkeypatch.setattr(grammatical_tense, "analyze_verbs", annotate)
+    monkeypatch.setattr(grammatical_tense, "model_identity", lambda _: {"model": "de_test"})
+    config = CorpusConfig(language="de", tense_model="de_test", tense_scope=scope)
+    thresholds = FingerprintThresholds()
+    full = analyze_document(text, config, thresholds, include_evidence=True)
+    deferred = analyze_document(text, config, thresholds, _defer_reader_evidence=True)
+    paragraph = full.paragraphs[0]
+    tense = full.evidence[0]["tense"]
+    include_all = scope == "all"
+    assert (paragraph.present_hits, paragraph.past_hits) == (3, 3 if include_all else 1)
+    assert paragraph.is_flagged == include_all
+    assert tense["trigger"] == ("mixed" if include_all else "none")
+    groups = tense["grammar"]["groups"]
+    assert [g["scope"] for g in groups[:3]] == ["quotation", "narration", "unresolved"]
+    assert [g["selected"] for g in groups[:3]] == [include_all, True, include_all]
+    assert groups[-1]["selected"] and groups[-1]["bucket"] is None
+
+    context = tense["context"]
+    assert context["schema_version"] == "tense-context/1"
+    assert context["basis"] == "grammar" and context["adjacency"] == "first"
+    assert context["status"] == "available" and context["scope"] == scope
+    assert context["present"] == {"outside": 3, "inside": 0, "uncertain": 0}
+    assert context["past"] == {"outside": 1, "inside": int(include_all), "uncertain": int(include_all)}
+    assert context["outside_mix"] == ("undetermined" if include_all else "none")
+    for bucket, count in (("present", paragraph.present_hits), ("past", paragraph.past_hits)):
+        layer = tense[bucket]
+        assert layer["count"] == layer["mapped_count"] == count
+        assert [span["ordinal"] for span in layer["spans"]] == list(range(count))
+    expected = [('hat „ja“ gesagt', "perfect", "outside_quotation", None)]
+    if include_all:
+        expected.insert(0, ("hatte geu\u0308bt", "past_perfect", "in_quotation", None))
+        expected.append(('ist „geflogen', "perfect", "overlaps_quotation", "mixed_components"))
+    assert [
+        (paragraph.text[s["start"]:s["end"]], s["construction"], s["quotation_context"], s.get("context_reason"))
+        for s in tense["past"]["spans"]
+    ] == expected
+
+    # Reconstructing and fetching captured batches must not run the parser again.
+    monkeypatch.setattr(grammatical_tense, "analyze_verbs", lambda *_: pytest.fail("Unexpected reparse"))
+    assert paragraph_evidence(text, config, full.paragraphs)[0]["tense"] == tense
+    batches = ReaderEvidenceBatches(deferred.paragraphs, deferred.reader_sources, config, resolve_language(config))
+    batch = _json.loads(batches.get(batches.assignments[0]))
+    assert batch["paragraphs"]["p-0"]["tense"] == _json.loads(_json.dumps_bytes(tense))
+
+
+@pytest.mark.parametrize("invalid", [
+    {"selected": False}, {"scope": "unknown"}, {"components": []},
+    {"components": [(21, 23)]}, {"components": [(20, 20), (21, 23)]},
+    {"components": [None]}, {"components": [(20,)]}, {"components": [(20, 22), (21, 23)]},
+    {"components": [("20", 23)]}, {"scope": None}, {"tense": None},
+])
+def test_invalid_group_preserves_counts_but_withholds_the_bucket_context(invalid):
+    from lixity.language import resolve_language
+    from lixity.paragraph_evidence import ParagraphMatcher
+
+    text = "Sie hat gelacht. Er war hier."
+    config = CorpusConfig(language="de", tense_model="de_test")
+    matcher = ParagraphMatcher(config, resolve_language(config))
+    past = {"selected": True, "scope": "narration", "bucket": "past"}
+    grammar = {"groups": [
+        {**past, "tense": "perfect", "components": [(4, 7), (8, 15)]},
+        {**past, "tense": "preterite", "components": [(20, 23)], **invalid},
+    ]}
+    tense = matcher.evidence(text, text, matcher.count(text), grammar=grammar,
+                             tense_spans=([], [(4, 15), (20, 23)]))["tense"]
+    assert tense["past"]["count"] == tense["past"]["mapped_count"] == 2
+    assert tense["context"]["status"] == "unavailable"
+    assert tense["context"]["reason"] == "invalid_group"
+    assert tense["context"]["outside_mix"] is None and "past" not in tense["context"]
+    # A mismatch at the second cue must clear provisional annotations on the first.
+    for span in tense["past"]["spans"]:
+        assert not {"quotation_context", "construction", "context_reason"}.intersection(span)
 
 
 def test_future_passive_does_not_become_future_perfect():

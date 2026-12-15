@@ -40,6 +40,7 @@ from .quotation_projection import project_quotations
 from .sentences import split_sentence_spans
 from .sticky import measure_function_words
 from .tense import TenseMatcher
+from .tense_context import Constructions, EvidenceLocations, TenseLinks, annotate_tense
 from .text_normalization import counting_view
 
 if TYPE_CHECKING:
@@ -53,6 +54,9 @@ class _EvidenceSpan(TypedDict):
 
 
 class EvidenceSpan(_EvidenceSpan, total=False):
+    ordinal: int
+    construction: str
+    context_reason: str
     words: int
     function_words: int
     function_spans: list[tuple[int, int]]
@@ -85,6 +89,7 @@ class _TenseEvidence(TypedDict):
 class TenseEvidence(_TenseEvidence, total=False):
     trigger: str
     grammar: dict[str, Any]
+    context: dict[str, Any]
 
 
 class _ParagraphEvidence(TypedDict):
@@ -210,6 +215,8 @@ class ReaderEvidenceSource:
     clean: str
     quotation: QuotationAnalysis
     tense_spans: tuple[list[Range], list[Range]]
+    constructions: Constructions | None = None
+    links: TenseLinks | None = None
 
 
 def reader_evidence_metadata(evidence: ParagraphEvidence) -> dict[str, Any]:
@@ -256,6 +263,13 @@ class ParagraphMatcher:
     def __init__(self, config: CorpusConfig, language: ResolvedLanguage) -> None:
         self.language = language
         self.available_layers = available_paragraph_layers(language, config=config)
+        custom = config.praesens_regex is not None or config.praeteritum_regex is not None
+        self.tense_basis = "grammar" if config.tense_model else "custom" if custom else "lexical"
+        self.tense_scope = config.tense_scope
+        self.context_available = "dialogue" in self.available_layers and bool(
+            (language.praesens_regex or config.praesens_regex == "")
+            and (language.praeteritum_regex or config.praeteritum_regex == "")
+        )
         self.word = compile_word_pattern(language.word_regex)
         self.dialogue = compile_pattern(config.dialogue_regex) if config.dialogue_regex is not None else None
         self.filter = FilterMatcher(config, language)
@@ -407,6 +421,8 @@ class ParagraphMatcher:
 
     def evidence(self, clean: str, display: str, counts: ParagraphCounts, *,
                  tense_spans: tuple[list[tuple[int, int]], list[tuple[int, int]]] | None = None,
+                 grammar: dict[str, Any] | None = None, constructions: Constructions | None = None,
+                 links: TenseLinks | None = None,
                  include_reader_details: bool = False,
                  quotation: QuotationAnalysis | None = None,
                  summaries_only: bool = False) -> ParagraphEvidence:
@@ -419,6 +435,23 @@ class ParagraphMatcher:
         if not is_normalized("NFC", clean):
             clean = normalize("NFC", clean)
         context = quotation or scan_quotations(clean, self.language.key, pattern=self.dialogue)
+        spans: dict[str, list[EvidenceSpan]] = {key: [] for key in kinds}
+        tense_context = None
+        if tense_spans is not None:
+            for key, cues in zip(("present", "past"), tense_spans, strict=True):
+                spans[key] = [{"start": start, "end": end, "count": 1} for start, end in cues]
+            if not summaries_only:
+                tense_context = annotate_tense(
+                    spans, len(clean), context, basis=self.tense_basis, scope=self.tense_scope,
+                    available=self.context_available, links=links or TenseLinks(), grammar=grammar, constructions=constructions,
+                )
+
+        def finish(layers: dict[str, LayerEvidence]) -> ParagraphEvidence:
+            report = _envelope(display, layers)
+            if tense_context is not None:
+                report["tense"]["context"] = tense_context
+            return report
+
         view = counting_view(display)
         if clean != view.text:
             # The parser's count projection may remove code or destinations
@@ -430,12 +463,8 @@ class ParagraphMatcher:
             }
             if include_reader_details and "dialogue" not in unavailable:
                 layers["dialogue"]["denominator"] = counts.words
-            return _envelope(display, layers)
+            return finish(layers)
 
-        spans: dict[str, list[EvidenceSpan]] = {key: [] for key in kinds}
-        if tense_spans is not None:
-            for key, cues in zip(("present", "past"), tense_spans, strict=True):
-                spans[key] = [{"start": start, "end": end, "count": 1} for start, end in cues]
         last_scan = self._last_scan if self._last_scan is not None and self._last_scan.text == clean else None
         if last_scan is not None:
             spans["asl"] = [dict(sp) for sp in last_scan.asl_spans]  # type: ignore[misc]
@@ -562,7 +591,7 @@ class ParagraphMatcher:
             ranges = [view.source_span(left, right) for left, right in quoted_spans_for_tags]
             if all(item is not None for item in ranges):
                 dialogue["quotation_ranges"] = [item for item in ranges if item is not None]
-        return _envelope(display, result_layers)
+        return finish(result_layers)
 
 
 def paragraph_evidence(text: str, config: CorpusConfig,
@@ -578,6 +607,7 @@ def paragraph_evidence(text: str, config: CorpusConfig,
     blocks: dict[tuple[int, int], list[dict[str, Any]]] = {}
     source_blocks = parse_markdown_blocks(text, config, _quote_lines=True)
     quotation_prose = project_quotations(source_blocks, config, language)
+    locations = EvidenceLocations(source_blocks, quotation_prose)
     for block in source_blocks:
         if block.get("type") in ("p", "list_item"):
             blocks.setdefault((block.get("start_line", 0), block.get("end_line", 0)), []).append(block)
@@ -593,9 +623,14 @@ def paragraph_evidence(text: str, config: CorpusConfig,
             continue
         clean = counting_inline_text(candidates[0].get("text", ""))
         quotation = quotation_prose.paragraph_analysis(paragraph.start_line)
-        result[index] = matcher.evidence(clean, paragraph.text, matcher.count(clean, quotation=quotation),
-                                        quotation=quotation,
-                                        tense_spans=tense.spans(clean, observation=paragraph.tense_analysis))
+        constructions: Constructions = {}
+        cues = tense.spans(clean, observation=paragraph.tense_analysis, constructions=constructions)
+        result[index] = matcher.evidence(
+            clean, paragraph.text, matcher.count(clean, quotation=quotation), quotation=quotation,
+            tense_spans=cues, grammar=paragraph.tense_analysis, constructions=constructions,
+            links=locations.links(paragraph.start_line, paragraph.switch,
+                                  default_criterion=paragraph.default_mix_criterion),
+        )
         result[index]["tense"]["trigger"] = paragraph.tense_trigger
         grammar = paragraph.tense_analysis
         if grammar is not None:

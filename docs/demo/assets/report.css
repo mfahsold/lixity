@@ -4913,7 +4913,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .reader-paragraph-actions { display: none; }
 .reader-review-flag.ctl { display: none; }
 .reader-passage-tools { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
-.reader-passage-tools .ctl { min-width: 0; min-height: 44px; text-align: start; white-space: normal; }
+.reader-passage-tools .ctl { min-width: 0; min-height: 44px; text-align: start; }
+.reader-passage-tools select.ctl { grid-column: 1 / -1; white-space: nowrap; text-overflow: ellipsis; }
 .reader-passage-tools [data-reader-action="evidence"] { color: var(--accent); background: var(--accent-light); border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); }
 .manuscript-reading .manuscript-reader-controls { position: sticky; }
 /* Keep the scroll anchor in the prose when sticky controls reflow or resize. */
@@ -5168,7 +5169,23 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
 .reader-passage-flag-header > .badge { flex-shrink: 0; white-space: nowrap; }
 .reader-passage-flag-title { font-size: var(--text-note); font-weight: var(--weight-semibold); color: var(--fg); }
 .reader-passage-flag-reason { margin: 0; font-size: var(--text-small); line-height: var(--line-tight, 1.4); color: var(--fg-secondary); }
-.reader-tense-evidence { display: grid; gap: var(--space-3); margin-block: var(--space-3); }
+.reader-tense-evidence { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-block: var(--space-3); }
+.reader-tense-comparison { container: tense-comparison / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-block-start: var(--space-2); }
+.reader-tense-result { color: var(--fg); font-size: var(--text-small); }
+.reader-tense-positions { table-layout: auto; font-variant-numeric: tabular-nums; }
+.reader-tense-positions :is(th, td) { white-space: normal; overflow-wrap: anywhere; hyphens: auto; font-size: var(--text-caption); padding: var(--space-1) 2px; text-align: end; }
+.reader-tense-positions thead th { overflow-wrap: break-word; hyphens: manual; }
+@container tense-comparison (max-width: 14rem) {
+  .reader-tense-positions { table-layout: fixed; }
+  .reader-tense-positions thead th { overflow-wrap: anywhere; hyphens: auto; }
+}
+.reader-tense-positions th:first-child { text-align: start; white-space: normal; }
+.reader-tense-positions tfoot { border-block-start: 1px solid var(--line); font-weight: var(--weight-semibold); }
+.reader-tense-jump.ctl { white-space: normal; justify-self: start; text-align: start; }
+.reader-tense-pair { display: grid; max-width: 100%; gap: var(--space-1); justify-items: start; }
+.reader-tense-pair small { color: var(--fg-secondary); font-size: var(--text-caption); }
+.reader-tense-cue[aria-current="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.reader-tense-evidence .reader-tense-selection:not(:empty) { margin-block-start: var(--space-2); overflow-wrap: anywhere; }
 .reader-tense-group > strong { display: block; margin-block-end: var(--space-1); font-size: var(--text-small); }
 .reader-tense-cues { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .reader-tense-cue { min-height: 2rem; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }

@@ -507,6 +507,9 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                     "severity_2",
                     "severity_3",
                     "triage_author_guidance",
+                    "present",
+                    "past",
+                    "help_mixed",
                     "marker_pruefen",
                     "marker_sachcheck",
                     "marker_todo",
@@ -564,6 +567,9 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                         else "reading_tense_grammar_all")
     elif options.corpus_config and options.corpus_config.tense_model:
         tense_method = "reading_tense_grammar_" + options.corpus_config.tense_scope
+    elif options.corpus_config and (options.corpus_config.praesens_regex is not None
+                                    or options.corpus_config.praeteritum_regex is not None):
+        tense_method = "reading_tense_custom"
     total_flagged = sum(1 for p in paragraphs if p.severity >= flag_min_severity)
     scale = max(1, max((p.words for p in paragraphs), default=1))
 
@@ -1887,7 +1893,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 mixed=label(labels, "research_value_yes" if p.mixed else "research_value_no"),
                 switch=label(labels, "research_value_yes" if p.switch else "research_value_no"),
             )
-            if p.mixed:
+            if p.mixed and p.default_mix_criterion:
                 reason += " " + label(labels, "help_mixed")
                 if default_mix_sensitive(p.present_hits, p.past_hits):
                     if p.present_hits == p.past_hits:

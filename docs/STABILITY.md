@@ -224,6 +224,32 @@ does not recompute reader priority. There are no human labels for desirable
 transitions here. Neither a false alarm rate nor an improvement in recall
 can be derived from these counts.
 
+#### Tense explanation regression checks
+
+Run `python scripts/compare_tense_evidence.py --repeat 3` from a checkout
+with the Git object for `34cdcdd1`. It compares that baseline with the
+working tree using separate import roots. The 135 inputs cover 4,202
+paragraphs, including both novels, the controls above, synthetic Unicode,
+custom patterns, grammatical fixtures and a long chapter. The comparison
+checks raw profiles, chapter labels, triggers, priorities, flags and
+ordered ranges, including mapped positions. A synthetic project also
+checks a saved tense decision and an unrelated passage decision on reopen.
+
+The first comparison found no differences in these observations. The
+two books retained 46 and 66 batches respectively, each small enough to
+cache individually. Uncompressed evidence grew by about 13% in both.
+One oversized synthetic batch remained uncached in both versions.
+The script records byte counts and cold and repeat latency under
+`.artifacts/tense-evidence/`. The timings cover the local producer.
+Gzip sizes are estimates. Neither measures browser rendering time.
+
+`tests/test_tense_context.py` compares full, reconstructed and deferred
+evidence with the audit in all seven profiles. `tests/test_grammatical_tense.py`
+includes controlled groups with known component spans. These fixtures
+exercise the data path and leave parser accuracy open. Browser checks use
+synthetic interactions. They do not measure whether real authors find
+the explanation useful.
+
 #### A separate narrative check
 
 [Silvano et al. (2026)](https://aclanthology.org/2026.lrec-1.145/) provide

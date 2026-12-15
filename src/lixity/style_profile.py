@@ -30,6 +30,7 @@ from .status import (
     TENSE_PRESENT,
 )
 from .tense import TenseMatcher
+from .tense_context import Constructions, EvidenceLocations, default_mix_sensitive
 
 __all__ = [
     "FLAG_MIN_SEVERITY",
@@ -127,14 +128,6 @@ def mixed_tense(
                  else minority_ratio >= thresholds.mix_min_ratio)
     mixed = present >= thresholds.mix_min_hits and past >= thresholds.mix_min_hits and share_met
     return mixed, minority_ratio
-
-
-def default_mix_sensitive(present: int, past: int) -> bool:
-    """Would removing one cue from a smaller or tied bucket undo a default mixture?"""
-    minority = min(present, past)
-    total = present + past
-    # Exact one-cue boundary for the standard 2 and 25% cut (proofs/Dominance.lean).
-    return minority >= 2 and total <= 4 * minority and (minority == 2 or 4 * minority < total + 3)
 
 
 @dataclass(frozen=True)
@@ -266,6 +259,7 @@ class ParagraphProfile:
     flag_min: int = FLAG_MIN_SEVERITY
     tense_analysis: dict[str, Any] | None = None
     tense_priority: str = "counts"
+    default_mix_criterion: bool = True
 
     @property
     def is_flagged(self) -> bool:
@@ -279,7 +273,8 @@ class ParagraphProfile:
 
     def public_fields(self) -> dict[str, Any]:
         """Keep UI explanations and the passage out of existing profile payloads."""
-        return {key: value for key, value in vars(self).items() if key not in {"text", "tense_priority"}}
+        return {key: value for key, value in vars(self).items()
+                if key not in {"text", "tense_priority", "default_mix_criterion"}}
 
 
 @dataclass(frozen=True)
@@ -454,6 +449,8 @@ class ParagraphProfiler:
 
         entries = list(self._profile_texts(blocks))
         quoted = projection or project_quotations(blocks, self.config, self.lang)
+        locations = EvidenceLocations(blocks, quoted) if evidence is not None else None
+        default_criterion = (self.thresholds.mix_min_hits, self.thresholds.mix_min_ratio) == (2, 0.25)
         for current_chapter, paragraph, raw_text in entries:
             if current_chapter is not chapter:
                 close_chapter()
@@ -478,7 +475,8 @@ class ParagraphProfiler:
             # not a sentence, and a resolved auto language picks its own
             # abbreviation table.
             sentences = counts.sentences
-            tense_spans = self._tense.spans(clean, observation=observation)
+            constructions: Constructions | None = {} if evidence is not None else None
+            tense_spans = self._tense.spans(clean, observation=observation, constructions=constructions)
             present, past = len(tense_spans[0]), len(tense_spans[1])
             dominant = self._dominant(present, past)
 
@@ -535,11 +533,14 @@ class ParagraphProfiler:
                 flag_min=self.thresholds.flag_min_severity,
                 tense_analysis=observation,
                 tense_priority=priority,
+                default_mix_criterion=default_criterion,
             )
-            if evidence is not None:
+            if evidence is not None and locations is not None:
                 index = len(paragraphs)
+                links = locations.links(paragraph.start_line, switch, default_criterion=default_criterion)
                 detail = self._matcher.evidence(
                     clean, paragraph.text, counts, tense_spans=tense_spans,
+                    grammar=observation, constructions=constructions, links=links,
                     include_reader_details=include_reader_details,
                     quotation=quotation, summaries_only=reader_sources is not None,
                 )
@@ -547,7 +548,7 @@ class ParagraphProfiler:
                 if profile.tense_analysis is not None:
                     detail["tense"]["grammar"] = profile.tense_analysis
                 if reader_sources is not None and reader_metadata is not None:
-                    reader_sources[index] = ReaderEvidenceSource(clean, quotation, tense_spans)
+                    reader_sources[index] = ReaderEvidenceSource(clean, quotation, tense_spans, constructions or None, links)
                     reader_metadata[index] = reader_evidence_metadata(detail)
                     # Supplementary reports only consume these two ordered layers.
                     detail["layers"] = {key: detail["layers"][key] for key in ("asl", "sticky")}

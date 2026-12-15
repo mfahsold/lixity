@@ -1,8 +1,10 @@
 """Opt-in literal CLI evidence leaves existing profile envelopes unchanged."""
 
 import json
+import re
 
 from lixity.cli import main
+from lixity.server.views import build_server_dashboard
 
 
 def run(capsys, *arguments):
@@ -66,3 +68,21 @@ def test_human_evidence_bounds_long_snippets_and_span_lists(tmp_path, capsys):
     assert status == 0, errors
     assert "12/12" in output and "4 further spans" in output
     assert output.count("x1 think") == 8
+
+
+def test_opt_in_profile_includes_group_positions_and_original_ordinal(tmp_path, capsys):
+    path = tmp_path / "synthetic.md"
+    path.write_text("## A\n\nI am. I am. “He has arrived.” He was here.")
+    status, output, errors = run(capsys, path, "--layer", "asl", "--evidence", "--json")
+    assert status == 0, errors
+    row, = json.loads(output)["paragraphs"]
+    tense = row["evidence"]["tense"]
+    assert tense["context"]["past"] == {"outside": 1, "inside": 1, "uncertain": 0}
+    assert tense["context"]["sensitive"] == "both"
+    assert tense["context"]["outside_mix"] == "none"
+    first, second = tense["past"]["spans"]
+    assert (first["ordinal"], second["ordinal"]) == (0, 1)
+    assert first["construction"] == "present_perfect"
+    html, _ = build_server_dashboard(str(path), project_root=tmp_path, controls=False)
+    content = re.search(r'<script[^>]+id="paragraph-content">(.*?)</script>', html)
+    assert content and json.loads(content[1])["p-0"][3]["tense"] == tense

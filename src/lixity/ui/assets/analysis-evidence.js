@@ -593,14 +593,69 @@
       paragraph(record.panel) === record.prose && record.prose.textContent === record.text &&
       content && content[0] === record.text && content[3] === record.evidence && !record.error;
   }
+  // The optional context is a partition of the counts, independent of how
+  // many matches can be mapped to the displayed prose. Never infer a missing
+  // position from the quote text or recompute a mixture threshold here.
+  function tenseContext(record) {
+    var tense = record.evidence.tense, context = tense?.context;
+    if (!context || context.schema_version !== "tense-context/1" ||
+        context.status !== "available" || !["lexical", "custom", "grammar"].includes(context.basis) ||
+        !["all", "narration"].includes(context.scope) ||
+        (context.basis === "grammar" ? context.scope !== tense.grammar?.scope : context.scope !== "all") ||
+        !["none", "mixed", "switch", "mixed_switch"].includes(tense.trigger) ||
+        (record.panel.dataset.tenseTrigger && record.panel.dataset.tenseTrigger !== tense.trigger) ||
+        !["first", "chapter", "scene", "quote_block", "other", "same_region", "unavailable"].includes(context.adjacency) ||
+        !["all", "none", "undetermined", null].includes(context.outside_mix) ||
+        (context.criterion !== "minimum-2-share-1-of-4" && !(context.criterion === null && context.outside_mix === null)) ||
+        !["present", "past", "both", null].includes(context.sensitive)) return null;
+    for (var key of ["present", "past"]) {
+      var layer = record.tense[key]?.value, counts = context[key];
+      if (!layer || !counts || layer.count !== Number(record.panel.dataset[key === "present" ? "pre" : "pas"]) ||
+          ![counts.outside, counts.inside, counts.uncertain].every(n => Number.isSafeInteger(n) && n >= 0) ||
+          counts.inside + counts.outside + counts.uncertain !== layer.count) return null;
+      var remaining = {...counts}, last = -1;
+      for (var span of layer.spans) {
+        if (span.count !== 1 || !Number.isSafeInteger(span.ordinal) || span.ordinal <= last ||
+            span.ordinal >= layer.count) return null;
+        last = span.ordinal;
+        var position = cuePosition(span);
+        if (!position || --remaining[position] < 0) return null;
+      }
+    }
+    return context;
+  }
+  function cuePosition(span) {
+    if (span.context_reason === "unclear_boundary" && !span.quotation_context) return "uncertain";
+    if (span.quotation_context === "overlaps_quotation" &&
+        ["crossing", "mixed_components"].includes(span.context_reason)) return "uncertain";
+    if (span.context_reason) return null;
+    if (span.quotation_context === "in_quotation") return "inside";
+    if (span.quotation_context === "outside_quotation") return "outside";
+    return null;
+  }
   async function tenseEvidence(panel) {
     var record = await prepare(panel, null);
-    if (!currentRecord(record)) return null;
-    var result = {};
+    if (!currentRecord(record) || panel.dataset.paragraphSha256 !== record.evidence.paragraph_sha256) return null;
+    var context = tenseContext(record);
+    var result = {context:context, trigger:record.evidence.tense?.trigger, generation:record.evidence};
+    if (!context && record.evidence.tense?.context?.schema_version === "tense-context/1" &&
+        record.evidence.tense.context.status === "unavailable") result.unavailable = record.evidence.tense.context.reason;
     ["present", "past"].forEach(function(key) {
       var layer = record.tense[key];
       if (layer) result[key] = {status:layer.value.status, count:layer.value.count,
-        mapped_count:layer.value.mapped_count, cues:layer.spans.map(function(span, index) {return {quote:span.quote, index:index};})};
+        mapped_count:layer.value.mapped_count, cues:layer.spans.map(function(span, index) {
+          var cue = {quote:span.quote, index:index};
+          if (context) {
+            var raw = layer.value.spans[index];
+            cue.ordinal = raw.ordinal;
+            cue.position = cuePosition(raw);
+            cue.reason = raw.context_reason;
+            if (context.basis !== "custom" && ["present_perfect", "past_perfect", "perfect", "passive", "progressive"].includes(raw.construction)) {
+              cue.construction = raw.construction;
+            }
+          }
+          return cue;
+        })};
     });
     if (record.evidence.tense && record.evidence.tense.grammar &&
         record.evidence.tense.grammar.schema_version === "grammatical-tense/1") {
@@ -609,16 +664,46 @@
     }
     return result;
   }
-  async function revealTense(panel, key, index) {
-    var record = await prepare(panel, null), layer = record.tense[key];
-    if (!currentRecord(record) || !layer || !Number.isSafeInteger(index) || index < 0 || index >= layer.spans.length) return false;
-    var range = layer.spans[index].range;
-    close(false); clearTense(); revealRange(panel, range); tensePanel = panel;
+  function showTenseRange(panel, range, restoring) {
+    if (!range.getClientRects().length) return false;
+    close(false); clearTense();
+    if (!restoring) revealRange(panel, range);
+    tensePanel = panel;
     if (supported) CSS.highlights.set("lixity-tense-current", new Highlight(range));
-    else {
+    else if (!restoring) {
       var selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range.cloneRange());
     }
     return true;
+  }
+  async function revealTense(panel, key, index, current, restoring) {
+    var record = await prepare(panel, null), layer = record.tense[key];
+    if (!currentRecord(record) || !layer || !Number.isSafeInteger(index) || index < 0 || index >= layer.spans.length ||
+        (current && !current())) return false;
+    return showTenseRange(panel, layer.spans[index].range, restoring);
+  }
+  // Verify the exact text at the location supplied by the originating paragraph.
+  // Looking up a neighbour must not fetch another batch or re-scan quotation marks.
+  async function revealTenseAnchor(panel, target, anchor, current) {
+    var record = records.get(panel), entry = paragraphContent[target.id];
+    if (!current() || !record || !currentRecord(record) || typeof entry?.[0] !== "string" ||
+        !window.crypto?.subtle || !/^[a-f0-9]{64}$/.test(anchor.paragraph_sha256)) return false;
+    renderParagraph(target, true);
+    var text = entry[0], digest = await crypto.subtle.digest("SHA-256", textEncoder.encode(text));
+    var hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    if (!current() || !currentRecord(record) || !target.isConnected || paragraphContent[target.id]?.[0] !== text ||
+        anchor.paragraph_sha256 !== hash || target.dataset.paragraphSha256 !== hash ||
+        Number(target.dataset.start) !== anchor.start_line || Number(target.dataset.end) !== anchor.end_line) return false;
+    var prose = paragraph(target);
+    if (!prose || prose.textContent !== text || !text.length) return false;
+    var offsets = LixityComponents.cpOffsets(text);
+    var context = record.evidence.tense.context;
+    var previous = anchor === context.previous && context.adjacency === "same_region";
+    if (!previous && anchor !== context.opener) return false;
+    var left = previous ? 0 : anchor.start, right = previous ? offsets.length - 1 : anchor.end;
+    if (!Number.isSafeInteger(left) || !Number.isSafeInteger(right) ||
+        left < 0 || left >= right || right >= offsets.length) return false;
+    if (!previous && (right !== left + 1 || !/^\p{Quotation_Mark}$/u.test(text.slice(offsets[left], offsets[right])))) return false;
+    return showTenseRange(target, LixityComponents.textRangeMap(prose)(offsets[left], offsets[right]));
   }
   async function inspect(panel, trigger, point, focusOrigin, passageKey) {
     opening = null;
@@ -818,6 +903,8 @@
   document.addEventListener("lixity:analysis-layer-change", changed);
   document.addEventListener("lixity:workbench-change", changed);
   document.addEventListener("lixity:viewchange", changed);
+  new MutationObserver(clearTense).observe(document.body, {attributes:true,
+    attributeFilter:["data-paragraph-evidence-view", "data-manuscript-source-sha256", "data-manuscript-project-token"]});
   if (toggle) toggle.addEventListener("change", changed);
   // A search/claim mark replaces text nodes. Invalidate their ranges, never the prose itself.
   new MutationObserver(function(mutations) {
@@ -901,7 +988,7 @@
     var state = LixityWorkbench.state();
     return !document.hidden && state.view === "analysis" && state.surface === "document";
   }
-  window.LixityAnalysisEvidence = {inspect:inspect, inspectSpan:inspectSpan, available:available, highlightReturnedText:highlightReturnedText, tense:tenseEvidence, revealTense:revealTense,
+  window.LixityAnalysisEvidence = {inspect:inspect, inspectSpan:inspectSpan, available:available, highlightReturnedText:highlightReturnedText, tense:tenseEvidence, revealTense:revealTense, revealTenseAnchor:revealTenseAnchor,
     closeGuided:function() {spanRequest++; if (card?.guided) close(false);}};
   schedule();
 })();
