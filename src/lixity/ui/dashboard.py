@@ -7,7 +7,6 @@ and editor-visible work markers with floating tooltips.
 
 import html
 import json
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
@@ -32,7 +31,6 @@ from ..style_fingerprint import (
 from ..style_profile import (
     ChapterProfile,
     ParagraphProfile,
-    default_mix_sensitive,
     flagged_paragraphs,
 )
 from ..workspace_labels import workspace_labels_for
@@ -64,14 +62,12 @@ from .components import (
     analysis_outline_nav,
     artifacts_panel,
     attr_json,
-    badge,
     chapter_link,
     checkbox_field,
     close_button,
     compact_control,
     comparison_legend,
     details_start,
-    empty_state,
     form_field,
     help_term,
     kpi,
@@ -132,6 +128,7 @@ from .research_panel import render_research_panel
 from .scene_review import render_rehearsal
 from .settings import settings_form
 from .structural import style_structural
+from .tense_review import render_tense_review
 
 # Keep the dashboard's existing asset inspection and patch points.
 _ASSET_DIR = ASSET_DIR
@@ -1581,7 +1578,8 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 paragraph_content[f"p-{idx}"] = [display_text.get(idx, p.text), anchor, stats]
                 batch = options.paragraph_evidence_batches.get(idx)
                 if batch is not None:
-                    metadata = options.paragraph_evidence_metadata[idx]
+                    metadata = dict(options.paragraph_evidence_metadata[idx])
+                    metadata.pop("review_context", None)
                     paragraph_content[f"p-{idx}"].extend((None, {"batch": batch, **metadata}))
                 elif paragraph_evidence is not None and idx in paragraph_evidence:
                     paragraph_content[f"p-{idx}"].append(paragraph_evidence[idx])
@@ -1814,128 +1812,12 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
 
     # --- Flagged passages (list → paragraph → marker) ----------------------
     review_capable = bool(controls and not read_only and allowed_actions is not None and action_enabled("analysis-review"))
-    parts.append(
-        panel_start(
-            "flags",
-            labels,
-            "panel_flags",
-            help_key="flagged",
-            badge_html=badge(N(len(flagged), 0), variant=""),
-            extra_attrs=f'data-review-capable="{str(review_capable).lower()}"',
-        )
-    )
-    if tense_available:
-        parts.append(panel_guide(
-            f'<strong id="triage-method">{L(tense_method)}</strong> · {L("flag_min_severity")} {flag_min_severity}. '
-            + L("triage_intro")
-        ))
-    if flagged:
-        parts.append('<div class="row triage-controls">')
-        parts.append(f'<label>{L("chapter")} <select class="ctl" id="triage-chapter">'
-                     f'<option value="">{L("triage_all")}</option>')
-        flagged_chapters = {p.chapter_num for p in flagged}
-        parts.extend(f'<option value="{chapter.num}">{chapter.num}. {esc(chapter.title)}</option>'
-                     for chapter in chapters if chapter.num in flagged_chapters)
-        parts.append('</select></label>')
-        parts.append(f'<label>{L("flags_stage")} <select class="ctl" id="triage-severity">'
-                     f'<option value="">{L("triage_all")}</option>')
-        parts.extend(f'<option value="{severity}">{L(f"severity_{severity}")}</option>'
-                     for severity in sorted({p.severity for p in flagged}))
-        parts.append('</select></label>')
-        if review_capable:
-            parts.append(f'<label>{L("triage_status")} <select class="ctl" id="triage-status-filter">'
-                         f'<option value="">{L("triage_all")}</option>')
-            parts.extend(f'<option value="{status}">{L("triage_" + status)}</option>'
-                         for status in ("unreviewed", "stale", "later", "kept", "changed"))
-            parts.append('</select></label>')
-        parts.append(f'<button type="button" class="ctl" id="triage-next">{L("triage_next")}</button></div>')
-    if flagged or review_capable:
-        parts.append(status_banner("triage-progress", css_class="ctl-note"))
-        if review_capable:
-            parts.append(f'<p class="ctl-note">{L("triage_storage")}</p>')
-            parts.append(status_banner("triage-save-status"))
-            parts.append(f'<button type="button" class="ctl" id="triage-reload" hidden>{L("triage_reload")}</button>')
-    if flagged:
-        para_index = {id(p): i for i, p in enumerate(paragraphs)}
-        parts.append(table_wrap_start(label(labels, "panel_flags"), extra_class="flags-wrap"))
-        parts.append("<thead><tr>")
-        parts.append(
-            f'<th scope="col">{label(labels, "flags_stage")}</th>'
-            f'<th scope="col">{L("chapter")}</th>'
-            f'<th scope="col" class="num">{L("line")}</th>'
-            f'<th scope="col">{label(labels, "flags_excerpt")}</th>'
-        )
-        parts.append(f'<th scope="col">{L("triage_read")}</th>')
-        if review_capable:
-            parts.append(f'<th scope="col">{L("triage_status")}</th>')
-        parts.append("</tr></thead><tbody>")
-        for p in flagged:
-            idx = para_index[id(p)]
-            excerpt = " ".join(p.text.split())
-            if len(excerpt) > 140:
-                excerpt = excerpt[:137].rstrip() + "…"
-            chapter_cell = (
-                f"{L('chapter')} {p.chapter_num} · {esc(p.chapter_title)}"
-                if p.chapter_title
-                else f"{L('chapter')} {p.chapter_num}"
-            )
-            ambiguous_werden = (analysis_language == "de" and p.tense_analysis is None and p.present_hits
-                                and re.search(r"\bwerden\b", p.text, re.IGNORECASE))
-            cue_note = f'<p class="ctl-note">{L("reading_tense_ambiguous_werden")}</p>' if ambiguous_werden else ""
-            severity_class = ("badge-neutral" if ambiguous_werden and p.present_hits == 1 else f"sev-{p.severity}")
-            total = p.present_hits + p.past_hits
-            present, past = str(p.present_hits), str(p.past_hits)
-            if p.mixed and total:
-                present += f" ({P(100 * p.present_hits / total)})"
-                past += f" ({P(100 * p.past_hits / total)})"
-            reason = label(labels, "triage_reason").format(
-                present=present, past=past, severity=p.severity, threshold=flag_min_severity,
-                mixed=label(labels, "research_value_yes" if p.mixed else "research_value_no"),
-                switch=label(labels, "research_value_yes" if p.switch else "research_value_no"),
-            )
-            if p.mixed and p.default_mix_criterion:
-                reason += " " + label(labels, "help_mixed")
-                if default_mix_sensitive(p.present_hits, p.past_hits):
-                    if p.present_hits == p.past_hits:
-                        reason += " " + label(labels, "triage_mix_tie")
-                    else:
-                        smaller = "present" if p.present_hits < p.past_hits else "past"
-                        reason += " " + label(labels, "triage_mix_sensitive").format(tense=label(labels, smaller))
-            priority = (f'<p class="ctl-note" id="tense-priority-p-{idx}">'
-                        f'{L("reading_tense_priority_" + p.tense_priority)}</p>'
-                        if p.tense_priority != "counts" else "")
-            parts.append(
-                f'<tr class="flag-row" data-review-line="{p.start_line}" '
-                f'data-target="p-{idx}" data-flags="1" '
-                f'data-triage-chapter="{p.chapter_num}" data-triage-severity="{p.severity}" '
-                f'data-review-sha="{paragraph_identity(p)["paragraph_sha256"]}">'
-                f'<td>{badge(label(labels, f"severity_{p.severity}"), variant="", css_class=severity_class)}</td>'
-                f"<td>{chapter_cell}</td>"
-                f'<td class="num">{esc(line_label(labels, p))}</td>'
-                f'<td class="flag-excerpt">{esc(excerpt)}{cue_note}{priority}'
-                f'<details class="triage-reason"><summary>{L("reading_tense_" + p.tense_trigger if p.tense_trigger != "none" else "reading_tense_flag")}</summary>'
-                f'<p id="tense-reason-p-{idx}">{esc(reason)}</p>'
-                '</details></td>'
-            )
-            parts.append(f'<td class="triage-read-cell"><button type="button" class="ctl" data-line="{p.start_line}" '
-                         f'data-target="p-{idx}" data-flags="1">{L("triage_read")}</button></td>')
-            if review_capable:
-                parts.append(
-                    f'<td class="triage-decision-cell"><span class="ctl-note triage-saved-state">{L("triage_loading")}</span>'
-                    '<div class="ctl-note triage-previous" hidden></div>'
-                    f'<select class="ctl triage-choice" disabled aria-label="{L("triage_status")}">'
-                    f'<option value="">{L("triage_choose")}</option>'
-                    + "".join(f'<option value="{status}">{L("triage_" + status)}</option>'
-                              for status in ("kept", "changed", "later"))
-                    + f'</select><button type="button" class="ctl" data-triage-save disabled>{L("triage_save")}</button></td>'
-                )
-            parts.append("</tr>")
-        parts.append("</tbody></table></div>")
-    else:
-        parts.append(empty_state(label(labels, "flags_empty" if tense_available else "no_tense")))
-        if has_pacing:
-            parts.append(f'<a class="ctl ctl-sm" href="#pacing" data-jump="#pacing">{L("review_rhythm_action")}</a>')
-    parts.append("</section>")
+    parts.append(render_tense_review(
+        paragraphs, chapters, flagged, labels=labels, language_key=language_key,
+        analysis_language=analysis_language, tense_method=tense_method, tense_available=tense_available,
+        flag_min_severity=flag_min_severity, review_capable=review_capable, has_pacing=has_pacing,
+        evidence=paragraph_evidence or {}, metadata=options.paragraph_evidence_metadata,
+    ))
 
     # --- Work markers (editor-visible, right after flagged passages) -------
     parts.append(render_markers_panel(markers, chapters, labels, can_edit))

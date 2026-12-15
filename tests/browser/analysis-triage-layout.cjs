@@ -57,6 +57,25 @@ server.serve_forever()
         const button = row.locator('.triage-read-cell button');
         await expect(button).toHaveText('Im Manuskript ansehen');
         await expect(row.locator('.triage-choice')).toBeEnabled();
+        const refine = page.locator('#triage-refine');
+        const signal = page.locator('#triage-signal');
+        await expect(page.locator('#triage-chapter, #triage-severity')).toHaveCount(0);
+        if (width === 320) {
+          await expect(refine).toBeVisible();
+          await expect(signal).toBeHidden();
+          await refine.press('Enter');
+          await expect(signal).toBeVisible();
+          await signal.selectOption('outside_all');
+          await refine.press('Space');
+          await expect(signal).toBeHidden();
+          await expect(page.locator('#triage-selection')).toContainText('Auch ohne Zitate gemischt');
+          await page.locator('#triage-reset').press('Enter');
+          await expect(refine).toBeFocused();
+          await expect(signal).toHaveValue('');
+        } else if (width >= 1024) {
+          await expect(signal).toBeVisible();
+          await expect(refine).toBeHidden();
+        }
         await page.mouse.move(0, 0);
         const cellColors = () => row.locator('td').evaluateAll(cells => cells.map(cell => getComputedStyle(cell).backgroundColor));
         const restingColors = await cellColors();

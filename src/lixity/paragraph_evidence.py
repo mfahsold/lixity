@@ -232,6 +232,9 @@ def reader_evidence_metadata(evidence: ParagraphEvidence) -> dict[str, Any]:
         }
     if evidence.get("tense", {}).get("grammar"):
         metadata["grammar"] = True
+    if context := evidence.get("tense", {}).get("context"):
+        # The queue is available before a chapter is opened. Do not retain spans or links here.
+        metadata["review_context"] = {key: context.get(key) for key in ("outside_mix", "adjacency")}
     return metadata
 
 
@@ -425,7 +428,7 @@ class ParagraphMatcher:
                  links: TenseLinks | None = None,
                  include_reader_details: bool = False,
                  quotation: QuotationAnalysis | None = None,
-                 summaries_only: bool = False) -> ParagraphEvidence:
+                 summaries_only: bool = False, review_context: bool = False) -> ParagraphEvidence:
         values = counts.layers()
         kinds = dict(_KINDS)
         unavailable = _KINDS.keys() - self.available_layers
@@ -440,7 +443,7 @@ class ParagraphMatcher:
         if tense_spans is not None:
             for key, cues in zip(("present", "past"), tense_spans, strict=True):
                 spans[key] = [{"start": start, "end": end, "count": 1} for start, end in cues]
-            if not summaries_only:
+            if not summaries_only or review_context:
                 tense_context = annotate_tense(
                     spans, len(clean), context, basis=self.tense_basis, scope=self.tense_scope,
                     available=self.context_available, links=links or TenseLinks(), grammar=grammar, constructions=constructions,

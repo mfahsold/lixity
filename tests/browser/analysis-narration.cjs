@@ -209,11 +209,81 @@ print(json.dumps(documents))
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
+    await nativeSentenceExamples(browser);
     await nativeEchoes(browser);
     await nativeMotifHighlights(browser);
     console.log('Narration: unified rhythm/dist jumps, sticky sentence jumps, uniform motif/custom-phrase highlights and native echoes passed in seven locales at desktop/mobile. ' + artifacts);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+async function nativeSentenceExamples(browser) {
+  const server = await startNativeServer(String.raw`
+import json, sys
+from pathlib import Path
+from http.server import ThreadingHTTPServer
+from lixity.server import LixityServerHandler
+project = Path(sys.argv[1])
+manuscript = project / 'sentences.md'
+manuscript.write_text('## First\n\nOak. Birch. Elm.\n\n## Second\n\nLime. Ash.\n\n'
+    '## Third\n\nGranite blocks line the road beside the river.\n', encoding='utf-8')
+(project / 'lixity.toml').write_text('title = "Synthetic sentence examples"\n', encoding='utf-8')
+LixityServerHandler.workspace_root = str(project)
+LixityServerHandler.source_input = str(manuscript)
+LixityServerHandler.language = 'en'
+LixityServerHandler.refresh()
+server = ThreadingHTTPServer(('127.0.0.1', 0), LixityServerHandler)
+print(json.dumps({'url': f'http://127.0.0.1:{server.server_port}'}), flush=True)
+server.serve_forever()
+`, fs.mkdtempSync(path.join(artifacts, 'sentences-')));
+  try {
+    for (const width of [1440, 320]) {
+      const page = await browser.newPage({viewport: {width, height: 900}, reducedMotion: 'reduce'});
+      const errors = [], requests = [];
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('request', request => {
+        if (new URL(request.url()).pathname === '/api/paragraph-evidence') requests.push(request.url());
+      });
+      try {
+        await page.goto(server.fixture.url);
+        await openAnalysisSection(page, 'showing');
+        const actions = page.locator('#showing .chapter-evidence-actions');
+        const picker = actions.locator('[data-evidence-chapter]');
+        const jump = actions.locator('.rhythm-jump-btn');
+        assert.equal(await actions.locator('[data-pattern-jump]:enabled').count(), 0);
+        assert.ok(await jump.isVisible(), 'The short sentences alone enable examples before any chapter loads');
+        await picker.selectOption('3');
+        assert.ok(await jump.isHidden());
+        assert.ok(await actions.locator('[role="status"]').isVisible(), 'The chapter filter explains an empty selection');
+        await picker.selectOption('2');
+        assert.ok(await jump.isVisible());
+        assert.ok(await actions.locator('[role="status"]').isHidden());
+        assert.deepEqual(requests, [], 'Changing the examples chapter needs no extra evidence request');
+        await jump.press('Enter');
+        const bar = page.locator('#craft-jump-bar');
+        await page.waitForFunction(() => CSS.highlights.get('lixity-analysis-current')?.size);
+        assert.match(await bar.innerText(), /1 \/ 2/);
+        assert.equal(await page.evaluate(() => [...CSS.highlights.get('lixity-analysis-current')][0].toString()), 'Lime.');
+        // The reader can also highlight other chapters that fit in the viewport.
+        assert.equal(requests.filter(url => new URL(url).searchParams.get('batch') === '1').length, 1);
+        await bar.locator('button').last().press('Enter');
+        assert.ok(await jump.evaluate(node => node === document.activeElement));
+        assert.equal(await picker.inputValue(), '2');
+        await openAnalysisSection(page, 'pacing');
+        const beforeFilter = requests.length;
+        const scope = page.locator('#pacing [data-evidence-chapter]');
+        const short = page.locator('#pacing-rhythm-buckets [data-rhythm-group="short"]');
+        await scope.selectOption('3');
+        assert.equal(await short.getAttribute('role'), null, 'A book percentage with no selected examples is plain text');
+        assert.ok(await page.locator('#dist button[data-rhythm-group="short"]').isHidden());
+        await scope.selectOption('');
+        assert.equal(await short.getAttribute('role'), 'button');
+        assert.ok(await page.locator('#dist button[data-rhythm-group="short"]').isVisible());
+        assert.equal(requests.length, beforeFilter, 'Filtering the rhythm examples uses the same book index');
+        assert.deepEqual(errors, []);
+      } finally { await page.close(); }
+    }
+  } finally { await server.close(); }
+}
 
 async function nativeEchoes(browser) {
   const source = String.raw`

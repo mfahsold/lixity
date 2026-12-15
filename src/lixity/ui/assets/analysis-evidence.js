@@ -17,10 +17,20 @@
   var textEncoder = null, zFormatters = Object.create(null);
   var lang = document.documentElement.lang || "en";
   var percentFormat = new Intl.NumberFormat(lang, {style:"percent", maximumFractionDigits:3});
-  var tensePanel = null;
+  var tensePanel = null, tenseSelection = null;
   function clearTense() {
     tensePanel = null;
     if (supported) CSS.highlights.delete("lixity-tense-current");
+    tenseSelection = null;
+  }
+  function clearFilteredTense() {
+    // The fallback belongs to this tool only while the same selection is
+    // still active. A reader's subsequent selection belongs to the reader.
+    var selection = window.getSelection();
+    if (tenseSelection && selection?.rangeCount === 1 && selection.getRangeAt(0) === tenseSelection) {
+      selection.removeAllRanges();
+    }
+    clearTense();
   }
 
   function active() {
@@ -664,26 +674,31 @@
     }
     return result;
   }
-  function showTenseRange(panel, range, restoring) {
+  function showTenseRange(panel, range, restoring, beforeReveal) {
     if (!range.getClientRects().length) return false;
     close(false); clearTense();
-    if (!restoring) revealRange(panel, range);
+    if (!restoring) {
+      // Include a mobile return bar, if needed, in the measured sticky height.
+      beforeReveal?.();
+      revealRange(panel, range);
+    }
     tensePanel = panel;
     if (supported) CSS.highlights.set("lixity-tense-current", new Highlight(range));
     else if (!restoring) {
-      var selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range.cloneRange());
+      var selection = window.getSelection(); selection.removeAllRanges();
+      tenseSelection = range.cloneRange(); selection.addRange(tenseSelection);
     }
     return true;
   }
-  async function revealTense(panel, key, index, current, restoring) {
+  async function revealTense(panel, key, index, current, restoring, beforeReveal) {
     var record = await prepare(panel, null), layer = record.tense[key];
     if (!currentRecord(record) || !layer || !Number.isSafeInteger(index) || index < 0 || index >= layer.spans.length ||
         (current && !current())) return false;
-    return showTenseRange(panel, layer.spans[index].range, restoring);
+    return showTenseRange(panel, layer.spans[index].range, restoring, beforeReveal);
   }
   // Verify the exact text at the location supplied by the originating paragraph.
   // Looking up a neighbour must not fetch another batch or re-scan quotation marks.
-  async function revealTenseAnchor(panel, target, anchor, current) {
+  async function revealTenseAnchor(panel, target, anchor, current, beforeReveal) {
     var record = records.get(panel), entry = paragraphContent[target.id];
     if (!current() || !record || !currentRecord(record) || typeof entry?.[0] !== "string" ||
         !window.crypto?.subtle || !/^[a-f0-9]{64}$/.test(anchor.paragraph_sha256)) return false;
@@ -703,7 +718,7 @@
     if (!Number.isSafeInteger(left) || !Number.isSafeInteger(right) ||
         left < 0 || left >= right || right >= offsets.length) return false;
     if (!previous && (right !== left + 1 || !/^\p{Quotation_Mark}$/u.test(text.slice(offsets[left], offsets[right])))) return false;
-    return showTenseRange(target, LixityComponents.textRangeMap(prose)(offsets[left], offsets[right]));
+    return showTenseRange(target, LixityComponents.textRangeMap(prose)(offsets[left], offsets[right]), false, beforeReveal);
   }
   async function inspect(panel, trigger, point, focusOrigin, passageKey) {
     opening = null;
@@ -866,7 +881,8 @@
     if (event.relatedTarget && !host.contains(event.relatedTarget) && !insideReviewComparison(event.relatedTarget)) close(false);
   });
   document.addEventListener("pointerdown", function(event) {
-    lateTouchClick = null; cancelTouchTap(); clearTense();
+    lateTouchClick = null; cancelTouchTap();
+    if (!event.target.closest("[data-tense-return], .reader-tense-filter")) clearTense();
     if (!host.contains(event.target) && !insideReviewComparison(event.target)) close(false);
   }, {passive:true});
   document.addEventListener("focusin", function(event) {
@@ -989,6 +1005,6 @@
     return !document.hidden && state.view === "analysis" && state.surface === "document";
   }
   window.LixityAnalysisEvidence = {inspect:inspect, inspectSpan:inspectSpan, available:available, highlightReturnedText:highlightReturnedText, tense:tenseEvidence, revealTense:revealTense, revealTenseAnchor:revealTenseAnchor,
-    closeGuided:function() {spanRequest++; if (card?.guided) close(false);}};
+    clearFilteredTense:clearFilteredTense, closeGuided:function() {spanRequest++; if (card?.guided) close(false);}};
   schedule();
 })();

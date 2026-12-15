@@ -758,7 +758,7 @@ ANALYSIS_SECTIONS: tuple[tuple[str, str], ...] = (
 )
 
 
-def _section_help_attr(target: str, labels: Mapping[str, str] | None) -> str:
+def section_help_attr(target: str, labels: Mapping[str, str] | None) -> str:
     help_key = "analysis_nav_help_" + target
     tip = label(labels, help_key)
     return f' data-help="{esc(tip)}"' if tip and tip != help_key else ""
@@ -773,7 +773,7 @@ def section_nav(links: Sequence[tuple[str, str]], labels: Mapping[str, str] | No
         f'aria-label="{esc(label(labels, "sections"))}">'
     ]
     for target, label_key in links:
-        help_attr = _section_help_attr(target, labels)
+        help_attr = section_help_attr(target, labels)
         parts.append(
             f'<a href="#{esc(target)}" data-jump="#{esc(target)}" '
             f'data-section-link="{esc(target)}"{help_attr}>{esc(label(labels, label_key))}</a>'
@@ -797,7 +797,7 @@ def analysis_outline_nav(links: Sequence[tuple[str, str]], labels: Mapping[str, 
     for target, label_key in links:
         parts.append(
             f'<li><a href="#{esc(target)}" data-jump="#{esc(target)}" '
-            f'data-section-link="{esc(target)}"{_section_help_attr(target, labels)}>'
+            f'data-section-link="{esc(target)}"{section_help_attr(target, labels)}>'
             f'{esc(label(labels, label_key))}</a></li>'
         )
     parts.append("</ul></nav></details>")

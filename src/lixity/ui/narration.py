@@ -1353,11 +1353,12 @@ def render_showing_panel(
         if available_layers is None or layer_key in available_layers
     )
     if short_sentence_max is not None:
+        short_label = label(labels, "rhythm_open_short_sentences")
+        attrs = _sentence_group_attrs(
+            (1, short_sentence_max), label_text=short_label, count_positive=True, group_key="short",
+        )
         pattern_buttons += (
-            '<button type="button" class="ctl ctl-sm rhythm-jump-btn" '
-            f'data-rhythm-min-words="1" data-rhythm-max-words="{short_sentence_max}" '
-            f'data-rhythm-label="{L("rhythm_open_short_sentences")}" hidden="hidden">'
-            f'{L("rhythm_open_short_sentences")}</button>'
+            f'<button type="button" class="ctl ctl-sm rhythm-jump-btn"{attrs} hidden="hidden">{esc(short_label)}</button>'
         )
     parts.append(
         action_strip(

@@ -542,7 +542,7 @@ class ParagraphProfiler:
                     clean, paragraph.text, counts, tense_spans=tense_spans,
                     grammar=observation, constructions=constructions, links=links,
                     include_reader_details=include_reader_details,
-                    quotation=quotation, summaries_only=reader_sources is not None,
+                    quotation=quotation, summaries_only=reader_sources is not None, review_context=profile.is_flagged,
                 )
                 detail["tense"]["trigger"] = profile.tense_trigger
                 if profile.tense_analysis is not None:

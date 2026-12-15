@@ -5,6 +5,14 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Filter tense findings by trigger, sensitivity, quotation context and
+  intervening breaks. Resume open reviews, reset an empty selection and
+  keep other unsaved choices when recording a decision on an unchanged
+  finding. The seven localized guides explain review priority and scope.
+- Narrow the cue list in a paragraph without changing the counts. Return
+  to the selected cue on small screens and retain keyboard focus across
+  review. Open short sentence examples before loading a chapter, and show
+  when a selected chapter has no examples for a rhythm group.
 - Explain tense cues in paragraph details and opt-in evidence across all
   seven languages. Locate repeated forms, inspect recognized verb groups
   and compare counts inside and outside quotations. Show uncertain

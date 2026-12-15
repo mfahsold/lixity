@@ -3722,7 +3722,10 @@ function activate(el) {
       window.LixityMetricContext.open(el)) return;
   // drill-down: carry the context filters on the way to the deeper level
   if (el.getAttribute("data-only") && layerOnly) setFilter(layerOnly, "layer-only", true);
-  if (el.getAttribute("data-flags")) setFilter(document.getElementById("filter-flags"), "only-flags", true);
+  // Opening a cue or its queue must not silently narrow the manuscript to flagged chapters.
+  if (el.getAttribute("data-flags") && !el.closest("#flags") && el.dataset.jump !== "#flags") {
+    setFilter(document.getElementById("filter-flags"), "only-flags", true);
+  }
   if (el.matches("td.z[data-chapter]")) { jumpToChapter(el); return; }
   if (el.hasAttribute("data-line")) { jumpToLine(el); return; }
   var key = el.getAttribute("data-layer");

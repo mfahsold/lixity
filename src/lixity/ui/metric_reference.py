@@ -52,8 +52,16 @@ _SECTIONS = (
         Entry("long_word_pct", "feat_long_words", "help_long_words"),
     )),
     Section("flags", "panel_flags", ("help_flagged", "flags"), (
-        Entry("severity", "flag_min_severity", "help_severity", "help_flag_min_severity"),
-        Entry("chapter_tense", "cmd_layer_tense_hint", "help_chapter_tense", "help_neutral"),
+        Entry("tense_cue", "reading_tense_counts", "tense_cue_example"),
+        Entry("chapter_tense", "tense_dominant_title", "help_chapter_tense", "help_neutral"),
+        Entry("tense_mix", "tense_mix_title", "help_mixed", "tense_mix_example"),
+        Entry("tense_quotes", "reading_tense_position", "tense_quotes_note", "reading_tense_scope_help"),
+        Entry("tense_switch", "reading_tense_previous", "tense_switch_note"),
+        Entry("severity", "tense_priority_title", "help_severity", "help_flag_min_severity"),
+        Entry("tense_chapters", "filter_flags", "reading_help_tense_filter"),
+        Entry("tense_reason", "triage_signal", "triage_filter_help"),
+        Entry("tense_position", "reading_tense_filter", "reading_tense_filter_help"),
+        Entry("tense_decision", "triage_open", "tense_decision_note"),
     )),
     Section("pacing", "analysis_nav_pacing", ("pacing_scale",), (
         Entry("sentence_cv", "heatmap_sentence_variation", "help_cv", "rhythm_review"),
@@ -151,11 +159,20 @@ _NOTES: dict[str, dict[str, str]] = {
         "lix_review": "Steigt der LIX-Wert, vergleiche die Satzlänge und den Anteil langer Wörter. Lies die Stelle und prüfe, welche langen Wörter dort nötig sind.",
         "rhythm_review": "Zwei Stellen mit gleicher mittlerer Satzlänge können unterschiedlich klingen. Prüfe in der Verteilung, wie häufig kurze Sätze sind. Lies die Stelle in ihrer Reihenfolge, um Häufungen und Übergänge zu hören.",
         "deviation_review": "Lies das Vorzeichen zusammen mit dem Rohwert und der Referenz. Ein höherer Wert kann zu einer anderen Erzählstimme oder Szenenfunktion passen. Vergleiche mit einem Kapitel, das eine ähnliche Aufgabe erfüllt.",
-        "title": "Was Lixity in deutschen Manuskripten zählt",
+        "title": "Was Lixity in deinem Manuskript zählt",
         "defaults": "Die Zahlen in dieser Übersicht sind Voreinstellungen. Im Projekt können andere Grenzen, Wortlisten oder Erkennungsmuster gelten.",
         "review": "Wähle einen Messwert. Du siehst, welche Wörter oder Sätze einfließen, wie Lixity den Wert berechnet und wo die Zählung an Grenzen stößt.",
         "asl_example": "Ein Satz mit 8 und einer mit 16 Wörtern ergeben 12 Wörter pro Satz im Schnitt. Die Verteilung zeigt zusätzlich, wie oft kurze und lange Sätze vorkommen.",
-        "flags": "Lies am Übergang auch die Nachbarabsätze. Ein Wechsel kann zu einer Rückblende oder zu wörtlicher Rede gehören. Die Prüfung erfasst nur Tempusmuster.",
+        "topics": "Alle Themen",
+        "flags": "Lies den Satz, in dem der Beleg steht. Wechselt hier die Stimme, erinnert sich jemand oder springt die Handlung in eine andere Zeit?",
+        "tense_cue_example": "Ein Beleg kann mehrere Wörter umfassen. So zählt das englische Standardmuster „has arrived“ einmal als Vergangenheit, auch wenn die Ankunft für die Gegenwart wichtig ist. Je nach Methode kann die Zuordnung anders ausfallen.",
+        "tense_dominant_title": "Welche Zeitform überwiegt?",
+        "tense_mix_title": "Wann ist die Mischschwelle nach der Standardregel erreicht?",
+        "tense_mix_example": "Bei 9 Belegen für Präsens und 3 für Vergangenheit überwiegt das Präsens. Die Vergangenheit erreicht mit 25 % genau die Mischschwelle. Bei 9 und 2 wäre sie unterschritten. Das ist eine Rechenprobe am aktuellen Text.",
+        "tense_quotes_note": "Erreicht der Absatz die Schwelle auch außerhalb erkannter Zitate? Bei unklaren Grenzen bleibt die Antwort offen, wenn die möglichen Zählwerte zu unterschiedlichen Ergebnissen führen. Fehlen die nötigen Daten oder passt die Regel nicht, ist der Vergleich nicht verfügbar.",
+        "tense_switch_note": "Ein Wechsel liegt vor, wenn in zwei aufeinanderfolgenden Absätzen desselben Kapitels erst Präsens und dann Vergangenheit überwiegt oder umgekehrt. Ein Szenentrenner, ein Blockzitat oder ein anderer Textblock unterbricht den direkten Sprung. Der Wechsel kann trotzdem zählen. Am Kapitelanfang beginnt der Vergleich neu.",
+        "tense_priority_title": "Welche Hinweise erscheinen?",
+        "tense_decision_note": "Mit „{kept}“ hältst du eine bewusste Wahl fest. „{changed}“ dokumentiert deine eigene Überarbeitung. Beide Entscheidungen lassen den Text unverändert. „{later}“ lässt die Stelle offen.",
         "sentence_bins": "Die vier Gruppen zählen bis {short}, von {medium_start} bis {medium}, von {long_start} bis {long} sowie mehr als {long} Wörter je Satz.",
         "sticky_share": "Der Überblick zeigt, wie viele der erkannten Sätze zum Filter passen. Der Wert am einzelnen Satz zeigt den Anteil der Funktionswörter in diesem Satz.",
         "sticky_example": "Fünf von acht Wörtern ergeben 62,5 %. So kann auch ein einfacher Hauptsatz markiert sein: «In der Stadt haben wir ihn gestern gesehen.» Lies ihn im Absatz und achte auf den Gedankengang und die Bezüge.",
@@ -178,7 +195,16 @@ _NOTES: dict[str, dict[str, str]] = {
         "defaults": "The thresholds in this reference are defaults. Your project may use different cutoffs, word lists or detection patterns.",
         "review": "Choose a measure. See which words or sentences enter the count, how Lixity calculates the value and where the count reaches its limits.",
         "asl_example": "One 8-word sentence and one 16-word sentence average 12 words per sentence. The distribution also shows how often short and long sentences occur.",
-        "flags": "Read the paragraphs on either side of a change. A tense shift may belong to a flashback or a quotation. The check covers tense patterns only.",
+        "topics": "All topics",
+        "flags": "Read the sentence around the cue. Does the voice change, is someone remembering, or does the action move to another time?",
+        "tense_cue_example": "One cue can span several words. The default English pattern counts “has arrived” once as past, even when the arrival matters now. Other methods may group or classify the words differently.",
+        "tense_dominant_title": "Which tense dominates?",
+        "tense_mix_title": "What is the default mix threshold?",
+        "tense_mix_example": "With 9 present and 3 past cues, present dominates. Past accounts for exactly 25%, so the mix qualifies. At 9 and 2 it falls below the threshold. This check uses the current counts.",
+        "tense_quotes_note": "Does the mix still qualify outside recognized quotes? If a boundary is unclear and the possible counts give different answers, the result stays open. The comparison is unavailable if the evidence is missing or the rule does not support this check.",
+        "tense_switch_note": "A switch means opposite tenses dominate consecutive paragraphs in the same chapter. A scene break, block quote or other intervening block interrupts the direct link. The switch can still count. Each chapter starts a new comparison.",
+        "tense_priority_title": "Which findings appear?",
+        "tense_decision_note": "Choose “{kept}” to record an intentional choice or “{changed}” to record an edit you made yourself. Both leave the manuscript untouched. “{later}” keeps the passage open for review.",
         "sentence_bins": "The four groups contain up to {short}, {medium_start} to {medium}, {long_start} to {long}, and more than {long} words per sentence.",
         "sticky_share": "The overview shows the fraction of detected sentences that match the filter. An individual sentence shows its own share of function words.",
         "sticky_example": "Five out of eight words is 62.5%. Even a simple sentence can match, as in “In the city, we had seen him yesterday.” Read it in context and check whether the train of thought and references are clear.",
@@ -201,7 +227,16 @@ _NOTES: dict[str, dict[str, str]] = {
         "defaults": "Les seuils indiqués ici sont les valeurs par défaut. Votre projet peut utiliser d’autres seuils, listes de mots ou règles de détection.",
         "review": "Choisissez une mesure. Vous verrez quels mots ou quelles phrases entrent dans le calcul, comment Lixity obtient la valeur et où le comptage atteint ses limites.",
         "asl_example": "Une phrase de 8 mots et une de 16 mots donnent une moyenne de 12 mots par phrase. La répartition indique aussi la fréquence des phrases courtes et longues.",
-        "flags": "Lisez aussi les paragraphes voisins. Un changement de temps peut appartenir à un retour en arrière ou à une réplique. Le repérage porte uniquement sur les temps verbaux.",
+        "topics": "Tous les sujets",
+        "flags": "Relisez la phrase qui contient l’indice. La voix change-t-elle ? Quelqu’un évoque-t-il un souvenir ou l’action se déplace-t-elle dans le temps ?",
+        "tense_cue_example": "Un indice peut couvrir plusieurs mots. La règle anglaise par défaut compte « has arrived » une fois au passé, même si l’arrivée a un effet sur le présent. Le regroupement et le classement peuvent varier selon la méthode.",
+        "tense_dominant_title": "Quel temps domine ?",
+        "tense_mix_title": "Quel est le seuil de mélange par défaut ?",
+        "tense_mix_example": "Avec 9 indices de présent et 3 de passé, le présent domine. Le passé atteint tout juste le seuil de 25 %. Avec 9 et 2, il reste en dessous. Ce calcul repose sur le texte actuel.",
+        "tense_quotes_note": "Le seuil est-il aussi atteint hors des citations reconnues ? Si les limites sont incertaines et que les décomptes possibles donnent des réponses différentes, la question reste ouverte. La comparaison est indisponible si les données manquent ou si la règle ne le permet pas.",
+        "tense_switch_note": "Il y a changement quand le temps dominant passe du présent au passé ou inversement entre deux paragraphes consécutifs du même chapitre. Un séparateur de scènes, une citation en bloc ou un autre bloc coupe le lien direct. Le changement peut rester compté. La comparaison reprend à chaque chapitre.",
+        "tense_priority_title": "Quels passages sont signalés ?",
+        "tense_decision_note": "« {kept} » enregistre un choix délibéré et « {changed} » une retouche que vous avez faite. Ces décisions laissent le manuscrit intact. Avec « {later} », le passage reste à examiner.",
         "sentence_bins": "Les quatre groupes comptent jusqu’à {short}, de {medium_start} à {medium}, de {long_start} à {long}, puis plus de {long} mots par phrase.",
         "sticky_share": "La vue d’ensemble montre la part des phrases reconnues qui correspondent au filtre. Pour une phrase, la valeur indique sa propre part de mots-outils.",
         "sticky_example": "Cinq mots sur huit représentent 62,5 %. Une phrase simple peut donc être marquée. Relisez le paragraphe pour vérifier si le fil du récit et les renvois sont clairs.",
@@ -224,7 +259,16 @@ _NOTES: dict[str, dict[str, str]] = {
         "defaults": "Los umbrales de esta guía son valores predeterminados. Tu proyecto puede usar otros límites, listas de palabras o patrones de detección.",
         "review": "Elige una medida. Verás qué palabras u oraciones entran en el recuento, cómo calcula Lixity el valor y dónde llegan los límites del recuento.",
         "asl_example": "Una oración de 8 palabras y otra de 16 dan un promedio de 12 palabras por oración. La distribución también muestra la frecuencia de oraciones cortas y largas.",
-        "flags": "Lee también los párrafos vecinos. Un cambio de tiempo verbal puede formar parte de un recuerdo o de una cita. La revisión se limita a los patrones de tiempo verbal.",
+        "topics": "Todos los temas",
+        "flags": "Lee la oración que contiene el indicio. ¿Cambia la voz, alguien recuerda algo o la acción se desplaza a otro momento?",
+        "tense_cue_example": "Un indicio puede abarcar varias palabras. La regla predeterminada del inglés cuenta «has arrived» una vez como pasado, aunque la llegada tenga efecto en el presente. La agrupación y la clasificación pueden variar según el método.",
+        "tense_dominant_title": "¿Qué tiempo predomina?",
+        "tense_mix_title": "¿Cuál es el umbral de mezcla predeterminado?",
+        "tense_mix_example": "Con 9 indicios de presente y 3 de pasado, predomina el presente. El pasado alcanza justo el 25 % necesario. Con 9 y 2 queda por debajo del umbral. Este cálculo se basa en los recuentos actuales.",
+        "tense_quotes_note": "¿Se alcanza el umbral también fuera de las citas reconocidas? Si los límites son inciertos y los recuentos posibles dan respuestas distintas, la cuestión queda abierta. La comparación no está disponible si faltan datos o la regla no lo permite.",
+        "tense_switch_note": "Hay un cambio cuando el tiempo predominante pasa de presente a pasado o viceversa entre dos párrafos consecutivos del mismo capítulo. Un separador de escenas, una cita en bloque u otro bloque intermedio interrumpe el enlace directo. El cambio aún puede contar. La comparación se reinicia en cada capítulo.",
+        "tense_priority_title": "¿Qué pasajes se señalan?",
+        "tense_decision_note": "Con «{kept}» registras una elección deliberada y con «{changed}», una edición que has hecho tú. Ambas decisiones dejan el manuscrito intacto. «{later}» mantiene el pasaje pendiente.",
         "sentence_bins": "Los cuatro grupos abarcan hasta {short}, de {medium_start} a {medium}, de {long_start} a {long} y más de {long} palabras por oración.",
         "sticky_share": "El resumen muestra la proporción de oraciones detectadas que cumplen el filtro. En una oración, el valor indica su propia proporción de palabras funcionales.",
         "sticky_example": "Cinco de ocho palabras equivalen al 62,5 %. Hasta una oración simple puede quedar marcada. Lee el párrafo y comprueba si el hilo de la idea y las referencias se entienden.",
@@ -247,7 +291,16 @@ _NOTES: dict[str, dict[str, str]] = {
         "defaults": "Le soglie riportate qui sono quelle predefinite. Il progetto può usare soglie, elenchi di parole o criteri di rilevamento diversi.",
         "review": "Scegli una misura. Vedrai quali parole o frasi entrano nel conteggio, come Lixity calcola il valore e dove il conteggio raggiunge i suoi limiti.",
         "asl_example": "Una frase di 8 parole e una di 16 danno una media di 12 parole per frase. La distribuzione mostra anche la frequenza delle frasi brevi e lunghe.",
-        "flags": "Leggi anche i paragrafi vicini. Un cambio di tempo verbale può far parte di un flashback o di una battuta. Il controllo riguarda solo i tempi verbali.",
+        "topics": "Tutti gli argomenti",
+        "flags": "Rileggi la frase che contiene l’indizio. Cambia la voce, qualcuno ricorda qualcosa o l’azione si sposta in un altro momento?",
+        "tense_cue_example": "Un indizio può comprendere più parole. La regola predefinita per l’inglese conta «has arrived» una volta come passato, anche se l’arrivo ha conseguenze sul presente. Il raggruppamento e la classificazione possono variare a seconda del metodo.",
+        "tense_dominant_title": "Quale tempo prevale?",
+        "tense_mix_title": "Qual è la soglia predefinita per i tempi misti?",
+        "tense_mix_example": "Con 9 indizi di presente e 3 di passato prevale il presente. Il passato raggiunge esattamente il 25 % richiesto. Con 9 e 2 resta sotto la soglia. Il calcolo si basa sui conteggi attuali.",
+        "tense_quotes_note": "La soglia è raggiunta anche fuori dalle citazioni riconosciute? Se i confini sono incerti e i conteggi possibili danno risposte diverse, la questione resta aperta. Il confronto non è disponibile se mancano i dati o se la regola non lo consente.",
+        "tense_switch_note": "Si ha un cambio quando il tempo prevalente passa dal presente al passato o viceversa tra due paragrafi consecutivi dello stesso capitolo. Un separatore di scene, una citazione in blocco o un altro blocco interposto interrompe il collegamento diretto. Il cambio può comunque essere conteggiato. Il confronto ricomincia a ogni capitolo.",
+        "tense_priority_title": "Quali passaggi vengono segnalati?",
+        "tense_decision_note": "Con «{kept}» registri una scelta intenzionale e con «{changed}» una modifica che hai già apportato. Entrambe le decisioni lasciano intatto il manoscritto. «{later}» mantiene il passaggio in attesa di revisione.",
         "sentence_bins": "I quattro gruppi contano fino a {short}, da {medium_start} a {medium}, da {long_start} a {long} e oltre {long} parole per frase.",
         "sticky_share": "Il riepilogo mostra la quota di frasi rilevate che rientrano nel filtro. Il valore di una frase indica la sua quota di parole funzionali.",
         "sticky_example": "Cinque parole su otto sono il 62,5%. Anche una frase semplice può essere segnalata. Rileggi il paragrafo e verifica che siano chiari il filo del discorso e i riferimenti.",
@@ -270,7 +323,16 @@ _NOTES: dict[str, dict[str, str]] = {
         "defaults": "Os limiares deste guia são valores predefinidos. O teu projeto pode usar outros limites, listas de palavras ou padrões de deteção.",
         "review": "Escolhe uma medida. Verás que palavras ou frases entram na contagem, como o Lixity calcula o valor e onde a contagem atinge os seus limites.",
         "asl_example": "Uma frase com 8 palavras e outra com 16 dão uma média de 12 palavras por frase. A distribuição também mostra com que frequência aparecem frases curtas e longas.",
-        "flags": "Lê também os parágrafos vizinhos. Uma mudança de tempo verbal pode fazer parte de um recuo no tempo ou de uma citação. A verificação abrange só os tempos verbais.",
+        "topics": "Todos os temas",
+        "flags": "Relê a frase que contém o indício. Muda a voz, alguém se lembra de algo ou a ação passa para outro momento?",
+        "tense_cue_example": "Um indício pode abranger várias palavras. A regra predefinida do inglês conta «has arrived» uma vez como passado, mesmo que a chegada tenha efeitos no presente. O agrupamento e a classificação podem variar com o método.",
+        "tense_dominant_title": "Que tempo predomina?",
+        "tense_mix_title": "Qual é o limiar de mistura predefinido?",
+        "tense_mix_example": "Com 9 indícios de presente e 3 de passado, predomina o presente. O passado atinge exatamente os 25 % necessários. Com 9 e 2, fica abaixo do limiar. Este cálculo usa as contagens atuais.",
+        "tense_quotes_note": "O limiar também é atingido fora das citações reconhecidas? Se os limites forem incertos e as contagens possíveis derem respostas diferentes, a questão fica em aberto. A comparação fica indisponível se faltarem dados ou se a regra não a permitir.",
+        "tense_switch_note": "Há uma mudança quando o tempo predominante passa do presente ao passado ou vice-versa entre dois parágrafos consecutivos do mesmo capítulo. Um separador de cenas, uma citação em bloco ou outro bloco intermédio interrompe a ligação direta. A mudança pode continuar a contar. A comparação recomeça em cada capítulo.",
+        "tense_priority_title": "Que trechos são assinalados?",
+        "tense_decision_note": "Com «{kept}» registas uma escolha deliberada e com «{changed}» uma alteração que já fizeste. Ambas as decisões deixam o manuscrito intacto. «{later}» mantém o trecho por rever.",
         "sentence_bins": "Os quatro grupos abrangem até {short}, de {medium_start} a {medium}, de {long_start} a {long} e mais de {long} palavras por frase.",
         "sticky_share": "O resumo mostra a proporção de frases detetadas que passam no filtro. Numa frase, o valor indica a sua própria proporção de palavras funcionais.",
         "sticky_example": "Cinco em oito palavras correspondem a 62,5%. Uma frase simples também pode ficar marcada. Lê o parágrafo e verifica se o fio do pensamento e as referências estão claros.",
@@ -291,9 +353,18 @@ _NOTES: dict[str, dict[str, str]] = {
         "deviation_review": "Lees het teken samen met de oorspronkelijke waarde en de referentie. Een hogere waarde kan passen bij een andere vertelstem of een scène met een andere functie. Vergelijk met een hoofdstuk dat een vergelijkbare functie heeft.",
         "title": "Wat Lixity in je manuscript telt",
         "defaults": "De drempels in dit overzicht zijn standaardwaarden. Je project kan andere grenzen, woordenlijsten of herkenningspatronen gebruiken.",
-        "review": "Kies een meting. Je ziet welke woorden of zinnen meet tellen, hoe Lixity de waarde berekent en waar de telling bij zijn grenzen komt.",
+        "review": "Kies een meting. Je ziet welke woorden of zinnen meetellen, hoe Lixity de waarde berekent en waar de grenzen van de telling liggen.",
         "asl_example": "Een zin van 8 woorden en een van 16 woorden geven gemiddeld 12 woorden per zin. De verdeling laat ook zien hoe vaak korte en lange zinnen voorkomen.",
-        "flags": "Lees ook de alinea’s eromheen. Een wisseling van werkwoordstijd kan bij een terugblik of een citaat horen. Deze controle kijkt alleen naar tijdspatronen.",
+        "topics": "Alle onderwerpen",
+        "flags": "Lees de zin rond de aanwijzing. Verandert de stem, haalt iemand een herinnering op of speelt de handeling zich op een ander moment af?",
+        "tense_cue_example": "Eén aanwijzing kan uit meerdere woorden bestaan. De standaardregel voor Engels telt “has arrived” één keer als verleden tijd, ook als de aankomst nu nog van belang is. De methode bepaalt hoe woorden worden gegroepeerd en ingedeeld.",
+        "tense_dominant_title": "Welke tijd overheerst?",
+        "tense_mix_title": "Wat is de standaarddrempel voor gemengd tijdgebruik?",
+        "tense_mix_example": "Bij 9 aanwijzingen voor de tegenwoordige en 3 voor de verleden tijd overheerst de tegenwoordige tijd. De verleden tijd haalt precies de vereiste 25%. Bij 9 en 2 blijft het aandeel onder de drempel. Deze berekening gebruikt de huidige tellingen.",
+        "tense_quotes_note": "Wordt de drempel ook buiten herkende citaten gehaald? Als de grenzen onduidelijk zijn en de mogelijke tellingen verschillende antwoorden geven, blijft de vraag open. De vergelijking is niet beschikbaar als gegevens ontbreken of de regel dit niet toelaat.",
+        "tense_switch_note": "Er is een wisseling als de overheersende tijd in opeenvolgende alinea’s van hetzelfde hoofdstuk van heden naar verleden gaat of omgekeerd. Een scènescheiding, blokcitaat of ander tussenliggend blok onderbreekt de directe link. De wisseling kan wel meetellen. De vergelijking begint bij elk hoofdstuk opnieuw.",
+        "tense_priority_title": "Welke passages krijgen een markering?",
+        "tense_decision_note": "Met “{kept}” leg je een bewuste keuze vast en met “{changed}” een bewerking die je zelf hebt gedaan. Beide beslissingen laten het manuscript ongemoeid. Met “{later}” blijft de passage openstaan.",
         "sentence_bins": "De vier groepen lopen tot en met {short}, van {medium_start} tot {medium}, van {long_start} tot {long} en boven {long} woorden per zin.",
         "sticky_share": "Het overzicht geeft het aandeel herkende zinnen dat bij het filter past. Bij één zin staat het aandeel functiewoorden in die zin.",
         "sticky_example": "Vijf van de acht woorden is 62,5%. Ook een eenvoudige zin kan dus gemarkeerd zijn. Lees de alinea en kijk of de gedachtegang en de verwijzingen duidelijk zijn.",
@@ -321,7 +392,10 @@ a { color: var(--accent); text-underline-offset: 0.15em; }
 a:hover { color: var(--accent-hover); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 nav ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); list-style: none; padding: 0; }
-nav a { display: inline-block; padding-block: var(--space-1); }
+nav a, .topics { display: inline-block; padding-block: var(--space-1); }
+.section-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-block-end: var(--space-3); }
+.section-title h2 { margin: 0; flex: auto; }
+.topics { font-size: var(--text-small); }
 dl { margin-block: var(--space-3) 0; }
 dl > div { border-block-start: 1px solid var(--line); padding-block: var(--space-3); }
 dl > div:last-child { padding-block-end: 0; }
@@ -373,14 +447,18 @@ def _metric_section(section: Section, labels: Mapping[str, str]) -> str:
     if entries:
         paragraphs.append("<dl>\n" + "\n".join(entries) + "\n</dl>")
     return (
-        f'<section id="{section.key}" aria-labelledby="heading-{section.key}">\n'
-        f'<h2 id="heading-{section.key}">{labels[section.title]}</h2>\n'
+        f'<section id="{section.key}" aria-labelledby="heading-{section.key}" tabindex="-1">\n'
+        f'<div class="section-title"><h2 id="heading-{section.key}">{labels[section.title]}</h2>'
+        f'<a class="topics" href="#topics">{labels["topics"]}</a></div>\n'
         + "\n".join(paragraphs) + "\n</section>"
     )
 
 
 def _render(language: str, config: CorpusConfig | None = None, min_chapters: int = DEFAULT_MIN_CHAPTERS) -> str:
     raw_labels = {**LANGUAGE_PROFILES[language].labels, **_NOTES[language]}
+    raw_labels["tense_decision_note"] = raw_labels["tense_decision_note"].format(
+        kept=raw_labels["triage_kept"], changed=raw_labels["triage_changed"], later=raw_labels["triage_later"],
+    )
     for key, fields in _placeholders(language, config or CorpusConfig(), min_chapters).items():
         raw_labels[key] = raw_labels[key].format(**fields)
     labels = {key: escape(text) for key, text in raw_labels.items()}
@@ -409,7 +487,7 @@ def _render(language: str, config: CorpusConfig | None = None, min_chapters: int
 <header>
 <h1>{title}</h1>
 <p>{labels["metric_reference_project_limits" if config is not None else "defaults"]}</p>
-<nav aria-label="{labels['sections']}">
+<nav id="topics" tabindex="-1" aria-label="{labels['topics']}">
 <ul>
 {navigation}
 </ul>

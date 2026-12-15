@@ -1166,7 +1166,8 @@ class TestPagesStaging(unittest.TestCase):
                 ids = re.findall(r'\bid="([^"]+)"', rendered)
                 self.assertEqual(len(ids), len(set(ids)))
                 self.assertLessEqual(METRIC_REFERENCE_ENTRIES | METRIC_REFERENCE_SECTIONS, set(ids))
-                self.assertEqual(set(re.findall(r'\bhref="#([^"]+)"', rendered)), METRIC_REFERENCE_SECTIONS)
+                self.assertIn("topics", ids)
+                self.assertEqual(set(re.findall(r'\bhref="#([^"]+)"', rendered)), METRIC_REFERENCE_SECTIONS | {"topics"})
                 continue  # The app's linked reference is a utility document, shared with Pages.
             for key in ("description", "og:title", "og:description", "og:url", "twitter:title",
                         "twitter:description", "twitter:card"):

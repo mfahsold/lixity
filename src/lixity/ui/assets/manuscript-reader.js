@@ -37,7 +37,7 @@
   sidebar.addEventListener("change", function() { update(); });
   if (typeof ResizeObserver === "function") new ResizeObserver(threadHeight).observe(thread);
   placeThread();
-  var passage = null, dossier = null, pendingDossier = null, returnSerial = 0;
+  var passage = null, dossier = null, pendingDossier = null, cue = null, returnSerial = 0;
   function context() {
     var host = document.getElementById("manuscript-pdf-form") || document.getElementById("workspace-reader") || document.body;
     return [researchContextToken(), researchSelectionProjectId, host.dataset.projectToken,
@@ -52,13 +52,18 @@
     if (dossier && !current(dossier)) dossier = null;
     if (pendingDossier && !current(pendingDossier)) pendingDossier = null;
     if (passage && !passage.valid()) passage = null;
+    if (cue && !cue.valid()) cue = null;
     // A passage return is redundant while that passage is already in view.
     // Only the desktop sidebar thread hides: the mobile thread is in-flow and
     // toggling it while reading would shift the prose.
     var atOrigin = !dossier && passage && sidebar.matches && typeof passage.atOrigin === "function" && passage.atOrigin();
-    thread.hidden = button.hidden = (!dossier && !passage) || Boolean(atOrigin);
-    text(button, uiLabel(dossier ? "reading_back_dossier" : "reading_back"));
-    text(originText, dossier ? uiFormat("reading_dossier_origin", {title: dossier.reading.title, revision: dossier.reading.revision}) : passage ? passage.description : "");
+    thread.hidden = button.hidden = !cue && ((!dossier && !passage) || Boolean(atOrigin));
+    if (button.hasAttribute("data-tense-return") !== Boolean(cue)) {
+      button.toggleAttribute("data-tense-return", Boolean(cue));
+      button.dataset.help = uiLabel(cue ? "reading_tense_return" : "reading_help_return");
+    }
+    text(button, uiLabel(cue ? "reading_tense_return" : dossier ? "reading_back_dossier" : "reading_back"));
+    text(originText, cue ? "" : dossier ? uiFormat("reading_dossier_origin", {title: dossier.reading.title, revision: dossier.reading.revision}) : passage ? passage.description : "");
     threadHeight();
   }
   function capture(reading, control) {
@@ -107,9 +112,16 @@
     }
     update();
   }).observe(document.body, {subtree: true, childList: true, attributes: true,
-    attributeFilter: ["data-project-token", "data-manuscript-project-token", "data-research-token", "data-manuscript-source-sha256", "data-dossier-reading", "open"]});
+    attributeFilter: ["data-project-token", "data-manuscript-project-token", "data-research-token", "data-manuscript-source-sha256",
+      "data-paragraph-evidence-view", "data-paragraph-sha256", "data-dossier-reading", "open"]});
   button.addEventListener("click", function() {
+    var returningCue = cue;
     update();
+    if (returningCue && !cue) return;
+    if (cue) {
+      var selected = cue;
+      cue = null; update(); selected.restore(); return;
+    }
     if (!dossier) {
       if (!passage) return;
       var previous = passage; passage = null; ++returnSerial; update(); previous.restore(); return;
@@ -144,6 +156,9 @@
   window.LixityReadingThread = {
     hasDossier: function() { return current(dossier) || current(pendingDossier); },
     hasPassage: function() { return Boolean(passage && passage.valid()); },
+    // A mobile jump to a cue temporarily takes precedence over a longer
+    // passage or dossier journey. Keep that earlier origin intact.
+    rememberCue: function(value) { cue = value; update(); },
     rememberPassage: function(value) { passage = value; dossier = null; ++returnSerial; update(); }
   };
   update();
@@ -238,6 +253,8 @@
   var inspector = document.getElementById("reader-inspector");
   var inspectorBody = document.getElementById("reader-inspector-body");
   var tenseReturns = new WeakMap();
+  var reviewReturn = null;
+  narrowContext.addEventListener("change", function() { readingThread?.rememberCue(null); });
   var focus = document.getElementById("reader-focus");
   var focusShortcuts = focus.getAttribute("aria-keyshortcuts") || "";
   var directSpeechBtn = document.getElementById("reader-direct-speech");
@@ -764,6 +781,30 @@
     note.textContent = text;
     return note;
   }
+  function fitInspectorControl(control) {
+    // Let the explanation follow the cue, keeping the button and focus ring
+    // clear of the sticky context tabs even when the explanation is long.
+    var bounds = dock.getBoundingClientRect(), rect = control.getBoundingClientRect();
+    var top = bounds.top + (parseFloat(getComputedStyle(dock).scrollPaddingTop) || 0) + 8;
+    var detail = control.closest(".reader-tense-group")?.querySelector(".reader-tense-selection:not(:empty)");
+    var end = (detail ? detail.getBoundingClientRect() : rect).bottom + 8;
+    dock.scrollTop += Math.min(rect.top - top, Math.max(0, end - bounds.bottom));
+  }
+  function focusInspectorControl(control) {
+    if (narrowContext.matches) {
+      setPassageScrollMargin(dock);
+      dock.scrollIntoView({block:"start", behavior:"instant"});
+    }
+    fitInspectorControl(control);
+    control.focus({preventScroll:true});
+  }
+  function cueReturn(control, current) {
+    if (!narrowContext.matches || !readingThread) return;
+    readingThread.rememberCue({
+      valid:function() {return narrowContext.matches && current() && control.isConnected && !control.closest("details:not([open])");},
+      restore:function() {focusInspectorControl(control);}
+    });
+  }
   function tensePositions(evidence) {
     var table = document.createElement("table");
     table.className = "reader-tense-positions";
@@ -829,7 +870,7 @@
         var current = beginReveal();
         if (!current()) return;
         var ok = false;
-        try { ok = await owner.revealTenseAnchor(panel, target, anchor, current); } catch (_) { /* No guessed range. */ }
+        try { ok = await owner.revealTenseAnchor(panel, target, anchor, current, () => cueReturn(jump, current)); } catch (_) { /* No guessed range. */ }
         if (ok && current()) clearSelected();
         if (!ok && current()) {
           jump.disabled = true;
@@ -864,6 +905,34 @@
     if (cue.position) parts.push(uiLabel("reading_tense_" + (cue.reason || cue.position)));
     if (cue.construction) parts.push(uiLabel("reading_tense_" + cue.construction));
     return parts.join(" · ");
+  }
+  function tenseCueFilter(host, groups, onChange) {
+    var positions = new Set();
+    groups.forEach(group => group.items.forEach(item => positions.add(item.position)));
+    if (positions.size < 2 || positions.has(undefined)) return;
+    var filter = document.createElement("fieldset");
+    filter.className = "reader-tense-filter";
+    var legend = document.createElement("legend");
+    legend.textContent = uiLabel("reading_tense_filter");
+    filter.appendChild(legend);
+    ["all", "outside", "inside", "uncertain"].forEach(function(position) {
+      if (position !== "all" && !positions.has(position)) return;
+      var option = document.createElement("label"), choice = document.createElement("input");
+      choice.type = "radio"; choice.name = "reader-tense-position"; choice.value = position;
+      choice.checked = position === "all";
+      option.append(choice, uiLabel("reading_tense_" + position));
+      filter.appendChild(option);
+    });
+    var help = tenseNote("", "ctl-note");
+    help.setAttribute("role", "status");
+    filter.appendChild(help);
+    filter.addEventListener("change", function(event) {
+      var value = event.target.value;
+      onChange();
+      groups.forEach(group => group.show(value));
+      help.textContent = value === "all" ? "" : uiLabel("reading_tense_filter_help");
+    });
+    host.insertBefore(filter, groups[0].node);
   }
   async function renderTenseCues(panel, host, counts) {
     var owner = window.LixityAnalysisEvidence, source = paragraphContent[panel.id];
@@ -901,7 +970,7 @@
       });
       host.appendChild(grammarNote);
     }
-    var complete = true, selected = null, extraCounts;
+    var complete = true, selected = null, extraCounts, cueGroups = [];
     function clearSelected() {
       if (selected) {
         selected.button.removeAttribute("aria-current");
@@ -919,17 +988,17 @@
       if (!layer.cues.length) return;
       var group = document.createElement("section"); group.className = "reader-tense-group";
       group.setAttribute("aria-label", uiLabel("reading_tense_" + key));
-      var title = document.createElement("strong"); title.textContent = uiLabel("reading_tense_" + key); group.appendChild(title);
+      var title = document.createElement("strong"), items = [];
+      group.appendChild(title);
       var position = layer.cues[0].position;
       var uniform = position && layer.cues.every(cue => cue.position === position);
-      if (uniform) title.append(" · " + uiLabel("reading_tense_" + position));
       var cues = document.createElement("div"); cues.className = "reader-tense-cues";
       var extra = document.createElement("details"), summary = document.createElement("summary");
-      summary.textContent = uiCountFormat("reading_tense_more", layer.cues.length - 3); extra.appendChild(summary);
+      extra.appendChild(summary);
       var rest = document.createElement("div"); rest.className = "reader-tense-cues"; extra.appendChild(rest);
       var detail = tenseNote("", "ctl-note reader-tense-selection");
       detail.setAttribute("role", "status");
-      layer.cues.forEach(function(cue, index) {
+      layer.cues.forEach(function(cue) {
         var button = document.createElement("button"); button.type = "button"; button.className = "ctl reader-tense-cue";
         button.textContent = cue.quote; button.title = uiLabel("reading_tense_cue_help");
         var label = tenseCueLabel(cue, key, layer);
@@ -938,7 +1007,7 @@
           var active = beginReveal();
           if (!active()) return;
           var revealed = false;
-          try { revealed = await owner.revealTense(panel, key, cue.index, active, restoring); } catch (_) { /* Recheck failed; do not guess a range. */ }
+          try { revealed = await owner.revealTense(panel, key, cue.index, active, restoring, () => cueReturn(button, active)); } catch (_) { /* Recheck failed; do not guess a range. */ }
           if (!active()) return;
           if (!revealed) {
             host.textContent = uiLabel("reading_tense_unmapped");
@@ -949,29 +1018,45 @@
           clearSelected();
           selected = {button:button, detail:detail};
           button.setAttribute("aria-current", "true");
+          (button.closest(".reader-tense-pair") || button).after(detail);
           var sensitive = evidence.context?.sensitive;
           detail.textContent = label + (sensitive === key || sensitive === "both" ?
             " " + uiFormat("triage_mix_sensitive", {tense:uiLabel(key)}) : "");
-          if (!narrowContext.matches && dock) {
-            var delta = detail.getBoundingClientRect().bottom - dock.getBoundingClientRect().bottom;
-            if (delta > 0) dock.scrollTop += Math.min(delta + 8,
-              Math.max(0, button.getBoundingClientRect().top - dock.getBoundingClientRect().top - 8));
-          }
+          if (!narrowContext.matches && dock) fitInspectorControl(button);
         }
         button.addEventListener("click", function() {selectCue(false);});
         tenseReturns.set(button, () => selectCue(true));
-        var list = index < 3 ? cues : rest;
-        if (uniform || !cue.position) list.appendChild(button);
-        else {
+        var node = button;
+        if (!uniform && cue.position) {
           var pair = document.createElement("span");
           pair.className = "reader-tense-pair";
           var hint = document.createElement("small");
           hint.textContent = uiLabel("reading_tense_" + cue.position);
-          pair.append(button, hint); list.appendChild(pair);
+          pair.append(button, hint); node = pair;
         }
+        items.push({node:node, position:cue.position});
       });
-      group.appendChild(cues); if (layer.cues.length > 3) group.appendChild(extra);
+      // Reuse verified buttons so each retains its original source index,
+      // ordinal and sensitivity even if it moves into the first three slots.
+      function show(value) {
+        var shown = value === "all" ? items : items.filter(item => item.position === value);
+        group.hidden = !shown.length;
+        var amount = shown.length === layer.count ? layer.count : shown.length + " / " + layer.count;
+        title.textContent = uiLabel("reading_tense_" + key) + " · " + amount;
+        if (uniform && value === "all") title.append(" · " + uiLabel("reading_tense_" + position));
+        cues.replaceChildren(); rest.replaceChildren();
+        shown.forEach(function(item, index) { (index < 3 ? cues : rest).appendChild(item.node); });
+        if (shown.length > 3) {
+          summary.textContent = uiCountFormat("reading_tense_more", shown.length - 3);
+          cues.after(extra);
+        } else extra.remove();
+      }
+      group.appendChild(cues); show("all");
       group.appendChild(detail); host.appendChild(group);
+      cueGroups.push({node:group, items:items, show:show});
+    });
+    if (evidence?.context) tenseCueFilter(host, cueGroups, function() {
+      ++serial; clearSelected(); owner.clearFilteredTense();
     });
     if (extraCounts) host.appendChild(extraCounts);
     if (!complete) {
@@ -1088,7 +1173,9 @@
     location.textContent = passageContext(panel); context.appendChild(location);
     if (window.LixityAnalysisReview && window.LixityAnalysisReview.available(panel)) {
       var review = actionButton("review", "triage_open", false);
-      review.addEventListener("click", function() {window.LixityAnalysisReview.open(panel);});
+      review.addEventListener("click", function() {
+        if (window.LixityAnalysisReview.open(panel)) reviewReturn = review;
+      });
       context.appendChild(review);
     }
     if (panel.classList.contains("flagged")) {
@@ -1096,7 +1183,7 @@
       var flagHeader = document.createElement("div"); flagHeader.className = "reader-passage-flag-header";
       var flagBadge = document.createElement("span");
       flagBadge.className = "badge sev-" + panel.dataset.severity;
-      flagBadge.textContent = uiLabel("severity_" + panel.dataset.severity);
+      flagBadge.textContent = panel.dataset.severity + " · " + uiLabel("severity_" + panel.dataset.severity);
       var flagTitle = document.createElement("span"); flagTitle.className = "reader-passage-flag-title";
       flagTitle.textContent = tenseTitle(panel);
       flagHeader.appendChild(flagBadge); flagHeader.appendChild(flagTitle);
@@ -1117,6 +1204,12 @@
       var guidance = document.createElement("p"); guidance.className = "ctl-note";
       guidance.textContent = uiLabel("reading_tense_flag_help") + " " + uiLabel("triage_author_guidance");
       help.append(helpTitle, guidance);
+      var guide = document.getElementById("reader-metric-reference");
+      if (guide) {
+        var link = guide.cloneNode(true);
+        link.removeAttribute("id"); link.href = document.body.dataset.metricGuide + "#flags";
+        help.appendChild(link);
+      }
       flagCard.append(flagHeader, reviewHint, cueHost, counts, help);
       context.appendChild(flagCard);
       // Verification is asynchronous; the context identity is checked before display.
@@ -1183,6 +1276,7 @@
   }
   if (dock) dock.appendChild(inspector);
   workbench.subscribe(function(state, previous) {
+    if (state.surface !== "overview" || state.view !== "analysis") reviewReturn = null;
     var sameDocument = state.view === "analysis" &&
       previous.view === "analysis" && state.surface === "document" && previous.surface === "document";
     var toolChanged = state.contextTool !== previous.contextTool && sameDocument;
@@ -1349,6 +1443,7 @@
     showValues(panel, point);
     inspectorTrigger = trigger;
     requestTool("analysis", panel, trigger, keepVisible);
+    if (dock) dock.scrollTop = 0;
     if (trigger) document.getElementById("reader-inspector-close").focus({preventScroll: true});
   }
   function run(action) {
@@ -1451,9 +1546,11 @@
   });
   document.getElementById("workbench-overview-open").addEventListener("click", showOverview);
   document.getElementById("workbench-overview-back").addEventListener("click", function() {
+    var review = reviewReturn;
     rememberPassageLocation(overviewAnchor && overviewAnchor.panel);
     workbench.dispatch({type: "surface", value: "document"}); restore(overviewAnchor, true);
-    document.getElementById("workbench-overview-open").focus({preventScroll: true});
+    if (review && !inspector.hidden && inspectorBody.contains(review)) focusInspectorControl(review);
+    else document.getElementById("workbench-overview-open").focus({preventScroll: true});
     // Keep the original reading position and open details. Re-verify the
     // selected occurrence without scrolling to it or replacing a text selection.
     var cue = inspectorBody.querySelector('.reader-tense-cue[aria-current="true"]');

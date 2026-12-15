@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,follow">
-<meta name="description" content="Was Lixity in deutschen Manuskripten zählt. Die Zahlen in dieser Übersicht sind Voreinstellungen. Im Projekt können andere Grenzen, Wortlisten oder Erkennungsmuster gelten.">
+<meta name="description" content="Was Lixity in deinem Manuskript zählt. Die Zahlen in dieser Übersicht sind Voreinstellungen. Im Projekt können andere Grenzen, Wortlisten oder Erkennungsmuster gelten.">
 <link rel="canonical" href="https://lixity.de/guides/metrics/de.html">
-<title>Was Lixity in deutschen Manuskripten zählt</title>
+<title>Was Lixity in deinem Manuskript zählt</title>
 <style>
 /* Canonical foundation shared by bundled dashboards and staged Pages. */
 :root {
@@ -178,7 +178,10 @@ a { color: var(--accent); text-underline-offset: 0.15em; }
 a:hover { color: var(--accent-hover); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 nav ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); list-style: none; padding: 0; }
-nav a { display: inline-block; padding-block: var(--space-1); }
+nav a, .topics { display: inline-block; padding-block: var(--space-1); }
+.section-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-block-end: var(--space-3); }
+.section-title h2 { margin: 0; flex: auto; }
+.topics { font-size: var(--text-small); }
 dl { margin-block: var(--space-3) 0; }
 dl > div { border-block-start: 1px solid var(--line); padding-block: var(--space-3); }
 dl > div:last-child { padding-block-end: 0; }
@@ -192,9 +195,9 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <body>
 <main>
 <header>
-<h1>Was Lixity in deutschen Manuskripten zählt</h1>
+<h1>Was Lixity in deinem Manuskript zählt</h1>
 <p>Die Zahlen in dieser Übersicht sind Voreinstellungen. Im Projekt können andere Grenzen, Wortlisten oder Erkennungsmuster gelten.</p>
-<nav aria-label="Analyse">
+<nav id="topics" tabindex="-1" aria-label="Alle Themen">
 <ul>
 <li><a href="#analysis-review">Analysehilfe</a></li>
 <li><a href="#measurements">Manuskript in Zahlen</a></li>
@@ -214,13 +217,13 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 </ul>
 </nav>
 </header>
-<section id="analysis-review" aria-labelledby="heading-analysis-review">
-<h2 id="heading-analysis-review">Analysehilfe</h2>
+<section id="analysis-review" aria-labelledby="heading-analysis-review" tabindex="-1">
+<div class="section-title"><h2 id="heading-analysis-review">Analysehilfe</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Wähle einen Messwert. Du siehst, welche Wörter oder Sätze einfließen, wie Lixity den Wert berechnet und wo die Zählung an Grenzen stößt.</p>
 <p>↓ niedriger, ↑ höher als für dieses Kapitel üblich. Lies den Absatz im Zusammenhang.</p>
 </section>
-<section id="measurements" aria-labelledby="heading-measurements">
-<h2 id="heading-measurements">Manuskript in Zahlen</h2>
+<section id="measurements" aria-labelledby="heading-measurements" tabindex="-1">
+<div class="section-title"><h2 id="heading-measurements">Manuskript in Zahlen</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Die Kennzahlen erfassen Wortvielfalt auf unterschiedliche Weise. Vergleiche Kapitel mit ähnlicher Länge und Erzählstimme.</p>
 <dl>
 <div id="measure-words"><dt>Analysierte Wörter</dt><dd><p>Wörter der analysierten Prosa, einschließlich Vorspann, Listen und Zitatblöcken. Absatzprofile können weniger Text abdecken.</p></dd></div>
@@ -237,17 +240,25 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Langwörter</dt><dd><p>Anteil gezählter Wörter über der eingestellten Langwortgrenze. Das ist ein Bestandteil von LIX, nicht der LIX-Wert selbst. Wortlänge belegt weder Schwierigkeit noch Qualität.</p></dd></div>
 </dl>
 </section>
-<section id="flags" aria-labelledby="heading-flags">
-<h2 id="heading-flags">Zeitformhinweise</h2>
-<p>Absätze mit Hinweisen auf Tempuswechsel oder -mischung. Heuristik zur Prüfung im Textkontext.</p>
-<p>Lies am Übergang auch die Nachbarabsätze. Ein Wechsel kann zu einer Rückblende oder zu wörtlicher Rede gehören. Die Prüfung erfasst nur Tempusmuster.</p>
+<section id="flags" aria-labelledby="heading-flags" tabindex="-1">
+<div class="section-title"><h2 id="heading-flags">Zeitformhinweise</h2><a class="topics" href="#topics">Alle Themen</a></div>
+<p>Lixity markiert Absätze ab der gewählten Prüfstufe. Anlass ist eine Mischung von Zeitformen im Absatz oder ein Wechsel zum vorigen Absatz.</p>
+<p>Lies den Satz, in dem der Beleg steht. Wechselt hier die Stimme, erinnert sich jemand oder springt die Handlung in eine andere Zeit?</p>
 <dl>
-<div id="measure-severity"><dt>Hinweise ab Stufe</dt><dd><p>0 = unauffällig, 1 = beobachten, 2 = auffällig, 3 = starke Abweichung (Wechsel und Mischung). Heuristik, kein Fehlerurteil.</p><p>Schwelle für Tempushinweise: 1 = alle Stufen, 2 = Voreinstellung, 3 = nur starke Abweichungen.</p></dd></div>
-<div id="measure-chapter_tense"><dt>Zeitform</dt><dd><p>Bei weniger als 2 Belegen bleibt die Einordnung neutral. Ab 2 Belegen überwiegt eine Zeitform, wenn ihr Anteil über 60 % liegt. Andernfalls gilt „gemischt“.</p><p>Der Mischhinweis für einen Absatz hat eigene Schwellen. Auch wenn eine Zeitform überwiegt, kann ein Absatz die Mischschwelle erreichen.</p></dd></div>
+<div id="measure-tense_cue"><dt>Zählwerte und Vergleich</dt><dd><p>Ein Beleg kann mehrere Wörter umfassen. So zählt das englische Standardmuster „has arrived“ einmal als Vergangenheit, auch wenn die Ankunft für die Gegenwart wichtig ist. Je nach Methode kann die Zuordnung anders ausfallen.</p></dd></div>
+<div id="measure-chapter_tense"><dt>Welche Zeitform überwiegt?</dt><dd><p>Bei weniger als 2 Belegen bleibt die Einordnung neutral. Ab 2 Belegen überwiegt eine Zeitform, wenn ihr Anteil über 60 % liegt. Andernfalls gilt „gemischt“.</p><p>Der Mischhinweis für einen Absatz hat eigene Schwellen. Auch wenn eine Zeitform überwiegt, kann ein Absatz die Mischschwelle erreichen.</p></dd></div>
+<div id="measure-tense_mix"><dt>Wann ist die Mischschwelle nach der Standardregel erreicht?</dt><dd><p>Für eine Mischung braucht jede Zeitform mindestens 2 Belege und mindestens 25 % aller Belege.</p><p>Bei 9 Belegen für Präsens und 3 für Vergangenheit überwiegt das Präsens. Die Vergangenheit erreicht mit 25 % genau die Mischschwelle. Bei 9 und 2 wäre sie unterschritten. Das ist eine Rechenprobe am aktuellen Text.</p></dd></div>
+<div id="measure-tense_quotes"><dt>Zitate</dt><dd><p>Erreicht der Absatz die Schwelle auch außerhalb erkannter Zitate? Bei unklaren Grenzen bleibt die Antwort offen, wenn die möglichen Zählwerte zu unterschiedlichen Ergebnissen führen. Fehlen die nötigen Daten oder passt die Regel nicht, ist der Vergleich nicht verfügbar.</p><p>Zu Zitaten zählt auch markierte Rede. Dieser Vergleich berücksichtigt Nebensätze. Die Prüfpriorität bleibt unverändert.</p></dd></div>
+<div id="measure-tense_switch"><dt>Vorigen Absatz zeigen</dt><dd><p>Ein Wechsel liegt vor, wenn in zwei aufeinanderfolgenden Absätzen desselben Kapitels erst Präsens und dann Vergangenheit überwiegt oder umgekehrt. Ein Szenentrenner, ein Blockzitat oder ein anderer Textblock unterbricht den direkten Sprung. Der Wechsel kann trotzdem zählen. Am Kapitelanfang beginnt der Vergleich neu.</p></dd></div>
+<div id="measure-severity"><dt>Welche Hinweise erscheinen?</dt><dd><p>Stufe 0 bedeutet, dass weder Wechsel noch Mischung erkannt wurden. Stufen 1 bis 3 geben die Prüfpriorität an. Die englische Standardanalyse berücksichtigt dabei auch Zitate und Nebensätze. Ob der Wechsel passt, entscheidest du.</p><p>Ab Stufe 1 siehst du alle Zeitformhinweise. Die Voreinstellung 2 zeigt die Stufen 2 und 3. Wähle 3 für die höchste Priorität.</p></dd></div>
+<div id="measure-tense_chapters"><dt>Kapitel mit Zeitformhinweisen</dt><dd><p>Zeigt alle Absätze der Kapitel mit Zeitformhinweisen. Einzelne Hinweise filterst du in der Analyseübersicht unter „Textstellen prüfen“.</p></dd></div>
+<div id="measure-tense_reason"><dt>Grund oder Kontext</dt><dd><p>Die Filter grenzen nur diese Liste ein. Ein Absatz kann mehrere Gründe erfüllen. „Offen“ umfasst ungeprüfte und zurückgestellte Hinweise sowie veraltete Entscheidungen.</p></dd></div>
+<div id="measure-tense_position"><dt>Belege anzeigen</dt><dd><p>Der Filter ändert nur die Liste. Zählwerte und Vergleiche gelten für den ganzen Absatz.</p></dd></div>
+<div id="measure-tense_decision"><dt>Prüfentscheidung öffnen</dt><dd><p>Mit „Bewusst so gelassen“ hältst du eine bewusste Wahl fest. „Von mir geändert“ dokumentiert deine eigene Überarbeitung. Beide Entscheidungen lassen den Text unverändert. „Später prüfen“ lässt die Stelle offen.</p></dd></div>
 </dl>
 </section>
-<section id="pacing" aria-labelledby="heading-pacing">
-<h2 id="heading-pacing">Satzrhythmus</h2>
+<section id="pacing" aria-labelledby="heading-pacing" tabindex="-1">
+<div class="section-title"><h2 id="heading-pacing">Satzrhythmus</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Längere Balken bedeuten längere Sätze im Durchschnitt. Öffne zwei Kapitel mit unterschiedlich langen Balken und lies je einen Absatz laut. Wie verändern Dialog, Handlung und Absatzwechsel das Tempo?</p>
 <dl>
 <div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Schwankung der Satzlänge</dt><dd><p>Schwankung der Satzlängen relativ zum Mittel. 0 = gleich lange Sätze; höher = mehr Variation. Keine Qualitätsbewertung.</p><p>Zwei Stellen mit gleicher mittlerer Satzlänge können unterschiedlich klingen. Prüfe in der Verteilung, wie häufig kurze Sätze sind. Lies die Stelle in ihrer Reihenfolge, um Häufungen und Übergänge zu hören.</p></dd></div>
@@ -258,8 +269,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-first_person_start_rate"><dt><span id="measure-first_start"></span>Ich-Anfänge</dt><dd><p>Anteil erkannter Sätze, deren erstes gezähltes Wort »ich« ist. 50% bedeuten, dass die Hälfte so beginnt; das kann zur beabsichtigten Erzählstimme gehören.</p></dd></div>
 </dl>
 </section>
-<section id="dist" aria-labelledby="heading-dist">
-<h2 id="heading-dist">Satzlängen</h2>
+<section id="dist" aria-labelledby="heading-dist" tabindex="-1">
+<div class="section-title"><h2 id="heading-dist">Satzlängen</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Jede Zeile zeigt eine Satzlängengruppe, die Zahl ihrer Sätze und ihren Anteil an allen Sätzen. Lies einen Absatz laut und achte darauf, wie sich die Satzlänge ändert.</p>
 <p>Die vier Gruppen zählen bis 6, von 7 bis 15, von 16 bis 25 sowie mehr als 25 Wörter je Satz.</p>
 <dl>
@@ -267,8 +278,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-kaskade_pct"><dt><span id="measure-kaskade"></span>Lange Sätze</dt><dd><p>Anteil erkannter Sätze mit mehr als 25 Wörtern. Misst Satzlänge, keine syntaktische Verschachtelung.</p></dd></div>
 </dl>
 </section>
-<section id="sticky" aria-labelledby="heading-sticky">
-<h2 id="heading-sticky">Sätze mit vielen Funktionswörtern</h2>
+<section id="sticky" aria-labelledby="heading-sticky" tabindex="-1">
+<div class="section-title"><h2 id="heading-sticky">Sätze mit vielen Funktionswörtern</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Der Überblick zeigt, wie viele der erkannten Sätze zum Filter passen. Der Wert am einzelnen Satz zeigt den Anteil der Funktionswörter in diesem Satz.</p>
 <p>Artikel und Pronomen sind Beispiele für Funktionswörter. Öffne einen Beispielsatz und lies den Absatz, in dem er steht.</p>
 <dl>
@@ -276,8 +287,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-function"><dt><span id="measure-function_word_pct"></span><span id="measure-function_words"></span>Funktionswörter</dt><dd><p>Anteil der Wörter aus der sprachspezifischen Funktionswortliste, etwa Artikel und Pronomen. Höher = mehr Listentreffer, nicht weniger Inhalt.</p><p>Ist bei Wörtern wie „sie“, „das“ oder „damit“ klar, worauf sie sich beziehen?</p></dd></div>
 </dl>
 </section>
-<section id="dialogue" aria-labelledby="heading-dialogue">
-<h2 id="heading-dialogue">Zitate und markierte Rede</h2>
+<section id="dialogue" aria-labelledby="heading-dialogue" tabindex="-1">
+<div class="section-title"><h2 id="heading-dialogue">Zitate und markierte Rede</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Die Balken zeigen je Kapitel den Anteil der analysierten Wörter in erkannten Zitaten oder markierter Rede. Auch Gedanken und Titel können so markiert sein.</p>
 <p>Der Redeanteil gibt an, wie viel Prozent der Prosawörter in erkannten Zitaten oder markierter Rede stehen.</p>
 <dl>
@@ -289,8 +300,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-indirect_speech"><dt>Indirekte Rede</dt><dd><p>Lixity markiert Wortmuster für wiedergegebene Rede oder Gedanken außerhalb erkannter Zitate.</p><p>Lies den Satz mit dem davor. Ist erkennbar, wessen Aussage oder Gedanke wiedergegeben wird?</p></dd></div>
 </dl>
 </section>
-<section id="showing" aria-labelledby="heading-showing">
-<h2 id="heading-showing">Oberflächensignale</h2>
+<section id="showing" aria-labelledby="heading-showing" tabindex="-1">
+<div class="section-title"><h2 id="heading-showing">Oberflächensignale</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Die Listen zählen Treffer von Wortmustern je 1.000 Wörter. Das macht Kapitel unterschiedlicher Länge leichter vergleichbar. Lies die Fundstelle, um zu erkennen, was das Wort dort leistet.</p>
 <dl>
 <div id="measure-filter"><dt><span id="measure-filter_density"></span><span id="measure-perception"></span>Perzeptionsfilter</dt><dd><p>Treffer des eingestellten Wortmusters für Wahrnehmung, Gedanken und Erinnerungen je 1.000 Wörter. Lies die Stelle und prüfe, wessen Wahrnehmung oder Gedanke hier erzählt wird.</p><p>Ist klar, wer hier etwas wahrnimmt, sich erinnert oder nachdenkt?</p></dd></div>
@@ -301,15 +312,15 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-adjective_density"><dt>Adjektiv-Endungen</dt><dd><p>Wörter mit ausgewählten Adjektiv-Endungen je 1.000 Wörter. Heuristik: Andere Endungen fehlen; auch andere Wortarten können passen.</p></dd></div>
 </dl>
 </section>
-<section id="motifs" aria-labelledby="heading-motifs">
-<h2 id="heading-motifs">Motive &amp; Wiederholungen</h2>
+<section id="motifs" aria-labelledby="heading-motifs" tabindex="-1">
+<div class="section-title"><h2 id="heading-motifs">Motive &amp; Wiederholungen</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Ein Projektmotiv zählt Treffer eines hinterlegten Suchmusters. Die Wiederholungssuche findet wiederkehrende Wortfolgen. Beim Lesen zeigt sich, ob etwa «am Fenster» als Leitmotiv, Ortsangabe oder unbeabsichtigte Wiederholung wirkt.</p>
 <dl>
 <div id="measure-echo"><dt>Wortwiederholungen</dt><dd><p>Lixity zählt jedes Vorkommen eines Worts ab vier Zeichen, das sich im selben Absatz wiederholt und auf der Funktionswortliste fehlt. Groß- und Kleinschreibung zählen gleich.</p><p>Lies die Fundstellen nacheinander. Soll die Wiederholung die Stellen verbinden oder einen Gedanken betonen?</p></dd></div>
 </dl>
 </section>
-<section id="characters" aria-labelledby="heading-characters">
-<h2 id="heading-characters">Namensnennungen</h2>
+<section id="characters" aria-labelledby="heading-characters" tabindex="-1">
+<div class="section-title"><h2 id="heading-characters">Namensnennungen</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Zählt Namen im Text, nicht die Anwesenheit in einer Szene. Namensmuster können sich überschneiden; eine Nennung kann bei mehreren Figuren zählen. Perspektivkapitel stammen aus den Projektangaben.</p>
 <p>Hinterlege die Namen oder Namensmuster der Figuren im Projekt. Bei einer längeren Lücke in den Namensnennungen kannst du im Text prüfen, ob die Figur weiter über Pronomen auftaucht.</p>
 <dl>
@@ -319,14 +330,14 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-chr_interactions"><dt>Figuren-Interaktionen</dt><dd><p>Deterministische Sprecherwechsel zwischen direkt aufeinanderfolgenden zugeordneten Redezügen sowie gemeinsame Kapitelpräsenz. Deskriptives Signal, keine Wertung.</p></dd></div>
 </dl>
 </section>
-<section id="scenes" aria-labelledby="heading-scenes">
-<h2 id="heading-scenes">Szenen &amp; Stilregister</h2>
+<section id="scenes" aria-labelledby="heading-scenes" tabindex="-1">
+<div class="section-title"><h2 id="heading-scenes">Szenen &amp; Stilregister</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Lixity misst jede Szene einzeln. Register und Zielbereiche legst du in lixity.toml fest. Ohne Szenentrenner misst Lixity jedes Kapitel als eine Szene.</p>
 <p>Wort- und Satzzahlen zeigen die Datenbasis. HD-D fehlt unter 100 Wörtern; Satzvariation fehlt bei nur einem Satz. Standardfehler sind Näherungen, keine validierten Konfidenzintervalle. Ein Strich bedeutet nicht verfügbar; auch ein beobachteter Nullwert belegt keine Sicherheit.</p>
 <p>Rein deskriptive Übergangssignale (Zeit, Ort, Figur) innerhalb expliziter Szenen; keine Strukturvorgabe.</p>
 </section>
-<section id="style" aria-labelledby="heading-style">
-<h2 id="heading-style">Stil</h2>
+<section id="style" aria-labelledby="heading-style" tabindex="-1">
+<div class="section-title"><h2 id="heading-style">Stil</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Vergleiche ein Kapitel mit den typischen Werten messbarer Kapitel desselben Manuskripts. Prüfe zunächst den Rohwert und die Textmenge. Ein Briefkapitel darf sich bewusst vom Erzähltext abheben.</p>
 <p>Für den Vergleich braucht ein Merkmal mindestens 2 messbare Kapitel. Sind ihre Werte gleich, fehlt die Streuung für den Vergleich.</p>
 <p>Plus bedeutet mehr als für dieses Manuskript typisch, Minus bedeutet weniger. Wähle eine Zelle, um die Werte in ihrer Einheit zu sehen, etwa in Wörtern je Satz, und das Kapitel zu lesen.</p>
@@ -340,8 +351,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-fdr"><dt>Unkalibrierte Auswahl (Selbstvergleich)</dt><dd><p>Bei vielen Kapitelvergleichen markiert eine nominale Mehrfachtest-Regel eine Prüfauswahl. Die Signale mit ihrer Stärke und dem Textkontext lesen; Fehlerraten für Kapiteldaten sind nicht kalibriert.</p></dd></div>
 </dl>
 </section>
-<section id="matrix" aria-labelledby="heading-matrix">
-<h2 id="heading-matrix">Kapitelmatrix</h2>
+<section id="matrix" aria-labelledby="heading-matrix" tabindex="-1">
+<div class="section-title"><h2 id="heading-matrix">Kapitelmatrix</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Jede Zeile fasst ein Kapitel zusammen. Ein Strich steht für einen fehlenden Vergleichswert. Öffne eine markierte Stelle und prüfe, ob das Muster zur Funktion des Kapitels passt.</p>
 <dl>
 <div id="measure-chapter_flags"><dt>Zeitformhinweise</dt><dd><p>Anzahl der Absätze ab der aktiven Schwereschwelle. Prüfhinweise, keine Fehlerzahl und keine FDR-Ergebnisse.</p></dd></div>
@@ -349,13 +360,13 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-layer"><dt>Zum Vergleich</dt><dd><p>Absatzwerte relativ zum Kapitelmedian: Blau = niedriger, Orange = höher. Ring = Abweichung |z| ≥ 1,5; keine Qualitätsbewertung.</p></dd></div>
 </dl>
 </section>
-<section id="register-targets" aria-labelledby="heading-register-targets">
-<h2 id="heading-register-targets">Kapitelregister (optional)</h2>
+<section id="register-targets" aria-labelledby="heading-register-targets" tabindex="-1">
+<div class="section-title"><h2 id="heading-register-targets">Kapitelregister (optional)</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Bündelt Kapitel mit eigener Stimme (z. B. Briefe oder Neben-Erzähler). Zugeordnete Kapitel überspringen FDR-Marken; z-Werte vergleichen weiter mit dem Buch. Keine Qualitätsnote.</p>
 <p>Szenenziele werden getrennt in lixity.toml festgelegt. Analysefilter ändern nur die Anzeige, nicht die Vergleichsbasis.</p>
 </section>
-<section id="revisions" aria-labelledby="heading-revisions">
-<h2 id="heading-revisions">Fassungen vergleichen</h2>
+<section id="revisions" aria-labelledby="heading-revisions" tabindex="-1">
+<div class="section-title"><h2 id="heading-revisions">Fassungen vergleichen</h2><a class="topics" href="#topics">Alle Themen</a></div>
 <p>Im Fassungsvergleich werden bestätigter Text, aktuelle Datei und Entwurf mit denselben Einstellungen gemessen. Sinkt die mittlere Satzlänge von 12 auf 8 Wörter, beträgt die Änderung −4 Wörter pro Satz. Schau im Textvergleich, ob beispielsweise lange Sätze gestrichen oder kurze ergänzt wurden. Lücken im gespeicherten Verlauf bedeuten fehlende vergleichbare Messwerte.</p>
 <p>Kapiteländerungen werden erst angezeigt, wenn klar ist, welches Kapitel welchem entspricht.</p>
 </section>

@@ -4206,7 +4206,10 @@ function activate(el) {
       window.LixityMetricContext.open(el)) return;
   // drill-down: carry the context filters on the way to the deeper level
   if (el.getAttribute("data-only") && layerOnly) setFilter(layerOnly, "layer-only", true);
-  if (el.getAttribute("data-flags")) setFilter(document.getElementById("filter-flags"), "only-flags", true);
+  // Opening a cue or its queue must not silently narrow the manuscript to flagged chapters.
+  if (el.getAttribute("data-flags") && !el.closest("#flags") && el.dataset.jump !== "#flags") {
+    setFilter(document.getElementById("filter-flags"), "only-flags", true);
+  }
   if (el.matches("td.z[data-chapter]")) { jumpToChapter(el); return; }
   if (el.hasAttribute("data-line")) { jumpToLine(el); return; }
   var key = el.getAttribute("data-layer");
@@ -6061,17 +6064,21 @@ function syncSelectPills(selectId) {
     return items;
   }
 
+  // Both panels use the book's precomputed locations even before reader evidence loads.
+  function rhythmLocations(target) {
+    if (!sentenceGroupMatches) return null;
+    var bucket = target.closest("#pacing-rhythm-buckets") ? sentenceGroupMatches.rhythm : sentenceGroupMatches.distribution;
+    var list = bucket && bucket[target.dataset.rhythmGroup];
+    return Array.isArray(list) ? list : null;
+  }
+
   function resolveRhythmMatches(target) {
     var chapter = evidenceChapter(target);
-    var groupKey = target && target.dataset && target.dataset.rhythmGroup;
-    if (groupKey && sentenceGroupMatches) {
-      var bucket = target.closest("#pacing-rhythm-buckets") ? sentenceGroupMatches.rhythm : sentenceGroupMatches.distribution;
-      var list = bucket && bucket[groupKey];
-      if (Array.isArray(list)) {
-        return list.filter(function (m) { return inChapter(m.paragraph_id, chapter); }).map(function (m) {
-          return { paragraphId: m.paragraph_id, layerKey: "asl", spanIndex: m.span_index };
-        });
-      }
+    var list = rhythmLocations(target);
+    if (list) {
+      return list.filter(function (m) { return inChapter(m.paragraph_id, chapter); }).map(function (m) {
+        return { paragraphId: m.paragraph_id, layerKey: "asl", spanIndex: m.span_index };
+      });
     }
     var minW = Number(target.dataset.rhythmMinWords);
     var maxW = target.dataset.rhythmMaxWords ? Number(target.dataset.rhythmMaxWords) : null;
@@ -6184,8 +6191,21 @@ function syncSelectPills(selectId) {
   window.LixityJumpToRhythmGroup = jumpToRhythmGroup;
 
   function refreshEvidenceActions(root) {
-    root.querySelectorAll(".rhythm-jump-btn[data-rhythm-min-words]").forEach(function (btn) {
-      btn.hidden = !resolveRhythmMatches(btn).length;
+    root.querySelectorAll(".rhythm-jump-btn, #pacing-rhythm-buckets [data-rhythm-group]").forEach(function (control) {
+      var chapter = evidenceChapter(control);
+      var list = rhythmLocations(control);
+      var available = list ? list.some(function (item) {return inChapter(item.paragraph_id, chapter);}) :
+        resolveRhythmMatches(control).length > 0;
+      if (control.matches("button")) { control.hidden = !available; return; }
+      // The book-wide share remains visible when this chapter has no example.
+      control.classList.toggle("kpi-link", available);
+      if (available) {
+        control.setAttribute("role", "button");
+        control.tabIndex = 0;
+      } else {
+        control.removeAttribute("role");
+        control.removeAttribute("tabindex");
+      }
     });
     root.querySelectorAll("[data-pattern-jump]").forEach(function (btn) {
       var chapter = evidenceChapter(btn);
@@ -6196,8 +6216,19 @@ function syncSelectPills(selectId) {
   document.querySelectorAll(".chapter-evidence-actions").forEach(function (strip) {
     var picker = strip.querySelector("[data-evidence-chapter]");
     if (!picker) return;
-    strip.hidden = !strip.querySelector("[data-pattern-jump]:not([disabled]), .rhythm-jump-btn:not([hidden])");
-    picker.addEventListener("change", function () { refreshEvidenceActions(strip.closest(".panel")); });
+    var examples = "[data-pattern-jump]:enabled, .rhythm-jump-btn:not([hidden])";
+    var empty = el("p", {className:"ctl-note", attrs:{role:"status"}}, L("reader_evidence_results_filtered"));
+    strip.appendChild(empty);
+    function updateStrip() {
+      var available = Boolean(strip.querySelector(examples));
+      strip.hidden = !available && !picker.value;
+      empty.hidden = available || strip.hidden;
+    }
+    updateStrip();
+    picker.addEventListener("change", function () {
+      refreshEvidenceActions(strip.closest(".panel"));
+      updateStrip();
+    });
   });
 
   document.addEventListener("click", function (event) {
@@ -20902,7 +20933,7 @@ window.LixityManuscriptLinks = {
   sidebar.addEventListener("change", function() { update(); });
   if (typeof ResizeObserver === "function") new ResizeObserver(threadHeight).observe(thread);
   placeThread();
-  var passage = null, dossier = null, pendingDossier = null, returnSerial = 0;
+  var passage = null, dossier = null, pendingDossier = null, cue = null, returnSerial = 0;
   function context() {
     var host = document.getElementById("manuscript-pdf-form") || document.getElementById("workspace-reader") || document.body;
     return [researchContextToken(), researchSelectionProjectId, host.dataset.projectToken,
@@ -20917,13 +20948,18 @@ window.LixityManuscriptLinks = {
     if (dossier && !current(dossier)) dossier = null;
     if (pendingDossier && !current(pendingDossier)) pendingDossier = null;
     if (passage && !passage.valid()) passage = null;
+    if (cue && !cue.valid()) cue = null;
     // A passage return is redundant while that passage is already in view.
     // Only the desktop sidebar thread hides: the mobile thread is in-flow and
     // toggling it while reading would shift the prose.
     var atOrigin = !dossier && passage && sidebar.matches && typeof passage.atOrigin === "function" && passage.atOrigin();
-    thread.hidden = button.hidden = (!dossier && !passage) || Boolean(atOrigin);
-    text(button, uiLabel(dossier ? "reading_back_dossier" : "reading_back"));
-    text(originText, dossier ? uiFormat("reading_dossier_origin", {title: dossier.reading.title, revision: dossier.reading.revision}) : passage ? passage.description : "");
+    thread.hidden = button.hidden = !cue && ((!dossier && !passage) || Boolean(atOrigin));
+    if (button.hasAttribute("data-tense-return") !== Boolean(cue)) {
+      button.toggleAttribute("data-tense-return", Boolean(cue));
+      button.dataset.help = uiLabel(cue ? "reading_tense_return" : "reading_help_return");
+    }
+    text(button, uiLabel(cue ? "reading_tense_return" : dossier ? "reading_back_dossier" : "reading_back"));
+    text(originText, cue ? "" : dossier ? uiFormat("reading_dossier_origin", {title: dossier.reading.title, revision: dossier.reading.revision}) : passage ? passage.description : "");
     threadHeight();
   }
   function capture(reading, control) {
@@ -20972,9 +21008,16 @@ window.LixityManuscriptLinks = {
     }
     update();
   }).observe(document.body, {subtree: true, childList: true, attributes: true,
-    attributeFilter: ["data-project-token", "data-manuscript-project-token", "data-research-token", "data-manuscript-source-sha256", "data-dossier-reading", "open"]});
+    attributeFilter: ["data-project-token", "data-manuscript-project-token", "data-research-token", "data-manuscript-source-sha256",
+      "data-paragraph-evidence-view", "data-paragraph-sha256", "data-dossier-reading", "open"]});
   button.addEventListener("click", function() {
+    var returningCue = cue;
     update();
+    if (returningCue && !cue) return;
+    if (cue) {
+      var selected = cue;
+      cue = null; update(); selected.restore(); return;
+    }
     if (!dossier) {
       if (!passage) return;
       var previous = passage; passage = null; ++returnSerial; update(); previous.restore(); return;
@@ -21009,6 +21052,9 @@ window.LixityManuscriptLinks = {
   window.LixityReadingThread = {
     hasDossier: function() { return current(dossier) || current(pendingDossier); },
     hasPassage: function() { return Boolean(passage && passage.valid()); },
+    // A mobile jump to a cue temporarily takes precedence over a longer
+    // passage or dossier journey. Keep that earlier origin intact.
+    rememberCue: function(value) { cue = value; update(); },
     rememberPassage: function(value) { passage = value; dossier = null; ++returnSerial; update(); }
   };
   update();
@@ -21103,6 +21149,8 @@ window.LixityManuscriptLinks = {
   var inspector = document.getElementById("reader-inspector");
   var inspectorBody = document.getElementById("reader-inspector-body");
   var tenseReturns = new WeakMap();
+  var reviewReturn = null;
+  narrowContext.addEventListener("change", function() { readingThread?.rememberCue(null); });
   var focus = document.getElementById("reader-focus");
   var focusShortcuts = focus.getAttribute("aria-keyshortcuts") || "";
   var directSpeechBtn = document.getElementById("reader-direct-speech");
@@ -21629,6 +21677,30 @@ window.LixityManuscriptLinks = {
     note.textContent = text;
     return note;
   }
+  function fitInspectorControl(control) {
+    // Let the explanation follow the cue, keeping the button and focus ring
+    // clear of the sticky context tabs even when the explanation is long.
+    var bounds = dock.getBoundingClientRect(), rect = control.getBoundingClientRect();
+    var top = bounds.top + (parseFloat(getComputedStyle(dock).scrollPaddingTop) || 0) + 8;
+    var detail = control.closest(".reader-tense-group")?.querySelector(".reader-tense-selection:not(:empty)");
+    var end = (detail ? detail.getBoundingClientRect() : rect).bottom + 8;
+    dock.scrollTop += Math.min(rect.top - top, Math.max(0, end - bounds.bottom));
+  }
+  function focusInspectorControl(control) {
+    if (narrowContext.matches) {
+      setPassageScrollMargin(dock);
+      dock.scrollIntoView({block:"start", behavior:"instant"});
+    }
+    fitInspectorControl(control);
+    control.focus({preventScroll:true});
+  }
+  function cueReturn(control, current) {
+    if (!narrowContext.matches || !readingThread) return;
+    readingThread.rememberCue({
+      valid:function() {return narrowContext.matches && current() && control.isConnected && !control.closest("details:not([open])");},
+      restore:function() {focusInspectorControl(control);}
+    });
+  }
   function tensePositions(evidence) {
     var table = document.createElement("table");
     table.className = "reader-tense-positions";
@@ -21694,7 +21766,7 @@ window.LixityManuscriptLinks = {
         var current = beginReveal();
         if (!current()) return;
         var ok = false;
-        try { ok = await owner.revealTenseAnchor(panel, target, anchor, current); } catch (_) { /* No guessed range. */ }
+        try { ok = await owner.revealTenseAnchor(panel, target, anchor, current, () => cueReturn(jump, current)); } catch (_) { /* No guessed range. */ }
         if (ok && current()) clearSelected();
         if (!ok && current()) {
           jump.disabled = true;
@@ -21729,6 +21801,34 @@ window.LixityManuscriptLinks = {
     if (cue.position) parts.push(uiLabel("reading_tense_" + (cue.reason || cue.position)));
     if (cue.construction) parts.push(uiLabel("reading_tense_" + cue.construction));
     return parts.join(" · ");
+  }
+  function tenseCueFilter(host, groups, onChange) {
+    var positions = new Set();
+    groups.forEach(group => group.items.forEach(item => positions.add(item.position)));
+    if (positions.size < 2 || positions.has(undefined)) return;
+    var filter = document.createElement("fieldset");
+    filter.className = "reader-tense-filter";
+    var legend = document.createElement("legend");
+    legend.textContent = uiLabel("reading_tense_filter");
+    filter.appendChild(legend);
+    ["all", "outside", "inside", "uncertain"].forEach(function(position) {
+      if (position !== "all" && !positions.has(position)) return;
+      var option = document.createElement("label"), choice = document.createElement("input");
+      choice.type = "radio"; choice.name = "reader-tense-position"; choice.value = position;
+      choice.checked = position === "all";
+      option.append(choice, uiLabel("reading_tense_" + position));
+      filter.appendChild(option);
+    });
+    var help = tenseNote("", "ctl-note");
+    help.setAttribute("role", "status");
+    filter.appendChild(help);
+    filter.addEventListener("change", function(event) {
+      var value = event.target.value;
+      onChange();
+      groups.forEach(group => group.show(value));
+      help.textContent = value === "all" ? "" : uiLabel("reading_tense_filter_help");
+    });
+    host.insertBefore(filter, groups[0].node);
   }
   async function renderTenseCues(panel, host, counts) {
     var owner = window.LixityAnalysisEvidence, source = paragraphContent[panel.id];
@@ -21766,7 +21866,7 @@ window.LixityManuscriptLinks = {
       });
       host.appendChild(grammarNote);
     }
-    var complete = true, selected = null, extraCounts;
+    var complete = true, selected = null, extraCounts, cueGroups = [];
     function clearSelected() {
       if (selected) {
         selected.button.removeAttribute("aria-current");
@@ -21784,17 +21884,17 @@ window.LixityManuscriptLinks = {
       if (!layer.cues.length) return;
       var group = document.createElement("section"); group.className = "reader-tense-group";
       group.setAttribute("aria-label", uiLabel("reading_tense_" + key));
-      var title = document.createElement("strong"); title.textContent = uiLabel("reading_tense_" + key); group.appendChild(title);
+      var title = document.createElement("strong"), items = [];
+      group.appendChild(title);
       var position = layer.cues[0].position;
       var uniform = position && layer.cues.every(cue => cue.position === position);
-      if (uniform) title.append(" · " + uiLabel("reading_tense_" + position));
       var cues = document.createElement("div"); cues.className = "reader-tense-cues";
       var extra = document.createElement("details"), summary = document.createElement("summary");
-      summary.textContent = uiCountFormat("reading_tense_more", layer.cues.length - 3); extra.appendChild(summary);
+      extra.appendChild(summary);
       var rest = document.createElement("div"); rest.className = "reader-tense-cues"; extra.appendChild(rest);
       var detail = tenseNote("", "ctl-note reader-tense-selection");
       detail.setAttribute("role", "status");
-      layer.cues.forEach(function(cue, index) {
+      layer.cues.forEach(function(cue) {
         var button = document.createElement("button"); button.type = "button"; button.className = "ctl reader-tense-cue";
         button.textContent = cue.quote; button.title = uiLabel("reading_tense_cue_help");
         var label = tenseCueLabel(cue, key, layer);
@@ -21803,7 +21903,7 @@ window.LixityManuscriptLinks = {
           var active = beginReveal();
           if (!active()) return;
           var revealed = false;
-          try { revealed = await owner.revealTense(panel, key, cue.index, active, restoring); } catch (_) { /* Recheck failed; do not guess a range. */ }
+          try { revealed = await owner.revealTense(panel, key, cue.index, active, restoring, () => cueReturn(button, active)); } catch (_) { /* Recheck failed; do not guess a range. */ }
           if (!active()) return;
           if (!revealed) {
             host.textContent = uiLabel("reading_tense_unmapped");
@@ -21814,29 +21914,45 @@ window.LixityManuscriptLinks = {
           clearSelected();
           selected = {button:button, detail:detail};
           button.setAttribute("aria-current", "true");
+          (button.closest(".reader-tense-pair") || button).after(detail);
           var sensitive = evidence.context?.sensitive;
           detail.textContent = label + (sensitive === key || sensitive === "both" ?
             " " + uiFormat("triage_mix_sensitive", {tense:uiLabel(key)}) : "");
-          if (!narrowContext.matches && dock) {
-            var delta = detail.getBoundingClientRect().bottom - dock.getBoundingClientRect().bottom;
-            if (delta > 0) dock.scrollTop += Math.min(delta + 8,
-              Math.max(0, button.getBoundingClientRect().top - dock.getBoundingClientRect().top - 8));
-          }
+          if (!narrowContext.matches && dock) fitInspectorControl(button);
         }
         button.addEventListener("click", function() {selectCue(false);});
         tenseReturns.set(button, () => selectCue(true));
-        var list = index < 3 ? cues : rest;
-        if (uniform || !cue.position) list.appendChild(button);
-        else {
+        var node = button;
+        if (!uniform && cue.position) {
           var pair = document.createElement("span");
           pair.className = "reader-tense-pair";
           var hint = document.createElement("small");
           hint.textContent = uiLabel("reading_tense_" + cue.position);
-          pair.append(button, hint); list.appendChild(pair);
+          pair.append(button, hint); node = pair;
         }
+        items.push({node:node, position:cue.position});
       });
-      group.appendChild(cues); if (layer.cues.length > 3) group.appendChild(extra);
+      // Reuse verified buttons so each retains its original source index,
+      // ordinal and sensitivity even if it moves into the first three slots.
+      function show(value) {
+        var shown = value === "all" ? items : items.filter(item => item.position === value);
+        group.hidden = !shown.length;
+        var amount = shown.length === layer.count ? layer.count : shown.length + " / " + layer.count;
+        title.textContent = uiLabel("reading_tense_" + key) + " · " + amount;
+        if (uniform && value === "all") title.append(" · " + uiLabel("reading_tense_" + position));
+        cues.replaceChildren(); rest.replaceChildren();
+        shown.forEach(function(item, index) { (index < 3 ? cues : rest).appendChild(item.node); });
+        if (shown.length > 3) {
+          summary.textContent = uiCountFormat("reading_tense_more", shown.length - 3);
+          cues.after(extra);
+        } else extra.remove();
+      }
+      group.appendChild(cues); show("all");
       group.appendChild(detail); host.appendChild(group);
+      cueGroups.push({node:group, items:items, show:show});
+    });
+    if (evidence?.context) tenseCueFilter(host, cueGroups, function() {
+      ++serial; clearSelected(); owner.clearFilteredTense();
     });
     if (extraCounts) host.appendChild(extraCounts);
     if (!complete) {
@@ -21953,7 +22069,9 @@ window.LixityManuscriptLinks = {
     location.textContent = passageContext(panel); context.appendChild(location);
     if (window.LixityAnalysisReview && window.LixityAnalysisReview.available(panel)) {
       var review = actionButton("review", "triage_open", false);
-      review.addEventListener("click", function() {window.LixityAnalysisReview.open(panel);});
+      review.addEventListener("click", function() {
+        if (window.LixityAnalysisReview.open(panel)) reviewReturn = review;
+      });
       context.appendChild(review);
     }
     if (panel.classList.contains("flagged")) {
@@ -21961,7 +22079,7 @@ window.LixityManuscriptLinks = {
       var flagHeader = document.createElement("div"); flagHeader.className = "reader-passage-flag-header";
       var flagBadge = document.createElement("span");
       flagBadge.className = "badge sev-" + panel.dataset.severity;
-      flagBadge.textContent = uiLabel("severity_" + panel.dataset.severity);
+      flagBadge.textContent = panel.dataset.severity + " · " + uiLabel("severity_" + panel.dataset.severity);
       var flagTitle = document.createElement("span"); flagTitle.className = "reader-passage-flag-title";
       flagTitle.textContent = tenseTitle(panel);
       flagHeader.appendChild(flagBadge); flagHeader.appendChild(flagTitle);
@@ -21982,6 +22100,12 @@ window.LixityManuscriptLinks = {
       var guidance = document.createElement("p"); guidance.className = "ctl-note";
       guidance.textContent = uiLabel("reading_tense_flag_help") + " " + uiLabel("triage_author_guidance");
       help.append(helpTitle, guidance);
+      var guide = document.getElementById("reader-metric-reference");
+      if (guide) {
+        var link = guide.cloneNode(true);
+        link.removeAttribute("id"); link.href = document.body.dataset.metricGuide + "#flags";
+        help.appendChild(link);
+      }
       flagCard.append(flagHeader, reviewHint, cueHost, counts, help);
       context.appendChild(flagCard);
       // Verification is asynchronous; the context identity is checked before display.
@@ -22048,6 +22172,7 @@ window.LixityManuscriptLinks = {
   }
   if (dock) dock.appendChild(inspector);
   workbench.subscribe(function(state, previous) {
+    if (state.surface !== "overview" || state.view !== "analysis") reviewReturn = null;
     var sameDocument = state.view === "analysis" &&
       previous.view === "analysis" && state.surface === "document" && previous.surface === "document";
     var toolChanged = state.contextTool !== previous.contextTool && sameDocument;
@@ -22214,6 +22339,7 @@ window.LixityManuscriptLinks = {
     showValues(panel, point);
     inspectorTrigger = trigger;
     requestTool("analysis", panel, trigger, keepVisible);
+    if (dock) dock.scrollTop = 0;
     if (trigger) document.getElementById("reader-inspector-close").focus({preventScroll: true});
   }
   function run(action) {
@@ -22316,9 +22442,11 @@ window.LixityManuscriptLinks = {
   });
   document.getElementById("workbench-overview-open").addEventListener("click", showOverview);
   document.getElementById("workbench-overview-back").addEventListener("click", function() {
+    var review = reviewReturn;
     rememberPassageLocation(overviewAnchor && overviewAnchor.panel);
     workbench.dispatch({type: "surface", value: "document"}); restore(overviewAnchor, true);
-    document.getElementById("workbench-overview-open").focus({preventScroll: true});
+    if (review && !inspector.hidden && inspectorBody.contains(review)) focusInspectorControl(review);
+    else document.getElementById("workbench-overview-open").focus({preventScroll: true});
     // Keep the original reading position and open details. Re-verify the
     // selected occurrence without scrolling to it or replacing a text selection.
     var cue = inspectorBody.querySelector('.reader-tense-cue[aria-current="true"]');
@@ -23291,10 +23419,20 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   var textEncoder = null, zFormatters = Object.create(null);
   var lang = document.documentElement.lang || "en";
   var percentFormat = new Intl.NumberFormat(lang, {style:"percent", maximumFractionDigits:3});
-  var tensePanel = null;
+  var tensePanel = null, tenseSelection = null;
   function clearTense() {
     tensePanel = null;
     if (supported) CSS.highlights.delete("lixity-tense-current");
+    tenseSelection = null;
+  }
+  function clearFilteredTense() {
+    // The fallback belongs to this tool only while the same selection is
+    // still active. A reader's subsequent selection belongs to the reader.
+    var selection = window.getSelection();
+    if (tenseSelection && selection?.rangeCount === 1 && selection.getRangeAt(0) === tenseSelection) {
+      selection.removeAllRanges();
+    }
+    clearTense();
   }
 
   function active() {
@@ -23938,26 +24076,31 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }
     return result;
   }
-  function showTenseRange(panel, range, restoring) {
+  function showTenseRange(panel, range, restoring, beforeReveal) {
     if (!range.getClientRects().length) return false;
     close(false); clearTense();
-    if (!restoring) revealRange(panel, range);
+    if (!restoring) {
+      // Include a mobile return bar, if needed, in the measured sticky height.
+      beforeReveal?.();
+      revealRange(panel, range);
+    }
     tensePanel = panel;
     if (supported) CSS.highlights.set("lixity-tense-current", new Highlight(range));
     else if (!restoring) {
-      var selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range.cloneRange());
+      var selection = window.getSelection(); selection.removeAllRanges();
+      tenseSelection = range.cloneRange(); selection.addRange(tenseSelection);
     }
     return true;
   }
-  async function revealTense(panel, key, index, current, restoring) {
+  async function revealTense(panel, key, index, current, restoring, beforeReveal) {
     var record = await prepare(panel, null), layer = record.tense[key];
     if (!currentRecord(record) || !layer || !Number.isSafeInteger(index) || index < 0 || index >= layer.spans.length ||
         (current && !current())) return false;
-    return showTenseRange(panel, layer.spans[index].range, restoring);
+    return showTenseRange(panel, layer.spans[index].range, restoring, beforeReveal);
   }
   // Verify the exact text at the location supplied by the originating paragraph.
   // Looking up a neighbour must not fetch another batch or re-scan quotation marks.
-  async function revealTenseAnchor(panel, target, anchor, current) {
+  async function revealTenseAnchor(panel, target, anchor, current, beforeReveal) {
     var record = records.get(panel), entry = paragraphContent[target.id];
     if (!current() || !record || !currentRecord(record) || typeof entry?.[0] !== "string" ||
         !window.crypto?.subtle || !/^[a-f0-9]{64}$/.test(anchor.paragraph_sha256)) return false;
@@ -23977,7 +24120,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     if (!Number.isSafeInteger(left) || !Number.isSafeInteger(right) ||
         left < 0 || left >= right || right >= offsets.length) return false;
     if (!previous && (right !== left + 1 || !/^\p{Quotation_Mark}$/u.test(text.slice(offsets[left], offsets[right])))) return false;
-    return showTenseRange(target, LixityComponents.textRangeMap(prose)(offsets[left], offsets[right]));
+    return showTenseRange(target, LixityComponents.textRangeMap(prose)(offsets[left], offsets[right]), false, beforeReveal);
   }
   async function inspect(panel, trigger, point, focusOrigin, passageKey) {
     opening = null;
@@ -24140,7 +24283,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     if (event.relatedTarget && !host.contains(event.relatedTarget) && !insideReviewComparison(event.relatedTarget)) close(false);
   });
   document.addEventListener("pointerdown", function(event) {
-    lateTouchClick = null; cancelTouchTap(); clearTense();
+    lateTouchClick = null; cancelTouchTap();
+    if (!event.target.closest("[data-tense-return], .reader-tense-filter")) clearTense();
     if (!host.contains(event.target) && !insideReviewComparison(event.target)) close(false);
   }, {passive:true});
   document.addEventListener("focusin", function(event) {
@@ -24263,7 +24407,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     return !document.hidden && state.view === "analysis" && state.surface === "document";
   }
   window.LixityAnalysisEvidence = {inspect:inspect, inspectSpan:inspectSpan, available:available, highlightReturnedText:highlightReturnedText, tense:tenseEvidence, revealTense:revealTense, revealTenseAnchor:revealTenseAnchor,
-    closeGuided:function() {spanRequest++; if (card?.guided) close(false);}};
+    clearFilteredTense:clearFilteredTense, closeGuided:function() {spanRequest++; if (card?.guided) close(false);}};
   schedule();
 })();
 
@@ -24284,20 +24428,69 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   var native = panel.dataset.reviewCapable === "true" && !window.LixitySite.readOnly;
   if (!rows.length && !native) return;
   var accepted = null, pending = false, cursor = null;
+  var draftScope = null, requestedRow = null;
   function token() { return document.body.dataset.manuscriptProjectToken; }
   function label(key) { return uiLabel("triage_" + key); }
+  var signal = document.getElementById("triage-signal");
+  var reset = document.getElementById("triage-reset");
+  var refine = document.getElementById("triage-refine");
+  var selection = document.getElementById("triage-selection");
+  var empty = document.getElementById("triage-empty");
+  var table = panel.querySelector(".flags-wrap");
+  var filters = [chapter, signal, severity, filter].filter(Boolean);
+  var signals = new Map(rows.map(function(row) { return [row, row.dataset.triageSignals.split(" ")]; }));
+  var sourceOrder = rows.slice().sort(function(a, b) {return Number(a.dataset.reviewLine) - Number(b.dataset.reviewLine);});
+  var landing = document.querySelector("#analysis-next-passage [data-review-tense]");
+  var reason = document.getElementById("review-passage-reason");
+  var first = landing && reason && {description:reason.textContent, title:landing.textContent,
+    target:landing.dataset.target, line:landing.dataset.line};
+  function unfinished(row) {
+    return ["unreviewed", "stale", "later"].includes(row.dataset.reviewState);
+  }
+  function updateLanding() {
+    if (!native || !first) return;
+    var row = accepted && (sourceOrder.find(function(item) {
+      return unfinished(item) && item.dataset.reviewState !== "later";
+    }) || sourceOrder.find(unfinished));
+    var complete = accepted && !row;
+    var resume = row && (row.dataset.target !== first.target || row.dataset.reviewState !== "unreviewed");
+    landing.hidden = Boolean(complete);
+    landing.dataset.target = resume ? row.dataset.target : first.target;
+    landing.dataset.line = resume ? row.dataset.reviewLine : first.line;
+    landing.setAttribute("href", "#" + landing.dataset.target);
+    landing.textContent = resume ? label("continue") : first.title;
+    reason.textContent = complete ? label("finished") : resume ? uiFormat("review_passage_candidate", {
+      chapter:row.dataset.triageChapter, line:row.dataset.reviewLine,
+      reason:row.querySelector(".triage-reason summary").textContent
+    }) + " " + label(row.dataset.reviewState) : first.description;
+  }
+  function matches(row, control) {
+    if (!control.value) return true;
+    if (control === chapter) return row.dataset.triageChapter === control.value;
+    if (control === severity) return row.dataset.triageSeverity === control.value;
+    if (control === signal) return signals.get(row).includes(control.value);
+    return !accepted || (filter.value === "pending" ? unfinished(row) : row.dataset.reviewState === filter.value);
+  }
   function visible() { return rows.filter(function(row) {return !row.hidden;}); }
   function apply() {
     rows.forEach(function(row) {
-      row.hidden = Boolean(chapter && chapter.value && row.dataset.triageChapter !== chapter.value ||
-        severity && severity.value && row.dataset.triageSeverity !== severity.value ||
-        filter && filter.value && row.dataset.reviewState !== filter.value);
+      row.hidden = !filters.every(function(control) { return matches(row, control); });
     });
     var count = visible().length;
     progress.textContent = uiFormat("triage_progress", {shown:count, total:rows.length}) +
       (accepted ? " · " + uiFormat("triage_completed", {completed:accepted.completed, total:accepted.total}) : "") +
       (accepted && accepted.unmatched_decisions ? " · " + uiCountFormat("triage_unmatched", accepted.unmatched_decisions) : "");
+    if (filter) filter.disabled = !accepted;
+    if (selection) {
+      // Keep long translated values and chapter names readable when native selects elide them.
+      var selected = filters.filter(function(control) { return control.value && !control.disabled; });
+      selection.textContent = selected.map(function(control) { return control.selectedOptions[0].textContent; }).join(" · ");
+      selection.hidden = reset.hidden = selected.length === 0;
+    }
+    if (empty) empty.hidden = count > 0;
+    if (table) table.hidden = count === 0;
     if (next) next.disabled = !count;
+    updateLanding();
   }
   function controls(disabled) {
     panel.querySelectorAll(".triage-choice, [data-triage-save]").forEach(function(control) {
@@ -24310,7 +24503,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   var unmatchedSummary = document.createElement("summary");
   var unmatchedList = document.createElement("ul");
   unmatched.append(unmatchedSummary, unmatchedList);
-  progress.after(unmatched);
+  (progress.closest(".triage-actions") || progress).after(unmatched);
   function historyButton(detail, id, reviewedRevision) {
     var button = document.createElement("button");
     button.type = "button";
@@ -24455,6 +24648,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   function failed() {
     accepted = null;
+    draftScope = requestedRow = null;
+    if (filter) filter.value = "";
     showUnmatched(null);
     showDeferred(null);
     controls(true);
@@ -24468,8 +24663,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     if (window.LixityLog) LixityLog.warn("Analysis review state unavailable");
     apply();
   }
-  function accept(data) {
-    if (!data.ok || data.schema_version !== "lixity-analysis-review/1" || !Array.isArray(data.observations) ||
+  function accept(data, savedRow) {
+    if (!data?.ok || data.schema_version !== "lixity-analysis-review/1" || !Array.isArray(data.observations) ||
         data.source_sha256 !== document.body.dataset.manuscriptSourceSha256 ||
         !["analysis_sha256", "review_sha256"].every(function(key) {return /^[0-9a-f]{64}$/.test(data[key] || "");}) ||
         !Number.isSafeInteger(data.total) || data.total !== rows.length || data.observations.length !== rows.length ||
@@ -24499,17 +24694,29 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
             Number.isSafeInteger(item.start) && item.start >= 0 &&
             Number.isSafeInteger(item.end) && item.end > item.start;
         }))) return false;
+    // Saving a different layer invalidates the response, but can leave these observations unchanged.
+    var scope = data.source_sha256 + ":" + data.analysis_sha256;
+    var sameReview = draftScope === scope;
+    draftScope = scope;
     accepted = data;
     showUnmatched(data);
     showDeferred(data);
     rows.forEach(function(row) {
       var item = observations.get(row.dataset.reviewLine + ":" + row.dataset.reviewSha);
+      // Preserve drafts only when both the observation and its saved decision still agree.
+      var keepChoice = sameReview && row !== savedRow && row.dataset.observationId === item.id &&
+        row.dataset.reviewState === item.status;
       row.dataset.observationId = item.id;
       row.dataset.reviewState = item.status;
       showPrevious(row, item);
       row.querySelector(".triage-saved-state").textContent = label(item.status);
-      row.querySelector(".triage-choice").value = ["kept", "changed", "later"].includes(item.status) ? item.status : "";
+      if (!keepChoice) {
+        row.querySelector(".triage-choice").value = ["kept", "changed", "later"].includes(item.status) ? item.status : "";
+      }
     });
+    // A passage can be opened while the status filter is waiting for refreshed decisions.
+    if (requestedRow && filter && !matches(requestedRow, filter)) filter.value = "";
+    requestedRow = null;
     controls(false);
     reload.hidden = true;
     return true;
@@ -24539,9 +24746,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     // The regular overview action retains the reader's return position.
     document.getElementById("workbench-overview-open").click();
     if (window.LixityAnalysisNavigation) window.LixityAnalysisNavigation.reveal(row);
-    if (chapter.value && chapter.value !== row.dataset.triageChapter) chapter.value = "";
-    if (severity.value && severity.value !== row.dataset.triageSeverity) severity.value = "";
-    if (filter && filter.value && filter.value !== row.dataset.reviewState) filter.value = "";
+    requestedRow = accepted ? null : row;
+    filters.forEach(function(control) { if (!matches(row, control)) control.value = ""; });
     apply();
     cursor = row;
     var choice = row.querySelector(".triage-choice");
@@ -24552,12 +24758,28 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   window.LixityAnalysisReview = {available:function(passage) {return Boolean(passageRow(passage));}, open:openPassage};
   if (reload) reload.addEventListener("click", load);
-  [chapter, severity, filter].forEach(function(control) {if (control) control.addEventListener("change", apply);});
+  panel.querySelectorAll(".triage-controls, .triage-actions").forEach(function(group) {group.hidden = false;});
+  filters.forEach(function(control) {
+    control.addEventListener("change", function() { cursor = requestedRow = null; apply(); });
+  });
+  if (refine && filters.length) {
+    refine.hidden = false;
+    refine.addEventListener("click", function() {
+      refine.setAttribute("aria-expanded", String(refine.getAttribute("aria-expanded") !== "true"));
+    });
+  }
+  if (reset) reset.addEventListener("click", function() {
+    filters.forEach(function(control) {control.value = "";});
+    cursor = requestedRow = null;
+    apply();
+    (filters.find(function(control) {return !control.disabled && control.getClientRects().length;}) ||
+      (refine.getClientRects().length ? refine : next)).focus();
+  });
   if (next) next.addEventListener("click", function() {
     var candidates = visible();
     if (!candidates.length) return;
-    var index = candidates.indexOf(cursor);
-    cursor = candidates[(index + 1) % candidates.length];
+    var index = rows.indexOf(cursor);
+    cursor = rows.slice(index + 1).find(function(row) {return !row.hidden;}) || candidates[0];
     cursor.querySelector("[data-target]").click();
   });
   panel.addEventListener("click", function(event) {
@@ -24568,6 +24790,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     var row = save.closest(".flag-row"), choice = row.querySelector(".triage-choice").value;
     if (!choice) {row.querySelector(".triage-choice").focus(); return;}
     var selected = token(), before = accepted;
+    cursor = row;
+    var focused = save === document.activeElement;
     pending = true; controls(true);
     setStatus(status, uiLabel("form_saving"), "loading");
     window.LixityComponents.postJson(API + "/analysis-review", {
@@ -24579,10 +24803,16 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       expected_review_sha256: before.review_sha256
     }).then(function(data) {
       pending = false;
-      if (selected !== token() || !accept(data)) {failed(); return;}
+      var restore = focused && panel.getClientRects().length &&
+        (document.activeElement === document.body || document.activeElement === save);
+      if (selected !== token() || !accept(data, row)) {
+        failed();
+        if (restore) reload.focus();
+        return;
+      }
       apply();
       setStatus(status, label("saved"), "ok");
-      if (row.hidden) next.focus();
+      if (restore) (row.hidden ? (next.disabled ? reset : next) : save).focus();
     });
   });
   panel.addEventListener("keydown", function(event) {
@@ -24591,6 +24821,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   document.addEventListener("lixity:passage-decision-saved", function() {
     accepted = null;
     controls(true);
+    apply();
     if (native && !pending && LixityWorkbench.state().surface === "overview") load();
   });
   document.addEventListener("lixity:workbench-change", function() {

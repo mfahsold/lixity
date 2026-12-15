@@ -15,20 +15,69 @@
   var native = panel.dataset.reviewCapable === "true" && !window.LixitySite.readOnly;
   if (!rows.length && !native) return;
   var accepted = null, pending = false, cursor = null;
+  var draftScope = null, requestedRow = null;
   function token() { return document.body.dataset.manuscriptProjectToken; }
   function label(key) { return uiLabel("triage_" + key); }
+  var signal = document.getElementById("triage-signal");
+  var reset = document.getElementById("triage-reset");
+  var refine = document.getElementById("triage-refine");
+  var selection = document.getElementById("triage-selection");
+  var empty = document.getElementById("triage-empty");
+  var table = panel.querySelector(".flags-wrap");
+  var filters = [chapter, signal, severity, filter].filter(Boolean);
+  var signals = new Map(rows.map(function(row) { return [row, row.dataset.triageSignals.split(" ")]; }));
+  var sourceOrder = rows.slice().sort(function(a, b) {return Number(a.dataset.reviewLine) - Number(b.dataset.reviewLine);});
+  var landing = document.querySelector("#analysis-next-passage [data-review-tense]");
+  var reason = document.getElementById("review-passage-reason");
+  var first = landing && reason && {description:reason.textContent, title:landing.textContent,
+    target:landing.dataset.target, line:landing.dataset.line};
+  function unfinished(row) {
+    return ["unreviewed", "stale", "later"].includes(row.dataset.reviewState);
+  }
+  function updateLanding() {
+    if (!native || !first) return;
+    var row = accepted && (sourceOrder.find(function(item) {
+      return unfinished(item) && item.dataset.reviewState !== "later";
+    }) || sourceOrder.find(unfinished));
+    var complete = accepted && !row;
+    var resume = row && (row.dataset.target !== first.target || row.dataset.reviewState !== "unreviewed");
+    landing.hidden = Boolean(complete);
+    landing.dataset.target = resume ? row.dataset.target : first.target;
+    landing.dataset.line = resume ? row.dataset.reviewLine : first.line;
+    landing.setAttribute("href", "#" + landing.dataset.target);
+    landing.textContent = resume ? label("continue") : first.title;
+    reason.textContent = complete ? label("finished") : resume ? uiFormat("review_passage_candidate", {
+      chapter:row.dataset.triageChapter, line:row.dataset.reviewLine,
+      reason:row.querySelector(".triage-reason summary").textContent
+    }) + " " + label(row.dataset.reviewState) : first.description;
+  }
+  function matches(row, control) {
+    if (!control.value) return true;
+    if (control === chapter) return row.dataset.triageChapter === control.value;
+    if (control === severity) return row.dataset.triageSeverity === control.value;
+    if (control === signal) return signals.get(row).includes(control.value);
+    return !accepted || (filter.value === "pending" ? unfinished(row) : row.dataset.reviewState === filter.value);
+  }
   function visible() { return rows.filter(function(row) {return !row.hidden;}); }
   function apply() {
     rows.forEach(function(row) {
-      row.hidden = Boolean(chapter && chapter.value && row.dataset.triageChapter !== chapter.value ||
-        severity && severity.value && row.dataset.triageSeverity !== severity.value ||
-        filter && filter.value && row.dataset.reviewState !== filter.value);
+      row.hidden = !filters.every(function(control) { return matches(row, control); });
     });
     var count = visible().length;
     progress.textContent = uiFormat("triage_progress", {shown:count, total:rows.length}) +
       (accepted ? " · " + uiFormat("triage_completed", {completed:accepted.completed, total:accepted.total}) : "") +
       (accepted && accepted.unmatched_decisions ? " · " + uiCountFormat("triage_unmatched", accepted.unmatched_decisions) : "");
+    if (filter) filter.disabled = !accepted;
+    if (selection) {
+      // Keep long translated values and chapter names readable when native selects elide them.
+      var selected = filters.filter(function(control) { return control.value && !control.disabled; });
+      selection.textContent = selected.map(function(control) { return control.selectedOptions[0].textContent; }).join(" · ");
+      selection.hidden = reset.hidden = selected.length === 0;
+    }
+    if (empty) empty.hidden = count > 0;
+    if (table) table.hidden = count === 0;
     if (next) next.disabled = !count;
+    updateLanding();
   }
   function controls(disabled) {
     panel.querySelectorAll(".triage-choice, [data-triage-save]").forEach(function(control) {
@@ -41,7 +90,7 @@
   var unmatchedSummary = document.createElement("summary");
   var unmatchedList = document.createElement("ul");
   unmatched.append(unmatchedSummary, unmatchedList);
-  progress.after(unmatched);
+  (progress.closest(".triage-actions") || progress).after(unmatched);
   function historyButton(detail, id, reviewedRevision) {
     var button = document.createElement("button");
     button.type = "button";
@@ -186,6 +235,8 @@
   }
   function failed() {
     accepted = null;
+    draftScope = requestedRow = null;
+    if (filter) filter.value = "";
     showUnmatched(null);
     showDeferred(null);
     controls(true);
@@ -199,8 +250,8 @@
     if (window.LixityLog) LixityLog.warn("Analysis review state unavailable");
     apply();
   }
-  function accept(data) {
-    if (!data.ok || data.schema_version !== "lixity-analysis-review/1" || !Array.isArray(data.observations) ||
+  function accept(data, savedRow) {
+    if (!data?.ok || data.schema_version !== "lixity-analysis-review/1" || !Array.isArray(data.observations) ||
         data.source_sha256 !== document.body.dataset.manuscriptSourceSha256 ||
         !["analysis_sha256", "review_sha256"].every(function(key) {return /^[0-9a-f]{64}$/.test(data[key] || "");}) ||
         !Number.isSafeInteger(data.total) || data.total !== rows.length || data.observations.length !== rows.length ||
@@ -230,17 +281,29 @@
             Number.isSafeInteger(item.start) && item.start >= 0 &&
             Number.isSafeInteger(item.end) && item.end > item.start;
         }))) return false;
+    // Saving a different layer invalidates the response, but can leave these observations unchanged.
+    var scope = data.source_sha256 + ":" + data.analysis_sha256;
+    var sameReview = draftScope === scope;
+    draftScope = scope;
     accepted = data;
     showUnmatched(data);
     showDeferred(data);
     rows.forEach(function(row) {
       var item = observations.get(row.dataset.reviewLine + ":" + row.dataset.reviewSha);
+      // Preserve drafts only when both the observation and its saved decision still agree.
+      var keepChoice = sameReview && row !== savedRow && row.dataset.observationId === item.id &&
+        row.dataset.reviewState === item.status;
       row.dataset.observationId = item.id;
       row.dataset.reviewState = item.status;
       showPrevious(row, item);
       row.querySelector(".triage-saved-state").textContent = label(item.status);
-      row.querySelector(".triage-choice").value = ["kept", "changed", "later"].includes(item.status) ? item.status : "";
+      if (!keepChoice) {
+        row.querySelector(".triage-choice").value = ["kept", "changed", "later"].includes(item.status) ? item.status : "";
+      }
     });
+    // A passage can be opened while the status filter is waiting for refreshed decisions.
+    if (requestedRow && filter && !matches(requestedRow, filter)) filter.value = "";
+    requestedRow = null;
     controls(false);
     reload.hidden = true;
     return true;
@@ -270,9 +333,8 @@
     // The regular overview action retains the reader's return position.
     document.getElementById("workbench-overview-open").click();
     if (window.LixityAnalysisNavigation) window.LixityAnalysisNavigation.reveal(row);
-    if (chapter.value && chapter.value !== row.dataset.triageChapter) chapter.value = "";
-    if (severity.value && severity.value !== row.dataset.triageSeverity) severity.value = "";
-    if (filter && filter.value && filter.value !== row.dataset.reviewState) filter.value = "";
+    requestedRow = accepted ? null : row;
+    filters.forEach(function(control) { if (!matches(row, control)) control.value = ""; });
     apply();
     cursor = row;
     var choice = row.querySelector(".triage-choice");
@@ -283,12 +345,28 @@
   }
   window.LixityAnalysisReview = {available:function(passage) {return Boolean(passageRow(passage));}, open:openPassage};
   if (reload) reload.addEventListener("click", load);
-  [chapter, severity, filter].forEach(function(control) {if (control) control.addEventListener("change", apply);});
+  panel.querySelectorAll(".triage-controls, .triage-actions").forEach(function(group) {group.hidden = false;});
+  filters.forEach(function(control) {
+    control.addEventListener("change", function() { cursor = requestedRow = null; apply(); });
+  });
+  if (refine && filters.length) {
+    refine.hidden = false;
+    refine.addEventListener("click", function() {
+      refine.setAttribute("aria-expanded", String(refine.getAttribute("aria-expanded") !== "true"));
+    });
+  }
+  if (reset) reset.addEventListener("click", function() {
+    filters.forEach(function(control) {control.value = "";});
+    cursor = requestedRow = null;
+    apply();
+    (filters.find(function(control) {return !control.disabled && control.getClientRects().length;}) ||
+      (refine.getClientRects().length ? refine : next)).focus();
+  });
   if (next) next.addEventListener("click", function() {
     var candidates = visible();
     if (!candidates.length) return;
-    var index = candidates.indexOf(cursor);
-    cursor = candidates[(index + 1) % candidates.length];
+    var index = rows.indexOf(cursor);
+    cursor = rows.slice(index + 1).find(function(row) {return !row.hidden;}) || candidates[0];
     cursor.querySelector("[data-target]").click();
   });
   panel.addEventListener("click", function(event) {
@@ -299,6 +377,8 @@
     var row = save.closest(".flag-row"), choice = row.querySelector(".triage-choice").value;
     if (!choice) {row.querySelector(".triage-choice").focus(); return;}
     var selected = token(), before = accepted;
+    cursor = row;
+    var focused = save === document.activeElement;
     pending = true; controls(true);
     setStatus(status, uiLabel("form_saving"), "loading");
     window.LixityComponents.postJson(API + "/analysis-review", {
@@ -310,10 +390,16 @@
       expected_review_sha256: before.review_sha256
     }).then(function(data) {
       pending = false;
-      if (selected !== token() || !accept(data)) {failed(); return;}
+      var restore = focused && panel.getClientRects().length &&
+        (document.activeElement === document.body || document.activeElement === save);
+      if (selected !== token() || !accept(data, row)) {
+        failed();
+        if (restore) reload.focus();
+        return;
+      }
       apply();
       setStatus(status, label("saved"), "ok");
-      if (row.hidden) next.focus();
+      if (restore) (row.hidden ? (next.disabled ? reset : next) : save).focus();
     });
   });
   panel.addEventListener("keydown", function(event) {
@@ -322,6 +408,7 @@
   document.addEventListener("lixity:passage-decision-saved", function() {
     accepted = null;
     controls(true);
+    apply();
     if (native && !pending && LixityWorkbench.state().surface === "overview") load();
   });
   document.addEventListener("lixity:workbench-change", function() {

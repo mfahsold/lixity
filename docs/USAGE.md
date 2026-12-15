@@ -1209,7 +1209,7 @@ immersion or a writing defect. There is no automatic narrator-voice assessment.
 | **Function words** | share of articles, pronouns, prepositions, conjunctions, particles, auxiliaries, modals | language-profile counts describe grammatical patterns, not artistic value |
 | **Perception filters** | curated word-pattern matches (e.g. German "hörte", "roch", "fühlte") | lexical cues include environmental descriptions and idioms; they do not classify narrator mediation or narrative distance |
 | **Sentence classes** | staccato ≤ 6, medium 7–15, long 16–25, very long > 25 words | length bins; the legacy `complex_*` keys do not establish syntactic nesting |
-| **Tense severity** | 0 = unremarkable, 1 = watch, 2 = noticeable, 3 = strong difference | flags switches and mixtures for review |
+| **Tense severity** | 0 = no cue, 1 = low priority, 2 = medium priority, 3 = high priority | flags switches and mixtures for review |
 
 The 100-token minimum is a local short-text policy, not a reliability guarantee.
 Maas is valid for a one-type text: 100 repetitions produce `maas_a2=0.5`.

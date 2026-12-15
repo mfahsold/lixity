@@ -1,10 +1,14 @@
 """Navigation explanations remain localized descriptions of native links."""
 
 from html.parser import HTMLParser
+from xml.etree import ElementTree
 
 import pytest
 
+from lixity.language import get_language_profile
+from lixity.models import CorpusConfig
 from lixity.ui.components import ANALYSIS_SECTIONS, analysis_outline_nav, section_nav
+from lixity.ui.metric_reference import METRIC_REFERENCE_SECTIONS, metric_reference_document
 from lixity.workspace_labels import WORKSPACE_LABELS
 
 
@@ -64,3 +68,31 @@ def test_audio_help_describes_the_available_capability(language):
     assert labels["speech_reader_help"].strip()
     assert labels["speech_reader_help_plan"].strip()
     assert labels["speech_reader_help"] != labels["speech_reader_help_plan"]
+
+
+@pytest.mark.parametrize("language", ["en", "de", "fr", "es", "it", "pt", "nl"])
+@pytest.mark.parametrize("config", [None, CorpusConfig(language="en", praesens_regex=r"\bstays\b")])
+def test_reference_explains_tense_evidence_and_links_back_to_all_topics(language, config):
+    labels = get_language_profile(language).labels
+    rendered = metric_reference_document(language, config)
+    body = rendered.split("<body>", 1)[1].split("</body>", 1)[0]
+    root = ElementTree.fromstring(body)  # noqa: S314
+    nav = root.find("./header/nav[@id='topics']")
+    assert {link.attrib["href"][1:] for link in nav.iter("a")} == METRIC_REFERENCE_SECTIONS
+    for section in root.findall("section"):
+        assert section.findtext(".//a[@href='#topics']") == nav.attrib["aria-label"]
+    flags = root.find("./section[@id='flags']")
+    entries = {item.attrib["id"]: "".join(item.itertext()) for item in flags.findall("./dl/div")}
+    assert "has arrived" in entries["measure-tense_cue"]
+    assert labels["help_chapter_tense"] in entries["measure-chapter_tense"]
+    assert labels["help_neutral"] in entries["measure-chapter_tense"]
+    assert labels["help_mixed"] in entries["measure-tense_mix"]
+    assert all(value in entries["measure-tense_mix"] for value in ("9", "3", "25", "2"))
+    assert labels["reading_tense_scope_help"] in entries["measure-tense_quotes"]
+    assert labels["reading_tense_previous"] in entries["measure-tense_switch"]
+    assert labels["help_flag_min_severity"] in entries["measure-severity"]
+    assert labels["reading_help_tense_filter"] in entries["measure-tense_chapters"]
+    assert labels["triage_filter_help"] in entries["measure-tense_reason"]
+    assert labels["reading_tense_filter_help"] in entries["measure-tense_position"]
+    for key in ("triage_kept", "triage_changed", "triage_later"):
+        assert labels[key] in entries["measure-tense_decision"]

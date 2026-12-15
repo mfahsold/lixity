@@ -340,7 +340,7 @@ Alternative and power-user paths that reach the same features (all legitimate, p
 | --- | --- | --- |
 | Chapter comparison | `Analysis overview` → `Compare chapters` → `Chapter matrix` | Heatmap cell click, KPI tile click, command palette (`Ctrl+K` / `Ctrl+P`) |
 | Sentence rhythm & dialogue | `Analysis overview` → `Explore patterns` → sentence lengths or quoted text; `Analysis On` → `Measure`, or `D` (**Dialogue only**) | Measure layers (`Sentence length`, `Sticky sentences`, `Dialogue-tag density`, `Word echoes`, `Indirect speech`), command palette, KPI tile drill-down, outlier stepper `◀` / `▶` |
-| Tense review | `Analysis overview` → `Review passages`, or paragraph review badge with `Analysis On` | Command palette `Highlight Grammatical Tense`, `#flags` triage table `Read passage`, `.chip` click in chapter strip |
+| Tense review | `Analysis overview` → `Review passages`, or paragraph review badge with `Analysis On` | Command palette `Highlight Grammatical Tense`, `#flags` triage table `Show in manuscript`, `.chip` click in chapter strip |
 | Feature-rank projection & scenes | `Compare chapters` → `Style` → projection, or `Explore patterns` → scenes | Command palette `Open Style Space Comparison` / `Open Scenes & Registers`, `Stil` tabs (`Heatmap` / `Bänder` / `Projektion der Merkmalsränge`), 3D canvas point click |
 | Passage values & evidence | Paragraph `…` button → `Paragraph details` → `Explain this passage` | Click paragraph with `Analysis Off`, click paragraph comparison badge, keyboard `Shift+F10` / right-click context menu, `?` guide actions |
 | Research & quotation linking | `Research for this passage` in inspector or `Dossiers` | Select prose text → floating selection toolbar (`Link quotation`), inspector backlink card `Historical Evidence / Dossier`, command palette `Open Research Search` / `Create New Research Dossier` / `Open Chronology & Timeline` |
@@ -586,12 +586,32 @@ from the reader. The saved state belongs to the project and stays local.
 
 | Finding | Where to open its decision |
 | --- | --- |
-| Tense | **Analysis overview → Review passages → Tense findings**. Expand the explanation to see marker counts and the rule for a mix or switch. Filter the list or use **Review next finding**. From a flagged paragraph, **Paragraph details → Open review decision** takes you to its entry. |
+| Tense | **Analysis overview → Review passages → Tense findings**. Expand the explanation to see cue counts and the rule for a mix or switch. Filter the list or use **Next passage**. From a flagged paragraph, **Paragraph details → Open review decision** takes you to its entry. |
 | Repetition or passive pattern | In **Paragraph details**, choose the measurement and select **Explain this passage**. Find the exact match, then select **Open review decision** on its evidence card. |
+
+In **Tense findings**, use **Filters** on narrow screens. Choose **Reason or
+context** to check one question at a time. Combine it with a chapter, level
+or saved status. The chapter and level selectors appear when there is a
+choice. **Reset filters** restores the whole list. The completion count
+always refers to the manuscript.
+
+| Question | What to choose | How to read the result |
+| --- | --- | --- |
+| Where do the tenses change? | **Mix in one paragraph**, **Shift from previous paragraph** or **Both mix and shift** | A paragraph with both signals appears under all three choices. |
+| Does a single cue make a difference? | **Mix depends on one cue** | Removing one cue from the smaller count, or from either side of a tie, would undo a default mixture. The separate switch may still stand. |
+| Does the mix survive outside quotations? | **Still mixed outside quotes** or **Mixed only with quotes** | These results hold for every assignment within the calculated bounds. Uncertain boundaries can leave the result open. A missing comparison has a separate option. |
+| Is the previous paragraph in another passage? | **Shift across a break** | A scene break, block quote or other intervening block separates the paragraphs. A new chapter restarts the comparison. |
+| What did I leave open? | **All pending reviews** | Unreviewed, deferred and stale decisions remain open. If the project cannot confirm the saved state, reload it before filtering by status. |
+
+The list offers the reasons represented in this manuscript. Level 1, 2 or 3
+indicates review priority. A quoted memory or change of voice may explain a
+signal. In a read-only report you can inspect findings without saving decisions.
 
 Choose **Deliberately kept**, **Changed by me** or **Review later**, then select
 **Save decision**. Use **Write** to edit the manuscript itself. The saved
 decision records your assessment for the exact finding and revision.
+Saving one row keeps other unsubmitted choices on unchanged findings in
+this view. Reloading discards choices you have not saved.
 
 **Review later** keeps the finding open. Use the decision filter for tense
 findings and **Deferred passage reviews** under **Tense findings** for
@@ -828,22 +848,28 @@ show; comparison arrows sit with that switch. **Analysis help → Inspect the
 count** examines a visible manuscript passage. Overview navigation includes
 quoted text, names, pacing and signal groups in document order.
 
-A tense review card names its actual trigger:
-present/past cues in one paragraph, a dominant-tense change from the previous
-paragraph, or both. Original counted forms appear as buttons grouped by present
-and past; activate one to locate it in the manuscript. Repeated forms keep
-separate occurrences. The card starts with three cues per group; expand the
-remaining cues, counts or heuristic help when needed. Other paragraph values
-start collapsed. Missing or unverifiable mappings are stated explicitly. A
-counted cue does not prove a grammatical error, and mixed cues alone do not
-establish a switch from the previous paragraph.
+A tense review card names the trigger and the priority. Open a counted form
+to locate it in the manuscript. Repeated forms keep their original occurrence
+numbers. When mapped cues have different positions relative to recognized
+quotations, use **Show cues** to narrow the list to a position. **All positions**
+restores it. **Counts and comparison** continues to cover the paragraph. On
+a narrow screen, **Back to tense cues** returns from the text to the selected
+cue. A missing or unverifiable mapping is identified explicitly.
 
-**Open passage** in the overview opens the first paragraph meeting the
-selected tense threshold, otherwise the opening paragraph, clearing filters and
-focusing the passage. Choose **Compare chapters** for chapter comparisons or
-**Explore patterns** for sentence rhythm and other patterns. Passage and
-chapter links navigate to the corresponding prose.
-These are review locations, not rankings or instructions to revise.
+**Analysis overview** starts with a shortcut to the first tense finding
+in manuscript order. With confirmed project decisions, the shortcut skips
+completed findings and returns to deferred ones after other open findings.
+When all have been reviewed, the overview says so. If no paragraph reaches
+the threshold, you can still open the start of the manuscript.
+
+Three controls have different scopes.
+
+- **Chapters with tense findings** in the reader keeps whole chapters visible.
+- **Reason or context** in [Tense findings](#save-review-decisions) filters
+  the list of paragraphs. **Next passage** follows that list in priority
+  order, then line order. Opening a single finding preserves the chapter filter.
+- **Show cues** in the paragraph details changes only the displayed evidence.
+  It leaves the counts, priorities and saved decisions unchanged.
 
 The native overview keeps only the selected analysis section visible.
 **Review passages** exposes flagged passages and work markers. Use **Compare
@@ -852,7 +878,9 @@ longer or more words appear in quotations or marked speech. The chapter table
 gives average words per sentence and the percentage of words in those passages.
 Under **Explore patterns**, the rhythm view puts chapter averages and the
 sentence-length distribution together. Open the examples for a selected chapter
-or length group to read actual sentences. The word-pattern view opens examples
+or length group to read actual sentences. The chapter selector narrows example
+jumps and leaves the measured distribution intact. A group with no example
+in the selection keeps its value and has no jump. The word-pattern view opens examples
 for the selected pattern and indicates whether the match falls inside a quotation
 or marked speech, outside it or across a boundary. It reports unclear boundaries
 separately. The examples come from verifiable manuscript paragraphs.
@@ -871,8 +899,8 @@ Expand the vocabulary and style disclosures for the additional measures.
 Standalone reports open the main measurements by default, including without
 JavaScript.
 
-The flagged-passages heading shows the list count. Use **Read passage** to
-inspect its context; author work markers remain explicit paragraph actions.
+The flagged-passages heading shows the list count. Use **Show in manuscript**
+to inspect its context. Add work markers separately from the passage menu.
 Long flag and scene lists use bounded
 scrolling regions: focus the region and use arrow or page-scrolling keys, or use
 wheel/touch. Wide chapter, character and scene comparisons retain the row identity

@@ -525,6 +525,21 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
 .reader-tense-evidence { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-block: var(--space-3); }
 .reader-tense-comparison { container: tense-comparison / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-block-start: var(--space-2); }
 .reader-tense-result { color: var(--fg); font-size: var(--text-small); }
+.reader-tense-filter {
+  display: flex; flex-wrap: wrap; column-gap: var(--space-3); min-inline-size: 0;
+  margin: 0; padding: 0; border: 0; font-size: var(--text-small);
+}
+.reader-tense-filter legend { padding: 0; font-weight: var(--weight-semibold); }
+.reader-tense-filter label {
+  display: flex; gap: var(--space-1); align-items: center; min-height: 2rem;
+  max-width: 100%; cursor: pointer; overflow-wrap: anywhere;
+}
+.reader-tense-filter input { flex: none; margin: 0; accent-color: var(--accent); }
+.reader-tense-filter .ctl-note { flex-basis: 100%; margin: 0; }
+.reader-tense-filter:has(input:checked:not([value="all"])) ~ .reader-tense-group .reader-tense-pair small { display: none; }
+@media (pointer: coarse) {
+  .reader-tense-filter label { min-height: 2.75rem; }
+}
 .reader-tense-positions { table-layout: auto; font-variant-numeric: tabular-nums; }
 .reader-tense-positions :is(th, td) { white-space: normal; overflow-wrap: anywhere; hyphens: auto; font-size: var(--text-caption); padding: var(--space-1) 2px; text-align: end; }
 .reader-tense-positions thead th { overflow-wrap: break-word; hyphens: manual; }
@@ -538,7 +553,8 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
 .reader-tense-pair { display: grid; max-width: 100%; gap: var(--space-1); justify-items: start; }
 .reader-tense-pair small { color: var(--fg-secondary); font-size: var(--text-caption); }
 .reader-tense-cue[aria-current="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
-.reader-tense-evidence .reader-tense-selection:not(:empty) { margin-block-start: var(--space-2); overflow-wrap: anywhere; }
+.reader-tense-evidence .reader-tense-selection:empty { display: none; }
+.reader-tense-evidence .reader-tense-selection:not(:empty) { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere; }
 .reader-tense-group > strong { display: block; margin-block-end: var(--space-1); font-size: var(--text-small); }
 .reader-tense-cues { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .reader-tense-cue { min-height: 2rem; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }

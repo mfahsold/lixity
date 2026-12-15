@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-15T15:21:38.692894+00:00",
+  "created_at": "2026-12-15T15:58:49.641726+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,12 +38,12 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 332820,
-      "sha256": "b0934f8f581119cc53d25ec21efb9104614cbc286036ef6418354f4bfff48e79"
+      "byte_length": 336923,
+      "sha256": "09fa17c4b9d259e68c1e1f752da83d6e14c3db683224f31654affab19375c8c2"
     },
     "assets/report.js": {
-      "byte_length": 1441612,
-      "sha256": "c14224996897bbc09019f1d84a15d769add246765c41109931bbeeb7c024d369"
+      "byte_length": 1453280,
+      "sha256": "94ae4ba30ab99b108ad57cdec35a2cd6a62be5905e89163686362872f1f25265"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 894779,
-      "sha256": "10d6472803327a71576abe1aba4132689cc46ba96a6ed151660e0582897e5c0c"
+      "byte_length": 898104,
+      "sha256": "f25f23abe8bef0a66f51211773e4b9d03ed9ee6e5b68cf5b285cc7a0aa9f7d75"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:761049e3-a3a6-4d5b-bc7c-467f6384e3f9",
+    "id": "urn:uuid:71aced43-7230-42ec-81de-a1c6ec3103a8",
     "language": "it",
     "title": "La cassa del magazzino 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "87e2fc33f617e15910d9277e54d67abecd1427c8f6b68d3ec30ff6d4e33d52f4"
+    "snapshot": "0e81a0af33591a8ff42d2b713466c812a02767fa140f7cbbb8fc29fd4dd34bab"
   },
   "schema_version": "lixity-read-only-site/1"
 }

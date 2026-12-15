@@ -559,7 +559,7 @@ def settings_form(
             options=[
                 (
                     str(severity),
-                    f'{label(labels, f"severity_{severity}")} ≥ {severity}'
+                    f'{severity} · {label(labels, f"severity_{severity}")}'
                     + (f' · {label(labels, "settings_default_short")}' if severity == defaults.flag_min_severity else ""),
                 )
                 for severity in FingerprintThresholds.flag_severities

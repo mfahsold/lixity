@@ -51,3 +51,30 @@ def test_native_workflow_includes_an_available_empty_marker_panel():
     assert 'id="markers"' in page
     without_markers = render_dashboard(analysis.chapters, analysis.paragraphs, controls=True)
     assert 'data-analysis-section-target="markers"' not in without_markers
+
+
+def test_queue_context_distinguishes_mixed_switches_possible_readings_and_unknowns():
+    from lixity.pipeline import analyze_document, resolve_document_config
+    from lixity.style_fingerprint import FingerprintThresholds
+    from lixity.ui import DashboardOptions, render_analysis
+
+    source = "\n\n".join((
+        "## Opening",
+        "She waits. " * 3 + "“He waited. He waited. He waited.”",
+        "She waited. " * 3,
+        "* * *",
+        "She waits. " * 9 + "He waited. " * 3,
+        "## Return",
+        "She waits. " * 3 + "“He waited. He waited. He waited.",
+    ))
+    config, resolved = resolve_document_config(source, "en")
+    analysis = analyze_document(source, config, FingerprintThresholds(flag_min_severity=1), include_evidence=True)
+    html = render_analysis(analysis, resolved, title="Review signals", flag_min_severity=1,
+                           options=DashboardOptions(corpus_config=config, controls=True))
+    assert 'data-triage-signals="mixed outside_none"' in html
+    assert 'data-triage-signals="mixed sensitive outside_all switch mixed_switch boundary"' in html
+    assert 'data-triage-signals="mixed outside_undetermined"' in html
+    assert '<option value="outside_unavailable">' not in html
+    assert 'id="triage-status-filter"' not in html
+    assert 'id="triage-chapter"' in html
+    assert 'id="triage-signal"' in html

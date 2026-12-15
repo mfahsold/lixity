@@ -582,6 +582,12 @@ class TestJsDomContract(unittest.TestCase):
         from lixity.api import dashboard
         from lixity.scenes import scene_report
 
+        # Chapter and level filters require a real choice within the review queue.
+        html += dashboard(
+            "## A\n\nShe is here. He is there. I am late. We were there. He was there. I was late."
+            "\n\n## B\n\nShe waited. She waited. She waited.\n\n" + "She waits. " * 9 + "She waited. " * 3,
+            language="en",
+        )
         scope_text = "\n\n".join(
             f"## Chapter {number}\n\n" + (("moss " * length).strip() + ". ") * 30
             for number, length in enumerate((5, 8, 12), 1)

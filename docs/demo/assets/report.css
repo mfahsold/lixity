@@ -2350,9 +2350,66 @@ border-radius: 0; text-align: left; overflow-wrap: anywhere;
 :where(.research-revision-readonly) dt { font-weight: var(--weight-semibold); color: var(--muted); }
 .research-revision-readonly dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .research-revision-history-detail { overflow-wrap: anywhere; }
-.triage-controls { align-items: end; margin-block: var(--space-3); }
-.triage-controls label { display: grid; gap: var(--space-1); min-width: 0; }
-.triage-controls select { max-width: min(100%, 22rem); }
+#flags { gap: var(--space-3); container: review-queue / inline-size; }
+#flags > h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+#flags:has(> p > .metric-guide-action) {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+}
+#flags > * { grid-column: 1 / -1; }
+#flags:has(> p > .metric-guide-action) > h2 { grid-column: 1; }
+#flags > p:has(> .metric-guide-action) { grid-column: 2; justify-self: end; }
+@media (max-width: 35rem) {
+  #flags:has(> p > .metric-guide-action) { display: flex; }
+}
+.triage-guide .panel-guide { margin: var(--space-2) 0 0; }
+#triage-refine { display: none; }
+@container review-queue (max-width: 42rem) {
+  #triage-refine { display: inline-flex; align-self: start; justify-self: start; }
+  #triage-refine::after {
+    content: ""; width: .45em; height: .45em; transform: rotate(45deg);
+    margin: 0 .25em .2em .5em; border: solid currentColor; border-width: 0 2px 2px 0;
+  }
+  #triage-refine[aria-expanded="true"]::after { transform: rotate(225deg); margin-block: .2em 0; }
+  #triage-refine[aria-expanded="false"] + .triage-controls { display: none; }
+}
+.triage-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+.triage-controls label {
+  display: grid; gap: var(--space-1); min-width: 0;
+  color: var(--fg-secondary); font-size: var(--text-small); font-weight: var(--weight-medium);
+}
+.triage-controls select { width: 100%; min-width: 0; max-width: 100%; }
+#triage-progress, #triage-save-status, .triage-method { overflow-wrap: anywhere; }
+#triage-save-status:empty { display: none; }
+.triage-actions { gap: var(--space-2); }
+.triage-actions #triage-progress { margin: 0; flex: 1 1 18rem; }
+.triage-guide summary { font-size: var(--text-small); }
+.triage-selection { margin: 0; color: var(--fg-secondary); font-size: var(--text-small); }
+.flags-wrap tr.flag-row:focus-within td { background: var(--surface-alt); }
+@container flagged-passages (min-width: 68.01rem) {
+  .flags-wrap .flag-row td:nth-child(2) { max-width: 11rem; }
+  .flags-wrap .flag-row td.flag-excerpt { min-width: 14rem; }
+  .flags-wrap .triage-decision-cell { min-width: 13rem; max-width: 17rem; }
+}
+.triage-actions .ctl, .flag-row .ctl { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+#triage-empty { color: var(--fg-secondary); }
+@container review-queue (min-width: 44rem) {
+  .triage-controls:has(#triage-severity) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .triage-controls:has(#triage-severity):has(#triage-chapter):has(#triage-status-filter) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1.12fr);
+  }
+}
+@container review-queue (max-width: 26rem) {
+  .triage-actions .ctl { flex: 1 1 7rem; }
+  .flags-wrap .triage-read-cell button { white-space: normal; min-width: 0; }
+  .flags-wrap .badge { white-space: normal; }
+}
 .triage-reason { margin-top: var(--space-2); }
 .triage-reason summary { color: var(--accent); cursor: pointer; }
 .triage-reason p { white-space: normal; line-height: var(--line-reading); }
@@ -5172,6 +5229,21 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
 .reader-tense-evidence { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-block: var(--space-3); }
 .reader-tense-comparison { container: tense-comparison / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-block-start: var(--space-2); }
 .reader-tense-result { color: var(--fg); font-size: var(--text-small); }
+.reader-tense-filter {
+  display: flex; flex-wrap: wrap; column-gap: var(--space-3); min-inline-size: 0;
+  margin: 0; padding: 0; border: 0; font-size: var(--text-small);
+}
+.reader-tense-filter legend { padding: 0; font-weight: var(--weight-semibold); }
+.reader-tense-filter label {
+  display: flex; gap: var(--space-1); align-items: center; min-height: 2rem;
+  max-width: 100%; cursor: pointer; overflow-wrap: anywhere;
+}
+.reader-tense-filter input { flex: none; margin: 0; accent-color: var(--accent); }
+.reader-tense-filter .ctl-note { flex-basis: 100%; margin: 0; }
+.reader-tense-filter:has(input:checked:not([value="all"])) ~ .reader-tense-group .reader-tense-pair small { display: none; }
+@media (pointer: coarse) {
+  .reader-tense-filter label { min-height: 2.75rem; }
+}
 .reader-tense-positions { table-layout: auto; font-variant-numeric: tabular-nums; }
 .reader-tense-positions :is(th, td) { white-space: normal; overflow-wrap: anywhere; hyphens: auto; font-size: var(--text-caption); padding: var(--space-1) 2px; text-align: end; }
 .reader-tense-positions thead th { overflow-wrap: break-word; hyphens: manual; }
@@ -5185,7 +5257,8 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
 .reader-tense-pair { display: grid; max-width: 100%; gap: var(--space-1); justify-items: start; }
 .reader-tense-pair small { color: var(--fg-secondary); font-size: var(--text-caption); }
 .reader-tense-cue[aria-current="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
-.reader-tense-evidence .reader-tense-selection:not(:empty) { margin-block-start: var(--space-2); overflow-wrap: anywhere; }
+.reader-tense-evidence .reader-tense-selection:empty { display: none; }
+.reader-tense-evidence .reader-tense-selection:not(:empty) { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere; }
 .reader-tense-group > strong { display: block; margin-block-end: var(--space-1); font-size: var(--text-small); }
 .reader-tense-cues { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .reader-tense-cue { min-height: 2rem; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
@@ -5521,6 +5594,15 @@ button.ctl.analysis-workflow-entry:hover {
 }
 .analysis-workflow-entry .lixity-icon { flex: none; }
 .analysis-workflow-entry span { min-width: 0; overflow-wrap: anywhere; }
+.analysis-workflow-entry small { display: none; }
+@container analysis-outline (min-width: 55rem) {
+  button.ctl.analysis-workflow-entry { align-items: start; padding-block: var(--space-2); }
+  .analysis-workflow-entry .lixity-icon { margin-block-start: .15em; }
+  .analysis-workflow-entry small {
+    display: block; margin-top: var(--space-1); color: var(--fg-secondary);
+    font-size: var(--text-note); font-weight: normal; line-height: 1.35; text-wrap: balance;
+  }
+}
 button.ctl.analysis-workflow-entry[aria-pressed="true"] {
   background: var(--accent-light);
   color: var(--accent);

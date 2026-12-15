@@ -23,8 +23,9 @@ def evidence(body, **settings):
     eager, sources, summaries = {}, {}, {}
     paragraphs, _ = profile_document(source, config, thresholds, evidence=eager, include_reader_details=True)
     rebuilt = paragraph_evidence(source, config, paragraphs)
+    metadata = {}
     deferred, _ = profile_document(source, config, thresholds, evidence=summaries, include_reader_details=True,
-                                   _reader_sources=sources, _reader_metadata={})
+                                   _reader_sources=sources, _reader_metadata=metadata)
     batches = ReaderEvidenceBatches(deferred, sources, config, resolve_language(config))
     results = []
     for key in batches:
@@ -34,6 +35,12 @@ def evidence(body, **settings):
             assert "tense" not in summaries[n]
             assert "default_mix_criterion" not in paragraphs[n].public_fields()
             assert eager[n]["tense"] == rebuilt[n]["tense"] == row["tense"]
+            if paragraphs[n].is_flagged:
+                assert metadata[n]["review_context"] == {
+                    key: row["tense"]["context"][key] for key in ("outside_mix", "adjacency")
+                }
+            else:
+                assert "review_context" not in metadata[n]
             results.append(row["tense"])
     assert len(results) == len(paragraphs)
     return results

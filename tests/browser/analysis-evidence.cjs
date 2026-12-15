@@ -1405,6 +1405,16 @@ async function verifyNativeMetricReference(page, locale, chapterFeatures) {
       'showing', 'motifs', 'characters', 'scenes', 'style', 'matrix', 'register-targets', 'revisions'];
     assert.deepEqual(await guide.evaluate(ids => ids.filter(id => !document.getElementById(id)),
       [...new Set([...sectionIds, ...featureIds])]), [], `${locale}: all measurement links have actual destinations`);
+    await guide.setViewportSize({width:320, height:480});
+    await guide.locator('#measurements a[href="#topics"]').press('Enter');
+    await guide.waitForSelector('#topics:focus');
+    await guide.locator('#topics a[href="#flags"]').press('Enter');
+    await guide.waitForSelector('#flags:focus');
+    const heading = await guide.locator('#heading-flags').boundingBox();
+    assert.ok(heading.y >= 0 && heading.y + heading.height <= 480, 'Keyboard navigation reveals the requested topic');
+    assert.match(await guide.locator('#measure-tense_cue').textContent(), /has arrived/);
+    assert.ok(await guide.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+      [...document.querySelectorAll('nav a, .section-title, #flags dd')].every(el => el.scrollWidth <= el.clientWidth)));
     assert.equal(page.url(), source, 'Opening a reference leaves the workspace at the reading location');
   } finally {
     await guide.close();

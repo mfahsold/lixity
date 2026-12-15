@@ -145,17 +145,21 @@
     return items;
   }
 
+  // Both panels use the book's precomputed locations even before reader evidence loads.
+  function rhythmLocations(target) {
+    if (!sentenceGroupMatches) return null;
+    var bucket = target.closest("#pacing-rhythm-buckets") ? sentenceGroupMatches.rhythm : sentenceGroupMatches.distribution;
+    var list = bucket && bucket[target.dataset.rhythmGroup];
+    return Array.isArray(list) ? list : null;
+  }
+
   function resolveRhythmMatches(target) {
     var chapter = evidenceChapter(target);
-    var groupKey = target && target.dataset && target.dataset.rhythmGroup;
-    if (groupKey && sentenceGroupMatches) {
-      var bucket = target.closest("#pacing-rhythm-buckets") ? sentenceGroupMatches.rhythm : sentenceGroupMatches.distribution;
-      var list = bucket && bucket[groupKey];
-      if (Array.isArray(list)) {
-        return list.filter(function (m) { return inChapter(m.paragraph_id, chapter); }).map(function (m) {
-          return { paragraphId: m.paragraph_id, layerKey: "asl", spanIndex: m.span_index };
-        });
-      }
+    var list = rhythmLocations(target);
+    if (list) {
+      return list.filter(function (m) { return inChapter(m.paragraph_id, chapter); }).map(function (m) {
+        return { paragraphId: m.paragraph_id, layerKey: "asl", spanIndex: m.span_index };
+      });
     }
     var minW = Number(target.dataset.rhythmMinWords);
     var maxW = target.dataset.rhythmMaxWords ? Number(target.dataset.rhythmMaxWords) : null;
@@ -268,8 +272,21 @@
   window.LixityJumpToRhythmGroup = jumpToRhythmGroup;
 
   function refreshEvidenceActions(root) {
-    root.querySelectorAll(".rhythm-jump-btn[data-rhythm-min-words]").forEach(function (btn) {
-      btn.hidden = !resolveRhythmMatches(btn).length;
+    root.querySelectorAll(".rhythm-jump-btn, #pacing-rhythm-buckets [data-rhythm-group]").forEach(function (control) {
+      var chapter = evidenceChapter(control);
+      var list = rhythmLocations(control);
+      var available = list ? list.some(function (item) {return inChapter(item.paragraph_id, chapter);}) :
+        resolveRhythmMatches(control).length > 0;
+      if (control.matches("button")) { control.hidden = !available; return; }
+      // The book-wide share remains visible when this chapter has no example.
+      control.classList.toggle("kpi-link", available);
+      if (available) {
+        control.setAttribute("role", "button");
+        control.tabIndex = 0;
+      } else {
+        control.removeAttribute("role");
+        control.removeAttribute("tabindex");
+      }
     });
     root.querySelectorAll("[data-pattern-jump]").forEach(function (btn) {
       var chapter = evidenceChapter(btn);
@@ -280,8 +297,19 @@
   document.querySelectorAll(".chapter-evidence-actions").forEach(function (strip) {
     var picker = strip.querySelector("[data-evidence-chapter]");
     if (!picker) return;
-    strip.hidden = !strip.querySelector("[data-pattern-jump]:not([disabled]), .rhythm-jump-btn:not([hidden])");
-    picker.addEventListener("change", function () { refreshEvidenceActions(strip.closest(".panel")); });
+    var examples = "[data-pattern-jump]:enabled, .rhythm-jump-btn:not([hidden])";
+    var empty = el("p", {className:"ctl-note", attrs:{role:"status"}}, L("reader_evidence_results_filtered"));
+    strip.appendChild(empty);
+    function updateStrip() {
+      var available = Boolean(strip.querySelector(examples));
+      strip.hidden = !available && !picker.value;
+      empty.hidden = available || strip.hidden;
+    }
+    updateStrip();
+    picker.addEventListener("change", function () {
+      refreshEvidenceActions(strip.closest(".panel"));
+      updateStrip();
+    });
   });
 
   document.addEventListener("click", function (event) {

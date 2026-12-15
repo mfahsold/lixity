@@ -178,7 +178,10 @@ a { color: var(--accent); text-underline-offset: 0.15em; }
 a:hover { color: var(--accent-hover); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 nav ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); list-style: none; padding: 0; }
-nav a { display: inline-block; padding-block: var(--space-1); }
+nav a, .topics { display: inline-block; padding-block: var(--space-1); }
+.section-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-block-end: var(--space-3); }
+.section-title h2 { margin: 0; flex: auto; }
+.topics { font-size: var(--text-small); }
 dl { margin-block: var(--space-3) 0; }
 dl > div { border-block-start: 1px solid var(--line); padding-block: var(--space-3); }
 dl > div:last-child { padding-block-end: 0; }
@@ -194,7 +197,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <header>
 <h1>Ce que Lixity compte dans votre manuscrit</h1>
 <p>Les seuils indiqués ici sont les valeurs par défaut. Votre projet peut utiliser d’autres seuils, listes de mots ou règles de détection.</p>
-<nav aria-label="Analyse">
+<nav id="topics" tabindex="-1" aria-label="Tous les sujets">
 <ul>
 <li><a href="#analysis-review">Aide à l’analyse</a></li>
 <li><a href="#measurements">Mesures du manuscrit</a></li>
@@ -214,13 +217,13 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 </ul>
 </nav>
 </header>
-<section id="analysis-review" aria-labelledby="heading-analysis-review">
-<h2 id="heading-analysis-review">Aide à l’analyse</h2>
+<section id="analysis-review" aria-labelledby="heading-analysis-review" tabindex="-1">
+<div class="section-title"><h2 id="heading-analysis-review">Aide à l’analyse</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Choisissez une mesure. Vous verrez quels mots ou quelles phrases entrent dans le calcul, comment Lixity obtient la valeur et où le comptage atteint ses limites.</p>
 <p>↓ en dessous et ↑ au-dessus de la valeur typique du chapitre. Lisez le paragraphe dans son contexte.</p>
 </section>
-<section id="measurements" aria-labelledby="heading-measurements">
-<h2 id="heading-measurements">Mesures du manuscrit</h2>
+<section id="measurements" aria-labelledby="heading-measurements" tabindex="-1">
+<div class="section-title"><h2 id="heading-measurements">Mesures du manuscrit</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Ces formules décrivent la diversité du vocabulaire de différentes façons. Comparez des chapitres de longueur et de voix narrative similaires.</p>
 <dl>
 <div id="measure-words"><dt>Mots analysés</dt><dd><p>Mots de la prose analysée, préambule, listes et citations en bloc inclus. Les profils de paragraphes peuvent couvrir moins de texte.</p></dd></div>
@@ -237,17 +240,25 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Mots longs</dt><dd><p>Part des mots comptés dépassant le seuil configuré pour les mots longs. C’est un élément du LIX, pas le score LIX lui-même. La longueur ne prouve ni difficulté ni qualité.</p></dd></div>
 </dl>
 </section>
-<section id="flags" aria-labelledby="heading-flags">
-<h2 id="heading-flags">Indices de temps verbal</h2>
-<p>Paragraphes présentant des indices de changement ou de mélange de temps. Heuristique à examiner en contexte.</p>
-<p>Lisez aussi les paragraphes voisins. Un changement de temps peut appartenir à un retour en arrière ou à une réplique. Le repérage porte uniquement sur les temps verbaux.</p>
+<section id="flags" aria-labelledby="heading-flags" tabindex="-1">
+<div class="section-title"><h2 id="heading-flags">Indices de temps verbal</h2><a class="topics" href="#topics">Tous les sujets</a></div>
+<p>Lixity signale les paragraphes qui atteignent le niveau choisi en raison d’un mélange de temps dans le paragraphe ou d’un changement par rapport au précédent.</p>
+<p>Relisez la phrase qui contient l’indice. La voix change-t-elle ? Quelqu’un évoque-t-il un souvenir ou l’action se déplace-t-elle dans le temps ?</p>
 <dl>
-<div id="measure-severity"><dt>Flags selon sévérité</dt><dd><p>0 = neutre, 1 = à surveiller, 2 = notable, 3 = forte différence (changement et mélange). Heuristique, pas un verdict d&#x27;erreur.</p><p>Seuil des indices de temps : 1 = tous les niveaux, 2 = par défaut, 3 = écarts les plus marqués uniquement.</p></dd></div>
-<div id="measure-chapter_tense"><dt>Temps verbaux</dt><dd><p>Avec moins de 2 indices, le classement est neutre. Sinon, un temps domine au-delà de 60 %. Si aucun ne dépasse ce seuil, le classement est « mixte ».</p><p>Le mélange des temps dans un paragraphe a ses propres seuils. Ils peuvent être atteints même si un temps domine.</p></dd></div>
+<div id="measure-tense_cue"><dt>Comptages et comparaison</dt><dd><p>Un indice peut couvrir plusieurs mots. La règle anglaise par défaut compte « has arrived » une fois au passé, même si l’arrivée a un effet sur le présent. Le regroupement et le classement peuvent varier selon la méthode.</p></dd></div>
+<div id="measure-chapter_tense"><dt>Quel temps domine ?</dt><dd><p>Avec moins de 2 indices, le classement est neutre. Sinon, un temps domine au-delà de 60 %. Si aucun ne dépasse ce seuil, le classement est « mixte ».</p><p>Le mélange des temps dans un paragraphe a ses propres seuils. Ils peuvent être atteints même si un temps domine.</p></dd></div>
+<div id="measure-tense_mix"><dt>Quel est le seuil de mélange par défaut ?</dt><dd><p>Pour signaler un mélange, chaque temps doit compter au moins 2 indices et représenter au moins 25 % du total.</p><p>Avec 9 indices de présent et 3 de passé, le présent domine. Le passé atteint tout juste le seuil de 25 %. Avec 9 et 2, il reste en dessous. Ce calcul repose sur le texte actuel.</p></dd></div>
+<div id="measure-tense_quotes"><dt>Citations</dt><dd><p>Le seuil est-il aussi atteint hors des citations reconnues ? Si les limites sont incertaines et que les décomptes possibles donnent des réponses différentes, la question reste ouverte. La comparaison est indisponible si les données manquent ou si la règle ne le permet pas.</p><p>Les citations incluent les répliques signalées. La comparaison conserve les subordonnées. La priorité de vérification reste inchangée.</p></dd></div>
+<div id="measure-tense_switch"><dt>Afficher le paragraphe précédent</dt><dd><p>Il y a changement quand le temps dominant passe du présent au passé ou inversement entre deux paragraphes consécutifs du même chapitre. Un séparateur de scènes, une citation en bloc ou un autre bloc coupe le lien direct. Le changement peut rester compté. La comparaison reprend à chaque chapitre.</p></dd></div>
+<div id="measure-severity"><dt>Quels passages sont signalés ?</dt><dd><p>Au niveau 0, aucun changement ou mélange n’a été détecté. Les niveaux 1 à 3 indiquent la priorité de relecture. L’analyse anglaise par défaut tient aussi compte des citations et des subordonnées. À vous de juger si le changement convient.</p><p>Le seuil 1 affiche tous les passages signalés. Le seuil 2, par défaut, affiche les niveaux 2 et 3. Le seuil 3 réserve la liste à la priorité la plus élevée.</p></dd></div>
+<div id="measure-tense_chapters"><dt>Chapitres avec indices de temps verbal</dt><dd><p>Affiche tous les paragraphes des chapitres avec des indices de temps verbal. Filtrez chaque indice dans la liste de vérification de la vue d’ensemble.</p></dd></div>
+<div id="measure-tense_reason"><dt>Motif ou contexte</dt><dd><p>Les filtres ne modifient que cette liste. Un paragraphe peut répondre à plusieurs critères. Les indices en attente incluent ceux à examiner, ceux reportés et les décisions périmées.</p></dd></div>
+<div id="measure-tense_position"><dt>Afficher les indices</dt><dd><p>Le filtre modifie uniquement la liste. Les décomptes et les comparaisons portent sur le paragraphe entier.</p></dd></div>
+<div id="measure-tense_decision"><dt>Ouvrir la décision de lecture</dt><dd><p>« Conservé volontairement » enregistre un choix délibéré et « Modifié par moi » une retouche que vous avez faite. Ces décisions laissent le manuscrit intact. Avec « Examiner plus tard », le passage reste à examiner.</p></dd></div>
 </dl>
 </section>
-<section id="pacing" aria-labelledby="heading-pacing">
-<h2 id="heading-pacing">Rythme des phrases</h2>
+<section id="pacing" aria-labelledby="heading-pacing" tabindex="-1">
+<div class="section-title"><h2 id="heading-pacing">Rythme des phrases</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Plus la barre est longue, plus les phrases sont longues en moyenne. Ouvrez deux chapitres dont les barres diffèrent et lisez un paragraphe de chacun à voix haute. Quel effet le dialogue, l’action et les changements de paragraphe ont-ils sur le rythme ?</p>
 <dl>
 <div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Variation de la longueur des phrases</dt><dd><p>Variation des longueurs de phrase par rapport à leur moyenne. 0 = longueurs égales ; plus élevé = plus de variation. Pas une note de qualité.</p><p>Deux passages peuvent avoir la même longueur moyenne de phrase et des rythmes différents. Vérifiez la fréquence des phrases courtes dans la répartition. Relisez le passage dans l’ordre pour entendre les séries et les transitions.</p></dd></div>
@@ -258,8 +269,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-first_person_start_rate"><dt><span id="measure-first_start"></span>Débuts en « je »</dt><dd><p>Part des phrases détectées dont le premier mot compté est « je » ou « j » dans les formes élidées reconnues. 50 % signifie que la moitié commence ainsi ; cela peut correspondre à une voix narrative voulue.</p></dd></div>
 </dl>
 </section>
-<section id="dist" aria-labelledby="heading-dist">
-<h2 id="heading-dist">Longueurs de phrase</h2>
+<section id="dist" aria-labelledby="heading-dist" tabindex="-1">
+<div class="section-title"><h2 id="heading-dist">Longueurs de phrase</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Chaque ligne indique un groupe de longueur, le nombre de phrases qu’il contient et leur part de l’ensemble. Lisez un paragraphe à voix haute et écoutez les variations de longueur.</p>
 <p>Les quatre groupes comptent jusqu’à 6, de 7 à 15, de 16 à 25, puis plus de 25 mots par phrase.</p>
 <dl>
@@ -267,8 +278,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-kaskade_pct"><dt><span id="measure-kaskade"></span>Phrases longues</dt><dd><p>Part des phrases détectées de plus de 25 mots. Mesure la longueur, pas l’imbrication syntaxique.</p></dd></div>
 </dl>
 </section>
-<section id="sticky" aria-labelledby="heading-sticky">
-<h2 id="heading-sticky">Phrases riches en mots-outils</h2>
+<section id="sticky" aria-labelledby="heading-sticky" tabindex="-1">
+<div class="section-title"><h2 id="heading-sticky">Phrases riches en mots-outils</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>La vue d’ensemble montre la part des phrases reconnues qui correspondent au filtre. Pour une phrase, la valeur indique sa propre part de mots-outils.</p>
 <p>Les articles et les pronoms sont des mots-outils. Ouvrez un exemple et lisez le paragraphe où il figure.</p>
 <dl>
@@ -276,8 +287,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-function"><dt><span id="measure-function_word_pct"></span><span id="measure-function_words"></span>Mots-outils</dt><dd><p>Part des mots de la liste grammaticale propre à la langue, tels les articles et pronoms. Plus élevé = plus de mots listés, pas moins de sens.</p><p>Comprend-on à quoi renvoient des mots comme « elle », « le » ou « cela » ?</p></dd></div>
 </dl>
 </section>
-<section id="dialogue" aria-labelledby="heading-dialogue">
-<h2 id="heading-dialogue">Citations et répliques signalées</h2>
+<section id="dialogue" aria-labelledby="heading-dialogue" tabindex="-1">
+<div class="section-title"><h2 id="heading-dialogue">Citations et répliques signalées</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Chaque barre montre la part des mots analysés du chapitre qui se trouvent dans des citations ou des répliques reconnues. Les pensées et les titres peuvent porter les mêmes signes.</p>
 <p>La part de discours indique le pourcentage de mots du texte en prose qui se trouvent dans des citations ou des répliques reconnues.</p>
 <dl>
@@ -289,8 +300,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-indirect_speech"><dt>Discours indirect</dt><dd><p>Lixity surligne des indices de paroles ou de pensées rapportées hors des citations reconnues.</p><p>Lisez cette phrase avec la précédente. De qui rapporte-t-on les paroles ou la pensée ?</p></dd></div>
 </dl>
 </section>
-<section id="showing" aria-labelledby="heading-showing">
-<h2 id="heading-showing">Signaux de surface</h2>
+<section id="showing" aria-labelledby="heading-showing" tabindex="-1">
+<div class="section-title"><h2 id="heading-showing">Signaux de surface</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Les occurrences sont rapportées à 1 000 mots pour comparer des chapitres de longueurs différentes. Lisez le passage pour comprendre le rôle du mot repéré.</p>
 <dl>
 <div id="measure-filter"><dt><span id="measure-filter_density"></span><span id="measure-perception"></span>Filtres de perception</dt><dd><p>Occurrences du motif configuré pour la perception, les pensées et les souvenirs, pour 1 000 mots. Lisez le passage pour identifier qui perçoit ou pense.</p><p>Comprend-on qui perçoit quelque chose, se souvient ou réfléchit ici ?</p></dd></div>
@@ -301,15 +312,15 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-adjective_density"><dt>Suffixes d’adjectifs</dt><dd><p>Mots avec certaines terminaisons adjectivales pour 1 000 mots. Heuristique : d’autres terminaisons sont ignorées et d’autres classes de mots peuvent correspondre.</p></dd></div>
 </dl>
 </section>
-<section id="motifs" aria-labelledby="heading-motifs">
-<h2 id="heading-motifs">Motifs &amp; répétitions</h2>
+<section id="motifs" aria-labelledby="heading-motifs" tabindex="-1">
+<div class="section-title"><h2 id="heading-motifs">Motifs &amp; répétitions</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Un motif du projet compte les correspondances avec une règle de recherche enregistrée. La recherche de répétitions repère des suites de mots récurrentes. Relisez chaque passage pour voir si « à la fenêtre » forme un motif, situe la scène ou se répète par hasard.</p>
 <dl>
 <div id="measure-echo"><dt>Échos lexicaux</dt><dd><p>Lixity compte chaque occurrence d’un mot de quatre caractères ou plus qui se répète dans le même paragraphe et ne figure pas dans la liste des mots-outils. La casse est ignorée.</p><p>Lisez chaque occurrence à la suite. La répétition sert-elle à relier les passages ou à mettre une idée en valeur ?</p></dd></div>
 </dl>
 </section>
-<section id="characters" aria-labelledby="heading-characters">
-<h2 id="heading-characters">Mentions des personnages</h2>
+<section id="characters" aria-labelledby="heading-characters" tabindex="-1">
+<div class="section-title"><h2 id="heading-characters">Mentions des personnages</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Les noms cités sont comptés, sans déduire une présence dans la scène. Les motifs peuvent se chevaucher : une mention peut compter pour plusieurs personnages. Les points de vue sont déclarés par l’auteur.</p>
 <p>Saisissez les noms ou les formes de noms dans le projet. Si un nom disparaît pendant plusieurs chapitres, vérifiez si des pronoms désignent encore le personnage.</p>
 <dl>
@@ -319,14 +330,14 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-chr_interactions"><dt>Interactions entre personnages</dt><dd><p>Échanges déterministes entre tours de parole adjacents attribués et cooccurrence par chapitre. Signal descriptif, sans jugement.</p></dd></div>
 </dl>
 </section>
-<section id="scenes" aria-labelledby="heading-scenes">
-<h2 id="heading-scenes">Scènes &amp; registres de style</h2>
+<section id="scenes" aria-labelledby="heading-scenes" tabindex="-1">
+<div class="section-title"><h2 id="heading-scenes">Scènes &amp; registres de style</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Lixity mesure chaque scène séparément. Définissez les registres et les plages cibles dans lixity.toml. Sans séparateur de scène, chaque chapitre est mesuré comme une scène.</p>
 <p>Les nombres de mots et phrases indiquent la taille de l’échantillon. HD-D nécessite 100 mots ; la variation des phrases en nécessite au moins deux. Les erreurs types sont des approximations, pas des intervalles de confiance validés. Un tiret signifie indisponible ; un zéro observé ne prouve pas la certitude.</p>
 <p>Indices descriptifs de transition (temps, lieu, personnage) dans les scènes explicites ; aucune prescription structurelle.</p>
 </section>
-<section id="style" aria-labelledby="heading-style">
-<h2 id="heading-style">Style</h2>
+<section id="style" aria-labelledby="heading-style" tabindex="-1">
+<div class="section-title"><h2 id="heading-style">Style</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Comparez un chapitre aux valeurs typiques des chapitres mesurables du même manuscrit. Regardez d’abord la valeur brute et la quantité de texte. Un chapitre épistolaire peut avoir une voix voulue distincte.</p>
 <p>Chaque mesure demande au moins 2 chapitres mesurables. Si toutes les valeurs sont identiques, la dispersion nécessaire à la comparaison est absente.</p>
 <p>Un signe plus indique une valeur supérieure à celle qui est typique de ce manuscrit. Un signe moins indique une valeur inférieure. Sélectionnez une case pour voir les valeurs dans leur unité, par exemple en mots par phrase, puis lire le chapitre.</p>
@@ -340,8 +351,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-fdr"><dt>Sélection non calibrée (auto-comparaison)</dt><dd><p>Quand de nombreuses caractéristiques de chapitres sont comparées, une règle nominale de tests multiples signale une sélection à examiner. Lisez ces signaux avec leur ampleur et le contexte du texte ; les taux d&#x27;erreur pour les chapitres ne sont pas calibrés.</p></dd></div>
 </dl>
 </section>
-<section id="matrix" aria-labelledby="heading-matrix">
-<h2 id="heading-matrix">Matrice des chapitres</h2>
+<section id="matrix" aria-labelledby="heading-matrix" tabindex="-1">
+<div class="section-title"><h2 id="heading-matrix">Matrice des chapitres</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Chaque ligne résume un chapitre. Un tiret indique une valeur de comparaison indisponible. Ouvrez un passage signalé et vérifiez l’effet de ce motif dans le chapitre.</p>
 <dl>
 <div id="measure-chapter_flags"><dt>Indices de temps verbal</dt><dd><p>Nombre de paragraphes atteignant le seuil de gravité actif. Des pistes de révision, ni erreurs ni résultats FDR.</p></dd></div>
@@ -349,13 +360,13 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-layer"><dt>À propos de cette comparaison</dt><dd><p>Valeurs des paragraphes par rapport à la médiane du chapitre : bleu = plus bas, orange = plus haut. Cercle = écart |z| ≥ 1,5 ; pas une note de qualité.</p></dd></div>
 </dl>
 </section>
-<section id="register-targets" aria-labelledby="heading-register-targets">
-<h2 id="heading-register-targets">Registres des chapitres (facultatif)</h2>
+<section id="register-targets" aria-labelledby="heading-register-targets" tabindex="-1">
+<div class="section-title"><h2 id="heading-register-targets">Registres des chapitres (facultatif)</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>Regroupe les chapitres à voix distincte (lettres, autre narrateur). Ces chapitres ignorent les alertes FDR tout en gardant des valeurs z sur le livre. Des traits, pas une note.</p>
 <p>Les cibles des scènes sont définies séparément dans lixity.toml. Les filtres d’analyse modifient l’affichage, pas la référence de comparaison.</p>
 </section>
-<section id="revisions" aria-labelledby="heading-revisions">
-<h2 id="heading-revisions">Comparer les versions</h2>
+<section id="revisions" aria-labelledby="heading-revisions" tabindex="-1">
+<div class="section-title"><h2 id="heading-revisions">Comparer les versions</h2><a class="topics" href="#topics">Tous les sujets</a></div>
 <p>La comparaison applique les mêmes réglages au texte confirmé, au fichier actuel et au brouillon. Si la moyenne passe de 12 à 8, l’écart est de −4 mots par phrase. Lisez les modifications pour voir si des phrases longues ont disparu ou si des phrases courtes ont été ajoutées. Une lacune dans l’historique indique l’absence de mesures comparables.</p>
 <p>Les changements par chapitre ne s’affichent que lorsque la correspondance entre chapitres est claire.</p>
 </section>

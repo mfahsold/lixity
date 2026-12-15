@@ -22,6 +22,15 @@ button.ctl.analysis-workflow-entry:hover {
 }
 .analysis-workflow-entry .lixity-icon { flex: none; }
 .analysis-workflow-entry span { min-width: 0; overflow-wrap: anywhere; }
+.analysis-workflow-entry small { display: none; }
+@container analysis-outline (min-width: 55rem) {
+  button.ctl.analysis-workflow-entry { align-items: start; padding-block: var(--space-2); }
+  .analysis-workflow-entry .lixity-icon { margin-block-start: .15em; }
+  .analysis-workflow-entry small {
+    display: block; margin-top: var(--space-1); color: var(--fg-secondary);
+    font-size: var(--text-note); font-weight: normal; line-height: 1.35; text-wrap: balance;
+  }
+}
 button.ctl.analysis-workflow-entry[aria-pressed="true"] {
   background: var(--accent-light);
   color: var(--accent);

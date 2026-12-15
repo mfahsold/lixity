@@ -19,8 +19,7 @@ from http.server import ThreadingHTTPServer
 from lixity.manuscript_editing import ManuscriptStore
 from lixity.server import LixityServerHandler
 base = Path(sys.argv[1]); project = base / 'project'; project.mkdir()
-text = '## First\\n\\nShe walks. She waits. She watches.\\n\\nShe walks. She waits. She watches. She walked. She waited. She watched.\\n\\n## Second\\n\\nHe walks. He waits. He watches. He walked. He waited. He watched.\\n'
-text = text.replace('\\n\\nShe walks. She waits. She watches. She walked.', '\\n\\n> The gate remained shut.\\n\\nShe walks. She waits. She watches. She walked.', 1)
+text = '## First\\n\\nShe walks. She waits. She watches.\\n\\n> The gate remained shut.\\n\\nShe walks. She waits. She walked. She watches. She waited. “She watched.”\\n\\n## Second\\n\\nHe walks. He waits. He watches. He walked. He waited. He watched.\\n'
 text = text.replace('\\n\\n## Second', '\\n\\n' + 'Brass lamps on granite. ' * 30 + '\\n\\n## Second')
 text += '\\n' + 'Silver dust. Granite gates. Silent fog. ' * 30 + '\\n'
 source = project / 'manuscript.md'; source.write_text(text.replace('She walks. She waits. She watches.', '“She walks.”', 1))
@@ -108,12 +107,41 @@ server.serve_forever()
     await expect(rows.first().locator('.triage-reason')).toContainText('Present 3 (50.0%) · Past 3 (50.0%)');
     await expect(page.locator('#manuscript-analysis-panels')).toBeVisible();
     assert.equal(await page.locator('#flags [data-triage-pill-group], #flags .triage-quick-actions').count(), 0);
+    const reasonFilter = page.locator('#triage-signal');
+    const chapterFilter = page.locator('#triage-chapter');
+    const savedFilter = page.locator('#triage-status-filter');
+    const reset = page.locator('#triage-reset');
+    const noMatches = page.locator('#triage-empty');
+    await reasonFilter.selectOption('outside_all');
+    await expect(page.locator('.flag-row:visible')).toHaveCount(2);
+    await savedFilter.selectOption('pending');
+    await chapterFilter.selectOption('2');
+    await expect(page.locator('.flag-row:visible')).toHaveCount(1);
+    await expect(page.locator('#triage-selection')).toContainText('2. Second');
+    await expect(page.locator('#triage-selection')).toContainText('Still mixed outside quotes');
+    await expect(page.locator('#filter-flags')).toBeChecked(); // The previous chapter drill is preserved.
+    await savedFilter.selectOption('kept');
+    await expect(noMatches).toBeVisible();
+    await expect(page.locator('#flags .flags-wrap')).toBeHidden();
+    await expect(page.locator('#triage-next')).toBeDisabled();
+    await reset.press('Enter');
+    await expect(chapterFilter).toBeFocused();
+    for (const control of [chapterFilter, reasonFilter, savedFilter]) await expect(control).toHaveValue('');
+    await expect(noMatches).toBeHidden();
+    await expect(page.locator('.flag-row:visible')).toHaveCount(2);
+    await rows.nth(1).locator('.triage-choice').selectOption('later');
     const initialDecision = await rows.first().locator('.triage-saved-state').textContent();
     await rows.first().locator('.triage-choice').selectOption('kept');
     await expect(rows.first().locator('.triage-saved-state')).toHaveText(initialDecision);
     await rows.first().locator('[data-triage-save]').click();
     await expect(rows.first().locator('.triage-saved-state')).toHaveText('Deliberately kept');
     await expect(page.locator('#triage-progress')).toContainText('1 /');
+    await expect(rows.first().locator('[data-triage-save]')).toBeFocused();
+    await expect(rows.nth(1).locator('.triage-choice')).toHaveValue('later');
+    await expect(rows.nth(1).locator('.triage-saved-state')).toHaveText('Not reviewed');
+    const nextOpen = page.locator('#analysis-next-passage [data-review-tense]');
+    await expect(nextOpen).toHaveAttribute('data-target', await rows.nth(1).getAttribute('data-target'));
+    await expect(nextOpen).toHaveText('Review next pending cue');
     const target = await rows.first().getAttribute('data-target');
     await rows.first().locator('.triage-read-cell button').click();
     assert.equal(await page.evaluate(id => {
@@ -132,7 +160,10 @@ server.serve_forever()
     await page.locator('#manuscript-context-menu [data-reader-action="values"]').click();
     const comparison = page.locator('#reader-inspector-body .reader-tense-counts');
     await comparison.locator('summary').click();
+    const inside = page.locator('#reader-inspector-body .reader-tense-filter [value="inside"]');
+    await inside.check();
     const selectedCue = page.locator('#reader-inspector-body .reader-tense-cue').last();
+    await expect(selectedCue).toHaveText('watched');
     await selectedCue.click();
     await expect(selectedCue).toHaveAttribute('aria-current', 'true');
     const selectedQuote = await selectedCue.textContent();
@@ -145,23 +176,65 @@ server.serve_forever()
     assert.equal(await page.locator('#triage-status-filter').inputValue(), '', 'A conflicting filter cannot hide the selected decision');
     await page.locator('#workbench-overview-back').click();
     await expect(comparison.locator('.reader-tense-positions')).toBeVisible();
+    await expect(inside).toBeChecked();
+    await expect(page.locator('#reader-inspector-body [data-reader-action="review"]')).toBeFocused();
     await expect(selectedCue).toHaveAttribute('aria-current', 'true');
     await page.waitForFunction(([target, quote]) => {
       const range = [...(CSS.highlights.get('lixity-tense-current') || [])][0];
       return range?.toString() === quote && document.getElementById(target).contains(range.startContainer);
     }, [target, selectedQuote]);
     await expect.poll(async () => Math.abs(await top() - previousTop)).toBeLessThan(2);
+    // Saving an echo or passive example invalidates the review snapshot. Open the
+    // selected tense decision before the replacement snapshot reaches the UI.
+    for (const status of ['kept', 'unreviewed']) {
+      await page.locator('#reader-inspector-body [data-reader-action="review"]').press('Enter');
+      await reasonFilter.selectOption('outside_all');
+      await savedFilter.selectOption(status);
+      await page.locator('#workbench-overview-back').click();
+      await page.evaluate(() => document.dispatchEvent(new Event('lixity:passage-decision-saved')));
+      let resume;
+      const gate = new Promise(resolve => { resume = resolve; });
+      await page.route(reviewURL, async route => { await gate; await route.continue(); }, {times: 1});
+      try {
+        const request = page.waitForRequest(reviewURL);
+        await page.locator('#reader-inspector-body [data-reader-action="review"]').press('Enter');
+        await request;
+        await expect(savedFilter).toBeDisabled();
+        await expect(rows.first()).toBeVisible();
+      } finally { resume(); }
+      await expect(savedFilter).toBeEnabled();
+      await expect(savedFilter).toHaveValue(status === 'kept' ? 'kept' : '');
+      await expect(reasonFilter).toHaveValue('outside_all');
+      await expect(rows.first()).toBeVisible();
+      await expect(rows.first().locator(':focus')).toHaveCount(1);
+      await expect(rows.nth(1).locator('.triage-choice')).toHaveValue('later');
+      await expect(rows.nth(1).locator('.triage-saved-state')).toHaveText('Not reviewed');
+      await expect(nextOpen).toHaveAttribute('data-target', await rows.nth(1).getAttribute('data-target'));
+      await page.locator('#workbench-overview-back').click();
+    }
     await page.reload(); await overview();
     await expect(rows.first().locator('.triage-saved-state')).toHaveText('Deliberately kept');
     await page.locator('#triage-status-filter').selectOption('unreviewed');
     assert.equal(await page.locator('#flags .flag-row:not([hidden])').count(), await rows.count() - 1);
     await page.locator('#triage-next').click();
     await expect(page.locator('#chapters')).toBeVisible();
+    await expect(page.locator('#filter-flags')).not.toBeChecked(); // Opening an individual cue after reload.
     await page.locator('#workbench-overview-open').click();
     await expect(page.locator('#analysis-measurements .kpi').first()).toBeVisible();
     await openAnalysisSection(page, 'flags');
     await expect(page.locator('#triage-status-filter')).toHaveValue('unreviewed');
-    await page.locator('#triage-status-filter').selectOption('');
+    await rows.nth(1).locator('.triage-choice').selectOption('later');
+    await rows.nth(1).locator('[data-triage-save]').click();
+    await expect(rows.nth(1).locator('.triage-saved-state')).toHaveText('Review later');
+    await expect(noMatches).toBeVisible();
+    await expect(reset).toBeFocused();
+    await savedFilter.selectOption('pending');
+    await expect(page.locator('.flag-row:visible')).toHaveCount(1);
+    await rows.nth(1).locator('.triage-choice').selectOption('changed');
+    await rows.nth(1).locator('[data-triage-save]').click();
+    await expect(page.locator('#review-passage-reason')).toHaveText('All tense cues have been reviewed.');
+    await expect(nextOpen).toHaveAttribute('hidden', '');
+    await reset.click();
     await rows.nth(1).locator('.triage-choice').selectOption('later');
     await rows.nth(1).locator('[data-triage-save]').click();
     await expect(rows.nth(1).locator('.triage-saved-state')).toHaveText('Review later');
@@ -222,7 +295,14 @@ server.serve_forever()
     await expect(previousVersion).toBeFocused();
     await expect(rows.first().locator('.triage-choice')).toHaveValue('');
     await expect(page.locator('#triage-progress')).toContainText('0 /');
-    await page.locator('#triage-status-filter').selectOption('stale');
+    const refine = page.locator('#triage-refine');
+    await expect(savedFilter).toBeHidden();
+    await refine.press('Enter');
+    await expect(refine).toHaveAttribute('aria-expanded', 'true');
+    await savedFilter.selectOption('stale');
+    await refine.press('Enter');
+    await expect(savedFilter).toBeHidden();
+    await expect(page.locator('#triage-selection')).toContainText('Earlier decision is stale');
     assert.ok(await page.locator('#flags .flag-row:not([hidden])').count() >= 2);
     await rows.first().locator('.triage-choice').selectOption('kept');
     let release;

@@ -361,7 +361,8 @@ async function pinnedIdentity(page, panel, cellIndex) {
       const reason = page.locator('#flags tbody tr:first-child .triage-reason');
       const openedPassages = await page.locator('#chapters .ptext.open').count();
       await reason.locator('summary').click();
-      assert.ok(await reason.locator('p').isVisible());
+      assert.ok(await reason.locator('p[id^="tense-reason-"]').isVisible());
+      assert.ok(await reason.locator('p').last().isVisible(), 'The current context or a reason for missing data is visible');
       assert.equal(await page.locator('#chapters .ptext.open').count(), openedPassages,
         'Explaining an observation must not also follow the flag row');
       await reason.locator('summary').click();

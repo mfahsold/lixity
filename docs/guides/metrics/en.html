@@ -178,7 +178,10 @@ a { color: var(--accent); text-underline-offset: 0.15em; }
 a:hover { color: var(--accent-hover); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 nav ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); list-style: none; padding: 0; }
-nav a { display: inline-block; padding-block: var(--space-1); }
+nav a, .topics { display: inline-block; padding-block: var(--space-1); }
+.section-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-block-end: var(--space-3); }
+.section-title h2 { margin: 0; flex: auto; }
+.topics { font-size: var(--text-small); }
 dl { margin-block: var(--space-3) 0; }
 dl > div { border-block-start: 1px solid var(--line); padding-block: var(--space-3); }
 dl > div:last-child { padding-block-end: 0; }
@@ -194,7 +197,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <header>
 <h1>What Lixity counts in your manuscript</h1>
 <p>The thresholds in this reference are defaults. Your project may use different cutoffs, word lists or detection patterns.</p>
-<nav aria-label="Analysis">
+<nav id="topics" tabindex="-1" aria-label="All topics">
 <ul>
 <li><a href="#analysis-review">Analysis help</a></li>
 <li><a href="#measurements">Manuscript measurements</a></li>
@@ -214,13 +217,13 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 </ul>
 </nav>
 </header>
-<section id="analysis-review" aria-labelledby="heading-analysis-review">
-<h2 id="heading-analysis-review">Analysis help</h2>
+<section id="analysis-review" aria-labelledby="heading-analysis-review" tabindex="-1">
+<div class="section-title"><h2 id="heading-analysis-review">Analysis help</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Choose a measure. See which words or sentences enter the count, how Lixity calculates the value and where the count reaches its limits.</p>
 <p>↓ below and ↑ above the typical value for this chapter. Read the paragraph in context.</p>
 </section>
-<section id="measurements" aria-labelledby="heading-measurements">
-<h2 id="heading-measurements">Manuscript measurements</h2>
+<section id="measurements" aria-labelledby="heading-measurements" tabindex="-1">
+<div class="section-title"><h2 id="heading-measurements">Manuscript measurements</h2><a class="topics" href="#topics">All topics</a></div>
 <p>These formulas describe vocabulary variety in different ways. Compare chapters of similar length and narrative voice.</p>
 <dl>
 <div id="measure-words"><dt>Analyzed word tokens</dt><dd><p>Words in analyzed prose, including preamble, lists and blockquotes. Paragraph profiles can cover less text.</p></dd></div>
@@ -237,17 +240,25 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Long words</dt><dd><p>Share of counted words longer than the configured long-word threshold. This is one input to LIX, not the LIX score itself. Word length does not establish difficulty or quality.</p></dd></div>
 </dl>
 </section>
-<section id="flags" aria-labelledby="heading-flags">
-<h2 id="heading-flags">Tense findings</h2>
-<p>Paragraphs with cues of a tense switch or mixture. A heuristic for review in context.</p>
-<p>Read the paragraphs on either side of a change. A tense shift may belong to a flashback or a quotation. The check covers tense patterns only.</p>
+<section id="flags" aria-labelledby="heading-flags" tabindex="-1">
+<div class="section-title"><h2 id="heading-flags">Tense findings</h2><a class="topics" href="#topics">All topics</a></div>
+<p>Lixity marks paragraphs at or above the chosen review level for a mix of tenses within the paragraph or a switch from the previous one.</p>
+<p>Read the sentence around the cue. Does the voice change, is someone remembering, or does the action move to another time?</p>
 <dl>
-<div id="measure-severity"><dt>Notes from severity</dt><dd><p>0 = neutral, 1 = watch, 2 = noticeable, 3 = strong difference (switch and mixture). A heuristic, not an error verdict.</p><p>Tense-hint threshold: 1 = all levels, 2 = default, 3 = strongest deviations only.</p></dd></div>
-<div id="measure-chapter_tense"><dt>Tense</dt><dd><p>Fewer than 2 cues give a neutral label. Otherwise a tense dominates above 60%. If neither exceeds 60%, the label is “mixed”.</p><p>Paragraph mixtures have separate thresholds. A paragraph can meet them even when one tense dominates.</p></dd></div>
+<div id="measure-tense_cue"><dt>Counts and comparison</dt><dd><p>One cue can span several words. The default English pattern counts “has arrived” once as past, even when the arrival matters now. Other methods may group or classify the words differently.</p></dd></div>
+<div id="measure-chapter_tense"><dt>Which tense dominates?</dt><dd><p>Fewer than 2 cues give a neutral label. Otherwise a tense dominates above 60%. If neither exceeds 60%, the label is “mixed”.</p><p>Paragraph mixtures have separate thresholds. A paragraph can meet them even when one tense dominates.</p></dd></div>
+<div id="measure-tense_mix"><dt>What is the default mix threshold?</dt><dd><p>A mix needs at least 2 cues and at least 25% of all cues for each tense.</p><p>With 9 present and 3 past cues, present dominates. Past accounts for exactly 25%, so the mix qualifies. At 9 and 2 it falls below the threshold. This check uses the current counts.</p></dd></div>
+<div id="measure-tense_quotes"><dt>Quotes</dt><dd><p>Does the mix still qualify outside recognized quotes? If a boundary is unclear and the possible counts give different answers, the result stays open. The comparison is unavailable if the evidence is missing or the rule does not support this check.</p><p>Quotes include marked speech. This comparison keeps embedded clauses. It leaves review priority unchanged.</p></dd></div>
+<div id="measure-tense_switch"><dt>Show previous paragraph</dt><dd><p>A switch means opposite tenses dominate consecutive paragraphs in the same chapter. A scene break, block quote or other intervening block interrupts the direct link. The switch can still count. Each chapter starts a new comparison.</p></dd></div>
+<div id="measure-severity"><dt>Which findings appear?</dt><dd><p>Level 0 means no switch or mix was detected. Levels 1 to 3 indicate review priority. The default English analysis also considers quotes and embedded clauses. You decide whether the shift fits.</p><p>Choose 1 to see all tense findings. The default of 2 shows levels 2 and 3. Choose 3 for the highest priority only.</p></dd></div>
+<div id="measure-tense_chapters"><dt>Chapters with tense findings</dt><dd><p>Shows all paragraphs in chapters with tense cues. Filter individual cues in the review list in the analysis overview.</p></dd></div>
+<div id="measure-tense_reason"><dt>Reason or context</dt><dd><p>Filters narrow this list only. A paragraph can match several reasons. Pending reviews include unreviewed and deferred cues and stale decisions.</p></dd></div>
+<div id="measure-tense_position"><dt>Show cues</dt><dd><p>This filter only changes the list. Counts and comparisons use the whole paragraph.</p></dd></div>
+<div id="measure-tense_decision"><dt>Open review decision</dt><dd><p>Choose “Deliberately kept” to record an intentional choice or “Changed by me” to record an edit you made yourself. Both leave the manuscript untouched. “Review later” keeps the passage open for review.</p></dd></div>
 </dl>
 </section>
-<section id="pacing" aria-labelledby="heading-pacing">
-<h2 id="heading-pacing">Sentence rhythm</h2>
+<section id="pacing" aria-labelledby="heading-pacing" tabindex="-1">
+<div class="section-title"><h2 id="heading-pacing">Sentence rhythm</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Longer bars mean longer sentences on average. Open two chapters with different bar lengths and read a paragraph from each aloud. How do dialogue, action and paragraph breaks affect the pace?</p>
 <dl>
 <div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Sentence length variation</dt><dd><p>Variation in sentence lengths relative to their mean. 0 = equal lengths; higher = more variation. Not a quality rating.</p><p>Two passages can have the same average sentence length but different rhythms. Use the distribution to see how common short sentences are. Read the passage in order to hear clusters and transitions.</p></dd></div>
@@ -258,8 +269,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-first_person_start_rate"><dt><span id="measure-first_start"></span>I-starts</dt><dd><p>Share of detected sentences whose first counted word is &#x27;I&#x27;, including recognized contractions. 50% means half start this way; it can be an intended narrative voice.</p></dd></div>
 </dl>
 </section>
-<section id="dist" aria-labelledby="heading-dist">
-<h2 id="heading-dist">Sentence lengths</h2>
+<section id="dist" aria-labelledby="heading-dist" tabindex="-1">
+<div class="section-title"><h2 id="heading-dist">Sentence lengths</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Each row shows a sentence-length group, how many sentences are in it and their share of all sentences. Read a paragraph aloud and listen for shifts in length.</p>
 <p>The four groups contain up to 6, 7 to 15, 16 to 25, and more than 25 words per sentence.</p>
 <dl>
@@ -267,8 +278,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-kaskade_pct"><dt><span id="measure-kaskade"></span>Long sentences</dt><dd><p>Share of detected sentences longer than 25 words. Measures length, not syntactic nesting.</p></dd></div>
 </dl>
 </section>
-<section id="sticky" aria-labelledby="heading-sticky">
-<h2 id="heading-sticky">Sentences with many function words</h2>
+<section id="sticky" aria-labelledby="heading-sticky" tabindex="-1">
+<div class="section-title"><h2 id="heading-sticky">Sentences with many function words</h2><a class="topics" href="#topics">All topics</a></div>
 <p>The overview shows the fraction of detected sentences that match the filter. An individual sentence shows its own share of function words.</p>
 <p>Articles and pronouns are examples of function words. Open a sentence and read the paragraph it belongs to.</p>
 <dl>
@@ -276,8 +287,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-function"><dt><span id="measure-function_word_pct"></span><span id="measure-function_words"></span>Function words</dt><dd><p>Share of words on the language-specific function-word list, such as articles and pronouns. Higher = more listed words, not less meaning.</p><p>Can you tell what words like “she”, “that” or “it” refer to here?</p></dd></div>
 </dl>
 </section>
-<section id="dialogue" aria-labelledby="heading-dialogue">
-<h2 id="heading-dialogue">Quotes and marked speech</h2>
+<section id="dialogue" aria-labelledby="heading-dialogue" tabindex="-1">
+<div class="section-title"><h2 id="heading-dialogue">Quotes and marked speech</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Each bar shows the share of analyzed chapter words inside recognized quotes or marked speech. Quoted thoughts and titles can contribute too.</p>
 <p>The speech share counts words inside recognized quotes and marked speech as a percentage of prose words.</p>
 <dl>
@@ -289,8 +300,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-indirect_speech"><dt>Indirect speech</dt><dd><p>Lixity highlights cues for reported speech or thought outside recognized quotations.</p><p>Read this sentence with the one before it. Can you tell whose words or thought are being reported?</p></dd></div>
 </dl>
 </section>
-<section id="showing" aria-labelledby="heading-showing">
-<h2 id="heading-showing">Surface signals</h2>
+<section id="showing" aria-labelledby="heading-showing" tabindex="-1">
+<div class="section-title"><h2 id="heading-showing">Surface signals</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Pattern counts are scaled to 1,000 words to make chapters of different lengths easier to compare. Read the passage to see what the matched word does there.</p>
 <dl>
 <div id="measure-filter"><dt><span id="measure-filter_density"></span><span id="measure-perception"></span>Perception filters</dt><dd><p>Matches to the configured pattern for perception, thoughts and memories per 1,000 words. Read the passage to see whose perception or thought the words express.</p><p>Can you tell who is noticing, remembering or thinking here?</p></dd></div>
@@ -301,15 +312,15 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-adjective_density"><dt>Adjective endings</dt><dd><p>Words with selected adjective endings per 1,000 words. A heuristic: other endings are missed and other word classes can match.</p></dd></div>
 </dl>
 </section>
-<section id="motifs" aria-labelledby="heading-motifs">
-<h2 id="heading-motifs">Motifs &amp; repetition</h2>
+<section id="motifs" aria-labelledby="heading-motifs" tabindex="-1">
+<div class="section-title"><h2 id="heading-motifs">Motifs &amp; repetition</h2><a class="topics" href="#topics">All topics</a></div>
 <p>A project motif counts matches to a saved search pattern. The repeat search finds recurring word sequences. Read each passage to see whether a phrase such as “at the window” acts as a motif, sets the scene or repeats unintentionally.</p>
 <dl>
 <div id="measure-echo"><dt>Word echoes</dt><dd><p>Lixity counts each occurrence of a word of four or more characters that repeats in the same paragraph and is outside the function-word list. Case is ignored.</p><p>Read each occurrence in turn. Is the repetition meant to connect the passages or emphasize an idea?</p></dd></div>
 </dl>
 </section>
-<section id="characters" aria-labelledby="heading-characters">
-<h2 id="heading-characters">Character name mentions</h2>
+<section id="characters" aria-labelledby="heading-characters" tabindex="-1">
+<div class="section-title"><h2 id="heading-characters">Character name mentions</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Counts names in prose, not presence in a scene. Name patterns can overlap, so one mention may count for multiple figures. POV chapters are declared in the project.</p>
 <p>Enter the names or name patterns in the project. When a name drops out for several chapters, check whether the character is still referred to with pronouns.</p>
 <dl>
@@ -319,14 +330,14 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-chr_interactions"><dt>Character interactions</dt><dd><p>Deterministic adjacent-turn speaker exchanges and shared chapter co-occurrence. Descriptive signal, not a quality score.</p></dd></div>
 </dl>
 </section>
-<section id="scenes" aria-labelledby="heading-scenes">
-<h2 id="heading-scenes">Scenes &amp; style registers</h2>
+<section id="scenes" aria-labelledby="heading-scenes" tabindex="-1">
+<div class="section-title"><h2 id="heading-scenes">Scenes &amp; style registers</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Lixity measures each scene separately. Set registers and target ranges in lixity.toml. Without scene dividers, each chapter is measured as a scene.</p>
 <p>Word and sentence counts show the sample size. HD-D is unavailable below 100 words; sentence variation needs at least two sentences. Standard errors are approximations, not validated confidence intervals. A dash means unavailable; even an observed zero does not establish certainty.</p>
 <p>Purely descriptive transition cues (time, place, character) inside explicit scenes; not a structural prescription.</p>
 </section>
-<section id="style" aria-labelledby="heading-style">
-<h2 id="heading-style">Style</h2>
+<section id="style" aria-labelledby="heading-style" tabindex="-1">
+<div class="section-title"><h2 id="heading-style">Style</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Compare a chapter with typical values from measurable chapters of the same manuscript. Start with the raw value and the amount of text measured. A chapter written as a letter may deliberately sound different from the surrounding narrative.</p>
 <p>Each measure needs at least 2 measurable chapters. If every value is identical, there is no spread to use for comparison.</p>
 <p>A plus means higher than typical for this manuscript. A minus means lower. Select a cell to see the values in their own units, such as words per sentence, and read the chapter.</p>
@@ -340,8 +351,8 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-fdr"><dt>Uncalibrated selection (self-comparison)</dt><dd><p>When many chapter features are compared, a nominal multiple-testing rule marks a shortlist for review. Read these signals with their size and prose context; chapter error rates are not calibrated.</p></dd></div>
 </dl>
 </section>
-<section id="matrix" aria-labelledby="heading-matrix">
-<h2 id="heading-matrix">Chapter matrix</h2>
+<section id="matrix" aria-labelledby="heading-matrix" tabindex="-1">
+<div class="section-title"><h2 id="heading-matrix">Chapter matrix</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Each row summarizes one chapter. A dash indicates that a comparison value is unavailable. Open a marked passage and check whether the pattern fits what the chapter is doing.</p>
 <dl>
 <div id="measure-chapter_flags"><dt>Tense findings</dt><dd><p>Number of paragraphs meeting the active severity threshold. These are review hints, not errors or FDR results.</p></dd></div>
@@ -349,13 +360,13 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-layer"><dt>About this comparison</dt><dd><p>Paragraph values relative to the chapter median: blue = lower, orange = higher. Ring = deviation |z| ≥ 1.5; not a quality rating.</p></dd></div>
 </dl>
 </section>
-<section id="register-targets" aria-labelledby="heading-register-targets">
-<h2 id="heading-register-targets">Chapter registers (optional)</h2>
+<section id="register-targets" aria-labelledby="heading-register-targets" tabindex="-1">
+<div class="section-title"><h2 id="heading-register-targets">Chapter registers (optional)</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Group chapters with a distinct voice (e.g. letters or another narrator). Assigned chapters skip FDR flags while z values still compare against the book. Ranges describe traits, not quality.</p>
 <p>Scene targets are set separately in lixity.toml. Analysis filters change the display, not the comparison reference.</p>
 </section>
-<section id="revisions" aria-labelledby="heading-revisions">
-<h2 id="heading-revisions">Compare versions</h2>
+<section id="revisions" aria-labelledby="heading-revisions" tabindex="-1">
+<div class="section-title"><h2 id="heading-revisions">Compare versions</h2><a class="topics" href="#topics">All topics</a></div>
 <p>The comparison measures the confirmed text, current file and draft with the same settings. If the average falls from 12 to 8, the change is −4 words per sentence. Read the text changes to see whether long sentences were removed or short ones were added. Gaps in saved history indicate unavailable comparable measurements.</p>
 <p>Chapter changes are shown only when it is clear which chapter corresponds to which.</p>
 </section>
