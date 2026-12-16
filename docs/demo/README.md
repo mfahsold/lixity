@@ -6,6 +6,11 @@ the evidence behind a mark. Each edition has its own native analysis and researc
 workspace rail opens the corrected record at its linked paragraph, the chapter
 comparison and the research view. English and German also link to the reading
 copy, companion and sentence exercise.
+Each edition also links to a localized [word repetition exercise](../guides/word-echo-en.html).
+Compare the pause in the excerpt, make a temporary choice, then open the full
+draft in the sandbox. The short exercise and the sandbox share the same source
+in `docs/locales/`. The demo project remains read-only.
+
 The [demo catalog](../../scripts/public_demos.py) controls the report paths, available
 publication formats and shared build settings. The five latest editions use
 [localized manuscript and research fixtures](../../samples/README.md).

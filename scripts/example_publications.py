@@ -283,12 +283,14 @@ def _demo_routes(document: str, demo: PublicDemo, project: Path, text: str) -> s
     if language == "de":
         routes.insert(0, (passage("Die Zeile für die Empfangsbestätigung war leer."), "Zur leeren Empfangszeile"))
         routes.insert(1, (passage("taucht er in keinem Wiegebuch auf"), "Am Entwurf von Kapitel 7 weiterlesen"))
+    prefix = "../" * len(PurePosixPath(demo.directory).parts)
+    copy = json.loads((ROOT / "docs/locales" / f"{language}.json").read_text(encoding="utf-8"))
+    routes.append((prefix + demo.echo_path, copy["echo_link"]))
     if demo.publication_modes:
         reader, companion, exercise = {
             "en": ("Reading copy", "Companion notes", "Try the sentence"),
             "de": ("Lesefassung", "Begleitheft", "Den Satz ausprobieren"),
         }[language]
-        prefix = "../" * len(PurePosixPath(demo.directory).parts)
         routes.extend([
             ("reader/index.html", reader), ("companion/index.html", companion),
             (f"{prefix}sandbox/index.html?lang={language}&lesson=receipt", exercise),

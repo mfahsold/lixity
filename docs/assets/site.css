@@ -529,3 +529,16 @@ figure.walkthrough figcaption { margin-top: .5rem; color: var(--muted); font-siz
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* The unenhanced reading exercise shows both versions in document order. */
+.echo-guide { padding-block-end: var(--space-5); overflow-wrap: anywhere; }
+.echo-guide #echo-study [hidden], #echo-study[data-ready] [id^="echo-"] > h2 { display: none; }
+.echo-guide #echo-study { margin-block: 1.5rem; scroll-margin-block-start: 6rem; }
+.echo-guide #echo-controls { margin-block-end: 1rem; }
+.echo-guide .site-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.echo-guide .ctl { white-space: normal; text-align: center; min-height: 44px; }
+.echo-guide .ctl[aria-pressed="true"] { box-shadow: inset 0 -3px currentColor; font-weight: 700; }
+.echo-guide .echo-prose { font: 1.25rem/1.6 Georgia, serif; max-inline-size: 58ch; }
+.echo-guide .show-echo .echo-word { background: var(--past-light); color: var(--past-ink); border-radius: var(--radius-xs); text-decoration: underline; }
+.echo-guide #echo-result { min-height: 1.55em; margin: .45rem 0; font-weight: 600; }
+.echo-guide nav[aria-label] { margin-block: 1rem; }

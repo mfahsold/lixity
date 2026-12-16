@@ -51,6 +51,13 @@ simpler rules, explorable read-only manuscript with research, and a recorded
 save/export workflow. The function-word count belongs inside the mark
 explanation, not in the homepage promise.
 
+The [word repetition exercise](guides/word-echo-en.html) has seven static
+editions. Each excerpt uses the first three paragraphs of its own localized
+sandbox draft. Highlighting follows one reviewed word in this example. The
+full draft may have further occurrences. Opening the sandbox starts the
+original text and never transfers which version a reader chose. The exercise
+language links switch editions without changing the saved site preference.
+
 The Sandbox uses a German or English interface. Its entry from the German
 product page uses `?lang=de`; the other product pages open `?lang=en`. This
 explicit selection takes precedence over a linked sample's language and the

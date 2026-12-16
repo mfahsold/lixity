@@ -505,6 +505,39 @@ class TestPagesStaging(unittest.TestCase):
                 self.assertIn('src="assets/research/hamburg-harbour-1890-1900.jpg"', page)
                 self.assertIn('href="https://www.loc.gov/item/2002713695/"', page)
 
+    def test_echo_generation_escapes_embedded_copy_and_rejects_missing_cuts(self):
+        from scripts.build_public_site import ROOT, _echo_pages, _read_locales
+
+        locales = _read_locales(ROOT)
+        for key in ("echo_link", "echo_draft"):
+            locales["de"][key] += "</script><sample>"
+        pages = _echo_pages(ROOT, locales)
+        for page in ("guides/word-echo-de.html", "sandbox/index.html"):
+            self.assertNotIn("</script><sample>", pages[page])
+        locales["de"]["echo_sentence"] = "Missing sentence."
+        with self.assertRaisesRegex(ValueError, "single cut in de"):
+            _echo_pages(ROOT, locales)
+
+    def test_echo_exercise_connects_localized_demo_homepage_and_original(self):
+        from scripts.build_public_site import DEMOS, page_path
+
+        output = _staged_docs_site()
+        sandbox = (output / "sandbox/index.html").read_text(encoding="utf-8")
+        for code, demo in DEMOS.items():
+            with self.subTest(language=code):
+                guide = (output / demo.echo_path).read_text(encoding="utf-8")
+                home = (output / page_path(code)).read_text(encoding="utf-8")
+                report = (output / demo.report_path).read_text(encoding="utf-8")
+                self.assertIn(f'href="{demo.echo_path}"', home)
+                self.assertIn("../" * len(Path(demo.directory).parts) + demo.echo_path, report)
+                self.assertIn(f'href="../{demo.report_path}"', guide)
+                self.assertIn(f'preset={demo.draft_preset}"', guide)
+                self.assertIn(f'"{demo.draft_preset}":', sandbox)
+                self.assertIn("data-no-analytics", sandbox)
+                self.assertEqual(guide.count('class="echo-word"'), 5)
+                for other in DEMOS.values():
+                    self.assertIn(f'hreflang="{other.language}" href="{SITE}{other.echo_path}"', guide)
+
     def test_demo_uses_the_native_rail_for_guidance(self):
         docs = Path(__file__).resolve().parents[1] / "docs"
         document = (docs / "demo/report.html").read_text(encoding="utf-8")

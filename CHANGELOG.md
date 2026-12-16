@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Compare two versions of a scene in seven languages from the public demos,
+  choose which pause to keep and open the full draft in the browser sandbox.
+  The public site counts comparison and decision steps without sending the choice.
+
 - Filter tense findings by trigger, sensitivity, quotation context and
   intervening breaks. Resume open reviews, reset an empty selection and
   keep other unsaved choices when recording a decision on an unchanged

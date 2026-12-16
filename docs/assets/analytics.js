@@ -5,6 +5,7 @@
   const mount = origin === 'https://lixity.de' ? '' : origin === 'https://mfahsold.github.io' ? '/lixity' : null;
   // Public media and demo paths (generated)
   const socialClipPaths = new Set(['/videos/social-hook-16x9.mp4', '/videos/social-hook-9x16.mp4', '/videos/social-hook-9x16-de.mp4', '/videos/social-hook-9x16-fr.mp4', '/videos/social-hook-9x16-es.mp4', '/videos/social-hook-9x16-it.mp4', '/videos/social-hook-9x16-pt.mp4', '/videos/social-hook-9x16-nl.mp4']);
+  const echoPaths = new Set(['/guides/word-echo-en.html', '/guides/word-echo-de.html', '/guides/word-echo-fr.html', '/guides/word-echo-es.html', '/guides/word-echo-it.html', '/guides/word-echo-pt.html', '/guides/word-echo-nl.html']);
   const demoPaths = new Set(['/demo/report.html', '/demo/de/report.html', '/demo/fr/report.html', '/demo/es/report.html', '/demo/it/report.html', '/demo/pt/report.html', '/demo/nl/report.html']);
   const demoPdfOrigin = '/demo/report.html';
   const demoPdfPaths = new Set(['/demo/warehouse-4-editor.pdf', '/demo/warehouse-4-book.pdf', '/demo/warehouse-4-sheet.pdf', '/demo/warehouse-4-report.pdf', '/demo/warehouse-4-document.pdf']);
@@ -74,6 +75,28 @@
       } catch { /* Direct arrivals have no referrer. */ }
       count(pathname, document.title.slice(0, 200) || pathname, referrer, false);
 
+      const echoStudy = echoPaths.has(pathname.slice(mount.length));
+      if (echoStudy) {
+        const study = document.getElementById('echo-study');
+        if (study) {
+          const pending = new Map([
+            ['compared', ['echo-compare', 'Compared the two fixed excerpts']],
+            ['decided', ['echo-decision', 'Made a reading decision']],
+          ]);
+          // Pick up early actions if configuration arrived after the first click.
+          function collect() {
+            for (const [step, [key, label]] of pending) {
+              if (study.dataset[step] !== 'true') continue;
+              pending.delete(step);
+              count(key, label, '', true);
+            }
+            if (!pending.size) observer.disconnect();
+          }
+          const observer = new MutationObserver(collect);
+          observer.observe(study, {attributeFilter: ['data-compared', 'data-decided']});
+          collect();
+        }
+      }
       const guide = ['/guides/first-look.html', '/guides/first-look-de.html'].includes(pathname.slice(mount.length));
       const tags = new URLSearchParams(location.search);
       const source = tags.get('utm_source');
@@ -130,6 +153,7 @@
         else if (destination.origin === 'https://pypi.org' && destination.pathname.startsWith('/project/lixity')) name = 'pypi-open';
         else if (destination.origin === 'https://mastodon.social' && destination.pathname.startsWith('/@lixity')) name = 'mastodon-open';
         else if (destination.origin === 'https://bsky.app' && destination.pathname.startsWith('/profile/lixity.bsky.social')) name = 'bluesky-open';
+        if (echoStudy && name === 'install-open') count('echo-install', 'Open installation from reading exercise', '', true);
         if (pilot && name === 'sandbox-open') count('passage-start-' + source, 'Open campaign exercise', '', true);
         if (name) count(name, labels[name], '', true);
       });

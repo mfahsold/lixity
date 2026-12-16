@@ -54,6 +54,7 @@ HOME_SCREENSHOTS = {
 HOME_SUPPORTING_SCREENSHOTS = ('dashboard-research-claims',)
 HERO_RESPONSIVE_WIDTHS = (1440,)
 SANDBOX_PAGE = Path('sandbox/index.html')
+ECHO_REVIEWED = '2026-12-16'
 BLOG_INDEX = Path('blog/index.html')
 
 
@@ -383,12 +384,14 @@ def _demo_sitemap_entry(path: str, last_reviewed: str, images: tuple[tuple[str, 
 def _sync_public_discovery(base: Path, *, check_only: bool) -> list[str]:
     """Keep the analytics allowlists and demo sitemap entries in sync."""
     report_paths = ', '.join(f"'/{demo.report_path}'" for demo in DEMOS.values())
+    echo_paths = ', '.join(f"'/{demo.echo_path}'" for demo in DEMOS.values())
     english_demo = DEMOS['en']
     pdf_paths = ', '.join(f"'/{english_demo.directory}/{name}'" for name in DEMO_LAYOUT_PDFS)
     social_paths = ', '.join([f"'/{TOUR_MEDIA['tour_social_horizontal']}'"] +
                              [f"'/videos/{demo.portrait_social_filename}'" for demo in DEMOS.values()])
     sitemap_entries = []
     for demo in DEMOS.values():
+        sitemap_entries.append(_demo_sitemap_entry(demo.echo_path, ECHO_REVIEWED))
         sitemap_entries.append(_demo_sitemap_entry(demo.report_path, demo.last_reviewed, demo.sitemap_images))
         publication_date = demo.publication_last_reviewed or demo.last_reviewed
         sitemap_entries.extend(
@@ -399,6 +402,7 @@ def _sync_public_discovery(base: Path, *, check_only: bool) -> list[str]:
         ('assets/analytics.js',
          '  // Public media and demo paths (generated)', '  // End public media and demo paths',
          f'  const socialClipPaths = new Set([{social_paths}]);\n'
+         f'  const echoPaths = new Set([{echo_paths}]);\n'
          f'  const demoPaths = new Set([{report_paths}]);\n'
          f"  const demoPdfOrigin = '/{english_demo.report_path}';\n"
          f'  const demoPdfPaths = new Set([{pdf_paths}]);'),
@@ -495,6 +499,7 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         fields['research_harbour_width'] = str(harbour['width'])
         fields['research_harbour_height'] = str(harbour['height'])
         fields['research_harbour_source'] = html.escape(harbour['source_url'], quote=True)
+        fields['echo_path'] = demo.echo_path
         fields['demo_path'] = demo.report_path
         fields['demo_language'] = demo.language
         fields['reading_copy_path'] = reading_copy.publication_paths('reader')[0]
@@ -575,6 +580,78 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
     return results
 
 
+def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str]:
+    """Build the reading exercise and the sandbox presets from one reviewed draft."""
+    def template(name: str) -> Template:
+        return Template((base / 'docs/templates' / f'{name}.html.template').read_text(encoding='utf-8'))
+
+    page = template('word-echo')
+    header, footer, back = (template(name) for name in ('site-header', 'site-footer', 'site-back-top'))
+    pages = {}
+    alternates = '\n'.join(
+        f'<link rel="alternate" hreflang="{code}" href="{BASE}{demo.echo_path}"/>'
+        for code, demo in DEMOS.items()
+    )
+    presets = {}
+    for lang, demo in DEMOS.items():
+        path = Path(demo.echo_path)
+        content = locales[lang]
+        fields = {key: html.escape(value) for key, value in content.items()}
+        presets[demo.draft_preset] = content['echo_draft']
+        excerpt = '\n\n'.join(content['echo_draft'].split('\n\n')[:3])
+        sentence = content['echo_sentence']
+        pattern = re.compile(r'\b' + re.escape(content['echo_word']) + r'\b')
+        shorter = excerpt.replace(sentence, content['echo_cut'])
+        if (excerpt.count(sentence) != 1 or len(pattern.findall(excerpt)) != 3
+                or len(pattern.findall(shorter)) != 2):
+            raise ValueError(f'Check the three echo occurrences and the single cut in {lang}')
+
+        def prose(text: str, word: re.Pattern[str] = pattern) -> str:
+            return '\n'.join(
+                '<p class="echo-prose">' + word.sub(r'<span class="echo-word">\g<0></span>', html.escape(part)) + '</p>'
+                for part in text.split('\n\n')
+            )
+
+        interface = 'de' if lang == 'de' else 'en'
+        fields.update(_png_fields(base, 'share', home_share_card_path(lang)))
+        fields.update(
+            lang=lang, home=_home_path(lang, "../"), canonical=BASE + demo.echo_path, alternates=alternates,
+            share_image_url=BASE + fields['share_image'], share_image_alt=html.escape(home_share_card_alt(content)),
+            header=_render_header(header, locales, lang, path),
+            footer=_render_footer(footer, locales, lang, path),
+            back_top=_render_back_top(back, locales, lang, path),
+            languages='\n'.join(
+                f'<a lang="{code}" hreflang="{code}" href="{Path(other.echo_path).name}">{LANGUAGES[code]}</a>'
+                for code, other in DEMOS.items() if code != lang
+            ),
+            original=prose(excerpt), shorter=prose(shorter), preset=demo.draft_preset,
+            interface=interface, demo_path=demo.report_path,
+            install_path='installation-de.html' if interface == 'de' else 'installation.html',
+        )
+        fields['markdown'] = path.name + '.md'
+        fields['structured'] = json.dumps({
+            '@context': 'https://schema.org', '@type': 'TechArticle', 'inLanguage': lang,
+            'headline': content['echo_link'], 'dateModified': ECHO_REVIEWED,
+            'mainEntityOfPage': fields['canonical'], 'url': fields['canonical'],
+            'image': {'@type': 'ImageObject', 'url': fields['share_image_url'],
+                      'width': int(fields['share_width']), 'height': int(fields['share_height'])},
+        }, ensure_ascii=False).replace('<', r'\u003c')
+        pages[demo.echo_path] = page.substitute(fields)
+
+    sandbox = (base / 'docs' / SANDBOX_PAGE).read_text(encoding='utf-8')
+    start, end = '    // Localized drafts (generated)', '  // End localized drafts'
+    if sandbox.count(start) != 1 or sandbox.count(end) != 1:
+        raise ValueError('Missing localized draft markers')
+    entries = ',\n'.join(
+        f'    {json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}'
+        for key, value in presets.items()
+    ).replace('<', r'\u003c')
+    names = json.dumps({code: demo.draft_preset for code, demo in DEMOS.items()})
+    pages[str(SANDBOX_PAGE)] = (sandbox.partition(start)[0] + start + '\n' + entries
+                               + '\n  };\n  const DRAFT_PRESETS = ' + names + ';\n' + end + sandbox.partition(end)[2])
+    return pages
+
+
 def build(*, check_only: bool = False, root: Path | None = None) -> list[str]:
     """Render localized homepages, shared navigation, film and download links."""
     try:
@@ -585,7 +662,9 @@ def build(*, check_only: bool = False, root: Path | None = None) -> list[str]:
     base = ROOT if root is None else root
     locales = _read_locales(base)
     stale: list[str] = []
-    for name, text in _render_homepages(base, locales).items():
+    pages = _render_homepages(base, locales)
+    pages.update(_echo_pages(base, locales))
+    for name, text in pages.items():
         target = base / 'docs' / name
         current = target.read_text(encoding="utf-8") if target.exists() else ""
         if current != text:

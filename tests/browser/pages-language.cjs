@@ -131,6 +131,45 @@ async function checkHeroImage(page, theme, language = 'en') {
     return {context, page, errors};
   }
   try {
+    for (const language of Object.keys(demoReports)) {
+      const route = 'guides/word-echo-' + language + '.html';
+      for (const {width, height} of homeWidths) {
+        const {page, context, errors} = await open({route, width, height, blocked: true,
+          colorScheme: width === 320 ? 'dark' : 'light'});
+        try {
+          const echo = page.locator('#echo-study');
+          const shorter = echo.locator('[aria-controls="echo-shorter"]');
+          await expect(echo.locator('.echo-word:visible')).toHaveCount(3);
+          await expect(page.locator('#echo-decision')).toBeHidden();
+          await echo.locator('input').check();
+          await shorter.press('Enter');
+          await expect(echo.locator('.echo-word:visible')).toHaveCount(2);
+          const keep = page.locator('#echo-keep');
+          await keep.press('Space');
+          await expect(keep).toBeDisabled();
+          await expect(page.locator('#echo-result')).toContainText(await shorter.innerText());
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, route);
+          if (captureScreenshots) await page.screenshot({path: path.join(artifacts, 'echo-' + language + width + '.png'), fullPage:true});
+          await page.locator('#echo-reset').press('Enter');
+          await expect(keep).toBeFocused();
+          await page.locator('#echo-swap').press('Enter');
+          await expect(echo.locator('[aria-controls="echo-original"]')).toBeFocused();
+          await expect(echo.locator('.echo-word:visible')).toHaveCount(3);
+          await expect(page.locator('#echo-result')).toBeEmpty();
+          const excerpt = await page.locator('#echo-original p').allTextContents();
+          const word = await page.locator('.echo-word').first().textContent();
+          await page.locator('a[href*="preset=rough-draft"]').click();
+          assert.ok((await page.locator('#input').inputValue()).startsWith(excerpt.join('\n\n')));
+          await page.locator('#echo-list button').filter({hasText: word.toLowerCase()}).first().click();
+          assert.ok(await page.locator('#preview mark.focus-echo').count() >= 3);
+          assert.deepEqual(errors, []);
+        } finally { await context.close(); }
+      }
+    }
+    const fallback = await open({route:'guides/word-echo-en.html', javaScriptEnabled:false});
+    await expect(fallback.page.locator('.echo-word:visible')).toHaveCount(5);
+    await expect(fallback.page.locator('#echo-controls')).toBeHidden();
+    await fallback.context.close();
     let state = await open();
     await checkHeroImage(state.page, 'light');
     await expect(state.page.locator('html')).toHaveAttribute('lang', 'en');

@@ -234,6 +234,39 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
   }
   async function settle(page) { await page.waitForTimeout(80); }
   try {
+    for (const privacy of [{}, {globalPrivacyControl:true}, {doNotTrack:'1'}]) {
+      const state = await open({url: customOrigin + '/guides/word-echo-de.html?private=SECRET', privacy, holdConfig:true});
+      try {
+        await state.page.evaluate(() => {
+          const study = document.createElement('section');
+          study.id = 'echo-study';
+          study.textContent = 'SECRET';
+          document.body.append(study);
+          study.dataset.compared = 'true';
+        });
+        state.releaseConfig();
+        if (!Object.keys(privacy).length) await expect.poll(() => state.pixels.length).toBe(2);
+        await state.page.evaluate(() => {
+          const study = document.querySelector('#echo-study');
+          study.dataset.decided = 'true';
+          study.dataset.compared = 'true';
+        });
+        await settle(state.page);
+        assert.deepEqual(state.pixels.map(p=>p.url.searchParams.get('p')).sort(),
+          Object.keys(privacy).length ? [] : ['/guides/word-echo-de.html', 'echo-compare', 'echo-decision']);
+        await state.page.evaluate(() => {
+          const install = document.createElement('a');
+          install.href = '/guides/installation-de.html#desktop';
+          document.body.append(install);
+          install.click();
+        });
+        await settle(state.page);
+        assert.equal(state.pixels.filter(p=>p.url.searchParams.get('p') === 'echo-install').length,
+          Object.keys(privacy).length ? 0 : 1);
+        assert.ok(state.pixels.every(p=>!p.url.href.includes('SECRET')));
+        assert.deepEqual(state.errors, []);
+      } finally { await state.context.close(); }
+    }
     const cases = [[publicOrigin, 1440], [publicOrigin, 320], [customOrigin, 1440]];
     for (const [origin, width] of cases) await actualDemo(width, origin);
     const homeAliases = ['index.html', 'index-de.html', 'index-es.html', 'index-fr.html',

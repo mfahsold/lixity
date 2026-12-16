@@ -7,6 +7,21 @@ chapters or saved draft, and inspect the words behind any measurement. Decide
 whether the passage stays or changes before opening research, listening or
 preparing a reading copy.
 
+## Try a revision before opening a project
+
+[Compare the hallway scene](guides/word-echo-en.html) in your language.
+Read the draft aloud, switch to **Shorter**, then switch back. Which pause
+works better before you hear the scraping? Mark the repetitions if useful.
+Choose the version to keep. You can change your mind or clear the choice.
+Reloading clears it. No manuscript file changes.
+
+Open the full draft to select **hall** under **Repeated words**. The exercise
+shows one prepared cut. The sandbox starts with the original, counts words
+across the longer passage and lists eligible words only from three occurrences.
+A word can drop off that list after a cut and still occur twice. Try the same
+decision in a paragraph of your own. The sandbox keeps text in your browser.
+For saved revisions use the local app and choose **Compare two versions**.
+
 Before installing, [compare two Warehouse 4 chapters](guides/first-look.html#contrast)
 or [edit a short sample in the browser exercise](sandbox/index.html). The
 read-only demo and the film show different things: the demo is an explorable

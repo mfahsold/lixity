@@ -17,6 +17,8 @@ relevant wording and decide what belongs in a dossier.
 
 ## First revision
 
+Try a short [repetition exercise](guides/word-echo-en.html) before exploring the project. Compare two readings and choose which pause to keep.
+
 1. [Read the Warehouse 4 scene](guides/first-look.html#receipt) and inspect
    Mara’s dispatch receipt.
 2. [Compare two sentence versions](sandbox/index.html) and choose the wording

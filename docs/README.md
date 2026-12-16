@@ -7,6 +7,8 @@ and Dutch. The technical manuals are maintained in English.
 
 ## Start here
 
+Try a short [repetition exercise](guides/word-echo-en.html) before exploring the project. Compare two readings and choose which pause to keep.
+
 1. [Read the passage behind a mark](guides/first-look.html#passage) in the
    Warehouse 4 example.
 2. [Compare two versions of a sentence](sandbox/index.html) in the browser.

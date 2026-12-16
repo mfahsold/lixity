@@ -72,6 +72,14 @@ class PublicDemo:
         return f'{self.directory}/report.html'
 
     @property
+    def echo_path(self) -> str:
+        return f'guides/word-echo-{self.language}.html'
+
+    @property
+    def draft_preset(self) -> str:
+        return 'rough-draft' if self.language == 'de' else f'rough-draft-{self.language}'
+
+    @property
     def tour_asset_stem(self) -> str:
         return 'product-tour' if self.language == 'en' else f'product-tour-{self.language}'
 

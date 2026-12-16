@@ -76,7 +76,7 @@ $hero_sources
 <div>
 <h2 id="scene-title">$scene_title</h2>
 <p>$scene_text</p>
-<div class="site-actions"><a href="$scene_path" hreflang="$lang" id="scene-cta">$scene_cta</a></div>
+<div class="site-actions"><a href="$scene_path" hreflang="$lang" id="scene-cta">$scene_cta</a><a href="$echo_path" hreflang="$lang" id="echo-cta">$echo_link</a></div>
 <p class="section-note">$scene_note</p>
 </div>
 <a class="site-media-link" href="$scene_image">
