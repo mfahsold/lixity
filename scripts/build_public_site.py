@@ -599,6 +599,8 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str
         fields = {key: html.escape(value) for key, value in content.items()}
         presets[demo.draft_preset] = content['echo_draft']
         excerpt = '\n\n'.join(content['echo_draft'].split('\n\n')[:3])
+        _, question, answer = excerpt.split('\n\n')
+        fields.update(draft_question=html.escape(question), draft_answer=html.escape(answer))
         sentence = content['echo_sentence']
         pattern = re.compile(r'\b' + re.escape(content['echo_word']) + r'\b')
         shorter = excerpt.replace(sentence, content['echo_cut'])

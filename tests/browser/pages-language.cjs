@@ -157,6 +157,19 @@ async function checkHeroImage(page, theme, language = 'en') {
           await expect(echo.locator('.echo-word:visible')).toHaveCount(3);
           await expect(page.locator('#echo-result')).toBeEmpty();
           const excerpt = await page.locator('#echo-original p').allTextContents();
+          for (const id of ['rhythm', 'dialogue']) {
+            await page.locator('a[href="#' + id + '"]').press('Enter');
+            const section = page.locator('section[aria-labelledby="' + id + '"]');
+            await section.locator('summary').press('Enter');
+            const lines = section.locator('details .echo-prose');
+            await expect(lines.first()).toBeVisible();
+            if (id === 'dialogue') assert.deepEqual(await lines.allTextContents(), excerpt.slice(1));
+            else {
+              const words = text => text.toLowerCase().replace(/[.,]/g, '');
+              assert.equal(words(await lines.first().innerText()), words(await section.locator('.echo-prose').first().innerText()));
+            }
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          }
           const word = await page.locator('.echo-word').first().textContent();
           await page.locator('a[href*="preset=rough-draft"]').click();
           assert.ok((await page.locator('#input').inputValue()).startsWith(excerpt.join('\n\n')));
@@ -169,6 +182,11 @@ async function checkHeroImage(page, theme, language = 'en') {
     const fallback = await open({route:'guides/word-echo-en.html', javaScriptEnabled:false});
     await expect(fallback.page.locator('.echo-word:visible')).toHaveCount(5);
     await expect(fallback.page.locator('#echo-controls')).toBeHidden();
+    for (const id of ['rhythm', 'dialogue']) {
+      const section = fallback.page.locator('section[aria-labelledby="' + id + '"]');
+      await section.locator('summary').press('Enter');
+      await expect(section.locator('details p').first()).toBeVisible();
+    }
     await fallback.context.close();
     let state = await open();
     await checkHeroImage(state.page, 'light');

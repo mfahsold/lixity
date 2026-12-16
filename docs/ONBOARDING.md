@@ -15,6 +15,11 @@ works better before you hear the scraping? Mark the repetitions if useful.
 Choose the version to keep. You can change your mind or clear the choice.
 Reloading clears it. No manuscript file changes.
 
+For a second pass, [read the same words with different punctuation](guides/word-echo-en.html#rhythm).
+Tap the table where you hear a pause. Then [compare two answers to Jonas](guides/word-echo-en.html#dialogue).
+Which answer would make you try the handle yourself? These are prepared
+reading exercises. Lixity does not score a character’s honesty or suspense.
+
 Open the full draft to select **hall** under **Repeated words**. The exercise
 shows one prepared cut. The sandbox starts with the original, counts words
 across the longer passage and lists eligible words only from three occurrences.

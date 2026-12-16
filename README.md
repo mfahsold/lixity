@@ -13,6 +13,16 @@ the built-in analysis runs offline.
 [Open the marked passage](https://lixity.de/demo/report.html) ·
 [Download the desktop preview](https://lixity.de/guides/installation.html#desktop)
 
+## Try one scene before installing
+
+> “Did you lock it?” Jonas asked.<br>
+> “I turned the key twice.”
+
+Would you trust that door? [Compare Mara’s answer with a simple yes](https://lixity.de/guides/word-echo-en.html#dialogue).
+Then [change only the punctuation](https://lixity.de/guides/word-echo-en.html#rhythm)
+or [cut one repetition](https://lixity.de/guides/word-echo-en.html).
+The exercises work without an account. [Auf Deutsch ausprobieren](https://lixity.de/guides/word-echo-de.html).
+
 <a id="start-here"></a>
 
 ## Install and start

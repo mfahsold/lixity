@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Try sentence rhythm and dialogue exercises in seven languages from the
+  public hallway scene. Both comparisons work without JavaScript.
+
 - Keep distant counted results visible and focused when the live reader
   lays out a chapter in WebKit. The macOS probe now checks that the result
   stays open after the initial paint.

@@ -37,6 +37,7 @@ $header
 <nav class="site-breadcrumbs" aria-label="$nav_docs"><ol><li><a href="$home#guides">$nav_docs</a></li><li><span aria-current="page">$echo_link</span></li></ol></nav>
 <h1>$echo_title</h1>
 <p>$echo_lead $echo_task</p>
+<p><a href="#rhythm">$rhythm_title</a> · <a href="#dialogue">$dialogue_title</a></p>
 <section class="site-panel ui-surface-frame" id="echo-study" aria-label="$echo_link">
 <div class="site-actions" id="echo-controls" hidden>
 <button type="button" class="ctl" aria-controls="echo-original" aria-pressed="true">$echo_original</button>
@@ -66,6 +67,25 @@ $header
 <a href="../$demo_path" hreflang="$lang">$demo</a>
 <a href="$install_path#desktop" hreflang="$interface">$echo_own</a>
 </div>
+</section>
+<section class="site-section" aria-labelledby="rhythm">
+<h2 id="rhythm">$rhythm_title</h2>
+<p class="echo-prose">$rhythm_line</p>
+<details>
+<summary>$rhythm_try</summary>
+<p class="echo-prose">$rhythm_split</p>
+<p>$rhythm_read</p>
+</details>
+</section>
+<section class="site-section" aria-labelledby="dialogue">
+<h2 id="dialogue">$dialogue_title</h2>
+<p class="echo-prose">$dialogue_yes</p>
+<details>
+<summary>$dialogue_try</summary>
+<p class="echo-prose">$draft_question</p>
+<p class="echo-prose">$draft_answer</p>
+<p>$dialogue_read</p>
+</details>
 </section>
 <nav class="site-actions" aria-label="$language">$languages</nav>
 $footer
