@@ -73,6 +73,36 @@ REVISION_GUIDES = {
         ('analyse-writing-style', 'Analyse your writing style'),
         ('review-story-structure', 'Review story structure'),
     ),
+    'fr': (
+        ('retravailler-un-manuscrit', 'Retravailler un manuscrit'),
+        ('comparer-deux-versions-de-roman', 'Comparer deux versions d’un roman'),
+        ('analyser-son-style-ecriture', 'Analyser son style d’écriture'),
+        ('verifier-la-tension-dramatique', 'Vérifier la tension dramatique'),
+    ),
+    'es': (
+        ('revisar-un-manuscrito', 'Revisar un manuscrito'),
+        ('comparar-versiones-de-una-novela', 'Comparar versiones de una novela'),
+        ('analizar-el-estilo-de-escritura', 'Analizar el estilo de escritura'),
+        ('revisar-la-tension-narrativa', 'Revisar la tensión narrativa'),
+    ),
+    'it': (
+        ('rivedere-un-manoscritto', 'Rivedere un manoscritto'),
+        ('confrontare-versioni-di-un-romanzo', 'Confrontare versioni di un romanzo'),
+        ('analizzare-lo-stile-di-scrittura', 'Analizzare lo stile di scrittura'),
+        ('verificare-la-tensione-narrativa', 'Verificare la tensione narrativa'),
+    ),
+    'pt': (
+        ('rever-um-manuscrito', 'Rever um manuscrito'),
+        ('comparar-versoes-de-um-romance', 'Comparar versões de um romance'),
+        ('analisar-o-estilo-de-escrita', 'Analisar o estilo de escrita'),
+        ('avaliar-a-tensao-narrativa', 'Avaliar a tensão narrativa'),
+    ),
+    'nl': (
+        ('manuscript-herschrijven', 'Je manuscript herschrijven'),
+        ('romanversies-vergelijken', 'Romanversies vergelijken'),
+        ('schrijfstijl-analyseren', 'Je schrijfstijl analyseren'),
+        ('spanningsopbouw-controleren', 'De spanningsopbouw controleren'),
+    ),
 }
 
 
@@ -528,10 +558,9 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         fields['back_top'] = _render_back_top(back_top, dictionaries, lang)
         edition = WORKSHOP['editions'][lang]
         interface = edition['interface']
-        suffix = ' (English)' if interface != lang else ''
         fields['revision_links'] = '\n'.join(
-            f'<a href="guides/{slug}.html" lang="{interface}" hreflang="{interface}">{title}{suffix}</a>'
-            for slug, title in REVISION_GUIDES[interface]
+            f'<a href="guides/{slug}.html" lang="{lang}" hreflang="{lang}">{title}</a>'
+            for slug, title in REVISION_GUIDES[lang]
         )
         fields['install_path'] = 'guides/' + edition['install']
         fields['install_language'] = fields['sandbox_language'] = interface
