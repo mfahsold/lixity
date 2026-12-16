@@ -23387,7 +23387,6 @@ window.LixityManuscriptLinks = {
   const prompt = element('p', '', 'workshop-prompt');
   const switcher = element('div', '', 'workshop-switch');
   const columns = element('div', '', 'workshop-columns');
-  const counts = element('p', '', 'ctl-note workshop-counts');
   const result = element('p', '', 'ctl-status');
   result.setAttribute('role', 'status');
   const hint = element('p', copy.workshop_hint, 'ctl-note');
@@ -23402,10 +23401,10 @@ window.LixityManuscriptLinks = {
 
   function updateCounts() {
     const draft = drafts.get(current.id);
-    function format(label, count) {
-      return label.replace('{a}', number.format(count(draft.a))).replace('{b}', number.format(count(draft.b)));
+    for (const [key, {counts}] of Object.entries(controls)) {
+      counts.textContent = dialog.dataset.words + ' ' + number.format(words(draft[key])) +
+        '  ·  ' + dialog.dataset.sentences + ' ' + number.format(sentences(draft[key]));
     }
-    counts.textContent = format(copy.workshop_words, words) + '   /   ' + format(copy.workshop_sentences, sentences);
   }
   function updateChoice() {
     const selected = drafts.get(current.id).selected;
@@ -23415,6 +23414,10 @@ window.LixityManuscriptLinks = {
       keep.textContent = selected === key ? copy.echo_clear : copy.echo_choose;
       panel.classList.toggle('chosen', selected === key);
     }
+    const index = lessons.indexOf(current);
+    const choice = selected ? '✓ ' + selected.toUpperCase() : '';
+    sidebar.children[index].lastElementChild.textContent = choice;
+    picker.options[index].text = choice ? choice + ' · ' + current.title : current.title;
     result.textContent = selected ? copy.echo_saved + ' · ' + selected.toUpperCase() : '';
   }
   function showSide(key) {
@@ -23427,13 +23430,18 @@ window.LixityManuscriptLinks = {
   }
   function showMarks() {
     for (const {input,preview} of Object.values(controls)) {
+      const offset = (input.hidden ? preview : input).scrollTop;
       preview.hidden = !highlighted;
       input.hidden = highlighted;
       preview.replaceChildren();
-      if (!highlighted) continue;
+      if (!highlighted) {
+        input.scrollTop = offset;
+        continue;
+      }
       for (const part of input.value.split(/([\p{L}\p{M}]+)/u)) {
         preview.append(part === copy.echo_word ? element('mark', part) : document.createTextNode(part));
       }
+      preview.scrollTop = offset;
     }
   }
   function select(lesson) {
@@ -23444,10 +23452,11 @@ window.LixityManuscriptLinks = {
     title.textContent = lesson.title;
     prompt.textContent = lesson.prompt;
     toggle.hidden = lesson.id !== 'repetition';
+    main.classList.toggle('workshop-passage', !toggle.hidden);
     highlighted = marks.checked = false;
     for (const [key,control] of Object.entries(controls)) {
       control.input.value = drafts.get(lesson.id)[key];
-      control.input.scrollTop = 0;
+      control.input.scrollTop = control.preview.scrollTop = 0;
     }
     showSide('a');
     showMarks();
@@ -23456,7 +23465,8 @@ window.LixityManuscriptLinks = {
     main.scrollTop = 0;
   }
   for (const lesson of lessons) {
-    const item = button(lesson.title, () => select(lesson));
+    const item = button('', () => select(lesson));
+    item.append(element('span', lesson.title), element('span', '', 'workshop-choice'));
     item.dataset.exercise = lesson.id;
     sidebar.append(item);
     picker.add(new Option(lesson.title,lesson.id));
@@ -23469,7 +23479,6 @@ window.LixityManuscriptLinks = {
     const label = element('label',key.toUpperCase());
     const input = element('textarea');
     label.htmlFor = input.id = panel.id + '-text';
-    input.setAttribute('aria-describedby', 'workshop-title');
     input.addEventListener('input', () => {
       drafts.get(current.id)[key] = input.value;
       updateCounts();
@@ -23489,6 +23498,8 @@ window.LixityManuscriptLinks = {
       if (current.id === 'repetition' && draft.selected) dialog.dataset.decided = 'true';
       updateChoice();
     });
+    label.id = panel.id + '-label';
+    keep.setAttribute('aria-describedby', label.id);
     const duplicate = button(dialog.dataset.copy, async () => {
       const lesson = current;
       try {
@@ -23503,13 +23514,19 @@ window.LixityManuscriptLinks = {
         result.textContent = dialog.dataset.failed;
       }
     });
+    duplicate.setAttribute('aria-describedby', label.id);
     const actions = element('div', '', 'row');
     actions.append(keep,duplicate);
-    panel.append(label,input,preview,actions);
+    const heading = element('div', '', 'workshop-heading');
+    const counts = element('span', '', 'ctl-note workshop-counts');
+    counts.id = panel.id + '-counts';
+    input.setAttribute('aria-describedby', counts.id);
+    heading.append(label, counts);
+    panel.append(heading,input,preview,actions);
     columns.append(panel);
-    controls[key] = {panel,input,preview,tab,keep};
+    controls[key] = {panel,input,preview,tab,keep,counts};
   }
-  main.append(title,prompt,switcher,columns,counts,toggle,result,hint);
+  main.append(title,prompt,toggle,switcher,columns,result,hint);
   body.append(sidebar,picker,main);
   compact.addEventListener('change', () => { if (dialog.open) showSide(side); });
   function open(lesson) {

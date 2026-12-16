@@ -7,6 +7,7 @@ Changes in development and the current release. Earlier entries are in the
 
 - Open the twelve writing exercises directly in the Lixity workspace.
   Compare editable drafts side by side or switch between them on a phone.
+  Each draft shows its own counts. The exercise list shows your choices.
   Closing the workshop keeps your practice edits until you reload.
 
 - Try the writing workshop in all seven site languages. Switch languages

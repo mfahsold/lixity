@@ -663,6 +663,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
             '<div class="modal-body" id="workshop"></div>',
             close_label=L("modal_close"),
             extra_attrs=f'data-workshop="{attr_json(workshop)}" data-copy="{L("excerpt_copy")}" '
+                        f'data-words="{L("research_ground_words")}" data-sentences="{L("evidence_sentence_unit")}" '
                         f'data-copied="{L("excerpt_copied")}" data-failed="{L("excerpt_copy_failed")}"',
         )
         parts.append(

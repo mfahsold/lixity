@@ -17,6 +17,8 @@ and give each answer one more line. Who has to decide what happens next?
 Read A and B aloud. On a phone, tap A or B to switch. Mark the repetitions
 to see where the pause disappeared. Clear the marks to edit either draft.
 You can choose a version and return to it after trying another exercise.
+Look above each draft for word and sentence counts. A check mark beside
+the exercise title shows which version you chose.
 Copy any lines you want to keep before reloading or leaving the workspace.
 The exercise leaves your manuscript untouched.
 

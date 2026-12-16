@@ -181,8 +181,12 @@ async function checkHeroImage(page, theme, language = 'en') {
           await a.fill('Private A.');
           if (!await b.isVisible()) await dialog.locator('.workshop-switch button').last().click();
           await b.fill('Private B. Again.');
+          await expect(dialog.locator('#workshop-a-counts')).toHaveText(/2\s+·.*1$/);
+          await expect(dialog.locator('#workshop-b-counts')).toHaveText(/3\s+·.*2$/);
           await dialog.locator('#workshop-b button').first().click();
           await select('conflict');
+          await expect(dialog.locator('[data-exercise="rhythm"] .workshop-choice')).toHaveText('✓ B');
+          await expect(picker.locator('option[value="rhythm"]')).toHaveText(/^✓ B/);
           await select('rhythm');
           await expect(a).toHaveValue('Private A.');
           await expect(b).toHaveValue('Private B. Again.');

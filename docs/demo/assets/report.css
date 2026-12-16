@@ -4720,19 +4720,32 @@ svg.leaflet-image-layer.leaflet-interactive path {
   display: grid;
   align-content: start;
   gap: var(--space-1);
+  background: var(--surface-alt);
   padding: var(--space-3);
   border-inline-end: 1px solid var(--line);
   overflow: auto;
 }
 #writing-workshop .workshop-index button {
   text-align: start;
-  justify-content: start;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   white-space: normal;
   height: auto;
   border-color: transparent;
   background: transparent;
 }
-#writing-workshop .workshop-index [aria-current=true],
+#writing-workshop .workshop-index button:hover {background: var(--control-hover)}
+#writing-workshop .workshop-index button[aria-current=true] {
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+.workshop-choice {white-space: nowrap; color: var(--accent); font-weight: var(--weight-semibold)}
+.workshop-choice:empty {display: none}
+.workshop-heading {display:flex; align-items:center; justify-content:space-between; gap:var(--space-2)}
+.workshop-counts {font-variant-numeric: tabular-nums; color:var(--muted)}
+
 #writing-workshop [aria-pressed=true] {
   background: var(--accent);
   color: var(--surface);
@@ -4745,10 +4758,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   overflow: auto;
 }
 #writing-workshop :is(h3,p) {margin: 0; overflow-wrap: anywhere}
-#writing-workshop .workshop-main h3 {font-size: var(--text-title)}
+#writing-workshop .workshop-main h3 {font-size: var(--text-heading)}
 #writing-workshop .workshop-columns {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-3)}
 .workshop-draft {display:grid; grid-template-rows:auto 1fr auto; min-width:0; gap:var(--space-2)}
-#writing-workshop [hidden][hidden] {display: none}
 .workshop-draft label {font-weight: var(--weight-bold); color: var(--accent)}
 #writing-workshop :is(textarea,.workshop-preview-text) {
   display: block;
@@ -4758,9 +4770,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-sm);
   padding: var(--space-3);
-  font: 1.125rem/1.6 Georgia, serif;
+  font: var(--text-subhead)/1.55 var(--font-title);
   resize: vertical;
   white-space: pre-wrap;
   overflow: auto;
@@ -4770,6 +4782,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 #writing-workshop .workshop-marks {display:flex;align-items:center;gap:var(--space-2)}
 #writing-workshop .workshop-draft .ctl {white-space:normal;height:auto}
 #writing-workshop :is(.workshop-switch,.workshop-picker) {display:none}
+#writing-workshop [hidden],
 #writing-workshop [role=status]:empty {display:none}
 @media (max-width: 64rem) {
   #workshop {grid-template-columns: minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -4781,7 +4794,30 @@ svg.leaflet-image-layer.leaflet-interactive path {
   #writing-workshop .workshop-columns {grid-template-columns:minmax(0,1fr)}
   #writing-workshop .workshop-switch {display:flex;gap:var(--space-2)}
   #writing-workshop .workshop-switch button {flex:1}
+  #writing-workshop {width: 100vw; max-height: 100dvh; border-radius: 0}
+  #writing-workshop > .modal-card {max-height: 100dvh; border-radius: 0}
+  #writing-workshop .workshop-main {gap: var(--space-2)}
+  #writing-workshop .workshop-picker {margin-block-start:var(--space-2)}
+  #writing-workshop :is(textarea,.workshop-preview-text) {
+    font-size:var(--text-body);
+    height:clamp(10rem, 28dvh, 17rem);
+  }
+  #writing-workshop .workshop-passage :is(textarea,.workshop-preview-text) {
+    height:clamp(14rem, 40dvh, 23rem);
+  }
+  #writing-workshop .workshop-heading {justify-content:center}
   #writing-workshop .workshop-draft label {position:absolute;clip-path:inset(50%)}
+}
+/* Leave the short exercise controls close to the text. Give the longer
+   passage room to wrap before introducing an inner scrollbar. */
+@media (max-width: 22rem) {
+  #writing-workshop .workshop-passage :is(textarea,.workshop-preview-text) {height: 24rem}
+}
+@media (48rem < width <= 78rem) {
+  #writing-workshop .workshop-passage :is(textarea,.workshop-preview-text) {
+    font-size: var(--text-body);
+    height: 23rem;
+  }
 }
 
 /* One manuscript surface: restrained document reading with optional tools. */
