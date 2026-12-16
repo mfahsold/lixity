@@ -169,11 +169,10 @@ def _render_header(
         )
     elif path == SANDBOX_PAGE:
         brand_attributes = ' id="home-link"'
-        language_control = (
-            '<button class="ctl" id="lang-toggle" type="button" lang="en" '
-            'aria-label="Switch to English" hidden>EN</button>\n'
-        )
-        translations = {code: _navigation(code, locales[code], prefix) for code in ('de', 'en')}
+        options = ''.join(f'<option value="{code}" lang="{code}">{name}</option>'
+                          for code, name in LANGUAGES.items())
+        language_control = f'<select class="ctl" id="lang-toggle" hidden>{options}</select>'
+        translations = {code: _navigation(code, locales[code], prefix) for code in LANGUAGES}
         data = json.dumps(translations, ensure_ascii=False).replace('<', '\\u003c')
         sandbox_navigation = f'\n<script type="application/json" id="sandbox-navigation">{data}</script>'
     return template.substitute(
@@ -563,7 +562,8 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
             for slug, title in REVISION_GUIDES[lang]
         )
         fields['install_path'] = 'guides/' + edition['install']
-        fields['install_language'] = fields['sandbox_language'] = interface
+        fields['install_language'] = edition['guide_language']
+        fields['sandbox_language'] = interface
         demo = DEMOS[lang]
         default_reader = DEMOS[WORKSHOP['readingEdition']]
         reading_copy = demo if 'reader' in demo.publication_modes else default_reader
@@ -584,11 +584,11 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         fields['reading_copy_language'] = reading_copy.language
         fields['audio_example_path'] = default_reader.publication_paths('reader')[0] + '#publication-audio-player'
         fields['dossier_example_path'] = f'{default_reader.directory}/{DOSSIER_PDF}'
-        guides = WORKSHOP['guides'][interface]
+        guides = WORKSHOP['guides'][edition['guide_language']]
         for key in ('chapter_review_path', 'comparison_path', 'passage_guide_path', 'evidence_clip_path',
                     'chapter_revision_path'):
             fields[key] = guides[key]
-        fields['passage_guide_language'] = fields['evidence_clip_lang'] = fields['chapter_revision_lang'] = interface
+        fields['passage_guide_language'] = fields['evidence_clip_lang'] = fields['chapter_revision_lang'] = edition['guide_language']
         fields['tour_example_path'] = edition['tour'].replace('{report}', demo.report_path)
         fields['first_look_path'] = fields['passage_guide_path'].partition('#')[0]
         fields['scene_path'] = edition['scene'].replace('{report}', demo.report_path)
@@ -731,18 +731,21 @@ def _sandbox_config(base: Path) -> dict:
         raise ValueError('Workshop and sandbox interfaces differ')
     if settings['defaultLanguage'] not in interfaces:
         raise ValueError('Unknown default sandbox language')
-    if settings['draftButtons'].keys() != DEMOS.keys() - interfaces.keys():
+    if settings['draftButtons'].keys() != DEMOS.keys() - {'de', 'en'}:
         raise ValueError('Missing or extra sandbox draft button')
     settings['drafts'] = {code: demo.draft_preset for code, demo in DEMOS.items()}
+    required_labels = set(interfaces['en'])
     for lang, labels in interfaces.items():
         edition = WORKSHOP['editions'][lang]
-        if labels['nextLanguage'] not in interfaces:
-            raise ValueError(f'Invalid sandbox language switch in {lang}')
-        for preset in (settings['defaultPreset'], settings['revision'], labels['receiptOriginal'], labels['receiptRevision']):
+        if labels.keys() != required_labels or labels['metricReferences'].keys() != interfaces['en']['metricReferences'].keys():
+            raise ValueError(f'Incomplete sandbox labels in {lang}')
+        for preset in (labels['receiptOriginal'], labels['receiptRevision']):
             if preset not in settings['presets']:
                 raise ValueError(f'Unknown sandbox preset {preset!r}')
+            settings['presetLanguages'][preset] = lang
         settings['presetLanguages'][settings['drafts'][lang]] = lang
-        labels['receiptGuide'] = '../' + edition['demo_entry']
+        labels['receiptGuide'] = _home_path(lang, '../') + '#scene' if edition['demo_entry'] == '#scene' else '../' + edition['demo_entry']
+        labels['installLanguage'] = edition['guide_language']
         labels['installGuide'] = '../guides/' + edition['install'] + '#desktop'
         for key in ('s', 'm', 'c', 'stickyGuide', 'echoGuide'):
             labels[key] = labels[key].format_map(values)
@@ -838,7 +841,7 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str
             ),
             original=prose(excerpt), shorter=prose(shorter), preset=demo.draft_preset,
             interface=interface, demo_path=demo.report_path,
-            install_path=edition['install'],
+            install_path=edition['install'], install_language=edition['guide_language'],
         )
         fields['markdown'] = path.name + '.md'
         fields['structured'] = json.dumps({

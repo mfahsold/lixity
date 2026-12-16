@@ -486,7 +486,7 @@ class TestPagesStaging(unittest.TestCase):
         output = _staged_docs_site()
         sitemap = (output / "sitemap.xml").read_text(encoding="utf-8")
         for language in LANGUAGES:
-            interface = "de" if language == "de" else "en"
+            interface = language
             home = (output / page_path(language)).read_text(encoding="utf-8")
             self.assertEqual(len(REVISION_GUIDES[language]), 4)
             for index, (slug, title) in enumerate(REVISION_GUIDES[language]):

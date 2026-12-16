@@ -110,8 +110,9 @@ whether a particular word appears. The built-in desktop engine has its own
 documented analysis profiles. The sandbox uses a shared German and English
 function-word list and simplified rules in every edition.
 
-The Sandbox uses a German or English interface. Its entry from the German
-product page uses `?lang=de`; the other product pages open `?lang=en`. This
+Each product page opens the Sandbox in its own language using `?lang=`.
+The seven interfaces share one analysis engine. The installation guide uses
+the edition's separate `guide_language`. The Sandbox's
 explicit selection takes precedence over a linked sample's language and the
 shared website preference. A plain Sandbox URL uses a supported saved website
 preference or the browser's languages. Switching within the Sandbox updates
@@ -119,7 +120,7 @@ its URL while retaining the current text and the saved website preference.
 Each homepage links to its own Warehouse 4 report, with a matching manuscript
 and analysis profile. All homepages also offer the German `effi-briest` preset
 as a separate exercise. The preset supplies the German text. The
-linked German or English Sandbox interface stays as chosen.
+linked Sandbox interface stays as chosen.
 
 The research example starts from the same question in all seven editions.
 The corrected fictional customs record places the first opening of the crate

@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Try the writing workshop in all seven site languages. Switch languages
+  without losing edits or changing the saved website preference.
+
 - Start with a familiar Sunday visit in all seven rhythm exercises. Find
   manuscript language settings, follow the German example in the first
   tour and read the explanations of chapter comparisons in everyday terms.

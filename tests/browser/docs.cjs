@@ -1598,7 +1598,7 @@ async function checkSandboxQuotationPairs(page) {
           }
           if (route === 'sandbox/index.html') {
             await expect(page.locator('.site-header .brand img')).toBeVisible();
-            await expect(page.locator('.site-breadcrumbs [aria-current="page"]')).toHaveText('Sandbox');
+            await expect(page.locator('.site-breadcrumbs [aria-current="page"]')).toHaveText(javaScriptEnabled ? /Schreibwerkstatt|Writing workshop/ : 'Sandbox');
             const suffix = await page.locator('html').getAttribute('lang') === 'de' ? '-de' : '';
             await checkSiteNavigation(page, route);
             await expect(page.locator('#sandbox-install')).toHaveAttribute('href', `../guides/installation${suffix}.html#desktop`);
@@ -1615,15 +1615,16 @@ async function checkSandboxQuotationPairs(page) {
             await page.locator('#more-title').click();
             await expect(page.locator('#k-entropy')).toBeVisible();
             await page.locator('#more-title').click();
-            await expect(page.locator('#k-words')).toHaveText('31');
+            const german = await page.locator('html').getAttribute('lang') === 'de';
+            await expect(page.locator('#k-words')).toHaveText(german ? '42' : '31');
             await page.locator('#revision-shorter').press('Enter');
-            await expect(page.locator('#k-words')).toHaveText('12');
-            await expect(page.locator('#revision-status')).toHaveText(/12/);
-            await expect(page.locator('#input')).toHaveValue('Only then did she wonder why he had left the line blank.');
+            await expect(page.locator('#k-words')).toHaveText(german ? '15' : '12');
+            await expect(page.locator('#revision-status')).toHaveText(german ? /15/ : /12/);
+            await expect(page.locator('#input')).toHaveValue(german ? /Erst jetzt fragte sie sich/ : 'Only then did she wonder why he had left the line blank.');
             await page.reload();
-            await expect(page.locator('#k-words')).toHaveText('12');
+            await expect(page.locator('#k-words')).toHaveText(german ? '15' : '12');
             await page.locator('#revision-original').press('Enter');
-            await expect(page.locator('#k-words')).toHaveText('31');
+            await expect(page.locator('#k-words')).toHaveText(german ? '42' : '31');
             await expect(page.locator('#revision-next')).toHaveAttribute('href', /first-look(?:-de)?[.]html#(?:passage|beleg)$/);
             await checkSandboxDraft(page, await page.locator('html').getAttribute('lang'));
             await checkSandboxOverlappingHighlights(page);
@@ -1639,7 +1640,7 @@ async function checkSandboxQuotationPairs(page) {
             await themeControl.click();
             const selectedTheme = await page.locator('html').getAttribute('data-theme');
             assert.notEqual(selectedTheme, previousTheme);
-            await page.locator('#lang-toggle').click();
+            await page.locator('#lang-toggle').selectOption(switchedLanguage);
             await expect(page.locator('html')).toHaveAttribute('lang', switchedLanguage);
             await checkSiteNavigation(page, route);
             await expect(page.locator('#nav-demo')).toHaveAttribute('hreflang', switchedLanguage);
@@ -1765,7 +1766,7 @@ async function checkSandboxQuotationPairs(page) {
           if (homeRoutes.has(route)) {
             const locale = route ? route.slice(6, 8) : 'en';
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
-            const sandboxLanguage = locale === 'de' ? 'de' : 'en';
+            const sandboxLanguage = locale;
             await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href',
               await page.locator('#echo-cta').getAttribute('href'));
             await expect(page.locator('#example-cta')).toHaveAttribute('href', demoReports[locale]);

@@ -28,7 +28,7 @@
 <div class="site-actions">
 <a class="ctl primary" href="../sandbox/index.html?lang=$interface&amp;preset=$preset" hreflang="$interface">$echo_full</a>
 <a href="../$demo_path" hreflang="$lang">$demo</a>
-<a href="$install_path#desktop" hreflang="$interface">$echo_own</a>
+<a href="$install_path#desktop" hreflang="$install_language">$echo_own</a>
 </div>
 </section>
 <a href="#exercises">$workshop_back</a>

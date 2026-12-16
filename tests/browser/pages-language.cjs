@@ -298,9 +298,9 @@ async function checkHeroImage(page, theme, language = 'en') {
     const sandbox = 'sandbox/index.html';
     for (const [route, saved, languages, expected] of [
       [sandbox, 'de', ['en'], 'de'],
-      [sandbox, 'nl', ['ja', 'de-AT'], 'de'],
+      [sandbox, 'nl', ['ja', 'de-AT'], 'nl'],
       [sandbox + '?lang=en&preset=effi-briest', 'de', ['de'], 'en'],
-      [sandbox + '?lang=fr&preset=pride-prejudice', 'de', ['de'], 'en'],
+      [sandbox + '?lang=fr&preset=pride-prejudice', 'de', ['de'], 'fr'],
     ]) {
       state = await open({route, saved, languages});
       const {page} = state;
@@ -309,7 +309,7 @@ async function checkHeroImage(page, theme, language = 'en') {
       const words = await page.locator('#k-words').textContent();
       if (route.includes('preset=effi-briest')) assert.match(passage, /Pfarr-/);
       const next = expected === 'de' ? 'en' : 'de';
-      await page.locator('#lang-toggle').click();
+      await page.locator('#lang-toggle').selectOption(next);
       await expect(page.locator('html')).toHaveAttribute('lang', next);
       await expect(page).toHaveTitle(next === 'de' ? /Absatz umschreibst/ : /rewrite a paragraph/);
       assert.equal(new URL(page.url()).searchParams.get('lang'), next);
@@ -418,7 +418,7 @@ async function checkHeroImage(page, theme, language = 'en') {
             }
           }
           if (homeWidths.includes(viewport)) {
-            const sandboxLanguage = catalog.editions[language].interface;
+            const sandboxLanguage = language;
             const anchor = guidedAnchor;
             const chapterCase = reviewLocale ? `${firstLook}#${anchor}` : `${demoReports[language]}#heatmap`;
             const chapterLink = page.locator('#scene-cta');
@@ -447,6 +447,12 @@ async function checkHeroImage(page, theme, language = 'en') {
             await expect(page.locator('#revision-status')).not.toBeEmpty();
             await expect(page.locator('html')).toHaveAttribute('lang', sandboxLanguage);
             await expect(page.locator('#nav-demo')).toHaveAttribute('hreflang', sandboxLanguage);
+            await expect(page.locator('#lang-toggle')).toHaveValue(language);
+            await expect(page.locator('#sandbox-install')).toHaveAttribute('hreflang', catalog.editions[language].guide_language);
+            await page.locator('#input').fill('Mara. Mara.');
+            await page.locator('#lang-toggle').selectOption(language === 'fr' ? 'nl' : 'fr');
+            await expect(page.locator('#input')).toHaveValue('Mara. Mara.');
+            await expect(page.locator('#k-words')).toHaveText('2');
           }
           assert.deepEqual(langState.errors, []);
         } catch (error) {

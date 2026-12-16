@@ -32,7 +32,7 @@ def load_workshop(path: Path) -> dict:
             r"guides/[a-z0-9-]+[.]html", data["page"].replace("{language}", lang)
         ):
             raise ValueError("Invalid workshop guide path")
-    if data["guides"].keys() != {entry["interface"] for entry in data["editions"].values()}:
+    if data["guides"].keys() != {entry["guide_language"] for entry in data["editions"].values()}:
         raise ValueError("Missing or extra workshop guide language")
     for links in data["guides"].values():
         for dest in links.values():
