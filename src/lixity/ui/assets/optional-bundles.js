@@ -58,6 +58,9 @@
     var speechLoaded = false;
     var label = function (key) { return window.uiLabel("speech_" + key); };
     var canRender = body.dataset.speechRenderCapable === "true";
+    function studioFailure() {
+      window.LixityDesktopBridge.notifyFailure("speech_studio_open_failed");
+    }
     var loadSpeech = function () {
       if (speechLoaded) return Promise.resolve();
       return components.loadOptionalScript("lixity-speech-library").then(function () {
@@ -84,7 +87,7 @@
       var help = window.uiLabel(helpKey);
       if (help && help !== helpKey) btn.dataset.help = help;
       btn.addEventListener("click", function () {
-        loadSpeech().then(function () { onActivate(btn); }).catch(function () {});
+        loadSpeech().then(function () { onActivate(btn); }).catch(studioFailure);
       });
       parent.appendChild(btn);
       return btn;
@@ -132,8 +135,7 @@
       readerSpeech.dataset.help = label(canRender ? "reader_help" : "reader_help_plan");
       readerSpeech.addEventListener("click", function onLazyReaderSpeech() {
         if (speechLoaded) return;
-        readerSpeech.removeEventListener("click", onLazyReaderSpeech);
-        loadSpeech().then(function () { triggerOpen("reader", false, readerSpeech); }).catch(function () {});
+        loadSpeech().then(function () { triggerOpen("reader", false, readerSpeech); }).catch(studioFailure);
       });
       var anchor = toolbar.querySelector(".reader-analysis-toggle-controls") ||
                    toolbar.querySelector("#workbench-overview-open") ||
@@ -146,7 +148,7 @@
       var detail = event && event.detail ? event.detail : {};
       loadSpeech().then(function () {
         document.dispatchEvent(new CustomEvent("lixity:open-speech-studio", { detail: detail }));
-      }).catch(function () {});
+      }).catch(studioFailure);
     });
   }
 })();

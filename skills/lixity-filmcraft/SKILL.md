@@ -65,6 +65,17 @@ control being used. Keep fixture content recognizable as content inside Lixity.
   and transitions. Classify a finding by the first layer that shows it
   (source UI, capture, FilmCraft, encode or player) and fix that layer.
 
+## Check export completion
+
+Track the job and destination through rendering, encoding and publication.
+Check terminal status, then verify the exact output belongs to this run
+and decodes through the intended end. A stale file can survive a failed
+render. Preserve the last verified cut on cancellation or failure. Inspect
+an uncertain job before retrying. Keep source paths and private frames out
+of diagnostics. For automation changes test a failed render with a synthetic
+fixture and check that downstream publication does not consume stale output.
+Follow [failure review](https://github.com/mfahsold/lixity/blob/main/AGENT_PROFILE.md#review-failure-paths).
+
 ## Deliver and verify
 
 Use the runbook to decode current exports with `make video-review`, verify

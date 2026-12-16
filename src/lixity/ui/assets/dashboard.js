@@ -1384,8 +1384,9 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         previewWrap.hidden = false;
         message("nda_draft_ready", false);
       } else {
-        window.LixityComponents.downloadBlob(await response.blob(), format === "pdf" ? "nda.pdf" : "nda.txt", 1000);
-        message("nda_draft_downloaded", false);
+        var downloaded = await window.LixityComponents.downloadBlob(await response.blob(), format === "pdf" ? "nda.pdf" : "nda.txt", 1000);
+        if (downloaded) message("nda_draft_downloaded", false);
+        else status.textContent = "";
       }
     } catch (_) {
       // Neither submitted personal details nor returned agreement text are logged.

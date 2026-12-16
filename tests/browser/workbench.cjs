@@ -289,6 +289,21 @@ async function nativeReaderPreferences(browser) {
       await toast.getByRole('button', {name: 'Close', exact: true}).click();
       await expect(toast).toBeHidden();
       await page.evaluate(() => document.querySelector('dialog:modal').remove());
+      for (const saved of [false, null, true]) {
+        const outcome = await page.evaluate(async saved => {
+          const command = window.LixityCommandPalette.getCommands().find(item => item.id === 'export-storyboard-canvas');
+          const result = command.action();
+          const write = desktopExportRequests.at(-1);
+          if (saved === null) write.reject('PRIVATE_PATH');
+          else write.resolve({saved, path: '/synthetic/storyboard.canvas', filename: 'storyboard.canvas'});
+          return [write.spec.path, await result];
+        }, saved);
+        assert.deepEqual(outcome, ['/api/canvas', Boolean(saved)]);
+        if (saved === false) await expect(toast).toBeHidden();
+        else if (saved === null) await expect(toast.getByRole('alert')).toHaveText(await page.evaluate(() => uiLabel('desktop_save_failed')));
+        else await expect(toast.getByRole('status')).toHaveText('Saved storyboard.canvas');
+      }
+      await toast.getByRole('button', {name: 'Close', exact: true}).click();
       await page.locator('#btn-site-export').click();
       const siteDownload = page.locator('#site-export-download');
       const siteStatus = page.locator('#site-export-status');

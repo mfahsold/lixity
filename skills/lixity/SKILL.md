@@ -64,6 +64,20 @@ review. Inspect the claim's evidence and the manuscript anchor separately.
 Compare the edited dossier with its saved revision before accepting a change.
 [Claim and evidence](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#record-a-claim-evidence-and-an-author-decision) · [Manuscript anchor](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#associate-a-manuscript-quote-with-a-claim)
 
+## Verify outcomes across interfaces
+
+For a failed action trace the requested project and revision through the
+active client to the result. Inspect the HTTP status and application result
+or MCP error flag. Separate a pending request, user cancellation, confirmed
+completion and an uncertain result. Verify the saved revision or artifact
+before reporting success. On uncertainty, inspect existing state before
+considering another write. Preserve the author's current work. Describe a
+safe next step without quoting private paths, source text or raw errors.
+
+For checkout changes follow [failure review](https://github.com/mfahsold/lixity/blob/main/AGENT_PROFILE.md#review-failure-paths).
+Use a synthetic failure and a successful control in the same client. Cover
+the user-visible outcome and inspect diagnostics for private data.
+
 ## Execute requested writes
 
 **Gate first.** Writes, delivery and publication need task-specific user direction. If destination, client routing, scope or receipt cannot be verified, stop and report unknown instead of retrying or sending.

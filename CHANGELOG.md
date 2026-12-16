@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Show localized feedback when desktop saves, project opening, folder access,
+  preference changes or audio studio loading fail. Wait for the save result
+  before confirming an agreement download. Report unconfirmed recording
+  cancellation and warn if the speech worker cannot shut down cleanly.
+
 - Open the twelve writing exercises directly in the Lixity workspace.
   Compare editable drafts side by side or switch between them on a phone.
   Each draft shows its own counts. The exercise list shows your choices.

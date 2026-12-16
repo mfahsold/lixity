@@ -39,6 +39,12 @@ to reconnect an existing project, or confirm an import preview to create a
 copy at the selected destination. The manuscript stays in its project folder.
 [First session and offline example](ONBOARDING.md#choose-your-starting-point)
 
+When saving a desktop export, wait for the save confirmation. Cancelling
+the file chooser leaves the export unsaved. If saving fails, keep the draft
+open, check the available space and try another folder. If opening a project
+from your file manager fails, confirm that you can still access the file
+and select it again using **Open Project**.
+
 To work on two projects at once, open the app's home address in a new browser
 tab and use **Project actions → Open Project**. Each project view has its own
 `/w/…/` address and uses the selected project's settings. Duplicating a tab at

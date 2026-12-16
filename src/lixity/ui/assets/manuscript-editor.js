@@ -1084,7 +1084,8 @@
     } catch (error) {
       paused = true;
       show(error.conflict ? 'conflict' : 'error', text(error.conflict ? 7 : 6) + ': ' + error.message);
-      refreshRecovery().catch(() => {});
+      // Keep the primary save error visible and retain the last recovery list.
+      refreshRecovery().catch(() => window.LixityLog?.warn('Recovery refresh failed after save error'));
     }
     finally {
       inflight = null;

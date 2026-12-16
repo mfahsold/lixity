@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-16T15:17:03.931693+00:00",
+  "created_at": "2026-12-16T16:59:22.656681+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -42,8 +42,8 @@
       "sha256": "e27a55e78dcb8e1a4e0a38b1049caec0b8bda4c0c6b7bb40e92d3793673aca5b"
     },
     "assets/report.js": {
-      "byte_length": 1462009,
-      "sha256": "acb3f0a44935e61ab5660be86318028ebe6714a5c6785012fc50a8fc821144c7"
+      "byte_length": 1462753,
+      "sha256": "3f019fd63d7eff82970b391fe067179bbfaadf3c2eb48989c93db8b60035a169"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -134,8 +134,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 1913627,
-      "sha256": "ef1e40f8393a2e7ad1dc92a570ff665baf14d8bde0adcc08c1c81e4f861e2b55"
+      "byte_length": 1914116,
+      "sha256": "768c52a19dae270b2f1158ae210d980a7c26cca2794c9d13207f9d0d24d29e75"
     },
     "research.html": {
       "byte_length": 474,
@@ -173,14 +173,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:2cde2200-feac-41c8-84a6-a8a0cb5334af",
+    "id": "urn:uuid:b050c95f-69a3-4f82-a2a0-474919b580ea",
     "language": "en",
     "title": "The Crate at Warehouse 4"
   },
   "research": {
     "included": true,
     "revision_count": 118,
-    "snapshot": "59366bdbf31385988fa8c9ecba3a1646f39461f9c5925ec4c13afdb1a09a1224"
+    "snapshot": "08f640e19744ac4cca715530d78d96ec1cdc1a9c6d479e42d27e34ea81ea89dc"
   },
   "schema_version": "lixity-read-only-site/1"
 }

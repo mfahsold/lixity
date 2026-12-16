@@ -19,6 +19,37 @@ you verified and flag any material uncertainty. When the evidence leaves a
 decision open that would change the substance, scope or tone of the work,
 explain the uncertainty and ask the author or maintainer before acting on it.
 
+## Review failure paths
+
+Apply the same checks to hand-written and generated changes. The rationale
+comes from [Liu et al., section 6.1](https://arxiv.org/pdf/2603.28592#page=17).
+The following checks are specific to Lixity.
+
+1. Compare the affected path at the base revision and in the proposed change.
+   Trace UI, bridge, server and storage as applicable. Identify the owner of
+   the final outcome. Review stale responses, permissions, partial writes and
+   disclosure of private text before reviewing style. Record known automation
+   involvement in the handoff without inferring authorship from code style.
+2. Keep the existing contract for success, cancellation, failure and unknown
+   completion. Await the receipt before announcing success. Avoid retrying
+   ambiguous writes. Keep the last usable state and give a localized recovery
+   action. Keep raw exceptions, paths and source bytes out of UI and logs.
+3. For each ignored failure, identify the fallback and its observer. For example,
+   the speech child closes its pipe and the parent reports failure. A nonempty
+   catch, a warning alone or a renamed helper cannot prove recovery. Inspect
+   ignored Rust results, Python suppression and asynchronous JS callbacks in
+   the changed path. Keep a narrow exception local and explain its invariant.
+4. Inject a synthetic failure at the boundary, hold completion, then exercise
+   cancellation and a successful retry. Check persisted state, visible feedback
+   and diagnostics. Run the relevant browser journeys and `make check`, which
+   includes `tests/test_failure_boundaries.py`. Its pattern checks cover selected
+   handlers only. Review each new finding before changing any exception.
+5. Keep the regression in the owning suite so the next change rechecks it.
+   During rollout repeat the action in the installed build. Report verified
+   outcomes and unresolved risks separately. For a deferred issue record the
+   affected operation, impact, reproducer and next verification in private
+   planning. Recheck it when touching the same path or rehearsing a release.
+
 ## Verify before asserting
 
 Read the current implementation before describing it. Report what you actually

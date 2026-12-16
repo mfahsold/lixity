@@ -244,11 +244,18 @@ window.LixitySpeechParts.jobs = function(S) {
     if (S.auditAudioUrl) { URL.revokeObjectURL(S.auditAudioUrl); S.auditAudioUrl = null; }
     fields.download.hidden = true; fields.download.removeAttribute("href");
   }
+  // A stale job cannot own the current studio status. Keep cancellation
+  // failures observable without publishing old audio or logging job tokens.
+  function cancelSuperseded(id, binding) {
+    request("speech-cancel", Object.assign({}, binding, {id: id})).catch(function () {
+      window.LixityLog?.warn("Superseded speech job cancellation unconfirmed");
+    });
+  }
   function invalidate() {
     ++S.generation; clearTimeout(S.timer); S.clearAudio(); status(""); fields.context.textContent = "";
     if (S.job) {
       var previous = S.job; S.job = null;
-      request("speech-cancel", Object.assign({}, previous.tokens, {id: previous.id})).catch(function() {});
+      cancelSuperseded(previous.id, previous.tokens);
     }
     fields.cancel.hidden = fields.cancel.disabled = true;
     fields.quick_preview.disabled = !S.quickPreview || !fields.chapter.options.length || S.openedContext !== context();
@@ -499,7 +506,10 @@ window.LixitySpeechParts.jobs = function(S) {
         });
         fields.plan.hidden = false; status(label("export_ready")); S.finish(); return;
       }
-      if (!S.valid(serial)) { request("speech-cancel", Object.assign({}, {project_token: payload.project_token, source_sha256: payload.source_sha256}, {id: data.job.id})).catch(function() {}); return; }
+      if (!S.valid(serial)) {
+        cancelSuperseded(data.job.id, {project_token: payload.project_token, source_sha256: payload.source_sha256});
+        return;
+      }
       S.job = {id: data.job.id, tokens: tokens(), diagnosticId: attempt.id, batch:batch};
       fields.cancel.hidden = fields.cancel.disabled = fields.progress.hidden = false;
       S.poll(serial, S.job);

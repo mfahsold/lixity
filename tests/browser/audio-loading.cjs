@@ -44,6 +44,20 @@ server.serve_forever()
             throw new DOMException('Synthetic refusal', 'NotAllowedError');
           };
         });
+        // A failed lazy load must be visible and allow retry on the same trigger.
+        await page.evaluate(() => {
+          const load = LixityComponents.loadOptionalScript;
+          LixityComponents.loadOptionalScript = id => {
+            if (id !== 'lixity-speech-library') return load(id);
+            LixityComponents.loadOptionalScript = load;
+            return Promise.reject(new Error('PRIVATE_PATH'));
+          };
+        });
+        await page.locator('#btn-project-record-voice').click();
+        const alert = page.locator('.desktop-save-toast [role="alert"]');
+        await alert.waitFor();
+        assert.equal(await alert.innerText(), await page.evaluate(() => uiLabel('speech_studio_open_failed')));
+        await page.locator('.desktop-save-toast button').click();
         let settingsRequested;
         const requested = new Promise(resolve => { settingsRequested = resolve; });
         const held = new Promise(resolve => { releaseSettings = resolve; });

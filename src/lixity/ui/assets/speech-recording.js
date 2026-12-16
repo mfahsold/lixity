@@ -139,7 +139,7 @@ window.LixitySpeechParts.recording = function(S) {
     return S.profilesDirty ? "profiles_unsaved" : "";
   }
   function startRecordingTimer(limit, current, capture) {
-    var started = performance.now(), checking = false;
+    var started = performance.now(), checking = false, warned = false;
     function clock(seconds) {
       return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
     }
@@ -151,7 +151,13 @@ window.LixitySpeechParts.recording = function(S) {
         checking = true;
         capture.recordingStatus().then(function(state) {
           if (current() && S.desktopAudioRecording && state && (state.auto_stopped || state.recording === false)) S.stopVoiceRecording();
-        }).catch(function() {}).finally(function() { checking = false; });
+        }).catch(function () {
+          // Keep the independent duration limit active. Avoid logging every 250 ms.
+          if (!warned && current()) {
+            warned = true;
+            window.LixityLog?.warn("Recording status unavailable; duration limit remains active");
+          }
+        }).finally(function() { checking = false; });
       }
     }
     fields.recBtn.disabled = false;
@@ -160,10 +166,13 @@ window.LixitySpeechParts.recording = function(S) {
     fields.recTimer.hidden = false;
     tick(); S.recTimerInterval = setInterval(tick, 250);
   }
+  function cancelUnconfirmed() {
+    window.LixityDesktopBridge.notifyFailure("speech_cancel_unconfirmed");
+  }
   function releaseRecording() {
     if (S.desktopAudioRecording && window.lixityDesktop && window.lixityDesktop.audioCapture &&
         typeof window.lixityDesktop.audioCapture.cancelRecording === "function") {
-      window.lixityDesktop.audioCapture.cancelRecording().catch(function() {});
+      window.lixityDesktop.audioCapture.cancelRecording().catch(cancelUnconfirmed);
     }
     S.desktopAudioRecording = false;
     S.isRecordingVoice = false; S.recordingPending = false;
@@ -213,7 +222,7 @@ window.LixitySpeechParts.recording = function(S) {
         var nativeStatus = await desktopCapture.startRecording(preferredDevice,
           S.probeActive ? "voice-probe-" + S.activeProbePart().index + ".wav" : "author-voice.wav", seconds);
         if (!current()) {
-          desktopCapture.cancelRecording().catch(function() {});
+          desktopCapture.cancelRecording().catch(cancelUnconfirmed);
           return;
         }
         S.desktopAudioRecording = true; S.isRecordingVoice = true; S.recordingPending = false;

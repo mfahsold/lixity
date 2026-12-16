@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import errno
 import json
 import os
@@ -18,6 +17,7 @@ from socketserver import TCPServer
 from typing import Any
 
 from ..log import configure as configure_logging
+from ..log import get_logger
 from ..style_fingerprint import FingerprintThresholds
 from ..workspace import resolve_project_target
 from .constants import DEFAULT_HOST, DEFAULT_PORT
@@ -43,11 +43,14 @@ class _LoopbackHTTPServer(ThreadingHTTPServer):
         manager = getattr(self, "speech_jobs", None)
         if manager is not None:
             manager.close()
-        with contextlib.suppress(Exception):
+        try:
             from ..speech_providers import close_zonos_worker
 
             close_zonos_worker()
-        super().server_close()
+        except Exception:  # noqa: BLE001 - optional teardown must not prevent socket cleanup
+            get_logger("server").warning("Speech worker shutdown could not be confirmed")
+        finally:
+            super().server_close()
 
     def server_bind(self) -> None:
         host = self.server_address[0]

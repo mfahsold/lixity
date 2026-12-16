@@ -532,7 +532,9 @@ window.LixitySpeechParts.dialogStudio = function(S, content) {
           if (sequence === S.openSequence && S.dialog.open && S.openedContext === context()) {
             S.applyWorkerInventory(data.workers);
           }
-        }).catch(function() {});
+        }).catch(function () {
+          window.LixityLog?.warn("Speech worker inventory refresh failed; retaining previous list");
+        });
       }
     });
     fields.language.addEventListener("change", function() { fields.voice.value = ""; S.voiceControls(); status(label("voice_changed")); });

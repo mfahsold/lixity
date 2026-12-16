@@ -96,6 +96,16 @@ behavior and keep changes within the task.
   trends in existing status lines, comparisons or chapter matrix cells. Leave
   gaps where revisions provide no measurement.
 
+## Review failure paths
+
+For changes involving writes, imports, external processes or private data,
+trace one real caller to its final effect. Review correctness and privacy
+before cosmetic cleanup, regardless of which tool produced the change.
+Reproduce the failure on synthetic data. Test delayed success, cancellation
+and failure where supported. Verify what the user sees, what persists and
+what reaches logs. Follow [failure review](AGENT_PROFILE.md#review-failure-paths)
+when a change crosses a runtime boundary.
+
 ## Committing
 
 - Commit product code, relevant tests, reusable tooling and maintained product

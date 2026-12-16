@@ -108,6 +108,26 @@ const agreement = values => `Synthetic agreement\nName: ${values.name}\nAddress:
         await download.saveAs(file);
         assert.deepEqual(fs.readFileSync(file), bytes);
       }
+      for (const saved of [false, null, true]) {
+        await page.evaluate(() => {
+          window.lixityDesktop = {saveBlob: () => new Promise((resolve, reject) => {
+            window.finishWrite = saved => saved === null ? reject('PRIVATE_PATH') : resolve({saved});
+          })};
+        });
+        await page.locator('#nda-text-btn').click();
+        await page.waitForFunction(() => window.finishWrite);
+        assert.equal(await page.locator('#nda-draft-status').textContent(), fixtures[language].labels.nda_draft_working);
+        await page.evaluate(saved => { window.finishWrite(saved); delete window.finishWrite; }, saved);
+        await page.waitForFunction(() => !document.querySelector('#nda-text-btn').disabled);
+        assert.equal(await page.locator('#nda-draft-status').textContent(), saved ? fixtures[language].labels.nda_draft_downloaded : '');
+        const failure = page.locator('.desktop-save-toast [role="alert"]');
+        if (saved === null) {
+          assert.equal(await failure.innerText(), fixtures[language].labels.desktop_save_failed);
+          await page.locator('.desktop-save-toast button').click();
+        } else assert.equal(await failure.isVisible(), false);
+        assert.equal(await page.locator('#nda-name').inputValue(), name);
+      }
+      assert.ok(!logs.some(line => line.includes('PRIVATE_PATH')));
       reject = true;
       await page.locator('#nda-preview-btn').click();
       await page.waitForFunction(() => !document.querySelector('#nda-preview-btn').disabled);

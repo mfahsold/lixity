@@ -37,6 +37,20 @@
       window.LixityDesktopBridge?.notifySavedExport?.(outcome);
     }
   }
+  // Native cancellation resolves normally. Rejecting writes must stay visible
+  // even when a caller has no inline status area. Never expose native errors.
+  async function saveDownload(write) {
+    try {
+      var outcome = await write();
+      if (typeof outcome?.saved !== "boolean") throw new Error("Missing save outcome");
+      notifySavedExport(outcome);
+      return outcome.saved;
+    } catch {
+      if (window.LixityDesktopBridge) window.LixityDesktopBridge.notifyFailure("desktop_save_failed");
+      else window.alert(_uiLabel("desktop_save_failed"));
+      return false;
+    }
+  }
   function readUiLabels() {
     var raw = (typeof document !== "undefined" && document.body && document.body.dataset)
       ? (document.body.dataset.uiLabels || "")
@@ -210,10 +224,10 @@
         return outcome;
       });
     },
+    saveDownload: saveDownload,
     downloadBlob: function (blob, filename, revokeMs) {
       if (window.lixityDesktop && typeof window.lixityDesktop.saveBlob === "function") {
-        window.lixityDesktop.saveBlob(blob, filename || "download").then(notifySavedExport).catch(function () {});
-        return "";
+        return saveDownload(() => window.lixityDesktop.saveBlob(blob, filename || "download"));
       }
       var url = URL.createObjectURL(blob);
       var link = document.createElement("a");

@@ -380,8 +380,9 @@
         action: function () {
           var apiBase = (document.body && document.body.dataset && document.body.dataset.api) || "/api";
           if (window.lixityDesktop && typeof window.lixityDesktop.saveExport === "function") {
-            window.lixityDesktop.saveExport({ path: apiBase + "/canvas", method: "GET" }, "storyboard.canvas").catch(function () {});
-            return;
+            return window.LixityComponents.saveDownload(() =>
+              window.lixityDesktop.saveExport({ path: apiBase + "/canvas", method: "GET" }, "storyboard.canvas")
+            );
           }
           var link = document.createElement("a");
           link.href = apiBase + "/canvas";

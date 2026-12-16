@@ -107,7 +107,7 @@
       logs.className = "ctl";
       logs.textContent = label("desktop_env_open_logs", "Open Logs Folder");
       logs.addEventListener("click", function () {
-        window.lixityDesktop.openLogsFolder().catch(function () {});
+        window.lixityDesktop.openLogsFolder().catch(notifyFolderFailure);
       });
       footer.appendChild(logs);
     }
@@ -249,7 +249,20 @@
     }
   }
 
+  function notifyOpenFailure() {
+    notifyFailure("desktop_project_open_failed");
+    return false;
+  }
+
   async function openPath(targetPath) {
+    try {
+      return await requestProject(targetPath);
+    } catch {
+      return notifyOpenFailure();
+    }
+  }
+
+  async function requestProject(targetPath) {
     if (!targetPath || typeof targetPath !== "string") return;
     var response = await window.LixityComponents.request(apiBase() + "/project-open", {
       method: "POST",
@@ -258,7 +271,7 @@
     });
     var data = await response.json();
     if (data && data.code === "unknown-manuscript-edition") rememberManuscriptEdition(targetPath, null);
-    if (!response.ok || !data || !data.ok) return;
+    if (!response.ok || !data || !data.ok) return notifyOpenFailure();
     await recordRecentWorkspace(
       data.manuscript || targetPath, data.workspace_root || targetPath,
       data.title || null, data.language || null
@@ -335,8 +348,19 @@
   var savedToastTimer = null;
 
   function notifySavedExport(outcome) {
-    if (!outcome || !outcome.saved || !outcome.path || !outcome.filename || !window.lixityDesktop ||
-        typeof window.lixityDesktop.revealInFileManager !== "function") return;
+    if (!outcome?.saved || !outcome.filename) return;
+    showFeedback(window.LixityComponents.uiFormat("desktop_export_saved", {filename: outcome.filename}), outcome);
+  }
+
+  function notifyFailure(key) {
+    showFeedback(label(key));
+  }
+
+  function notifyFolderFailure() {
+    notifyFailure("desktop_folder_failed");
+  }
+
+  function showFeedback(message, outcome) {
     if (savedToastTimer) {
       clearTimeout(savedToastTimer);
       savedToastTimer = null;
@@ -351,16 +375,19 @@
     if (savedToastEl.parentElement !== surface) surface.appendChild(savedToastEl);
     var text = document.createElement("span");
     text.className = "action-toast-message";
-    text.setAttribute("role", "status");
+    text.setAttribute("role", outcome ? "status" : "alert");
     var actions = document.createElement("div");
     actions.className = "action-toast-actions";
-    var revealBtn = document.createElement("button");
-    revealBtn.type = "button";
-    revealBtn.className = "ctl ctl-sm";
-    revealBtn.textContent = label("desktop_export_reveal", "Show in folder");
-    revealBtn.addEventListener("click", function () {
-      window.lixityDesktop.revealInFileManager(outcome.path).catch(function () {});
-    });
+    if (outcome?.path && typeof window.lixityDesktop?.revealInFileManager === "function") {
+      var revealBtn = document.createElement("button");
+      revealBtn.type = "button";
+      revealBtn.className = "ctl ctl-sm";
+      revealBtn.textContent = label("desktop_export_reveal", "Show in folder");
+      revealBtn.addEventListener("click", function () {
+        window.lixityDesktop.revealInFileManager(outcome.path).catch(notifyFolderFailure);
+      });
+      actions.append(revealBtn);
+    }
     var closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "ctl ctl-sm";
@@ -369,13 +396,18 @@
     closeBtn.addEventListener("click", function () {
       if (savedToastEl) savedToastEl.hidden = true;
     });
-    actions.append(revealBtn, closeBtn);
+    actions.append(closeBtn);
     savedToastEl.replaceChildren(text, actions);
     savedToastEl.hidden = false;
-    text.textContent = window.LixityComponents.uiFormat("desktop_export_saved", {filename: outcome.filename});
+    text.textContent = message;
+    if (!outcome) return;
     savedToastTimer = setTimeout(function () {
       if (savedToastEl) savedToastEl.hidden = true;
     }, 9000);
+  }
+
+  function preferenceFailure() {
+    notifyFailure("desktop_preferences_failed");
   }
 
   function initDesktopEnhancements() {
@@ -386,7 +418,9 @@
     }
     var projectTitle = document.querySelector(".workspace-shell .project-header h1");
     if (projectTitle && typeof window.lixityDesktop.setWorkspaceTitle === "function") {
-      window.lixityDesktop.setWorkspaceTitle(projectTitle.textContent.trim()).catch(function () {});
+      window.lixityDesktop.setWorkspaceTitle(projectTitle.textContent.trim()).catch(function () {
+        window.LixityLog?.warn("Native title unavailable; retaining workspace heading");
+      });
     }
 
     var root = document.documentElement;
@@ -405,24 +439,27 @@
     });
     // Read portable desktop settings once. Rust also applies native zoom.
     var settings = typeof window.lixityDesktop.getPreferences === "function" ?
-      window.lixityDesktop.getPreferences() : Promise.resolve(null);
+      window.lixityDesktop.getPreferences().catch(function () {
+        window.LixityLog?.warn("Native preferences unavailable; keeping local defaults");
+        return null;
+      }) : Promise.resolve(null);
     settings.then(function (prefs) {
       if (prefs && root.dataset.theme === initialTheme && (prefs.theme === "dark" || prefs.theme === "light")) {
         lastTheme = prefs.theme;
         window.LixityComponents.applyTheme(prefs.theme);
       }
-    }).catch(function () {});
+    }).catch(preferenceFailure);
 
     if (typeof window.lixityDesktop.setPreference === "function") {
       window.LixityReader?.connectDesktopPreferences?.(
         settings.then(function (prefs) { return prefs?.reader; }),
-        function (changes) { window.lixityDesktop.setPreference("reader", changes).catch(function () {}); }
+        function (changes) { window.lixityDesktop.setPreference("reader", changes).catch(preferenceFailure); }
       );
       new MutationObserver(function () {
         var nextTheme = root.dataset.theme;
         if ((nextTheme === "dark" || nextTheme === "light") && nextTheme !== lastTheme) {
           lastTheme = nextTheme;
-          window.lixityDesktop.setPreference("theme", nextTheme).catch(function () {});
+          window.lixityDesktop.setPreference("theme", nextTheme).catch(preferenceFailure);
         }
       }).observe(root, {attributes: true, attributeFilter: ["data-theme"]});
     }
@@ -471,7 +508,7 @@
         var path = await bridge.takeOpenPath();
         if (path) {
           openPathsRequested = true;
-          leavingForProject = await openPath(path).catch(function () { return false; });
+          leavingForProject = await openPath(path);
         }
       }
     } finally {
@@ -481,9 +518,9 @@
 
   window.addEventListener("lixity:desktop-open-path", function (event) {
     if (event && typeof event.detail === "string") {
-      openPath(event.detail).catch(function () {});
+      void openPath(event.detail);
     } else {
-      openPendingPaths().catch(function () {});
+      openPendingPaths().catch(notifyOpenFailure);
     }
   });
 
@@ -493,10 +530,11 @@
     openPath: openPath,
     handleMenuAction: handleMenuAction,
     notifySavedExport: notifySavedExport,
+    notifyFailure: notifyFailure,
     decodeBase64Wav: decodeBase64Wav,
     recordWavTake: recordWavTake
   });
 
   // Carry requests received before this document was able to listen, including cold OS launches.
-  openPendingPaths().catch(function () {});
+  openPendingPaths().catch(notifyOpenFailure);
 })();

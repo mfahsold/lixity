@@ -294,6 +294,13 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
         await page.waitForFunction(key => localStorage.getItem(key) === null, recentKey);
         assert.ok(await page.locator('#welcome-project-recent').isHidden(), 'Cleared native history survives reload and stale local storage');
 
+        result = {ok: false, code: 'path-missing', message: 'PRIVATE_PATH'};
+        await page.evaluate(selected => window.dispatchEvent(new CustomEvent('lixity:desktop-open-path', {detail: selected})), configuration);
+        const failure = page.locator('.desktop-save-toast [role="alert"]');
+        await failure.waitFor();
+        assert.equal(await failure.innerText(), data.fixtures.en.labels.desktop_project_open_failed);
+        assert.equal(await page.evaluate(() => desktopRecentWrites.length), 0);
+        await page.locator('.desktop-save-toast button').click();
         result = {ok: true, workspace_root: workspaceRoot, title: 'Synthetic selected project', language: 'de'};
         const nativeOpen = page.waitForResponse('http://lixity.test/api/project-open');
         await page.evaluate(selected => {
