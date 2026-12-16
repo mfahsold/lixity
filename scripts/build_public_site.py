@@ -566,6 +566,7 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
 
 def _workshop_sections(
     catalog: dict, lang: str, fields: dict[str, str], paragraphs: list[str], templates: dict[str, Template],
+    practices: dict, presets: dict,
 ) -> dict[str, str]:
     """Resolve localized text keys and one-based source paragraph selections."""
     links, sections = [], []
@@ -577,7 +578,7 @@ def _workshop_sections(
             raise ValueError(f'Missing workshop text {key!r} in {lang}')
         return fields[key]
 
-    def lines(source: str | list[int]) -> str:
+    def lines(source: str | list[int]) -> list[str]:
         if isinstance(source, str):
             values = [localized(source)]
         elif isinstance(source, list) and source and all(
@@ -586,6 +587,9 @@ def _workshop_sections(
             values = [html.escape(paragraphs[n - 1]) for n in source]
         else:
             raise ValueError(f'Invalid workshop paragraphs {source!r} in {lang}')
+        return values
+
+    def render(values: list[str]) -> str:
         return '\n'.join(f'<p class="echo-prose">{value}</p>' for value in values)
 
     for exercise in catalog['exercises']:
@@ -599,9 +603,31 @@ def _workshop_sections(
         title = localized(exercise['title'])
         links.append(f'<li><a href="#{anchor}">{title}</a></li>')
         values = dict(fields, anchor=anchor, title=title)
+        practice = exercise.get('practice', False)
+        if type(practice) is not bool or (practice and kind != 'pair'):
+            raise ValueError(f'Invalid workshop practice setting for {anchor}')
         if kind == 'pair':
+            first, second = lines(exercise['first']), lines(exercise['second'])
+            values['practice'] = ''
+            if practice:
+                key = f'{lang}-{anchor}'
+                entry = {'language': lang, 'title': html.unescape(title),
+                         'note': html.unescape(localized(exercise['prompt'])),
+                         'hint': html.unescape(localized('workshop_hint')),
+                         'back': html.unescape(localized('workshop_back')),
+                         'href': f'../{DEMOS[lang].echo_path}#exercises'}
+                for side, parts in (('a', first), ('b', second)):
+                    preset = f'{key}-{side}'
+                    if preset in presets or preset in {demo.draft_preset for demo in DEMOS.values()}:
+                        raise ValueError(f'Duplicate practice preset {preset}')
+                    presets[preset] = html.unescape('\n\n'.join(parts))
+                    entry[side] = preset
+                    entry[side + 'Label'] = html.unescape(localized('workshop_' + side))
+                practices[key] = entry
+                url = f'../{SANDBOX_PAGE}?lang={fields["interface"]}&amp;practice={key}'
+                values['practice'] = f'<p><a href="{url}">{localized("workshop_edit")}</a></p>'
             values.update(expanded=' open' if anchor == catalog['featured'] else '',
-                          first=lines(exercise['first']), second=lines(exercise['second']),
+                          first=render(first), second=render(second),
                           reveal=localized(exercise['reveal']), prompt=localized(exercise['prompt']))
             if anchor == catalog['featured']:
                 preview = {'featured_anchor': anchor, 'featured_text': values['first'],
@@ -699,6 +725,7 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str
         for code, demo in DEMOS.items()
     )
     presets = {}
+    settings['practices'] = {}
     for lang, demo in DEMOS.items():
         path = Path(demo.echo_path)
         content = locales[lang]
@@ -747,7 +774,7 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str
             'image': {'@type': 'ImageObject', 'url': fields['share_image_url'],
                       'width': int(fields['share_width']), 'height': int(fields['share_height'])},
         }, ensure_ascii=False).replace('<', r'\u003c')
-        fields.update(_workshop_sections(WORKSHOP, lang, fields, paragraphs, templates))
+        fields.update(_workshop_sections(WORKSHOP, lang, fields, paragraphs, templates, settings['practices'], presets))
         pages[demo.echo_path] = page.substitute(fields)
 
     sandbox = (base / 'docs' / SANDBOX_PAGE).read_text(encoding='utf-8')

@@ -175,6 +175,28 @@ async function checkHeroImage(page, theme, language = 'en') {
             }
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
           }
+          for (const {id} of pairs.filter(item => item.practice)) {
+            const section = page.locator('section[aria-labelledby="' + id + '"]');
+            const original = (await section.locator(':scope > .echo-prose').allTextContents()).join('\n\n');
+            const revision = (await section.locator('details .echo-prose').allTextContents()).join('\n\n');
+            const link = section.locator('a[href*="practice="]');
+            if (!await link.isVisible()) await section.locator('summary').click();
+            await link.click();
+            const input = page.locator('#input');
+            await expect(input).toHaveValue(original);
+            await expect(input).toHaveAttribute('lang', language);
+            await input.fill(original + ' LOCAL_EDIT');
+            await page.locator('#revision-shorter').click();
+            await expect(input).toHaveValue(revision);
+            await expect(page.locator('#revision-shorter')).toHaveAttribute('aria-pressed', 'true');
+            await expect(page.locator('#revision-original')).toHaveAttribute('aria-pressed', 'false');
+            await page.locator('#revision-original').click();
+            await expect(input).toHaveValue(original + ' LOCAL_EDIT');
+            assert.ok(!page.url().includes('LOCAL_EDIT'));
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+            await page.locator('#revision-next').click();
+            await expect(page.locator('#exercises')).toBeVisible();
+          }
           const word = await page.locator('.echo-word').first().textContent();
           await page.locator('a[href*="preset=rough-draft"]').click();
           assert.ok((await page.locator('#input').inputValue()).startsWith(excerpt.join('\n\n')));

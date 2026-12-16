@@ -179,5 +179,9 @@
   "route_heading": "Esplora la bozza",
   "route_compare": "Confronta i capitoli",
   "route_corrected": "Leggi la rettifica",
-  "route_research": "Apri la ricerca"
+  "route_research": "Apri la ricerca",
+  "workshop_edit": "Prova entrambe le versioni nell’editor",
+  "workshop_a": "Carica versione A",
+  "workshop_b": "Carica versione B",
+  "workshop_hint": "Modifica A o B e leggi entrambe le versioni ad alta voce. Le modifiche restano quando passi da una versione all’altra. Copia il testo prima di uscire o ricaricare la pagina."
 }

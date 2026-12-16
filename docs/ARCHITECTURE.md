@@ -852,6 +852,14 @@ examples and browser checks; they are not packaged engine behavior. Existing
 platform startup scripts delegate to `lixity service`. [CONTRIBUTING.md](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md)
 owns workflows and checks; `make help` lists entrypoints.
 
+Run `.venv/bin/python scripts/audit_configuration.py --json` for a local
+review queue of numeric comparisons, string collections, timers and possible
+language branches. Python collections and comparisons use the syntax tree.
+Other matches use line patterns and can include comments or miss multiline
+expressions. Review source modules separately from tests, vendored code and
+generated examples. Keep protocol invariants in their owning implementations.
+Move editorial defaults to catalogs and language rules to language profiles.
+
 ## Verification
 
 Python checks cover domain behavior, orchestration, language resources, transport

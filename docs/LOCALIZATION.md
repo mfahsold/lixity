@@ -65,6 +65,10 @@ runtime download is required.
   and point its title, reveal and prompt to keys in every `docs/locales/*.json`.
   Each side accepts a text key or a list of one-based paragraph numbers
   from that edition’s `echo_draft`. Plain text is escaped on output.
+- Set `"practice": true` on a pair to add an editor link in every language.
+  Both versions are derived from the same localized lines as the guide.
+  Only the practice ID, interface language and preset ID travel in the URL.
+  Edits stay in page memory when switching versions. Copy them before leaving.
 - Keep one `cut` exercise. Its excerpt length and expected counts are in
   `excerpt`. Check the localized word, original sentence, replacement and
   explanation together. The sandbox always receives the entire original draft.
@@ -73,6 +77,11 @@ runtime download is required.
   links. Common labels live in the locale files. Edition-only labels and
   passage anchors live with the edition. Passage quotes must match exactly
   once. Reader and companion links require a published reading edition.
+- The `demo` section controls the entry chapter, byte budgets, social clip
+  duration, media aliases and ordered PDF downloads. Each layout key must be
+  supported by the PDF exporter. Keep published filenames stable. The report,
+  staging and analytics use the same catalog. Media aliases point from
+  content-addressed bundles to reviewed files in the website assets.
 - Update `reviewed` after editorial review. Run `make examples` for demo
   changes, then `make docs-sync`, `make docs-check` and
   `node tests/browser/pages-language.cjs`. Verify the generated language

@@ -182,5 +182,9 @@
   "route_heading": "Explore this draft",
   "route_compare": "Compare chapters",
   "route_corrected": "Find the corrected record",
-  "route_research": "Open research"
+  "route_research": "Open research",
+  "workshop_edit": "Try both versions in the editor",
+  "workshop_a": "Load version A",
+  "workshop_b": "Load version B",
+  "workshop_hint": "Edit A or B and read both aloud. Switching keeps your edits. Copy your text before leaving or reloading this page."
 }

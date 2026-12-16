@@ -48,6 +48,25 @@ def load_workshop(path: Path) -> dict:
             raise ValueError(f"Unknown demo route {target!r}")
     if sum(route["target"] == "workshop" for route in data["routes"]) != 1:
         raise ValueError("Expected one workshop route")
+    demo = data["demo"]
+    for key in ("entryChapter", "reportBytes", "publicationBytes", "socialSeconds"):
+        if type(demo.get(key)) is not int or demo[key] <= 0:
+            raise ValueError(f"Invalid demo setting {key}")
+    names = set()
+    if not demo["layouts"]:
+        raise ValueError("Missing demo layouts")
+    for item in (*demo["layouts"].values(), demo["dossier"]):
+        name = item["file"]
+        if not re.fullmatch(r"[a-z0-9_-]+[.]pdf", name) or name in names or not item["label"].strip():
+            raise ValueError(f"Invalid or duplicate demo download {name!r}")
+        names.add(name)
+    for source, target in demo["media"].items():
+        if not re.fullmatch(r"assets/(audio|sources)/[a-f0-9]{64}[.][a-z0-9]+", source):
+            raise ValueError(f"Invalid demo media source {source!r}")
+        if not re.fullmatch(r"assets/(audio|research)/[a-z0-9_-]+[.][a-z0-9]+", target) or (
+            PurePosixPath(source).suffix != PurePosixPath(target).suffix
+        ):
+            raise ValueError(f"Invalid demo media destination {target!r}")
     return data
 
 
@@ -69,22 +88,8 @@ SHARED_DEMO_ASSETS = frozenset({
 })
 
 # Reviewed bundle paths are served from these canonical files by Pages staging.
-SHARED_DEMO_MEDIA = {
-    "assets/audio/145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5.m4a":
-        "assets/audio/warehouse-4-chapter-2.m4a",
-    "assets/audio/3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468.m4a":
-        "assets/audio/warehouse-4-chapter-1.m4a",
-    "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg":
-        "assets/research/hamburg-harbour-1890-1900.jpg",
-    "assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg":
-        "assets/research/hamburg-free-port-1900.jpg",
-    "assets/sources/290bff73d4844591b1f63f53a2857cd20eddc9f0cb0f62d4fce12a0f2ed1cbd4.mp4":
-        "assets/research/warehouse-4-watchman.mp4",
-    "assets/sources/ad16a26f1f48b613137d306ff093ded2db8514ad382bb80b84623ca3729d77c7.png":
-        "assets/research/warehouse-4-receipt.png",
-    "assets/sources/cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8.png":
-        "assets/research/warehouse-4-ledger.png",
-}
+DEMO_SETTINGS = WORKSHOP["demo"]
+SHARED_DEMO_MEDIA = DEMO_SETTINGS["media"]
 
 
 @dataclass(frozen=True)
@@ -154,14 +159,12 @@ class PublicDemo:
 
 LEGACY_RESEARCH_PATH = 'demo/research.html'
 LOCALIZED_TOUR_TIMING_PATH = 'videos/product-tour-localized-timing.json'
-LOCALIZED_SOCIAL_DURATION = 26
-DEMO_ENTRY_CHAPTER = 2
-DEMO_REPORT_BUDGET = 2_500_000
-DEMO_PUBLICATION_BUDGET = 500_000
-DOSSIER_PDF = 'warehouse-4-dossier.pdf'
-DEMO_LAYOUT_PDFS = tuple(f'warehouse-4-{layout}.pdf' for layout in (
-    'editor', 'book', 'sheet', 'report', 'document',
-))
+LOCALIZED_SOCIAL_DURATION = DEMO_SETTINGS["socialSeconds"]
+DEMO_ENTRY_CHAPTER = DEMO_SETTINGS["entryChapter"]
+DEMO_REPORT_BUDGET = DEMO_SETTINGS["reportBytes"]
+DEMO_PUBLICATION_BUDGET = DEMO_SETTINGS["publicationBytes"]
+DOSSIER_PDF = DEMO_SETTINGS["dossier"]["file"]
+DEMO_LAYOUT_PDFS = tuple(item["file"] for item in DEMO_SETTINGS["layouts"].values())
 
 DEMOS = {
     'en': PublicDemo(

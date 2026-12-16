@@ -179,5 +179,9 @@
   "route_heading": "Im Entwurf stöbern",
   "route_compare": "Kapitel vergleichen",
   "route_corrected": "Zur Berichtigung im Zollvermerk",
-  "route_research": "Recherche öffnen"
+  "route_research": "Recherche öffnen",
+  "workshop_edit": "Beide Fassungen im Editor ausprobieren",
+  "workshop_a": "Fassung A laden",
+  "workshop_b": "Fassung B laden",
+  "workshop_hint": "Ändere A oder B und lies beide laut. Beim Wechsel bleiben deine Änderungen erhalten. Kopiere deinen Text, bevor du die Seite verlässt oder neu lädst."
 }

@@ -4,7 +4,7 @@ $first
 <details$expanded>
 <summary>$reveal</summary>
 $second
-<p>$prompt</p>
+<p>$prompt</p>$practice
 </details>
 <a href="#exercises">$workshop_back</a>
 </section>

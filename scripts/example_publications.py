@@ -42,6 +42,7 @@ from scripts.example_project import (
 )
 from scripts.public_demos import (
     DEMO_ENTRY_CHAPTER,
+    DEMO_SETTINGS,
     DEMOS,
     DOSSIER_PDF,
     SHARED_DEMO_ASSETS,
@@ -634,13 +635,12 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
                        "Chapter comparison map showing differences from the manuscript's own style"),
     )
     document = _demo_routes(document, demo, project, text)
-    pdf_links = [(f"warehouse-4-{layout}.pdf", label) for layout, label in (
-        ("editor", "Editorial manuscript PDF"), ("book", "Reading manuscript PDF"),
-        ("sheet", "Submission manuscript PDF"), ("report", "Analysis report PDF"),
-        ("document", "Document PDF (A4)"))]
+    layouts = DEMO_SETTINGS["layouts"]
+    _require(set(layouts) <= set(PDF_LAYOUTS), "Unknown demo PDF layout")
+    pdf_links = [(item["file"], html.escape(item["label"])) for item in layouts.values()]
     if dossier_pdf is not None:
         files[DEMO_DOSSIER_PDF] = dossier_pdf
-        pdf_links.append((DEMO_DOSSIER_PDF, "Mara’s saved dossier (PDF)"))
+        pdf_links.append((DEMO_DOSSIER_PDF, html.escape(DEMO_SETTINGS["dossier"]["label"])))
     about_paragraphs = [
         "Under Research → Dossiers, Warehouse 4 case notes connects the customs log, an office discrepancy and exact manuscript quotations. "
         "The preliminary log and its correction disagree about where the crate was opened; claim versions preserve the earlier interpretation. "
@@ -703,8 +703,8 @@ def build_research_demo(root: Path, project: Path, *, dossier_pdf: bytes | None 
                 '<details><summary>Read the complete LICENSE</summary><pre id="demo-license-text" '
                 'style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--text-note)">' + license_text + '</pre></details></section>')
     document = document.replace("<footer>", notice + downloads + "".join(credits) + appendix + "<footer>", 1)
-    for layout in PDF_LAYOUTS:
-        files[f"warehouse-4-{layout}.pdf"] = compose_pdf(
+    for layout, item in layouts.items():
+        files[item["file"]] = compose_pdf(
             text, manuscript=manuscript.name, layout=layout, language="en",
             title=title, author="Example Author", project_config={},
         )

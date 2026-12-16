@@ -179,5 +179,9 @@
   "route_heading": "Verken het concept",
   "route_compare": "Hoofdstukken vergelijken",
   "route_corrected": "Lees de correctie",
-  "route_research": "Open het onderzoek"
+  "route_research": "Open het onderzoek",
+  "workshop_edit": "Probeer beide versies in de editor",
+  "workshop_a": "Versie A laden",
+  "workshop_b": "Versie B laden",
+  "workshop_hint": "Bewerk A of B en lees beide versies hardop. Je wijzigingen blijven bij het wisselen behouden. Kopieer je tekst voordat je de pagina verlaat of opnieuw laadt."
 }

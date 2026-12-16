@@ -179,5 +179,9 @@
   "route_heading": "Explore le brouillon",
   "route_compare": "Comparer les chapitres",
   "route_corrected": "Lire la rectification",
-  "route_research": "Ouvrir la recherche"
+  "route_research": "Ouvrir la recherche",
+  "workshop_edit": "Essayer les deux versions dans l’éditeur",
+  "workshop_a": "Charger la version A",
+  "workshop_b": "Charger la version B",
+  "workshop_hint": "Modifie A ou B et lis les deux versions à voix haute. Tu peux passer de l’une à l’autre sans perdre tes modifications. Copie ton texte avant de quitter ou de recharger la page."
 }
