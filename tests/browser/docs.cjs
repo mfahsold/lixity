@@ -1912,18 +1912,18 @@ async function checkSandboxQuotationPairs(page) {
           await expect(page.locator('html')).toHaveAttribute('data-theme', 'auto');
           await page.evaluate(() => localStorage.removeItem('lixity-theme'));
         }
-        // The blog index lists the newest article; its page renders standalone.
+        // Topic headings group the articles. Follow the first title and return via its breadcrumb.
         await page.locator('.site-header #nav-articles').click();
         await expect(page).toHaveURL(origin + '/lixity/blog/index.html');
-        const newestArticle = page.locator('article h2 a').first();
-        const articleURL = new URL(await newestArticle.getAttribute('href'), page.url());
-        await newestArticle.click();
+        const firstArticle = page.locator('article h3 a').first();
+        const articleURL = new URL(await firstArticle.getAttribute('href'), page.url());
+        await firstArticle.click();
         await expect(page).toHaveURL(articleURL.href);
         assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),
           canonicalBase + articleURL.pathname.slice('/lixity/'.length), 'Canonical URL matches the published page');
         await page.locator('.site-breadcrumbs a[href="index.html"]').click();
         await expect(page).toHaveURL(origin + '/lixity/blog/index.html');
-        await expect(page.locator('article h2 a').first()).toHaveAttribute('href', path.basename(articleURL.pathname));
+        await expect(page.locator('article h3 a').first()).toHaveAttribute('href', path.basename(articleURL.pathname));
         await page.locator('.site-header .brand, .site-return a[href="../"]').first().click();
         await expect(page).toHaveURL(origin + '/lixity/');
       }

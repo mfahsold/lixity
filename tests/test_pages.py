@@ -462,6 +462,24 @@ class TestPagesStaging(unittest.TestCase):
         self.assertIn("T", timestamp)
         self.assertIsNotNone(datetime.fromisoformat(timestamp.replace("Z", "+00:00")).utcoffset())
 
+    def test_blog_topics_link_each_article_to_a_reading_exercise(self):
+        blog = _staged_docs_site() / "blog"
+        index = (blog / "index.html").read_text(encoding="utf-8")
+        titles = re.findall(r'<h3><a href="([^"]+)"[^>]*>(.*?)</a></h3>', index)
+        self.assertCountEqual([name for name, _ in titles],
+                              [p.name for p in blog.glob("*.html") if p.name != "index.html"])
+        for name, title in titles:
+            with self.subTest(article=name):
+                article = (blog / name).read_text(encoding="utf-8")
+                self.assertIn(f"<h1>{title}</h1>", article)
+                self.assertRegex(article, r'<p class="article-deck">[^<]*Lixity')
+                if name.startswith("sentence-rhythm"):
+                    self.assertEqual(article.count("<textarea "), 2)
+                else:
+                    exercise = article.split('<details class="reading-test">')[1].split("</details>")[0]
+                    self.assertIn("<summary>", exercise)
+                    self.assertIn("<a href=", exercise)
+
     def test_revision_guides_offer_two_readings_and_a_localized_exercise(self):
         from scripts.build_public_site import LANGUAGES, REVISION_GUIDES, page_path
 

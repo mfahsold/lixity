@@ -5,30 +5,43 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](https://github.com/mfahsold/lixity/blob/main/LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23390297.svg)](https://doi.org/10.5281/zenodo.23390297)
 
-**Lixity is an open-source editor for revising novels.** Compare two drafts,
-follow a repeated word back to the scene and decide which occurrence to
-keep. The built-in analysis runs offline on your computer.
+**Lixity is an open-source editor for revising novels.** Compare saved drafts,
+trace a repeated phrase to its paragraph and check a detail against the source
+you used. The built-in analysis runs offline on your computer.
 
 [Try the writing workshop](https://lixity.de/guides/word-echo-en.html) ·
 [Explore a read-only novel project](https://lixity.de/demo/report.html) ·
 [Get the desktop preview](https://lixity.de/guides/installation.html#desktop)
 
-## What changes when you move a pause?
+<a id="what-changes-when-you-move-a-pause"></a>
 
-> The handle dipped, paused, rose again.
+## A punchline or the start of a ghost story?
 
-> The handle dipped. Paused. Rose again.
+> Dad came round for tea every Sunday. Even after his funeral.
 
-Six words either way. Which version gives you time to slide the bolt across?
+That pause gives the storyteller time to raise an eyebrow. Try it with a comma.
 
-[Edit both versions in your browser](https://lixity.de/sandbox/index.html?lang=en&practice=en-rhythm).
-Put one comma back in B. Watch the sentence count change, then read the
-line aloud. You can switch between drafts without losing your edits.
-Copy any text you want to keep before leaving or reloading the page.
+> Dad came round for tea every Sunday, even after his funeral.
 
-No account or installation needed for the workshop.
+Now it sounds like a family arrangement. Who sets his place?
+
+[Write the next line in both drafts](https://lixity.de/sandbox/index.html?lang=en&practice=en-rhythm).
+Switch between A and B as you write. Lixity shows the word and sentence
+counts for both versions. Copy your favourite before leaving or reloading
+the workshop. It runs in your browser without an account or installation.
+
+[Read the story behind the edit](https://lixity.de/blog/sentence-rhythm.html) ·
 [Try the dialogue exercise](https://lixity.de/guides/word-echo-en.html#dialogue) ·
 [Zur deutschen Schreibwerkstatt](https://lixity.de/guides/word-echo-de.html)
+
+## Bring a question from your manuscript
+
+| What happened in the draft? | Where to start |
+| --- | --- |
+| The chapter lost its nerve after a cut. | [Read the last unchanged line in both versions.](https://lixity.de/guides/compare-novel-drafts.html) |
+| The narrator keeps explaining a gesture. | [Try the scene without its last sentence.](https://lixity.de/guides/revise-a-manuscript.html) |
+| A character knows something too soon. | [Move one clue across a chapter break.](https://lixity.de/guides/review-story-structure.html) |
+| A witness could never have seen the event. | [Follow a corrected record back to the scene.](https://lixity.de/blog/lixity-095-corrected-customs-record.html) |
 
 <a id="start-here"></a>
 

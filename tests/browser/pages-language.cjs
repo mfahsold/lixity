@@ -131,6 +131,23 @@ async function checkHeroImage(page, theme, language = 'en') {
     return {context, page, errors};
   }
   try {
+    for (const language of ['de', 'en']) {
+      const route = 'blog/sentence-rhythm' + (language === 'de' ? '-de' : '') + '.html';
+      const {page, context} = await open({route, width: 320});
+      try {
+        const drafts = page.locator('.draft-pair textarea');
+        await expect(drafts).toHaveCount(2);
+        const first = await drafts.first().inputValue();
+        const second = await drafts.last().inputValue();
+        await drafts.first().fill(first + ' LOCAL_EDIT');
+        await expect(drafts.last()).toHaveValue(second);
+        await page.locator('a[href*="practice="]').click();
+        await expect(page.locator('#input')).toHaveValue(first);
+        await page.locator('#revision-shorter').click();
+        await expect(page.locator('#input')).toHaveValue(second);
+        assert.ok(!page.url().includes('LOCAL_EDIT'));
+      } finally { await context.close(); }
+    }
     const catalog = require('../../scripts/workshop.json');
     const pairs = catalog.exercises.filter(item => item.kind === 'pair');
     for (const language of Object.keys(demoReports)) {
@@ -187,7 +204,7 @@ async function checkHeroImage(page, theme, language = 'en') {
             await expect(input).toHaveAttribute('lang', language);
             const counts = page.locator('#revision-status');
             await expect(counts).toHaveAttribute('lang', language);
-            if (id === 'rhythm') await expect(counts).toContainText(language === 'de' ? 'A 1 · B 2' : 'A 1 · B 3');
+            if (id === 'rhythm') await expect(counts).toContainText(['de', 'en'].includes(language) ? 'A 1 · B 2' : 'A 1 · B 3');
             const baseline = await counts.textContent();
             await input.fill(original + ' LOCAL_EDIT');
             await expect(counts).not.toHaveText(baseline);
@@ -210,7 +227,8 @@ async function checkHeroImage(page, theme, language = 'en') {
           }
           const word = await page.locator('.echo-word').first().textContent();
           await page.locator('a[href*="preset=rough-draft"]').click();
-          assert.ok((await page.locator('#input').inputValue()).startsWith(excerpt.join('\n\n')));
+          await expect.poll(async () => (await page.locator('#input').inputValue()).startsWith(excerpt.join('\n\n')),
+            {message: 'Load the full original for ' + language + ' at ' + width}).toBe(true);
           await page.locator('#echo-list button').filter({hasText: word.toLowerCase()}).first().click();
           assert.ok(await page.locator('#preview mark.focus-echo').count() >= 3);
           assert.deepEqual(errors, []);

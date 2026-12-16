@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Finding repeated phrases close together: Lixity blog</title>
-<meta name="description" content="Find local phrase repetition in a manuscript with Lixity. Worked examples explain echo counts, complete word windows and why overlapping phrases are deduplicated."/>
+<title>Did I just say that twice? | Lixity</title>
+<meta name="description" content="How Lixity finds repeated phrases close enough together to sound like a refrain, a hesitation or an oversight."/>
 <link rel="canonical" href="https://lixity.de/blog/local-word-echoes.html"/>
 <link rel="stylesheet" href="../assets/site.css"/>
 <script src="../assets/site.js" defer></script>
 <meta property="og:type" content="article"/>
-<meta property="og:title" content="Finding repeated phrases close together"/>
-<meta property="og:description" content="Count a local repetition example yourself, understand the reported span, then decide whether the echo serves the passage."/>
+<meta property="og:title" content="Did I just say that twice? | Lixity"/>
+<meta property="og:description" content="How Lixity finds repeated phrases close enough together to sound like a refrain, a hesitation or an oversight."/>
 <meta property="og:url" content="https://lixity.de/blog/local-word-echoes.html"/>
 <meta property="og:image" content="https://lixity.de/screenshots/dashboard-heatmap.png"/>
 <meta property="og:image:secure_url" content="https://lixity.de/screenshots/dashboard-heatmap.png"/>
@@ -22,10 +22,10 @@
 <meta property="article:author" content="Matthias Fahsold"/>
 <meta property="article:section" content="Manuscript analysis"/>
 <meta property="article:published_time" content="2026-10-19T00:00:00Z"/>
-<meta property="article:modified_time" content="2026-10-19T00:00:00Z"/>
+<meta property="article:modified_time" content="2026-12-16T00:00:00Z"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="Finding repeated phrases close together"/>
-<meta name="twitter:description" content="Count a local repetition example yourself, understand the reported span, then decide whether the echo serves the passage."/>
+<meta name="twitter:title" content="Did I just say that twice? | Lixity"/>
+<meta name="twitter:description" content="How Lixity finds repeated phrases close enough together to sound like a refrain, a hesitation or an oversight."/>
 <meta name="twitter:image" content="https://lixity.de/screenshots/dashboard-heatmap.png"/>
 <meta name="twitter:image:alt" content="Chapter comparison map showing differences from the manuscript&#x27;s own style"/>
 <link rel="alternate" type="text/markdown" href="local-word-echoes.html.md" title="Markdown version of this page"/>
@@ -36,14 +36,14 @@
 {
   "@context": "https://schema.org",
   "@type": ["BlogPosting", "TechArticle"],
-  "headline": "Finding repeated phrases close together",
-  "description": "Worked examples of local phrase repetition: counts, complete word windows, overlapping candidates and the limits of a lexical review hint.",
+  "headline": "Did I just say that twice?",
+  "description": "How Lixity finds repeated phrases close enough together to sound like a refrain, a hesitation or an oversight.",
   "url": "https://lixity.de/blog/local-word-echoes.html",
   "image": {"@type": "ImageObject", "url": "https://lixity.de/screenshots/dashboard-heatmap.png", "width": 2642, "height": 1240, "caption": "Chapter comparison map showing differences from the manuscript's own style"},
   "mainEntityOfPage": "https://lixity.de/blog/local-word-echoes.html",
   "inLanguage": "en",
   "datePublished": "2026-10-19",
-  "dateModified": "2026-10-19",
+  "dateModified": "2026-12-16",
   "author": {
     "@type": "Person",
     "name": "Matthias Fahsold",
@@ -73,13 +73,20 @@
 <!-- /site-header -->
 <main class="guide" id="content">
 <nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="index.html">Articles</a></li><li><span aria-current="page">Local word echoes</span></li></ol></nav>
-<h1>Finding repeated phrases close together</h1>
-<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-10-19">19 October 2026</time> · 4 minutes</p>
+<h1>Did I just say that twice?</h1>
+<p class="article-deck">How Lixity finds repeated phrases close enough together to sound like a refrain, a hesitation or an oversight.</p>
+<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-10-19">19 October 2026</time> · Updated <time datetime="2026-12-16">16 December 2026</time> · 4 minutes</p>
 
-<p>A phrase used four times across a novel may be unobtrusive. The same phrase used three times in one short passage may catch the ear. Lixity's <strong>local repetition echoes</strong> locate this second pattern: repeated word sequences inside a bounded span of chapter prose. The result is a place to listen again, with a count you can check.</p>
-<p>Repetition can make a refrain, sustain a character's vocabulary or give a sentence its rhythm. An echo supplies no instruction to replace words. Read the passage aloud and ask whether hearing that phrase again produces the effect you intended.</p>
+<p>A bell rings on the first page. When it rings again on the last page, you may remember the whole walk home. Ring it three times in a paragraph and I start to worry about the person pulling the rope.</p>
+<p>Distance matters. Lixity’s local echo report lets you ask how often a phrase comes back within a stretch of prose you choose.</p>
 
 <p>Start with <a href="../guides/word-echo-en.html">two versions of a scene at a locked door</a>. The exercise follows a single word. The report below looks for repeated phrases.</p>
+
+<details class="reading-test">
+<summary>Which of the four bells would you cut?</summary>
+<p>Read the example below, leaving out the first bell. Now restore it and omit the middle bell in the final cluster. The count falls by one either way. Only one cut loses the sound that carries you across the valley.</p>
+<p><a href="#worked-example">Read the four occurrences together</a></p>
+</details>
 <h2 id="first-result">Get an echo report</h2>
 <p>In Lixity 0.5.0, run the existing motif report against a Markdown manuscript:</p>
 <pre><code>lixity motifs manuscript.md --language en --json</code></pre>

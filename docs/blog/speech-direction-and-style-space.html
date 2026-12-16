@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Speech direction and 3D style space in Lixity</title>
-<meta name="description" content="Explore chapter differences in Lixity's 3D style space with per-axis spread context, inspect refined quotation and tense heuristics, and export speech direction as JSON or SSML."/>
+<title>Where should the reader take a breath? | Lixity</title>
+<meta name="description" content="How to pick a chapter in Lixity’s style view and turn one awkward line into a reading direction you can test."/>
 <link rel="canonical" href="https://lixity.de/blog/speech-direction-and-style-space.html"/>
 <link rel="icon" href="../assets/mark.svg" type="image/svg+xml"/>
 <link rel="stylesheet" href="../assets/site.css"/>
 <script src="../assets/site.js" defer></script>
 <meta property="og:type" content="article"/>
-<meta property="og:title" content="Speech direction and 3D style space in Lixity"/>
-<meta property="og:description" content="Explore chapter differences in Lixity's 3D style space with per-axis spread context, inspect refined quotation and tense heuristics, and export speech direction as JSON or SSML."/>
+<meta property="og:title" content="Where should the reader take a breath? | Lixity"/>
+<meta property="og:description" content="How to pick a chapter in Lixity’s style view and turn one awkward line into a reading direction you can test."/>
 <meta property="og:url" content="https://lixity.de/blog/speech-direction-and-style-space.html"/>
 <meta property="og:site_name" content="Lixity"/>
 <meta property="article:author" content="Matthias Fahsold"/>
 <meta property="article:section" content="Manuscript analysis"/>
 <meta property="article:published_time" content="2026-11-02T00:00:00Z"/>
-<meta property="article:modified_time" content="2026-11-26T00:00:00Z"/>
+<meta property="article:modified_time" content="2026-12-16T00:00:00Z"/>
 <meta property="og:image" content="https://lixity.de/screenshots/dashboard-heatmap.png"/>
 <meta property="og:image:secure_url" content="https://lixity.de/screenshots/dashboard-heatmap.png"/>
 <meta property="og:image:type" content="image/png"/>
@@ -25,8 +25,8 @@
 <meta property="og:image:height" content="1240"/>
 <meta property="og:image:alt" content="Excerpt of the Warehouse 4 chapter comparison table with signed z* values and FDR markers"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="Speech direction and 3D style space in Lixity"/>
-<meta name="twitter:description" content="Explore chapter differences in Lixity's 3D style space with per-axis spread context, inspect refined quotation and tense heuristics, and export speech direction as JSON or SSML."/>
+<meta name="twitter:title" content="Where should the reader take a breath? | Lixity"/>
+<meta name="twitter:description" content="How to pick a chapter in Lixity’s style view and turn one awkward line into a reading direction you can test."/>
 <meta name="twitter:image" content="https://lixity.de/screenshots/dashboard-heatmap.png"/>
 <meta name="twitter:image:alt" content="Excerpt of the Warehouse 4 chapter comparison table with signed z* values and FDR markers"/>
 <link rel="alternate" type="text/markdown" href="speech-direction-and-style-space.html.md" title="Markdown version of this page"/>
@@ -40,13 +40,13 @@
     "BlogPosting",
     "TechArticle"
   ],
-  "headline": "From chapter comparisons to spoken direction: 3D style space and speech-plan export",
-  "description": "Explore chapter differences in Lixity's 3D style space with per-axis spread context, inspect refined quotation and tense heuristics, and export speech direction as JSON or SSML.",
+  "headline": "Where should the reader take a breath?",
+  "description": "How to pick a chapter in Lixity’s style view and turn one awkward line into a reading direction you can test.",
   "url": "https://lixity.de/blog/speech-direction-and-style-space.html",
   "mainEntityOfPage": "https://lixity.de/blog/speech-direction-and-style-space.html",
   "inLanguage": "en",
   "datePublished": "2026-11-02",
-  "dateModified": "2026-11-26",
+  "dateModified": "2026-12-16",
   "author": {
     "@type": "Person",
     "name": "Matthias Fahsold",
@@ -83,12 +83,19 @@
 <!-- /site-header -->
 <main class="guide" id="content">
 <nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="index.html">Articles</a></li><li><span aria-current="page">Style space and speech plans</span></li></ol></nav>
-<h1>From chapter comparisons to spoken direction: 3D style space and speech-plan export</h1>
-<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-11-02">2 November 2026</time> · Updated <time datetime="2026-11-26">26 November 2026</time> · 7 minutes</p>
+<h1>Where should the reader take a breath?</h1>
+<p class="article-deck">How to pick a chapter in Lixity’s style view and turn one awkward line into a reading direction you can test.</p>
+<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-11-02">2 November 2026</time> · Updated <time datetime="2026-12-16">16 December 2026</time> · 7 minutes</p>
 
-<p>When an author revises a long draft, two questions often meet in the same chapter. Why does this chapter stand apart in the book's own style comparison? And how does the passage sound when read aloud with deliberate pacing and voice direction?</p>
-<p>Lixity makes both steps inspectable without turning exploratory statistics or synthetic audio into automated verdicts. Every number points back to a specific chapter or paragraph so a human reader can decide whether the difference belongs to the scene.</p>
+<p>A chapter sits a long way from its neighbours in the style view. Halfway down the first page you find a witness answering every question in a single breath.</p>
+<p>Pick one reply. Read it with a pause before the name and again with a pause after it. Which reading makes the witness sound as though he had to think about the name? That is a direction worth keeping with the passage.</p>
 
+
+<details class="reading-test">
+<summary>Which instruction belongs in the voice plan?</summary>
+<p>Take “I copied a number.” Read it once stressing “copied” and once stressing “a”. In the first reading Mara disputes what she did. In the second she might be playing down the importance of this particular number. Keep the spoken words fixed while you test the emphasis.</p>
+<p><a href="../guides/first-look.html#decision">Read the exchange before choosing the emphasis</a></p>
+</details>
 <h2 id="style-space-spread">1. Read 3D chapter coordinates alongside each axis's spread</h2>
 <p>Open <strong>Analysis overview → Compare chapters → Style</strong> to see the exploratory 3D style space when chapter dimension scores are available. Each point represents one eligible chapter projected onto the first three principal axes of standardized low-to-high feature ranks. A solid ring identifies the currently selected chapter. A dashed ring marks chapters whose absolute score reaches the active raw coordinate cutoff (<code>|Score| &ge; 2.5</code> by default) on any computed axis, including axes beyond the first three.</p>
 <p>Because principal components have different eigenvalues, a raw coordinate of <code>2.5</code> does not represent the same relative distance on every axis. On the first dimension, whose variance across chapters is larger, <code>2.5</code> may sit little more than one sample standard deviation from zero. On a third dimension with tighter spread, the same <code>2.5</code> cutoff can sit more than two sample standard deviations out.</p>

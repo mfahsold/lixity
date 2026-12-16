@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Browse articles by writing task, try a close reading inside each article
+  and edit both opening lines in the English and German rhythm exercises.
+  Follow the same examples from the homepages and README.
+
 - Compare a comma and a full stop in a German story opening, from the
   sentence rhythm article to the editable workshop.
 

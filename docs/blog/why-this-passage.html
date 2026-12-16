@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Why is this passage marked? | Lixity blog</title>
-<meta name="description" content="A practical review question for authors and editors: understand a tense signal, inspect the linked research and return to the passage with the decision still yours."/>
+<title>Why is this passage marked? | Lixity</title>
+<meta name="description" content="How to follow a highlight in Lixity back to the words that were counted and leave an editor a question they can answer."/>
 <link rel="canonical" href="https://lixity.de/blog/why-this-passage.html"/>
 <link rel="icon" href="../assets/mark.svg" type="image/svg+xml"/>
 <link rel="stylesheet" href="../assets/site.css"/>
 <script src="../assets/site.js" defer></script>
 <meta property="og:type" content="article"/>
-<meta property="og:title" content="Why is this passage marked?"/>
-<meta property="og:description" content="A practical review question for authors and editors: understand a tense signal, inspect the linked research and return to the passage with the decision still yours."/>
+<meta property="og:title" content="Why is this passage marked? | Lixity"/>
+<meta property="og:description" content="How to follow a highlight in Lixity back to the words that were counted and leave an editor a question they can answer."/>
 <meta property="og:url" content="https://lixity.de/blog/why-this-passage.html"/>
 <meta property="og:site_name" content="Lixity"/>
 <meta property="article:author" content="Matthias Fahsold"/>
 <meta property="article:section" content="Manuscript analysis"/>
 <meta property="article:published_time" content="2026-10-26T00:00:00Z"/>
-<meta property="article:modified_time" content="2026-11-02T00:00:00Z"/>
+<meta property="article:modified_time" content="2026-12-16T00:00:00Z"/>
 <meta property="og:image" content="https://lixity.de/screenshots/dashboard-reader-focus.png"/>
 <meta property="og:image:secure_url" content="https://lixity.de/screenshots/dashboard-reader-focus.png"/>
 <meta property="og:image:type" content="image/png"/>
@@ -25,8 +25,8 @@
 <meta property="og:image:height" content="1288"/>
 <meta property="og:image:alt" content="Lixity continuous manuscript reader with chapter navigation and contextual tools"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="Why is this passage marked?"/>
-<meta name="twitter:description" content="A practical review question for authors and editors: understand a tense signal, inspect the linked research and return to the passage with the decision still yours."/>
+<meta name="twitter:title" content="Why is this passage marked? | Lixity"/>
+<meta name="twitter:description" content="How to follow a highlight in Lixity back to the words that were counted and leave an editor a question they can answer."/>
 <meta name="twitter:image" content="https://lixity.de/screenshots/dashboard-reader-focus.png"/>
 <meta name="twitter:image:alt" content="Lixity continuous manuscript reader with chapter navigation and contextual tools"/>
 <link rel="alternate" type="text/markdown" href="why-this-passage.html.md" title="Markdown version of this page"/>
@@ -41,12 +41,12 @@
     "TechArticle"
   ],
   "headline": "Why is this passage marked?",
-  "description": "A practical review question for authors and editors: understand a tense signal, inspect the linked research and return to the passage with the decision still yours.",
+  "description": "How to follow a highlight in Lixity back to the words that were counted and leave an editor a question they can answer.",
   "url": "https://lixity.de/blog/why-this-passage.html",
   "mainEntityOfPage": "https://lixity.de/blog/why-this-passage.html",
   "inLanguage": "en",
   "datePublished": "2026-10-26",
-  "dateModified": "2026-11-05",
+  "dateModified": "2026-12-16",
   "author": {
     "@type": "Person",
     "name": "Matthias Fahsold",
@@ -84,13 +84,21 @@
 <main class="guide" id="content">
 <nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="index.html">Articles</a></li><li><span aria-current="page">Why this passage?</span></li></ol></nav>
 <h1>Why is this passage marked?</h1>
-<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-10-26">26 October 2026</time> · Updated <time datetime="2026-11-02">2 November 2026</time> · 5 minutes</p>
-<p class="section-note">This walkthrough follows Lixity’s manuscript and research review workflow: optional installed grammar models extend tense analysis, the optional Qwen3-TTS 1.7B worker shares listening profiles with the CLI, passage-anchored direction in <code>.lixity/audio-directions.json</code> exports deterministic JSON or SSML speech plans, cross-paragraph quotation spans attribute covered quoted words across paragraph boundaries, and Spanish compound-past auxiliaries are deduplicated against present-tense markers. See <a href="speech-direction-and-style-space.html">3D style space and speech-plan export</a>, <a href="https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md#grammatical-tense">validation limits</a> and the <a href="../guides/installation.html">installation guide</a>.</p>
+<p class="article-deck">How to follow a highlight in Lixity back to the words that were counted and leave an editor a question they can answer.</p>
+<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-10-26">26 October 2026</time> · Updated <time datetime="2026-12-16">16 December 2026</time> · 5 minutes</p>
+<p>You stop at a highlighted verb. The character is speaking in the present, the narrator in the past. Which voice did the analysis pick up?</p>
+<p class="section-note"><a href="speech-direction-and-style-space.html">3D style space and speech-plan export</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md#grammatical-tense">validation limits</a> · <a href="../guides/installation.html">installation guide</a></p>
 
-<p>A paragraph is marked while the toolbar shows a different measurement. A research panel still refers to a scene that has already scrolled away. The reader has to work out what the software means before returning to the manuscript.</p>
-<p>That is an editorial problem as well as an interface problem. An author needs the reason for reviewing a passage. An editor needs to explain an observation in terms the author can examine. A coloured edge alone supplies neither.</p>
-<p>The useful loop is short: <strong>read the passage, inspect the reason, make a contextual decision, return to the text.</strong> Lixity brings manuscript analysis and linked research into that loop. The current workflow makes their separate questions clearer.</p>
+<p>Before changing the verb, open the measurement behind the mark. Check where the quotation starts, especially if the speaker has been talking for several paragraphs.</p>
+<blockquote><p>She waited. The handle moves. I can still see it.</p></blockquote>
+<p>Imagine your editor has underlined “moves”. Cover the last sentence with a finger. Would you make the same correction now?</p>
 
+
+<details class="reading-test">
+<summary>What would you write in the margin?</summary>
+<p>Instead of “check tense”, try “Does the memory begin at ‘moves’ or in the line before it?” A reader can answer that with a finger on the page. Keep the measurement with the note so you can find the same verb after a revision.</p>
+<p><a href="tense-switches.html">Follow a change of tense through a scene</a></p>
+</details>
 <h2 id="one-signal">1. Ask what the signal actually measures</h2>
 <p>The default tense-pattern signal counts heuristic markers of present and past forms. It can indicate a mixture within a paragraph or a change from the previous paragraph. The selected measurement layer answers its own question, such as sentence length or literal perception-word matches. Those are separate observations.</p>
 <p>Optional installed syntax models instead compose contextual verb groups. Their evidence retains the model identity, quotation scope and unresolved forms. A controlled construction check is different from accuracy on a literary manuscript; the <a href="https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#grammatical-tense">configuration guide</a> and <a href="https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md#grammatical-tense">measured limits</a> explain the distinction.</p>
