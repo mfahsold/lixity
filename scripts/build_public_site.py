@@ -60,6 +60,22 @@ ECHO_REVIEWED = WORKSHOP['reviewed']
 BLOG_INDEX = Path('blog/index.html')
 
 
+REVISION_GUIDES = {
+    'de': (
+        ('manuskript-ueberarbeiten', 'Manuskript überarbeiten'),
+        ('romanfassungen-vergleichen', 'Romanfassungen vergleichen'),
+        ('schreibstil-analysieren', 'Schreibstil analysieren'),
+        ('dramaturgie-ueberpruefen', 'Dramaturgie überprüfen'),
+    ),
+    'en': (
+        ('revise-a-manuscript', 'Revise a manuscript'),
+        ('compare-novel-drafts', 'Compare novel drafts'),
+        ('analyse-writing-style', 'Analyse your writing style'),
+        ('review-story-structure', 'Review story structure'),
+    ),
+}
+
+
 def page_path(language: str) -> str:
     return 'index.html' if language == 'en' else f'index-{language}.html'
 
@@ -512,6 +528,11 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         fields['back_top'] = _render_back_top(back_top, dictionaries, lang)
         edition = WORKSHOP['editions'][lang]
         interface = edition['interface']
+        suffix = ' (English)' if interface != lang else ''
+        fields['revision_links'] = '\n'.join(
+            f'<a href="guides/{slug}.html" lang="{interface}" hreflang="{interface}">{title}{suffix}</a>'
+            for slug, title in REVISION_GUIDES[interface]
+        )
         fields['install_path'] = 'guides/' + edition['install']
         fields['install_language'] = fields['sandbox_language'] = interface
         demo = DEMOS[lang]

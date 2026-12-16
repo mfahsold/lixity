@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Try four short decisions about revision, draft comparison, voice and suspense
+  in English and German guides linked from all seven homepages.
+
 - Read both versions of a scene on the homepage and open the same pair in
   the editor in the selected language. Clarify which examples are editable
   and how to keep revisions.

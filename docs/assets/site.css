@@ -384,6 +384,12 @@ footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line
 .guide { max-inline-size: 54rem; padding-block-start: var(--space-5); }
 .guide > .site-breadcrumbs { padding: 0 0 var(--space-3); }
 .guide h1 { font-size: var(--text-display); }
+.revision-guide h1 { font-size: clamp(1.7rem, 6vw, var(--text-display)); hyphens: auto; overflow-wrap: anywhere; }
+.revision-guide > h1 + h2 { margin-block-start: var(--space-4); }
+.revision-guide blockquote { margin-inline: 0; padding-inline-start: var(--space-4); border-inline-start: 3px solid var(--accent); font-family: var(--font-title); font-size: var(--text-subhead); }
+.revision-guide > details { padding-block: 0; }
+.revision-guide summary { min-block-size: var(--control-touch-size); padding-block: .75rem; }
+.revision-guide details p { margin: 0 0 1rem; }
 .guide > h1 { margin-block: var(--space-3) var(--space-4); }
 .install-heading { display: flex; align-items: center; gap: clamp(.5rem, 3vw, 1rem); margin-block: var(--space-3) var(--space-4); }
 .install-heading h1 { margin: 0; min-inline-size: 0; overflow-wrap: anywhere; }

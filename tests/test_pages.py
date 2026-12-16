@@ -462,6 +462,28 @@ class TestPagesStaging(unittest.TestCase):
         self.assertIn("T", timestamp)
         self.assertIsNotNone(datetime.fromisoformat(timestamp.replace("Z", "+00:00")).utcoffset())
 
+    def test_revision_guides_offer_two_readings_and_a_localized_exercise(self):
+        from scripts.build_public_site import LANGUAGES, REVISION_GUIDES, page_path
+
+        output = _staged_docs_site()
+        sitemap = (output / "sitemap.xml").read_text(encoding="utf-8")
+        for language in LANGUAGES:
+            target = "de" if language == "de" else "en"
+            home = (output / page_path(language)).read_text(encoding="utf-8")
+            self.assertEqual(len(REVISION_GUIDES[target]), 4)
+            for index, (slug, title) in enumerate(REVISION_GUIDES[target]):
+                with self.subTest(language=language, slug=slug):
+                    path = f"guides/{slug}.html"
+                    self.assertIn(f'href="{path}" lang="{target}" hreflang="{target}"', home)
+                    self.assertIn(f"<loc>{SITE}{path}</loc>", sitemap)
+                    guide = (output / path).read_text(encoding="utf-8")
+                    self.assertIn(f"<h1>{title}</h1>", guide)
+                    self.assertEqual(guide.count("<details><summary>"), 2)
+                    self.assertIn(f"lang={target}&amp;practice={target}-", guide)
+                    for code, guides in REVISION_GUIDES.items():
+                        url = f"{SITE}guides/{guides[index][0]}.html"
+                        self.assertIn(f'hreflang="{code}" href="{url}"', guide)
+
     def test_chapter_review_is_reachable_from_every_homepage_and_exercise(self):
         from scripts.build_public_site import LANGUAGES, page_path
 
