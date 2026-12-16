@@ -156,81 +156,43 @@ async function checkHeroImage(page, theme, language = 'en') {
         const {page, context, errors} = await open({route, width, height, blocked: true,
           colorScheme: width === 320 ? 'dark' : 'light'});
         try {
-          const echo = page.locator('#echo-study');
-          const shorter = echo.locator('[aria-controls="echo-shorter"]');
-          await expect(echo.locator('.echo-word:visible')).toHaveCount(3);
-          await expect(page.locator('#echo-decision')).toBeHidden();
-          await echo.locator('input').check();
-          await shorter.press('Enter');
-          await expect(echo.locator('.echo-word:visible')).toHaveCount(2);
-          const keep = page.locator('#echo-keep');
-          await keep.press('Space');
-          await expect(keep).toBeDisabled();
-          await expect(page.locator('#echo-result')).toContainText(await shorter.innerText());
-          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, route);
-          if (captureScreenshots) await page.screenshot({path: path.join(artifacts, 'echo-' + language + width + '.png'), fullPage:true});
-          await page.locator('#echo-reset').press('Enter');
-          await expect(keep).toBeFocused();
-          await page.locator('#echo-swap').press('Enter');
-          await expect(echo.locator('[aria-controls="echo-original"]')).toBeFocused();
-          await expect(echo.locator('.echo-word:visible')).toHaveCount(3);
-          await expect(page.locator('#echo-result')).toBeEmpty();
-          const excerpt = await page.locator('#echo-original p').allTextContents();
-          for (const {id} of pairs) {
-            await page.locator('.workshop-index a[href="#' + id + '"]').press('Enter');
-            const section = page.locator('section[aria-labelledby="' + id + '"]');
-            if (id === catalog.featured) {
-              await page.locator('.workshop-preview .primary').click();
-              await expect(section.locator('details .echo-prose').first()).toBeInViewport();
-            } else await section.locator('summary').press('Enter');
-            const lines = section.locator('details .echo-prose');
-            await expect(lines.first()).toBeVisible();
-            if (id === 'dialogue') assert.deepEqual(await lines.allTextContents(), excerpt.slice(1));
-            else if (id === 'rhythm') {
-              const words = text => text.toLowerCase().replace(/[.,]/g, '');
-              assert.equal(words(await lines.first().innerText()), words(await section.locator('.echo-prose').first().innerText()));
-            }
-            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          const dialog = page.locator('#writing-workshop');
+          await expect(dialog).toBeVisible();
+          await expect(page).toHaveURL(origin + '/lixity/' + demoReports[language] + '#workshop');
+          const lessons = require('../../src/lixity/ui/assets/workshop.json')[language].exercises;
+          assert.equal(lessons.length, 12);
+          const picker = dialog.locator('.workshop-picker');
+          async function select(id) {
+            if (await picker.isVisible()) await picker.selectOption(id);
+            else await dialog.locator('[data-exercise="' + id + '"]').click();
           }
-          for (const {id} of pairs.filter(item => item.practice)) {
-            const section = page.locator('section[aria-labelledby="' + id + '"]');
-            const original = (await section.locator(':scope > .echo-prose').allTextContents()).join('\n\n');
-            const revision = (await section.locator('details .echo-prose').allTextContents()).join('\n\n');
-            const link = section.locator('a[href*="practice="]');
-            if (!await link.isVisible()) await section.locator('summary').click();
-            await link.click();
-            const input = page.locator('#input');
-            await expect(input).toHaveValue(original);
-            await expect(input).toHaveAttribute('lang', language);
-            const counts = page.locator('#revision-status');
-            await expect(counts).toHaveAttribute('lang', language);
-            if (id === 'rhythm') await expect(counts).toContainText('A 1 · B 2');
-            const baseline = await counts.textContent();
-            await input.fill(original + ' LOCAL_EDIT');
-            await expect(counts).not.toHaveText(baseline);
-            const edited = await counts.textContent();
-            await page.locator('#revision-shorter').click();
-            await expect(input).toHaveValue(revision);
-            await expect(counts).toHaveText(edited);
-            await input.fill('');
-            await expect(counts).toContainText('B 0');
-            await input.fill(revision);
-            await expect(counts).toHaveText(edited);
-            await expect(page.locator('#revision-shorter')).toHaveAttribute('aria-pressed', 'true');
-            await expect(page.locator('#revision-original')).toHaveAttribute('aria-pressed', 'false');
-            await page.locator('#revision-original').click();
-            await expect(input).toHaveValue(original + ' LOCAL_EDIT');
-            assert.ok(!page.url().includes('LOCAL_EDIT'));
-            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-            await page.locator('#revision-next').click();
-            await expect(page.locator('#exercises')).toBeVisible();
+          const a = dialog.locator('#workshop-a-text');
+          const b = dialog.locator('#workshop-b-text');
+          await dialog.locator('.workshop-marks input').check();
+          await expect(dialog.locator('#workshop-a mark')).toHaveCount(3);
+          await expect(dialog.locator('#workshop-b mark')).toHaveCount(2);
+          for (const lesson of lessons) {
+            await select(lesson.id);
+            await expect(a).toHaveValue(lesson.a);
+            await expect(b).toHaveValue(lesson.b);
+            assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
           }
-          const word = await page.locator('.echo-word').first().textContent();
-          await page.locator('a[href*="preset=rough-draft"]').click();
-          await expect.poll(async () => (await page.locator('#input').inputValue()).startsWith(excerpt.join('\n\n')),
-            {message: 'Load the full original for ' + language + ' at ' + width}).toBe(true);
-          await page.locator('#echo-list button').filter({hasText: word.toLowerCase()}).first().click();
-          assert.ok(await page.locator('#preview mark.focus-echo').count() >= 3);
+          await select('rhythm');
+          await a.fill('Private A.');
+          if (!await b.isVisible()) await dialog.locator('.workshop-switch button').last().click();
+          await b.fill('Private B. Again.');
+          await dialog.locator('#workshop-b button').first().click();
+          await select('conflict');
+          await select('rhythm');
+          await expect(a).toHaveValue('Private A.');
+          await expect(b).toHaveValue('Private B. Again.');
+          await expect(dialog.locator('#workshop-b button').first()).toHaveAttribute('aria-pressed', 'true');
+          await page.keyboard.press('Escape');
+          await expect(dialog).toBeHidden();
+          await expect(page).toHaveURL(origin + '/lixity/' + demoReports[language]);
+          if (!await page.locator('#demo-routes a[href="#workshop"]').isVisible()) await page.locator("#demo-routes summary").click();
+          await page.locator('#demo-routes a[href="#workshop"]').click();
+          await expect(a).toHaveValue('Private A.');
           assert.deepEqual(errors, []);
         } finally { await context.close(); }
       }
@@ -361,7 +323,7 @@ async function checkHeroImage(page, theme, language = 'en') {
           await expect(heroActions.nth(1)).toHaveAttribute('href', language === 'de' ? 'guides/installation-de.html#desktop' : 'guides/installation.html#desktop');
           if (reviewLocale && width === 390) {
             await exercise.click();
-            await expect(page.locator('.workshop-index')).toBeVisible();
+            await expect(page.locator('#writing-workshop')).toBeVisible();
             await page.goBack();
             await page.locator('#scene-cta').click();
             await expect(page).toHaveURL(`${origin}/lixity/${guidedPath}`);

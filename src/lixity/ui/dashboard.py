@@ -79,6 +79,7 @@ from .components import (
     manuscript_pdf_controls,
     metric_reference_base,
     metric_reference_link,
+    modal_shell,
     pane_ribbon,
     panel_formatters,
     panel_guide,
@@ -648,7 +649,22 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
     if not controls:
         parts.append(project_header(title, labels, language_name, engine_name, meta=project_meta, meta_hint=count_hint))
 
+    workshop_dialog = ""
     if controls:
+        catalog = json.loads(_bundle(("workshop.json",)))
+        workshop = catalog.get(html_lang, catalog["en"])
+        workshop_title = esc(workshop["echo_link"])
+        workshop_button = (
+            '<button type="button" class="ctl" data-open-workshop aria-haspopup="dialog" '
+            f'aria-controls="writing-workshop">{workshop_title}</button>'
+        )
+        workshop_dialog = modal_shell(
+            "writing-workshop", "workshop-title", workshop_title,
+            '<div class="modal-body" id="workshop"></div>',
+            close_label=L("modal_close"),
+            extra_attrs=f'data-workshop="{attr_json(workshop)}" data-copy="{L("excerpt_copy")}" '
+                        f'data-copied="{L("excerpt_copied")}" data-failed="{L("excerpt_copy_failed")}"',
+        )
         parts.append(
             '<nav class="view-navigation" role="tablist" aria-label="' + L("workspace") + '">'
             f'<button type="button" class="view-nav-tab{" active" if default_view == "analysis" else ""}" data-view="analysis" role="tab" id="tab-view-analysis" '
@@ -690,6 +706,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 + ("" if manuscript_pdf_token else " disabled")
                 + f' data-help="{L("site_export_help")}" title="{L("site_export")}">{L("site_export")}</button>'
             )
+        parts.append(workshop_button)
         show_guidance_hidden = "" if chapters else " hidden"
         parts.append(
             f'<button type="button" class="ctl" id="welcome-show" aria-controls="welcome-hero" aria-expanded="false"{show_guidance_hidden} '
@@ -778,6 +795,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
                 parts.append(
                     f'<h3>{L("welcome_task_heading")}</h3>'
                     '<div class="row" data-welcome-tasks>'
+                    f'{workshop_button}'
                     f'<button type="button" class="ctl" data-example-task="compare">{L("welcome_task_compare")}</button>'
                     f'<button type="button" class="ctl" data-example-task="source">{L("welcome_task_source")}</button>'
                     '<p class="ctl-status project-form-status" role="status" hidden></p></div>'
@@ -2040,6 +2058,7 @@ def _dashboard_parts(data: DashboardRenderInput, options: DashboardOptions) -> l
             "</div>",
             ("<footer></footer>" if controls else
              f"<footer><span>{esc(engine_name)}</span> · <span>{esc(title)}</span></footer>"),
+            workshop_dialog,
             diagram_library,
             map_library,
             teleprompter_library,

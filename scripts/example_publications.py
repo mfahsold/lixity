@@ -272,7 +272,7 @@ def _demo_routes(document: str, demo: PublicDemo, project: Path, text: str) -> s
     for route in WORKSHOP["routes"]:
         target = route["target"]
         if target == "workshop":
-            href = prefix + demo.echo_path
+            href = "#workshop"
         elif target == "passages":
             routes.extend((passage(extra["quote"]), copy[extra["label"]])
                           for extra in edition.get("before_correction", []))

@@ -30,6 +30,7 @@ WORKSPACE_STYLES = (
     "workspace-reader.css",
     "manuscript-links.css",
     "excerpt.css",
+    "workshop.css",
     "manuscript-reader.css",
     "decision-review.css",
     "analysis-scope.css",
@@ -87,6 +88,7 @@ WORKSPACE_SCRIPTS = (
     "manuscript-links.js",
     "manuscript-reader.js",
     "excerpt.js",
+    "workshop.js",
     "vendor/floating-ui-core-1.8.0.min.js",
     "vendor/floating-ui-dom-1.8.0.min.js",
     "analysis-evidence.js",
@@ -113,13 +115,13 @@ REPORT_SCRIPTS = tuple(name for name in WORKSPACE_SCRIPTS if name not in (
     "manuscript-reader.js", "optional-bundles.js", "speech-presentation.js",
     "audio-take.js", "register-settings.js", "site-publication-settings.js", "research-collections.js", "research-tools.js", "analysis-navigation.js",
     "research-dossier-drafts.js", "research-revisions.js", "project-overview.js",
-    "dossier-geography.js", "excerpt.js", "manuscript-selection.js",
+    "dossier-geography.js", "excerpt.js", "workshop.js", "manuscript-selection.js",
     PASSAGE_NAVIGATION_SCRIPT, _DOSSIER_CHARACTER_SCRIPT, "vendor/jsdiff-9.0.0.min.js",
 ))
 REPORT_STYLES = tuple(
     name for name in WORKSPACE_STYLES if name not in {
         "teleprompter.css", "research-collections.css", "research-tools.css", "analysis-navigation.css",
-        _DOSSIER_CHARACTER_STYLE, "excerpt.css",
+        _DOSSIER_CHARACTER_STYLE, "excerpt.css", "workshop.css",
     }
 )
 
@@ -129,7 +131,7 @@ PUBLICATION_SCRIPTS = tuple(
     name for name in WORKSPACE_SCRIPTS if name not in {
         "register-settings.js", "site-publication-settings.js", "analysis-scope.js",
         "project-overview.js", "style-space.js", "metric-context.js", "workspace-reader.js",
-        "manuscript-reader.js", "manuscript-links.js", "manuscript-selection.js", "excerpt.js",
+        "manuscript-reader.js", "manuscript-links.js", "manuscript-selection.js", "excerpt.js", "workshop.js",
         "analysis-evidence.js", "analysis-review.js",
         "vendor/floating-ui-core-1.8.0.min.js", "vendor/floating-ui-dom-1.8.0.min.js",
         "optional-bundles.js", "speech-presentation.js", "audio-take.js",

@@ -784,7 +784,8 @@ def _render_sandbox(document: str, settings: dict, presets: dict[str, str]) -> s
     return document
 
 
-def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str]:
+def _echo_pages(base: Path, locales: dict[str, dict[str, str]], *,
+                workspace: dict | None = None) -> dict[str, str]:
     """Build the reading exercise and the sandbox presets from one reviewed draft."""
     def template(name: str) -> Template:
         return Template((base / 'docs/templates' / f'{name}.html.template').read_text(encoding='utf-8'))
@@ -853,6 +854,26 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str
         }, ensure_ascii=False).replace('<', r'\u003c')
         fields.update(_workshop_sections(WORKSHOP, lang, fields, paragraphs, templates, settings['practices'], presets))
         pages[demo.echo_path] = page.substitute(fields)
+        if workspace is not None:
+            exercises = []
+            for item in WORKSHOP["exercises"]:
+                if item["kind"] == "cut":
+                    a, b = excerpt, shorter
+                    prompt = content["echo_lead"]
+                else:
+                    a, b = (
+                        html.unescape("\n\n".join(_practice_lines(item[side], fields, paragraphs, lang)))
+                        for side in ("first", "second")
+                    )
+                    prompt = content[item["prompt"]]
+                exercises.append({"id": item["id"], "title": content[item["title"]], "a": a, "b": b, "prompt": prompt})
+            workspace[lang] = {
+                "exercises": exercises,
+                **{key: content[key] for key in (
+                    "echo_link", "echo_choose", "echo_clear", "echo_saved", "echo_marks", "echo_word",
+                    "workshop_hint", "workshop_words", "workshop_sentences",
+                )},
+            }
 
     sandbox = (base / 'docs' / SANDBOX_PAGE).read_text(encoding='utf-8')
     pages[str(SANDBOX_PAGE)] = _render_sandbox(sandbox, settings, presets)
@@ -870,7 +891,15 @@ def build(*, check_only: bool = False, root: Path | None = None) -> list[str]:
     locales = _read_locales(base)
     stale: list[str] = []
     pages = _render_homepages(base, locales)
-    pages.update(_echo_pages(base, locales))
+    workspace: dict = {}
+    pages.update(_echo_pages(base, locales, workspace=workspace))
+    catalog = base / "src/lixity/ui/assets/workshop.json"
+    if catalog.parent.is_dir():
+        payload = json.dumps(workspace, ensure_ascii=False, indent=2) + "\n"
+        if not catalog.exists() or catalog.read_text(encoding="utf-8") != payload:
+            stale.append(str(catalog.relative_to(base)))
+            if not check_only:
+                catalog.write_text(payload, encoding="utf-8")
     for name, text in pages.items():
         target = base / 'docs' / name
         current = target.read_text(encoding="utf-8") if target.exists() else ""

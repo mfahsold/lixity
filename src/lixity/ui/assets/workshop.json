@@ -1,0 +1,681 @@
+{
+  "en": {
+    "exercises": [
+      {
+        "id": "repetition",
+        "title": "“Hall” three times. Once too often?",
+        "a": "Mara had put the key in her coat before she crossed the hall, but when she reached the door she saw a gap between it and the frame. She stopped in the hall. Something scraped beyond the door.\n\n“Did you lock it?” Jonas asked.\n\n“I turned the key twice.” Mara looked back down the hall.",
+        "b": "Mara had put the key in her coat before she crossed the hall, but when she reached the door she saw a gap between it and the frame. She stopped. Something scraped beyond the door.\n\n“Did you lock it?” Jonas asked.\n\n“I turned the key twice.” Mara looked back down the hall.",
+        "prompt": "Read the scene aloud. How long does Mara stand still before you hear the scraping?"
+      },
+      {
+        "id": "rhythm",
+        "title": "A punchline or a ghost story?",
+        "a": "Dad came round for tea every Sunday, even after his funeral.",
+        "b": "Dad came round for tea every Sunday. Even after his funeral.",
+        "prompt": "Add “He always brought a cake.” Which opening makes a visit from a ghost sound like a family routine?"
+      },
+      {
+        "id": "dialogue",
+        "title": "What does Mara leave unsaid?",
+        "a": "“Did you lock it?” “Yes.”",
+        "b": "“Did you lock it?” Jonas asked.\n\n“I turned the key twice.” Mara looked back down the hall.",
+        "prompt": "Jonas asks about the door. Mara describes a movement. How sure are you now that the door is locked?"
+      },
+      {
+        "id": "perspective",
+        "title": "Point of view",
+        "a": "Jonas was afraid Mara would open the door.",
+        "b": "Jonas wedged his foot against the door.",
+        "prompt": "What can Mara see? What might she get wrong?"
+      },
+      {
+        "id": "conflict",
+        "title": "Conflict",
+        "a": "“We have to leave.” “All right.”",
+        "b": "“We have to leave.” “My brother’s still in there.”",
+        "prompt": "Who has to make a decision now?"
+      },
+      {
+        "id": "presence",
+        "title": "Character presence",
+        "a": "Mara waited until morning.",
+        "b": "By morning Jonas’s coffee still sat untouched beside her.",
+        "prompt": "What tells you someone is missing?"
+      },
+      {
+        "id": "tense",
+        "title": "Tense",
+        "a": "She waited. The handle moved.",
+        "b": "She waited. The handle moves.",
+        "prompt": "Where does the tense shift? Would you keep the change?"
+      },
+      {
+        "id": "distance",
+        "title": "Narrative distance",
+        "a": "Mara noticed her hand was shaking.",
+        "b": "The key rattled against her ring.",
+        "prompt": "When do you feel the fear? When do you supply the word yourself?"
+      },
+      {
+        "id": "setting",
+        "title": "Setting",
+        "a": "The house was cold.",
+        "b": "Ice crept up the inside of the door.",
+        "prompt": "Which version makes you wonder about the other side?"
+      },
+      {
+        "id": "foreshadowing",
+        "title": "Foreshadowing",
+        "a": "A coat hung in the hall.",
+        "b": "Water dripped from the coat sleeve.",
+        "prompt": "What do you expect to learn about the owner?"
+      },
+      {
+        "id": "ending",
+        "title": "Scene ending",
+        "a": "Mara opened the door. Jonas stood there.",
+        "b": "Mara opened the door.",
+        "prompt": "Which question follows you into the next chapter?"
+      },
+      {
+        "id": "revision",
+        "title": "Revision",
+        "a": "Mara handed Jonas the key back.",
+        "b": "Mara set the key down between them.",
+        "prompt": "What changes between the two characters in the new draft?"
+      }
+    ],
+    "echo_link": "Fiction writing workshop",
+    "echo_choose": "Keep this version",
+    "echo_clear": "Clear choice",
+    "echo_saved": "Your choice",
+    "echo_marks": "Highlight repetitions",
+    "echo_word": "hall",
+    "workshop_hint": "Edit A or B and read both aloud. Switching keeps your edits. Copy your text before leaving or reloading this page.",
+    "workshop_words": "Words · A {a} · B {b}",
+    "workshop_sentences": "Sentences · A {a} · B {b}"
+  },
+  "de": {
+    "exercises": [
+      {
+        "id": "repetition",
+        "title": "Dreimal „Flur“. Einmal zu viel?",
+        "a": "Mara hatte den Schlüssel in die Manteltasche gesteckt, bevor sie durch den Flur ging, doch als sie vor der Tür stand, sah sie einen Spalt zwischen Tür und Rahmen. Sie blieb im Flur stehen. Hinter der Tür scharrte etwas.\n\n„Hast du abgeschlossen?“, fragte Jonas.\n\n„Ich habe den Schlüssel zweimal gedreht.“ Mara blickte den Flur hinunter.",
+        "b": "Mara hatte den Schlüssel in die Manteltasche gesteckt, bevor sie durch den Flur ging, doch als sie vor der Tür stand, sah sie einen Spalt zwischen Tür und Rahmen. Sie blieb stehen. Hinter der Tür scharrte etwas.\n\n„Hast du abgeschlossen?“, fragte Jonas.\n\n„Ich habe den Schlüssel zweimal gedreht.“ Mara blickte den Flur hinunter.",
+        "prompt": "Lies die Szene laut. Wie lange bleibt Mara stehen, bevor du das Scharren hörst?"
+      },
+      {
+        "id": "rhythm",
+        "title": "Komma oder Punkt?",
+        "a": "Mein Vater kam jeden Sonntag zum Kaffee, auch nach seiner Beerdigung.",
+        "b": "Mein Vater kam jeden Sonntag zum Kaffee. Auch nach seiner Beerdigung.",
+        "prompt": "„Er brachte immer Bienenstich mit.“ Lies den Satz nach beiden Anfängen. In welcher Fassung klingt dieser Besuch ganz selbstverständlich?"
+      },
+      {
+        "id": "dialogue",
+        "title": "Was verschweigt Mara?",
+        "a": "„Hast du abgeschlossen?“ – „Ja.“",
+        "b": "„Hast du abgeschlossen?“, fragte Jonas.\n\n„Ich habe den Schlüssel zweimal gedreht.“ Mara blickte den Flur hinunter.",
+        "prompt": "Jonas fragt nach der Tür. Mara beschreibt eine Bewegung. Glaubst du jetzt, dass die Tür verschlossen ist?"
+      },
+      {
+        "id": "perspective",
+        "title": "Perspektive",
+        "a": "Jonas fürchtete, Mara würde die Tür öffnen.",
+        "b": "Jonas schob seinen Fuß vor die Tür.",
+        "prompt": "Was kann Mara sehen? Womit könnte sie sich irren?"
+      },
+      {
+        "id": "conflict",
+        "title": "Konflikt",
+        "a": "„Wir müssen hier weg.“ „Gut.“",
+        "b": "„Wir müssen hier weg.“ „Mein Bruder ist noch drin.“",
+        "prompt": "Wer muss jetzt eine Entscheidung treffen?"
+      },
+      {
+        "id": "presence",
+        "title": "Figurenpräsenz",
+        "a": "Mara wartete bis zum Morgen.",
+        "b": "Am Morgen stand Jonas’ Kaffee noch unberührt neben ihr.",
+        "prompt": "Woran merkst du, dass jemand fehlt?"
+      },
+      {
+        "id": "tense",
+        "title": "Zeitform",
+        "a": "Sie wartete. Die Klinke bewegte sich.",
+        "b": "Sie wartete. Die Klinke bewegt sich.",
+        "prompt": "Wo springt die Zeit? Würdest du den Wechsel stehen lassen?"
+      },
+      {
+        "id": "distance",
+        "title": "Erzählabstand",
+        "a": "Mara bemerkte, dass ihre Hand zitterte.",
+        "b": "Der Schlüssel klirrte gegen ihren Ring.",
+        "prompt": "Wann spürst du die Angst, wann benennst du sie selbst?"
+      },
+      {
+        "id": "setting",
+        "title": "Schauplatz",
+        "a": "Im Haus war es kalt.",
+        "b": "An der Innenseite der Tür wuchs Eis.",
+        "prompt": "Welche Fassung lässt dich nach der anderen Seite fragen?"
+      },
+      {
+        "id": "foreshadowing",
+        "title": "Vorzeichen",
+        "a": "Im Flur hing ein Mantel.",
+        "b": "Vom Ärmel des Mantels tropfte Wasser.",
+        "prompt": "Was erwartest du jetzt über den Besitzer zu erfahren?"
+      },
+      {
+        "id": "ending",
+        "title": "Szenenende",
+        "a": "Mara öffnete die Tür. Dahinter stand Jonas.",
+        "b": "Mara öffnete die Tür.",
+        "prompt": "Welche Frage nimmst du mit ins nächste Kapitel?"
+      },
+      {
+        "id": "revision",
+        "title": "Überarbeitung",
+        "a": "Mara gab Jonas den Schlüssel zurück.",
+        "b": "Mara legte den Schlüssel zwischen sie.",
+        "prompt": "Was ändert die neue Fassung am Verhältnis der beiden?"
+      }
+    ],
+    "echo_link": "Schreibwerkstatt für Romane",
+    "echo_choose": "Diese Fassung behalten",
+    "echo_clear": "Wahl aufheben",
+    "echo_saved": "Deine Wahl",
+    "echo_marks": "Wiederholungen markieren",
+    "echo_word": "Flur",
+    "workshop_hint": "Ändere A oder B und lies beide laut. Beim Wechsel bleiben deine Änderungen erhalten. Kopiere deinen Text, bevor du die Seite verlässt oder neu lädst.",
+    "workshop_words": "Wörter · A {a} · B {b}",
+    "workshop_sentences": "Sätze · A {a} · B {b}"
+  },
+  "fr": {
+    "exercises": [
+      {
+        "id": "repetition",
+        "title": "Trois fois « couloir ». Une de trop ?",
+        "a": "Mara avait glissé la clef dans son manteau avant de traverser le couloir, mais lorsqu’elle atteignit la porte, elle remarqua une fente étroite entre le bois et le cadre par où filtrait une lueur froide venue de l’escalier vide. Elle s’arrêta dans le couloir. Tout se tut. Quelque chose gratta doucement derrière la porte.\n\n« As-tu fermé à clef ? » demanda Jonas.\n\n« J’ai tourné la clef deux fois. » Mara regarda au bout du couloir.",
+        "b": "Mara avait glissé la clef dans son manteau avant de traverser le couloir, mais lorsqu’elle atteignit la porte, elle remarqua une fente étroite entre le bois et le cadre par où filtrait une lueur froide venue de l’escalier vide. Elle s’arrêta. Tout se tut. Quelque chose gratta doucement derrière la porte.\n\n« As-tu fermé à clef ? » demanda Jonas.\n\n« J’ai tourné la clef deux fois. » Mara regarda au bout du couloir.",
+        "prompt": "Lis la scène à voix haute. Combien de temps Mara reste-t-elle immobile avant le grattement ?"
+      },
+      {
+        "id": "rhythm",
+        "title": "Une blague ou une histoire de fantômes ?",
+        "a": "Papa venait prendre le café tous les dimanches, même après son enterrement.",
+        "b": "Papa venait prendre le café tous les dimanches. Même après son enterrement.",
+        "prompt": "Ajoute « Il apportait toujours un gâteau. » Dans quelle version la visite de papa te semble-t-elle tout à fait ordinaire ?"
+      },
+      {
+        "id": "dialogue",
+        "title": "Que tait Mara ?",
+        "a": "« As-tu fermé à clef ? » — « Oui. »",
+        "b": "« As-tu fermé à clef ? » demanda Jonas.\n\n« J’ai tourné la clef deux fois. » Mara regarda au bout du couloir.",
+        "prompt": "Jonas pose une question sur la porte. Mara décrit un geste. La porte est-elle vraiment fermée à clef ?"
+      },
+      {
+        "id": "perspective",
+        "title": "Point de vue",
+        "a": "Jonas craignait que Mara ouvre la porte.",
+        "b": "Jonas bloqua la porte du pied.",
+        "prompt": "Que voit Mara ? Sur quoi pourrait-elle se tromper ?"
+      },
+      {
+        "id": "conflict",
+        "title": "Conflit",
+        "a": "« Il faut partir. » « D’accord. »",
+        "b": "« Il faut partir. » « Mon frère est encore là-dedans. »",
+        "prompt": "Qui doit prendre une décision maintenant ?"
+      },
+      {
+        "id": "presence",
+        "title": "Présence des personnages",
+        "a": "Mara attendit jusqu’au matin.",
+        "b": "Au matin, à côté de Mara, le café de Jonas était encore intact.",
+        "prompt": "Quel détail te fait sentir une absence ?"
+      },
+      {
+        "id": "tense",
+        "title": "Temps du récit",
+        "a": "Elle attendit. La poignée bougea.",
+        "b": "Elle attendit. La poignée bouge.",
+        "prompt": "Où le temps change-t-il ? Garderais-tu ce changement ?"
+      },
+      {
+        "id": "distance",
+        "title": "Distance narrative",
+        "a": "Mara remarqua que sa main tremblait.",
+        "b": "La clef tinta contre sa bague.",
+        "prompt": "À quel moment ressens-tu la peur ? Qui met un mot dessus ?"
+      },
+      {
+        "id": "setting",
+        "title": "Décor",
+        "a": "Il faisait froid dans la maison.",
+        "b": "Du givre gagnait la face intérieure de la porte.",
+        "prompt": "Quelle version te fait penser à ce qui se trouve de l’autre côté ?"
+      },
+      {
+        "id": "foreshadowing",
+        "title": "Présage",
+        "a": "Un manteau pendait dans le couloir.",
+        "b": "De l’eau gouttait de la manche du manteau.",
+        "prompt": "Que t’attends-tu à découvrir sur son propriétaire ?"
+      },
+      {
+        "id": "ending",
+        "title": "Fin de scène",
+        "a": "Mara ouvrit la porte. Jonas se tenait là.",
+        "b": "Mara ouvrit la porte.",
+        "prompt": "Quelle question emportes-tu au chapitre suivant ?"
+      },
+      {
+        "id": "revision",
+        "title": "Réécriture",
+        "a": "Mara rendit la clef à Jonas.",
+        "b": "Mara posa la clef entre eux.",
+        "prompt": "Que change cette version dans leur relation ?"
+      }
+    ],
+    "echo_link": "Atelier d’écriture romanesque",
+    "echo_choose": "Garder cette version",
+    "echo_clear": "Annuler le choix",
+    "echo_saved": "Ton choix",
+    "echo_marks": "Surligner les répétitions",
+    "echo_word": "couloir",
+    "workshop_hint": "Modifie A ou B et lis les deux versions à voix haute. Tu peux passer de l’une à l’autre sans perdre tes modifications. Copie ton texte avant de quitter ou de recharger la page.",
+    "workshop_words": "Mots · A {a} · B {b}",
+    "workshop_sentences": "Phrases · A {a} · B {b}"
+  },
+  "es": {
+    "exercises": [
+      {
+        "id": "repetition",
+        "title": "«Pasillo» tres veces. ¿Sobra una?",
+        "a": "Mara había guardado la llave en el abrigo antes de cruzar el pasillo, pero cuando llegó ante la puerta notó una rendija estrecha entre la madera y el marco por donde entraba una luz fría desde la escalera vacía. Se detuvo en el pasillo. Todo calló. Algo arañó despacio detrás de la puerta.\n\n«¿Cerraste con llave?», preguntó Jonas.\n\n«Giré la llave dos veces.» Mara miró hacia el fondo del pasillo.",
+        "b": "Mara había guardado la llave en el abrigo antes de cruzar el pasillo, pero cuando llegó ante la puerta notó una rendija estrecha entre la madera y el marco por donde entraba una luz fría desde la escalera vacía. Se detuvo. Todo calló. Algo arañó despacio detrás de la puerta.\n\n«¿Cerraste con llave?», preguntó Jonas.\n\n«Giré la llave dos veces.» Mara miró hacia el fondo del pasillo.",
+        "prompt": "Lee la escena en voz alta. ¿Cuánto tiempo pasa desde que Mara se detiene hasta que oyes el arañazo?"
+      },
+      {
+        "id": "rhythm",
+        "title": "¿Un chiste o una historia de fantasmas?",
+        "a": "Papá venía a merendar todos los domingos, incluso después de su entierro.",
+        "b": "Papá venía a merendar todos los domingos. Incluso después de su entierro.",
+        "prompt": "Añade «Siempre traía un bizcocho». ¿En qué versión te parece de lo más normal que papá siga viniendo?"
+      },
+      {
+        "id": "dialogue",
+        "title": "¿Qué se calla Mara?",
+        "a": "«¿Cerraste con llave?» «Sí.»",
+        "b": "«¿Cerraste con llave?», preguntó Jonas.\n\n«Giré la llave dos veces.» Mara miró hacia el fondo del pasillo.",
+        "prompt": "Jonas pregunta por la puerta. Mara describe un gesto. ¿Sigues creyendo que la puerta está cerrada con llave?"
+      },
+      {
+        "id": "perspective",
+        "title": "Punto de vista",
+        "a": "Jonas temía que Mara abriera la puerta.",
+        "b": "Jonas bloqueó la puerta con el pie.",
+        "prompt": "¿Qué ve Mara? ¿En qué podría equivocarse?"
+      },
+      {
+        "id": "conflict",
+        "title": "Conflicto",
+        "a": "«Tenemos que irnos». «Vale».",
+        "b": "«Tenemos que irnos». «Mi hermano sigue ahí dentro».",
+        "prompt": "¿Quién tiene que decidir ahora?"
+      },
+      {
+        "id": "presence",
+        "title": "Presencia de personajes",
+        "a": "Mara esperó hasta el amanecer.",
+        "b": "Al amanecer, el café de Jonas seguía intacto al lado de Mara.",
+        "prompt": "¿Qué detalle delata una ausencia?"
+      },
+      {
+        "id": "tense",
+        "title": "Tiempo verbal",
+        "a": "Esperó. El picaporte se movió.",
+        "b": "Esperó. El picaporte se mueve.",
+        "prompt": "¿Dónde cambia el tiempo verbal? ¿Dejarías el cambio?"
+      },
+      {
+        "id": "distance",
+        "title": "Distancia narrativa",
+        "a": "Mara notó que le temblaba la mano.",
+        "b": "La llave tintineó contra su anillo.",
+        "prompt": "¿Cuándo sientes el miedo? ¿Quién le pone nombre?"
+      },
+      {
+        "id": "setting",
+        "title": "Escenario",
+        "a": "Hacía frío en la casa.",
+        "b": "El hielo trepaba por la cara interior de la puerta.",
+        "prompt": "¿Qué versión te hace pensar en el otro lado?"
+      },
+      {
+        "id": "foreshadowing",
+        "title": "Anticipación",
+        "a": "Un abrigo colgaba en el pasillo.",
+        "b": "De la manga del abrigo caían gotas de agua.",
+        "prompt": "¿Qué esperas descubrir sobre su dueño?"
+      },
+      {
+        "id": "ending",
+        "title": "Final de escena",
+        "a": "Mara abrió la puerta. Allí estaba Jonas.",
+        "b": "Mara abrió la puerta.",
+        "prompt": "¿Qué pregunta te llevas al capítulo siguiente?"
+      },
+      {
+        "id": "revision",
+        "title": "Revisión",
+        "a": "Mara le devolvió la llave a Jonas.",
+        "b": "Mara dejó la llave entre los dos.",
+        "prompt": "¿Qué cambia en la relación entre ambos?"
+      }
+    ],
+    "echo_link": "Taller de escritura de novela",
+    "echo_choose": "Elegir esta versión",
+    "echo_clear": "Borrar elección",
+    "echo_saved": "Tu elección",
+    "echo_marks": "Resaltar repeticiones",
+    "echo_word": "pasillo",
+    "workshop_hint": "Edita A o B y lee ambas versiones en voz alta. Los cambios se conservan al alternar entre versiones. Copia el texto antes de salir o recargar la página.",
+    "workshop_words": "Palabras · A {a} · B {b}",
+    "workshop_sentences": "Oraciones · A {a} · B {b}"
+  },
+  "it": {
+    "exercises": [
+      {
+        "id": "repetition",
+        "title": "«Corridoio» tre volte. Una di troppo?",
+        "a": "Mara aveva messo la chiave nel cappotto prima di attraversare il corridoio, ma quando arrivò davanti alla porta notò una fessura stretta tra il legno e lo stipite da cui filtrava una luce fredda dalle scale vuote. Si fermò nel corridoio. Tutto tacque. Qualcosa graffiò piano dietro la porta.\n\n«Hai chiuso a chiave?», chiese Jonas.\n\n«Ho girato la chiave due volte.» Mara guardò in fondo al corridoio.",
+        "b": "Mara aveva messo la chiave nel cappotto prima di attraversare il corridoio, ma quando arrivò davanti alla porta notò una fessura stretta tra il legno e lo stipite da cui filtrava una luce fredda dalle scale vuote. Si fermò. Tutto tacque. Qualcosa graffiò piano dietro la porta.\n\n«Hai chiuso a chiave?», chiese Jonas.\n\n«Ho girato la chiave due volte.» Mara guardò in fondo al corridoio.",
+        "prompt": "Leggi la scena ad alta voce. Quanto resta immobile Mara prima che tu senta grattare?"
+      },
+      {
+        "id": "rhythm",
+        "title": "Una battuta o una storia di fantasmi?",
+        "a": "Papà veniva a prendere il caffè tutte le domeniche, anche dopo il suo funerale.",
+        "b": "Papà veniva a prendere il caffè tutte le domeniche. Anche dopo il suo funerale.",
+        "prompt": "Aggiungi «Portava sempre una torta». In quale versione ti sembra del tutto normale che papà continui a venire?"
+      },
+      {
+        "id": "dialogue",
+        "title": "Che cosa tace Mara?",
+        "a": "«Hai chiuso a chiave?» «Sì.»",
+        "b": "«Hai chiuso a chiave?», chiese Jonas.\n\n«Ho girato la chiave due volte.» Mara guardò in fondo al corridoio.",
+        "prompt": "Jonas chiede della porta. Mara descrive un gesto. Quanto sei sicuro che la porta sia chiusa a chiave?"
+      },
+      {
+        "id": "perspective",
+        "title": "Punto di vista",
+        "a": "Jonas temeva che Mara aprisse la porta.",
+        "b": "Jonas bloccò la porta con il piede.",
+        "prompt": "Che cosa vede Mara? Su cosa potrebbe sbagliarsi?"
+      },
+      {
+        "id": "conflict",
+        "title": "Conflitto",
+        "a": "«Dobbiamo andare.» «Va bene.»",
+        "b": "«Dobbiamo andare.» «Mio fratello è ancora lì dentro.»",
+        "prompt": "Chi deve prendere una decisione adesso?"
+      },
+      {
+        "id": "presence",
+        "title": "Presenza dei personaggi",
+        "a": "Mara aspettò fino al mattino.",
+        "b": "Al mattino il caffè di Jonas era ancora intatto accanto a Mara.",
+        "prompt": "Quale dettaglio ti fa sentire un’assenza?"
+      },
+      {
+        "id": "tense",
+        "title": "Tempo verbale",
+        "a": "Aspettò. La maniglia si mosse.",
+        "b": "Aspettò. La maniglia si muove.",
+        "prompt": "Dove cambia il tempo verbale? Lo lasceresti così?"
+      },
+      {
+        "id": "distance",
+        "title": "Distanza narrativa",
+        "a": "Mara si accorse che le tremava la mano.",
+        "b": "La chiave tintinnò contro il suo anello.",
+        "prompt": "Quando senti la paura? Chi le dà un nome?"
+      },
+      {
+        "id": "setting",
+        "title": "Ambientazione",
+        "a": "In casa faceva freddo.",
+        "b": "Il ghiaccio saliva lungo il lato interno della porta.",
+        "prompt": "Quale versione ti fa pensare a cosa c’è dall’altra parte?"
+      },
+      {
+        "id": "foreshadowing",
+        "title": "Anticipazione",
+        "a": "Un cappotto era appeso in corridoio.",
+        "b": "Dalla manica del cappotto gocciolava acqua.",
+        "prompt": "Che cosa ti aspetti di scoprire sul proprietario?"
+      },
+      {
+        "id": "ending",
+        "title": "Fine della scena",
+        "a": "Mara aprì la porta. C’era Jonas.",
+        "b": "Mara aprì la porta.",
+        "prompt": "Quale domanda porti con te nel prossimo capitolo?"
+      },
+      {
+        "id": "revision",
+        "title": "Revisione",
+        "a": "Mara restituì la chiave a Jonas.",
+        "b": "Mara posò la chiave fra loro.",
+        "prompt": "Che cosa cambia nel rapporto tra i due?"
+      }
+    ],
+    "echo_link": "Laboratorio di scrittura narrativa",
+    "echo_choose": "Tieni questa versione",
+    "echo_clear": "Annulla la scelta",
+    "echo_saved": "La tua scelta",
+    "echo_marks": "Evidenzia le ripetizioni",
+    "echo_word": "corridoio",
+    "workshop_hint": "Modifica A o B e leggi entrambe le versioni ad alta voce. Le modifiche restano quando passi da una versione all’altra. Copia il testo prima di uscire o ricaricare la pagina.",
+    "workshop_words": "Parole · A {a} · B {b}",
+    "workshop_sentences": "Frasi · A {a} · B {b}"
+  },
+  "pt": {
+    "exercises": [
+      {
+        "id": "repetition",
+        "title": "«Corredor» três vezes. Uma a mais?",
+        "a": "Mara tinha guardado a chave no casaco antes de atravessar o corredor, mas quando chegou diante da porta notou uma fresta estreita entre a madeira e o batente por onde entrava uma luz fria vinda da escada vazia. Parou no corredor. Tudo calou. Algo arranhou devagar atrás da porta.\n\n«Trancaste a porta?», perguntou Jonas.\n\n«Girei a chave duas vezes.» Mara olhou para o fundo do corredor.",
+        "b": "Mara tinha guardado a chave no casaco antes de atravessar o corredor, mas quando chegou diante da porta notou uma fresta estreita entre a madeira e o batente por onde entrava uma luz fria vinda da escada vazia. Parou. Tudo calou. Algo arranhou devagar atrás da porta.\n\n«Trancaste a porta?», perguntou Jonas.\n\n«Girei a chave duas vezes.» Mara olhou para o fundo do corredor.",
+        "prompt": "Lê a cena em voz alta. Quanto tempo fica Mara parada até ouvires o arranhar?"
+      },
+      {
+        "id": "rhythm",
+        "title": "Uma piada ou uma história de fantasmas?",
+        "a": "O pai vinha cá lanchar todos os domingos, mesmo depois do funeral dele.",
+        "b": "O pai vinha cá lanchar todos os domingos. Mesmo depois do funeral dele.",
+        "prompt": "Acrescenta «Trazia sempre um bolo». Em que versão te parece perfeitamente normal que o pai continue a vir cá?"
+      },
+      {
+        "id": "dialogue",
+        "title": "O que fica por dizer na resposta de Mara?",
+        "a": "«Trancaste a porta?» «Sim.»",
+        "b": "«Trancaste a porta?», perguntou Jonas.\n\n«Girei a chave duas vezes.» Mara olhou para o fundo do corredor.",
+        "prompt": "Jonas pergunta pela porta. Mara descreve um gesto. Ainda tens a certeza de que a porta está trancada?"
+      },
+      {
+        "id": "perspective",
+        "title": "Ponto de vista",
+        "a": "Jonas receava que Mara abrisse a porta.",
+        "b": "Jonas bloqueou a porta com o pé.",
+        "prompt": "O que vê Mara? Em que poderá enganar-se?"
+      },
+      {
+        "id": "conflict",
+        "title": "Conflito",
+        "a": "«Temos de ir embora.» «Está bem.»",
+        "b": "«Temos de ir embora.» «O meu irmão ainda está lá dentro.»",
+        "prompt": "Quem tem de tomar uma decisão agora?"
+      },
+      {
+        "id": "presence",
+        "title": "Presença das personagens",
+        "a": "Mara esperou até de manhã.",
+        "b": "De manhã, o café de Jonas continuava intacto ao lado de Mara.",
+        "prompt": "Que pormenor te faz sentir uma ausência?"
+      },
+      {
+        "id": "tense",
+        "title": "Tempo verbal",
+        "a": "Esperou. A maçaneta mexeu-se.",
+        "b": "Esperou. A maçaneta mexe-se.",
+        "prompt": "Onde muda o tempo verbal? Manterias a mudança?"
+      },
+      {
+        "id": "distance",
+        "title": "Distância narrativa",
+        "a": "Mara reparou que a mão lhe tremia.",
+        "b": "A chave tilintou contra o anel.",
+        "prompt": "Quando sentes o medo? Quem lhe dá nome?"
+      },
+      {
+        "id": "setting",
+        "title": "Cenário",
+        "a": "Estava frio em casa.",
+        "b": "O gelo subia pela face interior da porta.",
+        "prompt": "Que versão te faz pensar no outro lado?"
+      },
+      {
+        "id": "foreshadowing",
+        "title": "Prenúncio",
+        "a": "Havia um casaco pendurado no corredor.",
+        "b": "Pingava água da manga do casaco.",
+        "prompt": "O que esperas descobrir sobre o dono?"
+      },
+      {
+        "id": "ending",
+        "title": "Fim de cena",
+        "a": "Mara abriu a porta. Jonas estava ali.",
+        "b": "Mara abriu a porta.",
+        "prompt": "Que pergunta levas para o capítulo seguinte?"
+      },
+      {
+        "id": "revision",
+        "title": "Revisão",
+        "a": "Mara devolveu a chave a Jonas.",
+        "b": "Mara pousou a chave entre os dois.",
+        "prompt": "O que muda na relação entre os dois?"
+      }
+    ],
+    "echo_link": "Oficina de escrita de ficção",
+    "echo_choose": "Guardar esta versão",
+    "echo_clear": "Anular a escolha",
+    "echo_saved": "A tua escolha",
+    "echo_marks": "Realçar repetições",
+    "echo_word": "corredor",
+    "workshop_hint": "Edita A ou B e lê as duas versões em voz alta. Podes alternar entre elas sem perder as alterações. Copia o texto antes de sair ou recarregar a página.",
+    "workshop_words": "Palavras · A {a} · B {b}",
+    "workshop_sentences": "Frases · A {a} · B {b}"
+  },
+  "nl": {
+    "exercises": [
+      {
+        "id": "repetition",
+        "title": "Drie keer ‘gang’. Eén keer te veel?",
+        "a": "Mara had de sleutel in haar jas gestoken voordat ze door de gang liep, maar toen ze bij de deur aankwam, merkte ze een smalle kier tussen het hout en het kozijn waardoor koud licht uit het lege trappenhuis naar binnen viel. Ze bleef in de gang staan. Het was stil. Achter de deur krabde iets zachtjes.\n\n“Heb je op slot gedraaid?”, vroeg Jonas.\n\n“Ik heb de sleutel twee keer omgedraaid.” Mara keek de gang in.",
+        "b": "Mara had de sleutel in haar jas gestoken voordat ze door de gang liep, maar toen ze bij de deur aankwam, merkte ze een smalle kier tussen het hout en het kozijn waardoor koud licht uit het lege trappenhuis naar binnen viel. Ze bleef staan. Het was stil. Achter de deur krabde iets zachtjes.\n\n“Heb je op slot gedraaid?”, vroeg Jonas.\n\n“Ik heb de sleutel twee keer omgedraaid.” Mara keek de gang in.",
+        "prompt": "Lees de scène hardop. Hoe lang staat Mara stil voordat je het gekrab hoort?"
+      },
+      {
+        "id": "rhythm",
+        "title": "Een grap of een spookverhaal?",
+        "a": "Papa kwam elke zondag op de koffie, ook na zijn begrafenis.",
+        "b": "Papa kwam elke zondag op de koffie. Ook na zijn begrafenis.",
+        "prompt": "Voeg ‘Hij nam altijd taart mee’ toe. In welke versie lijkt het de gewoonste zaak van de wereld dat papa nog langskomt?"
+      },
+      {
+        "id": "dialogue",
+        "title": "Wat laat Mara onuitgesproken?",
+        "a": "“Heb je op slot gedraaid?” “Ja.”",
+        "b": "“Heb je op slot gedraaid?”, vroeg Jonas.\n\n“Ik heb de sleutel twee keer omgedraaid.” Mara keek de gang in.",
+        "prompt": "Jonas vraagt naar de deur. Mara beschrijft een beweging. Hoe zeker weet je nu dat de deur op slot zit?"
+      },
+      {
+        "id": "perspective",
+        "title": "Perspectief",
+        "a": "Jonas was bang dat Mara de deur zou openen.",
+        "b": "Jonas zette zijn voet tegen de deur.",
+        "prompt": "Wat kan Mara zien? Waarin kan ze zich vergissen?"
+      },
+      {
+        "id": "conflict",
+        "title": "Conflict",
+        "a": "“We moeten weg.” “Goed.”",
+        "b": "“We moeten weg.” “Mijn broer is nog binnen.”",
+        "prompt": "Wie moet er nu een beslissing nemen?"
+      },
+      {
+        "id": "presence",
+        "title": "Aanwezigheid van personages",
+        "a": "Mara wachtte tot de ochtend.",
+        "b": "De volgende ochtend stond de koffie van Jonas nog onaangeroerd naast haar.",
+        "prompt": "Welk detail verraadt dat er iemand ontbreekt?"
+      },
+      {
+        "id": "tense",
+        "title": "Werkwoordstijd",
+        "a": "Ze wachtte. De klink bewoog.",
+        "b": "Ze wachtte. De klink beweegt.",
+        "prompt": "Waar verandert de werkwoordstijd? Zou je dat zo laten?"
+      },
+      {
+        "id": "distance",
+        "title": "Vertelafstand",
+        "a": "Mara merkte dat haar hand trilde.",
+        "b": "De sleutel tikte tegen haar ring.",
+        "prompt": "Wanneer voel je de angst? Wie geeft er een naam aan?"
+      },
+      {
+        "id": "setting",
+        "title": "Omgeving",
+        "a": "Het was koud in huis.",
+        "b": "Aan de binnenkant van de deur groeide ijs.",
+        "prompt": "Bij welke versie vraag je je af wat er aan de andere kant is?"
+      },
+      {
+        "id": "foreshadowing",
+        "title": "Vooruitwijzing",
+        "a": "Er hing een jas in de gang.",
+        "b": "Er drupte water uit de mouw van de jas.",
+        "prompt": "Wat verwacht je over de eigenaar te ontdekken?"
+      },
+      {
+        "id": "ending",
+        "title": "Scène-einde",
+        "a": "Mara opende de deur. Daar stond Jonas.",
+        "b": "Mara opende de deur.",
+        "prompt": "Welke vraag neem je mee naar het volgende hoofdstuk?"
+      },
+      {
+        "id": "revision",
+        "title": "Herschrijven",
+        "a": "Mara gaf Jonas de sleutel terug.",
+        "b": "Mara legde de sleutel tussen hen in.",
+        "prompt": "Wat verandert er in de verhouding tussen die twee?"
+      }
+    ],
+    "echo_link": "Schrijfatelier voor romanschrijvers",
+    "echo_choose": "Deze versie houden",
+    "echo_clear": "Keuze wissen",
+    "echo_saved": "Jouw keuze",
+    "echo_marks": "Herhalingen markeren",
+    "echo_word": "gang",
+    "workshop_hint": "Bewerk A of B en lees beide versies hardop. Je wijzigingen blijven bij het wisselen behouden. Kopieer je tekst voordat je de pagina verlaat of opnieuw laadt.",
+    "workshop_words": "Woorden · A {a} · B {b}",
+    "workshop_sentences": "Zinnen · A {a} · B {b}"
+  }
+}

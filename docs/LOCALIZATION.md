@@ -53,6 +53,11 @@ explanation, not in the homepage promise.
 
 ### Configure the writing workshop
 
+The app and online demo share one dialog. Run `make docs-sync` to rebuild
+`src/lixity/ui/assets/workshop.json` from the localized exercises before
+running `make examples`. Existing guide links forward to the matching
+exercise in the demo. Without JavaScript the guide remains readable.
+
 The [workshop](guides/word-echo-en.html) retains its original published
 address in each language. The homepage, demo and sitemap use the same
 catalog in `scripts/workshop.json`. This is a build input. No editor or

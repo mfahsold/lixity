@@ -1,0 +1,81 @@
+#writing-workshop {
+  width: min(94vw, 82rem);
+  max-width: none;
+  max-height: 94dvh;
+}
+#writing-workshop > .modal-card {max-height: 93dvh}
+#workshop {
+  display: grid;
+  grid-template-columns: minmax(12rem, 19rem) minmax(0, 1fr);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  min-height: 0;
+}
+#writing-workshop .workshop-index {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-inline-end: 1px solid var(--line);
+  overflow: auto;
+}
+#writing-workshop .workshop-index button {
+  text-align: start;
+  justify-content: start;
+  white-space: normal;
+  height: auto;
+  border-color: transparent;
+  background: transparent;
+}
+#writing-workshop .workshop-index [aria-current=true],
+#writing-workshop [aria-pressed=true] {
+  background: var(--accent);
+  color: var(--surface);
+}
+#writing-workshop .workshop-main {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: clamp(.85rem, 2vw, 1.65rem);
+  overflow: auto;
+}
+#writing-workshop :is(h3,p) {margin: 0; overflow-wrap: anywhere}
+#writing-workshop .workshop-main h3 {font-size: var(--text-title)}
+#writing-workshop .workshop-columns {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-3)}
+.workshop-draft {display:grid; grid-template-rows:auto 1fr auto; min-width:0; gap:var(--space-2)}
+#writing-workshop [hidden][hidden] {display: none}
+.workshop-draft label {font-weight: var(--weight-bold); color: var(--accent)}
+#writing-workshop :is(textarea,.workshop-preview-text) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: clamp(12rem, 32dvh, 23rem);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  padding: var(--space-3);
+  font: 1.125rem/1.6 Georgia, serif;
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#writing-workshop .chosen :is(textarea,.workshop-preview-text) {border-color:var(--accent)}
+#writing-workshop .workshop-marks {display:flex;align-items:center;gap:var(--space-2)}
+#writing-workshop .workshop-draft .ctl {white-space:normal;height:auto}
+#writing-workshop :is(.workshop-switch,.workshop-picker) {display:none}
+#writing-workshop [role=status]:empty {display:none}
+@media (max-width: 64rem) {
+  #workshop {grid-template-columns: minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #writing-workshop .workshop-index {display:none}
+  #writing-workshop .workshop-picker {display:block;width:calc(100% - 2rem);margin:var(--space-3) auto 0}
+  #writing-workshop .workshop-main h3 {display:none}
+}
+@media (max-width: 48rem) {
+  #writing-workshop .workshop-columns {grid-template-columns:minmax(0,1fr)}
+  #writing-workshop .workshop-switch {display:flex;gap:var(--space-2)}
+  #writing-workshop .workshop-switch button {flex:1}
+  #writing-workshop .workshop-draft label {position:absolute;clip-path:inset(50%)}
+}

@@ -1,0 +1,179 @@
+// Practice edits live only in this workspace document, outside the project editor.
+(() => {
+  'use strict';
+  const dialog = document.getElementById('writing-workshop');
+  if (!dialog) return;
+  const body = dialog.querySelector('#workshop');
+  const copy = JSON.parse(dialog.dataset.workshop);
+  const lessons = copy.exercises;
+  const drafts = new Map();
+  const compact = matchMedia('(max-width: 48rem)');
+  let current = lessons[0];
+  let side = 'a';
+  let highlighted = false;
+
+  function element(tag, text, cls) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  }
+  function button(text, run) {
+    const control = element('button', text, 'ctl');
+    control.type = 'button';
+    control.addEventListener('click', run);
+    return control;
+  }
+  const sidebar = element('nav', '', 'workshop-index');
+  sidebar.setAttribute('aria-labelledby', 'workshop-title');
+  const picker = element('select', '', 'ctl workshop-picker');
+  picker.setAttribute('aria-labelledby', 'workshop-title');
+  const main = element('div', '', 'workshop-main');
+  const title = element('h3');
+  const prompt = element('p', '', 'workshop-prompt');
+  const switcher = element('div', '', 'workshop-switch');
+  const columns = element('div', '', 'workshop-columns');
+  const counts = element('p', '', 'ctl-note workshop-counts');
+  const result = element('p', '', 'ctl-status');
+  result.setAttribute('role', 'status');
+  const hint = element('p', copy.workshop_hint, 'ctl-note');
+  const toggle = element('label', '', 'workshop-marks');
+  const marks = element('input');
+  marks.type = 'checkbox';
+  toggle.append(marks, document.createTextNode(copy.echo_marks));
+  const controls = {};
+  const number = new Intl.NumberFormat(document.documentElement.lang);
+  const words = text => (text.match(/[\p{L}\p{M}\p{N}]+(?:[’'-][\p{L}\p{M}\p{N}]+)*/gu) || []).length;
+  const sentences = text => text.split(/[.!?…]+/u).filter(part => words(part)).length;
+
+  function updateCounts() {
+    const draft = drafts.get(current.id);
+    function format(label, count) {
+      return label.replace('{a}', number.format(count(draft.a))).replace('{b}', number.format(count(draft.b)));
+    }
+    counts.textContent = format(copy.workshop_words, words) + '   /   ' + format(copy.workshop_sentences, sentences);
+  }
+  function updateChoice() {
+    const selected = drafts.get(current.id).selected;
+    for (const key of ['a','b']) {
+      const {keep, panel} = controls[key];
+      keep.setAttribute('aria-pressed', String(selected === key));
+      keep.textContent = selected === key ? copy.echo_clear : copy.echo_choose;
+      panel.classList.toggle('chosen', selected === key);
+    }
+    result.textContent = selected ? copy.echo_saved + ' · ' + selected.toUpperCase() : '';
+  }
+  function showSide(key) {
+    side = key;
+    for (const [id, control] of Object.entries(controls)) {
+      control.panel.hidden = compact.matches && key !== id;
+      control.tab.setAttribute('aria-pressed', String(key === id));
+    }
+    if (current.id === 'repetition' && key === 'b') dialog.dataset.compared = 'true';
+  }
+  function showMarks() {
+    for (const {input,preview} of Object.values(controls)) {
+      preview.hidden = !highlighted;
+      input.hidden = highlighted;
+      preview.replaceChildren();
+      if (!highlighted) continue;
+      for (const part of input.value.split(/([\p{L}\p{M}]+)/u)) {
+        preview.append(part === copy.echo_word ? element('mark', part) : document.createTextNode(part));
+      }
+    }
+  }
+  function select(lesson) {
+    current = lesson;
+    picker.value = lesson.id;
+    for (const item of sidebar.children) item.setAttribute('aria-current', String(item.dataset.exercise === lesson.id));
+    if (!drafts.has(lesson.id)) drafts.set(lesson.id, {a:lesson.a, b:lesson.b, selected:null});
+    title.textContent = lesson.title;
+    prompt.textContent = lesson.prompt;
+    toggle.hidden = lesson.id !== 'repetition';
+    highlighted = marks.checked = false;
+    for (const [key,control] of Object.entries(controls)) {
+      control.input.value = drafts.get(lesson.id)[key];
+      control.input.scrollTop = 0;
+    }
+    showSide('a');
+    showMarks();
+    updateCounts();
+    updateChoice();
+    main.scrollTop = 0;
+  }
+  for (const lesson of lessons) {
+    const item = button(lesson.title, () => select(lesson));
+    item.dataset.exercise = lesson.id;
+    sidebar.append(item);
+    picker.add(new Option(lesson.title,lesson.id));
+  }
+  picker.addEventListener('change', () => select(lessons[picker.selectedIndex]));
+  marks.addEventListener('change', () => { highlighted = marks.checked; showMarks(); });
+  for (const key of ['a','b']) {
+    const panel = element('div', '', 'workshop-draft');
+    panel.id = 'workshop-' + key;
+    const label = element('label',key.toUpperCase());
+    const input = element('textarea');
+    label.htmlFor = input.id = panel.id + '-text';
+    input.setAttribute('aria-describedby', 'workshop-title');
+    input.addEventListener('input', () => {
+      drafts.get(current.id)[key] = input.value;
+      updateCounts();
+      updateChoice();
+    });
+    const preview = element('div', '', 'workshop-preview-text');
+    preview.tabIndex = 0;
+    if (key === 'b') panel.addEventListener('focusin', () => {
+      if (current.id === 'repetition') dialog.dataset.compared = 'true';
+    });
+    const tab = button(key.toUpperCase(), () => showSide(key));
+    tab.setAttribute('aria-controls',panel.id);
+    switcher.append(tab);
+    const keep = button(copy.echo_choose, () => {
+      const draft = drafts.get(current.id);
+      draft.selected = draft.selected === key ? null : key;
+      if (current.id === 'repetition' && draft.selected) dialog.dataset.decided = 'true';
+      updateChoice();
+    });
+    const duplicate = button(dialog.dataset.copy, async () => {
+      const lesson = current;
+      try {
+        await navigator.clipboard.writeText(input.value);
+        if (lesson === current) result.textContent = dialog.dataset.copied;
+      } catch {
+        if (lesson !== current) return;
+        highlighted = marks.checked = false;
+        showMarks();
+        input.focus();
+        input.select();
+        result.textContent = dialog.dataset.failed;
+      }
+    });
+    const actions = element('div', '', 'row');
+    actions.append(keep,duplicate);
+    panel.append(label,input,preview,actions);
+    columns.append(panel);
+    controls[key] = {panel,input,preview,tab,keep};
+  }
+  main.append(title,prompt,switcher,columns,counts,toggle,result,hint);
+  body.append(sidebar,picker,main);
+  compact.addEventListener('change', () => { if (dialog.open) showSide(side); });
+  function open(lesson) {
+    if (!dialog.open) dialog.showModal();
+    if (lesson || !drafts.size) select(lesson || current);
+    else showSide(side);
+    (picker.offsetWidth ? picker : sidebar.querySelector('[aria-current=true]')).focus();
+  }
+  for (const trigger of document.querySelectorAll('[data-open-workshop]')) {
+    trigger.addEventListener('click', () => open());
+  }
+  function route() {
+    const match = /^#workshop(?:-([a-z]+))?$/.exec(location.hash);
+    if (match) open(lessons.find(item => item.id === match[1]));
+  }
+  dialog.addEventListener('close', () => {
+    if (location.hash.startsWith('#workshop')) history.replaceState(history.state,'',location.pathname+location.search);
+  });
+  window.addEventListener('hashchange', route);
+  route();
+})();

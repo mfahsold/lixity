@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Open the twelve writing exercises directly in the Lixity workspace.
+  Compare editable drafts side by side or switch between them on a phone.
+  Closing the workshop keeps your practice edits until you reload.
+
 - Try the writing workshop in all seven site languages. Switch languages
   without losing edits or changing the saved website preference.
 

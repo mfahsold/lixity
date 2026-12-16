@@ -139,3 +139,9 @@ if (installerCheck && window.crypto?.subtle) {
     }
   });
 }
+
+// Keep the reading edition available when scripts are disabled.
+for (const link of document.querySelectorAll('#exercise-cta, #echo-cta')) {
+  const example = document.getElementById('example-cta');
+  if (example) link.setAttribute('href', example.getAttribute('href') + '#workshop');
+}

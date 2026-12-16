@@ -9,23 +9,23 @@ preparing a reading copy.
 
 ## Try a revision before opening a project
 
-Open the [writing workshop](guides/word-echo-en.html) in your language.
-Choose a question from the index. Try [a conflict](guides/word-echo-en.html#conflict)
-and ask who has to decide what happens next. The examples are independent
-variations on a scene. Use the example project link to explore a longer manuscript.
+Open the [writing workshop](demo/report.html#workshop) from the welcome
+screen or project actions. Choose [Conflict](guides/word-echo-en.html#conflict)
+and give each answer one more line. Who has to decide what happens next?
 
 [Compare the hallway scene](guides/word-echo-en.html#repetition).
-Read the draft aloud, switch to **Shorter**, then switch back. Which pause
-works better before you hear the scraping? Mark the repetitions if useful.
-Choose the version to keep. You can change your mind or clear the choice.
-Reloading clears it. No manuscript file changes.
+Read A and B aloud. On a phone, tap A or B to switch. Mark the repetitions
+to see where the pause disappeared. Clear the marks to edit either draft.
+You can choose a version and return to it after trying another exercise.
+Copy any lines you want to keep before reloading or leaving the workspace.
+The exercise leaves your manuscript untouched.
 
 For a second pass, [read the same words with different punctuation](guides/word-echo-en.html#rhythm).
 Tap the table where you hear a pause. Then [compare two answers to Jonas](guides/word-echo-en.html#dialogue).
 Which answer would make you try the handle yourself? These are prepared
 reading exercises. Lixity does not score a character’s honesty or suspense.
 
-Open the full draft to select **hall** under **Repeated words**. The exercise
+[Open the full draft](sandbox/index.html?lang=en&preset=rough-draft-en) to select **hall** under **Repeated words**. The exercise
 shows one prepared cut. The sandbox starts with the original, counts words
 across the longer passage and lists eligible words only from three occurrences.
 A word can drop off that list after a cut and still occur twice. Try the same

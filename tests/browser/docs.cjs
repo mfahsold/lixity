@@ -1850,7 +1850,8 @@ async function checkSandboxQuotationPairs(page) {
         await expect(page).toHaveURL(isDemoReportURL);
         await page.goto(origin + '/lixity/');
         await page.locator('#exercise-cta').click();
-        await expect(page.locator('.workshop-index')).toBeVisible();
+        if (javaScriptEnabled) await expect(page.locator('#writing-workshop')).toBeVisible();
+        else await expect(page.locator('#echo-original')).toBeVisible();
         await page.goto(origin + '/lixity/');
         await page.locator('#scene-cta').click();
         await expect(page).toHaveURL(origin + '/lixity/guides/first-look.html#receipt');
