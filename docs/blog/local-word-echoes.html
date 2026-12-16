@@ -134,7 +134,8 @@ Red metal door. Opens. Red metal door.</code></pre>
 
 <h2 id="review">Turn the count into a reading decision</h2>
 <p>Locate the reported chapter and read through the span, including its surrounding sentences. Ask whether the recurrence is audible, whether it belongs to the speaker and whether its spacing supports the scene. Sometimes the repeated noun is clearer than a synonym. Sometimes the third occurrence gives away an accidental habit.</p>
-<p>The detector matches literal token sequences. It does not recognize every paraphrase, infer thematic significance or judge rhetorical intention. One row describes the strongest local cluster for that term in that chapter; it is not an inventory of every cluster. The report also caps the returned list. A missing row therefore does not establish that the prose is free of repetition.</p>
+<p>Lixity looks for the same words in the same order. “The copper bell” and “the bell of copper” may bring the same image to mind, but they won’t match as a three-word phrase.</p>
+<p>For each phrase, the report shows the highest-ranked group of matches in that chapter. There’s also a limit on the number of results. An empty list can still leave you with an echo you hear when you read aloud.</p>
 <p>Try the short Bell fixture first, then inspect one result in your own draft. The <a href="https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#local-repetition-echoes">local echo reference</a> explains the returned fields and lower-level parameters when you need more detail.</p>
 
 <!-- site-footer -->

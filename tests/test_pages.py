@@ -652,6 +652,18 @@ class TestPagesStaging(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "single cut in de"):
             _echo_pages(ROOT, locales)
 
+    def test_first_look_faq_opens_the_matching_language_and_word(self):
+        from scripts.build_public_site import DEMOS, ROOT
+
+        site = _staged_docs_site()
+        for code, suffix in (("de", "-de"), ("en", "")):
+            with self.subTest(language=code):
+                tour = (site / f"guides/first-look{suffix}.html").read_text(encoding="utf-8")
+                faq = tour.split('id="faq"', 1)[1]
+                word = json.loads((ROOT / f"docs/locales/{code}.json").read_text(encoding="utf-8"))["echo_word"]
+                self.assertIn(f"lang={code}&amp;preset={DEMOS[code].draft_preset}", faq)
+                self.assertIn(word.lower(), faq.lower())
+
     def test_echo_exercise_connects_localized_demo_homepage_and_original(self):
         from scripts.build_public_site import DEMOS, page_path
 

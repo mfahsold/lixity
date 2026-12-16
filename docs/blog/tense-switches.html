@@ -93,7 +93,9 @@
 
 
 <h2 id="what">What Lixity shows you</h2>
-<p>Lixity reads your manuscript on your own computer and assigns supported body paragraphs and list items a heuristic tense reading: <strong>present</strong>, <strong>past</strong>, <strong>mixed</strong> or <strong>neutral</strong>. It also assigns a tense-friction rating from 0 to 3. These paragraph profiles omit blockquotes, code and headings; they do not parse every grammatical construction.</p>
+<p>Lixity looks for signs of the <strong>present</strong> and the <strong>past</strong>. With fewer than two clues, the default result is <strong>neutral</strong>. Otherwise, one tense needs more than 60% of the clues to win out. If neither does, the result is <strong>mixed</strong>.</p>
+<p>A separate score from 0 to 3 helps you choose where to look first. A paragraph can lean towards the past and still contain a shift worth checking.</p>
+<p>This check runs on your computer. It covers ordinary paragraphs and supported list items, skipping headings, code and block quotations. The clues are approximate. Some verb forms can slip through.</p>
 <p>Out of that come two lists, and they answer different questions:</p>
 <ul>
 <li><strong>Flagged passages</strong> (rating 2 or higher by default) are candidates for a second look.</li>
@@ -123,7 +125,8 @@
 <p>The flagged list decides none of this. It can bring a pattern to your attention, but it can also miss tense changes or flag an intentional passage. Read the surrounding prose before making a decision.</p>
 
 <h2 id="limits">What this can and cannot do</h2>
-<p>Verb-form patterns miss irony, ellipsis and unusual syntax. Dialogue and reported speech affect the counts. Chapters below 100 words are excluded from the manuscript's chapter-style comparisons; that separate size floor does not validate a paragraph's tense flag. The <code>flag_min_severity</code> setting (1–3) controls which paragraph ratings appear in the list; its default is 2. Lixity does not automatically rewrite prose. Saving a work marker is an explicit write of a Markdown comment in the native project; the published examples are read-only. The <a href="../guides/interpretation.html">interpretation guide</a> and the <a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md">methods document</a> explain the details.</p>
+<p>Verb-form patterns miss irony, ellipsis and unusual syntax. Dialogue and reported speech affect the counts. Chapters below 100 words are excluded from the manuscript's chapter-style comparisons; that separate size floor does not validate a paragraph's tense flag. </p>
+<p>The <code>flag_min_severity</code> setting (1–3) controls which paragraph ratings appear in the list; its default is 2. Lixity does not automatically rewrite prose. Saving a work marker is an explicit write of a Markdown comment in the native project; the published examples are read-only. The <a href="../guides/interpretation.html">interpretation guide</a> and the <a href="https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md">methods document</a> explain the details.</p>
 
 <h2 id="try">Try it without installing</h2>
 <p>Start with the <a href="../demo/report.html">Warehouse 4 demo project</a>: one invented manuscript with analysis, research and PDF layouts. The separate literary case studies of <a href="../examples/effi-briest.html">Effi Briest</a> and <a href="../examples/pride-and-prejudice.html">Pride and Prejudice</a> retain their opening-chapter dashboards and full-novel PDF reports. For your own manuscript, install, open the project and review one chapter.</p>

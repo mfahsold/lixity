@@ -102,7 +102,7 @@
 
 <h2 id="save">Treat saving as a conditional operation</h2>
 <p>A local application still has concurrent writers. An author may open the same Markdown file in another editor, or another process may replace it. Autosave must not treat the last request to arrive as automatically authoritative.</p>
-<p>The current implementation detects conflicting external changes and stops ordinary autosave. It keeps the open draft available for review. Conflict and recovery comparison presents identified texts and an editable candidate; applying a result is deliberate and the save checks the revision again.</p>
+<p>If another program changes the file while you’re writing, Lixity pauses automatic saving. Your draft stays open. Compare it with the file on disk and edit the version you want to keep. When you apply it, Lixity checks once more for changes to the file.</p>
 <p>This is manual comparison, not an automatic merge or a line-by-line diff interface. That is an intentional boundary of the current implementation, not a claim that conflict resolution is solved for every document.</p>
 
 <h2 id="analysis">Bind analysis to the saved text</h2>

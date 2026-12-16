@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Start with a familiar Sunday visit in all seven rhythm exercises. Find
+  manuscript language settings, follow the German example in the first
+  tour and read the explanations of chapter comparisons in everyday terms.
+
 - Browse articles by writing task, try a close reading inside each article
   and edit both opening lines in the English and German rhythm exercises.
   Follow the same examples from the homepages and README.
