@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Read both versions of a scene on the homepage and open the same pair in
+  the editor in the selected language. Clarify which examples are editable
+  and how to keep revisions.
+
 - See word and sentence counts for both workshop drafts while editing
   either one. The comparison stays visible as you switch versions.
 

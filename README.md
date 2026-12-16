@@ -5,24 +5,30 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](https://github.com/mfahsold/lixity/blob/main/LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23390297.svg)](https://doi.org/10.5281/zenodo.23390297)
 
-Revise your novel on your computer. Compare chapters or drafts, open the
-passage behind a measurement, then edit and save. Lixity is open source and
-the built-in analysis runs offline.
+**Lixity is an open-source editor for revising novels.** Compare two drafts,
+follow a repeated word back to the scene and decide which occurrence to
+keep. The built-in analysis runs offline on your computer.
 
-[Try a revision in three minutes](https://lixity.de/sandbox/index.html?lang=en) ·
-[Open the marked passage](https://lixity.de/demo/report.html) ·
-[Download the desktop preview](https://lixity.de/guides/installation.html#desktop)
+[Try the writing workshop](https://lixity.de/guides/word-echo-en.html) ·
+[Explore a read-only novel project](https://lixity.de/demo/report.html) ·
+[Get the desktop preview](https://lixity.de/guides/installation.html#desktop)
 
-## [Try the fiction writing workshop](https://lixity.de/guides/word-echo-en.html)
+## What changes when you move a pause?
 
-> “Did you lock it?” Jonas asked.<br>
-> “I turned the key twice.”
+> The handle dipped, paused, rose again.
 
-Would you trust that door? [Compare Mara’s answer with a simple yes](https://lixity.de/guides/word-echo-en.html#dialogue).
-Then [try the six-word rhythm exercise](https://lixity.de/sandbox/index.html?lang=en&practice=en-rhythm).
-One version has one sentence, the other has three. Read them aloud.
-Which keeps you waiting longer? [Try a cut next](https://lixity.de/guides/word-echo-en.html).
-The exercises work without an account. [Auf Deutsch ausprobieren](https://lixity.de/guides/word-echo-de.html).
+> The handle dipped. Paused. Rose again.
+
+Six words either way. Which version gives you time to slide the bolt across?
+
+[Edit both versions in your browser](https://lixity.de/sandbox/index.html?lang=en&practice=en-rhythm).
+Put one comma back in B. Watch the sentence count change, then read the
+line aloud. You can switch between drafts without losing your edits.
+Copy any text you want to keep before leaving or reloading the page.
+
+No account or installation needed for the workshop.
+[Try the dialogue exercise](https://lixity.de/guides/word-echo-en.html#dialogue) ·
+[Zur deutschen Schreibwerkstatt](https://lixity.de/guides/word-echo-de.html)
 
 <a id="start-here"></a>
 
@@ -32,7 +38,7 @@ The exercises work without an account. [Auf Deutsch ausprobieren](https://lixity
    for your computer and [check the installer](https://lixity.de/guides/installation.html#installer-check).
 2. Open Lixity. Choose **Try the example offline** for an editable sample,
    **Open a project folder** for an existing project, or **Import a manuscript**
-   for a Word, Markdown or text file.
+   for a Word (.docx), Markdown or plain text file.
    [First session](https://github.com/mfahsold/lixity/blob/main/docs/ONBOARDING.md)
 
 [Anleitung auf Deutsch](https://lixity.de/guides/installation-de.html#desktop) ·
@@ -42,16 +48,17 @@ The exercises work without an account. [Auf Deutsch ausprobieren](https://lixity
 
 ## Work with a draft
 
-- **Read and revise.** Follow a measurement to its passage, compare chapters
-  or saved versions, and revisit earlier drafts.
+- **Did the cut change the scene?** Compare saved drafts, read the changed
+  lines in context and reopen an earlier version.
   [Writing and recovery](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript)
-- **Keep research by the text.** Link passages to dossiers, notes and exact
-  source quotations. Revisit the retained source version behind a citation.
+- **Which source backs this detail?** Link a passage to a note or an exact
+  quotation. Open the saved source to check what it actually says.
   [Research and dossiers](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md)
-- **Listen before revising.** Audition a single paragraph with a configured
-  voice or read the passage aloud with the teleprompter.
+- **Where do you run out of breath?** Read a scene aloud with the
+  teleprompter or listen to a paragraph with a configured voice. If you
+  choose an external speech service, it receives the selected text.
   [Audio first steps](https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#getting-started)
-- **Share a reading copy.** Export a manuscript or dossier PDF, or prepare a
+- **What should a reader see?** Export a manuscript or dossier PDF, or prepare a
   reading website with the chapters and background you choose.
   For a confidential handoff, prepare an agreement before you share the draft.
   [Confidentiality agreement](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#nda-agreements) ·

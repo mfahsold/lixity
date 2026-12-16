@@ -400,7 +400,7 @@ async function checkHeroImage(page, theme, language = 'en') {
             }
           }
           if (homeWidths.includes(viewport)) {
-            const sandboxLanguage = language === 'de' ? 'de' : 'en';
+            const sandboxLanguage = catalog.editions[language].interface;
             const anchor = guidedAnchor;
             const chapterCase = reviewLocale ? `${firstLook}#${anchor}` : `${demoReports[language]}#heatmap`;
             const chapterLink = page.locator('#scene-cta');
@@ -424,7 +424,9 @@ async function checkHeroImage(page, theme, language = 'en') {
             await expect(link).toHaveAttribute('hreflang', sandboxLanguage);
             await expect(page.locator('.tour-explore')).toHaveAttribute('hreflang', language);
             await link.click();
-            await expect(page).toHaveURL(`${origin}/lixity/${sandbox}?lang=${sandboxLanguage}`);
+            await expect(page).toHaveURL(`${origin}/lixity/${sandbox}?lang=${sandboxLanguage}&practice=${language}-${catalog.homePractice}`);
+            await expect(page.locator('#input')).toHaveAttribute('lang', language);
+            await expect(page.locator('#revision-status')).not.toBeEmpty();
             await expect(page.locator('html')).toHaveAttribute('lang', sandboxLanguage);
             await expect(page.locator('#nav-demo')).toHaveAttribute('hreflang', sandboxLanguage);
           }

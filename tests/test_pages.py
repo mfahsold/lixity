@@ -564,6 +564,24 @@ class TestPagesStaging(unittest.TestCase):
                 ):
                     site._echo_pages(site.ROOT, locales)
 
+    def test_homepage_uses_the_selected_editable_pair(self):
+        from unittest.mock import patch
+
+        from scripts import build_public_site as site
+
+        locales = site._read_locales(site.ROOT)
+        for exercise in site.WORKSHOP["exercises"]:
+            with self.subTest(exercise=exercise["id"]), patch.dict(site.WORKSHOP, homePractice=exercise["id"]):
+                if not exercise.get("practice"):
+                    with self.assertRaisesRegex(ValueError, "editable workshop pair"):
+                        site._render_homepages(site.ROOT, locales)
+                    continue
+                pages = site._render_homepages(site.ROOT, locales)
+                for language in locales:
+                    home = pages[site.page_path(language)]
+                    self.assertIn(f'practice={language}-{exercise["id"]}"', home)
+                    self.assertIn(html.escape(locales[language][exercise["title"]]), home)
+
     def test_workshop_catalog_rejects_duplicate_presets_and_external_routes(self):
         from copy import deepcopy
 
@@ -1735,7 +1753,7 @@ class TestPublicLanguages(unittest.TestCase):
             render_pages,
             tour_share_url,
         )
-        from scripts.public_demos import DEMOS
+        from scripts.public_demos import DEMOS, WORKSHOP
 
         pages = render_pages()
         self.assertEqual(set(DEMOS), set(LANGUAGES))
@@ -1765,8 +1783,9 @@ class TestPublicLanguages(unittest.TestCase):
                          "en": "guides/first-look.html#receipt"}.get(language, "#scene")
                 self.assertIn(f'href="{entry}" hreflang="{language}" id="nav-demo"', text)
                 self.assertIn(f'href="{DEMOS[language].echo_path}" hreflang="{language}" id="exercise-cta"', text)
-                sandbox_language = "de" if language == "de" else "en"
-                self.assertIn(f'href="sandbox/index.html?lang={sandbox_language}" hreflang="{sandbox_language}"', text)
+                sandbox_language = WORKSHOP["editions"][language]["interface"]
+                url = f'sandbox/index.html?lang={sandbox_language}&amp;practice={language}-{WORKSHOP["homePractice"]}'
+                self.assertIn(f'href="{url}" hreflang="{sandbox_language}"', text)
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
                 self.assertEqual(head.meta["og:image:alt"], head.meta["twitter:image:alt"])
                 self.assertIn(" ".join(content["headline"].splitlines()), head.meta["og:image:alt"][0])

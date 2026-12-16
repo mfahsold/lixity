@@ -59,7 +59,7 @@ $site_header
 <h1 id="intro-title">$headline</h1>
 <div class="home-intro-copy"><p class="home-lead">$intro</p>
 <div class="hero-cta">
-<a class="ctl primary" href="$echo_path" hreflang="$lang" id="exercise-cta">$echo_link</a>
+<a class="ctl primary" href="$echo_path" hreflang="$lang" id="exercise-cta">$workshop_action</a>
 <a class="home-preview-link" href="$install_path#desktop" hreflang="$install_language" id="download-cta">$hero_preview_cta</a>
 </div></div>
 </div>
@@ -133,8 +133,10 @@ $tour_downloads
 <article id="reading-copies" class="site-card home-feature"><h3>$listen_title</h3><p>$listen_text</p><div class="site-actions"><a href="$audio_example_path" hreflang="en">$audio_example_link</a><a href="$reading_copy_path" hreflang="$reading_copy_language">$reading_copy</a><a href="$dossier_example_path" hreflang="en">$dossier_example</a></div></article>
 </div></section>
 <section class="home-sandbox site-band ui-surface-frame" id="sandbox" aria-labelledby="sandbox-title">
-<div><h2 id="sandbox-title">$sandbox_title</h2><p>$sandbox_text</p></div>
-<div class="site-actions"><a class="ctl primary" href="sandbox/index.html?lang=$sandbox_language" hreflang="$sandbox_language" id="try-passage">$sandbox_cta <span aria-hidden="true">→</span></a><a href="sandbox/index.html?lang=$sandbox_language&amp;preset=effi-briest" hreflang="$sandbox_language" id="fontane-exercise">$fontane_cta</a></div>
+<div><h2 id="sandbox-title">$sandbox_title</h2>
+<p class="practice-lines">$practice_first<br>$practice_second</p>
+<p>$sandbox_text</p></div>
+<div class="site-actions"><a class="ctl primary" href="$practice_url" hreflang="$sandbox_language" id="try-passage">$sandbox_cta <span aria-hidden="true">→</span></a><a href="sandbox/index.html?lang=$sandbox_language&amp;preset=effi-briest" hreflang="$sandbox_language" id="fontane-exercise">$fontane_cta</a></div>
 </section>
 <div class="site-section site-grid-2 home-start-faq">
 <section class="home-start" id="installation"><h2>$start_title</h2><p>$start_text</p><div class="site-actions"><a class="ctl primary" href="$install_path#desktop" hreflang="$install_language">$desktop_preview_link</a><a class="ctl" href="$install_path#install" hreflang="$install_language">$install_browser_link</a></div><p class="section-note">$install_note</p><p class="section-note"><a href="https://github.com/mfahsold/lixity/releases/latest" lang="en">Latest published release</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v$version.md" id="current-release" lang="en">v$version release notes</a></p></section>

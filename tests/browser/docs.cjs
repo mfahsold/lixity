@@ -1778,7 +1778,8 @@ async function checkSandboxQuotationPairs(page) {
               links.filter(link => link.scrollWidth > link.clientWidth + 1 ||
                 link.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
                 .map(link => link.textContent)), [], `${route || 'home'} keeps navigation and action labels visible at ${width}px`);
-            await expect(page.locator('#sandbox #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage);
+            await expect(page.locator('#sandbox #try-passage')).toHaveAttribute('href', 'sandbox/index.html?lang=' + sandboxLanguage +
+              '&practice=' + locale + '-' + require('../../scripts/workshop.json').homePractice);
             await expect(page.locator('#examples')).toHaveAttribute('href', '#product-tour-preview');
             const installGuide = locale === 'de' ? 'installation-de.html' : 'installation.html';
             await expect(page.locator('#installation a.primary')).toHaveAttribute('href', `guides/${installGuide}#desktop`);

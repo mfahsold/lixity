@@ -432,6 +432,24 @@ def render_pages(root: Path | None = None) -> dict[str, str]:
     return _render_homepages(base, _read_locales(base))
 
 
+def _practice_lines(source: str | list[int], fields: dict, paragraphs: list[str], lang: str) -> list[str]:
+    """Resolve an escaped locale field or one-based plain-text paragraphs."""
+    if isinstance(source, str):
+        if not fields.get(source, '').strip():
+            raise ValueError(f'Missing workshop text {source!r} in {lang}')
+        return [fields[source]]
+    if isinstance(source, list) and source and all(
+        type(n) is int and 1 <= n <= len(paragraphs) for n in source
+    ):
+        return [html.escape(paragraphs[n - 1]) for n in source]
+    raise ValueError(f'Invalid workshop paragraphs {source!r} in {lang}')
+
+
+def _practice_url(lang: str, anchor: str) -> str:
+    interface = WORKSHOP['editions'][lang]['interface']
+    return f'{SANDBOX_PAGE}?lang={interface}&amp;practice={lang}-{anchor}'
+
+
 def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> dict[str, str]:
     try:
         from check_release import source_version
@@ -452,6 +470,9 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
     shared_keys = set(dictionaries['en']) - tour_copy_keys('en', english_tour)
     source_catalog = json.loads((base / 'docs/assets/research/sources.json').read_text(encoding="utf-8"))
     harbour = next(source for source in source_catalog['sources'] if source['id'] == 'hamburg-harbour-1890-1900')
+    practice = next((item for item in WORKSHOP['exercises'] if item['id'] == WORKSHOP['homePractice']), None)
+    if not practice or practice.get('practice') is not True or practice['kind'] != 'pair':
+        raise ValueError('Homepage exercise must be an editable workshop pair')
     results = {}
     for lang, content in dictionaries.items():
         tour = timelines[tour_timing_path(lang)]
@@ -501,6 +522,12 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         fields['research_harbour_height'] = str(harbour['height'])
         fields['research_harbour_source'] = html.escape(harbour['source_url'], quote=True)
         fields['echo_path'] = demo.echo_path
+        fields['sandbox_title'] = fields[practice['title']]
+        paragraphs = content['echo_draft'].split('\n\n')
+        for side in ('first', 'second'):
+            fields['practice_' + side] = '<br>'.join(_practice_lines(practice[side], fields, paragraphs, lang))
+        fields['sandbox_text'] = fields[practice['prompt']]
+        fields['practice_url'] = _practice_url(lang, practice['id'])
         fields['demo_path'] = demo.report_path
         fields['demo_language'] = demo.language
         fields['reading_copy_path'] = reading_copy.publication_paths('reader')[0]
@@ -579,15 +606,7 @@ def _workshop_sections(
         return fields[key]
 
     def lines(source: str | list[int]) -> list[str]:
-        if isinstance(source, str):
-            values = [localized(source)]
-        elif isinstance(source, list) and source and all(
-            type(n) is int and 1 <= n <= len(paragraphs) for n in source
-        ):
-            values = [html.escape(paragraphs[n - 1]) for n in source]
-        else:
-            raise ValueError(f'Invalid workshop paragraphs {source!r} in {lang}')
-        return values
+        return _practice_lines(source, fields, paragraphs, lang)
 
     def render(values: list[str]) -> str:
         return '\n'.join(f'<p class="echo-prose">{value}</p>' for value in values)
@@ -629,7 +648,7 @@ def _workshop_sections(
                         raise ValueError(f'Invalid workshop comparison for {metric} in {lang}')
                     entry[metric] = pattern
                 practices[key] = entry
-                url = f'../{SANDBOX_PAGE}?lang={fields["interface"]}&amp;practice={key}'
+                url = '../' + _practice_url(lang, anchor)
                 values['practice'] = f'<p><a href="{url}">{localized("workshop_edit")}</a></p>'
             values.update(expanded=' open' if anchor == catalog['featured'] else '',
                           first=render(first), second=render(second),

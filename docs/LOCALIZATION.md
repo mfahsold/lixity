@@ -60,7 +60,9 @@ runtime download is required.
 
 - Reorder the `exercises` array to change the index and reading order together.
   Keep published IDs stable for incoming links. Set `featured` to a pair ID
-  for the opening excerpt. Its comparison opens by default.
+  for the opening excerpt. Its comparison opens by default. Set `homePractice`
+  to the ID of an editable pair for the homepage. Its question, both readings,
+  prompt and editor link come from the same entry as the workshop.
 - To add a comparison, copy one `pair` entry. Give it a unique lowercase ID
   and point its title, reveal and prompt to keys in every `docs/locales/*.json`.
   Each side accepts a text key or a list of one-based paragraph numbers
