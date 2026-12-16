@@ -67,6 +67,9 @@ runtime download is required.
   from that edition’s `echo_draft`. Plain text is escaped on output.
 - Set `"practice": true` on a pair to add an editor link in every language.
   Both versions are derived from the same localized lines as the guide.
+  Keep both placeholders in `workshop_words` and `workshop_sentences`.
+  The editor uses the same tokenizer and sentence splitter for both drafts.
+  Counts describe surface structure. Let readers judge pace and subtext.
   Only the practice ID, interface language and preset ID travel in the URL.
   Edits stay in page memory when switching versions. Copy them before leaving.
 - Keep one `cut` exercise. Its excerpt length and expected counts are in

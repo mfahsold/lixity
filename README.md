@@ -19,8 +19,9 @@ the built-in analysis runs offline.
 > “I turned the key twice.”
 
 Would you trust that door? [Compare Mara’s answer with a simple yes](https://lixity.de/guides/word-echo-en.html#dialogue).
-Then [change only the punctuation](https://lixity.de/guides/word-echo-en.html#rhythm)
-or [cut one repetition](https://lixity.de/guides/word-echo-en.html).
+Then [try the six-word rhythm exercise](https://lixity.de/sandbox/index.html?lang=en&practice=en-rhythm).
+One version has one sentence, the other has three. Read them aloud.
+Which keeps you waiting longer? [Try a cut next](https://lixity.de/guides/word-echo-en.html).
 The exercises work without an account. [Auf Deutsch ausprobieren](https://lixity.de/guides/word-echo-de.html).
 
 <a id="start-here"></a>

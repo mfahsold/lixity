@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- See word and sentence counts for both workshop drafts while editing
+  either one. The comparison stays visible as you switch versions.
+
 - Edit both versions of the rhythm, dialogue and conflict exercises in the
   browser. Switching between A and B keeps local edits until the page closes
   or reloads.

@@ -183,5 +183,7 @@
   "workshop_edit": "Prova entrambe le versioni nell’editor",
   "workshop_a": "Carica versione A",
   "workshop_b": "Carica versione B",
-  "workshop_hint": "Modifica A o B e leggi entrambe le versioni ad alta voce. Le modifiche restano quando passi da una versione all’altra. Copia il testo prima di uscire o ricaricare la pagina."
+  "workshop_hint": "Modifica A o B e leggi entrambe le versioni ad alta voce. Le modifiche restano quando passi da una versione all’altra. Copia il testo prima di uscire o ricaricare la pagina.",
+  "workshop_words": "Parole · A {a} · B {b}",
+  "workshop_sentences": "Frasi · A {a} · B {b}"
 }

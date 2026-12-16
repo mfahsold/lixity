@@ -183,5 +183,7 @@
   "workshop_edit": "Beide Fassungen im Editor ausprobieren",
   "workshop_a": "Fassung A laden",
   "workshop_b": "Fassung B laden",
-  "workshop_hint": "Ändere A oder B und lies beide laut. Beim Wechsel bleiben deine Änderungen erhalten. Kopiere deinen Text, bevor du die Seite verlässt oder neu lädst."
+  "workshop_hint": "Ändere A oder B und lies beide laut. Beim Wechsel bleiben deine Änderungen erhalten. Kopiere deinen Text, bevor du die Seite verlässt oder neu lädst.",
+  "workshop_words": "Wörter · A {a} · B {b}",
+  "workshop_sentences": "Sätze · A {a} · B {b}"
 }

@@ -623,6 +623,11 @@ def _workshop_sections(
                     presets[preset] = html.unescape('\n\n'.join(parts))
                     entry[side] = preset
                     entry[side + 'Label'] = html.unescape(localized('workshop_' + side))
+                for metric in ('words', 'sentences'):
+                    pattern = html.unescape(localized('workshop_' + metric))
+                    if pattern.count('{a}') != 1 or pattern.count('{b}') != 1:
+                        raise ValueError(f'Invalid workshop comparison for {metric} in {lang}')
+                    entry[metric] = pattern
                 practices[key] = entry
                 url = f'../{SANDBOX_PAGE}?lang={fields["interface"]}&amp;practice={key}'
                 values['practice'] = f'<p><a href="{url}">{localized("workshop_edit")}</a></p>'
