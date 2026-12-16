@@ -187,7 +187,7 @@ async function checkHeroImage(page, theme, language = 'en') {
             await expect(input).toHaveAttribute('lang', language);
             const counts = page.locator('#revision-status');
             await expect(counts).toHaveAttribute('lang', language);
-            if (id === 'rhythm') await expect(counts).toContainText('A 1 · B 3');
+            if (id === 'rhythm') await expect(counts).toContainText(language === 'de' ? 'A 1 · B 2' : 'A 1 · B 3');
             const baseline = await counts.textContent();
             await input.fill(original + ' LOCAL_EDIT');
             await expect(counts).not.toHaveText(baseline);

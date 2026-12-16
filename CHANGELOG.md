@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Compare a comma and a full stop in a German story opening, from the
+  sentence rhythm article to the editable workshop.
+
 - Try four short decisions about revision, draft comparison, voice and suspense
   in all seven languages. Switch languages within each guide.
 
