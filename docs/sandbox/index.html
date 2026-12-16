@@ -81,11 +81,13 @@
         <button type="button" class="ctl ctl-sm" id="preset-de" data-preset="effi-briest"><cite lang="de">Effi Briest</cite></button>
         <button type="button" class="ctl ctl-sm" id="preset-en" data-preset="pride-prejudice"><cite lang="en">Pride &amp; Prejudice</cite></button>
         <button type="button" class="ctl ctl-sm" id="preset-draft">Szenenentwurf</button>
+        <!-- Workshop buttons (generated) -->
         <button type="button" class="ctl ctl-sm" id="preset-draft-es" data-preset="rough-draft-es" lang="es" aria-label="Borrador de escena (Español)">ES</button>
         <button type="button" class="ctl ctl-sm" id="preset-draft-fr" data-preset="rough-draft-fr" lang="fr" aria-label="Brouillon de scène (Français)">FR</button>
         <button type="button" class="ctl ctl-sm" id="preset-draft-it" data-preset="rough-draft-it" lang="it" aria-label="Bozza di scena (Italiano)">IT</button>
         <button type="button" class="ctl ctl-sm" id="preset-draft-nl" data-preset="rough-draft-nl" lang="nl" aria-label="Scèneontwerp (Nederlands)">NL</button>
         <button type="button" class="ctl ctl-sm" id="preset-draft-pt" data-preset="rough-draft-pt" lang="pt" aria-label="Rascunho de cena (Português)">PT</button>
+        <!-- End workshop buttons -->
         <button type="button" class="ctl ctl-sm" id="preset-clear">Leeren</button>
       </div>
       <p class="panel-guide" id="draft-guide">Wähle den Szenenentwurf und dann „flur“ unter „Wiederholte Wörter“. Welche Wiederholung hilft dir, dich in der Szene zu orientieren?</p>
@@ -135,7 +137,7 @@
       <div>
         <strong id="echo-title">Wiederholte Wörter</strong>
         <p class="panel-guide">
-          <span id="echo-guide">Die Sandbox zeigt bis zu zwölf Wörter ab vier Zeichen, die im ganzen Text mindestens dreimal vorkommen. Funktionswörter wie „und“ bleiben außen vor. Wähle ein Wort für seine Fundstellen.</span>
+          <span id="echo-guide">Die Sandbox zeigt bis zu 12 Wörter ab 4 Zeichen, die im ganzen Text mindestens 3-mal vorkommen. Funktionswörter wie „und“ bleiben außen vor. Wähle ein Wort für seine Fundstellen.</span>
           <a href="../guides/metrics/de.html#measure-echo" target="_blank" rel="noopener noreferrer" data-metric-reference="echo">Wiederholungen in der App</a>
         </p>
         <div class="echo-list" id="echo-list"></div>
@@ -232,15 +234,16 @@
 <script>
 (function () {
   'use strict';
-  const DEFAULT_PRESET = 'warehouse-original';
-  const PRESETS = {
-    'warehouse-original': 'It was only when she looked at it again that she began to think that there might have been a reason for the space that he had left on the form.',
-    'warehouse-revision': 'Only then did she wonder why he had left the line blank.',
-    'warehouse-original-de': 'Es war erst in dem Augenblick, als sie es noch einmal genau vor sich sah, dass sie zu ahnen begann, dass es für das, was er da auf dem Schein für sie offen gelassen hatte, noch einen anderen Grund gegeben haben könnte.',
-    'warehouse-revision-de': 'Erst jetzt fragte sie sich, warum er die Zeile auf dem Schein leer gelassen hatte.',
-    'effi-briest': 'Nach diesem im Pfarr- und Kantorhause gemachten Besuche, der keine halbe Stunde gedauert hatte, war Effi wieder nach drüben zurückgekehrt, wo man auf der Gartenveranda eben den Kaffee nehmen wollte. Schwiegervater und Schwiegersohn gingen auf dem Kieswege zwischen den zwei Platanen auf und ab. Briest sprach von dem Schwierigen einer landrätlichen Stellung; sie sei ihm verschiedentlich angetragen worden, aber er habe jedesmal gedankt. »So nach meinem eigenen Willen schalten und walten zu können ist mir immer das liebste gewesen, jedenfalls lieber - Pardon, Innstetten -, als so die Blicke beständig nach oben richten zu müssen. Man hat dann bloß immer Sinn und Merk für hohe und höchste Vorgesetzte. Das ist nichts für mich. Hier leb ich so freiweg und freue mich über jedes grüne Blatt und über den wilden Wein, der da drüben in die Fenster wächst.«\n\nEr glaubte nicht an Zeichen und ähnliches, im Gegenteil, wies alles Abergläubische weit zurück. Aber er konnte trotzdem von den zwei Worten nicht los, und während Briest immer weiterperorierte, war es ihm beständig, als wäre der kleine Hergang doch mehr als ein bloßer Zufall gewesen.',
-    'pride-prejudice': 'It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.\n\nHowever little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered as the rightful property of some one or other of their daughters.\n\n“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”\n\nMr. Bennet replied that he had not.\n\n“But it is,” returned she; “for Mrs. Long has just been here, and she told me all about it.”\n\nMr. Bennet made no answer.\n\n“Do not you want to know who has taken it?” cried his wife, impatiently.\n\n“You want to tell me, and I have no objection to hearing it.”\n\nThis was invitation enough.\n\n“Why, my dear, you must know, Mrs. Long says that Netherfield is taken by a young man of large fortune from the north of England; that he came down on Monday in a chaise and four to see the place, and was so much delighted with it that he agreed with Mr. Morris immediately; that he is to take possession before Michaelmas, and some of his servants are to be in the house by the end of next week.”\n\n“What is his name?”',
-    // Localized drafts (generated)
+  // Sandbox catalog (generated)
+  const sandbox = {
+  "defaultPreset": "warehouse-original",
+  "presets": {
+    "warehouse-original": "It was only when she looked at it again that she began to think that there might have been a reason for the space that he had left on the form.",
+    "warehouse-revision": "Only then did she wonder why he had left the line blank.",
+    "warehouse-original-de": "Es war erst in dem Augenblick, als sie es noch einmal genau vor sich sah, dass sie zu ahnen begann, dass es für das, was er da auf dem Schein für sie offen gelassen hatte, noch einen anderen Grund gegeben haben könnte.",
+    "warehouse-revision-de": "Erst jetzt fragte sie sich, warum er die Zeile auf dem Schein leer gelassen hatte.",
+    "effi-briest": "Nach diesem im Pfarr- und Kantorhause gemachten Besuche, der keine halbe Stunde gedauert hatte, war Effi wieder nach drüben zurückgekehrt, wo man auf der Gartenveranda eben den Kaffee nehmen wollte. Schwiegervater und Schwiegersohn gingen auf dem Kieswege zwischen den zwei Platanen auf und ab. Briest sprach von dem Schwierigen einer landrätlichen Stellung; sie sei ihm verschiedentlich angetragen worden, aber er habe jedesmal gedankt. »So nach meinem eigenen Willen schalten und walten zu können ist mir immer das liebste gewesen, jedenfalls lieber - Pardon, Innstetten -, als so die Blicke beständig nach oben richten zu müssen. Man hat dann bloß immer Sinn und Merk für hohe und höchste Vorgesetzte. Das ist nichts für mich. Hier leb ich so freiweg und freue mich über jedes grüne Blatt und über den wilden Wein, der da drüben in die Fenster wächst.«\n\nEr glaubte nicht an Zeichen und ähnliches, im Gegenteil, wies alles Abergläubische weit zurück. Aber er konnte trotzdem von den zwei Worten nicht los, und während Briest immer weiterperorierte, war es ihm beständig, als wäre der kleine Hergang doch mehr als ein bloßer Zufall gewesen.",
+    "pride-prejudice": "It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.\n\nHowever little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered as the rightful property of some one or other of their daughters.\n\n“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”\n\nMr. Bennet replied that he had not.\n\n“But it is,” returned she; “for Mrs. Long has just been here, and she told me all about it.”\n\nMr. Bennet made no answer.\n\n“Do not you want to know who has taken it?” cried his wife, impatiently.\n\n“You want to tell me, and I have no objection to hearing it.”\n\nThis was invitation enough.\n\n“Why, my dear, you must know, Mrs. Long says that Netherfield is taken by a young man of large fortune from the north of England; that he came down on Monday in a chaise and four to see the place, and was so much delighted with it that he agreed with Mr. Morris immediately; that he is to take possession before Michaelmas, and some of his servants are to be in the house by the end of next week.”\n\n“What is his name?”",
     "rough-draft-en": "Mara had put the key in her coat before she crossed the hall, but when she reached the door she saw a gap between it and the frame. She stopped in the hall. Something scraped beyond the door.\n\n“Did you lock it?” Jonas asked.\n\n“I turned the key twice.” Mara looked back down the hall.\n\nHe said that he had heard the latch click.",
     "rough-draft": "Mara hatte den Schlüssel in die Manteltasche gesteckt, bevor sie durch den Flur ging, doch als sie vor der Tür stand, sah sie einen Spalt zwischen Tür und Rahmen. Sie blieb im Flur stehen. Hinter der Tür scharrte etwas.\n\n„Hast du abgeschlossen?“, fragte Jonas.\n\n„Ich habe den Schlüssel zweimal gedreht.“ Mara blickte den Flur hinunter.\n\nEr sagte, dass er das Klicken gehört hatte.",
     "rough-draft-fr": "Mara avait glissé la clef dans son manteau avant de traverser le couloir, mais lorsqu’elle atteignit la porte, elle remarqua une fente étroite entre le bois et le cadre par où filtrait une lueur froide venue de l’escalier vide. Elle s’arrêta dans le couloir. Tout se tut. Quelque chose gratta doucement derrière la porte.\n\n« As-tu fermé à clef ? » demanda Jonas.\n\n« J’ai tourné la clef deux fois. » Mara regarda au bout du couloir.\n\nLa note fut écrite plus tard, car personne ne comprit l’explication. Il dit qu’il avait bien cru que ce n’était que le vent dans le couloir quand il était là. Maintenant elle reste devant la serrure.",
@@ -248,153 +251,549 @@
     "rough-draft-it": "Mara aveva messo la chiave nel cappotto prima di attraversare il corridoio, ma quando arrivò davanti alla porta notò una fessura stretta tra il legno e lo stipite da cui filtrava una luce fredda dalle scale vuote. Si fermò nel corridoio. Tutto tacque. Qualcosa graffiò piano dietro la porta.\n\n«Hai chiuso a chiave?», chiese Jonas.\n\n«Ho girato la chiave due volte.» Mara guardò in fondo al corridoio.\n\nLa nota fu scritta più tardi, perché nessuno capì la spiegazione. Egli disse che quello che aveva sentito nel corridoio era solo il vento che passava di lì. Adesso lei resta davanti alla serratura.",
     "rough-draft-pt": "Mara tinha guardado a chave no casaco antes de atravessar o corredor, mas quando chegou diante da porta notou uma fresta estreita entre a madeira e o batente por onde entrava uma luz fria vinda da escada vazia. Parou no corredor. Tudo calou. Algo arranhou devagar atrás da porta.\n\n«Trancaste a porta?», perguntou Jonas.\n\n«Girei a chave duas vezes.» Mara olhou para o fundo do corredor.\n\nA nota foi escrita mais tarde, pois ninguém compreendeu a explicação. Ele disse que o que tinha ouvido no corredor era apenas o vento que passava por ali. Agora ela espera diante da fechadura.",
     "rough-draft-nl": "Mara had de sleutel in haar jas gestoken voordat ze door de gang liep, maar toen ze bij de deur aankwam, merkte ze een smalle kier tussen het hout en het kozijn waardoor koud licht uit het lege trappenhuis naar binnen viel. Ze bleef in de gang staan. Het was stil. Achter de deur krabde iets zachtjes.\n\n“Heb je op slot gedraaid?”, vroeg Jonas.\n\n“Ik heb de sleutel twee keer omgedraaid.” Mara keek de gang in.\n\nDe melding werd later genoteerd, want niemand begreep de verklaring. Hij zei dat hij had gedacht dat het maar de wind in de gang was toen hij daar was. Nu staat ze weer voor het slot."
-  };
-  const DRAFT_PRESETS = {"en": "rough-draft-en", "de": "rough-draft", "fr": "rough-draft-fr", "es": "rough-draft-es", "it": "rough-draft-it", "pt": "rough-draft-pt", "nl": "rough-draft-nl"};
-  // End localized drafts
-  const INDIRECT_RES = [
-    /\b(?:said|told\s+\w+|asked|replied|answered|explained|claimed|insisted|admitted|whispered|murmured|noted|added|thought|felt|knew|believed|realized|wondered|remembered|suspected|hoped|feared|imagined|assumed|supposed)\s+(?:that|whether|if)\b/gi,
-    /\b(?:asked|wondered)\s+(?:why|how|when|where|who|what)\b/gi,
-    /\b(?:sagte|sagten|erklärte|erklärten|behauptete|behaupteten|meinte|meinten|betonte|betonten|erwiderte|erwiderten|antwortete|antworteten|fragte|fragten|dachte|dachten|glaubte|glaubten|vermutete|vermuteten|hoffte|hofften|fürchtete|fürchteten|ahnte|ahnten|wusste|wussten|überlegte|überlegten|gestand|gestanden|versicherte|versicherten|berichtete|berichteten|erzählte|erzählten)\s*,\s*(?:dass|daß|ob)\b/gi,
-    /\b(?:er|sie|es|man)\s+(?:sei|habe|werde|könne|müsse|dürfe|wolle|solle|wäre|hätte|würde|könnte|müsste|dürfte|wollte|sollte)\b/gi
-  ];
-  // The sandbox recognizes simple pairs on a single passage. Use the app for manuscript structure and dialogue conventions.
-  const QUOTATION_PAIR = new RegExp('(' + [
-    '"[^"]+"', '„[^„“”]+“', '“[^„“”]+”', '«[^«»]+»', '»[^«»]+«',
-    '‹[^‹›]+›', '›[^‹›]+‹', '‚[^‚‘]+‘',
-    String.raw`(?<![\p{L}\p{N}])(?:‘(?:[^‘’]|’(?=[\p{L}\p{N}]))+’|'(?:[^']|'(?=[\p{L}\p{N}]))+')(?![\p{L}\p{N}])`,
-  ].join('|') + ')', 'gu');
-  const STOP = new Set([
-    'aber','alle','als','also','am','an','auch','auf','aus','bei','bin','bis','bist','da','dadurch','daher','damit','dann','darum','das','dass','dein','deine','dem','den','denn','der','des','dessen','dich','die','dies','diese','dieser','dieses','dir','doch','dort','du','durch','ein','eine','einem','einen','einer','eines','er','es','euch','euer','für','gegen','habe','haben','hat','hatte','hier','hin','ich','ihm','ihn','ihr','ihre','im','in','ist','ja','jede','jeder','jedes','jetzt','kann','kein','keine','man','mein','meine','mich','mir','mit','nach','nicht','noch','nun','nur','ob','oder','ohne','sehr','sein','seine','sich','sie','sind','so','soll','sondern','sonst','über','um','und','uns','unser','unter','viel','vom','von','vor','war','waren','was','weg','weil','weiter','welche','wenn','wer','werden','wie','wieder','will','wir','wird','wo','zu','zum','zur','zwar',
-    'about','above','after','again','against','all','am','an','and','any','are','as','at','be','because','been','before','being','below','between','both','but','by','can','could','did','do','does','doing','down','during','each','few','for','from','further','had','has','have','having','he','her','here','hers','herself','him','himself','his','how','i','if','in','into','is','it','its','itself','just','me','more','most','my','myself','no','nor','not','now','of','off','on','once','only','or','other','our','ours','ourselves','out','over','own','same','she','should','so','some','such','than','that','the','their','theirs','them','themselves','then','there','these','they','this','those','through','to','too','under','until','up','very','was','we','were','what','when','where','which','while','who','whom','why','will','with','would','you','your','yours','yourself'
-  ]);
-  const I18N = {
-    de: {
-      revisionTitle: "Warehouse 4: Warum blieb die Zeile leer?", revisionNote: "Prüfe in beiden englischen Fassungen, ob Maras Frage nach der leeren Zeile erhalten bleibt.", revisionOriginal: "Ursprünglichen Satz laden", revisionShorter: "Kürzere Fassung laden", revisionNext: "Die markierte Stelle im Kapitel prüfen", revisionHref: "../guides/first-look-de.html#beleg",
-      sourceTask: "Eine Aussage an der Quelle prüfen", sourceTaskHref: "../guides/first-look-de.html#recherche",
-      pageTitle: 'Was ändert sich, wenn du den Absatz umschreibst?',
-      skip: 'Zum Inhalt', breadcrumbs: 'Seitennavigation', homeLabel: 'Startseite', footerLabel: 'Weitere Informationen', backTop: 'Nach oben ↑',
-      home: '../index-de.html', install: 'Lokal installieren', toggle: 'EN', switchLanguage: 'Switch to English',
-      pill: 'Lokal im Browser · Kein Upload',
-      title: 'Was ändert sich, wenn du den Absatz umschreibst?',
-      lead: 'Vergleiche zwei Fassungen eines Satzes. Die Wortzahl ändert sich direkt im Browser.',
-      editorTitle: 'Text zum Ausprobieren', resultsTitle: 'Text im Überblick',
-      draftGuide: 'Wähle den Szenenentwurf und dann „flur“ unter „Wiederholte Wörter“. Welche Wiederholung hilft dir, dich in der Szene zu orientieren?',
-      placeholder: 'Text hier einfügen oder eine .txt-/.md-Datei ablegen…',
-      emptyPreview: 'Füge Text ein oder wähle ein Beispiel, um die Markierungen zu sehen.',
-      preset: 'Beispiele', draftBtn: 'Szenenentwurf', clear: 'Leeren',
-      openFile: '.txt / .md öffnen', copyMd: 'Bericht kopieren', copied: 'Markdown-Bericht kopiert',
-      previewControls: 'Markierungen filtern', directSpeech: 'Nur Dialoge [D]', fltEcho: 'Wiederholungen', fltSticky: 'Funktionswortfilter', fltIndirect: 'Indirekte Rede',
-      dialogueGuide: '„Nur Dialoge“ hebt Text in einfachen Anführungszeichenpaaren hervor. Lies die Antworten laut. Erkennst du daran, wer spricht?',
-      words: 'Wörter', sents: 'Sätze', asl: 'Wörter pro Satz im Schnitt', dlg: 'Anteil der Wörter in Zitaten',
-      cv: 'Streuung der Satzlängen', entropy: 'Längen-Entropie (Bit)',
-      sticky: 'Sätze im Funktionswortfilter', indirect: 'Hinweise auf indirekte Rede',
-      stickyGuide: 'Der Filter markiert Sätze ab 8 Wörtern, wenn mindestens 45 % ihrer Wörter auf der Liste stehen, etwa „und“, „sie“ oder „war“. Lies einen markierten Satz laut und prüfe, welche Verbindungen die Szene braucht.',
-      moreTitle: 'Weitere Werte zu Rhythmus und Dialog',
-      moreGuide: 'Die Streuung zeigt, wie stark die Satzlängen im Verhältnis zum Durchschnitt schwanken. Die Entropie steigt, wenn sich die Sätze gleichmäßiger auf die drei Gruppen verteilen.',
-      voiceTitle: 'Wörter pro Satz im Schnitt', vNar: 'Erzähltext', vDlg: 'Zitate', vCon: 'Zitate minus Erzähltext',
-      voiceGuide: 'Bei −3 sind die Sätze in Zitaten im Schnitt drei Wörter kürzer als im Erzähltext.',
-      rhythm: 'Kurze und lange Sätze', s: 'Kurz (≤ 7 Wörter)', m: 'Mittel (8–24 Wörter)', c: 'Lang (≥ 25 Wörter)',
-      rhythmGuide: 'Der Balken zeigt, wie sich deine Sätze auf die drei Längengruppen verteilen. Passt der Wechsel zur Szene?',
-      sparkTitle: 'Satz für Satz', sparkHover: 'Je höher der Balken, desto länger der Satz.', sparkSentence: 'Satz', sparkWords: 'Wörter',
-      echoTitle: 'Wiederholte Wörter', noneEcho: 'Keine passenden Wiederholungen gefunden.',
-      echoGuide: 'Die Sandbox zeigt bis zu zwölf Wörter ab vier Zeichen, die im ganzen Text mindestens dreimal vorkommen. Funktionswörter wie „und“ bleiben außen vor. Wähle ein Wort für seine Fundstellen.',
-      legEcho: 'Wiederholtes Wort', legIndirect: 'Hinweis auf indirekte Rede', legSticky: 'Satz im Funktionswortfilter',
-      metricReferences: {
-        rhythm: 'Satzlängen messen', echo: 'Wiederholungen in der App',
-        dialogue: 'Wörter in Zitaten zählen', sticky: 'Funktionswortfilter erklärt'
+  },
+  "indirect": [
+    "\\b(?:said|told\\s+\\w+|asked|replied|answered|explained|claimed|insisted|admitted|whispered|murmured|noted|added|thought|felt|knew|believed|realized|wondered|remembered|suspected|hoped|feared|imagined|assumed|supposed)\\s+(?:that|whether|if)\\b",
+    "\\b(?:asked|wondered)\\s+(?:why|how|when|where|who|what)\\b",
+    "\\b(?:sagte|sagten|erklärte|erklärten|behauptete|behaupteten|meinte|meinten|betonte|betonten|erwiderte|erwiderten|antwortete|antworteten|fragte|fragten|dachte|dachten|glaubte|glaubten|vermutete|vermuteten|hoffte|hofften|fürchtete|fürchteten|ahnte|ahnten|wusste|wussten|überlegte|überlegten|gestand|gestanden|versicherte|versicherten|berichtete|berichteten|erzählte|erzählten)\\s*,\\s*(?:dass|daß|ob)\\b",
+    "\\b(?:er|sie|es|man)\\s+(?:sei|habe|werde|könne|müsse|dürfe|wolle|solle|wäre|hätte|würde|könnte|müsste|dürfte|wollte|sollte)\\b"
+  ],
+  "quotation": "(\"[^\"]+\"|„[^„“”]+“|“[^„“”]+”|«[^«»]+»|»[^«»]+«|‹[^‹›]+›|›[^‹›]+‹|‚[^‚‘]+‘|(?\u003c![\\p{L}\\p{N}])(?:‘(?:[^‘’]|’(?=[\\p{L}\\p{N}]))+’|'(?:[^']|'(?=[\\p{L}\\p{N}]))+')(?![\\p{L}\\p{N}]))",
+  "stop": [
+    "aber",
+    "alle",
+    "als",
+    "also",
+    "am",
+    "an",
+    "auch",
+    "auf",
+    "aus",
+    "bei",
+    "bin",
+    "bis",
+    "bist",
+    "da",
+    "dadurch",
+    "daher",
+    "damit",
+    "dann",
+    "darum",
+    "das",
+    "dass",
+    "dein",
+    "deine",
+    "dem",
+    "den",
+    "denn",
+    "der",
+    "des",
+    "dessen",
+    "dich",
+    "die",
+    "dies",
+    "diese",
+    "dieser",
+    "dieses",
+    "dir",
+    "doch",
+    "dort",
+    "du",
+    "durch",
+    "ein",
+    "eine",
+    "einem",
+    "einen",
+    "einer",
+    "eines",
+    "er",
+    "es",
+    "euch",
+    "euer",
+    "für",
+    "gegen",
+    "habe",
+    "haben",
+    "hat",
+    "hatte",
+    "hier",
+    "hin",
+    "ich",
+    "ihm",
+    "ihn",
+    "ihr",
+    "ihre",
+    "im",
+    "in",
+    "ist",
+    "ja",
+    "jede",
+    "jeder",
+    "jedes",
+    "jetzt",
+    "kann",
+    "kein",
+    "keine",
+    "man",
+    "mein",
+    "meine",
+    "mich",
+    "mir",
+    "mit",
+    "nach",
+    "nicht",
+    "noch",
+    "nun",
+    "nur",
+    "ob",
+    "oder",
+    "ohne",
+    "sehr",
+    "sein",
+    "seine",
+    "sich",
+    "sie",
+    "sind",
+    "so",
+    "soll",
+    "sondern",
+    "sonst",
+    "über",
+    "um",
+    "und",
+    "uns",
+    "unser",
+    "unter",
+    "viel",
+    "vom",
+    "von",
+    "vor",
+    "war",
+    "waren",
+    "was",
+    "weg",
+    "weil",
+    "weiter",
+    "welche",
+    "wenn",
+    "wer",
+    "werden",
+    "wie",
+    "wieder",
+    "will",
+    "wir",
+    "wird",
+    "wo",
+    "zu",
+    "zum",
+    "zur",
+    "zwar",
+    "about",
+    "above",
+    "after",
+    "again",
+    "against",
+    "all",
+    "and",
+    "any",
+    "are",
+    "as",
+    "at",
+    "be",
+    "because",
+    "been",
+    "before",
+    "being",
+    "below",
+    "between",
+    "both",
+    "but",
+    "by",
+    "can",
+    "could",
+    "did",
+    "do",
+    "does",
+    "doing",
+    "down",
+    "during",
+    "each",
+    "few",
+    "for",
+    "from",
+    "further",
+    "had",
+    "has",
+    "have",
+    "having",
+    "he",
+    "her",
+    "here",
+    "hers",
+    "herself",
+    "him",
+    "himself",
+    "his",
+    "how",
+    "i",
+    "if",
+    "into",
+    "is",
+    "it",
+    "its",
+    "itself",
+    "just",
+    "me",
+    "more",
+    "most",
+    "my",
+    "myself",
+    "no",
+    "nor",
+    "not",
+    "now",
+    "of",
+    "off",
+    "on",
+    "once",
+    "only",
+    "or",
+    "other",
+    "our",
+    "ours",
+    "ourselves",
+    "out",
+    "over",
+    "own",
+    "same",
+    "she",
+    "should",
+    "some",
+    "such",
+    "than",
+    "that",
+    "the",
+    "their",
+    "theirs",
+    "them",
+    "themselves",
+    "then",
+    "there",
+    "these",
+    "they",
+    "this",
+    "those",
+    "through",
+    "to",
+    "too",
+    "under",
+    "until",
+    "up",
+    "very",
+    "we",
+    "were",
+    "what",
+    "when",
+    "where",
+    "which",
+    "while",
+    "who",
+    "whom",
+    "why",
+    "with",
+    "would",
+    "you",
+    "your",
+    "yours",
+    "yourself"
+  ],
+  "translations": {
+    "de": {
+      "revisionTitle": "Warehouse 4: Warum blieb die Zeile leer?",
+      "revisionNote": "Prüfe in beiden englischen Fassungen, ob Maras Frage nach der leeren Zeile erhalten bleibt.",
+      "revisionOriginal": "Ursprünglichen Satz laden",
+      "revisionShorter": "Kürzere Fassung laden",
+      "revisionNext": "Die markierte Stelle im Kapitel prüfen",
+      "revisionHref": "../guides/first-look-de.html#beleg",
+      "sourceTask": "Eine Aussage an der Quelle prüfen",
+      "sourceTaskHref": "../guides/first-look-de.html#recherche",
+      "pageTitle": "Was ändert sich, wenn du den Absatz umschreibst?",
+      "skip": "Zum Inhalt",
+      "breadcrumbs": "Seitennavigation",
+      "homeLabel": "Startseite",
+      "footerLabel": "Weitere Informationen",
+      "backTop": "Nach oben ↑",
+      "home": "../index-de.html",
+      "install": "Lokal installieren",
+      "toggle": "EN",
+      "switchLanguage": "Switch to English",
+      "pill": "Lokal im Browser · Kein Upload",
+      "title": "Was ändert sich, wenn du den Absatz umschreibst?",
+      "lead": "Vergleiche zwei Fassungen eines Satzes. Die Wortzahl ändert sich direkt im Browser.",
+      "editorTitle": "Text zum Ausprobieren",
+      "resultsTitle": "Text im Überblick",
+      "draftGuide": "Wähle den Szenenentwurf und dann „flur“ unter „Wiederholte Wörter“. Welche Wiederholung hilft dir, dich in der Szene zu orientieren?",
+      "placeholder": "Text hier einfügen oder eine .txt-/.md-Datei ablegen…",
+      "emptyPreview": "Füge Text ein oder wähle ein Beispiel, um die Markierungen zu sehen.",
+      "preset": "Beispiele",
+      "draftBtn": "Szenenentwurf",
+      "clear": "Leeren",
+      "openFile": ".txt / .md öffnen",
+      "copyMd": "Bericht kopieren",
+      "copied": "Markdown-Bericht kopiert",
+      "previewControls": "Markierungen filtern",
+      "directSpeech": "Nur Dialoge [D]",
+      "fltEcho": "Wiederholungen",
+      "fltSticky": "Funktionswortfilter",
+      "fltIndirect": "Indirekte Rede",
+      "dialogueGuide": "„Nur Dialoge“ hebt Text in einfachen Anführungszeichenpaaren hervor. Lies die Antworten laut. Erkennst du daran, wer spricht?",
+      "words": "Wörter",
+      "sents": "Sätze",
+      "asl": "Wörter pro Satz im Schnitt",
+      "dlg": "Anteil der Wörter in Zitaten",
+      "cv": "Streuung der Satzlängen",
+      "entropy": "Längen-Entropie (Bit)",
+      "sticky": "Sätze im Funktionswortfilter",
+      "indirect": "Hinweise auf indirekte Rede",
+      "stickyGuide": "Der Filter markiert Sätze ab 8 Wörtern, wenn mindestens 45 % ihrer Wörter auf der Liste stehen, etwa „und“, „sie“ oder „war“. Lies einen markierten Satz laut und prüfe, welche Verbindungen die Szene braucht.",
+      "moreTitle": "Weitere Werte zu Rhythmus und Dialog",
+      "moreGuide": "Die Streuung zeigt, wie stark die Satzlängen im Verhältnis zum Durchschnitt schwanken. Die Entropie steigt, wenn sich die Sätze gleichmäßiger auf die drei Gruppen verteilen.",
+      "voiceTitle": "Wörter pro Satz im Schnitt",
+      "vNar": "Erzähltext",
+      "vDlg": "Zitate",
+      "vCon": "Zitate minus Erzähltext",
+      "voiceGuide": "Bei −3 sind die Sätze in Zitaten im Schnitt drei Wörter kürzer als im Erzähltext.",
+      "rhythm": "Kurze und lange Sätze",
+      "s": "Kurz (≤ 7 Wörter)",
+      "m": "Mittel (8–24 Wörter)",
+      "c": "Lang (≥ 25 Wörter)",
+      "rhythmGuide": "Der Balken zeigt, wie sich deine Sätze auf die drei Längengruppen verteilen. Passt der Wechsel zur Szene?",
+      "sparkTitle": "Satz für Satz",
+      "sparkHover": "Je höher der Balken, desto länger der Satz.",
+      "sparkSentence": "Satz",
+      "sparkWords": "Wörter",
+      "echoTitle": "Wiederholte Wörter",
+      "noneEcho": "Keine passenden Wiederholungen gefunden.",
+      "echoGuide": "Die Sandbox zeigt bis zu 12 Wörter ab 4 Zeichen, die im ganzen Text mindestens 3-mal vorkommen. Funktionswörter wie „und“ bleiben außen vor. Wähle ein Wort für seine Fundstellen.",
+      "legEcho": "Wiederholtes Wort",
+      "legIndirect": "Hinweis auf indirekte Rede",
+      "legSticky": "Satz im Funktionswortfilter",
+      "metricReferences": {
+        "rhythm": "Satzlängen messen",
+        "echo": "Wiederholungen in der App",
+        "dialogue": "Wörter in Zitaten zählen",
+        "sticky": "Funktionswortfilter erklärt"
       },
-      aboutTitle: 'Was die Markierungen zeigen',
-      about: 'Die Sandbox erkennt Sätze, Zitate und Wiederholungen mit einfacheren Regeln als die Lixity-App. Blau markierte Wendungen wie „er sagte, dass“ weisen auf mögliche indirekte Rede hin. Überlege, wann die Erzählstimme zusammenfassen soll und wann du die Figur selbst sprechen lassen möchtest.',
-      cmpSandboxTitle: 'Browser-Sandbox (diese Seite)',
-      cmpSandbox: [
-        'Einzelne Szene oder lokale .txt/.md-Datei sofort prüfen',
-        'Satz-für-Satz-Puls, Stimmenkontrast & Nur-Dialog-Modus [D]',
-        'Wiederholte Wörter, Funktionswortfilter und Hinweise auf indirekte Rede',
-        'Markdown-Kurzbericht für Notizen kopieren'
+      "aboutTitle": "Was die Markierungen zeigen",
+      "about": "Die Sandbox erkennt Sätze, Zitate und Wiederholungen mit einfacheren Regeln als die Lixity-App. Blau markierte Wendungen wie „er sagte, dass“ weisen auf mögliche indirekte Rede hin. Überlege, wann die Erzählstimme zusammenfassen soll und wann du die Figur selbst sprechen lassen möchtest.",
+      "cmpSandboxTitle": "Browser-Sandbox (diese Seite)",
+      "cmpSandbox": [
+        "Einzelne Szene oder lokale .txt/.md-Datei sofort prüfen",
+        "Satz-für-Satz-Puls, Stimmenkontrast & Nur-Dialog-Modus [D]",
+        "Wiederholte Wörter, Funktionswortfilter und Hinweise auf indirekte Rede",
+        "Markdown-Kurzbericht für Notizen kopieren"
       ],
-      cmpLocalTitle: 'Volle Lixity-App & CLI (lokal installiert)',
-      cmpLocal: [
-        'Ganze Romane mit Kapitelmatrix (z* & Benjamini-Hochberg-FDR)',
-        'Figuren-Netzwerk, POV-Abstände, Szenen-Kohäsion & Inquit-Dichte',
-        'Manuskript-Editor mit Live-Sitzungspuls & SQLite-Revisionsdiff',
-        'Teleprompter zum Vorlesen und Dossiers mit verknüpften Quellen'
+      "cmpLocalTitle": "Volle Lixity-App & CLI (lokal installiert)",
+      "cmpLocal": [
+        "Ganze Romane mit Kapitelmatrix (z* & Benjamini-Hochberg-FDR)",
+        "Figuren-Netzwerk, POV-Abstände, Szenen-Kohäsion & Inquit-Dichte",
+        "Manuskript-Editor mit Live-Sitzungspuls & SQLite-Revisionsdiff",
+        "Teleprompter zum Vorlesen und Dossiers mit verknüpften Quellen"
       ],
-      footer: 'Hinweis: Diese Browser-Sandbox analysiert einzelne Passagen direkt auf deinem Gerät. Für ganze Romane mit Kapitelmatrix, Tempus- & Registeranalyse, Vorlese-Regie und lokaler SQLite-Revisionshistorie starte Lixity lokal auf deinem Rechner.',
-      privacy: 'Website-Messung', privacyHref: '../index-de.html#website-measurement',
-      legal: 'Impressum', legalHref: '../index-de.html#impressum'
+      "footer": "Hinweis: Diese Browser-Sandbox analysiert einzelne Passagen direkt auf deinem Gerät. Für ganze Romane mit Kapitelmatrix, Tempus- & Registeranalyse, Vorlese-Regie und lokaler SQLite-Revisionshistorie starte Lixity lokal auf deinem Rechner.",
+      "privacy": "Website-Messung",
+      "privacyHref": "../index-de.html#website-measurement",
+      "legal": "Impressum",
+      "legalHref": "../index-de.html#impressum",
+      "nextLanguage": "en",
+      "receiptOriginal": "warehouse-original-de",
+      "receiptRevision": "warehouse-revision-de",
+      "receiptNote": "Prüfe, ob Maras Frage nach der leeren Zeile in der kürzeren Fassung erhalten bleibt.",
+      "feedback": "Vergleich anonym bestätigen und zur Anleitung",
+      "receiptBack": "Zurück zu Mara und dem Beleg",
+      "receiptGuide": "../guides/first-look-de.html#quittung",
+      "installGuide": "../guides/installation-de.html#desktop"
     },
-    en: {
-      revisionTitle: "Warehouse 4: Why was the line left blank?", revisionNote: "Check whether both versions keep Mara’s question about the blank line.", revisionOriginal: "Load original sentence", revisionShorter: "Load shorter revision", revisionNext: "Inspect the marked passage in the chapter", revisionHref: "../guides/first-look.html#passage",
-      sourceTask: "Check a statement against its source", sourceTaskHref: "../guides/first-look.html#decision",
-      pageTitle: 'What changes when you rewrite a paragraph?',
-      skip: 'Skip to content', breadcrumbs: 'Breadcrumbs', homeLabel: 'Home', footerLabel: 'More information', backTop: 'Back to top ↑',
-      home: '../', install: 'Install locally', toggle: 'DE', switchLanguage: 'Auf Deutsch wechseln',
-      pill: 'Local in your browser · No upload',
-      title: 'What changes when you rewrite a paragraph?',
-      lead: 'Compare two versions of a sentence. The word count updates in your browser.',
-      editorTitle: 'Passage to try', resultsTitle: 'Passage at a glance',
-      draftGuide: 'Choose the scene draft, then select “hall” under “Repeated words”. Which repetition helps you find your bearings in the scene?',
-      placeholder: 'Paste your passage here or drop a .txt/.md file…',
-      emptyPreview: 'Paste text or choose an example to see highlights.',
-      preset: 'Examples', draftBtn: 'Scene draft', clear: 'Clear',
-      openFile: 'Open .txt / .md', copyMd: 'Copy report', copied: 'Markdown report copied',
-      previewControls: 'Filter highlights', directSpeech: 'Dialogue only [D]', fltEcho: 'Repeated words', fltSticky: 'Function-word filter', fltIndirect: 'Indirect speech',
-      dialogueGuide: '“Dialogue only” highlights text inside simple pairs of quotation marks. Read the replies aloud. Can you tell who is speaking?',
-      words: 'Words', sents: 'Sentences', asl: 'Average words per sentence', dlg: 'Share of words in quotes',
-      cv: 'Variation in sentence length', entropy: 'Length entropy (bits)',
-      sticky: 'Sentences matching the function-word filter', indirect: 'Possible indirect speech',
-      stickyGuide: 'The filter marks sentences of at least 8 words when 45% or more of their words are on the list, such as “and”, “she”, or “was”. Read a marked sentence aloud and check which connections the scene needs.',
-      moreTitle: 'More about rhythm and dialogue',
-      moreGuide: 'Variation shows how much sentence lengths differ relative to the average. Entropy increases when sentences are spread more evenly across the three groups.',
-      voiceTitle: 'Average words per sentence', vNar: 'Narration', vDlg: 'Quotes', vCon: 'Quotes minus narration',
-      voiceGuide: 'At −3, sentences in quotations are three words shorter on average than sentences in the narration.',
-      rhythm: 'Short and long sentences', s: 'Short (≤ 7 words)', m: 'Medium (8–24 words)', c: 'Long (≥ 25 words)',
-      rhythmGuide: 'The bar shows how many of your sentences fall into each length group. Does the mix fit the scene?',
-      sparkTitle: 'Sentence by sentence', sparkHover: 'A taller bar means a longer sentence.', sparkSentence: 'Sentence', sparkWords: 'words',
-      echoTitle: 'Repeated words', noneEcho: 'No matching repetitions found.',
-      echoGuide: 'The sandbox lists up to 12 words of at least four characters that appear three or more times anywhere in the passage. It skips common function words such as “and”. Select a word to see where it repeats.',
-      legEcho: 'Repeated word', legIndirect: 'Possible indirect speech', legSticky: 'Sentence matching the function-word filter',
-      metricReferences: {
-        rhythm: 'How sentence lengths are measured', echo: 'Repetitions in the app',
-        dialogue: 'How words in quotes are counted', sticky: 'How the function-word filter works'
+    "en": {
+      "revisionTitle": "Warehouse 4: Why was the line left blank?",
+      "revisionNote": "Check whether both versions keep Mara’s question about the blank line.",
+      "revisionOriginal": "Load original sentence",
+      "revisionShorter": "Load shorter revision",
+      "revisionNext": "Inspect the marked passage in the chapter",
+      "revisionHref": "../guides/first-look.html#passage",
+      "sourceTask": "Check a statement against its source",
+      "sourceTaskHref": "../guides/first-look.html#decision",
+      "pageTitle": "What changes when you rewrite a paragraph?",
+      "skip": "Skip to content",
+      "breadcrumbs": "Breadcrumbs",
+      "homeLabel": "Home",
+      "footerLabel": "More information",
+      "backTop": "Back to top ↑",
+      "home": "../",
+      "install": "Install locally",
+      "toggle": "DE",
+      "switchLanguage": "Auf Deutsch wechseln",
+      "pill": "Local in your browser · No upload",
+      "title": "What changes when you rewrite a paragraph?",
+      "lead": "Compare two versions of a sentence. The word count updates in your browser.",
+      "editorTitle": "Passage to try",
+      "resultsTitle": "Passage at a glance",
+      "draftGuide": "Choose the scene draft, then select “hall” under “Repeated words”. Which repetition helps you find your bearings in the scene?",
+      "placeholder": "Paste your passage here or drop a .txt/.md file…",
+      "emptyPreview": "Paste text or choose an example to see highlights.",
+      "preset": "Examples",
+      "draftBtn": "Scene draft",
+      "clear": "Clear",
+      "openFile": "Open .txt / .md",
+      "copyMd": "Copy report",
+      "copied": "Markdown report copied",
+      "previewControls": "Filter highlights",
+      "directSpeech": "Dialogue only [D]",
+      "fltEcho": "Repeated words",
+      "fltSticky": "Function-word filter",
+      "fltIndirect": "Indirect speech",
+      "dialogueGuide": "“Dialogue only” highlights text inside simple pairs of quotation marks. Read the replies aloud. Can you tell who is speaking?",
+      "words": "Words",
+      "sents": "Sentences",
+      "asl": "Average words per sentence",
+      "dlg": "Share of words in quotes",
+      "cv": "Variation in sentence length",
+      "entropy": "Length entropy (bits)",
+      "sticky": "Sentences matching the function-word filter",
+      "indirect": "Possible indirect speech",
+      "stickyGuide": "The filter marks sentences of at least 8 words when 45% or more of their words are on the list, such as “and”, “she”, or “was”. Read a marked sentence aloud and check which connections the scene needs.",
+      "moreTitle": "More about rhythm and dialogue",
+      "moreGuide": "Variation shows how much sentence lengths differ relative to the average. Entropy increases when sentences are spread more evenly across the three groups.",
+      "voiceTitle": "Average words per sentence",
+      "vNar": "Narration",
+      "vDlg": "Quotes",
+      "vCon": "Quotes minus narration",
+      "voiceGuide": "At −3, sentences in quotations are three words shorter on average than sentences in the narration.",
+      "rhythm": "Short and long sentences",
+      "s": "Short (≤ 7 words)",
+      "m": "Medium (8–24 words)",
+      "c": "Long (≥ 25 words)",
+      "rhythmGuide": "The bar shows how many of your sentences fall into each length group. Does the mix fit the scene?",
+      "sparkTitle": "Sentence by sentence",
+      "sparkHover": "A taller bar means a longer sentence.",
+      "sparkSentence": "Sentence",
+      "sparkWords": "words",
+      "echoTitle": "Repeated words",
+      "noneEcho": "No matching repetitions found.",
+      "echoGuide": "The sandbox lists up to 12 words of at least 4 characters that appear 3 or more times anywhere in the passage. It skips common function words such as “and”. Select a word to see where it repeats.",
+      "legEcho": "Repeated word",
+      "legIndirect": "Possible indirect speech",
+      "legSticky": "Sentence matching the function-word filter",
+      "metricReferences": {
+        "rhythm": "How sentence lengths are measured",
+        "echo": "Repetitions in the app",
+        "dialogue": "How words in quotes are counted",
+        "sticky": "How the function-word filter works"
       },
-      aboutTitle: 'What the highlights show',
-      about: 'The sandbox detects sentences, quotations, and repetitions using simpler rules than the Lixity app. Blue highlights on phrases such as “he said that” flag possible indirect speech. Consider when to have the narrator sum up and when to let the reader hear the character speak.',
-      cmpSandboxTitle: 'Browser sandbox (this page)',
-      cmpSandbox: [
-        'Inspect a single scene or local .txt/.md file immediately',
-        'Sentence-by-sentence pulse, voice contrast & Dialogue-only [D]',
-        'Repeated words, the function-word filter, and possible indirect speech',
-        'Copy a Markdown summary for your revision notes'
+      "aboutTitle": "What the highlights show",
+      "about": "The sandbox detects sentences, quotations, and repetitions using simpler rules than the Lixity app. Blue highlights on phrases such as “he said that” flag possible indirect speech. Consider when to have the narrator sum up and when to let the reader hear the character speak.",
+      "cmpSandboxTitle": "Browser sandbox (this page)",
+      "cmpSandbox": [
+        "Inspect a single scene or local .txt/.md file immediately",
+        "Sentence-by-sentence pulse, voice contrast & Dialogue-only [D]",
+        "Repeated words, the function-word filter, and possible indirect speech",
+        "Copy a Markdown summary for your revision notes"
       ],
-      cmpLocalTitle: 'Full Lixity App & CLI (installed locally)',
-      cmpLocal: [
-        'Full novels with chapter matrix (z* & Benjamini-Hochberg FDR)',
-        'Character network, POV spacing, scene cohesion & attribution tags',
-        'Manuscript editor with live session pulse & SQLite revision diff',
-        'Read-aloud teleprompter and dossiers with linked sources'
+      "cmpLocalTitle": "Full Lixity App & CLI (installed locally)",
+      "cmpLocal": [
+        "Full novels with chapter matrix (z* & Benjamini-Hochberg FDR)",
+        "Character network, POV spacing, scene cohesion & attribution tags",
+        "Manuscript editor with live session pulse & SQLite revision diff",
+        "Read-aloud teleprompter and dossiers with linked sources"
       ],
-      footer: 'Note: This browser sandbox analyzes single passages directly on your device. For full novels with a chapter matrix, tense & register analysis, read-aloud direction, and local SQLite revision history, run Lixity locally.',
-      privacy: 'Website measurement', privacyHref: '../index.html#website-measurement',
-      legal: 'Legal notice (Impressum)', legalHref: '../index.html#impressum'
+      "footer": "Note: This browser sandbox analyzes single passages directly on your device. For full novels with a chapter matrix, tense & register analysis, read-aloud direction, and local SQLite revision history, run Lixity locally.",
+      "privacy": "Website measurement",
+      "privacyHref": "../index.html#website-measurement",
+      "legal": "Legal notice (Impressum)",
+      "legalHref": "../index.html#impressum",
+      "nextLanguage": "de",
+      "receiptOriginal": "warehouse-original",
+      "receiptRevision": "warehouse-revision",
+      "receiptNote": "Check whether both versions keep Mara’s question about the blank line.",
+      "feedback": "Confirm the comparison anonymously and return to the guide",
+      "receiptBack": "Back to Mara and the receipt",
+      "receiptGuide": "../guides/first-look.html#receipt",
+      "installGuide": "../guides/installation.html#desktop"
     }
-  };
+  },
+  "defaultLanguage": "en",
+  "fileLimit": 120000,
+  "statusDurationMs": 2400,
+  "lesson": "receipt",
+  "presetLanguages": {
+    "effi-briest": "de",
+    "pride-prejudice": "en",
+    "rough-draft": "de",
+    "rough-draft-en": "en"
+  },
+  "revision": "warehouse-revision",
+  "limits": {
+    "shortMax": 7,
+    "longMin": 25,
+    "stickyWords": 8,
+    "stickyPercent": 45,
+    "echoLength": 4,
+    "echoCount": 3,
+    "echoLimit": 12
+  },
+  "draftButtons": {
+    "es": "Borrador de escena (Español)",
+    "fr": "Brouillon de scène (Français)",
+    "it": "Bozza di scena (Italiano)",
+    "nl": "Scèneontwerp (Nederlands)",
+    "pt": "Rascunho de cena (Português)"
+  },
+  "wordPattern": "[\\p{L}\\p{N}_]+",
+  "sentenceBoundary": "([.!?]+(?:\\s|$))",
+  "spark": {
+    "minScale": 10,
+    "padding": 2,
+    "minBarWidth": 2,
+    "gap": 1.5,
+    "minBarHeight": 4,
+    "verticalInset": 8,
+    "radius": 1.5,
+    "previewLength": 70
+  },
+  "drafts": {
+    "en": "rough-draft-en",
+    "de": "rough-draft",
+    "fr": "rough-draft-fr",
+    "es": "rough-draft-es",
+    "it": "rough-draft-it",
+    "pt": "rough-draft-pt",
+    "nl": "rough-draft-nl"
+  }
+};
+  // End sandbox catalog
+  const {presets: PRESETS, drafts: DRAFT_PRESETS, translations: I18N, limits} = sandbox;
+  const INDIRECT_RES = sandbox.indirect.map(pattern => new RegExp(pattern, 'gi'));
+  const QUOTATION_PAIR = new RegExp(sandbox.quotation, 'gu');
+  const STOP = new Set(sandbox.stop);
+  const WORD = new RegExp(sandbox.wordPattern, 'gu');
+  const SENTENCE_BOUNDARY = new RegExp(sandbox.sentenceBoundary);
+  function lengthBand(words) {
+    if (words <= limits.shortMax) return 'staccato';
+    if (words >= limits.longMin) return 'cascade';
+    return 'medium';
+  }
   const parameters = new URLSearchParams(window.location.search);
-  const receiptLesson = parameters.get('lesson') === 'receipt';
+  const receiptLesson = parameters.get('lesson') === sandbox.lesson;
   const initialPreset = parameters.get('preset');
   const hasPreset = Object.hasOwn(PRESETS, initialPreset);
   const requestedLanguage = parameters.get('lang');
-  const defaultLanguage = window.LixitySiteLanguage?.preferred(Object.keys(I18N)) || 'en';
-  const presetLanguages = {
-    'effi-briest': 'de', 'pride-prejudice': 'en',
-    [DRAFT_PRESETS.de]: 'de', [DRAFT_PRESETS.en]: 'en'
-  };
+  const defaultLanguage = window.LixitySiteLanguage?.preferred(Object.keys(I18N)) || sandbox.defaultLanguage;
+  const presetLanguages = sandbox.presetLanguages;
   let lang = Object.hasOwn(I18N, requestedLanguage)
     ? requestedLanguage
     : (hasPreset && presetLanguages[initialPreset]) || defaultLanguage;
-  const defaultPreset = receiptLesson && lang === 'de' ? 'warehouse-original-de' : DEFAULT_PRESET;
+  const defaultPreset = receiptLesson ? I18N[lang].receiptOriginal : sandbox.defaultPreset;
   const startingPreset = hasPreset ? initialPreset : defaultPreset;
-  const receiptGuide = {en: '../guides/first-look.html#receipt', de: '../guides/first-look-de.html#quittung'};
   let focusedEcho = '';
   let lastSnapshot = null;
   const el = id => document.getElementById(id);
@@ -407,8 +806,7 @@
     const hits = [];
     INDIRECT_RES.forEach(rx => {
       const re = new RegExp(rx.source, rx.flags);
-      let m;
-      while ((m = re.exec(text)) !== null) {
+      for (const m of text.matchAll(re)) {
         if (m[0].length) hits.push([m.index, m.index + m[0].length]);
       }
     });
@@ -421,7 +819,7 @@
   }
 
   function splitSentences(text) {
-    const parts = text.split(/([.!?]+(?:\s|$))/);
+    const parts = text.split(SENTENCE_BOUNDARY);
     const sentences = [];
     let offset = 0;
     for (let i = 0; i < parts.length; i += 2) {
@@ -441,25 +839,26 @@
     const svg = el('spark-svg');
     svg.replaceChildren();
     if (!sentDetails.length) return;
-    const maxLen = Math.max(10, ...sentDetails.map(d => d.n));
-    const width = 400, height = 56, pad = 2;
+    const spark = sandbox.spark;
+    const maxLen = Math.max(spark.minScale, ...sentDetails.map(d => d.n));
+    const {width, height} = svg.viewBox.baseVal;
     const step = width / sentDetails.length;
-    const barW = Math.max(2, step - 1.5);
+    const barW = Math.max(spark.minBarWidth, step - spark.gap);
     const ns = 'http://www.w3.org/2000/svg';
     const t = I18N[lang];
     sentDetails.forEach((d, i) => {
-      const h = Math.max(4, Math.round((d.n / maxLen) * (height - 8)));
+      const h = Math.max(spark.minBarHeight, Math.round((d.n / maxLen) * (height - spark.verticalInset)));
       const rect = document.createElementNS(ns, 'rect');
-      rect.setAttribute('x', (i * step + pad / 2).toFixed(1));
-      rect.setAttribute('y', String(height - h - 2));
+      rect.setAttribute('x', (i * step + spark.padding / 2).toFixed(1));
+      rect.setAttribute('y', String(height - h - spark.padding));
       rect.setAttribute('width', barW.toFixed(1));
       rect.setAttribute('height', String(h));
-      rect.setAttribute('rx', '1.5');
+      rect.setAttribute('rx', String(spark.radius));
       rect.setAttribute('class', 'spark-bar');
-      rect.setAttribute('fill', d.n <= 7 ? 'var(--staccato)' : (d.n >= 25 ? 'var(--cascade)' : 'var(--medium)'));
+      rect.setAttribute('fill', 'var(--' + lengthBand(d.n) + ')');
       const title = document.createElementNS(ns, 'title');
       const length = `${t.sparkSentence} ${i + 1} · ${d.n} ${t.sparkWords}`;
-      title.textContent = `${length} — ${d.text.slice(0, 70)}${d.text.length > 70 ? '…' : ''}`;
+      title.textContent = `${length} — ${d.text.slice(0, spark.previewLength)}${d.text.length > spark.previewLength ? '…' : ''}`;
       rect.appendChild(title);
       const showLength = () => { el('spark-hover').textContent = length; };
       rect.addEventListener('mouseenter', showLength);
@@ -471,12 +870,12 @@
   function analyze() {
     el('revision-status').textContent = '';
     const raw = input.value;
-    const words = raw.match(/[\p{L}\p{N}_]+/gu) || [];
+    const words = raw.match(WORD) || [];
     const sents = splitSentences(raw);
     const parts = raw.split(QUOTATION_PAIR);
     const dlgText = parts.filter((_, idx) => idx % 2 === 1).join(' ');
     const narText = parts.filter((_, idx) => idx % 2 === 0).join(' ');
-    const dlgWords = dlgText.match(/[\p{L}\p{N}_]+/gu) || [];
+    const dlgWords = dlgText.match(WORD) || [];
     const dlgSents = splitSentences(dlgText);
     const narSents = splitSentences(narText);
 
@@ -484,13 +883,14 @@
     const sentDetails = [];
     const stickyRanges = [];
     sents.forEach(({text, start, end}) => {
-      const sw = text.match(/[\p{L}\p{N}_]+/gu) || [];
+      const sw = text.match(WORD) || [];
       const n = sw.length;
       sentDetails.push({n, text});
-      if (n <= 7) shortC++; else if (n >= 25) longC++; else medC++;
-      if (n >= 8) {
+      const band = lengthBand(n);
+      if (band === 'staccato') shortC++; else if (band === 'cascade') longC++; else medC++;
+      if (n >= limits.stickyWords) {
         const glue = sw.filter(w => STOP.has(w.toLowerCase())).length;
-        if ((glue / n) >= 0.45) stickyRanges.push([start, end]);
+        if ((glue / n) >= limits.stickyPercent / 100) stickyRanges.push([start, end]);
       }
     });
     const stickyC = stickyRanges.length;
@@ -512,7 +912,7 @@
       entropyText = entropy.toFixed(2);
     }
 
-    const narAsl = narSents.length ? ((narText.match(/[\p{L}\p{N}_]+/gu) || []).length / narSents.length) : null;
+    const narAsl = narSents.length ? ((narText.match(WORD) || []).length / narSents.length) : null;
     const dlgAsl = dlgSents.length ? (dlgWords.length / dlgSents.length) : null;
     el('v-narration').textContent = narAsl !== null ? narAsl.toFixed(1) : '–';
     el('v-dialogue').textContent = dlgAsl !== null ? dlgAsl.toFixed(1) : '–';
@@ -549,9 +949,9 @@
     const counts = new Map();
     words.forEach(w => {
       const lw = w.toLowerCase();
-      if (lw.length >= 4 && !STOP.has(lw)) counts.set(lw, (counts.get(lw) || 0) + 1);
+      if (lw.length >= limits.echoLength && !STOP.has(lw)) counts.set(lw, (counts.get(lw) || 0) + 1);
     });
-    const echoes = Array.from(counts.entries()).filter(([, c]) => c >= 3).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    const echoes = Array.from(counts.entries()).filter(([, c]) => c >= limits.echoCount).sort((a, b) => b[1] - a[1]).slice(0, limits.echoLimit);
     const echoSet = new Set(echoes.map(([w]) => w));
     if (focusedEcho && !echoSet.has(focusedEcho)) focusedEcho = '';
     const list = el('echo-list');
@@ -600,7 +1000,7 @@
     function renderEchoes(text) {
       if (!echoSet.size) return esc(text);
       let html = '', position = 0;
-      for (const match of text.matchAll(/[\p{L}\p{N}_]+/gu)) {
+      for (const match of text.matchAll(WORD)) {
         const word = match[0];
         const key = word.toLowerCase();
         if (!echoSet.has(key)) continue;
@@ -667,7 +1067,7 @@
     }
     const install = el('sandbox-install');
     install.textContent = t.install;
-    install.href = lang === 'de' ? '../guides/installation-de.html#desktop' : '../guides/installation.html#desktop';
+    install.href = t.installGuide;
     install.hreflang = lang;
     el('lang-toggle').textContent = t.toggle;
     el('lang-toggle').lang = t.toggle.toLowerCase();
@@ -677,21 +1077,18 @@
     el('lead').textContent = t.lead;
     el('editor-title').textContent = t.editorTitle;
     el('revision-title').textContent = t.revisionTitle;
-    const revisionSuffix = receiptLesson && lang === 'de' ? '-de' : '';
-    el('revision-note').textContent = revisionSuffix
-      ? 'Prüfe, ob Maras Frage nach der leeren Zeile in der kürzeren Fassung erhalten bleibt.'
-      : t.revisionNote;
-    el('revision-original').dataset.preset = 'warehouse-original' + revisionSuffix;
-    el('revision-shorter').dataset.preset = 'warehouse-revision' + revisionSuffix;
+    el('revision-note').textContent = receiptLesson ? t.receiptNote : t.revisionNote;
+    el('revision-original').dataset.preset = receiptLesson ? t.receiptOriginal : sandbox.defaultPreset;
+    el('revision-shorter').dataset.preset = receiptLesson ? t.receiptRevision : sandbox.revision;
     updateComparisonFeedback();
     el('revision-original').textContent = t.revisionOriginal;
     const feedback = el('exercise-feedback');
-    feedback.href = receiptLesson ? receiptGuide[lang] : t.revisionHref;
-    feedback.textContent = lang === 'de' ? 'Vergleich anonym bestätigen und zur Anleitung' : 'Confirm the comparison anonymously and return to the guide';
+    feedback.href = receiptLesson ? t.receiptGuide : t.revisionHref;
+    feedback.textContent = t.feedback;
     el('revision-shorter').textContent = t.revisionShorter;
     const next = el('revision-next');
-    next.textContent = receiptLesson ? (lang === 'de' ? 'Zurück zu Mara und dem Beleg' : 'Back to Mara and the receipt') : t.revisionNext;
-    next.href = receiptLesson ? receiptGuide[lang] : t.revisionHref;
+    next.textContent = receiptLesson ? t.receiptBack : t.revisionNext;
+    next.href = receiptLesson ? t.receiptGuide : t.revisionHref;
     next.hreflang = lang;
     const sourceTask = el('source-task');
     sourceTask.textContent = t.sourceTask;
@@ -793,7 +1190,7 @@
     const reader = new FileReader();
     reader.onload = () => {
       focusedEcho = '';
-      input.value = String(reader.result || '').slice(0, 120000);
+      input.value = String(reader.result || '').slice(0, sandbox.fileLimit);
       analyze();
     };
     reader.readAsText(file, 'utf-8');
@@ -857,7 +1254,7 @@
     try {
       await navigator.clipboard.writeText(md);
       el('copy-status').textContent = t.copied;
-      setTimeout(() => { el('copy-status').textContent = ''; }, 2400);
+      setTimeout(() => { el('copy-status').textContent = ''; }, sandbox.statusDurationMs);
     } catch (_) {}
   });
 
@@ -870,7 +1267,7 @@
 
   el('lang-toggle').hidden = false;
   el('lang-toggle').addEventListener('click', () => {
-    lang = lang === 'de' ? 'en' : 'de';
+    lang = I18N[lang].nextLanguage;
     replaceParameter('lang', lang);
     applyLang();
   });

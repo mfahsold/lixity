@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-16T10:54:14.777438+00:00",
+  "created_at": "2026-12-16T11:20:43.817506+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 922141,
-      "sha256": "7e54fab827ab0d2e6ef68c0d945dfe4c8cb5465970071e67d2eda0314ca2a68c"
+      "byte_length": 922138,
+      "sha256": "2aa579567e63d85c7d86ef949341f9372284d55bf40bf7db8ea189ec147ac58d"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:69861915-a011-430f-92fe-f243d50737d0",
+    "id": "urn:uuid:de99b22b-b23a-4ac5-aa52-de43e7f21e9b",
     "language": "nl",
     "title": "De kist bij loods 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "6f051c6c22a2bc1ad7548600617a5ab9a5c907f8aa6c53c34486743615b5076d"
+    "snapshot": "ed4327b761ef2ebaf945c0ddb2b1d511962264c9c02a220f52db2469ad1edee6"
   },
   "schema_version": "lixity-read-only-site/1"
 }

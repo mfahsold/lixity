@@ -13,7 +13,7 @@ the built-in analysis runs offline.
 [Open the marked passage](https://lixity.de/demo/report.html) ·
 [Download the desktop preview](https://lixity.de/guides/installation.html#desktop)
 
-## Try one scene before installing
+## [Try the fiction writing workshop](https://lixity.de/guides/word-echo-en.html)
 
 > “Did you lock it?” Jonas asked.<br>
 > “I turned the key twice.”

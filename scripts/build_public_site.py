@@ -18,6 +18,7 @@ try:
         DOSSIER_PDF,
         LOCALIZED_SOCIAL_DURATION,
         LOCALIZED_TOUR_TIMING_PATH,
+        WORKSHOP,
     )
     from public_documents import iter_public_documents
 except ModuleNotFoundError:
@@ -28,6 +29,7 @@ except ModuleNotFoundError:
         DOSSIER_PDF,
         LOCALIZED_SOCIAL_DURATION,
         LOCALIZED_TOUR_TIMING_PATH,
+        WORKSHOP,
     )
     from scripts.public_documents import iter_public_documents
 
@@ -54,7 +56,7 @@ HOME_SCREENSHOTS = {
 HOME_SUPPORTING_SCREENSHOTS = ('dashboard-research-claims',)
 HERO_RESPONSIVE_WIDTHS = (1440,)
 SANDBOX_PAGE = Path('sandbox/index.html')
-ECHO_REVIEWED = '2026-12-16'
+ECHO_REVIEWED = WORKSHOP['reviewed']
 BLOG_INDEX = Path('blog/index.html')
 
 
@@ -80,10 +82,7 @@ def _home_path(lang: str, prefix: str = '') -> str:
 
 
 def _demo_entry_path(lang: str) -> str:
-    return {
-        'en': 'guides/first-look.html#receipt',
-        'de': 'guides/first-look-de.html#quittung',
-    }.get(lang, '#scene')
+    return WORKSHOP['editions'][lang]['demo_entry']
 
 
 def _navigation(lang: str, content: dict[str, str], prefix: str) -> dict[str, tuple[str, str, str]]:
@@ -490,11 +489,13 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         fields['home_path'] = _home_path(lang)
         fields['site_header'] = _render_header(header, dictionaries, lang)
         fields['back_top'] = _render_back_top(back_top, dictionaries, lang)
-        fields['install_path'] = 'guides/installation-de.html' if lang == 'de' else 'guides/installation.html'
-        fields['install_language'] = 'de' if lang == 'de' else 'en'
-        fields['sandbox_language'] = 'de' if lang == 'de' else 'en'
+        edition = WORKSHOP['editions'][lang]
+        interface = edition['interface']
+        fields['install_path'] = 'guides/' + edition['install']
+        fields['install_language'] = fields['sandbox_language'] = interface
         demo = DEMOS[lang]
-        reading_copy = demo if 'reader' in demo.publication_modes else DEMOS['en']
+        default_reader = DEMOS[WORKSHOP['readingEdition']]
+        reading_copy = demo if 'reader' in demo.publication_modes else default_reader
         fields['research_harbour_path'] = 'assets/research/' + harbour['filename']
         fields['research_harbour_width'] = str(harbour['width'])
         fields['research_harbour_height'] = str(harbour['height'])
@@ -504,26 +505,17 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         fields['demo_language'] = demo.language
         fields['reading_copy_path'] = reading_copy.publication_paths('reader')[0]
         fields['reading_copy_language'] = reading_copy.language
-        fields['audio_example_path'] = DEMOS['en'].publication_paths('reader')[0] + '#publication-audio-player'
-        fields['dossier_example_path'] = f'{DEMOS["en"].directory}/{DOSSIER_PDF}'
-        fields['chapter_review_path'] = (
-            'blog/romankapitel-pruefen-de.html' if lang == 'de' else 'blog/review-a-chapter.html'
-        )
-        fields['comparison_path'] = (
-            'guides/manuskriptanalyse-werkzeuge.html' if lang == 'de'
-            else 'guides/manuscript-analysis-tools.html'
-        )
-        fields['passage_guide_language'], fields['passage_guide_path'] = (
-            ('de', 'guides/first-look-de.html#beleg') if lang == 'de'
-            else ('en', 'guides/first-look.html#passage')
-        )
-        guided_start = lang in ('en', 'de')
-        entry = _demo_entry_path(lang)
-        fields['demo_start_path'] = entry
-        fields['tour_example_path'] = entry if guided_start else demo.report_path
+        fields['audio_example_path'] = default_reader.publication_paths('reader')[0] + '#publication-audio-player'
+        fields['dossier_example_path'] = f'{default_reader.directory}/{DOSSIER_PDF}'
+        guides = WORKSHOP['guides'][interface]
+        for key in ('chapter_review_path', 'comparison_path', 'passage_guide_path', 'evidence_clip_path',
+                    'chapter_revision_path'):
+            fields[key] = guides[key]
+        fields['passage_guide_language'] = fields['evidence_clip_lang'] = fields['chapter_revision_lang'] = interface
+        fields['tour_example_path'] = edition['tour'].replace('{report}', demo.report_path)
         fields['first_look_path'] = fields['passage_guide_path'].partition('#')[0]
-        fields['scene_path'] = entry if guided_start else demo.report_path + '#heatmap'
-        if guided_start:
+        fields['scene_path'] = edition['scene'].replace('{report}', demo.report_path)
+        if edition['scene_art'] == 'receipt':
             receipt = 'screenshots/dashboard-dossier-receipt.webp'
             fields.update(_png_fields(base, 'scene', receipt))
             mobile = _png_fields(base, 'receipt_mobile', 'screenshots/dashboard-dossier-receipt-mobile.webp')
@@ -534,14 +526,6 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         else:
             for field in ('image', 'source', 'width', 'height'):
                 fields[f'scene_{field}'] = fields[f'measurement_{field}']
-        fields['evidence_clip_lang'], fields['evidence_clip_path'] = (
-            ('de', 'blog/warehouse-4-dossier-pruefung-de.html#belegfilm') if lang == 'de'
-            else ('en', 'guides/first-look.html#decision')
-        )
-        fields['chapter_revision_lang'], fields['chapter_revision_path'] = (
-            ('de', 'blog/warehouse-4-dossier-pruefung-de.html#vorher-nachher') if lang == 'de'
-            else ('en', 'blog/lixity-093-manuscript-revision.html#try-the-swap')
-        )
         fields['alternates'] = '\n'.join(
             f'<link rel="alternate" hreflang="{code}" href="{page_url(code)}"/>'
             for code in LANGUAGES) + f'\n<link rel="alternate" hreflang="x-default" href="{BASE}"/>'
@@ -580,12 +564,134 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
     return results
 
 
+def _workshop_sections(
+    catalog: dict, lang: str, fields: dict[str, str], paragraphs: list[str], templates: dict[str, Template],
+) -> dict[str, str]:
+    """Resolve localized text keys and one-based source paragraph selections."""
+    links, sections = [], []
+    preview = {}
+    seen: set[str] = set()
+
+    def localized(key: str) -> str:
+        if not isinstance(key, str) or not fields.get(key, '').strip():
+            raise ValueError(f'Missing workshop text {key!r} in {lang}')
+        return fields[key]
+
+    def lines(source: str | list[int]) -> str:
+        if isinstance(source, str):
+            values = [localized(source)]
+        elif isinstance(source, list) and source and all(
+            type(n) is int and 1 <= n <= len(paragraphs) for n in source
+        ):
+            values = [html.escape(paragraphs[n - 1]) for n in source]
+        else:
+            raise ValueError(f'Invalid workshop paragraphs {source!r} in {lang}')
+        return '\n'.join(f'<p class="echo-prose">{value}</p>' for value in values)
+
+    for exercise in catalog['exercises']:
+        anchor, kind = exercise['id'], exercise['kind']
+        if (not re.fullmatch('[a-z][a-z0-9-]*', anchor) or anchor in seen
+                or anchor in {'exercises', 'top', 'content'} or anchor.startswith('echo-')):
+            raise ValueError(f'Invalid or duplicate workshop anchor {anchor!r}')
+        seen.add(anchor)
+        if kind not in templates:
+            raise ValueError(f'Unsupported workshop exercise {kind!r}')
+        title = localized(exercise['title'])
+        links.append(f'<li><a href="#{anchor}">{title}</a></li>')
+        values = dict(fields, anchor=anchor, title=title)
+        if kind == 'pair':
+            values.update(expanded=' open' if anchor == catalog['featured'] else '',
+                          first=lines(exercise['first']), second=lines(exercise['second']),
+                          reveal=localized(exercise['reveal']), prompt=localized(exercise['prompt']))
+            if anchor == catalog['featured']:
+                preview = {'featured_anchor': anchor, 'featured_text': values['first'],
+                           'featured_action': values['reveal']}
+        sections.append(templates[kind].substitute(values))
+    if not preview:
+        raise ValueError('Featured workshop exercise must reference a comparison pair')
+    if sum(item['kind'] == 'cut' for item in catalog['exercises']) != 1:
+        raise ValueError('Expected one interactive cut exercise')
+    return {**preview, 'exercise_links': '\n'.join(links), 'exercises': '\n'.join(sections)}
+
+
+def _sandbox_config(base: Path) -> dict:
+    settings = json.loads((base / 'scripts/sandbox.json').read_text(encoding='utf-8'))
+    limits = settings['limits']
+    for value in (settings['fileLimit'], settings['statusDurationMs'], *settings['spark'].values()):
+        if not isinstance(value, (float, int)) or isinstance(value, bool) or value <= 0:
+            raise ValueError('Invalid sandbox display or input limit')
+    for key in ('shortMax', 'longMin', 'echoLength', 'echoCount', 'echoLimit', 'stickyPercent', 'stickyWords'):
+        if type(limits.get(key)) is not int or limits[key] <= 0:
+            raise ValueError(f'Invalid sandbox limit {key}')
+    if limits['shortMax'] + 1 >= limits['longMin'] or limits['stickyPercent'] > 100:
+        raise ValueError('Invalid sandbox sentence thresholds')
+    values = dict(limits, mediumMin=limits['shortMax'] + 1, mediumMax=limits['longMin'] - 1)
+    interfaces = settings['translations']
+    if interfaces.keys() != {ed['interface'] for ed in WORKSHOP['editions'].values()}:
+        raise ValueError('Workshop and sandbox interfaces differ')
+    if settings['defaultLanguage'] not in interfaces:
+        raise ValueError('Unknown default sandbox language')
+    if settings['draftButtons'].keys() != DEMOS.keys() - interfaces.keys():
+        raise ValueError('Missing or extra sandbox draft button')
+    settings['drafts'] = {code: demo.draft_preset for code, demo in DEMOS.items()}
+    for lang, labels in interfaces.items():
+        edition = WORKSHOP['editions'][lang]
+        if labels['nextLanguage'] not in interfaces:
+            raise ValueError(f'Invalid sandbox language switch in {lang}')
+        for preset in (settings['defaultPreset'], settings['revision'], labels['receiptOriginal'], labels['receiptRevision']):
+            if preset not in settings['presets']:
+                raise ValueError(f'Unknown sandbox preset {preset!r}')
+        settings['presetLanguages'][settings['drafts'][lang]] = lang
+        labels['receiptGuide'] = '../' + edition['demo_entry']
+        labels['installGuide'] = '../guides/' + edition['install'] + '#desktop'
+        for key in ('s', 'm', 'c', 'stickyGuide', 'echoGuide'):
+            labels[key] = labels[key].format_map(values)
+    return settings
+
+
+def _render_sandbox(document: str, settings: dict, presets: dict[str, str]) -> str:
+    def replace_block(source: str, start: str, end: str, content: str) -> str:
+        if source.count(start) != 1 or source.count(end) != 1 or source.index(start) >= source.index(end):
+            raise ValueError(f'Invalid sandbox markers for {start}')
+        return source.partition(start)[0] + start + '\n' + content + '\n' + end + source.partition(end)[2]
+
+    if settings['presets'].keys() & presets.keys():
+        raise ValueError('Workshop draft conflicts with a sandbox preset')
+    payload = dict(settings, presets={**settings['presets'], **presets})
+    encoded = json.dumps(payload, ensure_ascii=False, indent=2).replace('<', r'\u003c')
+    document = replace_block(document, '  // Sandbox catalog (generated)', '  // End sandbox catalog',
+                             '  const sandbox = ' + encoded + ';')
+    buttons = '\n'.join(
+        f'        <button type="button" class="ctl ctl-sm" id="preset-draft-{code}"'
+        f' data-preset="{settings["drafts"][code]}" lang="{code}" aria-label="{html.escape(label)}">'
+        f'{code.upper()}</button>' for code, label in settings['draftButtons'].items()
+    )
+    document = replace_block(document, '        <!-- Workshop buttons (generated) -->',
+                             '        <!-- End workshop buttons -->', buttons)
+    language = re.search(r'<html lang="([^"]+)"', document)
+    if not language:
+        raise ValueError('Missing sandbox document language')
+    labels = settings['translations'][language[1]]
+    for element, key in [('leg-s', 's'), ('leg-m', 'm'), ('leg-c', 'c'),
+                         ('echo-guide', 'echoGuide'), ('sticky-guide', 'stickyGuide')]:
+        value = html.escape(labels[key]) + (' · 0' if element.startswith('leg-') else '')
+        document, count = re.subn(f'(?<=id="{element}">)[^<]*', lambda _, text=value: text, document)
+        if count != 1:
+            raise ValueError(f'Missing sandbox legend {element}')
+    return document
+
+
 def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str]:
     """Build the reading exercise and the sandbox presets from one reviewed draft."""
     def template(name: str) -> Template:
         return Template((base / 'docs/templates' / f'{name}.html.template').read_text(encoding='utf-8'))
 
     page = template('word-echo')
+    templates = {kind: template('workshop-' + kind) for kind in ('cut', 'pair')}
+    if WORKSHOP['editions'].keys() != DEMOS.keys():
+        raise ValueError('Workshop editions must match the published demos')
+    settings = _sandbox_config(base)
+    rules = WORKSHOP['excerpt']
     header, footer, back = (template(name) for name in ('site-header', 'site-footer', 'site-back-top'))
     pages = {}
     alternates = '\n'.join(
@@ -597,16 +703,18 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str
         path = Path(demo.echo_path)
         content = locales[lang]
         fields = {key: html.escape(value) for key, value in content.items()}
+        fields['echo_rule'] = fields['echo_rule'].format_map(settings['limits'])
         presets[demo.draft_preset] = content['echo_draft']
-        excerpt = '\n\n'.join(content['echo_draft'].split('\n\n')[:3])
-        _, question, answer = excerpt.split('\n\n')
-        fields.update(draft_question=html.escape(question), draft_answer=html.escape(answer))
+        paragraphs = content['echo_draft'].split('\n\n')
+        if not 0 < rules['paragraphs'] <= len(paragraphs):
+            raise ValueError(f'Invalid workshop excerpt length in {lang}')
+        excerpt = '\n\n'.join(paragraphs[:rules['paragraphs']])
         sentence = content['echo_sentence']
         pattern = re.compile(r'\b' + re.escape(content['echo_word']) + r'\b')
         shorter = excerpt.replace(sentence, content['echo_cut'])
-        if (excerpt.count(sentence) != 1 or len(pattern.findall(excerpt)) != 3
-                or len(pattern.findall(shorter)) != 2):
-            raise ValueError(f'Check the three echo occurrences and the single cut in {lang}')
+        if (excerpt.count(sentence) != 1 or len(pattern.findall(excerpt)) != rules['original']
+                or len(pattern.findall(shorter)) != rules['shorter']):
+            raise ValueError(f'Check the configured echo occurrences and the single cut in {lang}')
 
         def prose(text: str, word: re.Pattern[str] = pattern) -> str:
             return '\n'.join(
@@ -614,7 +722,8 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str
                 for part in text.split('\n\n')
             )
 
-        interface = 'de' if lang == 'de' else 'en'
+        edition = WORKSHOP['editions'][lang]
+        interface = edition['interface']
         fields.update(_png_fields(base, 'share', home_share_card_path(lang)))
         fields.update(
             lang=lang, home=_home_path(lang, "../"), canonical=BASE + demo.echo_path, alternates=alternates,
@@ -628,7 +737,7 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str
             ),
             original=prose(excerpt), shorter=prose(shorter), preset=demo.draft_preset,
             interface=interface, demo_path=demo.report_path,
-            install_path='installation-de.html' if interface == 'de' else 'installation.html',
+            install_path=edition['install'],
         )
         fields['markdown'] = path.name + '.md'
         fields['structured'] = json.dumps({
@@ -638,19 +747,11 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]]) -> dict[str, str
             'image': {'@type': 'ImageObject', 'url': fields['share_image_url'],
                       'width': int(fields['share_width']), 'height': int(fields['share_height'])},
         }, ensure_ascii=False).replace('<', r'\u003c')
+        fields.update(_workshop_sections(WORKSHOP, lang, fields, paragraphs, templates))
         pages[demo.echo_path] = page.substitute(fields)
 
     sandbox = (base / 'docs' / SANDBOX_PAGE).read_text(encoding='utf-8')
-    start, end = '    // Localized drafts (generated)', '  // End localized drafts'
-    if sandbox.count(start) != 1 or sandbox.count(end) != 1:
-        raise ValueError('Missing localized draft markers')
-    entries = ',\n'.join(
-        f'    {json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}'
-        for key, value in presets.items()
-    ).replace('<', r'\u003c')
-    names = json.dumps({code: demo.draft_preset for code, demo in DEMOS.items()})
-    pages[str(SANDBOX_PAGE)] = (sandbox.partition(start)[0] + start + '\n' + entries
-                               + '\n  };\n  const DRAFT_PRESETS = ' + names + ';\n' + end + sandbox.partition(end)[2])
+    pages[str(SANDBOX_PAGE)] = _render_sandbox(sandbox, settings, presets)
     return pages
 
 

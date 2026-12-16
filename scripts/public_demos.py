@@ -2,8 +2,56 @@
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from datetime import date
+from pathlib import Path, PurePosixPath
+
+
+def load_workshop(path: Path) -> dict:
+    """Validate shared public destinations before producing any links."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    date.fromisoformat(data["reviewed"])
+    presets: set[str] = set()
+    for lang, entry in data["editions"].items():
+        if not re.fullmatch(r"[a-z]+", lang) or not re.fullmatch(r"[a-z]+", entry["interface"]):
+            raise ValueError(f"Invalid workshop language for {lang}")
+        if not re.fullmatch(r"[a-z0-9-]+", entry["preset"]) or entry["preset"] in presets:
+            raise ValueError(f"Invalid or duplicate workshop preset for {lang}")
+        presets.add(entry["preset"])
+        if entry["scene_art"] not in {"receipt", "measurement"}:
+            raise ValueError(f"Unknown scene artwork for {lang}")
+        for key in ("demo_entry", "scene", "tour"):
+            dest = entry[key].replace("{report}", "report.html")
+            if not re.fullmatch(r"[a-z#][a-z0-9./#_-]*", dest) or ".." in dest:
+                raise ValueError(f"Invalid {key} path for {lang}")
+        if not re.fullmatch(r"[a-z0-9-]+[.]html", entry["install"]):
+            raise ValueError(f"Invalid installation guide for {lang}")
+        if data["page"].count("{language}") != 1 or not re.fullmatch(
+            r"guides/[a-z0-9-]+[.]html", data["page"].replace("{language}", lang)
+        ):
+            raise ValueError("Invalid workshop guide path")
+    if data["guides"].keys() != {entry["interface"] for entry in data["editions"].values()}:
+        raise ValueError("Missing or extra workshop guide language")
+    for links in data["guides"].values():
+        for dest in links.values():
+            if not re.fullmatch(r"[a-z][a-z0-9./#_-]*", dest) or ".." in dest:
+                raise ValueError(f"Invalid workshop destination {dest!r}")
+    for route in data["routes"]:
+        target = route["target"]
+        if target in {"site", "publication", "fragment"}:
+            url = route["path"].replace("{language}", "language")
+            if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9./?=&_-]*", url) or ".." in url:
+                raise ValueError(f"Invalid demo route {url!r}")
+        elif target not in {"workshop", "passages"}:
+            raise ValueError(f"Unknown demo route {target!r}")
+    if sum(route["target"] == "workshop" for route in data["routes"]) != 1:
+        raise ValueError("Expected one workshop route")
+    return data
+
+
+WORKSHOP = load_workshop(Path(__file__).with_name("workshop.json"))
 
 # Shared CSS/JS/diagram bundles materialized once under docs/demo/assets/ and
 # referenced relatively by all seven localized reports and reading publications.
@@ -73,11 +121,11 @@ class PublicDemo:
 
     @property
     def echo_path(self) -> str:
-        return f'guides/word-echo-{self.language}.html'
+        return WORKSHOP["page"].replace("{language}", self.language)
 
     @property
     def draft_preset(self) -> str:
-        return 'rough-draft' if self.language == 'de' else f'rough-draft-{self.language}'
+        return WORKSHOP["editions"][self.language]["preset"]
 
     @property
     def tour_asset_stem(self) -> str:

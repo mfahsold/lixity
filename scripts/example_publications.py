@@ -46,6 +46,7 @@ from scripts.public_demos import (
     DOSSIER_PDF,
     SHARED_DEMO_ASSETS,
     SHARED_DEMO_MEDIA,
+    WORKSHOP,
     PublicDemo,
 )
 
@@ -244,18 +245,6 @@ def _write_shared_assets(demo_root: Path, shared_assets: dict[str, bytes]) -> No
         _write_atomic(demo_root / name, content)
 
 
-# Keep the report's shortcuts in the language of the manuscript and its controls.
-_DEMO_ROUTES = {
-    "en": ("Explore this draft", "Compare chapters", "Find the corrected record", "Open research"),
-    "de": ("Im Entwurf stöbern", "Kapitel vergleichen", "Zur Berichtigung im Zollvermerk", "Recherche öffnen"),
-    "es": ("Explora el borrador", "Comparar capítulos", "Ir a la rectificación", "Abrir la investigación"),
-    "fr": ("Explore le brouillon", "Comparer les chapitres", "Lire la rectification", "Ouvrir la recherche"),
-    "it": ("Esplora la bozza", "Confronta i capitoli", "Leggi la rettifica", "Apri la ricerca"),
-    "nl": ("Verken het concept", "Hoofdstukken vergelijken", "Lees de correctie", "Open het onderzoek"),
-    "pt": ("Explora o rascunho", "Comparar capítulos", "Ler a retificação", "Abrir a pesquisa"),
-}
-
-
 def _demo_routes(document: str, demo: PublicDemo, project: Path, text: str) -> str:
     """Place localized routes next to the standard project controls."""
     from lixity.config import read_explicit_project_config, resolve_thresholds
@@ -263,7 +252,10 @@ def _demo_routes(document: str, demo: PublicDemo, project: Path, text: str) -> s
     from lixity.ui.components import details_start
 
     language = demo.language
-    heading, compare, corrected, research = _DEMO_ROUTES[language]
+    copy = json.loads((ROOT / "docs/locales" / f"{language}.json").read_text(encoding="utf-8"))
+    heading = copy["route_heading"]
+    edition = WORKSHOP["editions"][language]
+    copy.update(edition.get("labels", {}))
     settings = read_explicit_project_config(project)
     config, _ = resolve_document_config(text, language, project_config=settings)
     paragraphs, _ = profile_document(text, config, resolve_thresholds(project_config=settings))
@@ -274,27 +266,23 @@ def _demo_routes(document: str, demo: PublicDemo, project: Path, text: str) -> s
             raise ValueError(f"{language}: cannot identify the demo passage {quote!r}")
         return matches[0]
 
-    corrections = {
-        "en": "The crate was first opened at the customs station",
-        "de": "Die erstmalige Eröffnung der Kiste erfolgte am 15. Oktober",
-    }
-    quote = corrections[language] if language in corrections else localized_demo_copy(language)["anchor"]
-    routes = [(passage(quote), corrected), ("#matrix", compare), ("#research-manager", research)]
-    if language == "de":
-        routes.insert(0, (passage("Die Zeile für die Empfangsbestätigung war leer."), "Zur leeren Empfangszeile"))
-        routes.insert(1, (passage("taucht er in keinem Wiegebuch auf"), "Am Entwurf von Kapitel 7 weiterlesen"))
     prefix = "../" * len(PurePosixPath(demo.directory).parts)
-    copy = json.loads((ROOT / "docs/locales" / f"{language}.json").read_text(encoding="utf-8"))
-    routes.append((prefix + demo.echo_path, copy["echo_link"]))
-    if demo.publication_modes:
-        reader, companion, exercise = {
-            "en": ("Reading copy", "Companion notes", "Try the sentence"),
-            "de": ("Lesefassung", "Begleitheft", "Den Satz ausprobieren"),
-        }[language]
-        routes.extend([
-            ("reader/index.html", reader), ("companion/index.html", companion),
-            (f"{prefix}sandbox/index.html?lang={language}&lesson=receipt", exercise),
-        ])
+    routes = []
+    for route in WORKSHOP["routes"]:
+        target = route["target"]
+        if target == "workshop":
+            href = prefix + demo.echo_path
+        elif target == "passages":
+            routes.extend((passage(extra["quote"]), copy[extra["label"]])
+                          for extra in edition.get("before_correction", []))
+            href = passage(edition.get("correction") or localized_demo_copy(language)["anchor"])
+        elif target == "fragment":
+            href = "#" + route["path"]
+        else:
+            if not demo.publication_modes:
+                continue
+            href = (prefix if target == "site" else "") + route["path"].replace("{language}", language)
+        routes.append((href, copy[route["label"]]))
     items = "".join(
         f'<li><a href="{html.escape(href, quote=True)}">{html.escape(label)}</a></li>'
         for href, label in routes

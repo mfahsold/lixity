@@ -59,7 +59,7 @@ $site_header
 <h1 id="intro-title">$headline</h1>
 <div class="home-intro-copy"><p class="home-lead">$intro</p>
 <div class="hero-cta">
-<a class="ctl primary" href="$demo_start_path" hreflang="$lang" id="exercise-cta">$demo_start_label</a>
+<a class="ctl primary" href="$echo_path" hreflang="$lang" id="exercise-cta">$echo_link</a>
 <a class="home-preview-link" href="$install_path#desktop" hreflang="$install_language" id="download-cta">$hero_preview_cta</a>
 </div></div>
 </div>

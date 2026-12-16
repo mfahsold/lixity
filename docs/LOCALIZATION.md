@@ -51,12 +51,50 @@ simpler rules, explorable read-only manuscript with research, and a recorded
 save/export workflow. The function-word count belongs inside the mark
 explanation, not in the homepage promise.
 
-The [word repetition exercise](guides/word-echo-en.html) has seven static
-editions. Each excerpt uses the first three paragraphs of its own localized
-sandbox draft. Highlighting follows one reviewed word in this example. The
-full draft may have further occurrences. Opening the sandbox starts the
-original text and never transfers which version a reader chose. The exercise
-language links switch editions without changing the saved site preference.
+### Configure the writing workshop
+
+The [workshop](guides/word-echo-en.html) retains its original published
+address in each language. The homepage, demo and sitemap use the same
+catalog in `scripts/workshop.json`. This is a build input. No editor or
+runtime download is required.
+
+- Reorder the `exercises` array to change the index and reading order together.
+  Keep published IDs stable for incoming links. Set `featured` to a pair ID
+  for the opening excerpt. Its comparison opens by default.
+- To add a comparison, copy one `pair` entry. Give it a unique lowercase ID
+  and point its title, reveal and prompt to keys in every `docs/locales/*.json`.
+  Each side accepts a text key or a list of one-based paragraph numbers
+  from that edition’s `echo_draft`. Plain text is escaped on output.
+- Keep one `cut` exercise. Its excerpt length and expected counts are in
+  `excerpt`. Check the localized word, original sentence, replacement and
+  explanation together. The sandbox always receives the entire original draft.
+- The `editions` entries select the preset, interface, installation page,
+  scene, artwork and tour destinations. The `routes` array orders the report
+  links. Common labels live in the locale files. Edition-only labels and
+  passage anchors live with the edition. Passage quotes must match exactly
+  once. Reader and companion links require a published reading edition.
+- Update `reviewed` after editorial review. Run `make examples` for demo
+  changes, then `make docs-sync`, `make docs-check` and
+  `node tests/browser/pages-language.cjs`. Verify the generated language
+  links, keyboard controls and fragment URLs. Existing repetition counters
+  measure the cut exercise only. A visit does not establish completion.
+
+### Configure the browser exercise
+
+Edit `scripts/sandbox.json` for the editable practice text, language controls,
+word and sentence patterns, quotation pairs, indirect speech patterns,
+function words, input limit and chart settings. The generated data is embedded
+in the static page. The browser does not need to fetch a configuration file.
+Use JavaScript regular expressions and retain the single capturing group for
+quotation and sentence splitting. Check the browser tests after changing patterns.
+
+The `limits` fields govern the rhythm bands, minimum sentence length and
+function-word share, repeated-word length, frequency and list size. The
+builder derives the middle band and expands the same limits in the localized
+explanations. Review the examples again if changing a threshold affects
+whether a particular word appears. The built-in desktop engine has its own
+documented analysis profiles. The sandbox uses a shared German and English
+function-word list and simplified rules in every edition.
 
 The Sandbox uses a German or English interface. Its entry from the German
 product page uses `?lang=de`; the other product pages open `?lang=en`. This
@@ -66,7 +104,7 @@ preference or the browser's languages. Switching within the Sandbox updates
 its URL while retaining the current text and the saved website preference.
 Each homepage links to its own Warehouse 4 report, with a matching manuscript
 and analysis profile. All homepages also offer the German `effi-briest` preset
-as a separate exercise. The preset selects German analysis for its text. The
+as a separate exercise. The preset supplies the German text. The
 linked German or English Sandbox interface stays as chosen.
 
 The research example starts from the same question in all seven editions.

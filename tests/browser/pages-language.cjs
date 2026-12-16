@@ -131,8 +131,10 @@ async function checkHeroImage(page, theme, language = 'en') {
     return {context, page, errors};
   }
   try {
+    const catalog = require('../../scripts/workshop.json');
+    const pairs = catalog.exercises.filter(item => item.kind === 'pair');
     for (const language of Object.keys(demoReports)) {
-      const route = 'guides/word-echo-' + language + '.html';
+      const route = catalog.page.replace('{language}', language);
       for (const {width, height} of homeWidths) {
         const {page, context, errors} = await open({route, width, height, blocked: true,
           colorScheme: width === 320 ? 'dark' : 'light'});
@@ -157,14 +159,17 @@ async function checkHeroImage(page, theme, language = 'en') {
           await expect(echo.locator('.echo-word:visible')).toHaveCount(3);
           await expect(page.locator('#echo-result')).toBeEmpty();
           const excerpt = await page.locator('#echo-original p').allTextContents();
-          for (const id of ['rhythm', 'dialogue']) {
-            await page.locator('a[href="#' + id + '"]').press('Enter');
+          for (const {id} of pairs) {
+            await page.locator('.workshop-index a[href="#' + id + '"]').press('Enter');
             const section = page.locator('section[aria-labelledby="' + id + '"]');
-            await section.locator('summary').press('Enter');
+            if (id === catalog.featured) {
+              await page.locator('.workshop-preview .primary').click();
+              await expect(section.locator('details .echo-prose').first()).toBeInViewport();
+            } else await section.locator('summary').press('Enter');
             const lines = section.locator('details .echo-prose');
             await expect(lines.first()).toBeVisible();
             if (id === 'dialogue') assert.deepEqual(await lines.allTextContents(), excerpt.slice(1));
-            else {
+            else if (id === 'rhythm') {
               const words = text => text.toLowerCase().replace(/[.,]/g, '');
               assert.equal(words(await lines.first().innerText()), words(await section.locator('.echo-prose').first().innerText()));
             }
@@ -182,9 +187,9 @@ async function checkHeroImage(page, theme, language = 'en') {
     const fallback = await open({route:'guides/word-echo-en.html', javaScriptEnabled:false});
     await expect(fallback.page.locator('.echo-word:visible')).toHaveCount(5);
     await expect(fallback.page.locator('#echo-controls')).toBeHidden();
-    for (const id of ['rhythm', 'dialogue']) {
+    for (const {id} of pairs) {
       const section = fallback.page.locator('section[aria-labelledby="' + id + '"]');
-      await section.locator('summary').press('Enter');
+      if (id !== catalog.featured) await section.locator('summary').press('Enter');
       await expect(section.locator('details p').first()).toBeVisible();
     }
     await fallback.context.close();
@@ -298,13 +303,16 @@ async function checkHeroImage(page, theme, language = 'en') {
           const exercise = page.locator('.hero-cta .primary');
           const guidedAnchor = language === 'de' ? 'quittung' : 'receipt';
           const guidedPath = `${firstLook}#${guidedAnchor}`;
-          await expect(exercise).toHaveAttribute('href', reviewLocale ? guidedPath : '#scene');
+          await expect(exercise).toHaveAttribute('href', await page.locator('#echo-cta').getAttribute('href'));
           if (language === 'de' && width === 320) await expect(exercise).toBeInViewport({ratio: 1});
           await expect(page.locator('#example-cta')).toHaveAttribute('href', demoReports[language]);
           await expect(page.locator('#example-cta')).toHaveAttribute('hreflang', language);
           await expect(heroActions.nth(1)).toHaveAttribute('href', language === 'de' ? 'guides/installation-de.html#desktop' : 'guides/installation.html#desktop');
           if (reviewLocale && width === 390) {
             await exercise.click();
+            await expect(page.locator('.workshop-index')).toBeVisible();
+            await page.goBack();
+            await page.locator('#scene-cta').click();
             await expect(page).toHaveURL(`${origin}/lixity/${guidedPath}`);
             await expect(page.locator('h1#' + guidedAnchor)).toBeVisible();
             await page.locator('#try-receipt').click();

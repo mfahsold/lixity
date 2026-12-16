@@ -1766,8 +1766,8 @@ async function checkSandboxQuotationPairs(page) {
             const locale = route ? route.slice(6, 8) : 'en';
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
             const sandboxLanguage = locale === 'de' ? 'de' : 'en';
-            const firstLesson = {en: 'guides/first-look.html#receipt', de: 'guides/first-look-de.html#quittung'};
-            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', firstLesson[locale] || '#scene');
+            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href',
+              await page.locator('#echo-cta').getAttribute('href'));
             await expect(page.locator('#example-cta')).toHaveAttribute('href', demoReports[locale]);
             await expect(page.locator('#example-cta')).toHaveAttribute('hreflang', locale);
             await expect(page.locator(`#research-workspace a[href="${demoReports[locale]}#research-manager"]`))
@@ -1848,6 +1848,9 @@ async function checkSandboxQuotationPairs(page) {
         await expect(page).toHaveURL(isDemoReportURL);
         await page.goto(origin + '/lixity/');
         await page.locator('#exercise-cta').click();
+        await expect(page.locator('.workshop-index')).toBeVisible();
+        await page.goto(origin + '/lixity/');
+        await page.locator('#scene-cta').click();
         await expect(page).toHaveURL(origin + '/lixity/guides/first-look.html#receipt');
         await expect(page.locator('#try-receipt')).toBeVisible();
         await page.goto(origin + '/lixity/');

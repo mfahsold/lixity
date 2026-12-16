@@ -9,7 +9,12 @@ preparing a reading copy.
 
 ## Try a revision before opening a project
 
-[Compare the hallway scene](guides/word-echo-en.html) in your language.
+Open the [writing workshop](guides/word-echo-en.html) in your language.
+Choose a question from the index. Try [a conflict](guides/word-echo-en.html#conflict)
+and ask who has to decide what happens next. The examples are independent
+variations on a scene. Use the example project link to explore a longer manuscript.
+
+[Compare the hallway scene](guides/word-echo-en.html#repetition).
 Read the draft aloud, switch to **Shorter**, then switch back. Which pause
 works better before you hear the scraping? Mark the repetitions if useful.
 Choose the version to keep. You can change your mind or clear the choice.

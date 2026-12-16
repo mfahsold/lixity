@@ -1,0 +1,260 @@
+{
+  "reviewed": "2026-12-16",
+  "page": "guides/word-echo-{language}.html",
+  "excerpt": {
+    "paragraphs": 3,
+    "original": 3,
+    "shorter": 2
+  },
+  "editions": {
+    "de": {
+      "interface": "de",
+      "install": "installation-de.html",
+      "preset": "rough-draft",
+      "before_correction": [
+        {
+          "quote": "Die Zeile für die Empfangsbestätigung war leer.",
+          "label": "route_blank"
+        },
+        {
+          "quote": "taucht er in keinem Wiegebuch auf",
+          "label": "route_next"
+        }
+      ],
+      "correction": "Die erstmalige Eröffnung der Kiste erfolgte am 15. Oktober",
+      "labels": {
+        "route_blank": "Zur leeren Empfangszeile",
+        "route_next": "Am Entwurf von Kapitel 7 weiterlesen",
+        "route_reader": "Lesefassung",
+        "route_companion": "Begleitheft",
+        "route_exercise": "Den Satz ausprobieren"
+      },
+      "demo_entry": "guides/first-look-de.html#quittung",
+      "scene": "guides/first-look-de.html#quittung",
+      "tour": "guides/first-look-de.html#quittung",
+      "scene_art": "receipt"
+    },
+    "en": {
+      "interface": "en",
+      "install": "installation.html",
+      "preset": "rough-draft-en",
+      "correction": "The crate was first opened at the customs station",
+      "labels": {
+        "route_reader": "Reading copy",
+        "route_companion": "Companion notes",
+        "route_exercise": "Try the sentence"
+      },
+      "demo_entry": "guides/first-look.html#receipt",
+      "scene": "guides/first-look.html#receipt",
+      "tour": "guides/first-look.html#receipt",
+      "scene_art": "receipt"
+    },
+    "fr": {
+      "interface": "en",
+      "install": "installation.html",
+      "preset": "rough-draft-fr",
+      "demo_entry": "#scene",
+      "scene": "{report}#heatmap",
+      "tour": "{report}",
+      "scene_art": "measurement"
+    },
+    "es": {
+      "interface": "en",
+      "install": "installation.html",
+      "preset": "rough-draft-es",
+      "demo_entry": "#scene",
+      "scene": "{report}#heatmap",
+      "tour": "{report}",
+      "scene_art": "measurement"
+    },
+    "it": {
+      "interface": "en",
+      "install": "installation.html",
+      "preset": "rough-draft-it",
+      "demo_entry": "#scene",
+      "scene": "{report}#heatmap",
+      "tour": "{report}",
+      "scene_art": "measurement"
+    },
+    "nl": {
+      "interface": "en",
+      "install": "installation.html",
+      "preset": "rough-draft-nl",
+      "demo_entry": "#scene",
+      "scene": "{report}#heatmap",
+      "tour": "{report}",
+      "scene_art": "measurement"
+    },
+    "pt": {
+      "interface": "en",
+      "install": "installation.html",
+      "preset": "rough-draft-pt",
+      "demo_entry": "#scene",
+      "scene": "{report}#heatmap",
+      "tour": "{report}",
+      "scene_art": "measurement"
+    }
+  },
+  "exercises": [
+    {
+      "id": "repetition",
+      "kind": "cut",
+      "title": "echo_title"
+    },
+    {
+      "id": "rhythm",
+      "kind": "pair",
+      "title": "rhythm_title",
+      "first": "rhythm_line",
+      "second": "rhythm_split",
+      "reveal": "rhythm_try",
+      "prompt": "rhythm_read"
+    },
+    {
+      "id": "dialogue",
+      "kind": "pair",
+      "title": "dialogue_title",
+      "first": "dialogue_yes",
+      "second": [
+        2,
+        3
+      ],
+      "reveal": "dialogue_try",
+      "prompt": "dialogue_read"
+    },
+    {
+      "id": "perspective",
+      "kind": "pair",
+      "title": "perspective_title",
+      "first": "perspective_first",
+      "second": "perspective_second",
+      "reveal": "workshop_reveal",
+      "prompt": "perspective_prompt"
+    },
+    {
+      "id": "conflict",
+      "kind": "pair",
+      "title": "conflict_title",
+      "first": "conflict_first",
+      "second": "conflict_second",
+      "reveal": "workshop_reveal",
+      "prompt": "conflict_prompt"
+    },
+    {
+      "id": "presence",
+      "kind": "pair",
+      "title": "presence_title",
+      "first": "presence_first",
+      "second": "presence_second",
+      "reveal": "workshop_reveal",
+      "prompt": "presence_prompt"
+    },
+    {
+      "id": "tense",
+      "kind": "pair",
+      "title": "tense_title",
+      "first": "tense_first",
+      "second": "tense_second",
+      "reveal": "workshop_reveal",
+      "prompt": "tense_prompt"
+    },
+    {
+      "id": "distance",
+      "kind": "pair",
+      "title": "distance_title",
+      "first": "distance_first",
+      "second": "distance_second",
+      "reveal": "workshop_reveal",
+      "prompt": "distance_prompt"
+    },
+    {
+      "id": "setting",
+      "kind": "pair",
+      "title": "setting_title",
+      "first": "setting_first",
+      "second": "setting_second",
+      "reveal": "workshop_reveal",
+      "prompt": "setting_prompt"
+    },
+    {
+      "id": "foreshadowing",
+      "kind": "pair",
+      "title": "foreshadowing_title",
+      "first": "foreshadowing_first",
+      "second": "foreshadowing_second",
+      "reveal": "workshop_reveal",
+      "prompt": "foreshadowing_prompt"
+    },
+    {
+      "id": "ending",
+      "kind": "pair",
+      "title": "ending_title",
+      "first": "ending_first",
+      "second": "ending_second",
+      "reveal": "workshop_reveal",
+      "prompt": "ending_prompt"
+    },
+    {
+      "id": "revision",
+      "kind": "pair",
+      "title": "revision_title",
+      "first": "revision_first",
+      "second": "revision_second",
+      "reveal": "workshop_reveal",
+      "prompt": "revision_prompt"
+    }
+  ],
+  "routes": [
+    {
+      "target": "workshop",
+      "label": "echo_link"
+    },
+    {
+      "target": "passages",
+      "label": "route_corrected"
+    },
+    {
+      "target": "fragment",
+      "path": "matrix",
+      "label": "route_compare"
+    },
+    {
+      "target": "fragment",
+      "path": "research-manager",
+      "label": "route_research"
+    },
+    {
+      "target": "publication",
+      "path": "reader/index.html",
+      "label": "route_reader"
+    },
+    {
+      "target": "publication",
+      "path": "companion/index.html",
+      "label": "route_companion"
+    },
+    {
+      "target": "site",
+      "path": "sandbox/index.html?lang={language}&lesson=receipt",
+      "label": "route_exercise"
+    }
+  ],
+  "featured": "conflict",
+  "readingEdition": "en",
+  "guides": {
+    "de": {
+      "chapter_review_path": "blog/romankapitel-pruefen-de.html",
+      "comparison_path": "guides/manuskriptanalyse-werkzeuge.html",
+      "passage_guide_path": "guides/first-look-de.html#beleg",
+      "evidence_clip_path": "blog/warehouse-4-dossier-pruefung-de.html#belegfilm",
+      "chapter_revision_path": "blog/warehouse-4-dossier-pruefung-de.html#vorher-nachher"
+    },
+    "en": {
+      "chapter_review_path": "blog/review-a-chapter.html",
+      "comparison_path": "guides/manuscript-analysis-tools.html",
+      "passage_guide_path": "guides/first-look.html#passage",
+      "evidence_clip_path": "guides/first-look.html#decision",
+      "chapter_revision_path": "blog/lixity-093-manuscript-revision.html#try-the-swap"
+    }
+  }
+}

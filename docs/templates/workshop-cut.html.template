@@ -1,0 +1,35 @@
+<section class="site-section" aria-labelledby="$anchor">
+<h2 id="$anchor">$title</h2>
+<p>$echo_lead $echo_task</p>
+<section class="site-panel ui-surface-frame" id="echo-study" aria-label="$echo_link">
+<div class="site-actions" id="echo-controls" hidden>
+<button type="button" class="ctl" aria-controls="echo-original" aria-pressed="true">$echo_original</button>
+<button type="button" class="ctl" aria-controls="echo-shorter" aria-pressed="false">$echo_shorter</button>
+<label><input id="echo-marks" type="checkbox"/> $echo_marks</label>
+</div>
+<div aria-live="polite">
+<div id="echo-original"><h2>$echo_original</h2>$original</div>
+<div id="echo-shorter"><h2>$echo_shorter</h2>$shorter</div>
+</div>
+<button class="ctl" type="button" id="echo-swap" hidden>$echo_swap</button>
+<h2>$echo_question</h2>
+<p id="echo-reading">$echo_reading</p>
+<div id="echo-decision" hidden>
+<div class="site-actions"><button type="button" class="ctl primary" id="echo-keep">$echo_choose</button>
+<button type="button" class="ctl" id="echo-reset" hidden>$echo_clear</button></div>
+<p role="status" id="echo-result" data-label="$echo_saved"></p>
+<p class="section-note">$echo_privacy</p>
+</div>
+</section>
+<section class="site-section" aria-labelledby="echo-next">
+<h2 id="echo-next">$echo_transfer</h2>
+<p>$echo_rule</p>
+<p>$echo_next</p>
+<div class="site-actions">
+<a class="ctl primary" href="../sandbox/index.html?lang=$interface&amp;preset=$preset" hreflang="$interface">$echo_full</a>
+<a href="../$demo_path" hreflang="$lang">$demo</a>
+<a href="$install_path#desktop" hreflang="$interface">$echo_own</a>
+</div>
+</section>
+<a href="#exercises">$workshop_back</a>
+</section>

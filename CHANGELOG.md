@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Start a revision from the writing workshop on each localized homepage
+  or in the demo's navigation. A shared catalog orders the exercises,
+  selects the featured comparison and connects the localized reports.
+
 - Try sentence rhythm and dialogue exercises in seven languages from the
   public hallway scene. Both comparisons work without JavaScript.
 

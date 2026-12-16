@@ -534,6 +534,13 @@ figure.walkthrough figcaption { margin-top: .5rem; color: var(--muted); font-siz
 .echo-guide { padding-block-end: var(--space-5); overflow-wrap: anywhere; }
 .echo-guide #echo-study [hidden], #echo-study[data-ready] [id^="echo-"] > h2 { display: none; }
 .echo-guide #echo-study { margin-block: 1.5rem; scroll-margin-block-start: 6rem; }
+.echo-guide .workshop-preview .echo-prose { margin-block-start: 0; }
+.echo-guide .workshop-preview .site-actions { margin-block-end: 0; }
+.workshop-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .5rem 2rem; padding-inline-start: 2rem; }
+.workshop-index li::marker { color: var(--fg-heading); font-weight: 600; }
+.workshop-index a { display: block; }
+.workshop-index a, .echo-guide summary { min-block-size: var(--control-touch-size); padding-block: .6rem; }
+.echo-guide .site-section > a { display: inline-block; margin-block-start: 1rem; }
 .echo-guide #echo-controls { margin-block-end: 1rem; }
 .echo-guide .site-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
 .echo-guide .ctl { white-space: normal; text-align: center; min-height: 44px; }

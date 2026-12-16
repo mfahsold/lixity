@@ -505,6 +505,80 @@ class TestPagesStaging(unittest.TestCase):
                 self.assertIn('src="assets/research/hamburg-harbour-1890-1900.jpg"', page)
                 self.assertIn('href="https://www.loc.gov/item/2002713695/"', page)
 
+    def test_sandbox_settings_update_labels_and_reject_invalid_limits(self):
+        from scripts.build_public_site import ROOT, _render_sandbox, _sandbox_config
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "scripts").mkdir()
+            path = root / "scripts/sandbox.json"
+            settings = json.loads((ROOT / "scripts/sandbox.json").read_text(encoding="utf-8"))
+            settings["limits"].update(shortMax=5, longMin=21, echoCount=6)
+            path.write_text(json.dumps(settings), encoding="utf-8")
+            config = _sandbox_config(root)
+            for labels in config["translations"].values():
+                self.assertIn("6–20", labels["m"])
+                self.assertIn("6", labels["echoGuide"])
+            source = (ROOT / "docs/sandbox/index.html").read_text(encoding="utf-8")
+            drafts = {"sample": "</script><sample>"}
+            rendered = _render_sandbox(source, config, drafts)
+            self.assertNotIn("</script><sample>", rendered)
+            self.assertEqual(_render_sandbox(rendered, config, drafts), rendered)
+            settings["limits"]["longMin"] = 5
+            path.write_text(json.dumps(settings), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "sentence thresholds"):
+                _sandbox_config(root)
+
+    def test_workshop_catalog_reorders_both_surfaces_and_validates_references(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+
+        from scripts import build_public_site as site
+
+        catalog = deepcopy(site.WORKSHOP)
+        locales = site._read_locales(site.ROOT)
+        pair = next(item for item in catalog["exercises"] if item["kind"] == "pair")
+        catalog["exercises"].reverse()
+        catalog["featured"] = pair["id"]
+        with patch.object(site, "WORKSHOP", catalog):
+            pages = site._echo_pages(site.ROOT, locales)
+            self.assertEqual(pages, site._echo_pages(site.ROOT, locales))
+            for demo in site.DEMOS.values():
+                doc = pages[demo.echo_path]
+                ids = [item["id"] for item in catalog["exercises"]]
+                self.assertEqual(re.findall(r'<li><a href="#([^"]+)">', doc.split('class="workshop-index">')[1]
+                                            .split("</ol>")[0]), ids)
+                self.assertEqual([x for x in re.findall(r'<h2 id="([^"]+)">', doc) if x in ids], ids)
+                self.assertIn(f'href="#{pair["id"]}">', doc.split('class="workshop-index">')[0])
+                self.assertEqual(doc.count("<details open>"), 1)
+            for field, value, message in (
+                ("id", catalog["exercises"][0]["id"], "duplicate"),
+                ("id", '"><script>', "anchor"),
+                ("first", [0], "paragraphs"),
+                ("second", [999], "paragraphs"),
+                ("title", "missing_key", "Missing workshop text"),
+                ("kind", "invalid", "Unsupported"),
+            ):
+                with self.subTest(field=field, value=value), patch.dict(pair, {field: value}), self.assertRaisesRegex(
+                    ValueError, message
+                ):
+                    site._echo_pages(site.ROOT, locales)
+
+    def test_workshop_catalog_rejects_duplicate_presets_and_external_routes(self):
+        from copy import deepcopy
+
+        from scripts.public_demos import WORKSHOP, load_workshop
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "workshop.json"
+            for field in ("preset", "tour", "install"):
+                catalog = deepcopy(WORKSHOP)
+                catalog["editions"]["en"][field] = (catalog["editions"]["de"]["preset"] if field == "preset"
+                                                     else "https://example.invalid/")
+                path.write_text(json.dumps(catalog), encoding="utf-8")
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    load_workshop(path)
+
     def test_echo_generation_escapes_embedded_copy_and_rejects_missing_cuts(self):
         from scripts.build_public_site import ROOT, _echo_pages, _read_locales
 
@@ -1689,8 +1763,8 @@ class TestPublicLanguages(unittest.TestCase):
                 self.assertIn(f'href="{demo_path}" hreflang="{language}" id="example-cta"', text)
                 entry = {"de": "guides/first-look-de.html#quittung",
                          "en": "guides/first-look.html#receipt"}.get(language, "#scene")
-                for link in ("exercise-cta", "nav-demo"):
-                    self.assertIn(f'href="{entry}" hreflang="{language}" id="{link}"', text)
+                self.assertIn(f'href="{entry}" hreflang="{language}" id="nav-demo"', text)
+                self.assertIn(f'href="{DEMOS[language].echo_path}" hreflang="{language}" id="exercise-cta"', text)
                 sandbox_language = "de" if language == "de" else "en"
                 self.assertIn(f'href="sandbox/index.html?lang={sandbox_language}" hreflang="{sandbox_language}"', text)
                 content = json.loads((ROOT / f"docs/locales/{language}.json").read_text(encoding="utf-8"))
