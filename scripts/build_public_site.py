@@ -501,6 +501,9 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         fields['reading_copy_language'] = reading_copy.language
         fields['audio_example_path'] = DEMOS['en'].publication_paths('reader')[0] + '#publication-audio-player'
         fields['dossier_example_path'] = f'{DEMOS["en"].directory}/{DOSSIER_PDF}'
+        fields['chapter_review_path'] = (
+            'blog/romankapitel-pruefen-de.html' if lang == 'de' else 'blog/review-a-chapter.html'
+        )
         fields['comparison_path'] = (
             'guides/manuskriptanalyse-werkzeuge.html' if lang == 'de'
             else 'guides/manuscript-analysis-tools.html'

@@ -462,6 +462,21 @@ class TestPagesStaging(unittest.TestCase):
         self.assertIn("T", timestamp)
         self.assertIsNotNone(datetime.fromisoformat(timestamp.replace("Z", "+00:00")).utcoffset())
 
+    def test_chapter_review_is_reachable_from_every_homepage_and_exercise(self):
+        from scripts.build_public_site import LANGUAGES, page_path
+
+        output = _staged_docs_site()
+        for language in LANGUAGES:
+            with self.subTest(language=language):
+                target = "de" if language == "de" else "en"
+                article = "romankapitel-pruefen-de" if target == "de" else "review-a-chapter"
+                home = (output / page_path(language)).read_text(encoding="utf-8")
+                self.assertIn(f'href="blog/{article}.html" hreflang="{target}"', home)
+                guide = "first-look-de" if target == "de" else "first-look"
+                exercise = (output / f"guides/{guide}.html").read_text(encoding="utf-8")
+                self.assertIn(f'href="../blog/{article}.html"', exercise)
+                self.assertTrue((output / f"blog/{article}.html").is_file())
+
     def test_german_entry_is_published_linked_and_honest_about_demo_language(self):
         output = _staged_docs_site()
         german = (output / "guides/first-look-de.html").read_text(encoding="utf-8")
