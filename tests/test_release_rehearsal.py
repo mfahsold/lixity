@@ -92,6 +92,12 @@ def test_rehearsal_keeps_independent_results_and_skips_drifted_candidate(
             (dist / "SHA256SUMS").write_text(f"{'b' * 64}  lixity-0.9.3.whl\n", encoding="ascii")
         return True
 
+    def review(root, directory, source, *, include_results):
+        assert root == checkout and source == clean and include_results
+        assert (directory / "results.json").exists()
+        (directory / "debt.json").write_text("{}")
+
+    monkeypatch.setattr(rehearsal, "generate_debt", review)
     monkeypatch.setattr(rehearsal, "run_stage", observe)
     monkeypatch.setattr(rehearsal, "promote_artifacts", lambda *args: promotions.append(args))
     final_dist = tmp_path / "final-dist"
@@ -101,6 +107,8 @@ def test_rehearsal_keeps_independent_results_and_skips_drifted_candidate(
     run, = (output_root / "release-rehearsal").iterdir()
     receipt = rehearsal.read_receipt(run)
     assert result == int(drift != "none")
+    assert receipt["debt_review"] == ("unavailable" if drift == "before wheel" else "debt.json")
+    assert (run / "debt.json").exists() == (drift != "before wheel")
     assert receipt["stages"]["browser"]["status"] == receipt["stages"]["corpus"]["status"] == "passed"
     if drift != "none":
         assert receipt["reviewed_commit"] is None

@@ -44,7 +44,11 @@ The following checks are specific to Lixity.
    and diagnostics. Run the relevant browser journeys and `make check`, which
    includes `tests/test_failure_boundaries.py`. Its pattern checks cover selected
    handlers only. Review each new finding before changing any exception.
-5. Keep the regression in the owning suite so the next change rechecks it.
+5. Run `make debt-report` or read the report from `make check`. Compare
+   added, removed and recurring candidates with the actual diff. For critical
+   workflows use `make debt-verify` and review the current suite receipts.
+   [Interpret the report](CONTRIBUTING.md#review-technical-debt).
+6. Keep the regression in the owning suite so the next change rechecks it.
    During rollout repeat the action in the installed build. Report verified
    outcomes and unresolved risks separately. For a deferred issue record the
    affected operation, impact, reproducer and next verification in private

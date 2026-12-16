@@ -228,6 +228,57 @@ memory for the run in MiB on macOS and Linux. The JSON uses `null` when memory
 usage is unavailable. For workload design, archive benchmarks and regression
 assertions, follow [Investigating performance](#investigating-performance).
 
+#### Review technical debt
+
+Run `make debt-report` for the same advisory scan as `make check`. Review
+`.artifacts/technical-debt/debt.md` and use the adjacent `debt.json` for
+comparisons. The scan requires a Git checkout. It compares a dirty tree
+(including new unignored files) with HEAD, or a clean HEAD with its first
+parent. With no parent the comparison is against HEAD itself. Use
+`make debt-report DEBT_BASE=v0.9.5 DEBT_ARGS="--depth 30"` to choose another
+base and history window. Only locally available commits are consulted.
+
+Use `make debt-verify` to run the nine critical browser suites and retain a
+fresh report and browser diagnostics under `run-*`. It returns a nonzero
+exit status on missing or unsuccessful checks. A static scan never reuses
+previous outcomes. The release rehearsal records its own three journeys
+in the rehearsal directory alongside the same two reports. Other suites
+remain `not_run`. A missing suite file is `missing`. Test results describe
+synthetic journeys, with no inference about line coverage or real users.
+Changes to the checkout during verification invalidate the report.
+The rehearsal receipt marks an unavailable review explicitly. The number
+of findings does not gate release promotion.
+
+Review newly introduced failure handling first, then inspect persistent
+owners where a change could affect a draft, privacy or recovery. Compare
+the base and current values, reproduce the risk, and add an outcome test
+before refactoring. Check the original operation again after the fix.
+
+- Scope covers Python and JavaScript in `src/lixity` and Rust in
+  `desktop/src-tauri/src`. Vendor, minified, private and confidential inputs
+  are excluded. Results contain source locations and identifiers, so keep
+  them local.
+- Python syntax trees identify pass-only handlers and broad suppression.
+  JavaScript patterns flag empty catches and rejection callbacks. Rust
+  `let _ =` statements may discard a result or deliberately ignore a value.
+  These candidates need review of the caller and any fallback.
+- Review thresholds are heuristics. A long function spans over 100 physical
+  lines. A branch-heavy function exceeds 15 decision markers, including
+  nested bodies. Python counts conditional expressions, conditionals, loops,
+  handlers, match cases and comprehensions. JavaScript and Rust use named
+  declarations, indentation, closing braces and keyword counts. Strings,
+  comments, anonymous functions and unusual formatting can distort results.
+- Duplicate locations share 12 consecutive nonblank, trimmed lines with at
+  least 180 characters after skipping full-line comments. Equal hashes group
+  occurrences. Consecutive matching windows are collapsed. One function may
+  appear under several signals.
+- Identities use file, rule, owner, relevant context and occurrence order.
+  Moved lines can retain identity. Renames and context changes can appear
+  as a removal and addition. A missing pattern alone cannot prove a fix.
+  Dates show the earliest uninterrupted observation within the latest 12
+  first-parent revisions touching product paths by default. Gaps reset the
+  date. Older findings may predate the window. No AI authorship is inferred.
+
 #### Rehearse a release and review the results
 
 Run `make release-rehearsal` locally with the [browser tools](tests/browser/README.md)

@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Include a local technical debt report in source checks and release
+  rehearsals. Run `make debt-verify` for evidence from nine browser suites.
+
 - Show localized feedback when desktop saves, project opening, folder access,
   preference changes or audio studio loading fail. Wait for the save result
   before confirming an agreement download. Report unconfirmed recording

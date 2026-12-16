@@ -20,11 +20,13 @@ if __package__:
     from .build_evidence import build_output_parent, source_state, utc_now, write_build_receipt
     from .check_release import promote_artifacts, source_version
     from .run_browser_suites import diagnostic_counts
+    from .technical_debt import generate as generate_debt
 else:
     from benchmark_pipeline import DEFAULT_CORPUS
     from build_evidence import build_output_parent, source_state, utc_now, write_build_receipt
     from check_release import promote_artifacts, source_version
     from run_browser_suites import diagnostic_counts
+    from technical_debt import generate as generate_debt
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "lixity-release-rehearsal/1"
@@ -119,6 +121,13 @@ def rehearse(*, jobs: int, tag: str | None, dist: Path | None, skip_wheel: bool,
             ui_ok = ui_future.result()
             corpus_ok = corpus_future.result()
         same_state = source_state(ROOT) == before
+        receipt["debt_review"] = "unavailable"
+        if same_state:
+            try:
+                generate_debt(ROOT, directory, before, include_results=True)
+                receipt["debt_review"] = "debt.json"
+            except (OSError, ValueError, SyntaxError, subprocess.CalledProcessError) as exc:
+                print(f"Advisory debt review unavailable: {exc}", file=sys.stderr)
         wheel_ok = skip_wheel
         if skip_wheel:
             wheel.update(status="skipped", reason="development run requested without a build")

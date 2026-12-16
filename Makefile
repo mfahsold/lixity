@@ -1,4 +1,5 @@
 .PHONY: help install install-dev
+.PHONY: debt-report debt-verify
 .PHONY: test browser-tools browser browser-changed
 .PHONY: browser-full lint typecheck workflow-check check fast-check audit
 .PHONY: build github-check rc-gate rc-verify release-check release-rehearsal release-prepare release-verify release-tools-ready
@@ -26,7 +27,7 @@ PYTEST_ARGS ?= -n auto
 
 help: ## Show grouped everyday help (maintainer media ops: make help-ops)
 	@echo "Development and service:"
-	@grep -E '^(help|install|install-dev|test|browser-tools|browser|browser-changed|browser-full|lint|typecheck|workflow-check|audit|check|fast-check|mcp-check|run|start|serve|stop|restart|status|doctor):.*?## ' $(firstword $(MAKEFILE_LIST)) | \
+	@grep -E '^(help|install|install-dev|test|browser-tools|browser|browser-changed|browser-full|lint|typecheck|workflow-check|audit|debt-report|debt-verify|check|fast-check|mcp-check|run|start|serve|stop|restart|status|doctor):.*?## ' $(firstword $(MAKEFILE_LIST)) | \
 	  awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-24s\033[0m %s\n", $$1, $$2}'
 	@echo ""
 	@echo "Release and maintainer:"
@@ -75,7 +76,13 @@ workflow-check: ## Lint GitHub workflows (needs actionlint; override ACTIONLINT 
 audit: ## Dependency audit baseline (needs Python 3.11+ with pip-audit)
 	"$(AUDIT_PYTHON)" -m pip_audit . --progress-spinner off --strict
 
-check: lint typecheck test ## Canonical local source checks: Ruff, strict mypy and the full test suite
+debt-report: ## Compare product debt with HEAD, its parent or DEBT_BASE
+	$(VPY) scripts/technical_debt.py $(if $(DEBT_BASE),--base "$(DEBT_BASE)") $(DEBT_ARGS)
+
+debt-verify: ## Record nine critical browser journeys with the debt report
+	$(VPY) scripts/technical_debt.py --verify --jobs "$(BROWSER_JOBS)" $(if $(DEBT_BASE),--base "$(DEBT_BASE)") $(DEBT_ARGS)
+
+check: lint typecheck test debt-report ## Canonical local source checks: Ruff, strict mypy and the full test suite
 
 fast-check: lint typecheck docs-generated-check ## Quick pre-commit check without full pytest (~5s)
 
