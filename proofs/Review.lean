@@ -54,6 +54,12 @@ theorem top_requires_both (raw support : Nat) (extra : Bool) :
   unfold rank
   (repeat' first | split | apply And.intro) <;> omega
 
+-- Reapplying unchanged context cannot promote or demote a reviewed score.
+theorem rank_idempotent (raw support : Nat) (extra : Bool) :
+    rank (rank raw support extra) support extra = rank raw support extra := by
+  unfold rank
+  (repeat' split) <;> omega
+
 theorem monotone_support (raw a b : Nat) (extra : Bool) (h : a ≤ b) :
     rank raw a extra ≤ rank raw b extra := by
   cases extra <;> simp [rank] <;> (repeat' split) <;> omega

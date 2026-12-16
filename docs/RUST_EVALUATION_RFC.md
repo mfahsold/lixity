@@ -131,7 +131,9 @@ synthetic manuscript sizes and `--runs` to set repeats. The defaults are
 The probe opens the visible manuscript, selects quoted-word share and follows
 **Counted results** to a distant two-word quotation. It requires one real,
 cold evidence batch request, checks the visible quotation, count and focus,
-then closes the jump bar. The return must restore the same paragraph within
+and checks them again after five more animation frames before closing the
+jump bar. The extra frames are excluded from both interaction timings.
+The return must restore the same paragraph within
 two CSS pixels and focus the counted-results button. The JSON reports server
 readiness, navigation to readable prose, click to visible evidence and return
 latencies separately. It also records the batch size, checkout identity and
@@ -167,6 +169,24 @@ cold runs per size gave the following medians while other tests were running.
 
 Server readiness was the longest measured stage at each size. Profile it in
 an isolated run before selecting a component to move or estimating a speedup.
+
+The 16 December 2026 checkout based on `94765d74` includes the local
+deferred chapter fix. The original probe lost focus at 50,035 words before
+the change. With the fix, the settled card and return checks passed in all
+12 fresh WKWebView sessions on macOS 27.2.1 (arm64, Python 3.12.16).
+The return offset was zero CSS pixels throughout. These are three-run
+medians on a development machine, with concurrent checks during some runs.
+
+| Prose words | Server ready | Navigation to readable text | First evidence jump | Return to passage |
+| ---: | ---: | ---: | ---: | ---: |
+| 50,035 | 1,227 ms | 292 ms | 78 ms | 37 ms |
+| 150,047 | 3,019 ms | 535 ms | 87 ms | 49 ms |
+| 300,043 | 5,844 ms | 924 ms | 158 ms | 97 ms |
+| 500,023 | 9,770 ms | 2,370 ms | 256 ms | 181 ms |
+
+The largest fixture exceeded the proposed 200 ms jump and 100 ms return
+targets. Measure chapter layout and server preparation separately before
+attributing any timing difference to the change.
 
 ## Acceptance criteria
 

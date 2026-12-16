@@ -60,6 +60,7 @@ def test_rank_limits_and_quarter_boundary():
     for raw, support, extra in product(range(4), range(4), (False, True)):
         level = _contextual_rank(raw, support, extra)
         assert 0 <= level <= 3
+        assert _contextual_rank(level, support, extra) == level
         assert (level == 3) == (raw == support == 3)
         assert (level > 0) == (raw > 0)
         if support == 0:

@@ -72,6 +72,9 @@ class ProfileThresholds:
     flag_min_severity: int = FLAG_MIN_SEVERITY  # editorial cut for the flags panel
 
 
+_DEFAULT_THRESHOLDS = ProfileThresholds()
+
+
 def _has_switch(
     previous: str | None, dominant: str, present: int, past: int, thresholds: ProfileThresholds,
 ) -> bool:
@@ -105,7 +108,7 @@ def classify_severity(
 
     severe = t.severe_mix_minority, mix_min = t.mix_min_hits.
     """
-    t = thresholds or ProfileThresholds()
+    t = thresholds or _DEFAULT_THRESHOLDS
     conditions = (
         (3, switch and mixed and minority >= t.severe_mix_minority),
         (2, (switch and minority >= t.mix_min_hits)
@@ -340,7 +343,7 @@ class ParagraphProfiler:
         sample_text: str | None = None,
     ):
         self.config = config or CorpusConfig()
-        self.thresholds = thresholds or ProfileThresholds()
+        self.thresholds = thresholds or _DEFAULT_THRESHOLDS
         self.lang = resolve_language(self.config, sample_text=sample_text)
         self._tense = TenseMatcher(self.config, self.lang)
         self._matcher = ParagraphMatcher(self.config, self.lang)
@@ -450,7 +453,10 @@ class ParagraphProfiler:
         entries = list(self._profile_texts(blocks))
         quoted = projection or project_quotations(blocks, self.config, self.lang)
         locations = EvidenceLocations(blocks, quoted) if evidence is not None else None
-        default_criterion = (self.thresholds.mix_min_hits, self.thresholds.mix_min_ratio) == (2, 0.25)
+        default_criterion = (
+            self.thresholds.mix_min_hits == _DEFAULT_THRESHOLDS.mix_min_hits
+            and self.thresholds.mix_min_ratio == _DEFAULT_THRESHOLDS.mix_min_ratio
+        )
         for current_chapter, paragraph, raw_text in entries:
             if current_chapter is not chapter:
                 close_chapter()

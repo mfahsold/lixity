@@ -5,6 +5,12 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep distant counted results visible and focused when the live reader
+  lays out a chapter in WebKit. The macOS probe now checks that the result
+  stays open after the initial paint.
+- Prove that applying unchanged context twice preserves the review rank,
+  and check the same property against the Python scoring rule.
+
 - Compare two versions of a scene in seven languages from the public demos,
   choose which pause to keep and open the full draft in the browser sandbox.
   The public site counts comparison and decision steps without sending the choice.

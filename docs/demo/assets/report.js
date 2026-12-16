@@ -24375,6 +24375,14 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       toggle.checked = true;
       toggle.dispatchEvent(new Event("change", {bubbles:true}));
     }
+    // Give deferred chapters a layout pass before measuring the exact range.
+    // Otherwise WebKit can adjust the scroll position after the card opens.
+    if (guided && panel.closest(".live-workspace #chapters > .chapter")) {
+      var bounds = panel.getBoundingClientRect();
+      if (bounds.bottom < 0 || bounds.top > innerHeight) {
+        panel.scrollIntoView({block:"center", behavior:"instant"});
+      }
+    }
     await new Promise(function(resolve) {requestAnimationFrame(function() {requestAnimationFrame(resolve);});});
     var record = await prepare(panel, layerKey), layer = record.layers[layerKey];
     if (serial !== spanRequest || !currentRecord(record) || select.value !== layerKey || !layer ||

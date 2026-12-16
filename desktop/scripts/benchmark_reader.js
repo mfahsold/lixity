@@ -51,15 +51,21 @@ async function benchmarkReader() {
 
   const start = performance.now();
   opener.click();
-  await waitFor(() => {
+  const arrived = () => {
     const close = select('#analysis-evidence-card .analysis-evidence-close');
     const quote = select('#analysis-evidence-card blockquote');
     const count = select('#analysis-evidence-card .analysis-evidence-number');
     return quote?.textContent.includes('Wait here') && count?.textContent.trim() === '2' &&
       visible(target.querySelector('.ptext-inner > p')) && close === document.activeElement && visible(close);
-  }, 'The counted two-word quotation did not arrive visibly with focus');
+  };
+  await waitFor(arrived, 'The counted two-word quotation did not arrive visibly with focus');
   await nextFrame();
   const jumpMs = performance.now() - start;
+  // An estimated chapter height can change after the first successful paint.
+  for (let frame = 0; frame < 5; frame++) await nextFrame();
+  if (!arrived()) {
+    throw new Error('The evidence lost its position or focus after layout settled');
+  }
   const requests = evidenceRequests();
   if (requests.length !== 1) throw new Error('Expected one real evidence batch request');
 
