@@ -1538,6 +1538,13 @@ async function checkSandboxQuotationPairs(page) {
           // The bare, annotated entry is checked separately in both languages.
           const entry = route === 'demo/report.html' ? route + '#view-analysis' : route;
           await page.goto(origin + '/lixity/' + entry);
+          if (javaScriptEnabled && route.startsWith('guides/word-echo-')) {
+            const language = path.basename(route, '.html').split('-').pop();
+            await expect(page).toHaveURL(origin + '/lixity/' + demoReports[language] + '#workshop');
+            await expect(page.locator('#writing-workshop')).toBeVisible();
+            await expect(page.locator('#writing-workshop .workshop-index button')).toHaveCount(12);
+            continue;
+          }
           assert.equal(await page.locator('h1').count(), 1);
           const headings = await page.locator('h1,h2,h3,h4,h5,h6').evaluateAll(nodes => nodes.map(node => Number(node.tagName[1])));
           headings.forEach((level, index) => {
