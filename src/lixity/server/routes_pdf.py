@@ -11,7 +11,7 @@ from ..io import FileUtils
 from ..pdf_document import PdfError, SampleLengthError
 from ..research.dossier_pdf import compose_dossier_pdf
 from ..research.models import Reference
-from ..submissions import Activity, Requirements, SubmissionHistory
+from ..submissions import Activity, EditionProof, Requirements, SubmissionHistory
 from ..workspace import slugify
 from ..workspace_labels import workspace_labels_for
 from ._base import ResponseMixin
@@ -124,6 +124,9 @@ class PdfRoutesMixin(ResponseMixin):
                 entries, more = history.entries()
                 if self._manuscript_context_still_current(ctx):
                     self._json({"ok": True, "entries": entries, "more": more})
+            elif payload.get("action") in ("proof_lookup", "proof_save") and fields == {"proof"}:
+                proof = EditionProof.model_validate(payload["proof"])
+                self._edition_proof(ctx, history, proof, save=payload["action"] == "proof_save")
             elif payload.get("action") == "activity":
                 self._submission_activity(ctx, history, payload, fields)
             elif payload.get("action") == "download" and fields == {"id", "part"}:
@@ -141,6 +144,18 @@ class PdfRoutesMixin(ResponseMixin):
             self._error(str(exc), 400, error_code="sample_too_long")
         except (OSError, ValueError, RuntimeError, PdfError, UserWarning):
             self._error("Check the submission details, documents and local project storage", 400)
+
+    def _edition_proof(
+        self, ctx: SelectedManuscriptContext, history: SubmissionHistory, proof: EditionProof, *, save: bool,
+    ) -> None:
+        with self._workspace_lock:
+            if not self._manuscript_context_still_current(ctx):
+                return
+            if FileUtils.read_source_snapshot(ctx.source, maximum=MAX_DASHBOARD_SOURCE_BYTES)[1] != proof.source_sha256:
+                self._error("The manuscript changed during review", 409)
+                return
+            found = history.edition_proof(proof, ctx.token, save=save)
+        self._json({"ok": True, "found": found})
 
     def _submission_activity(
         self, ctx: SelectedManuscriptContext, history: SubmissionHistory, payload: dict[str, Any], fields: set[str],

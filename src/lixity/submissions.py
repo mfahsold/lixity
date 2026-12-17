@@ -103,6 +103,17 @@ class Submission(BaseModel):
         return digest(_json.dumps_bytes(fields, sort_keys=True))
 
 
+class EditionProof(BaseModel):
+    """Author attestation for an ordered file pair, independent of file names."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+    kind: Literal["print", "digital"]
+    source_sha256: Digest
+    book_sha256: Digest
+    cover_sha256: Digest
+
+
 class SubmissionHistory:
     """One local history per project-relative manuscript, across content revisions."""
 
@@ -115,15 +126,30 @@ class SubmissionHistory:
     def document_id(relative: str) -> str:
         return digest(relative.encode("utf-8"))
 
-    def _directory(self, *, create: bool = False) -> Path:
+    def _directory(self, *, create: bool = False, area: Literal["submissions", "edition-proofs"] = "submissions") -> Path:
         path = self.root
-        for name in (".lixity", "submissions", self.document):
+        for name in (".lixity", area, self.document):
             path /= name
             if path.is_symlink() or path.resolve() != path:
                 raise ValueError("Unsafe submission directory")
             if create:
                 path.mkdir(mode=0o700, exist_ok=True)
         return path
+
+    def edition_proof(self, proof: EditionProof, token: str, *, save: bool) -> bool:
+        if proof.book_sha256 == proof.cover_sha256:
+            raise ValueError("Choose distinct book and cover files")
+        data = _json.dumps_bytes({"project_token": token, **proof.model_dump()}, sort_keys=True)
+        path = self._directory(create=save, area="edition-proofs") / f"{digest(data)}.json"
+        if path.is_symlink():
+            raise ValueError("Unsafe edition proof")
+        if path.exists():
+            if FileUtils.read_bounded_regular_bytes(path, maximum=1024, nofollow=True)[0] != data:
+                raise ValueError("Edition proof changed")
+            return True
+        if save:
+            FileUtils.atomic_write_bytes_if_changed(str(path), data)
+        return save
 
     def _read(self, key: str) -> tuple[Path, Submission]:
         if not re.fullmatch(r"[a-f0-9]{64}", key):

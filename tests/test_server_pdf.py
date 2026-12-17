@@ -481,3 +481,33 @@ def test_changed_source_during_submission_never_commits_partial_documents(pdf_se
                "requirements": plan, "synopsis": None}
     assert request(port, payload, action="submission")[0] == 409
     assert not (root / ".lixity" / "submissions").exists()
+
+
+def test_edition_proofs_require_exact_project_revision_and_ordered_files(pdf_server, tmp_path):
+    port, root, handler, token = pdf_server
+    source = Path(handler.source_input)
+    proof = {"kind": "print", "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+                 "book_sha256": "b" * 64, "cover_sha256": "c" * 64}
+
+    def post(action="proof_lookup", **changes):
+        payload = {"action": action, "proof": {**proof, **changes}, "project_token": token}
+        return request(port, payload, action="submission")
+
+    folder = root / ".lixity" / "edition-proofs"
+    assert not json.loads(post()[2])["found"]
+    assert post("proof_save", path="private.pdf")[0] == 400
+    assert post("proof_save", book_sha256="c" * 64)[0] == 400
+    assert post("proof_save", source_sha256="d" * 64)[0] == 409
+    assert not folder.exists()
+    folder.parent.mkdir(exist_ok=True)
+    folder.symlink_to(tmp_path, target_is_directory=True)
+    assert post("proof_save")[0] == 400
+    folder.unlink()
+    for action in ("proof_save", "proof_save", "proof_lookup"):
+        assert json.loads(post(action)[2])["found"]
+    assert not json.loads(post(kind="digital")[2])["found"]
+    assert not json.loads(post(book_sha256="c" * 64, cover_sha256="b" * 64)[2])["found"]
+    assert not json.loads(post(cover_sha256="e" * 64)[2])["found"]
+    receipt, = folder.glob("*/*.json")
+    receipt.write_bytes(b"{}")
+    assert post()[0] == post("proof_save")[0] == 400

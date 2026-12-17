@@ -101,7 +101,7 @@ async function checkPublishing(page, labels, locale, width) {
   await pick('interior', 'renamed text');
   await notice(print, 'mismatch');
   assert.equal(await printProof.isChecked(), false);
-  await digital.locator('button').click();
+  await digital.getByRole('button', {name:labels.edition_check_reset, exact:true}).click();
   assert.equal(await digitalProof.isChecked(), false);
   assert.equal(await digital.locator('input[type=file]').first().inputValue(), '');
   await page.locator('#settings-form').evaluate(form => {
@@ -264,6 +264,39 @@ async function checkEditionSpacing(page, panel, controls, name) {
     }
   }
   await page.setViewportSize({width: 1280, height: 900});
+}
+
+async function savedReview(browser, url) {
+  const page = await browser.newPage({viewport:{width:320,height:960}});
+  page.setDefaultTimeout(7500);
+  try {
+    for (const [action, expected, interior] of [
+      ['proof_lookup', false, 'first'], ['proof_save', true, 'first'],
+      ['proof_lookup', true, 'first'], ['proof_lookup', false, 'other'],
+    ]) {
+      await page.goto(url);
+      await page.locator('#tab-view-project').click();
+      const panel = page.locator('.edition-check');
+      if (!await panel.evaluate(node => node.open)) await panel.locator('summary').click();
+      const print = panel.locator('section').first();
+      for (const [role, content] of [['interior', interior], ['jacket', 'cover']]) {
+        await print.locator('[data-edition-file=' + role + ']').setInputFiles({
+          name:'private-' + role + '.pdf', mimeType:'application/pdf', buffer:Buffer.from('%PDF-1.7 ' + content),
+        });
+      }
+      const checkbox = print.locator('input[type=checkbox]');
+      if (action === 'proof_save') await checkbox.check();
+      const response = page.waitForResponse(r => r.url().endsWith('/api/submission'));
+      await print.locator('button').first().click();
+      const result = await response;
+      const body = result.request().postDataJSON();
+      assert.equal(body.action, action);
+      assert.ok(!JSON.stringify(body).includes('private-'));
+      assert.deepEqual(await result.json(), {ok:true,found:expected});
+      await print.getByRole('status').filter({hasText:expected ? /review is on file/i : /no matching review/i}).waitFor();
+      assert.equal(await checkbox.isChecked(), action === 'proof_save');
+    }
+  } finally { await page.close(); }
 }
 
 async function nativeFlows(browser) {
@@ -537,6 +570,7 @@ server.serve_forever()
         assert.notEqual(new URL(other.url()).pathname, new URL(editionPage.url()).pathname);
       } finally { await other.close(); }
     } finally { await editionPage.close(); }
+    await savedReview(browser, server.fixture.url);
   } finally { await server.close(); }
 }
 

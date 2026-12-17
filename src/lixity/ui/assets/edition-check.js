@@ -1,4 +1,4 @@
-/** Session-only file inspection. No upload, conversion or certification. */
+/** Local file inspection and optional project proof receipts. No upload, conversion or certification. */
 (function initEditionCheck() {
   "use strict";
   const overview = document.getElementById("project-overview");
@@ -47,6 +47,54 @@
     return true;
   }
 
+  async function fingerprint(file) {
+    const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  function proofAction(kind, fields, confirm, status) {
+    const button = element("button", label("lookup"), "ctl");
+    button.type = "button";
+    button.hidden = true;
+    confirm.addEventListener("change", () => {
+      button.textContent = label(confirm.checked ? "save" : "lookup");
+      status.textContent = confirm.checked ? label("next_" + kind) : "";
+    });
+    button.addEventListener("click", async () => {
+      const [book, cover] = fields.map(field => field.files[0]);
+      const save = confirm.checked;
+      const project = document.body.dataset.manuscriptProjectToken;
+      const source = document.body.dataset.manuscriptSourceSha256;
+      const current = () => button.isConnected && fields[0].files[0] === book && fields[1].files[0] === cover &&
+        project === document.body.dataset.manuscriptProjectToken && source === document.body.dataset.manuscriptSourceSha256;
+      if (Math.max(book.size, cover.size) > 64 * 1024 * 1024) {
+        status.textContent = label("limit");
+        return;
+      }
+      button.disabled = confirm.disabled = true;
+      status.textContent = ui.uiLabel("editor_loading");
+      try {
+        const book_sha256 = await fingerprint(book);
+        if (!current()) return;
+        const cover_sha256 = await fingerprint(cover);
+        if (!current()) return;
+        const response = await ui.request(document.getElementById("submission-form").action, {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({action: save ? "proof_save" : "proof_lookup", project_token: project,
+            proof: {kind, source_sha256: source, book_sha256, cover_sha256}}),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error("Proof request failed");
+        if (current()) status.textContent = label(result.found ? "found" : "absent");
+      } catch (error) {
+        if (current()) status.textContent = label("failed");
+      } finally {
+        if (button.isConnected) button.disabled = confirm.disabled = false;
+      }
+    });
+    return button;
+  }
+
   function edition(kind, roles, publication) {
     const section = element("section"), heading = element("h3", label(kind));
     const grid = element("div", "", "settings-grid");
@@ -73,11 +121,14 @@
       grid.append(field);
       return input;
     });
+    const action = proofAction(kind, fields, confirm, status);
     async function check() {
       const token = ++revision;
       const current = () => token === revision && section.isConnected;
       const files = fields.map(field => field.files[0]);
       confirm.checked = false;
+      action.hidden = true;
+      action.textContent = label("lookup");
       proof.hidden = true;
       reset.hidden = !files.some(Boolean);
       status.textContent = reset.hidden ? label("missing") : ui.uiLabel("editor_loading");
@@ -98,20 +149,17 @@
         const same = kind === "print" && await identical(files[0], files[1], current);
         if (!current()) return;
         status.textContent = same ? label("duplicate") : "";
-        proof.hidden = same;
+        action.hidden = proof.hidden = same;
       } catch (error) {
         if (current()) status.textContent = label("unreadable");
       }
     }
-    confirm.addEventListener("change", () => {
-      status.textContent = confirm.checked ? label("next_" + kind) : "";
-    });
     reset.addEventListener("click", () => {
       fields.forEach(field => { field.value = ""; });
       check();
       fields[0].focus();
     });
-    section.append(heading, grid, proof, status, reset);
+    section.append(heading, grid, proof, status, action, reset);
     return section;
   }
 

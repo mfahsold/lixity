@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Save a local review for a specific print or digital file pair and find it
+  again after reopening the same project and manuscript revision.
+
 - Use the shared inset dropdown arrow for teleprompter chapters, dossier
   file assignments and version filters.
 - Check print and digital file pairs separately in the local Project view.

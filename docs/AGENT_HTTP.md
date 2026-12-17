@@ -437,6 +437,15 @@ details. The endpoint never sends mail or infers delivery.
 | `history` | None | `ok`, `entries` and `more`. Up to 50 entries, each with `id`, `prepared` (UTC), `requirements`, `source_sha256`, `project_token`, `sample_sha256` and nullable `synopsis_sha256`. Included bios add `bio_sha256` |
 | `download` | `id` and `part` (`sample`, `synopsis` or `bio`) | Verified PDF attachment from the retained entry |
 | `activity` | `id` and optionally either `event` or `remove` | `ok` and `events` with an ID per event |
+| `proof_lookup` | `proof` | `ok` and `found` for the current project, revision and ordered file pair |
+| `proof_save` | `proof` | Idempotent local author confirmation, returns `ok` and `found` |
+
+For either proof action supply `kind` (`print` or `digital`), `source_sha256`,
+`book_sha256` and `cover_sha256` inside `proof`. Use lowercase SHA-256 hex.
+Send only digests for distinct files. A stale revision returns 409. The
+server verifies the manuscript revision and trusts the caller’s file digests.
+Save only after explicit author confirmation. A match records past review
+and never implies distribution or approval by a provider.
 
 The workspace embeds saved PDFs with `GET /api/submission-preview`.
 Supply the current `project_token`, the receipt `id` and one `part` (`sample`,
