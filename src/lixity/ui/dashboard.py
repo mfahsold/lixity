@@ -1551,10 +1551,6 @@ class _DashboardRenderer:
         paragraphs = self.data.paragraphs
         reader_document = self.data.content.reader_document
         parts = self.parts
-        esc = html.escape
-        labels = self.labels
-        L = self.L
-        N = self.N
         # --- Chapter map ------------------------------------------------------
         self.by_chapter: dict[int, list[tuple[int, ParagraphProfile]]] = {}
         paragraph_content: dict[str, list[Any]] = {}
@@ -1574,28 +1570,7 @@ class _DashboardRenderer:
             chapter_start = len(parts)
             chapter_paras = self.by_chapter.get(chapter.num, [])
             chapter_flagged = sum(p.severity >= self.flag_min_severity for _, p in chapter_paras)
-            has_flags = chapter_flagged > 0
-            classes = "chapter has-flags" if has_flags else "chapter"
-            parts.append(
-                f'<section class="{classes}" id="ch-{chapter.num}" '
-                f'data-start="{chapter.start_line}" data-end="{chapter.end_line}">'
-            )
-            parts.append('<div class="chapter-head">')
-            parts.append(
-                f'<h2><button class="chapter-toggle" type="button" data-chapter-toggle '
-                f'aria-expanded="true" title="{esc(L("chapter_fold"), quote=True)}" '
-                f'aria-label="{esc(L("chapter_fold"), quote=True)}"></button>'
-                f"{chapter.num}. {esc(chapter.title)}</h2>"
-            )
-            words_unit = L("words_one") if chapter.words == 1 else L("words")
-            paragraphs_unit = L("paragraphs_one") if chapter.paragraphs == 1 else L("paragraphs")
-            flags_unit = L("flags_one") if chapter_flagged == 1 else L("flags")
-            parts.append(
-                f'<span class="meta">{N(chapter.words, 0)} {words_unit} · '
-                f"{chapter.paragraphs} {paragraphs_unit} · {esc(tense_label(labels, chapter.dominant))} · "
-                f"{chapter_flagged} {flags_unit} · {L('line')} {chapter.start_line}–{chapter.end_line}</span>"
-            )
-            parts.append("</div>")
+            self._chapter_header(chapter, chapter_flagged)
 
             if chapter_paras:
                 strip_start = len(parts)
@@ -1608,42 +1583,83 @@ class _DashboardRenderer:
             parts.append("</section>")
         if reader_document is not None:
             parts[main_start:] = ['<main id="chapters" role="main" tabindex="-1">']
-            section_open = False
-            for block, notice in reader_blocks_with_coverage(reader_document, preface_end=None if implicit else first_heading):
-                if block.is_chapter:
-                    if section_open:
-                        parts.append("</section>")
-                    header = chapter_markup.get(block.start_line)
-                    if header:
-                        parts.append(header)
-                    else:
-                        target = f"ch-{block.chapter_num}" if block.chapter_num is not None else f"source-{block.start_line}"
-                        parts.append(f'<section class="chapter" id="{target}" data-start="{block.start_line}" data-end="{block.end_line}">'
-                                     f'<div class="chapter-head"><h2>{esc(block.text)}</h2></div>')
-                    section_open = True
-                    continue
-                if not section_open:
-                    if implicit:
-                        parts.append(f'<section class="chapter reader-preface" id="ch-{implicit.num}" data-start="{implicit.start_line}" data-end="{implicit.end_line}">'
-                                     '<span id="reader-preface"></span>' + implicit_strip)
-                    else:
-                        parts.append('<section class="chapter reader-preface" id="reader-preface">')
-                    section_open = True
-                if block.profile_index is not None:
-                    parts.append(profile_markup[block.profile_index])
-                else:
-                    if notice:
-                        coverage = L(notice)
-                        if notice != "reading_coverage":
-                            coverage = L("reading_coverage_area").format(area=f"<span>{coverage}</span>")
-                        parts.append(f'<p class="reader-coverage" role="note">{coverage}</p>')
-                    parts.append(reader_block_html(block))
-            if section_open:
-                parts.append("</section>")
+            self._reader_sections(
+                reader_document, chapter_markup, profile_markup, implicit, implicit_strip, first_heading,
+            )
         parts.append("</main>")
         content_json = _script_json(paragraph_content)
         parts.append(f'<script type="application/json" id="paragraph-content">{content_json}</script>')
         parts.append('<div id="manuscript-analysis-panels">')
+
+    def _chapter_header(self, chapter: ChapterProfile, chapter_flagged: int) -> None:
+        parts = self.parts
+        esc = html.escape
+        labels = self.labels
+        L = self.L
+        N = self.N
+        has_flags = chapter_flagged > 0
+        classes = "chapter has-flags" if has_flags else "chapter"
+        parts.append(
+            f'<section class="{classes}" id="ch-{chapter.num}" '
+            f'data-start="{chapter.start_line}" data-end="{chapter.end_line}">'
+        )
+        parts.append('<div class="chapter-head">')
+        parts.append(
+            f'<h2><button class="chapter-toggle" type="button" data-chapter-toggle '
+            f'aria-expanded="true" title="{esc(L("chapter_fold"), quote=True)}" '
+            f'aria-label="{esc(L("chapter_fold"), quote=True)}"></button>'
+            f"{chapter.num}. {esc(chapter.title)}</h2>"
+        )
+        words_unit = L("words_one") if chapter.words == 1 else L("words")
+        paragraphs_unit = L("paragraphs_one") if chapter.paragraphs == 1 else L("paragraphs")
+        flags_unit = L("flags_one") if chapter_flagged == 1 else L("flags")
+        parts.append(
+            f'<span class="meta">{N(chapter.words, 0)} {words_unit} · '
+            f"{chapter.paragraphs} {paragraphs_unit} · {esc(tense_label(labels, chapter.dominant))} · "
+            f"{chapter_flagged} {flags_unit} · {L('line')} {chapter.start_line}–{chapter.end_line}</span>"
+        )
+        parts.append("</div>")
+
+    def _reader_sections(
+        self, reader_document: Sequence[ReaderBlock], chapter_markup: dict[int, str],
+        profile_markup: dict[int, str], implicit: ChapterProfile | None,
+        implicit_strip: str, first_heading: int | None,
+    ) -> None:
+        parts = self.parts
+        esc = html.escape
+        L = self.L
+        section_open = False
+        for block, notice in reader_blocks_with_coverage(reader_document, preface_end=None if implicit else first_heading):
+            if block.is_chapter:
+                if section_open:
+                    parts.append("</section>")
+                header = chapter_markup.get(block.start_line)
+                if header:
+                    parts.append(header)
+                else:
+                    target = f"ch-{block.chapter_num}" if block.chapter_num is not None else f"source-{block.start_line}"
+                    parts.append(f'<section class="chapter" id="{target}" data-start="{block.start_line}" data-end="{block.end_line}">'
+                                 f'<div class="chapter-head"><h2>{esc(block.text)}</h2></div>')
+                section_open = True
+                continue
+            if not section_open:
+                if implicit:
+                    parts.append(f'<section class="chapter reader-preface" id="ch-{implicit.num}" data-start="{implicit.start_line}" data-end="{implicit.end_line}">'
+                                 '<span id="reader-preface"></span>' + implicit_strip)
+                else:
+                    parts.append('<section class="chapter reader-preface" id="reader-preface">')
+                section_open = True
+            if block.profile_index is not None:
+                parts.append(profile_markup[block.profile_index])
+            else:
+                if notice:
+                    coverage = L(notice)
+                    if notice != "reading_coverage":
+                        coverage = L("reading_coverage_area").format(area=f"<span>{coverage}</span>")
+                    parts.append(f'<p class="reader-coverage" role="note">{coverage}</p>')
+                parts.append(reader_block_html(block))
+        if section_open:
+            parts.append("</section>")
 
     def _chapter_strip(self, chapter_paras: list[tuple[int, ParagraphProfile]]) -> None:
         parts = self.parts
@@ -1800,7 +1816,6 @@ class _DashboardRenderer:
         labels = self.labels
         L = self.L
         N = self.N
-        P = self.P
         # --- Key metrics (grouped for scanability) ----------------------------
         matrix_jump = "#matrix" if chapters else None
         has_style_panel = fingerprint is not None and metrics is not None and bool(metrics.chapters)
@@ -1812,29 +1827,57 @@ class _DashboardRenderer:
             kpi(N(len(chapters), 0), L("chapter"), jump=matrix_jump),
             kpi(N(len(paragraphs), 0), L("paragraphs"), jump=matrix_jump),
         ]
-        rhythm_tiles: list[str] = []
-        language_tiles: list[str] = []
-        lexis_tiles: list[str] = []
         style_details: list[str] = []
         if metrics is not None:
-            has_tokens = bool(metrics.tokens)
             scope_tiles.append(kpi(N(metrics.total_sentences, 0), L("sentences"), jump=matrix_jump))
-            rhythm_jump = ("#pacing" if self.has_pacing else "#dist") if has_tokens else None
-            rhythm_tiles.append(
-                kpi(
-                    N(metrics.asl, 2) if has_tokens else "–",
-                    help_term(labels, "asl", L("measurement_words_per_sentence")),
-                    jump=rhythm_jump,
-                )
+        scope_tiles.append(
+            kpi(
+                N(self.total_flagged, 0),
+                help_term(labels, "flagged", L("panel_flags")),
+                jump="#flags" if self.has_chapters else None,
+                flags=True,
             )
-            rhythm_tiles.append(
-                kpi(
-                    P(metrics.staccato_pct) if has_tokens else "–",
-                    L("measurement_short_sentences"),
-                    bar=metrics.staccato_pct if has_tokens else None,
-                    jump=rhythm_jump,
-                )
+        )
+        rhythm_tiles = self._rhythm_tiles()
+        language_tiles = self._language_tiles(heatmap_jump)
+        lexis_tiles = self._lexis_tiles(bands_jump)
+        self._style_tiles(style_details, heatmap_jump)
+        self._render_tiles(scope_tiles, rhythm_tiles, language_tiles, lexis_tiles, style_details)
+
+    def _rhythm_tiles(self) -> list[str]:
+        metrics = self.data.metrics
+        if metrics is None:
+            return []
+        L, N, P = self.L, self.N, self.P
+        labels = self.labels
+        rhythm_tiles: list[str] = []
+        has_tokens = bool(metrics.tokens)
+        rhythm_jump = ("#pacing" if self.has_pacing else "#dist") if has_tokens else None
+        rhythm_tiles.append(
+            kpi(
+                N(metrics.asl, 2) if has_tokens else "–",
+                help_term(labels, "asl", L("measurement_words_per_sentence")),
+                jump=rhythm_jump,
             )
+        )
+        rhythm_tiles.append(
+            kpi(
+                P(metrics.staccato_pct) if has_tokens else "–",
+                L("measurement_short_sentences"),
+                bar=metrics.staccato_pct if has_tokens else None,
+                jump=rhythm_jump,
+            )
+        )
+        return rhythm_tiles
+
+    def _language_tiles(self, heatmap_jump: str | None) -> list[str]:
+        metrics = self.data.metrics
+        paragraphs = self.data.paragraphs
+        labels = self.labels
+        L, P = self.L, self.P
+        language_tiles: list[str] = []
+        if metrics is not None:
+            has_tokens = bool(metrics.tokens)
             has_dialogue_share = has_tokens and bool(metrics.clean_words)
             dialogue_layer = "dialogue" if has_dialogue_share and self.has_paragraph_evidence and self.measured("dialogue") else None
             language_tiles.append(
@@ -1853,14 +1896,6 @@ class _DashboardRenderer:
                     jump=heatmap_jump,
                 )
             )
-        scope_tiles.append(
-            kpi(
-                N(self.total_flagged, 0),
-                help_term(labels, "flagged", L("panel_flags")),
-                jump="#flags" if self.has_chapters else None,
-                flags=True,
-            )
-        )
         function_layer = "function" if self.function_pct is not None and paragraphs and self.measured("function") else None
         language_tiles.append(
             kpi(
@@ -1870,25 +1905,33 @@ class _DashboardRenderer:
                 layer=function_layer,
             )
         )
-        if metrics is not None:
-            for key, name, lexical_value, precision in (
-                ("mtld", "MTLD", getattr(metrics, "mtld", None), 1),
-                ("guiraud", "Guiraud R", metrics.guiraud_r, 2),
-                ("ttr", "TTR", metrics.ttr, 4),
-                ("yules", "Yule&#8217;s K", metrics.yules_k, 1),
-                ("hd_d", "HD-D", getattr(metrics, "hd_d", None), 3),
-                ("mattr", "MATTR", getattr(metrics, "mattr", None), 3),
-                ("maas", "Maas a²", getattr(metrics, "maas_a2", None), 3),
-            ):
-                if lexical_value is None or not has_tokens:
-                    display_value, lexical_jump = "–", None
-                else:
-                    display_value, lexical_jump = N(lexical_value, precision), bands_jump
-                lexis_tiles.append(kpi(
-                    display_value, help_term(labels, key, name), jump=lexical_jump,
-                ))
-        self._style_tiles(style_details, heatmap_jump)
-        self._render_tiles(scope_tiles, rhythm_tiles, language_tiles, lexis_tiles, style_details)
+        return language_tiles
+
+    def _lexis_tiles(self, bands_jump: str | None) -> list[str]:
+        metrics = self.data.metrics
+        if metrics is None:
+            return []
+        labels = self.labels
+        N = self.N
+        lexis_tiles: list[str] = []
+        has_tokens = bool(metrics.tokens)
+        for key, name, lexical_value, precision in (
+            ("mtld", "MTLD", getattr(metrics, "mtld", None), 1),
+            ("guiraud", "Guiraud R", metrics.guiraud_r, 2),
+            ("ttr", "TTR", metrics.ttr, 4),
+            ("yules", "Yule&#8217;s K", metrics.yules_k, 1),
+            ("hd_d", "HD-D", getattr(metrics, "hd_d", None), 3),
+            ("mattr", "MATTR", getattr(metrics, "mattr", None), 3),
+            ("maas", "Maas a²", getattr(metrics, "maas_a2", None), 3),
+        ):
+            if lexical_value is None or not has_tokens:
+                display_value, lexical_jump = "–", None
+            else:
+                display_value, lexical_jump = N(lexical_value, precision), bands_jump
+            lexis_tiles.append(kpi(
+                display_value, help_term(labels, key, name), jump=lexical_jump,
+            ))
+        return lexis_tiles
 
     def _render_tiles(
         self, scope_tiles: list[str], rhythm_tiles: list[str], language_tiles: list[str],

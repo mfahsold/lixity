@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Retry a failed desktop project notification once while keeping its path queued.
+  Record failed window events without including project data in diagnostics.
+- Separate chapter headings, reader sections and measurement groups in the
+  dashboard renderer.
+
 - Split dashboard rendering and research command handling into smaller units.
   Use the same source eligibility checks for research analysis and comparison.
 - Record desktop menu, external link and new window failures without logging

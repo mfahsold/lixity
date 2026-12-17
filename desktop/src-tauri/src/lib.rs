@@ -125,8 +125,20 @@ impl OpenPathRequests {
     }
 }
 
+fn signal_pending_paths<E>(mut notify: impl FnMut() -> Result<(), E>) -> Result<(), &'static str> {
+    // Retry only the wake-up. The path stays queued until take_open_path consumes it.
+    if notify().is_ok() {
+        return Ok(());
+    }
+    notify().map_err(|_| "event=desktop_open_path_notification_failed")
+}
+
 fn notify_open_paths(window: &WebviewWindow) {
-    let _ = window.eval("window.dispatchEvent(new Event('lixity:desktop-open-path'));");
+    if let Err(event) = signal_pending_paths(|| {
+        window.eval("window.dispatchEvent(new Event('lixity:desktop-open-path'));")
+    }) {
+        log_desktop_event("WARN", event);
+    }
 }
 
 fn queue_open_path(app: &AppHandle, preferred_label: Option<&str>, path: PathBuf) {
@@ -160,13 +172,23 @@ fn dispatch_dom_event_to_window(
     }
 }
 
-fn dispatch_desktop_event(window: &WebviewWindow, event_name: &str, detail: impl serde::Serialize) {
-    let Ok(encoded) = serde_json::to_string(&detail) else {
-        return;
-    };
-    let _ = window.eval(format!(
+fn send_desktop_event<E>(
+    event_name: &str,
+    detail: impl serde::Serialize,
+    evaluate: impl FnOnce(String) -> Result<(), E>,
+) -> Result<(), &'static str> {
+    let encoded =
+        serde_json::to_string(&detail).map_err(|_| "event=desktop_event_encoding_failed")?;
+    evaluate(format!(
         "window.dispatchEvent(new CustomEvent({event_name:?}, {{ detail: {encoded} }}));"
-    ));
+    ))
+    .map_err(|_| "event=desktop_event_dispatch_failed")
+}
+
+fn dispatch_desktop_event(window: &WebviewWindow, event_name: &str, detail: impl serde::Serialize) {
+    if let Err(event) = send_desktop_event(event_name, detail, |script| window.eval(script)) {
+        log_desktop_event("WARN", event);
+    }
 }
 
 fn apply_menu_zoom(app: &AppHandle, change: MenuZoom) {
@@ -705,6 +727,51 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn path_notification_retries_once_without_requeueing() {
+        let requests = OpenPathRequests::default();
+        requests.enqueue(Some("main"), PathBuf::from("sample.md"));
+        let mut attempts = 0;
+        let result = signal_pending_paths(|| {
+            attempts += 1;
+            if attempts == 1 {
+                return Err("unavailable");
+            }
+            assert_eq!(requests.take("main"), Some(PathBuf::from("sample.md")));
+            Ok(())
+        });
+        assert_eq!(result, Ok(()));
+        assert_eq!(attempts, 2);
+        assert_eq!(requests.take("main"), None);
+
+        requests.enqueue(Some("main"), PathBuf::from("pending.md"));
+        let mut failures = 0;
+        let result = signal_pending_paths(|| {
+            failures += 1;
+            Err("private path")
+        });
+        assert_eq!(failures, 2);
+        assert_eq!(result, Err("event=desktop_open_path_notification_failed"));
+        assert_eq!(requests.take("other"), None);
+        assert_eq!(requests.take("main"), Some(PathBuf::from("pending.md")));
+    }
+
+    #[test]
+    fn desktop_event_failures_do_not_expose_details_or_replay_commands() {
+        let mut calls = 0;
+        let result = send_desktop_event("test", "private path", |_| {
+            calls += 1;
+            Err("private URL")
+        });
+        assert_eq!(calls, 1);
+        assert_eq!(result, Err("event=desktop_event_dispatch_failed"));
+        let invalid = std::collections::BTreeMap::from([((1, 2), "private path")]);
+        let result = send_desktop_event("test", invalid, |_| -> Result<(), ()> {
+            panic!("invalid payload reached the WebView")
+        });
+        assert_eq!(result, Err("event=desktop_event_encoding_failed"));
+    }
 
     #[test]
     fn startup_failures_have_localized_recovery_and_fixed_diagnostics() {
