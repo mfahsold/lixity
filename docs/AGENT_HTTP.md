@@ -433,14 +433,14 @@ details. The endpoint never sends mail or infers delivery.
 
 | Action | Additional fields | Result |
 | --- | --- | --- |
-| `prepare` | `source_sha256` from the displayed manuscript, `requirements`, `synopsis` | `ok` and the stored `id` |
-| `history` | None | `ok`, `entries` and `more`. Up to 50 entries, each with `id`, `prepared` (UTC), `requirements`, `source_sha256`, `project_token`, `sample_sha256` and nullable `synopsis_sha256` |
-| `download` | `id` and `part` (`sample` or `synopsis`) | Verified PDF attachment from the retained entry |
+| `prepare` | `source_sha256` from the displayed manuscript, `requirements`, `synopsis`, optional `bio` | `ok` and the stored `id` |
+| `history` | None | `ok`, `entries` and `more`. Up to 50 entries, each with `id`, `prepared` (UTC), `requirements`, `source_sha256`, `project_token`, `sample_sha256` and nullable `synopsis_sha256`. Included bios add `bio_sha256` |
+| `download` | `id` and `part` (`sample`, `synopsis` or `bio`) | Verified PDF attachment from the retained entry |
 | `activity` | `id` and optionally either `event` or `remove` | `ok` and `events` with an ID per event |
 
 The workspace embeds saved PDFs with `GET /api/submission-preview`.
-Supply the current `project_token`, the receipt `id` and one `part` (`sample`
-or `synopsis`) as query parameters. This read-only route checks the same
+Supply the current `project_token`, the receipt `id` and one `part` (`sample`,
+`synopsis` or `bio`) as query parameters. This read-only route checks the same
 project and file fingerprints as the download and returns the same PDF
 bytes with inline disposition, same-origin framing and no caching.
 The receipt and correspondence are never included in the PDF.
@@ -456,7 +456,12 @@ The requirements object contains `recipient` (1–160 characters), `pages`
 (positive integer below the complete sheet count), `instructions` (up to
 2,000 characters) and `synopsis_required` (boolean). Supply `synopsis` as
 nonblank manuscript text up to 100,000 characters or null when optional.
-Only the supplied text is used for the synopsis. No file paths are accepted.
+Optional `requested_pages` (positive integer or null) records a preference.
+If `exact_pages` is true, the requested count must be present and match
+`pages`. History omits these fields when no count was requested. Supply
+`bio` only with explicit permission for this recipient. Nonblank text up to
+5,000 characters creates its own PDF. Omit the field or pass null to leave
+it out. No file paths are accepted.
 An unreadable receipt is listed with just `id` and `unavailable: true`.
 Invalid requests and damaged document downloads fail with 400. A changed project or
 source revision during preparation returns 409. Use the current project

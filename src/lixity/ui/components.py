@@ -660,6 +660,10 @@ def submission_controls(labels: Mapping[str, str] | None, *, api_base: str) -> s
                            '<input class="ctl" id="submission-recipient" required maxlength="160">')
     pages = form_field("submission-pages", L("manuscript_pdf_sample_pages"),
                        '<input class="ctl" id="submission-pages" type="number" inputmode="numeric" min="1" required>')
+    requested = form_field("submission-requested", L("submission_requested"),
+                           '<input class="ctl" id="submission-requested" type="number" inputmode="numeric" min="1">')
+    bio = form_field("submission-bio", L("submission_bio"),
+                     '<textarea class="ctl" id="submission-bio" maxlength="5000" rows="4"></textarea>')
     instructions = form_field("submission-instructions", L("submission_instructions"),
                               '<textarea class="ctl" id="submission-instructions" maxlength="2000" rows="2"></textarea>')
     source = form_field("submission-source", L("submission_source"),
@@ -673,10 +677,13 @@ def submission_controls(labels: Mapping[str, str] | None, *, api_base: str) -> s
         f'<summary class="ctl">{L("submission_title")}</summary>'
         f'<p class="ctl-note">{L("submission_privacy")}</p>'
         f'<form id="submission-form" autocomplete="off" method="post" action="{esc(api_base.rstrip("/") + "/submission")}">'
-        f'{recipient}{pages}{instructions}'
+        f'{recipient}{pages}<details id="submission-guidelines"><summary>{L("submission_guidelines")}</summary>'
+        f'{requested}<label><input id="submission-exact" type="checkbox"> {L("submission_exact")}</label></details>'
+        f'<div class="ctl-note" id="submission-length" role="status"></div>{instructions}'
         f'<details id="submission-provenance"><summary>{L("submission_provenance")}</summary>{source}{checked}</details>'
         f'<label><input id="submission-required" type="checkbox"> {L("submission_required")}</label>'
-        f'{synopsis}<button class="ctl primary" type="submit">{L("submission_save")}</button></form>'
+        f'{synopsis}<label><input id="submission-include-bio" type="checkbox"> {L("submission_include_bio")}</label>'
+        f'<div id="submission-bio-field" hidden>{bio}</div><button class="ctl primary" type="submit">{L("submission_save")}</button></form>'
         f'{status_banner("submission-status", "")}<div id="submission-history"></div></details>'
     )
 

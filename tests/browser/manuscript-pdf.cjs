@@ -62,13 +62,13 @@ async function checkSubmissionPreview(page, entry) {
   const capture = file => downloads.push(file);
   page.on('download', capture);
   try {
-    for (const part of ['sample', 'synopsis']) {
+    for (const part of ['sample', 'synopsis', 'bio']) {
       const loaded = page.waitForResponse(response => {
         const url = new URL(response.url());
         return url.pathname.endsWith('/submission-preview') && url.searchParams.get('part') === part;
       }, {timeout:5000});
       if (part === 'sample') await view.press('Enter');
-      else await dialog.locator('button[value=synopsis]').click();
+      else await dialog.locator('button[value=' + part + ']').click();
       assert.equal((await loaded).status(), 200);
       assert.equal(await dialog.locator('button[aria-pressed=true]').getAttribute('value'), part);
       assert.equal(await dialog.locator('object[type="application/pdf"]').count(), 1);
@@ -90,6 +90,22 @@ async function checkSubmission(page, width, sampleBytes) {
   const name = panel.locator('#submission-recipient');
   await name.fill('Agency <b>One</b>');
   assert.equal(await panel.locator('#submission-pages').inputValue(), '2');
+  await panel.locator('#submission-guidelines summary').click();
+  const requested = panel.locator('#submission-requested'), exact = panel.locator('#submission-exact');
+  await requested.fill('3');
+  await exact.check();
+  await save.click();
+  assert.ok(await panel.locator('#submission-pages').evaluate(input => input.validity.customError));
+  await exact.uncheck();
+  assert.match(await panel.locator('#submission-length').innerText(), /can still save/);
+  const include = panel.locator('#submission-include-bio'), bio = panel.locator('#submission-bio');
+  await include.check();
+  await bio.fill('Taylor writes about islands.');
+  await name.fill('Another agency');
+  assert.equal(await include.isChecked(), false);
+  await name.fill('Agency <b>One</b>');
+  await include.check();
+  assert.equal(await bio.inputValue(), 'Taylor writes about islands.');
   await panel.locator('#submission-instructions').fill('Private instructions');
   await panel.locator('#submission-provenance summary').click();
   const sourceField = panel.locator('#submission-source'), checked = panel.locator('#submission-checked');
@@ -106,16 +122,17 @@ async function checkSubmission(page, width, sampleBytes) {
   assert.equal(await entry.locator('b').count(), 0);
   assert.ok((await entry.innerText()).includes('Agency <b>One</b>'));
   await checkSubmissionPreview(page, entry);
-  for (const [index, document] of ['sample', 'synopsis'].entries()) {
+  for (const [index, document] of ['sample', 'synopsis', 'bio'].entries()) {
     const download = page.waitForEvent('download', {timeout:5000});
-    await entry.getByRole('button', {name: index ? 'Synopsis · Download PDF' : 'Sample · Download PDF'}).click();
+    await entry.getByRole('button', {name: ['Sample', 'Synopsis', 'Author bio'][index] + ' · Download PDF'}).click();
     const file = path.join(artifacts, 'submission-' + width + '-' + document + '.pdf');
     await (await download).saveAs(file);
     if (!index) assert.equal(fs.readFileSync(file).toString('latin1'), sampleBytes);
     else {
       const result = spawnSync('pdftotext', [file, '-'], {encoding:'utf8'});
       if (!result.error) {
-        assert.match(result.stdout, /ends on the bridge/);
+        assert.match(result.stdout, index === 1 ? /ends on the bridge/ : /Taylor writes about islands/);
+        assert.doesNotMatch(result.stdout, index === 1 ? /Taylor/ : /bridge/);
         assert.doesNotMatch(result.stdout, /Private instructions|harbour|Agency/);
       }
     }
@@ -152,6 +169,8 @@ async function checkSubmission(page, width, sampleBytes) {
   await entry.locator('.manuscript-pdf-actions button').last().click();
   assert.equal(await checked.inputValue(), '2025-01-15');
   assert.equal(await sourceField.inputValue(), 'Guidelines');
+  assert.equal(await requested.inputValue(), '3');
+  assert.equal(await include.isChecked(), false);
   assert.ok(await name.evaluate(field => field === document.activeElement));
 }
 

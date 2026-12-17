@@ -64,6 +64,15 @@ class Requirements(BaseModel):
     synopsis_required: bool
     source: str = Field(default="", max_length=1000)
     checked_on: str | None = None
+    requested_pages: int | None = Field(default=None, ge=1)
+    exact_pages: bool = False
+
+    @field_validator("exact_pages")
+    @classmethod
+    def validate_exact_pages(cls, value: bool, info: ValidationInfo) -> bool:
+        if value and info.data.get("requested_pages") != info.data.get("pages"):
+            raise ValueError("The sample must match the requested page count")
+        return value
 
     @field_validator("checked_on")
     @classmethod
@@ -82,12 +91,12 @@ class Submission(BaseModel):
     project_token: Digest
     sample_sha256: Digest
     synopsis_sha256: Digest | None
+    bio_sha256: Digest | None = None
 
     def key(self) -> str:
         # Preparing identical materials reuses their original timestamp.
         # Absent optional provenance must preserve existing receipt identifiers.
-        fields = self.model_dump(exclude={"prepared"})
-        fields["requirements"] = self.requirements.model_dump(exclude_defaults=True)
+        fields = self.model_dump(exclude={"prepared"}, exclude_defaults=True)
         return digest(_json.dumps_bytes(fields, sort_keys=True))
 
 
@@ -137,7 +146,12 @@ class SubmissionHistory:
         except (OSError, ValueError):
             # An unreadable record must not hide a different recipient's files.
             return {"id": key, "unavailable": True}
-        return {"id": key, **item.model_dump()}
+        fields = item.model_dump()
+        if item.requirements.requested_pages is None:
+            del fields["requirements"]["requested_pages"], fields["requirements"]["exact_pages"]
+        if item.bio_sha256 is None:
+            del fields["bio_sha256"]
+        return {"id": key, **fields}
 
     def activity(self, key: str) -> list[dict[str, str]]:
         folder, _ = self._read(key)
@@ -173,10 +187,10 @@ class SubmissionHistory:
             raise ValueError("Activity record changed")
         path.unlink()
 
-    def download(self, key: str, part: Literal["sample", "synopsis"]) -> bytes:
+    def download(self, key: str, part: str) -> bytes:
         folder, item = self._read(key)
-        expected = item.sample_sha256 if part == "sample" else item.synopsis_sha256
-        if not expected or part not in ("sample", "synopsis"):
+        expected = {"sample": item.sample_sha256, "synopsis": item.synopsis_sha256, "bio": item.bio_sha256}.get(part)
+        if not expected:
             raise ValueError("Unknown submission document")
         data = FileUtils.read_bounded_regular_bytes(folder / f"{part}.pdf", maximum=MAX_PDF_BYTES, nofollow=True)[0]
         if digest(data) != expected or not data.startswith(b"%PDF-"):
@@ -185,31 +199,33 @@ class SubmissionHistory:
 
     def retain(
         self, requirements: Requirements, source_sha256: str, project_token: str,
-        sample: bytes, synopsis: bytes | None,
+        sample: bytes, synopsis: bytes | None, bio: bytes | None = None,
     ) -> str:
         if requirements.synopsis_required and synopsis is None:
             raise ValueError("A synopsis is required")
         item = Submission(
             prepared=datetime.now(timezone.utc).isoformat(),
             requirements=requirements, source_sha256=source_sha256, project_token=project_token,
+            bio_sha256=digest(bio) if bio is not None else None,
             sample_sha256=digest(sample), synopsis_sha256=digest(synopsis) if synopsis is not None else None,
         )
         raw = _json.dumps_bytes(item.model_dump(), sort_keys=True)
         key = item.key()
         directory = self._directory(create=True)
         destination = directory / key
+        parts = {"sample": sample, "synopsis": synopsis, "bio": bio}
         if destination.exists():
-            self.download(key, "sample")
-            if synopsis is not None:
-                self.download(key, "synopsis")
+            for part, data in parts.items():
+                if data is not None:
+                    self.download(key, part)
             return key
         with tempfile.TemporaryDirectory(dir=directory) as staging:
             folder = Path(staging)
-            for name, data in (("sample.pdf", sample), ("synopsis.pdf", synopsis)):
+            for name, data in parts.items():
                 if data is not None:
                     if not data.startswith(b"%PDF-") or len(data) > MAX_PDF_BYTES:
                         raise ValueError("Invalid submission PDF")
-                    (folder / name).write_bytes(data)
+                    (folder / f"{name}.pdf").write_bytes(data)
             (folder / "receipt.json").write_bytes(raw)
             folder.rename(destination)
         return key

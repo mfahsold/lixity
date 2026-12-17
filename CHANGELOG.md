@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Distinguish preferred and mandatory sample lengths. Attach an optional
+  author bio as a separate PDF and reselect it for each new recipient.
 - Preview the exact saved sample and synopsis before sharing them in a
   workspace with a built-in PDF viewer.
 - Keep keyboard focus in submission history after recording or removing a note.

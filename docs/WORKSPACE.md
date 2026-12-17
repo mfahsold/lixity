@@ -1319,12 +1319,19 @@ submission** in an editable local project.
 
 1. Enter a recipient and the requested number of A4 manuscript sheets. If
    you already entered a sample length in PDF export, Lixity can copy it.
-   The sample must be shorter than the full manuscript.
+   The sample must be shorter than the full manuscript. Under **Page
+   guidelines**, enter the agency’s preferred length. If the sample length
+   is empty, the requested count fills it in. You can still choose a different
+   length. Select **This exact page count is required** only when the agency
+   requires that precise number. Lixity then blocks a mismatch. A maximum
+   such as “up to ten pages” is a different instruction. Check it yourself.
 2. Keep the requirements or their link in the private notes field. Check
    the recipient’s current instructions yourself. Lixity does not open links
    or interpret free text. Mark **Synopsis required** to prevent saving
    without it. Paste the synopsis to include it as a separate A4 document.
-   Leave the text empty to omit it.
+   Leave the text empty to omit it. To add an **Author bio**, select
+   **Include an author bio as a separate PDF** and enter up to 5,000
+   characters. Check the bio in the preview before sharing.
 3. Choose **Save a local copy**. Open the saved entry and select **Preview**.
    Check the names, title and last sentence of the sample. Switch to
    **Synopsis** if you included one. You see the saved PDFs even if you
@@ -1334,7 +1341,9 @@ submission** in an editable local project.
 4. For a second agency, change the recipient, count and requirements. Clear
    the synopsis if it should stay private. **Use these requirements** copies
    a previous recipient’s settings into the form. It leaves the synopsis
-   editor alone. Review the current text before saving.
+   editor alone. Changing recipients or reusing requirements clears the
+   bio selection. The text stays in the form so you can review it and
+   select it again. It is omitted until you do.
 
 Under **Source and review date**, paste the agency’s guidelines link and
 enter the day you checked it. Lixity keeps both when you reuse requirements.
@@ -1355,7 +1364,7 @@ Moving or renaming the source changes which list you see.
 
 Keep `.lixity/submissions/` private. It contains the PDFs and receipts with
 recipient names, notes, preparation times and fingerprints. The editable
-synopsis text is not retained separately. Keep its original elsewhere.
+synopsis and bio are not retained separately. Keep their originals elsewhere.
 The standard [project backup](PROJECT_BACKUP.md) does not include this
 directory automatically. Copy it separately with the project when moving
 computers. The read-only demo cannot prepare or retrieve submissions.

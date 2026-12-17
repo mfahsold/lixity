@@ -13,6 +13,7 @@ from ..research.dossier_pdf import compose_dossier_pdf
 from ..research.models import Reference
 from ..submissions import Activity, Requirements, SubmissionHistory
 from ..workspace import slugify
+from ..workspace_labels import workspace_labels_for
 from ._base import ResponseMixin
 from .constants import MAX_DASHBOARD_SOURCE_BYTES
 from .middleware import SelectedManuscriptContext, load_selected_project_config
@@ -27,6 +28,15 @@ def _manuscript_bytes(
         text, manuscript=ctx.source, layout=layout, language=ctx.language,
         project_config={**identity, **ctx.analysis_overrides}, title=ctx.title, identity_config=identity,
         thresholds=ctx.thresholds, require_prose=True, sample_pages=sample,
+    )
+
+
+def _attachment_pdf(language: str, part: str, text: str | None) -> bytes | None:
+    if text is None:
+        return None
+    return pdf_export.compose_pdf(
+        text, manuscript=f"{part}.md", layout="document",
+        title=workspace_labels_for(language)[f"submission_{part}"], language=language, require_prose=True,
     )
 
 
@@ -118,12 +128,12 @@ class PdfRoutesMixin(ResponseMixin):
                 self._submission_activity(ctx, history, payload, fields)
             elif payload.get("action") == "download" and fields == {"id", "part"}:
                 key, part = payload["id"], payload["part"]
-                if not isinstance(key, str) or part not in ("sample", "synopsis"):
+                if not isinstance(key, str) or not isinstance(part, str):
                     raise ValueError("Invalid submission document")
                 data = history.download(key, part)
                 if self._manuscript_context_still_current(ctx):
                     self._send_pdf(data, f"{part}-{key[:12]}.pdf", inline=inline)
-            elif payload.get("action") == "prepare" and fields == {"requirements", "source_sha256", "synopsis"}:
+            elif payload.get("action") == "prepare" and fields - {"bio"} == {"requirements", "source_sha256", "synopsis"}:
                 self._prepare_submission(ctx, history, payload)
             else:
                 self._error("Unknown submission request", 400)
@@ -159,25 +169,25 @@ class PdfRoutesMixin(ResponseMixin):
         synopsis = payload["synopsis"]
         if synopsis is None and requirements.synopsis_required:
             raise ValueError("Missing synopsis")
-        if synopsis is not None and (not isinstance(synopsis, str) or not synopsis.strip() or len(synopsis) > 100_000):
-            raise ValueError("Invalid synopsis")
+        bio = payload.get("bio")
+        for value, limit in ((synopsis, 100_000), (bio, 5_000)):
+            if value is not None and (not isinstance(value, str) or not value.strip() or len(value) > limit):
+                raise ValueError("Invalid submission text")
         text, revision = FileUtils.read_source_snapshot(ctx.source, maximum=MAX_DASHBOARD_SOURCE_BYTES)
         if revision != payload["source_sha256"]:
             self._error("Reload the changed manuscript before preparing a submission", 409)
             return
         identity = load_selected_project_config(ctx.source, project_root=ctx.root, strict_warnings=True)
         sample = _manuscript_bytes(ctx, text, "sheet", requirements.pages, identity)
-        summary = None if synopsis is None else pdf_export.compose_pdf(
-            synopsis, manuscript="synopsis.md", layout="document", title="Synopsis",
-            language=ctx.language, require_prose=True,
-        )
+        summary = _attachment_pdf(ctx.language, "synopsis", synopsis)
+        biography = _attachment_pdf(ctx.language, "bio", bio)
         with self._workspace_lock:
             if not self._manuscript_context_still_current(ctx):
                 return
             if FileUtils.read_source_snapshot(ctx.source, maximum=MAX_DASHBOARD_SOURCE_BYTES)[1] != revision:
                 self._error("The manuscript changed during preparation", 409)
                 return
-            key = history.retain(requirements, revision, ctx.token, sample, summary)
+            key = history.retain(requirements, revision, ctx.token, sample, summary, biography)
         self._json({"ok": True, "id": key})
 
     def _handle_research_dossier_pdf(self) -> None:

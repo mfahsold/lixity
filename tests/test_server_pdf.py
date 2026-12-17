@@ -340,6 +340,13 @@ def test_private_submission_history_binds_recipient_and_exact_documents(pdf_serv
                   requirements={**plan, "recipient": "Second", "pages": 2, "synopsis_required": False})
     second = json.loads(post("prepare", **inputs)[2])["id"]
     assert second != key
+    # A previously saved receipt has neither length guidelines nor a bio.
+    legacy_path = next((root / ".lixity" / "submissions").glob(f"*/{second}/receipt.json"))
+    legacy = json.loads(legacy_path.read_bytes())
+    legacy.pop("bio_sha256")
+    legacy["requirements"].pop("requested_pages")
+    legacy["requirements"].pop("exact_pages")
+    legacy_path.write_text(json.dumps(legacy), encoding="utf-8")
     assert post("download", id=second, part="synopsis")[0] == 400
     assert post("download", id=second, part="sample")[2].count(b"/Type /Page ") == 2
     assert post("download", id=key, part="sample")[2] == original
@@ -361,6 +368,37 @@ def test_submission_storage_refuses_directory_links(pdf_server, tmp_path):
     (root / ".lixity" / "submissions").symlink_to(tmp_path, target_is_directory=True)
     payload = {"project_token": token, "action": "history"}
     assert request(port, payload, action="submission")[0] == 400
+
+
+def test_submission_guidelines_and_optional_biography(pdf_server):
+    port, root, handler, token = pdf_server
+    revision = hashlib.sha256(Path(handler.source_input).read_bytes()).hexdigest()
+    plan = {"recipient": "First", "pages": 1, "instructions": "", "synopsis_required": False}
+
+    def prepare(bio=None, **changes):
+        payload = {"project_token": token, "action": "prepare", "source_sha256": revision,
+                   "requirements": {**plan, **changes}, "synopsis": None, "bio": bio}
+        return request(port, payload, action="submission")
+
+    assert prepare(exact_pages=True)[0] == 400
+    assert prepare(exact_pages=True, requested_pages=2)[0] == 400
+    assert prepare(requested_pages=0)[0] == 400
+    for invalid in (" ", "x" * 5001, 123):
+        assert prepare(invalid)[0] == 400
+    assert not (root / ".lixity" / "submissions").exists()
+    exact = json.loads(prepare(exact_pages=True, requested_pages=1)[2])["id"]
+    preferred = json.loads(prepare(requested_pages=2)[2])["id"]
+    bio = "Taylor writes about islands."
+    included = json.loads(prepare(bio, requested_pages=2)[2])["id"]
+    assert len({exact, preferred, included}) == 3
+    assert json.loads(prepare(bio, requested_pages=2)[2])["id"] == included
+    url = f"/api/submission-preview?project_token={token}&part=bio&id="
+    assert send(port, url + preferred).status == 400
+    assert send(port, url + included).body.startswith(b"%PDF-")
+    retained = next((root / ".lixity" / "submissions").glob(f"*/{included}/bio.pdf"))
+    retained.write_bytes(b"%PDF-damaged")
+    assert send(port, url + included).status == 400
+    assert prepare(bio, requested_pages=2)[0] == 400
 
 
 def test_preview_is_bound_to_retained_pdf_and_current_project(pdf_server):

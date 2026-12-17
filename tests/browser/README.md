@@ -509,7 +509,8 @@ samples, check an empty count, layout switching, the displayed source digest,
 refusal to export the entire file and two numbered sheets without the ending.
 The same native fixture prepares an explicit recipient, requires a synopsis,
 compares the retained sample with the direct download, checks the separate
-synopsis and exercises reuse in the project menu. Open the preview, switch
+synopsis and bio and exercises reuse in the project menu. Verify that only
+an exact page count blocks a mismatch and changing recipients clears bio consent. Open the preview, switch
 documents, check inline responses and return focus without a download. At both widths the keyboard
 test opens submission history, tabs to the event type, adds a follow-up and
 removes it. Check focus after both operations and a separate row for each field.
