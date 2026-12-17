@@ -217,6 +217,7 @@
   "editor_link": "Link",
   "editor_load_draft": "Concept laden",
   "editor_loading": "Laden…",
+  "editor_review_matches": "Treffers voor en na de bewerking",
   "editor_review_return_chapter": "De beoordeelde passage kon niet worden gevonden in de opgeslagen versie. Het hoofdstuk is geopend.",
   "editor_review_return_unavailable": "De beoordeelde passage en het hoofdstuk konden niet worden gevonden in de opgeslagen versie.",
   "editor_review_selection_ambiguous": "De geselecteerde tekst komt meer dan eens voor in het bewerkte deel.",

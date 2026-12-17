@@ -9,7 +9,8 @@ Changes in development and the current release. Earlier entries are in the
   Verify the source revision and exact lines before offering the draft,
   even when the same paragraph occurs twice. Saving requires confirmation.
   Return to the updated paragraph details when closing the editor after
-  saving the exact single-paragraph preview.
+  saving the exact single-paragraph preview. Compare pattern match counts
+  in that paragraph when the project settings still match.
 
 - Start a comparison from the reader’s paragraph actions. Each paragraph
   keeps its own temporary drafts without changing the manuscript.

@@ -217,6 +217,7 @@
   "editor_link": "Enlace",
   "editor_load_draft": "Cargar borrador",
   "editor_loading": "Cargando…",
+  "editor_review_matches": "Coincidencias antes y después de la revisión",
   "editor_review_return_chapter": "No se pudo identificar el pasaje revisado en el borrador guardado. Se abrió su capítulo.",
   "editor_review_return_unavailable": "No se pudieron identificar el pasaje ni el capítulo en el borrador guardado.",
   "editor_review_selection_ambiguous": "El texto seleccionado aparece más de una vez en la zona editada.",

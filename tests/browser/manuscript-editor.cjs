@@ -5,9 +5,9 @@ const {startEditorProject} = require('./support/editor-project.cjs');
 const {launchChromium, launchFirefox, modShortcut} = require('../../scripts/browser_tools.cjs');
 
 async function checkWorkshopProposal(browser) {
-  const line = 'The door was open.';
+  const line = 'The letter was written. It must go.';
   const original = '# Chapter\n\nA quiet morning beside the river.\n\n' + line + '\n\n' + line + '\n';
-  const proposal = 'The ticket read $& and $1.';
+  const proposal = 'I noticed the ticket. I must pay $& and $1.';
   const project = await startEditorProject(original, {prefix:'lixity-workshop-'});
   const page = await browser.newPage({viewport:{width:390,height:844}});
   page.setDefaultTimeout(10000);
@@ -44,13 +44,34 @@ async function checkWorkshopProposal(browser) {
     await page.locator('#manuscript-save').click();
     await page.locator('#manuscript-save-status[data-state=saved]').waitFor();
     assert.equal(file(), expected);
+    await page.addInitScript(() => {
+      const key = 'lixity:editor-return:' + location.pathname + location.search;
+      window.savedReturn = JSON.parse(sessionStorage.getItem(key));
+    });
     await Promise.all([page.waitForNavigation(), page.locator('#manuscript-close').click()]);
     await page.locator('#reader-inspector [data-reader-action=workshop]').waitFor();
+    const summary = page.locator('#reader-inspector-body .reader-revision-matches');
+    const changes = await summary.innerText();
+    for (const [layer, delta] of [['passive', '1 → 0'], ['modal', '1 → 1']]) {
+      const label = await page.locator('#style-layer option[value="' + layer + '"]').textContent();
+      assert.ok(changes.includes(label + ' ' + delta), changes);
+    }
+    assert.match(changes, /0 → 1/);
+    assert.ok(await summary.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
     const target = page.locator('#chapters .reader-inspector-target');
     assert.equal(await target.getAttribute('data-start'), '7');
     assert.equal(await target.evaluate(node => paragraphContent[node.id][0]), proposal);
     await page.locator('#reader-inspector [data-reader-action=workshop]').click();
     assert.equal(await page.locator('#workshop-a-text').inputValue(), proposal);
+    await page.keyboard.press('Escape');
+    // Replay the same return with a different settings identity.
+    await page.evaluate(() => {
+      window.savedReturn.review.before.project = 'different-settings';
+      sessionStorage.setItem('lixity:editor-return:' + location.pathname + location.search, JSON.stringify(window.savedReturn));
+    });
+    await page.reload();
+    await target.waitFor();
+    assert.equal(await summary.count(), 0);
   } finally {
     await page.close();
     await project.close();

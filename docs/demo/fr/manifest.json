@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-17T19:18:58.892152+00:00",
+  "created_at": "2026-12-17T19:33:29.106000+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 994453,
-      "sha256": "1010efeb8108689ead9ab55a509ea7f00e954d3521b287083579d16e85a09b07"
+      "byte_length": 994542,
+      "sha256": "f97e49db1b5d2ae13754878fd5329f946ed18319a277867a7120cc683a6a3c78"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:d176853c-a16c-4d48-b2a4-f7cd92516e22",
+    "id": "urn:uuid:11e085cb-c6b0-4886-b0fa-1df967538e10",
     "language": "fr",
     "title": "La caisse de l’entrepôt 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "107e838dcfff935b69db277568fb1d29db77301968cb192696912d7dd9203b76"
+    "snapshot": "7ba494c18606d1e78b0660a2ba8a52b379499590fc4b6cc45be5d52f8c1979fb"
   },
   "schema_version": "lixity-read-only-site/1"
 }

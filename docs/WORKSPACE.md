@@ -39,6 +39,14 @@ its details even if the original paragraph appeared twice. Choose **Compare
 paragraph** again to start from the saved wording. You can compare earlier
 revisions in the editor.
 
+On return, the paragraph details show how many passages matched each
+available passive, modal, nominal, filter or sensory pattern before and
+after your edit. For example, **1 → 0** means the pattern no longer
+matches. **1 → 1** means the count stayed the same. The words may have
+changed. Check the marks in context before deciding whether to revise
+again. Patterns with no matches in either version are omitted. Changing
+project settings suppresses this comparison.
+
 Finish any pending editor changes first. If the file changed on disk, copy
 your wording before refreshing the reader. If the paragraph differs from
 its source lines (for example, because of formatting), copy your wording

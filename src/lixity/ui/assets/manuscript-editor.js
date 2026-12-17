@@ -494,7 +494,10 @@
     if (current.document !== snapshot.document || recovered && recovered.document !== snapshot.document) throw new Error(comparisonWords[8]);
     const buffer = editor.text();
     const draft = proposal ? proposedText(current, buffer, proposal) : recovered ? recovered.text : buffer;
-    if (proposal && readerPosition.review) readerPosition.review.preview = draft;
+    if (proposal && readerPosition.review) {
+      readerPosition.review.preview = draft;
+      readerPosition.review.before = passageMatches(proposal.panel);
+    }
     comparisonSnapshot = current;
     comparisonBuffer.open = false;
     comparisonBuffer.hidden = !dirty;
@@ -1175,6 +1178,39 @@
       top: window.scrollY,
     };
   }
+  // Compare marked occurrences, not densities or a judgement about the prose.
+  function passageMatches(panel) {
+    const entry = paragraphContent[panel.id];
+    const project = document.body.dataset.manuscriptProjectToken;
+    if (!project || !(entry?.[4]?.counts || entry?.[3]?.layers)) return null;
+    const counts = {};
+    for (const key of ['passive', 'modal', 'nominal', 'filter', 'sensory']) {
+      const option = document.querySelector('#style-layer option[value="' + key + '"]');
+      if (option && option.dataset.available !== '0') counts[key] = paragraphEvidenceCount(panel.id, key);
+    }
+    return {project, counts};
+  }
+  function showPassageChanges(panel, before) {
+    if (!before || !panel.classList.contains('reader-inspector-target')) return;
+    const after = passageMatches(panel);
+    if (!after || after.project !== before.project) return;
+    const changes = [];
+    for (const [key, count] of Object.entries(after.counts)) {
+      const previous = before.counts?.[key];
+      if (!Number.isSafeInteger(previous) || previous < 0 || !(previous || count)) continue;
+      const label = document.querySelector('#style-layer option[value="' + key + '"]').textContent;
+      changes.push(label + ' ' + previous + ' → ' + count);
+    }
+    if (!changes.length) return;
+    const summary = document.createElement('p');
+    summary.className = 'reader-revision-matches';
+    summary.setAttribute('role', 'status');
+    const heading = document.createElement('strong');
+    heading.textContent = L('editor_review_matches');
+    summary.append(heading);
+    for (const change of changes) summary.append(document.createElement('br'), change);
+    document.querySelector('#reader-inspector-body .reader-passage-context > .ctl-note')?.after(summary);
+  }
   function captureReviewPassage(panel, metric, selection, position) {
     if (!panel) return;
     position.review = {
@@ -1233,7 +1269,7 @@
     // A verified paragraph splice identifies the occurrence even if the original
     // repeats. Any further edit requires the usual conservative relocation.
     if (text === review.preview) {
-      return {line: start, last: end + after.length - before.length, chapterLine, metric, exact: true};
+      return {line: start, last: end + after.length - before.length, chapterLine, metric, exact: true, before: review.before};
     }
     const originalIsUnique = original.trim() && uniqueLine(before, original) === start;
     let line = originalIsUnique ? uniqueLine(after, original) : null;
@@ -1323,6 +1359,7 @@
         offset: match.offset,
       } : null;
       window.LixityReader?.inspectPassage(panel, point, panel, {keepVisible: true});
+      showPassageChanges(panel, review.before);
       if (match) window.LixityAnalysisEvidence?.highlightReturnedText(panel, match.offset, quote);
       return;
     }
