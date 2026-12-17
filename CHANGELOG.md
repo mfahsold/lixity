@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Prepare a recipient-specific opening sample and optional synopsis under
+  Project actions. Keep the original PDFs in a private local history and
+  reuse requirements after a revision. Preparation never sends a submission.
 - Show one save confirmation for manuscript and dossier PDFs on desktop.
   The download-started message is reserved for browser downloads.
 

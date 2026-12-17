@@ -119,6 +119,14 @@ outside the bundle. If a copy matters, verify it appears in a restored test
 project. To move a project with recovery copies to a different path, restore
 the bundle directly at that path.
 
+## Back up prepared submissions separately (development build)
+
+Copy the complete private `.lixity/submissions/` directory separately after
+the app finishes saving. The standard backup omits it. Keep the same
+project-relative manuscript path when restoring. Open the local submission
+history and verify the retained documents. These files contain unpublished
+text and recipient details and should stay out of public reading copies.
+
 ## Back up private audio separately
 
 The bundle excludes these three paths. Copy the ones you need to protected backup

@@ -653,6 +653,29 @@ def details_start(title_html: str, *, element_id: str = "", extra_class: str = "
     return f'<details class="{esc(classes)}"{identifier}{state}><summary>{title_html}</summary>'
 
 
+def submission_controls(labels: Mapping[str, str] | None, *, api_base: str) -> str:
+    """Keep local preparation separate from downloading or sending a document."""
+    L = panel_label(labels)
+    recipient = form_field("submission-recipient", L("submission_recipient"),
+                           '<input class="ctl" id="submission-recipient" required maxlength="160">')
+    pages = form_field("submission-pages", L("manuscript_pdf_sample_pages"),
+                       '<input class="ctl" id="submission-pages" type="number" inputmode="numeric" min="1" required>')
+    instructions = form_field("submission-instructions", L("submission_instructions"),
+                              '<textarea class="ctl" id="submission-instructions" maxlength="2000" rows="2"></textarea>')
+    synopsis = form_field("submission-synopsis", L("submission_synopsis_text"),
+                          '<textarea class="ctl" id="submission-synopsis" maxlength="100000" rows="4"></textarea>')
+    return (
+        '<details class="manuscript-pdf" id="submission" hidden>'
+        f'<summary class="ctl">{L("submission_title")}</summary>'
+        f'<p class="ctl-note">{L("submission_privacy")}</p>'
+        f'<form id="submission-form" autocomplete="off" method="post" action="{esc(api_base.rstrip("/") + "/submission")}">'
+        f'{recipient}{pages}{instructions}'
+        f'<label><input id="submission-required" type="checkbox"> {L("submission_required")}</label>'
+        f'{synopsis}<button class="ctl primary" type="submit">{L("submission_save")}</button></form>'
+        f'{status_banner("submission-status", "")}<div id="submission-history"></div></details>'
+    )
+
+
 def manuscript_pdf_controls(
     labels: Mapping[str, str] | None, *, api_base: str, project_token: str, available: bool,
 ) -> str:

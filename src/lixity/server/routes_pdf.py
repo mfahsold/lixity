@@ -11,11 +11,23 @@ from ..io import FileUtils
 from ..pdf_document import PdfError, SampleLengthError
 from ..research.dossier_pdf import compose_dossier_pdf
 from ..research.models import Reference
+from ..submissions import Requirements, SubmissionHistory
 from ..workspace import slugify
 from ._base import ResponseMixin
-from .middleware import load_selected_project_config
+from .constants import MAX_DASHBOARD_SOURCE_BYTES
+from .middleware import SelectedManuscriptContext, load_selected_project_config
 
 DOSSIER_PDF_PATH = "/api/research/dossier-pdf"
+
+
+def _manuscript_bytes(
+    ctx: SelectedManuscriptContext, text: str, layout: str, sample: int | None, identity: dict[str, Any],
+) -> bytes:
+    return pdf_export.compose_pdf(
+        text, manuscript=ctx.source, layout=layout, language=ctx.language,
+        project_config={**identity, **ctx.analysis_overrides}, title=ctx.title, identity_config=identity,
+        thresholds=ctx.thresholds, require_prose=True, sample_pages=sample,
+    )
 
 
 class PdfRoutesMixin(ResponseMixin):
@@ -63,13 +75,7 @@ class PdfRoutesMixin(ResponseMixin):
                     project_root=ctx.root,
                     strict_warnings=True,
                 )
-                settings = {**identity, **ctx.analysis_overrides}
-
-            content = pdf_export.compose_pdf(
-                text, manuscript=ctx.source, layout=layout, language=ctx.language,
-                project_config=settings, title=ctx.title, identity_config=identity,
-                thresholds=ctx.thresholds, require_prose=True, sample_pages=sample,
-            )
+            content = _manuscript_bytes(ctx, text, layout, sample, identity)
         except SampleLengthError as exc:
             self._error(str(exc), 400, error_code="sample_too_long")
             return
@@ -85,6 +91,67 @@ class PdfRoutesMixin(ResponseMixin):
         if sample is not None:
             filename = f"manuscript-sample-{sample}.pdf"
         self._send_pdf(content, filename)
+
+    def _handle_submission(self, payload: dict[str, Any]) -> None:
+        token = payload.get("project_token")
+        if not isinstance(token, str) or not re.fullmatch(r"[a-f0-9]{64}", token):
+            self._error("Select a project before preparing a submission", 400)
+            return
+        ctx = self._capture_manuscript_context(token)
+        if ctx is None:
+            return
+        try:
+            history = SubmissionHistory(Path(ctx.root), Path(ctx.source))
+            fields = set(payload) - {"project_token", "action"}
+            if payload.get("action") == "history" and not fields:
+                entries, more = history.entries()
+                if self._manuscript_context_still_current(ctx):
+                    self._json({"ok": True, "entries": entries, "more": more})
+            elif payload.get("action") == "download" and fields == {"id", "part"}:
+                key, part = payload["id"], payload["part"]
+                if not isinstance(key, str) or part not in ("sample", "synopsis"):
+                    raise ValueError("Invalid submission document")
+                data = history.download(key, part)
+                if self._manuscript_context_still_current(ctx):
+                    self._send_pdf(data, f"{part}-{key[:12]}.pdf")
+            elif payload.get("action") == "prepare" and fields == {"requirements", "source_sha256", "synopsis"}:
+                self._prepare_submission(ctx, history, payload)
+            else:
+                self._error("Unknown submission request", 400)
+        except SampleLengthError as exc:
+            self._error(str(exc), 400, error_code="sample_too_long")
+        except (OSError, ValueError, RuntimeError, PdfError, UserWarning):
+            self._error("Check the submission details, documents and local project storage", 400)
+
+    def _prepare_submission(
+        self, ctx: SelectedManuscriptContext, history: SubmissionHistory, payload: dict[str, Any],
+    ) -> None:
+        if not isinstance(payload["source_sha256"], str) or not re.fullmatch(r"[a-f0-9]{64}", payload["source_sha256"]):
+            raise ValueError("Invalid source revision")
+        requirements = Requirements.model_validate(payload["requirements"])
+        synopsis = payload["synopsis"]
+        if synopsis is None and requirements.synopsis_required:
+            raise ValueError("Missing synopsis")
+        if synopsis is not None and (not isinstance(synopsis, str) or not synopsis.strip() or len(synopsis) > 100_000):
+            raise ValueError("Invalid synopsis")
+        text, revision = FileUtils.read_source_snapshot(ctx.source, maximum=MAX_DASHBOARD_SOURCE_BYTES)
+        if revision != payload["source_sha256"]:
+            self._error("Reload the changed manuscript before preparing a submission", 409)
+            return
+        identity = load_selected_project_config(ctx.source, project_root=ctx.root, strict_warnings=True)
+        sample = _manuscript_bytes(ctx, text, "sheet", requirements.pages, identity)
+        summary = None if synopsis is None else pdf_export.compose_pdf(
+            synopsis, manuscript="synopsis.md", layout="document", title="Synopsis",
+            language=ctx.language, require_prose=True,
+        )
+        with self._workspace_lock:
+            if not self._manuscript_context_still_current(ctx):
+                return
+            if FileUtils.read_source_snapshot(ctx.source, maximum=MAX_DASHBOARD_SOURCE_BYTES)[1] != revision:
+                self._error("The manuscript changed during preparation", 409)
+                return
+            key = history.retain(requirements, revision, ctx.token, sample, summary)
+        self._json({"ok": True, "id": key})
 
     def _handle_research_dossier_pdf(self) -> None:
         query = self._parse_query(required=("id", "revision", "research_token"))

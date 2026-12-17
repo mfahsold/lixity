@@ -567,7 +567,8 @@ class TestJsDomContract(unittest.TestCase):
         # Onboarding controls exist only in the empty/research-only state.
         html = (
             _full_dashboard()
-            + _full_dashboard(("manuscript-pdf", "research-reader"))
+            + _full_dashboard(("manuscript-pdf", "research-reader", "submission"),
+                              manuscript_pdf_token="a" * 64, manuscript_source_sha256="b" * 64)
             + _full_dashboard(("analysis-review", "motif-search"), manuscript_pdf_token="a" * 64)
             + render_dashboard([], [], controls=True)
             + render_dashboard([], [], controls=True, enabled_actions=("analyze", "rebuild"))

@@ -174,6 +174,7 @@ class LixityServerHandler(
         "audio-take-trim": "_handle_audio_take_trim",
         "nda-draft": "_handle_nda_draft",
         "manuscript-pdf": "_handle_manuscript_pdf",
+        "submission": "_handle_submission",
         "site-export": "_handle_site_export",
         "site-preflight": "_handle_site_preflight",
         "site-export-report": "_handle_site_export_report",

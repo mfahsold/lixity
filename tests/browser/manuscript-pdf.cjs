@@ -55,6 +55,44 @@ print(json.dumps({'fixtures': fixtures, 'gates': gates}))
 const pdfBytes = Buffer.from('%PDF-1.4\n% Synthetic browser download fixture\n%%EOF\n');
 const hostileError = '<img src=x onerror="window.pdfInjected=true"> Synthetic project conflict';
 
+async function checkSubmission(page, width, sampleBytes) {
+  const panel = page.locator('#submission');
+  await panel.locator('summary').first().click({timeout:5000});
+  const save = panel.locator('button[type=submit]');
+  const name = panel.locator('#submission-recipient');
+  await name.fill('Agency <b>One</b>');
+  assert.equal(await panel.locator('#submission-pages').inputValue(), '2');
+  await panel.locator('#submission-instructions').fill('Private instructions');
+  await panel.locator('#submission-required').check();
+  await save.click();
+  const synopsis = panel.locator('#submission-synopsis');
+  assert.ok(await synopsis.evaluate(field => field === document.activeElement));
+  await synopsis.fill('The story ends on the bridge.');
+  await save.click();
+  const entry = panel.locator('#submission-history details[open]');
+  await entry.waitFor({timeout:5000});
+  assert.equal(await entry.locator('b').count(), 0);
+  assert.ok((await entry.innerText()).includes('Agency <b>One</b>'));
+  for (const [index, document] of ['sample', 'synopsis'].entries()) {
+    const download = page.waitForEvent('download', {timeout:5000});
+    await entry.locator('button').nth(index).click();
+    const file = path.join(artifacts, 'submission-' + width + '-' + document + '.pdf');
+    await (await download).saveAs(file);
+    if (!index) assert.equal(fs.readFileSync(file).toString('latin1'), sampleBytes);
+    else {
+      const result = spawnSync('pdftotext', [file, '-'], {encoding:'utf8'});
+      if (!result.error) {
+        assert.match(result.stdout, /ends on the bridge/);
+        assert.doesNotMatch(result.stdout, /Private instructions|harbour|Agency/);
+      }
+    }
+  }
+  assert.ok(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+  await panel.screenshot({path: path.join(artifacts, 'submission-' + width + '.png')});
+  await entry.locator('button').last().click();
+  assert.ok(await name.evaluate(field => field === document.activeElement));
+}
+
 async function checkNativeEditorialPdf(browser) {
   let textChecked = true;
   const server = await startNativeServer(`
@@ -186,6 +224,7 @@ server.serve_forever()
         assert.ok(sampleText.stdout.includes('harbour') && !sampleText.stdout.includes('Private ending'));
       }
       assert.deepEqual(fs.readFileSync(server.fixture.manuscript), before);
+      await checkSubmission(page, width, sampleBytes);
       assert.deepEqual(errors, []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await page.locator('#manuscript-pdf').screenshot({path: path.join(artifacts, `native-editor-${width}.png`)});

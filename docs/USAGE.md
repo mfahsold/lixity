@@ -266,8 +266,10 @@ research integrity, output contents or freshness. Existing outputs always show
 **Source and generation history unknown**: filenames and modification times do
 not prove which manuscript/configuration generated them. Run `research audit`
 for archive integrity and `build` to produce analysis outputs deliberately.
-Submission documents remain **Unassigned**; this view does not guess which
-dossier is an exposé or invent a second folder convention.
+The submissions role stays **Unassigned** until a local
+[submission history](WORKSPACE.md#prepare-a-submission-development-build)
+directory exists (development build). Inspection only checks the directory.
+It does not read recipient details, infer a synopsis or certify delivery.
 
 Inspection reads no manuscript/output contents or research history. Configuration
 reads stop at 1 MiB per file; discovery and output scans stop at 2,000 directory

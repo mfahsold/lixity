@@ -1311,6 +1311,41 @@ a chosen file from the terminal. Both paths use the shared composer and
 project metadata. If the browser reports a stale export context, reload the
 project view and select the layout again.
 
+## Prepare a submission (development build)
+
+One agency asks for ten opening pages and a synopsis. Another wants thirty
+pages alone. Save the manuscript, then open **Project actions → Prepare a
+submission** in an editable local project.
+
+1. Enter a recipient and the requested number of A4 manuscript sheets. If
+   you already entered a sample length in PDF export, Lixity can copy it.
+   The sample must be shorter than the full manuscript.
+2. Keep the requirements or their link in the private notes field. Check
+   the recipient’s current instructions yourself. Lixity does not open links
+   or interpret free text. Mark **Synopsis required** to prevent saving
+   without it. Paste the synopsis to include it as a separate A4 document.
+   Leave the text empty to omit it.
+3. Choose **Save a local copy**. Open the saved entry and download each PDF
+   for inspection. Check names, the title and where the sample ends. Only
+   share the intended PDFs. No files are sent or marked as delivered.
+4. For a second agency, change the recipient, count and requirements. Clear
+   the synopsis if it should stay private. **Use these requirements** copies
+   a previous recipient’s settings into the form. It leaves the synopsis
+   editor alone. Review the current text before saving.
+
+Each entry refers to the exact saved revision. A changed manuscript or
+project context is flagged when you reopen the list. Saving the same inputs
+and PDFs again reuses the entry. Editing a manuscript leaves earlier PDFs
+intact. The list shows up to 50 entries for the current manuscript path.
+Moving or renaming the source changes which list you see.
+
+Keep `.lixity/submissions/` private. It contains the PDFs and receipts with
+recipient names, notes, preparation times and fingerprints. The editable
+synopsis text is not retained separately. Keep its original elsewhere.
+The standard [project backup](PROJECT_BACKUP.md) does not include this
+directory automatically. Copy it separately with the project when moving
+computers. The read-only demo cannot prepare or retrieve submissions.
+
 ## Download a dossier PDF
 
 In **Research → Dossiers**, open a dossier and choose **Download PDF**. The

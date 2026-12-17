@@ -25,7 +25,7 @@ NATIVE_UI_ACTIONS = (
     "audio-audit",
     "site-export",
     "site-preflight",
-    "analyze", "nda-draft", "manuscript-pdf", "research-reader", "research-image-ingest", "research-dossier-image",
+    "analyze", "nda-draft", "manuscript-pdf", "submission", "research-reader", "research-image-ingest", "research-dossier-image",
     "research-media-ingest", "research-dossier-media", "research-dossier-pdf",
     "analysis-review",
     "motif-search",

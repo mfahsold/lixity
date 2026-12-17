@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from lixity.project_structure import inspect_project
 from lixity.server.pdf_context import manuscript_pdf_token
 from tests.support import LoopbackServer, make_handler, send
 from tests.test_pdf_export import HAVE_FONTS
@@ -303,3 +304,81 @@ def test_download_uses_selected_manuscript_and_project_author(pdf_server, tmp_pa
     assert "Configured synthetic title" in result.stdout
     assert "Synthetic Author" in result.stdout
     assert result.stdout.count("Grüße") == 100
+
+
+def test_private_submission_history_binds_recipient_and_exact_documents(pdf_server):
+    port, root, handler, token = pdf_server
+    source = Path(handler.source_input)
+    revision = hashlib.sha256(source.read_bytes()).hexdigest()
+
+    def post(action, **fields):
+        return request(port, {"project_token": token, "action": action, **fields}, action="submission")
+
+    plan = {"recipient": "First", "pages": 1, "instructions": "PDF only", "synopsis_required": True}
+    inputs = {"source_sha256": revision, "requirements": plan, "synopsis": None}
+    assert json.loads(post("history")[2])["entries"] == []
+    assert post("prepare", **inputs)[0] == 400
+    inputs["synopsis"] = "One quiet day."
+    assert post("prepare", **inputs, path="other.md")[0] == 400
+    assert post("prepare", **{**inputs, "source_sha256": "0" * 64})[0] == 409
+    assert not (root / ".lixity" / "submissions").exists()
+    status, _, receipt = post("prepare", **inputs)
+    assert status == 200, receipt
+    key = json.loads(receipt)["id"]
+    roles = {role["role"]: role for role in inspect_project(root)["roles"]}
+    assert roles["submissions"]["state"] == "available"
+    assert json.loads(post("prepare", **inputs)[2])["id"] == key
+    assert len(json.loads(post("history")[2])["entries"]) == 1
+    original = post("download", id=key, part="sample")[2]
+    assert original.count(b"/Type /Page ") == 1
+    assert post("download", id=key, part="synopsis")[2].startswith(b"%PDF-")
+    assert post("download", id=key, part="receipt")[0] == 400
+    assert post("download", id="../" + key, part="sample")[0] == 400
+    source.write_bytes(b"# Changed opening\n\nNew scene.\n\n" + source.read_bytes())
+    assert post("prepare", **inputs)[0] == 409
+    inputs.update(source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(), synopsis=None,
+                  requirements={**plan, "recipient": "Second", "pages": 2, "synopsis_required": False})
+    second = json.loads(post("prepare", **inputs)[2])["id"]
+    assert second != key
+    assert post("download", id=second, part="synopsis")[0] == 400
+    assert post("download", id=second, part="sample")[2].count(b"/Type /Page ") == 2
+    assert post("download", id=key, part="sample")[2] == original
+    entries = json.loads(post("history")[2])["entries"]
+    assert {row["requirements"]["recipient"] for row in entries} == {"First", "Second"}
+    assert all("sent" not in row for row in entries)
+    retained = next((root / ".lixity" / "submissions").glob(f"*/{key}/sample.pdf"))
+    retained.write_bytes(b"%PDF-tampered")
+    assert post("download", id=key, part="sample")[0] == 400
+    (retained.parent / "receipt.json").write_text("{}", encoding="utf-8")
+    entries = json.loads(post("history")[2])["entries"]
+    assert {"id": key, "unavailable": True} in entries
+    assert post("download", id=second, part="sample")[0] == 200
+
+
+def test_submission_storage_refuses_directory_links(pdf_server, tmp_path):
+    port, root, _, token = pdf_server
+    (root / ".lixity").mkdir(exist_ok=True)
+    (root / ".lixity" / "submissions").symlink_to(tmp_path, target_is_directory=True)
+    payload = {"project_token": token, "action": "history"}
+    assert request(port, payload, action="submission")[0] == 400
+
+
+def test_changed_source_during_submission_never_commits_partial_documents(pdf_server, monkeypatch):
+    from lixity import pdf_export
+
+    port, root, handler, token = pdf_server
+    source = Path(handler.source_input)
+    revision = hashlib.sha256(source.read_bytes()).hexdigest()
+    compose = pdf_export.compose_pdf
+
+    def edit_after_composing(*args, **kwargs):
+        data = compose(*args, **kwargs)
+        source.write_bytes(source.read_bytes() + b"\nAnother ending.\n")
+        return data
+
+    monkeypatch.setattr(pdf_export, "compose_pdf", edit_after_composing)
+    plan = {"recipient": "First", "pages": 1, "instructions": "", "synopsis_required": False}
+    payload = {"action": "prepare", "project_token": token, "source_sha256": revision,
+               "requirements": plan, "synopsis": None}
+    assert request(port, payload, action="submission")[0] == 409
+    assert not (root / ".lixity" / "submissions").exists()

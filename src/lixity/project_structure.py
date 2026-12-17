@@ -373,9 +373,12 @@ def inspect_project(project: str | Path, *, selected_manuscript: str | Path | No
     settings, config_state, truncated = _configuration(root, issues)
     manuscript, sources, source_truncated = _manuscript(root, selected_manuscript, settings, config_state, issues)
     outputs = _directory(root, "outputs", EXPORTS_DIRNAME, issues)
+    submissions = _directory(root, "submissions", ".lixity/submissions", issues)
+    if submissions["state"] == "missing":
+        submissions.update(path=None, state="unassigned")
     roles = [manuscript, _directory(root, "research", "research", issues), outputs,
              _directory(root, "output_archive", f"{EXPORTS_DIRNAME}/{ARCHIVE_DIRNAME}", issues),
-             {"role": "submissions", "path": None, "state": "unassigned"}]
+             submissions]
     for entry in (settings or {}).get("manuscript_editions", {}).values():
         relative = entry["path"]
         edition = root / relative

@@ -92,6 +92,7 @@ from .components import (
     select_control,
     status_banner,
     status_strip,
+    submission_controls,
     support_lixity_link,
     table_wrap_start,
     tense_class,
@@ -737,14 +738,18 @@ class _DashboardRenderer:
             )
             parts.append("</div>")
             if self.allowed_actions is not None and "manuscript-pdf" in self.allowed_actions:
+                pdf_available = self.has_chapters and bool(paragraphs) and bool(self.options.manuscript_pdf_token)
                 parts.append(
                     manuscript_pdf_controls(
                         labels,
                         api_base=self.options.api_base,
                         project_token=self.options.manuscript_pdf_token,
-                        available=self.has_chapters and bool(paragraphs) and bool(self.options.manuscript_pdf_token),
+                        available=pdf_available,
                     )
                 )
+                if ("submission" in self.allowed_actions and self.options.manuscript_source_sha256
+                        and pdf_available and not read_only):
+                    parts.append(submission_controls(labels, api_base=self.options.api_base))
             parts.append("</nav></details>")
             support_inline = support_lixity_link(labels, compact_mobile=True) if self.can_edit and not self.first_workspace else ""
             parts.append(
@@ -2286,6 +2291,8 @@ class _DashboardRenderer:
         scripts = _JS_FILES if controls else _REPORT_JS_FILES
         if controls and not read_only:
             scripts += ("research-passage-suggestions.js",)
+            if self.allowed_actions and "submission" in self.allowed_actions:
+                scripts += ("submission.js",)
         if self.can_edit:
             scripts += ("revision-measurements.js",)
         if self.rehearsal_token:

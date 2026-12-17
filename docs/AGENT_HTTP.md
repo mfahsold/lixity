@@ -425,6 +425,28 @@ export the whole manuscript returns 400 with code `sample_too_long`.
 The attachment is `manuscript-sample-10.pdf`. Check the retained title and
 text for identifying details before sharing.
 
+**Local submissions (development build).** Check `capabilities.submission`
+on `GET /api`. Every `POST /api/submission` requires the current
+`project_token` from the PDF form and one `action`. Requests are local.
+Preparation requires explicit permission to retain the PDFs and recipient
+details. The endpoint never sends mail or records delivery.
+
+| Action | Additional fields | Result |
+| --- | --- | --- |
+| `prepare` | `source_sha256` from the displayed manuscript, `requirements`, `synopsis` | `ok` and the stored `id` |
+| `history` | None | `ok`, `entries` and `more`. Up to 50 entries, each with `id`, `prepared` (UTC), `requirements`, `source_sha256`, `project_token`, `sample_sha256` and nullable `synopsis_sha256` |
+| `download` | `id` and `part` (`sample` or `synopsis`) | Verified PDF attachment from the retained entry |
+
+The requirements object contains `recipient` (1–160 characters), `pages`
+(positive integer below the complete sheet count), `instructions` (up to
+2,000 characters) and `synopsis_required` (boolean). Supply `synopsis` as
+nonblank manuscript text up to 100,000 characters or null when optional.
+Only the supplied text is used for the synopsis. No file paths are accepted.
+An unreadable receipt is listed with just `id` and `unavailable: true`.
+Invalid requests and damaged document downloads fail with 400. A changed project or
+source revision during preparation returns 409. Use the current project
+token to read a prior entry even when the stored token differs.
+
 - `GET /api/project-paths?path=<URL-encoded path>`: read-only browsing on the server computer. Omit `path` for the server user's home; a supported manuscript file lists its parent. Returns `{ok, path, parent, project, entries: [{name, path, kind, project?}], truncated}`, where `kind` is `directory` or `manuscript`. `project` on the listed folder is a minimal probe (`detected`, `config`, `research`, `title`, `language`, `manuscript`, `manuscripts`); directories additionally carry a boolean `project` marker so the chooser can badge known project folders. Reading the probe never changes the folder. Listings exclude hidden names, include at most 200 entries, and do not change the workspace. Use a typed path when a large listing is truncated. Host and Origin checks apply.
 - `POST /api/project-create`: `{"title": "...", "language": "de", "author_name": "...", "template": "three_act", "init_research": true}`. **0.8.0 behavior:** a supplied `language` must be a supported concrete code, including `generic`, but excluding `auto`; invalid values return HTTP 400 before any write instead of silently becoming English. If omitted, the server's current concrete language is used; an `auto` session requires an explicit choice. Optional `author_name` is validated with the shared author rules (single line, at most 500 characters, 400 on failure before any write) and is written into a newly created `lixity.toml`; an existing project config is never overwritten.
   Configuration or requested Research setup failures return `{ok:false,message}`
