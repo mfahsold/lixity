@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Preserve recent projects when browser storage fails. Keep a rejected manuscript
+  edition out of subsequent opens on the same page even if removal fails.
+
 - Return a failed exit status when a listening plan or converted transcript
   cannot be written. Protect both transcript and audio inputs during conversion.
   Distinguish model startup failures from failures during the first synthesis.

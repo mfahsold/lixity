@@ -15223,11 +15223,12 @@ var desktopHistory = typeof window.lixityDesktop?.recentProjects === "function" 
 var desktopRecentProjects = [];
 var desktopRecentRevision = 0;
 var desktopLegacyChecked = false;
+var desktopCleanupPending = false;
 
 function browserRecentPaths() {
   try {
     var raw = localStorage.getItem(RECENT_PROJECTS_KEY);
-    if (!raw) return [];
+    if (raw === null) return [];
     var parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
       var paths = [];
@@ -15239,8 +15240,10 @@ function browserRecentPaths() {
       }
       return paths;
     }
-  } catch (_) {}
-  return [];
+  } catch (_) {
+    return null;
+  }
+  return null;
 }
 
 function showRecentProjectsFailure(key) {
@@ -15262,15 +15265,22 @@ async function refreshRecentProjects() {
   var revision = ++desktopRecentRevision;
   var legacyPaths = desktopLegacyChecked ? [] : browserRecentPaths();
   try {
-    var entries = await desktopHistory.recentProjects(legacyPaths.length ? legacyPaths : null);
+    var entries = await desktopHistory.recentProjects(legacyPaths?.length ? legacyPaths : null);
     if (!Array.isArray(entries)) throw new Error("Invalid desktop project history");
-    desktopLegacyChecked = true;
-    if (legacyPaths.length) {
-      try { localStorage.removeItem(RECENT_PROJECTS_KEY); } catch (_) {}
+    if (legacyPaths) desktopLegacyChecked = true;
+    if (legacyPaths?.length || desktopCleanupPending) {
+      try {
+        localStorage.removeItem(RECENT_PROJECTS_KEY);
+        desktopCleanupPending = false;
+      } catch (_) {
+        // Retry cleanup on refresh without sending the paths to native storage again.
+        desktopCleanupPending = true;
+      }
     }
     if (revision === desktopRecentRevision) {
       desktopRecentProjects = entries;
       renderRecentProjects();
+      if (desktopCleanupPending) showRecentProjectsFailure("recent_projects_clear_failed");
     }
   } catch (_) {
     if (revision === desktopRecentRevision) showRecentProjectsFailure("recent_projects_update_failed");
@@ -15305,10 +15315,26 @@ async function recordRecentWorkspace(browserPath, desktopPath, title, language) 
   }
   if (typeof browserPath !== "string" || !browserPath.trim()) return;
   var path = browserPath.trim();
-  var paths = [path, ...browserRecentPaths().filter(function(item) { return item !== path; })];
+  updateBrowserHistory(path, true);
+}
+
+function updateBrowserHistory(path, add) {
+  // Never replace an unreadable history with an empty list.
+  var current = browserRecentPaths();
+  if (current === null) {
+    if (!add || document.querySelector("[data-recent-projects]:not([hidden])")) {
+      showRecentProjectsFailure("recent_projects_update_failed");
+    }
+    return;
+  }
+  var paths = current.filter(function(item) { return item !== path; });
+  if (add) paths.unshift(path);
   try {
     localStorage.setItem(RECENT_PROJECTS_KEY, JSON.stringify(paths.slice(0, RECENT_PROJECTS_LIMIT)));
-  } catch (_) {}
+  } catch (_) {
+    showRecentProjectsFailure("recent_projects_update_failed");
+    return;
+  }
   renderRecentProjects();
 }
 
@@ -15319,13 +15345,7 @@ async function removeRecentProject(path) {
     }, "recent_projects_update_failed");
     return;
   }
-  try {
-    var paths = browserRecentPaths().filter(function(item) { return item !== path; });
-    localStorage.setItem(RECENT_PROJECTS_KEY, JSON.stringify(paths));
-    renderRecentProjects();
-  } catch (_) {
-    showRecentProjectsFailure("recent_projects_update_failed");
-  }
+  updateBrowserHistory(path, false);
 }
 
 async function clearRecentProjects() {
@@ -15346,7 +15366,8 @@ async function clearRecentProjects() {
 function renderRecentProjects() {
   var recents = desktopHistory
     ? desktopRecentProjects.slice(0, RECENT_PROJECTS_LIMIT)
-    : browserRecentPaths().map(function(path) { return {path: path}; });
+    : browserRecentPaths()?.map(function(path) { return {path: path}; });
+  if (!recents) return;
   document.querySelectorAll("[data-recent-projects]").forEach(function(wrap) {
     var list = wrap.querySelector("[data-recent-project-list]");
     var status = wrap.querySelector("[data-recent-project-status]");
@@ -15705,21 +15726,35 @@ if (openChooser) {
   });
 }
 
-function rememberManuscriptEdition(root, id) {
+// A failed removal must still invalidate a stale edition for the next open.
+var pendingProjectPreferences = new Map();
+
+function saveProjectPreference(key, value) {
   try {
-    var key = "lixity.manuscript-edition:" + root;
-    if (id) localStorage.setItem(key, id);
+    if (value) localStorage.setItem(key, value);
     else localStorage.removeItem(key);
-  } catch (_) {}
+    pendingProjectPreferences.delete(key);
+  } catch (_) {
+    pendingProjectPreferences.set(key, value);
+  }
+}
+
+function projectPreference(key) {
+  if (pendingProjectPreferences.has(key)) return pendingProjectPreferences.get(key);
+  try {
+    return localStorage.getItem(key);
+  } catch (_) {
+    return null;
+  }
+}
+
+function rememberManuscriptEdition(root, id) {
+  saveProjectPreference("lixity.manuscript-edition:" + root, id);
 }
 
 function projectOpenPayload(path) {
-  var payload = {path: path};
-  try {
-    var id = localStorage.getItem("lixity.manuscript-edition:" + path);
-    if (id) payload.edition = id;
-  } catch (_) {}
-  return payload;
+  var id = projectPreference("lixity.manuscript-edition:" + path);
+  return id ? {path: path, edition: id} : {path: path};
 }
 
 // Form: Open existing path
@@ -15773,9 +15808,7 @@ function switchActiveView(viewName, restorePosition, preserveHash) {
     var isPaneActive = pane.dataset.viewPane === viewName;
     pane.classList.toggle("active", isPaneActive);
   });
-  try {
-    localStorage.setItem("lixity_active_view", viewName);
-  } catch (e) {}
+  saveProjectPreference("lixity_active_view", viewName);
   if (viewName === "analysis") {
     window.dispatchEvent(new Event("resize"));
   }
@@ -15849,12 +15882,7 @@ window.addEventListener("hashchange", checkUrlHashView);
 if (window.location.hash) {
   checkUrlHashView();
 } else if (!document.body.hasAttribute("data-demo-entry")) {
-  try {
-    var savedView = localStorage.getItem("lixity_active_view");
-    if (savedView && document.querySelector('.view-pane[data-view-pane="' + savedView + '"]')) {
-      switchActiveView(savedView);
-    }
-  } catch (e) {}
+  switchActiveView(projectPreference("lixity_active_view"));
 }
 function researchErrorMessage(result, fallback) {
   var text = (result && result.message) || fallback;

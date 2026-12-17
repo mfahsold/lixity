@@ -153,6 +153,9 @@ AppKit. Windows and Linux use their platform window decorations.
 A common Rust store serializes updates to
 each desktop preferences, recent projects or geometry file and replaces it
 after staging the complete JSON. These files keep their paths and schemas.
+Browser history updates require a readable list or an absent key. An unreadable
+list remains untouched until an explicit clear. After native import, a failed
+cleanup of the browser copy is retried on refresh.
 Analysis panels and editing behavior continue
 to use the shared UI and require verification in the actual host WebViews.
 [Desktop implementation and verification](https://github.com/mfahsold/lixity/blob/main/desktop/README.md)

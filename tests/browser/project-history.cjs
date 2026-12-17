@@ -42,7 +42,7 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
   let resultStatus = null;
   let exampleFails = false;
   async function open({
-    language = 'en', saved = history, blocked = false, initialized = false, desktop = false, desktopRecents = [],
+    language = 'en', saved = history, blocked = false, initialized = false, desktop = false, desktopRecents = [], failCleanup = false,
   } = {}) {
     const context = await browser.newContext({viewport: {width: 1440, height: 1000}});
     const nativeHistory = {entries: desktopRecents, imported: false, fail: false};
@@ -50,6 +50,7 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
       await context.exposeFunction('testNativeRecentProjects', (action, ...args) => {
         if (nativeHistory.fail) throw new Error('Synthetic desktop history unavailable');
         const [value, title, language] = args;
+        if (action === 'list' && value?.length) nativeHistory.importAttempts = (nativeHistory.importAttempts || 0) + 1;
         if (action === 'list' && !nativeHistory.imported && value?.length) {
           const known = new Set(nativeHistory.entries.map(entry => entry.path));
           nativeHistory.entries.push(...value.filter(item => !known.has(item)).map(item => ({path: item})));
@@ -66,11 +67,19 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
         return nativeHistory.entries;
       });
     }
-    await context.addInitScript(({saved, blocked, recentKey, desktop}) => {
+    await context.addInitScript(({saved, blocked, recentKey, desktop, failCleanup}) => {
       if (!sessionStorage.getItem('synthetic-history-seeded')) {
         if (typeof saved === 'string') localStorage.setItem(recentKey, saved);
         else if (saved !== null) localStorage.setItem(recentKey, JSON.stringify(saved));
         sessionStorage.setItem('synthetic-history-seeded', '1');
+      }
+      if (failCleanup) {
+        const remove = Storage.prototype.removeItem;
+        Storage.prototype.removeItem = function(key) {
+          if (key !== recentKey) return remove.call(this, key);
+          Storage.prototype.removeItem = remove;
+          throw new DOMException('Synthetic cleanup failure');
+        };
       }
       if (blocked) Object.defineProperty(window, 'localStorage', {get() { throw new DOMException('Synthetic blocked storage', 'SecurityError'); }});
       if (desktop) {
@@ -114,7 +123,7 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
           clearRecentProjects: () => window.testNativeRecentProjects('clear'),
         };
       }
-    }, {saved, blocked, recentKey, desktop});
+    }, {saved, blocked, recentKey, desktop, failCleanup});
     const page = await context.newPage();
     page.setDefaultTimeout(5000);
     page.on('pageerror', error => errors.push(error.message));
@@ -214,10 +223,25 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
       assert.ok(await page.locator('#modal-project-open').isVisible(), 'An HTTP error cannot count as a successful open');
       assert.equal(await page.evaluate(key => localStorage.getItem(key), recentKey), unchanged);
       resultStatus = null;
-      result = {ok: true, reload: false, message: 'Synthetic project opened'};
+      await page.evaluate(() => {
+        const key = 'lixity.manuscript-edition:/synthetic/accepted';
+        localStorage.setItem(key, 'obsolete');
+        const original = Storage.prototype.removeItem;
+        Storage.prototype.removeItem = function(item) {
+          if (item !== key) return original.call(this, item);
+          Storage.prototype.removeItem = original;
+          throw new DOMException('Synthetic removal failure');
+        };
+      });
+      result = {ok: false, code: 'unknown-manuscript-edition', message: 'Unknown edition'};
       await page.locator('#open-proj-path').fill('/synthetic/accepted');
       await page.locator('#btn-submit-open-project').click();
+      await page.waitForFunction(() => !document.getElementById('btn-submit-open-project').disabled);
+      assert.equal(opens.at(-1).edition, 'obsolete');
+      result = {ok: true, reload: false, message: 'Synthetic project opened'};
+      await page.locator('#btn-submit-open-project').click();
       await page.waitForFunction(() => !document.getElementById('modal-project-open').open);
+      assert.deepEqual(opens.at(-1), {path: '/synthetic/accepted'});
       const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), recentKey);
       assert.equal(saved[0], '/synthetic/accepted');
       assert.equal(saved.length, 8);
@@ -237,6 +261,30 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
       await page.waitForFunction(() => document.activeElement.id === 'open-proj-choose');
       assert.ok(await page.locator('#open-project-recent').isHidden());
       await context.close();
+      const paths = ['/synthetic/remove', '/synthetic/keep'];
+      const transient = await open({saved: paths});
+      const welcome = transient.page.locator('#welcome-project-recent');
+      const remove = welcome.locator('.recent-project-del').first();
+      const status = welcome.locator('[data-recent-project-status]');
+      for (const method of ['getItem', 'setItem']) {
+        await transient.page.evaluate(({method, recentKey}) => {
+          const original = Storage.prototype[method];
+          Storage.prototype[method] = function(key, ...args) {
+            if (key !== recentKey) return original.call(this, key, ...args);
+            Storage.prototype[method] = original;
+            throw new DOMException('Synthetic storage failure');
+          };
+        }, {method, recentKey});
+        await remove.click();
+        assert.deepEqual(await transient.page.evaluate(key => JSON.parse(localStorage.getItem(key)), recentKey), paths);
+        assert.equal(await welcome.locator('.recent-project-del').count(), 2);
+        assert.ok(await status.isVisible());
+      }
+      await remove.click();
+      assert.ok(await status.isHidden());
+      await transient.page.reload();
+      assert.deepEqual(await transient.page.evaluate(key => JSON.parse(localStorage.getItem(key)), recentKey), paths.slice(1));
+      await transient.context.close();
       for (const scenario of [{saved: '{broken'}, {saved: {path: '/not-an-array'}}, {blocked: true}]) {
         const check = await open(scenario);
         assert.ok(await check.page.locator('#welcome-project-recent').isHidden());
@@ -253,6 +301,13 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
       const nativePath = '/synthetic/native-project';
       const legacyPath = '/synthetic/legacy-project';
       const missingPath = '/synthetic/missing-project';
+      const cleanup = await open({desktop: true, saved: [legacyPath], failCleanup: true});
+      await cleanup.page.locator('#welcome-project-recent [data-recent-project-status]').waitFor();
+      assert.equal(await cleanup.page.locator('#welcome-project-recent .recent-project-del').count(), 1);
+      await cleanup.page.locator('#hero-btn-open-project').click();
+      await cleanup.page.waitForFunction(key => localStorage.getItem(key) === null, recentKey);
+      assert.equal(cleanup.nativeHistory.importAttempts, 1);
+      await cleanup.context.close();
       const desktop = await open({desktop: true, saved: [nativePath, legacyPath], desktopRecents: [
         {path: nativePath, title: 'Native project title'}, {path: missingPath, exists: false},
       ]});
