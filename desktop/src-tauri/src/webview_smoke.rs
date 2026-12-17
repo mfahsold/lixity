@@ -108,7 +108,7 @@ fn serve_fixture(listener: TcpListener, secret: &str, observed: Sender<Observati
             }
             _ => ("404 Not Found", "text/html", "", None),
         };
-        let _ = write!(
+        let response = write!(
             stream,
             "HTTP/1.1 {status}\r\nConnection: close\r\nContent-Type: {content_type}; charset=utf-8\r\n\
              Content-Security-Policy: default-src 'none'; script-src 'nonce-ipc-smoke'; \
@@ -117,7 +117,16 @@ fn serve_fixture(listener: TcpListener, secret: &str, observed: Sender<Observati
             body.len(),
         );
         if let Some(observation) = result {
-            let _ = observed.send(observation);
+            let outcome = if response.is_ok() {
+                observation
+            } else {
+                Observation::Failure
+            };
+            if observed.send(outcome).is_err() {
+                break;
+            }
+        } else if response.is_err() {
+            eprintln!("Native WebView fixture response interrupted");
         }
     }
 }
@@ -131,7 +140,9 @@ fn record_link(url: &Url, observed: &Sender<Observation>) {
         "https://example.org/contact" => Observation::SameWindowLink,
         _ => Observation::Failure,
     };
-    let _ = observed.send(observation);
+    if observed.send(observation).is_err() {
+        eprintln!("Native WebView observer closed before link delivery");
+    }
 }
 
 /// Exercise production navigation and runtime IPC against synthetic loopback data.

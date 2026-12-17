@@ -96,7 +96,9 @@ pub fn load_window_geometry() -> WindowGeometry {
 }
 
 pub fn save_window_geometry(geometry: WindowGeometry) {
-    let _ = GEOMETRY.write(&geometry.sanitized());
+    if GEOMETRY.write(&geometry.sanitized()).is_err() {
+        crate::log_desktop_event("WARN", "event=desktop_geometry_save_failed");
+    }
 }
 
 #[cfg(test)]

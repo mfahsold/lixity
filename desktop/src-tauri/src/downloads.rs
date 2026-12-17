@@ -309,13 +309,13 @@ fn atomic_write_reader<R: Read>(
 
     if let Err(err) = write_res {
         drop(file);
-        let _ = fs::remove_file(&staging);
+        crate::desktop_state::remove_failed_stage(&staging);
         return Err(err);
     }
     drop(file);
 
     fs::rename(&staging, destination).map_err(|e| {
-        let _ = fs::remove_file(&staging);
+        crate::desktop_state::remove_failed_stage(&staging);
         format!("Failed replacing destination file: {e}")
     })?;
 
@@ -505,7 +505,7 @@ mod tests {
 
     impl Drop for ExportFixture {
         fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
+            crate::remove_test_directory(&self.0);
         }
     }
 

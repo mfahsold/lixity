@@ -180,6 +180,10 @@ def configure(parser: argparse.ArgumentParser) -> None:
         "  it omits local storage paths. For installation checks: lixity doctor.\n"
         "  For a foreground server in this terminal: lixity serve --help."
     )
+    _add_service_arguments(parser)
+
+
+def _add_service_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "action", choices=("start", "stop", "restart", "status", "logs"),
         help="start fresh; stop the owned instance; restart with saved settings; status inspects it; logs tails its log",
@@ -686,6 +690,21 @@ def _has_marker(pid: int, token: str) -> bool:
         return result.stdout.rstrip().endswith(" " + marker)
 
 
+def _signal_without_pidfd(
+    pid: int, number: int, birth: str, token: str | None, exc: OSError,
+) -> None:
+    """Only fall back on unsupported kernels and recheck both identity markers."""
+    if exc.errno not in (errno.ENOSYS, errno.ENOTSUP):
+        raise exc
+    if token is None:
+        raise ServiceError(
+            "This kernel cannot signal a process with verified ownership"
+        ) from exc
+    if process_birth(pid) == birth and _has_marker(pid, token):
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, number)
+
+
 def _signal_process(pid: int, number: int, birth: str, token: str | None = None) -> None:
     """Recheck identity immediately before signalling, using pidfd where available."""
     if hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal"):
@@ -694,15 +713,7 @@ def _signal_process(pid: int, number: int, birth: str, token: str | None = None)
         except ProcessLookupError:
             return
         except OSError as exc:
-            if exc.errno not in (errno.ENOSYS, errno.ENOTSUP):
-                raise
-            if token is None:
-                raise ServiceError(
-                    "This kernel cannot signal a process with verified ownership"
-                ) from exc
-            if process_birth(pid) == birth and _has_marker(pid, token):
-                with contextlib.suppress(ProcessLookupError):
-                    os.kill(pid, number)
+            _signal_without_pidfd(pid, number, birth, token, exc)
             return
         try:
             if process_birth(pid) == birth and (token is None or _has_marker(pid, token)):
@@ -711,15 +722,7 @@ def _signal_process(pid: int, number: int, birth: str, token: str | None = None)
                 except ProcessLookupError:
                     return
                 except OSError as exc:
-                    if exc.errno not in (errno.ENOSYS, errno.ENOTSUP):
-                        raise
-                    if token is None:
-                        raise ServiceError(
-                            "This kernel cannot signal a process with verified ownership"
-                        ) from exc
-                    if process_birth(pid) == birth and _has_marker(pid, token):
-                        with contextlib.suppress(ProcessLookupError):
-                            os.kill(pid, number)
+                    _signal_without_pidfd(pid, number, birth, token, exc)
         finally:
             os.close(descriptor)
     elif sys.platform == "win32":
@@ -1103,6 +1106,24 @@ class ServiceManager:
         ):
             self.ready_file.unlink()
 
+    def _remove_orphan_ready(self, settings: Mapping[str, Any]) -> bool:
+        """Leave ambiguous records in place, even if the manager has no runtime record."""
+        if not self.ready_file.exists():
+            return True
+        ready = _read_json(self.ready_file)
+        if (
+            isinstance(ready, dict)
+            and ready.get("schema_version") == _READY_SCHEMA
+            and ready.get("port") == self.port
+            and ready.get("pid") is not None
+            and ready.get("birth") is not None
+            and process_birth(int(ready["pid"])) != str(ready["birth"])
+            and not _port_open(str(settings.get("host", "127.0.0.1")), self.port)
+        ):
+            self.ready_file.unlink()
+            return True
+        return False
+
     def _stop(self, settings: Mapping[str, Any]) -> dict[str, Any]:
         record = _runtime_record(self.runtime_file, self.port)
         if not record or not self._owned(record):
@@ -1111,18 +1132,8 @@ class ServiceManager:
                 if record:
                     self._remove_ready(str(record["token"]))
                     self.runtime_file.unlink()
-                elif self.ready_file.exists():
-                    ready = _read_json(self.ready_file)
-                    if (
-                        isinstance(ready, dict)
-                        and ready.get("schema_version") == _READY_SCHEMA
-                        and ready.get("port") == self.port
-                        and ready.get("pid") is not None
-                        and ready.get("birth") is not None
-                        and process_birth(int(ready["pid"])) != str(ready["birth"])
-                        and not _port_open(str(settings.get("host", "127.0.0.1")), self.port)
-                    ):
-                        self.ready_file.unlink()
+                else:
+                    self._remove_orphan_ready(settings)
                 result["ok"] = True
             return result
         pid, birth = int(record["pid"]), str(record["birth"])
@@ -1176,52 +1187,127 @@ class ServiceManager:
             and "--expand-environment" in _run([runner, "--help"]).stdout
         )
 
+    def _launch_systemd(
+        self, record: dict[str, Any], argv: list[str], python_path: str,
+    ) -> int:
+        token = record["token"]
+        executable = shutil.which("systemd-run")
+        if executable is None:
+            raise ServiceError("The systemd-run executable disappeared before launch")
+        command = [
+            executable,
+            "--user",
+            "--quiet",
+            "--collect",
+            "--unit=" + str(record["unit"]),
+            "--property=Type=exec",
+            "--property=KillMode=control-group",
+            "--property=Restart=no",
+            "--expand-environment=no",
+            "--property=StandardOutput=append:" + str(self.log_file),
+            "--property=StandardError=append:" + str(self.log_file),
+            "--working-directory=" + str(self.work_dir),
+            "--setenv=LIXITY_SERVICE_RECORD=" + str(self.runtime_file),
+            "--setenv=PYTHONUNBUFFERED=1",
+            "--setenv=PYTHONPATH=" + python_path,
+        ]
+        # Pass app environment by name; never serialize its values or place
+        # OCR configuration/credentials in command-line arguments or records.
+        command.extend(
+            "--setenv=" + key
+            for key in os.environ
+            if key.startswith("LIXITY_") and key != "LIXITY_SERVICE_RECORD"
+        )
+        command.extend(["--", *argv])
+        if _run(command, timeout=10).returncode:
+            latest = _runtime_record(self.runtime_file, self.port)
+            if latest and latest["token"] == token and self._unit_has_no_child(latest):
+                self._remove_ready(token)
+                self.runtime_file.unlink()
+            raise ServiceError(
+                "The managed user service failed to start; inspect the service log"
+            )
+        return self._unit_pid(record)
+
+    def _launch_process(
+        self, token: str, argv: list[str], environment: dict[str, str], log_fd: int,
+    ) -> int:
+        try:
+            log_stream = os.fdopen(log_fd, "ab")
+        except BaseException:
+            os.close(log_fd)
+            raise
+        with log_stream as log:
+            options: dict[str, Any] = {"start_new_session": True}
+            if sys.platform == "win32":
+                options = {
+                    "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP
+                    | subprocess.DETACHED_PROCESS
+                }
+            try:
+                child = subprocess.Popen(  # noqa: S603 - current interpreter and validated argument array
+                    argv,
+                    cwd=self.work_dir,
+                    env=environment,
+                    stdin=subprocess.DEVNULL,
+                    stdout=log,
+                    stderr=log,
+                    **options,
+                )
+            except (OSError, ValueError):
+                # Popen did not return a child: this is positively known
+                # failure, unlike an interrupted or timed-out publication.
+                pending = _runtime_record(self.runtime_file, self.port)
+                if pending and pending["token"] == token and pending.get("pid") is None:
+                    self.runtime_file.unlink()
+                raise
+        pid = child.pid
+        _CHILDREN[pid] = child
+
+        def reap() -> None:
+            child.wait()
+            _CHILDREN.pop(pid, None)
+
+        threading.Thread(target=reap, daemon=True).start()
+        return pid
+
+    def _existing_service(self, status: dict[str, Any]) -> dict[str, Any]:
+        running_version = status.get("running_version")
+        if (
+            status["state"] in ("running", "starting")
+            and running_version
+            and running_version != __version__
+        ):
+            warning = (
+                f"Running Lixity service version {running_version} differs from installed "
+                f"version {__version__}; run 'lixity service restart --port {self.port}' "
+                "to use this installation"
+            )
+            status = {
+                **status,
+                "warning": warning,
+                "message": f"{status['message']} ({warning})",
+            }
+            log_event(
+                logger,
+                "service_version_mismatch",
+                level=logging.WARNING,
+                running_version=running_version,
+                installed_version=__version__,
+            )
+        return status
+
     def _start(self, settings: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
         status = self._status(self._settings() or settings)
         if status["state"] in ("running", "starting", "busy"):
-            running_version = status.get("running_version")
-            if (
-                status["state"] in ("running", "starting")
-                and running_version
-                and running_version != __version__
-            ):
-                warning = (
-                    f"Running Lixity service version {running_version} differs from installed "
-                    f"version {__version__}; run 'lixity service restart --port {self.port}' "
-                    "to use this installation"
-                )
-                status = {
-                    **status,
-                    "warning": warning,
-                    "message": f"{status['message']} ({warning})",
-                }
-                log_event(
-                    logger,
-                    "service_version_mismatch",
-                    level=logging.WARNING,
-                    running_version=running_version,
-                    installed_version=__version__,
-                )
-            return status, None
+            return self._existing_service(status), None
         previous = _runtime_record(self.runtime_file, self.port)
         if previous:
             self._remove_ready(str(previous["token"]))
-        elif self.ready_file.exists():
-            ready = _read_json(self.ready_file)
-            if (
-                isinstance(ready, dict)
-                and ready.get("schema_version") == _READY_SCHEMA
-                and ready.get("port") == self.port
-                and ready.get("pid") is not None
-                and ready.get("birth") is not None
-                and process_birth(int(ready["pid"])) != str(ready["birth"])
-                and not _port_open(str(settings.get("host", "127.0.0.1")), self.port)
-            ):
-                self.ready_file.unlink()
-            else:
-                raise ServiceError(
-                    "Orphan readiness record was left unchanged; inspect it before starting"
-                )
+        elif not self._remove_orphan_ready(settings):
+            raise ServiceError(
+                "Orphan readiness record was left unchanged; inspect it before starting"
+            )
         token = secrets.token_hex(32)
         use_systemd = self.backend != "process" and self._systemd_available()
         if self.backend == "systemd" and not use_systemd:
@@ -1268,81 +1354,9 @@ class ServiceManager:
         )
         if use_systemd:
             os.close(log_fd)
-            executable = shutil.which("systemd-run")
-            if executable is None:
-                raise ServiceError("The systemd-run executable disappeared before launch")
-            command = [
-                executable,
-                "--user",
-                "--quiet",
-                "--collect",
-                "--unit=" + str(record["unit"]),
-                "--property=Type=exec",
-                "--property=KillMode=control-group",
-                "--property=Restart=no",
-                "--expand-environment=no",
-                "--property=StandardOutput=append:" + str(self.log_file),
-                "--property=StandardError=append:" + str(self.log_file),
-                "--working-directory=" + str(self.work_dir),
-                "--setenv=LIXITY_SERVICE_RECORD=" + str(self.runtime_file),
-                "--setenv=PYTHONUNBUFFERED=1",
-                "--setenv=PYTHONPATH=" + python_path,
-            ]
-            # Pass app environment by name; never serialize its values or place
-            # OCR configuration/credentials in command-line arguments or records.
-            command.extend(
-                "--setenv=" + key
-                for key in os.environ
-                if key.startswith("LIXITY_") and key != "LIXITY_SERVICE_RECORD"
-            )
-            command.extend(["--", *argv])
-            if _run(command, timeout=10).returncode:
-                latest = _runtime_record(self.runtime_file, self.port)
-                if latest and latest["token"] == token and self._unit_has_no_child(latest):
-                    self._remove_ready(token)
-                    self.runtime_file.unlink()
-                raise ServiceError(
-                    "The managed user service failed to start; inspect the service log"
-                )
-            pid = self._unit_pid(record)
+            pid = self._launch_systemd(record, argv, python_path)
         else:
-            try:
-                log_stream = os.fdopen(log_fd, "ab")
-            except BaseException:
-                os.close(log_fd)
-                raise
-            with log_stream as log:
-                options: dict[str, Any] = {"start_new_session": True}
-                if sys.platform == "win32":
-                    options = {
-                        "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP
-                        | subprocess.DETACHED_PROCESS
-                    }
-                try:
-                    child = subprocess.Popen(  # noqa: S603 - current interpreter and validated argument array
-                        argv,
-                        cwd=self.work_dir,
-                        env=environment,
-                        stdin=subprocess.DEVNULL,
-                        stdout=log,
-                        stderr=log,
-                        **options,
-                    )
-                except (OSError, ValueError):
-                    # Popen did not return a child: this is positively known
-                    # failure, unlike an interrupted or timed-out publication.
-                    pending = _runtime_record(self.runtime_file, self.port)
-                    if pending and pending["token"] == token and pending.get("pid") is None:
-                        self.runtime_file.unlink()
-                    raise
-            pid = child.pid
-            _CHILDREN[pid] = child
-
-            def reap() -> None:
-                child.wait()
-                _CHILDREN.pop(pid, None)
-
-            threading.Thread(target=reap, daemon=True).start()
+            pid = self._launch_process(token, argv, environment, log_fd)
         if pid:
             birth = process_birth(pid)
             latest = _runtime_record(self.runtime_file, self.port)

@@ -18,6 +18,19 @@ class ManuscriptResearchRoutesMixin(ResearchRoutesMixin):
     def _manuscript_context(self, token: Any) -> tuple[Path, str, dict[str, Any]]:
         return manuscript_context(self, token, require_research=True)
 
+    def _claim_write_context(self, payload: dict[str, Any]) -> tuple[Path, str, dict[str, Any]] | None:
+        """Validate both tokens while the caller holds the workspace lock."""
+        if not self._research_context_matches(payload.get("research_token")):
+            return None
+        try:
+            return self._manuscript_context(payload.get("project_token"))
+        except ResearchConflictError as exc:
+            self._json({"ok": False, "code": "stale-context", "message": str(exc)}, 409)
+            return None
+        except (ResearchError, OSError, ValueError, TypeError, UserWarning) as exc:
+            self._json({"ok": False, "message": str(exc)}, 400)
+            return None
+
     def _handle_manuscript_claim_link(self, payload: dict[str, Any]) -> None:
         allowed = {"project_id", "research_token", "project_token", "expected_snapshot",
                    "expected_source_sha256", "claim_id", "claim_revision", "selection",
@@ -32,16 +45,10 @@ class ManuscriptResearchRoutesMixin(ResearchRoutesMixin):
             return
         # New routes always require both context tokens, including tokenless callers.
         with self._workspace_lock:
-            if not self._research_context_matches(payload.get("research_token")):
+            context = self._claim_write_context(payload)
+            if context is None:
                 return
-            try:
-                root, source, settings = self._manuscript_context(payload.get("project_token"))
-            except ResearchConflictError as exc:
-                self._json({"ok": False, "code": "stale-context", "message": str(exc)}, 409)
-                return
-            except (ResearchError, OSError, ValueError, TypeError, UserWarning) as exc:
-                self._json({"ok": False, "message": str(exc)}, 400)
-                return
+            root, source, settings = context
             try:
                 result = research_api.link_manuscript_claim(
                     root, source, payload["claim_id"], claim_revision=payload["claim_revision"],
@@ -114,16 +121,10 @@ class ManuscriptResearchRoutesMixin(ResearchRoutesMixin):
             self._json({"ok": False, "message": "Review the moved or adjusted anchor before re-pinning it"}, 400)
             return
         with self._workspace_lock:
-            if not self._research_context_matches(payload.get("research_token")):
+            context = self._claim_write_context(payload)
+            if context is None:
                 return
-            try:
-                root, source, settings = self._manuscript_context(payload.get("project_token"))
-            except ResearchConflictError as exc:
-                self._json({"ok": False, "code": "stale-context", "message": str(exc)}, 409)
-                return
-            except (ResearchError, OSError, ValueError, TypeError, UserWarning) as exc:
-                self._json({"ok": False, "message": str(exc)}, 400)
-                return
+            root, source, settings = context
             try:
                 result = research_api.reanchor_manuscript_link(
                     root, source, payload["link_id"],

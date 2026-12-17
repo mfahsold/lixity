@@ -135,6 +135,15 @@ struct ActiveCapture {
     join_handle: JoinHandle<CaptureResult>,
 }
 
+impl ActiveCapture {
+    fn join_discarded(self) {
+        // Normal capture errors already have a reason at the point of failure.
+        if self.join_handle.join().is_err() {
+            self.log.event("failed", "capture_thread", None);
+        }
+    }
+}
+
 /// Thread-safe handle for interactive Start / Stop voice recording across OSes.
 ///
 /// Owns the non-`Send` `cpal::Stream` strictly inside a dedicated capture thread so
@@ -234,7 +243,7 @@ impl InteractiveRecorder {
         if let Err(error) = result {
             if let Ok(Some(active)) = self.take_matching(same_session) {
                 log.event("failed", error.reason, None);
-                let _ = active.join_handle.join();
+                active.join_discarded();
             }
             return Err(error.message);
         }
@@ -333,7 +342,7 @@ impl InteractiveRecorder {
     fn cancel_matching(&self, matches: impl FnOnce(&ActiveCapture) -> bool, reason: &'static str) {
         if let Ok(Some(active)) = self.take_matching(matches) {
             active.log.event("discarded", reason, None);
-            let _ = active.join_handle.join();
+            active.join_discarded();
         }
     }
 
@@ -702,6 +711,19 @@ fn finish_capture(
     Ok((std::mem::take(&mut *samples), sample_rate))
 }
 
+fn confirm_capture_start(
+    ready_tx: &mpsc::SyncSender<Result<(), CaptureStartError>>,
+    log: CaptureLog,
+) -> Result<(), String> {
+    if ready_tx.send(Ok(())).is_err() {
+        // Stop the stream immediately when the caller abandoned startup.
+        log.event("discarded", "start_receiver_closed", None);
+        return Err("Recording startup was cancelled".to_string());
+    }
+
+    Ok(())
+}
+
 fn run_capture_loop(
     device_name: Option<&str>,
     max_duration_seconds: f32,
@@ -712,10 +734,15 @@ fn run_capture_loop(
     log: CaptureLog,
 ) -> Result<(Vec<f32>, u32), String> {
     let start_failed = |reason, message: String| {
-        let _ = ready_tx.send(Err(CaptureStartError {
-            reason,
-            message: message.clone(),
-        }));
+        if ready_tx
+            .send(Err(CaptureStartError {
+                reason,
+                message: message.clone(),
+            }))
+            .is_err()
+        {
+            log.event("failed", "start_receiver_closed", None);
+        }
         Err(message)
     };
     let device = match select_input_device(device_name) {
@@ -769,7 +796,7 @@ fn run_capture_loop(
             format!("Failed starting microphone stream: {e}"),
         );
     }
-    let _ = ready_tx.send(Ok(()));
+    confirm_capture_start(&ready_tx, log)?;
 
     let started = Instant::now();
     let max_dur = Duration::from_secs_f32(max_duration_seconds);
@@ -1024,6 +1051,21 @@ mod tests {
                 Ok((vec![0.25; 240], TARGET_SAMPLE_RATE))
             }),
         }
+    }
+
+    #[test]
+    fn abandoned_capture_start_returns_before_recording_and_logs_no_device_data() {
+        let (sender, receiver) = mpsc::sync_channel(1);
+        let log = CaptureLog {
+            id: 45,
+            write: record_capture_event,
+        };
+        drop(receiver);
+        assert!(confirm_capture_start(&sender, log).is_err());
+        assert_eq!(CAPTURE_EVENTS.with(|events| events.take()), [(
+            "INFO".to_string(),
+            "event=desktop_audio_capture capture_id=45 stage=discarded reason=start_receiver_closed".to_string(),
+        )]);
     }
 
     #[test]

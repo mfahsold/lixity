@@ -5,6 +5,13 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Stop microphone capture if the caller disconnects during startup. Report
+  desktop window, log rotation and staging cleanup failures without recording
+  paths or device names. Surface a failed workspace launch on the main thread.
+- Share service ownership and readiness checks across lifecycle actions.
+  Centralize manuscript link context validation and dialogue report rounding.
+  Separate voice probe selection, partitioning and pronunciation handling.
+
 - Retry a failed desktop project notification once while keeping its path queued.
   Record failed window events without including project data in diagnostics.
 - Separate chapter headings, reader sections and measurement groups in the

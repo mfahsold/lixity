@@ -532,150 +532,82 @@ fn desktop_opener_plugin<R: tauri::Runtime>() -> impl tauri::plugin::Plugin<R> {
         .build()
 }
 
-pub fn run() {
-    let locale = detect_system_locale();
-    let app_version = env!("CARGO_PKG_VERSION").to_string();
+fn start_workspace(
+    handle: AppHandle,
+    resource_dir: Option<PathBuf>,
+    startup_project: Option<PathBuf>,
+    app_version: String,
+    locale: String,
+) {
+    let started = match PythonSidecar::spawn(resource_dir.as_deref(), startup_project.as_deref()) {
+        Ok(started) => started,
+        Err(failure) => {
+            show_fatal_startup_error(&handle, &locale, failure);
+            return;
+        }
+    };
+    let sidecar = Arc::new(started);
+    let dirty = Arc::new(DirtyRegistry::default());
+    let reveal = Arc::new(RevealAllowlist::default());
+    let recorder = Arc::new(InteractiveRecorder::default());
+    if let Some(ref project) = startup_project {
+        reveal.allow(project);
+    }
 
-    let app = tauri::Builder::default()
-        .manage(OpenPathRequests::default())
-        .manage(window_chrome::ThemePreference::default())
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(desktop_opener_plugin())
-        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.set_focus();
-            }
-            if let Some(path) = argv
-                .iter()
-                .skip(1)
-                .map(|argument| Path::new(&cwd).join(argument))
-                .find(|p| is_openable_project_path(p))
-            {
-                queue_open_path(app, None, path);
-            }
-        }))
-        .invoke_handler(tauri::generate_handler![
-            take_open_path,
-            commands::pick_project_directory,
-            commands::pick_import_file,
-            commands::save_blob,
-            commands::save_export_stream,
-            commands::open_project_window,
-            commands::open_logs_folder,
-            commands::open_external_url,
-            commands::reveal_in_file_manager,
-            commands::set_dirty_state,
-            commands::set_workspace_title,
-            commands::get_runtime_environment,
-            commands::list_recent_projects,
-            commands::record_recent_project,
-            commands::remove_recent_project,
-            commands::clear_recent_projects,
-            commands::get_preferences,
-            commands::set_preference,
-            commands::check_for_updates,
-            commands::audio_capture_list_devices,
-            commands::audio_capture_calibrate,
-            commands::audio_capture_record_take,
-            commands::audio_capture_start_recording,
-            commands::audio_capture_status,
-            commands::audio_capture_stop_recording,
-            commands::audio_capture_cancel_recording,
-        ])
-        .setup(move |app| {
-            window_chrome::set_app_theme(app.handle(), load_preferences().theme.as_deref());
-            let app_menu = build_app_menu(app.handle(), &locale)?;
-            app.set_menu(app_menu)?;
+    let port = sidecar.port;
+    let initial_nonce = sidecar.initial_nonce.as_str().to_string();
+    let startup_locale = locale.clone();
 
-            // Show an instant, zero-IPC frameless splash screen while the local
-            // Python 3.12 engine boots on a background thread.
-            let _ = WebviewWindowBuilder::new(
-                app,
-                "splashscreen",
-                WebviewUrl::App("splash.html".into()),
-            )
-            .title("Lixity")
-            .inner_size(420.0, 250.0)
-            .resizable(false)
-            .decorations(false)
-            .center()
-            .build();
+    handle.manage(DesktopState {
+        sidecar,
+        dirty,
+        reveal,
+        recorder,
+        app_version: app_version.clone(),
+        locale: locale.clone(),
+    });
 
-            let handle = app.handle().clone();
-            let resource_dir = app.path().resource_dir().ok();
-            let startup_project = startup_project_from_args();
-
-            std::thread::spawn(move || {
-                match PythonSidecar::spawn(resource_dir.as_deref(), startup_project.as_deref()) {
-                    Ok(started) => {
-                        let sidecar = Arc::new(started);
-                        let dirty = Arc::new(DirtyRegistry::default());
-                        let reveal = Arc::new(RevealAllowlist::default());
-                        let recorder = Arc::new(InteractiveRecorder::default());
-                        if let Some(ref project) = startup_project {
-                            reveal.allow(project);
-                        }
-
-                        let port = sidecar.port;
-                        let initial_nonce = sidecar.initial_nonce.as_str().to_string();
-                        let startup_locale = locale.clone();
-
-                        handle.manage(DesktopState {
-                            sidecar,
-                            dirty,
-                            reveal,
-                            recorder,
-                            app_version: app_version.clone(),
-                            locale,
-                        });
-
-                        let main_handle = handle.clone();
-                        let _ = handle.run_on_main_thread(move || {
-                            let launch = spawn_desktop_window(
-                                &main_handle,
-                                WindowLaunchSpec {
-                                    port,
-                                    nonce: &initial_nonce,
-                                    workspace_url: "/",
-                                    title: "Lixity",
-                                    app_version: &app_version,
-                                    explicit_label: Some("main"),
-                                },
-                            );
-                            match launch {
-                                Ok(main_window) => {
-                                    if let Some(splash) =
-                                        main_handle.get_webview_window("splashscreen")
-                                    {
-                                        let _ = splash.close();
-                                    }
-                                    let _ = main_window.set_focus();
-                                }
-                                Err(_) => {
-                                    show_fatal_startup_error(
-                                        &main_handle,
-                                        &startup_locale,
-                                        StartupFailure::WorkspaceWindow,
-                                    );
-                                }
-                            }
-                        });
-                    }
-                    Err(failure) => {
-                        show_fatal_startup_error(&handle, &locale, failure);
+    let main_handle = handle.clone();
+    let scheduled = handle.run_on_main_thread(move || {
+        let launch = spawn_desktop_window(
+            &main_handle,
+            WindowLaunchSpec {
+                port,
+                nonce: &initial_nonce,
+                workspace_url: "/",
+                title: "Lixity",
+                app_version: &app_version,
+                explicit_label: Some("main"),
+            },
+        );
+        match launch {
+            Ok(main_window) => {
+                if let Some(splash) = main_handle.get_webview_window("splashscreen") {
+                    if splash.close().is_err() {
+                        log_desktop_event("WARN", "event=desktop_splash_close_failed");
                     }
                 }
-            });
+                if main_window.set_focus().is_err() {
+                    log_desktop_event("WARN", "event=desktop_initial_focus_failed");
+                }
+            }
+            Err(_) => {
+                show_fatal_startup_error(
+                    &main_handle,
+                    &startup_locale,
+                    StartupFailure::WorkspaceWindow,
+                );
+            }
+        }
+    });
+    if scheduled.is_err() {
+        log_desktop_event("ERROR", "event=desktop_window_scheduling_failed");
+        show_fatal_startup_error(&handle, &locale, StartupFailure::WorkspaceWindow);
+    }
+}
 
-            Ok(())
-        })
-        .on_menu_event(|app, event| handle_menu_event(app, event.id().as_ref()))
-        .on_window_event(handle_window_event)
-        .build(desktop_context())
-        .expect("error while building Lixity desktop host");
-
-    app.run(|app_handle, event| match event {
+fn handle_run_event(app_handle: &AppHandle, event: RunEvent) {
+    match event {
         #[cfg(target_os = "macos")]
         RunEvent::Opened { urls } => {
             let mut queued = false;
@@ -721,7 +653,108 @@ pub fn run() {
             }
         }
         _ => {}
-    });
+    }
+}
+
+pub fn run() {
+    let locale = detect_system_locale();
+    let app_version = env!("CARGO_PKG_VERSION").to_string();
+
+    let app = tauri::Builder::default()
+        .manage(OpenPathRequests::default())
+        .manage(window_chrome::ThemePreference::default())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(desktop_opener_plugin())
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                if window.unminimize().is_err() {
+                    log_desktop_event("WARN", "event=desktop_restore_failed");
+                }
+                if window.set_focus().is_err() {
+                    log_desktop_event("WARN", "event=desktop_focus_failed");
+                }
+            }
+            if let Some(path) = argv
+                .iter()
+                .skip(1)
+                .map(|argument| Path::new(&cwd).join(argument))
+                .find(|p| is_openable_project_path(p))
+            {
+                queue_open_path(app, None, path);
+            }
+        }))
+        .invoke_handler(tauri::generate_handler![
+            take_open_path,
+            commands::pick_project_directory,
+            commands::pick_import_file,
+            commands::save_blob,
+            commands::save_export_stream,
+            commands::open_project_window,
+            commands::open_logs_folder,
+            commands::open_external_url,
+            commands::reveal_in_file_manager,
+            commands::set_dirty_state,
+            commands::set_workspace_title,
+            commands::get_runtime_environment,
+            commands::list_recent_projects,
+            commands::record_recent_project,
+            commands::remove_recent_project,
+            commands::clear_recent_projects,
+            commands::get_preferences,
+            commands::set_preference,
+            commands::check_for_updates,
+            commands::audio_capture_list_devices,
+            commands::audio_capture_calibrate,
+            commands::audio_capture_record_take,
+            commands::audio_capture_start_recording,
+            commands::audio_capture_status,
+            commands::audio_capture_stop_recording,
+            commands::audio_capture_cancel_recording,
+        ])
+        .setup(move |app| {
+            window_chrome::set_app_theme(app.handle(), load_preferences().theme.as_deref());
+            let app_menu = build_app_menu(app.handle(), &locale)?;
+            app.set_menu(app_menu)?;
+
+            // Show an instant, zero-IPC frameless splash screen while the local
+            // Python 3.12 engine boots on a background thread.
+            if WebviewWindowBuilder::new(app, "splashscreen", WebviewUrl::App("splash.html".into()))
+                .title("Lixity")
+                .inner_size(420.0, 250.0)
+                .resizable(false)
+                .decorations(false)
+                .center()
+                .build()
+                .is_err()
+            {
+                log_desktop_event("WARN", "event=desktop_splash_unavailable");
+            }
+
+            let handle = app.handle().clone();
+            let resource_dir = app.path().resource_dir().ok();
+            let startup_project = startup_project_from_args();
+
+            std::thread::spawn(move || {
+                start_workspace(handle, resource_dir, startup_project, app_version, locale);
+            });
+
+            Ok(())
+        })
+        .on_menu_event(|app, event| handle_menu_event(app, event.id().as_ref()))
+        .on_window_event(handle_window_event)
+        .build(desktop_context())
+        .expect("error while building Lixity desktop host");
+
+    app.run(handle_run_event);
+}
+
+#[cfg(test)]
+fn remove_test_directory(path: &Path) {
+    if let Err(error) = std::fs::remove_dir_all(path) {
+        if error.kind() != std::io::ErrorKind::NotFound && !std::thread::panicking() {
+            panic!("test directory cleanup failed: {:?}", error.kind());
+        }
+    }
 }
 
 #[cfg(test)]

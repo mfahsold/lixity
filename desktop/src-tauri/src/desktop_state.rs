@@ -7,6 +7,15 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
+/// Keep the original write failure while reporting unexpected staging leftovers.
+pub(crate) fn remove_failed_stage(path: &Path) {
+    if let Err(error) = fs::remove_file(path) {
+        if error.kind() != std::io::ErrorKind::NotFound {
+            crate::log_desktop_event("WARN", "event=desktop_staging_cleanup_failed");
+        }
+    }
+}
+
 pub(crate) struct StateFile {
     name: &'static str,
     label: &'static str,
@@ -113,7 +122,7 @@ impl StateFile {
                     .map_err(|e| format!("Failed replacing {}: {e}", self.label))
             });
         if result.is_err() {
-            let _ = fs::remove_file(&stage);
+            remove_failed_stage(&stage);
         }
         result
     }
@@ -140,7 +149,7 @@ mod tests {
 
     impl Drop for Fixture {
         fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
+            crate::remove_test_directory(&self.0);
         }
     }
 

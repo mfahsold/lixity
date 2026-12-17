@@ -80,7 +80,10 @@ fn stop_child(child: &mut Child) -> Option<ExitStatus> {
     if let Ok(Some(status)) = child.try_wait() {
         return Some(status);
     }
-    let _ = child.kill();
+    if child.kill().is_err() {
+        // A child can exit between try_wait and kill. Reap it if possible.
+        log_desktop_event("WARN", "event=desktop_runtime_kill_failed");
+    }
     child.wait().ok()
 }
 
@@ -138,7 +141,9 @@ fn bootstrap_child(
     thread::Builder::new()
         .name("lixity-runtime-ready".into())
         .spawn(move || {
-            let _ = sender.send(read_ready_envelope(stdout));
+            if sender.send(read_ready_envelope(stdout)).is_err() {
+                log_desktop_event("WARN", "event=desktop_runtime_ready_receiver_closed");
+            }
         })
         .map_err(|e| format!("Failed starting Lixity readiness reader: {e}"))?;
     match receiver.recv_timeout(timeout) {
@@ -229,18 +234,21 @@ fn rotated_log_path(path: &Path, index: usize) -> PathBuf {
     PathBuf::from(os)
 }
 
-fn rotate_sidecar_log(path: &Path) {
-    if !fs::metadata(path).is_ok_and(|meta| meta.len() > MAX_LOG_BYTES) {
-        return;
+fn rotate_sidecar_log(path: &Path) -> std::io::Result<()> {
+    match fs::metadata(path) {
+        Ok(meta) if meta.len() <= MAX_LOG_BYTES => return Ok(()),
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error),
     }
     for index in (1..MAX_LOG_BACKUPS).rev() {
         let older = rotated_log_path(path, index);
         let target = rotated_log_path(path, index + 1);
-        if older.exists() {
-            let _ = fs::rename(&older, &target);
+        if older.try_exists()? {
+            fs::rename(&older, &target)?;
         }
     }
-    let _ = fs::rename(path, rotated_log_path(path, 1));
+    fs::rename(path, rotated_log_path(path, 1))
 }
 
 fn open_sidecar_log(path: &Path) -> std::io::Result<fs::File> {
@@ -296,9 +304,13 @@ fn append_desktop_event(path: &Path, level: &str, message: &str) {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    if let Ok(mut file) = open_sidecar_log(path) {
-        let line = format_desktop_event(ts, level, message);
-        let _ = file.write_all(line.as_bytes());
+    let line = format_desktop_event(ts, level, message);
+    if open_sidecar_log(path)
+        .and_then(|mut file| file.write_all(line.as_bytes()))
+        .is_err()
+    {
+        // Avoid recursive logging and never echo the event payload to stderr.
+        eprintln!("event=desktop_log_write_failed");
     }
 }
 
@@ -314,7 +326,9 @@ fn open_sidecar_stderr() -> Stdio {
         return Stdio::inherit();
     };
     // Host events must leave the pathname attached to the child's open stderr.
-    rotate_sidecar_log(&log_path);
+    if rotate_sidecar_log(&log_path).is_err() {
+        eprintln!("event=desktop_log_rotation_failed");
+    }
     match open_sidecar_log(&log_path) {
         Ok(file) => Stdio::from(file),
         Err(_) => Stdio::inherit(),
@@ -729,7 +743,7 @@ mod tests {
     struct RuntimeFixture(PathBuf);
     impl Drop for RuntimeFixture {
         fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
+            crate::remove_test_directory(&self.0);
         }
     }
 
@@ -777,6 +791,23 @@ mod tests {
     }
 
     #[test]
+    fn failed_rotation_preserves_the_active_log_and_older_backup() {
+        let fixture = RuntimeFixture(std::env::temp_dir().join(random_token_hex()));
+        create_sidecar_log_dir(&fixture.0).unwrap();
+        let path = fixture.0.join("desktop-sidecar.log");
+        fs::File::create(&path)
+            .unwrap()
+            .set_len(MAX_LOG_BYTES + 1)
+            .unwrap();
+        fs::write(rotated_log_path(&path, 1), b"previous").unwrap();
+        fs::create_dir(rotated_log_path(&path, 2)).unwrap();
+        fs::write(rotated_log_path(&path, 3), b"occupied").unwrap();
+        assert!(rotate_sidecar_log(&path).is_err());
+        assert_eq!(fs::metadata(&path).unwrap().len(), MAX_LOG_BYTES + 1);
+        assert_eq!(fs::read(rotated_log_path(&path, 1)).unwrap(), b"previous");
+    }
+
+    #[test]
     fn appends_host_events_to_the_active_log_and_rotates_before_a_new_child() {
         let fixture = RuntimeFixture(std::env::temp_dir().join(random_token_hex()));
         create_sidecar_log_dir(&fixture.0).unwrap();
@@ -796,7 +827,7 @@ mod tests {
         assert!(current.ends_with(b"event=fixture_host_ready\nfixture child output\n"));
 
         drop(child_stderr);
-        rotate_sidecar_log(&path);
+        rotate_sidecar_log(&path).unwrap();
         assert!(!path.exists());
         assert_eq!(fs::read(&previous).unwrap(), current);
         append_desktop_event(&path, "INFO", "event=fixture_next_launch");
@@ -838,7 +869,7 @@ mod tests {
             file.set_len(MAX_LOG_BYTES + 1).unwrap();
             drop(file);
             append_desktop_event(&path, "INFO", &format!("event=gen_{gen}"));
-            rotate_sidecar_log(&path);
+            rotate_sidecar_log(&path).unwrap();
         }
 
         assert!(!path.exists());
@@ -1147,8 +1178,7 @@ mod tests {
             }
             thread::sleep(Duration::from_millis(20));
         }
-        let _ = child.kill();
-        let _ = child.wait();
+        stop_child(&mut child).expect("reap test child after job timeout");
         panic!("the job must terminate its child when the last handle closes");
     }
 

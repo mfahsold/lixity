@@ -718,6 +718,14 @@ def _ordered_selection(
     uncovered = set(selected_terms)
     current_words = 0
 
+    def choose(index: int) -> None:
+        nonlocal current_words
+        sentence = sentences[index]
+        chosen.append(sentence)
+        remaining.remove(index)
+        current_words += sentence.words
+        uncovered.difference_update(sentence.terms)
+
     def category_bonus(sentence: ProbeSentence) -> int:
         if not chosen:
             return 0
@@ -743,11 +751,7 @@ def _ordered_selection(
         )
         if best_index is None:
             break
-        sentence = sentences[best_index]
-        chosen.append(sentence)
-        remaining.remove(best_index)
-        current_words += sentence.words
-        uncovered.difference_update(sentence.terms)
+        choose(best_index)
 
     while remaining and current_words < MAX_PROBE_WORDS:
         dialogue_words = sum(item.words for item in chosen if item.dialogue)
@@ -783,12 +787,40 @@ def _ordered_selection(
         )
         if best_index is None:
             break
-        sentence = sentences[best_index]
-        chosen.append(sentence)
-        remaining.remove(best_index)
-        current_words += sentence.words
-        uncovered.difference_update(sentence.terms)
+        choose(best_index)
     return chosen
+
+
+def _partition_costs(
+    sentences: Sequence[ProbeSentence], part_count: int, desired: float, overall_dialogue: float,
+) -> tuple[float | None, list[list[int | None]]]:
+    """Minimize length and dialogue imbalance for a fixed number of parts."""
+    count = len(sentences)
+    costs: list[list[float | None]] = [[None] * (part_count + 1) for _ in range(count + 1)]
+    previous: list[list[int | None]] = [[None] * (part_count + 1) for _ in range(count + 1)]
+    costs[0][0] = 0.0
+    for used in range(part_count):
+        for start in range(count):
+            base = costs[start][used]
+            if base is None:
+                continue
+            words = 0
+            dialogue_words = 0
+            for end in range(start + 1, count + 1):
+                sentence = sentences[end - 1]
+                words += sentence.words
+                dialogue_words += sentence.words if sentence.dialogue else 0
+                if words > MAX_PART_WORDS:
+                    break
+                if words < MIN_PART_WORDS:
+                    continue
+                dialogue_share = dialogue_words / words
+                cost = base + (words - desired) ** 2 + (dialogue_share - overall_dialogue) ** 2 * words
+                current = costs[end][used + 1]
+                if current is None or cost < current:
+                    costs[end][used + 1] = cost
+                    previous[end][used + 1] = start
+    return costs[count][part_count], previous
 
 
 def _partition_ready(sentences: Sequence[ProbeSentence], target_seconds: int) -> tuple[ProbePart, ...] | None:
@@ -807,31 +839,7 @@ def _partition_ready(sentences: Sequence[ProbeSentence], target_seconds: int) ->
         if count < part_count:
             continue
         desired = total_words / part_count
-        costs: list[list[float | None]] = [[None] * (part_count + 1) for _ in range(count + 1)]
-        previous: list[list[int | None]] = [[None] * (part_count + 1) for _ in range(count + 1)]
-        costs[0][0] = 0.0
-        for used in range(part_count):
-            for start in range(count):
-                base = costs[start][used]
-                if base is None:
-                    continue
-                words = 0
-                dialogue_words = 0
-                for end in range(start + 1, count + 1):
-                    sentence = sentences[end - 1]
-                    words += sentence.words
-                    dialogue_words += sentence.words if sentence.dialogue else 0
-                    if words > MAX_PART_WORDS:
-                        break
-                    if words < MIN_PART_WORDS:
-                        continue
-                    dialogue_share = dialogue_words / words
-                    cost = base + (words - desired) ** 2 + (dialogue_share - overall_dialogue) ** 2 * words
-                    current = costs[end][used + 1]
-                    if current is None or cost < current:
-                        costs[end][used + 1] = cost
-                        previous[end][used + 1] = start
-        final_cost = costs[count][part_count]
+        final_cost, previous = _partition_costs(sentences, part_count, desired, overall_dialogue)
         if final_cost is None:
             continue
         key = (round(final_cost, 9), abs(part_count - preferred_parts), part_count)
@@ -874,6 +882,26 @@ def _short_parts(sentences: Sequence[ProbeSentence]) -> tuple[ProbePart, ...]:
     return tuple(_make_part(index, group) for index, group in enumerate(groups, 1))
 
 
+def _lexicon_spans(
+    text: str, audio: AudioSettings, profile: AudioProfile | None,
+) -> tuple[list[tuple[int, int, str]], dict[tuple[int, int], ProbePronunciation]]:
+    """Prefer supported IPA, then respelling, retaining IPA-only entries."""
+    phonemes: dict[tuple[int, int], ProbePronunciation] = {}
+    supports_ipa = profile is not None and profile.control_support.phonemes
+    lexicon = audio.pronunciation_lexicon.entries if audio.pronunciation_lexicon is not None else {}
+    selected_spans: list[tuple[int, int, str]] = []
+    for start, end, term in phoneme_spans(text, {key: key for key in sorted(lexicon)}):
+        entry = lexicon[term]
+        if entry.respelling is not None and (entry.ipa is None or not supports_ipa):
+            selected_spans.append((start, end, entry.respelling))
+        elif entry.ipa is not None:
+            phonemes[start, end] = ProbePronunciation(
+                start, end, term, entry.ipa, "phoneme",
+            )
+            selected_spans.append((start, end, term))
+    return selected_spans, phonemes
+
+
 def _make_part(
     index: int,
     sentences: Sequence[ProbeSentence],
@@ -893,22 +921,7 @@ def _make_part(
             case_sensitive=matching.case_sensitive,
             whole_words=matching.whole_words,
         )
-        lexicon = audio.pronunciation_lexicon.entries if audio.pronunciation_lexicon is not None else {}
-        selected_spans: list[tuple[int, int, str]] = []
-        for start, end, term in phoneme_spans(text, {key: key for key in sorted(lexicon)}):
-            entry = lexicon[term]
-            if entry.ipa is not None and profile is not None and profile.control_support.phonemes:
-                phonemes[start, end] = ProbePronunciation(
-                    start, end, term, entry.ipa, "phoneme",
-                )
-                selected_spans.append((start, end, term))
-            elif entry.respelling is not None:
-                selected_spans.append((start, end, entry.respelling))
-            elif entry.ipa is not None:
-                phonemes[start, end] = ProbePronunciation(
-                    start, end, term, entry.ipa, "phoneme",
-                )
-                selected_spans.append((start, end, term))
+        selected_spans, phonemes = _lexicon_spans(text, audio, profile)
         merged = merge_pronunciation_spans(legacy, selected_spans)
         for start, end, replacement in merged:
             source = text[start:end]
@@ -976,6 +989,38 @@ def _select_ready_parts(
     return best_parts
 
 
+def _probe_source_digest(
+    text: str, project_config: Mapping[str, Any] | None, target_seconds: int, source_sha256: str | None,
+) -> str:
+    if type(target_seconds) is not int or not MIN_PROBE_SECONDS <= target_seconds <= MAX_PROBE_SECONDS:
+        raise ValueError("Voice probe duration must be between 120 and 180 seconds")
+    if not isinstance(text, str):
+        raise ValueError("A manuscript is required to build a voice probe")
+    if project_config is not None and not isinstance(project_config, Mapping):
+        raise ValueError("Project configuration must be a mapping")
+    if source_sha256 is not None and (
+        not isinstance(source_sha256, str) or re.fullmatch(r"[0-9a-f]{64}", source_sha256) is None
+    ):
+        raise ValueError("source_sha256 must be 64 lowercase hexadecimal characters")
+    return (
+        source_sha256 if source_sha256 is not None
+        else hashlib.sha256(text.encode("utf-8")).hexdigest()
+    )
+
+
+def _probe_parts(
+    sentences: Sequence[ProbeSentence], selected_terms: Sequence[str],
+    candidates: Mapping[str, _Candidate], target_seconds: int, audio: AudioSettings,
+) -> tuple[tuple[ProbePart, ...], ProbeStatus]:
+    ready = None
+    if sum(sentence.words for sentence in sentences) >= MIN_PROBE_WORDS:
+        ready = _select_ready_parts(sentences, selected_terms, candidates, target_seconds)
+    parts = _short_parts(sentences) if ready is None else ready
+    profile = audio.profiles.get(audio.selected)
+    rendered = tuple(_make_part(part.index, part.sentences, audio, profile) for part in parts)
+    return rendered, "insufficient_source" if ready is None else "ready"
+
+
 def build_voice_probe_script(
     text: str,
     *,
@@ -991,20 +1036,7 @@ def build_voice_probe_script(
     of padding, duplicating or inventing manuscript text. ``source_sha256``
     may bind normalized snapshot text to its original retained bytes.
     """
-    if type(target_seconds) is not int or not MIN_PROBE_SECONDS <= target_seconds <= MAX_PROBE_SECONDS:
-        raise ValueError("Voice probe duration must be between 120 and 180 seconds")
-    if not isinstance(text, str):
-        raise ValueError("A manuscript is required to build a voice probe")
-    if project_config is not None and not isinstance(project_config, Mapping):
-        raise ValueError("Project configuration must be a mapping")
-    if source_sha256 is not None and (
-        not isinstance(source_sha256, str) or re.fullmatch(r"[0-9a-f]{64}", source_sha256) is None
-    ):
-        raise ValueError("source_sha256 must be 64 lowercase hexadecimal characters")
-    source_digest = (
-        source_sha256 if source_sha256 is not None
-        else hashlib.sha256(text.encode("utf-8")).hexdigest()
-    )
+    source_digest = _probe_source_digest(text, project_config, target_seconds, source_sha256)
     settings = dict(project_config or {})
     requested_language = str(language).strip().lower() or "en"
     try:
@@ -1012,12 +1044,6 @@ def build_voice_probe_script(
         terms = parse_terms(settings.get("terms"))
         resolve_character_settings(None, settings)
         audio = parse_audio_settings(settings.get("audio"), language=resolved.key)
-    except (TypeError, ValueError):
-        return _empty_script(
-            settings=settings, source_sha256=source_digest, language=requested_language,
-            target_seconds=target_seconds, status="invalid_configuration",
-        )
-    try:
         prose = prose_text(text, config, _front_matter=False)
         paragraphs = document_paragraph_texts(text, config)
     except (TypeError, ValueError):
@@ -1059,24 +1085,7 @@ def build_voice_probe_script(
     unique_sentences = _deduplicate_sentences(sentences)
     ranked_candidates = _rank_candidates(candidates)
     selected_terms = tuple(candidate.term for candidate in ranked_candidates)
-    profile = audio.profiles.get(audio.selected)
-
-    if sum(sentence.words for sentence in unique_sentences) < MIN_PROBE_WORDS:
-        parts = _short_parts(unique_sentences)
-        status: ProbeStatus = "insufficient_source"
-    else:
-        ready_parts = _select_ready_parts(unique_sentences, selected_terms, candidates, target_seconds)
-        if ready_parts is None:
-            parts = _short_parts(unique_sentences)
-            status = "insufficient_source"
-        else:
-            parts = tuple(
-                _make_part(part.index, part.sentences, audio, profile)
-                for part in ready_parts
-            )
-            status = "ready"
-    if status != "ready":
-        parts = tuple(_make_part(part.index, part.sentences, audio, profile) for part in parts)
+    parts, status = _probe_parts(unique_sentences, selected_terms, candidates, target_seconds, audio)
     covered_terms = tuple(term for term in selected_terms if any(term in part.terms for part in parts))
     provenance = tuple(ProbeTerm(
         term=candidate.term,

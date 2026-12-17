@@ -276,6 +276,30 @@ def _empty_voice_separation() -> VoiceSeparation:
     )
 
 
+def _dialogue_details(report: DialogueChapter | DialogueReport) -> dict[str, Any]:
+    """Keep turn, attribution and indirect speech rounding consistent at both scopes."""
+    return {
+        "short_turns": report.short_turns,
+        "short_turn_pct": round(report.short_turn_pct, 2),
+        "long_turns": report.long_turns,
+        "dialogue_asl": round(report.dialogue_asl, 2),
+        "narration_asl": round(report.narration_asl, 2),
+        "asl_contrast": (
+            round(report.asl_contrast, 2) if report.asl_contrast is not None else None
+        ),
+        "dialogue_tags": report.dialogue_tags,
+        "dialogue_tag_pct": round(report.dialogue_tag_pct, 2),
+        "dialogue_tags_per_1000": round(report.dialogue_tags_per_1000, 2),
+        "dialogue_tag_available": report.dialogue_tag_available,
+        "adverbial_tags": report.adverbial_tags,
+        "adverbial_tag_pct": round(report.adverbial_tag_pct, 2),
+        "adverbial_tag_available": report.adverbial_tag_available,
+        "indirect_speech": report.indirect_speech,
+        "indirect_speech_per_1000": round(report.indirect_speech_per_1000, 2),
+        "indirect_speech_available": report.indirect_speech_available,
+    }
+
+
 @dataclass(frozen=True)
 class DialogueChapter:
     """Turn structure of one chapter."""
@@ -321,24 +345,7 @@ class DialogueChapter:
             "longest_turn_words": self.longest_turn_words,
             "dialogue_paragraphs": self.dialogue_paragraphs,
             "paragraphs": self.paragraphs,
-            "short_turns": self.short_turns,
-            "short_turn_pct": round(self.short_turn_pct, 2),
-            "long_turns": self.long_turns,
-            "dialogue_asl": round(self.dialogue_asl, 2),
-            "narration_asl": round(self.narration_asl, 2),
-            "asl_contrast": (
-                round(self.asl_contrast, 2) if self.asl_contrast is not None else None
-            ),
-            "dialogue_tags": self.dialogue_tags,
-            "dialogue_tag_pct": round(self.dialogue_tag_pct, 2),
-            "dialogue_tags_per_1000": round(self.dialogue_tags_per_1000, 2),
-            "dialogue_tag_available": self.dialogue_tag_available,
-            "adverbial_tags": self.adverbial_tags,
-            "adverbial_tag_pct": round(self.adverbial_tag_pct, 2),
-            "adverbial_tag_available": self.adverbial_tag_available,
-            "indirect_speech": self.indirect_speech,
-            "indirect_speech_per_1000": round(self.indirect_speech_per_1000, 2),
-            "indirect_speech_available": self.indirect_speech_available,
+            **_dialogue_details(self),
         }
 
 
@@ -389,24 +396,7 @@ class DialogueReport:
             "longest_turn_words": self.longest_turn_words,
             "turns_per_1000": round(self.turns_per_1000, 2),
             "dialogue_paragraph_pct": round(self.dialogue_paragraph_pct, 2),
-            "short_turns": self.short_turns,
-            "short_turn_pct": round(self.short_turn_pct, 2),
-            "long_turns": self.long_turns,
-            "dialogue_asl": round(self.dialogue_asl, 2),
-            "narration_asl": round(self.narration_asl, 2),
-            "asl_contrast": (
-                round(self.asl_contrast, 2) if self.asl_contrast is not None else None
-            ),
-            "dialogue_tags": self.dialogue_tags,
-            "dialogue_tag_pct": round(self.dialogue_tag_pct, 2),
-            "dialogue_tags_per_1000": round(self.dialogue_tags_per_1000, 2),
-            "dialogue_tag_available": self.dialogue_tag_available,
-            "adverbial_tags": self.adverbial_tags,
-            "adverbial_tag_pct": round(self.adverbial_tag_pct, 2),
-            "adverbial_tag_available": self.adverbial_tag_available,
-            "indirect_speech": self.indirect_speech,
-            "indirect_speech_per_1000": round(self.indirect_speech_per_1000, 2),
-            "indirect_speech_available": self.indirect_speech_available,
+            **_dialogue_details(self),
             "voice_separation": self.voice_separation.to_dict(),
             "chapters": [chapter.to_dict() for chapter in self.chapters],
         }
