@@ -127,5 +127,7 @@
   resetEditions();
   const context = new MutationObserver(resetEditions);
   context.observe(document.body, {attributeFilter: ["data-manuscript-source-sha256"]});
-  if (settings) context.observe(settings, {attributeFilter: ["data-publication-initial"]});
+  if (settings) context.observe(settings, {attributeFilter: [
+    "data-publication-initial", "data-title-initial", "data-author-initial",
+  ]});
 })();

@@ -110,6 +110,20 @@ async function checkPublishing(page, labels, locale, width) {
     form.dataset.publicationInitial = saved;
   });
   assert.equal(await print.locator('input[type=file]').first().inputValue(), '');
+  for (const [selector, key, value] of [
+    ['#settings-form', 'titleInitial', 'New title'],
+    ['#settings-form', 'authorInitial', 'New author'],
+    ['body', 'manuscriptSourceSha256', 'a'.repeat(64)],
+  ]) {
+    await pick('interior', '%PDF-1.7 synthetic interior');
+    await pick('jacket', '%PDF-1.7 synthetic exterior');
+    await printProof.check();
+    await page.locator(selector).evaluate((node, [field, next]) => {
+      node.dataset[field] = next;
+    }, [key, value]);
+    assert.equal(await printProof.isChecked(), false, key + ' requires another proof');
+    assert.equal(await print.locator('input[type=file]').first().inputValue(), '');
+  }
   await summary.press('Enter');
 }
 

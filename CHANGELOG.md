@@ -8,6 +8,7 @@ Changes in development and the current release. Earlier entries are in the
 - Use the shared inset dropdown arrow for teleprompter chapters, dossier
   file assignments and version filters.
 - Check print and digital file pairs separately in the local Project view.
+  Clear both proofs when the saved title or author changes.
 - Keep the next keyboard action focused after the writing workshop closes.
   Explain that moving a project can change the context of a saved submission.
 - Back up and restore private submission history for the selected manuscript

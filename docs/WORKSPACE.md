@@ -1323,7 +1323,7 @@ project. Compare the saved ISBN, if present, with the edition you are preparing.
 Lixity checks extensions and file headers locally. Inspect the printed proof
 or the e-book preview yourself before ticking its box. Changing either file
 clears that edition’s confirmation. Reloading or changing the saved publication
-details or manuscript revision clears both selections. This check stores and
+details, title, author or manuscript revision clears both selections. This check stores and
 uploads nothing. It cannot verify the book contents, certify compliance with
 a distributor’s requirements or publish your book.
 
