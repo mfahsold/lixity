@@ -96,6 +96,10 @@ async function checkSubmission(page, width, sampleBytes) {
   const activity = entry.locator('.submission-activity');
   await activity.locator('summary').click();
   await activity.locator('select').selectOption('follow_up');
+  assert.ok(await activity.locator('form > label').evaluateAll(labels => {
+    const boxes = labels.map(label => label.getBoundingClientRect());
+    return boxes.length === 3 && boxes.every((box, i) => !i || box.top > boxes[i - 1].bottom);
+  }), 'Each activity field occupies its own row with space above it');
   await activity.locator('input').fill('2099-01-01');
   await activity.locator('textarea').fill('Check <b>reply</b>');
   await activity.locator('button[type=submit]').click();

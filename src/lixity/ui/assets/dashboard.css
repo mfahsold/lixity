@@ -1412,6 +1412,16 @@ selected destinations, display state and explicit primary save actions. */
 .manuscript-reader-controls > button.ctl:not(.analysis-toggle):not([aria-pressed="true"]):not(#workbench-overview-back):enabled:hover,
 .manuscript-reader-controls .reader-controls > button.ctl:enabled:hover,
 .manuscript-reader-controls .reader-settings > summary:hover { background: var(--surface-hover); border-color: var(--line-strong); color: var(--fg); }
+#submission-form, #submission-history { display: grid; gap: var(--space-3); margin-block: var(--space-3); }
+#submission-provenance[open], .submission-activity form, .submission-activity label {
+  display: grid; min-inline-size: 0; gap: var(--space-2);
+}
+.submission-activity .ctl, #submission-provenance input { min-inline-size: 0; inline-size: 100%; }
+#submission-form .setting-field { min-width: 0; }
+#submission-form button, #submission-history button { white-space: normal; max-inline-size: 100%; }
+#submission-history summary, #submission-history p { overflow-wrap: anywhere; }
+#submission-history summary { cursor: pointer; }
+#submission-history p { white-space: pre-wrap; }
 @media screen and (min-width: 1100px) {
 body.lixity-workspace { padding: 1.5rem 1.5rem 3rem 17rem; }
 .lixity-workspace > .page { max-width: 96rem; }
@@ -1432,16 +1442,6 @@ body.lixity-workspace { padding: 1.5rem 1.5rem 3rem 17rem; }
 .lixity-workspace .workspace-bar > .row #btn-site-export { margin-top: .25rem; }
 .lixity-workspace .workspace-bar .ctl { max-width: 100%; white-space: normal; }
 .lixity-workspace .workspace-bar .manuscript-pdf { min-width: 0; width: 100%; border-top: 1px solid var(--line); padding-top: .5rem; }
-#submission-form, #submission-history { display: grid; gap: var(--space-3); margin-block: var(--space-3); }
-#submission-provenance[open], .submission-activity form, .submission-activity label {
-  display: grid; min-inline-size: 0; gap: var(--space-2);
-}
-.submission-activity .ctl, #submission-provenance input { min-inline-size: 0; inline-size: 100%; }
-#submission-form .setting-field { min-width: 0; }
-#submission-form button, #submission-history button { white-space: normal; max-inline-size: 100%; }
-#submission-history summary, #submission-history p { overflow-wrap: anywhere; }
-#submission-history summary { cursor: pointer; }
-#submission-history p { white-space: pre-wrap; }
 .lixity-workspace .workspace-bar select { min-width: 0; width: 100%; }
 .lixity-workspace .panel { border-radius: var(--radius-sm); box-shadow: none; }
 .has-workspace-navigation .workspace-navigation-toggle { display: inline-flex; inline-size: var(--control-touch-size); block-size: var(--control-touch-size); padding: 0; border-color: transparent; background: transparent; color: var(--fg-secondary); }
