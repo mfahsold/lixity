@@ -16,12 +16,13 @@ from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from secrets import token_hex
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NoReturn
 
 from .audio_pcm import SPEECH_PCM_FORMAT, read_pcm_wav
 from .log import get_logger, log_event, speech_diagnostic_id, speech_diagnostic_scope
 from .speech_engines import (
     QWEN_MODEL,
+    NativeSpeechEngine,
     engine_for_model,
     native_engine,
 )
@@ -111,12 +112,13 @@ def _connection_failure(error: OSError | http.client.HTTPException) -> tuple[str
 
 
 def _reported_engine(model: object) -> str | None:
-    if isinstance(model, str):
-        try:
-            return engine_for_model(model)
-        except ValueError:
-            pass
-    return None
+    """Only log known engine names, never a worker-supplied model string."""
+    if not isinstance(model, str):
+        return None
+    try:
+        return engine_for_model(model)
+    except ValueError:
+        return None
 
 
 def worker_health(target: str, *, engine: str = "qwen3", opener: Any = None,
@@ -156,6 +158,133 @@ def worker_health(target: str, *, engine: str = "qwen3", opener: Any = None,
     return {"target": target, "state": state, "transport": "loopback" if target == "local" else "ssh", "model": model_id, **residency}
 
 
+def _request_limit(spec: NativeSpeechEngine, multiple_parts: bool) -> int:
+    if multiple_parts:
+        return MAX_REFERENCE_SET_REQUEST_BYTES
+    return MAX_BASE_REQUEST_BYTES if spec.reference_required else MAX_REQUEST_BYTES
+
+
+def _native_payload(
+    text: str, profile: AudioProfile, reference: VoiceReference | None,
+    spec: NativeSpeechEngine, worker_name: str,
+) -> bytes:
+    request_data: dict[str, Any] = {"model": spec.model, "input": text, "voice": profile.voice,
+                          "language": profile.language, "instructions": profile.instructions,
+                          "response_format": "wav"}
+    if profile.engine == "qwen3-design":
+        request_data["voice_description"] = profile.voice_description
+    elif spec.reference_required:
+        from .speech_references import SpeechReferenceSet
+
+        if reference is None:  # Defensive: validate_voice_reference already rejected this.
+            raise ValueError(f"{worker_name} requires the matching verified reference")
+        if isinstance(reference, SpeechReferenceSet) and profile.engine == "ims-toucan":
+            request_data["reference_parts"] = [
+                {"audio": base64.b64encode(part.audio).decode("ascii"), "text": part.transcript}
+                for part in reference.parts
+            ]
+        else:
+            if isinstance(reference, SpeechReferenceSet):
+                reference = reference.parts[reference.fallback_part_index - 1]
+            request_data["reference_audio"] = base64.b64encode(reference.audio).decode("ascii")
+            request_data["reference_text"] = reference.transcript
+        if profile.engine == "qwen3-base" and len(text.strip().split()) <= 4:
+            request_data["x_vector_only"] = True
+    if profile.engine == "ims-toucan":
+        from .speech_controls import phoneme_spans
+
+        request_data["phonemes"] = {
+            text[start:end]: replacement
+            for start, end, replacement in phoneme_spans(text, profile.phonemes)
+        }
+        request_data["prosody"] = profile.prosody.model_dump()
+    payload = json.dumps(request_data, ensure_ascii=False).encode("utf-8")
+    request_limit = _request_limit(spec, profile.engine == "ims-toucan" and "reference_parts" in request_data)
+    if len(payload) > request_limit:
+        raise ValueError(f"{worker_name} synthesis request is too large")
+    return payload
+
+
+def _worker_validation_code(error: urllib.error.HTTPError) -> str | None:
+    try:
+        detail = json.loads(error.read(4096))
+    except (OSError, ValueError, TypeError, http.client.HTTPException):
+        return None
+    candidate = detail.get("code") if isinstance(detail, dict) else None
+    if isinstance(candidate, str) and re.fullmatch(r"[a-z0-9_]{1,64}", candidate):
+        return candidate
+    return None
+
+
+def _raise_worker_error(
+    exc: urllib.error.HTTPError, worker_name: str, target: str, model_id: str,
+    transport_failed: Callable[..., None],
+) -> NoReturn:
+    # HTTPError owns a response stream even when the error body is truncated.
+    with exc:
+        actual_model = exc.headers.get("X-Lixity-Model") if exc.headers else None
+        validation_code = _worker_validation_code(exc) if exc.code == 400 else None
+    if actual_model is not None and actual_model != model_id:
+        transport_failed("model_mismatch", exc.code, observed_model=actual_model)
+        model_kind = "Qwen model" if worker_name == "Qwen" else "model"
+        raise RuntimeError(f"{worker_name} worker ({target}) is running a different {model_kind}; select the matching worker variant") from exc
+    transport_failed("http_error", exc.code)
+    if exc.code == 400:
+        if validation_code:
+            raise ValueError(f"{worker_name} worker ({target}) rejected the synthesis request ({validation_code})") from exc
+        raise RuntimeError(f"{worker_name} worker ({target}) rejected the synthesis request (HTTP 400); check the selected profile and model") from exc
+    if exc.code == 500:
+        raise RuntimeError(f"{worker_name} worker ({target}) reported synthesis failed (HTTP 500); check the worker runtime and resources") from exc
+    if exc.code == 503:
+        raise RuntimeError(f"{worker_name} worker ({target}) is busy (HTTP 503); retry after the current request finishes") from exc
+    raise RuntimeError(f"{worker_name} worker ({target}) is unavailable or failed") from exc
+
+
+def _read_native_response(
+    response: Any, worker_name: str, model_id: str, voice: str, transport_failed: Callable[..., None],
+) -> object:
+    if response.status != 200:
+        transport_failed("http_error", response.status)
+        raise RuntimeError(f"{worker_name} worker rejected the synthesis request")
+    actual_model = response.headers.get("X-Lixity-Model")
+    model_mismatch = actual_model != model_id
+    if (model_mismatch or
+            response.headers.get("X-Lixity-Voice") != voice):
+        transport_failed("model_mismatch" if model_mismatch else "voice_mismatch", 200,
+                         observed_model=actual_model)
+        raise ValueError(f"{worker_name} worker model or voice mismatch")
+    if response.headers.get_content_type() != "audio/wav":
+        transport_failed("unexpected_content_type", 200)
+        raise ValueError(f"{worker_name} worker returned an unexpected audio format")
+    return response.read(MAX_RESPONSE_BYTES + 1)
+
+
+def _verified_native_audio(
+    data: object, worker_name: str, target: str, request_bytes: int, transport_failed: Callable[..., None],
+) -> bytes:
+    if not isinstance(data, bytes):
+        transport_failed("invalid_audio", 200)
+        raise ValueError(f"{worker_name} worker returned invalid audio bytes")
+    if len(data) > MAX_RESPONSE_BYTES:
+        transport_failed("response_too_large", 200)
+        raise ValueError(f"{worker_name} worker response exceeds the audio limit")
+    try:
+        params, frames = read_pcm_wav(data)
+    except ValueError:
+        transport_failed("invalid_audio", 200)
+        raise
+    if params != SPEECH_PCM_FORMAT:
+        transport_failed("audio_format_mismatch", 200)
+        raise ValueError(f"Unexpected {worker_name} audio format")
+    channels, width, rate = params
+    audio_event(get_logger("speech.transport"), "audio_synthesis", component="provider", feature="synthesis",
+                stage="finish", outcome="ok", transport="native_ssh" if target == "jetson" else "native_loopback",
+                http_status=200, request_bytes=request_bytes, response_bytes=len(data), audio_bytes=len(data),
+                audio_duration_ms=round(len(frames) / (channels * width * rate) * 1000),
+                model_identity_checked=True, voice_identity_checked=True)
+    return data
+
+
 def synthesize_native(text: str, profile: AudioProfile, *, target: str = "local", opener: Any = None,
                      reference: VoiceReference | None = None,
                      endpoints: Mapping[str, str] | None = None, diagnostic_id: str | None = None) -> bytes:
@@ -171,47 +300,7 @@ def synthesize_native(text: str, profile: AudioProfile, *, target: str = "local"
     endpoints = spec.endpoints if endpoints is None else endpoints
     validate_voice_reference(profile, reference)
     reference_flow = reference_fields(reference)
-    request_data: dict[str, Any] = {"model": model_id, "input": text, "voice": profile.voice,
-                          "language": profile.language, "instructions": profile.instructions,
-                          "response_format": "wav"}
-    if profile.engine == "qwen3-design":
-        request_data["voice_description"] = profile.voice_description
-    elif spec.reference_required:
-        from .speech_references import SpeechReferenceSet
-
-        if reference is None:  # Defensive: validate_voice_reference already rejected this.
-            raise ValueError(f"{worker_name} requires the matching verified reference")
-        if isinstance(reference, SpeechReferenceSet):
-            if profile.engine == "ims-toucan":
-                request_data["reference_parts"] = [
-                    {"audio": base64.b64encode(part.audio).decode("ascii"), "text": part.transcript}
-                    for part in reference.parts
-                ]
-            else:
-                reference = reference.parts[reference.fallback_part_index - 1]
-                request_data["reference_audio"] = base64.b64encode(reference.audio).decode("ascii")
-                request_data["reference_text"] = reference.transcript
-        else:
-            request_data["reference_audio"] = base64.b64encode(reference.audio).decode("ascii")
-            request_data["reference_text"] = reference.transcript
-        if profile.engine == "qwen3-base" and len(text.strip().split()) <= 4:
-            request_data["x_vector_only"] = True
-    if profile.engine == "ims-toucan":
-        from .speech_controls import phoneme_spans
-
-        request_data["phonemes"] = {
-            text[start:end]: replacement
-            for start, end, replacement in phoneme_spans(text, profile.phonemes)
-        }
-        request_data["prosody"] = profile.prosody.model_dump()
-    payload = json.dumps(request_data, ensure_ascii=False).encode("utf-8")
-    request_limit = (
-        MAX_REFERENCE_SET_REQUEST_BYTES
-        if profile.engine == "ims-toucan" and "reference_parts" in request_data
-        else MAX_BASE_REQUEST_BYTES if spec.reference_required else MAX_REQUEST_BYTES
-    )
-    if len(payload) > request_limit:
-        raise ValueError(f"{worker_name} synthesis request is too large")
+    payload = _native_payload(text, profile, reference, spec, worker_name)
     audio_event(get_logger("speech.transport"), "audio_synthesis", component="provider", feature="synthesis",
                 stage="start", transport="native_ssh" if target == "jetson" else "native_loopback",
                 request_bytes=len(payload), **profile_fields(profile), **reference_flow)
@@ -238,48 +327,9 @@ def synthesize_native(text: str, profile: AudioProfile, *, target: str = "local"
     try:
         with client.open(request, timeout=SYNTHESIS_TIMEOUT_SECONDS) as response:
             response_started = True
-            if response.status != 200:
-                transport_failed("http_error", response.status)
-                raise RuntimeError(f"{worker_name} worker rejected the synthesis request")
-            actual_model = response.headers.get("X-Lixity-Model")
-            model_mismatch = actual_model != model_id
-            if (model_mismatch or
-                    response.headers.get("X-Lixity-Voice") != profile.voice):
-                transport_failed("model_mismatch" if model_mismatch else "voice_mismatch", 200,
-                                 observed_model=actual_model)
-                raise ValueError(f"{worker_name} worker model or voice mismatch")
-            if response.headers.get_content_type() != "audio/wav":
-                transport_failed("unexpected_content_type", 200)
-                raise ValueError(f"{worker_name} worker returned an unexpected audio format")
-            data = response.read(MAX_RESPONSE_BYTES + 1)
+            data = _read_native_response(response, worker_name, model_id, profile.voice, transport_failed)
     except urllib.error.HTTPError as exc:
-        # HTTPError owns a response stream even though open() raised before
-        # entering the response context manager.
-        actual_model = exc.headers.get("X-Lixity-Model") if exc.headers else None
-        validation_code = None
-        if exc.code == 400:
-            try:
-                detail = json.loads(exc.read(4096))
-                candidate = detail.get("code") if isinstance(detail, dict) else None
-                if isinstance(candidate, str) and re.fullmatch(r"[a-z0-9_]{1,64}", candidate):
-                    validation_code = candidate
-            except (OSError, ValueError, TypeError):
-                pass
-        exc.close()
-        if actual_model is not None and actual_model != model_id:
-            transport_failed("model_mismatch", exc.code, observed_model=actual_model)
-            model_kind = "Qwen model" if worker_name == "Qwen" else "model"
-            raise RuntimeError(f"{worker_name} worker ({target}) is running a different {model_kind}; select the matching worker variant") from exc
-        transport_failed("http_error", exc.code)
-        if exc.code == 400:
-            if validation_code:
-                raise ValueError(f"{worker_name} worker ({target}) rejected the synthesis request ({validation_code})") from exc
-            raise RuntimeError(f"{worker_name} worker ({target}) rejected the synthesis request (HTTP 400); check the selected profile and model") from exc
-        if exc.code == 500:
-            raise RuntimeError(f"{worker_name} worker ({target}) reported synthesis failed (HTTP 500); check the worker runtime and resources") from exc
-        if exc.code == 503:
-            raise RuntimeError(f"{worker_name} worker ({target}) is busy (HTTP 503); retry after the current request finishes") from exc
-        raise RuntimeError(f"{worker_name} worker ({target}) is unavailable or failed") from exc
+        _raise_worker_error(exc, worker_name, target, model_id, transport_failed)
     except (OSError, http.client.HTTPException) as exc:
         category, os_error = _connection_failure(exc)
         observed_model = None
@@ -293,27 +343,7 @@ def synthesize_native(text: str, profile: AudioProfile, *, target: str = "local"
         if observed_model is not None and observed_model != model_id:
             raise RuntimeError(f"{worker_name} worker ({target}) disconnected and now reports a different model; select the matching worker variant") from exc
         raise RuntimeError(f"{worker_name} worker ({target}) is unavailable or failed") from exc
-    if not isinstance(data, bytes):
-        transport_failed("invalid_audio", 200)
-        raise ValueError(f"{worker_name} worker returned invalid audio bytes")
-    if len(data) > MAX_RESPONSE_BYTES:
-        transport_failed("response_too_large", 200)
-        raise ValueError(f"{worker_name} worker response exceeds the audio limit")
-    try:
-        params, frames = read_pcm_wav(data)
-    except ValueError:
-        transport_failed("invalid_audio", 200)
-        raise
-    if params != SPEECH_PCM_FORMAT:
-        transport_failed("audio_format_mismatch", 200)
-        raise ValueError(f"Unexpected {worker_name} audio format")
-    channels, width, rate = params
-    audio_event(get_logger("speech.transport"), "audio_synthesis", component="provider", feature="synthesis",
-                stage="finish", outcome="ok", transport="native_ssh" if target == "jetson" else "native_loopback",
-                http_status=200, request_bytes=len(payload), response_bytes=len(data), audio_bytes=len(data),
-                audio_duration_ms=round(len(frames) / (channels * width * rate) * 1000),
-                model_identity_checked=True, voice_identity_checked=True)
-    return data
+    return _verified_native_audio(data, worker_name, target, len(payload), transport_failed)
 
 
 def _decode_reference(encoded: object, transcript: object) -> tuple[bytes, bytes]:
@@ -409,6 +439,68 @@ def _decode_toucan_reference_parts(value: object) -> list[tuple[bytes, bytes]]:
     return decoded
 
 
+def _read_worker_request(handler: BaseHTTPRequestHandler, engine: str, spec: NativeSpeechEngine) -> dict[str, Any]:
+    size = int(handler.headers.get("Content-Length", "0"))
+    read_limit = _request_limit(spec, engine == "ims-toucan")
+    if not 0 < size <= read_limit:
+        raise ValueError("Invalid request size")
+    if handler.headers.get_content_type() != "application/json":
+        raise ValueError("Expected JSON")
+    raw = handler.rfile.read(size)
+    if len(raw) != size:
+        raise ValueError("Truncated request")
+    request = json.loads(raw)
+    if not isinstance(request, dict):
+        raise ValueError("Invalid request fields")
+    uses_reference_parts = engine == "ims-toucan" and "reference_parts" in request
+    if size > _request_limit(spec, uses_reference_parts):
+        raise ValueError("Invalid request size")
+    expected_fields = {"model", "input", "voice", "language", "instructions", "response_format"}
+    if engine == "qwen3-design":
+        expected_fields.add("voice_description")
+    if spec.reference_required:
+        if uses_reference_parts:
+            expected_fields.add("reference_parts")
+        else:
+            expected_fields.update(("reference_audio", "reference_text"))
+    if engine == "qwen3-base" and "x_vector_only" in request:
+        if type(request["x_vector_only"]) is not bool:
+            raise ValueError("Invalid speaker-embedding flag")
+        expected_fields.add("x_vector_only")
+    if engine == "ims-toucan":
+        expected_fields.update(("phonemes", "prosody"))
+    if set(request) != expected_fields:
+        raise ValueError("Invalid request fields")
+    if request["model"] != spec.model or request["response_format"] != "wav":
+        raise ValueError("Unsupported model or format")
+    _validate_worker_profile(request, engine, spec, uses_reference_parts)
+    return request
+
+
+def _validate_worker_profile(
+    request: dict[str, Any], engine: str, spec: NativeSpeechEngine, uses_reference_parts: bool,
+) -> None:
+    text = request["input"]
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Invalid synthesis text")
+    profile_fields = {"name": "Worker", "engine": engine, "language": request["language"],
+                      "voice": request["voice"], "instructions": request["instructions"],
+                      "voice_description": request.get("voice_description", "")}
+    if spec.reference_required:
+        if uses_reference_parts:
+            _decode_toucan_reference_parts(request["reference_parts"])
+        else:
+            _decode_reference(request["reference_audio"], request["reference_text"])
+        profile_fields["reference_id"] = "0" * 64
+    if engine == "ims-toucan":
+        if request["instructions"]:
+            raise ValueError("IMS Toucan does not support free-text direction")
+        profile_fields.update(phonemes=request["phonemes"], prosody=request["prosody"])
+    profile = AudioProfile.model_validate(profile_fields)
+    if len(text) > speech_segment_limit(profile):
+        raise ValueError("Invalid synthesis text")
+
+
 def worker_server(synthesize: Callable[[dict[str, Any]], bytes], *, port: int = 8769,
                   runtime_info: Any = None, model: str = QWEN_MODEL,
                   health_info: Callable[[], dict[str, Any]] | None = None,
@@ -473,67 +565,7 @@ def worker_server(synthesize: Callable[[dict[str, Any]], bytes], *, port: int = 
                 self._send_reply(403, b'{"error":"Unsupported request"}', request_id=request_id, render_id=render_id)
                 return
             try:
-                size = int(self.headers.get("Content-Length", "0"))
-                read_limit = (
-                    MAX_REFERENCE_SET_REQUEST_BYTES
-                    if engine == "ims-toucan"
-                    else MAX_BASE_REQUEST_BYTES if spec.reference_required else MAX_REQUEST_BYTES
-                )
-                if not 0 < size <= read_limit:
-                    raise ValueError("Invalid request size")
-                if self.headers.get_content_type() != "application/json":
-                    raise ValueError("Expected JSON")
-                raw = self.rfile.read(size)
-                if len(raw) != size:
-                    raise ValueError("Truncated request")
-                request = json.loads(raw)
-                if not isinstance(request, dict):
-                    raise ValueError("Invalid request fields")
-                uses_reference_parts = engine == "ims-toucan" and "reference_parts" in request
-                request_limit = (
-                    MAX_REFERENCE_SET_REQUEST_BYTES
-                    if uses_reference_parts
-                    else MAX_BASE_REQUEST_BYTES if spec.reference_required else MAX_REQUEST_BYTES
-                )
-                if len(raw) > request_limit:
-                    raise ValueError("Invalid request size")
-                expected_fields = {"model", "input", "voice", "language", "instructions", "response_format"}
-                if engine == "qwen3-design":
-                    expected_fields.add("voice_description")
-                if spec.reference_required:
-                    if uses_reference_parts:
-                        expected_fields.add("reference_parts")
-                    else:
-                        expected_fields.update(("reference_audio", "reference_text"))
-                if engine == "qwen3-base" and "x_vector_only" in request:
-                    if type(request["x_vector_only"]) is not bool:
-                        raise ValueError("Invalid speaker-embedding flag")
-                    expected_fields.add("x_vector_only")
-                if engine == "ims-toucan":
-                    expected_fields.update(("phonemes", "prosody"))
-                if set(request) != expected_fields:
-                    raise ValueError("Invalid request fields")
-                if request["model"] != model or request["response_format"] != "wav":
-                    raise ValueError("Unsupported model or format")
-                text = request["input"]
-                if not isinstance(text, str) or not text.strip():
-                    raise ValueError("Invalid synthesis text")
-                profile_fields = {"name": "Worker", "engine": engine, "language": request["language"],
-                                  "voice": request["voice"], "instructions": request["instructions"],
-                                  "voice_description": request.get("voice_description", "")}
-                if spec.reference_required:
-                    if uses_reference_parts:
-                        _decode_toucan_reference_parts(request["reference_parts"])
-                    else:
-                        _decode_reference(request["reference_audio"], request["reference_text"])
-                    profile_fields["reference_id"] = "0" * 64
-                if engine == "ims-toucan":
-                    if request["instructions"]:
-                        raise ValueError("IMS Toucan does not support free-text direction")
-                    profile_fields.update(phonemes=request["phonemes"], prosody=request["prosody"])
-                profile = AudioProfile.model_validate(profile_fields)
-                if len(text) > speech_segment_limit(profile):
-                    raise ValueError("Invalid synthesis text")
+                request = _read_worker_request(self, engine, spec)
             except OSError:
                 log_event(logger, "worker_synthesis", logging.WARNING, id=request_id, render_id=render_id,
                           engine=engine, status="failed", category="transport")

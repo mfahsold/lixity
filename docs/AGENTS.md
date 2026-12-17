@@ -1209,7 +1209,12 @@ index `snapshot`. A stale token returns 409. An unavailable or unconfigured
 local Tachyon service returns 503. The request creates no archive revision.
 
 `GET /api/speech` reports `quick_preview` for German text when the optional
-tiny-voca-de provider is configured. `POST /api/speech-render` accepts
+tiny-voca-de provider is configured. If the dashboard refreshes while the
+server checks devices or workers, the response is HTTP 409 with code
+`stale-context`. Request the index again with the current project and source
+tokens before displaying device or reference information.
+
+`POST /api/speech-render` accepts
 `quick_voice` (`DE-F` or `DE-M`) with `mode: "preview"`, the current
 source and project tokens, the chapter and an optional paragraph identity.
 It uses the usual playback job and bypasses saved delivery cues. The quick

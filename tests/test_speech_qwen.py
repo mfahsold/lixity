@@ -482,6 +482,25 @@ def test_adapter_reports_http_failure_without_exposing_worker_response(status, m
     assert response.closed
 
 
+def test_incomplete_worker_error_closes_response_without_replaying_request():
+    class TruncatedResponse(io.BytesIO):
+        def read(self, size=-1):
+            raise http.client.IncompleteRead(b"PRIVATE_PARTIAL_RESPONSE")
+
+    response = TruncatedResponse()
+    calls = []
+
+    def reject(request, **_kwargs):
+        calls.append(request.get_method())
+        raise urllib.error.HTTPError(ENDPOINT, 400, "PRIVATE_REASON", Message(), response)
+
+    with pytest.raises(RuntimeError, match="HTTP 400") as failure:
+        synthesize_qwen("Synthetic text.", profile(), opener=SimpleNamespace(open=reject))
+    assert "PRIVATE" not in str(failure.value)
+    assert response.closed
+    assert calls == ["POST"]
+
+
 @pytest.mark.parametrize("target,port", [("local", 8769), ("jetson", 8770)])
 def test_execution_target_uses_only_fixed_loopback_endpoints(target, port):
     headers = Message()

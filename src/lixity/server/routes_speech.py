@@ -39,6 +39,7 @@ from ..speech_direction import (
     MLXDirectionConflict,
     NarratorConflict,
     PassageAnchor,
+    SpeechSegment,
     UnsupportedDirection,
     build_speech_plan,
     direction_id,
@@ -73,7 +74,13 @@ from ..speech_profiles import (
     resolve_audio_profile,
 )
 from ..speech_recording_settings import MAX_REFERENCE_SECONDS, resolve_audio_recording_settings
-from ..speech_references import read_reference_input, references_for_plan, references_unchanged
+from ..speech_references import (
+    SpeechReference,
+    VoiceReference,
+    read_reference_input,
+    references_for_plan,
+    references_unchanged,
+)
 from ..speech_status import native_worker_inventory
 from ..speech_trim import MAX_TRIM_INPUT_SECONDS, configured_soundcraft, trim_audio_take
 from ..speech_worker import reference_format
@@ -189,6 +196,28 @@ class SpeechRoutesMixin(ResponseMixin):
         except (OSError, ValueError, RuntimeError, UserWarning) as exc:
             self._speech_error(exc)
 
+    def _mix_edition(self, params: dict[str, Any]) -> None:
+        from .. import audio_editions as editions
+
+        with self._workspace_lock:
+            text, _, settings, bound = self._speech_bound(params)
+            root = self.get_author_project_root()
+            if root is None or not self.source_input:
+                raise ValueError("Open a manuscript project")
+            source = Path(self.source_input).resolve().relative_to(root).as_posix()
+            slots = editions.manuscript_slots(text, settings.get("language", self.language), settings)
+            slot = next((row for row in slots if row["slot"] == params.get("slot")), None)
+            if slot is None or not isinstance(params.get("tracks"), list):
+                raise ValueError("Choose a chapter and its takes")
+
+        def still_current() -> None:
+            if self._speech_bound(params)[3] != bound:
+                raise _SpeechStale("The manuscript changed during mixing")
+
+        mixed = editions.store_mix(root, source, slot, params["tracks"], params.get("start", 0),
+                                   params.get("end"), still_current)
+        self._json({"ok": True, "mixed": mixed})
+
     def _handle_audio_editions(self, payload: Any = None) -> None:
         from .. import audio_editions as editions
 
@@ -196,23 +225,7 @@ class SpeechRoutesMixin(ResponseMixin):
             writing = self.command == "POST"
             params: dict[str, Any] = payload if writing else self._speech_query()
             if writing and params.get("action") == "mix":
-                with self._workspace_lock:
-                    text, _, settings, bound = self._speech_bound(params)
-                    root = self.get_author_project_root()
-                    if root is None or not self.source_input:
-                        raise ValueError("Open a manuscript project")
-                    source = Path(self.source_input).resolve().relative_to(root).as_posix()
-                    slots = editions.manuscript_slots(text, settings.get("language", self.language), settings)
-                    slot = next((row for row in slots if row["slot"] == params.get("slot")), None)
-                    if slot is None or not isinstance(params.get("tracks"), list):
-                        raise ValueError("Choose a chapter and its takes")
-                def still_current() -> None:
-                    if self._speech_bound(params)[3] != bound:
-                        raise _SpeechStale("The manuscript changed during mixing")
-
-                mixed = editions.store_mix(root, source, slot, params["tracks"], params.get("start", 0),
-                                           params.get("end"), still_current)
-                self._json({"ok": True, "mixed": mixed})
+                self._mix_edition(params)
                 return
             with self._workspace_lock:
                 text, digest, settings, _ = self._speech_bound(params)
@@ -426,31 +439,34 @@ class SpeechRoutesMixin(ResponseMixin):
         except (OSError, ValueError, RuntimeError, UserWarning) as exc:
             self._speech_error(exc)
 
+    @staticmethod
+    def _audit_upload(payload: dict[str, Any]) -> tuple[str, bytes]:
+        allowed = {"project_token", "source_sha256", "audio", "filename", "transcript",
+                   "mode", "chapter", "profile", "ignore_direction"}
+        if set(payload) - allowed:
+            raise ValueError("Supply an audio file and the selected manuscript scope")
+        encoded = payload.get("audio")
+        name = payload.get("filename")
+        if not isinstance(encoded, str) or len(encoded) > 128 * 1024**2 or not isinstance(name, str):
+            raise ValueError("Choose an audio file of at most 96 MiB; use the CLI for larger files")
+        suffix = Path(name).suffix.lower()
+        if suffix not in {".wav", ".flac", ".mp3"}:
+            raise ValueError("Choose a WAV, FLAC or MP3 file")
+        content = base64.b64decode(encoded, validate=True)
+        if not content or len(content) > 96 * 1024**2:
+            raise ValueError("Choose a nonempty audio file of at most 96 MiB")
+        if type(payload.get("ignore_direction", False)) is not bool:
+            raise ValueError("Ignore direction must be a boolean")
+        return suffix, content
+
     def _handle_audio_audit(self, payload: dict[str, Any]) -> None:
         """Inspect an explicitly selected upload without retaining source bytes."""
-        import base64
-        import binascii
         import tempfile
 
         from ..audio_audit import inspect_audio
 
         try:
-            allowed = {"project_token", "source_sha256", "audio", "filename", "transcript",
-                       "mode", "chapter", "profile", "ignore_direction"}
-            if set(payload) - allowed:
-                raise ValueError("Supply an audio file and the selected manuscript scope")
-            encoded = payload.get("audio")
-            name = payload.get("filename")
-            if not isinstance(encoded, str) or len(encoded) > 128 * 1024**2 or not isinstance(name, str):
-                raise ValueError("Choose an audio file of at most 96 MiB; use the CLI for larger files")
-            suffix = Path(name).suffix.lower()
-            if suffix not in {".wav", ".flac", ".mp3"}:
-                raise ValueError("Choose a WAV, FLAC or MP3 file")
-            content = base64.b64decode(encoded, validate=True)
-            if not content or len(content) > 96 * 1024**2:
-                raise ValueError("Choose a nonempty audio file of at most 96 MiB")
-            if type(payload.get("ignore_direction", False)) is not bool:
-                raise ValueError("Ignore direction must be a boolean")
+            suffix, content = self._audit_upload(payload)
             with self._workspace_lock:
                 text, _digest, settings, _key = self._speech_bound(payload)
                 if payload.get("mode") == "manuscript":
@@ -677,6 +693,96 @@ class SpeechRoutesMixin(ResponseMixin):
         except OSError:
             return {"state": "failed", "message": "Voice probe saved; project settings could not be written. Retry activation from the recordings list."}
 
+    @staticmethod
+    def _prepare_probe_parts(rows: object, part_count: int) -> list[SpeechReference]:
+        if not isinstance(rows, list) or len(rows) != part_count:
+            raise _VoiceProbeError("invalid-reference-set", "Every voice probe part requires one confirmed recording")
+        from ..speech_references import prepare_reference
+        from ..speech_worker import MAX_REFERENCE_BYTES
+
+        prepared = []
+        maximum_encoded = 4 * ((MAX_REFERENCE_BYTES + 2) // 3)
+        for expected, row in enumerate(rows, 1):
+            if not isinstance(row, dict) or set(row) != {"index", "audio", "transcript", "confirmed"}:
+                raise _VoiceProbeError("invalid-reference-set", "Invalid voice probe part")
+            if type(row["index"]) is not int or row["index"] != expected or row["confirmed"] is not True:
+                raise _VoiceProbeError("invalid-reference-set", "Confirm every part transcript in probe order")
+            encoded = row["audio"]
+            transcript = row["transcript"]
+            if (not isinstance(encoded, str) or not encoded or len(encoded) > maximum_encoded
+                    or not isinstance(transcript, str) or not transcript.strip()):
+                raise _VoiceProbeError("invalid-reference-set", "Invalid voice probe audio or transcript")
+            try:
+                audio = base64.b64decode(encoded, validate=True)
+            except (binascii.Error, ValueError) as exc:
+                raise _VoiceProbeError("invalid-reference-set", "Invalid voice probe audio encoding") from exc
+            prepared.append(prepare_reference(audio, transcript))
+        return prepared
+
+    def _save_reference_set(self, payload: dict[str, Any]) -> None:
+        from ..speech_references import save_reference_set
+
+        required = {"action", "project_token", "source_sha256", "probe_sha256", "target_seconds", "allow_retention", "fallback_part_index", "parts"}
+        if payload.keys() - required - {"profile_id"} or not required <= set(payload):
+            raise _VoiceProbeError("invalid-reference-set", "Supply the reviewed probe, confirmed parts and retention permission")
+        with self._workspace_lock:
+            text, digest, config, key = self._speech_bound(payload)
+            root = self.get_author_project_root()
+            if root is None:
+                raise ValueError("Open a manuscript project before saving a voice probe")
+            target = payload["target_seconds"]
+            if type(target) is not int or not MIN_PROBE_SECONDS <= target <= MAX_PROBE_SECONDS:
+                raise _VoiceProbeError("invalid-probe-duration", "Probe duration must be between 120 and 180 seconds")
+            probe = self._probe_for_context(text, config, target, digest)
+            supplied_hash = payload["probe_sha256"]
+            if not isinstance(supplied_hash, str) or not _PROBE_IDENTITY.fullmatch(supplied_hash):
+                raise _VoiceProbeError("invalid-probe", "Invalid voice probe identity")
+            if supplied_hash != probe.probe_sha256:
+                raise _VoiceProbeError("stale-probe", "The voice probe changed; review the new script before recording")
+            if probe.status != "ready":
+                raise _VoiceProbeError("probe-not-ready", "The manuscript does not yet provide a complete 120–180 second probe")
+            if payload["allow_retention"] is not True:
+                raise _VoiceProbeError("retention-required", "Explicit permission to retain the private voice probe is required")
+            fallback = payload["fallback_part_index"]
+            if type(fallback) is not int or not 1 <= fallback <= len(probe.parts):
+                raise _VoiceProbeError("invalid-reference-set", "Choose a fallback part from this voice probe")
+            prepared = self._prepare_probe_parts(payload["parts"], len(probe.parts))
+            if self._speech_bound(payload)[3] != key:
+                raise _SpeechStale("The selected audio context changed before saving the voice probe")
+            reference = save_reference_set(
+                root,
+                prepared,
+                source_sha256=probe.source_sha256,
+                settings_sha256=probe.settings_sha256,
+                probe_sha256=probe.probe_sha256,
+                language=probe.language,
+                terms=probe.covered_terms,
+                fallback_part_index=fallback,
+                probe=probe.to_dict(),
+            )
+            inspection = self._reference_set_inspection(reference)
+            activation = self._activate_reference_set(root, reference.id, payload.get("profile_id"))
+        refresh_warning = ""
+        if activation["state"] == "activated":
+            try:
+                self.refresh()
+            except (OSError, ValueError, RuntimeError, UserWarning):
+                refresh_warning = "Voice probe activated; the dashboard could not refresh. Reload to view the saved settings."
+        from ..speech_references import list_reference_sets, list_references
+
+        log_event(get_logger("server"), "audio_reference_set_saved", part_count=len(prepared),
+                  activation=activation["state"], dashboard_reload_required=bool(refresh_warning))
+        self._json({
+            "ok": True,
+            "schema_version": "lixity-audio-reference-set-created/1",
+            "reference_set": inspection,
+            "activation": activation,
+            "reload_required": bool(refresh_warning),
+            "refresh_warning": refresh_warning,
+            "references": list_references(root),
+            "reference_sets": list_reference_sets(root),
+        })
+
     def _handle_audio_reference_set(self, payload: dict[str, Any]) -> None:
         """Save, inspect or delete an immutable project voice probe set."""
         action = payload.get("action")
@@ -685,89 +791,7 @@ class SpeechRoutesMixin(ResponseMixin):
                 raise _VoiceProbeError("invalid-reference-set", "Choose save, inspect or delete")
             common = {"action", "project_token", "source_sha256", "reference_id"}
             if action == "save":
-                allowed = {"action", "project_token", "source_sha256", "probe_sha256", "target_seconds", "allow_retention", "fallback_part_index", "parts", "profile_id"}
-                required = {"action", "project_token", "source_sha256", "probe_sha256", "target_seconds", "allow_retention", "fallback_part_index", "parts"}
-                if set(payload) - allowed or not required <= set(payload):
-                    raise _VoiceProbeError("invalid-reference-set", "Supply the reviewed probe, confirmed parts and retention permission")
-                with self._workspace_lock:
-                    text, digest, config, key = self._speech_bound(payload)
-                    root = self.get_author_project_root()
-                    if root is None:
-                        raise ValueError("Open a manuscript project before saving a voice probe")
-                    target = payload["target_seconds"]
-                    if type(target) is not int or not MIN_PROBE_SECONDS <= target <= MAX_PROBE_SECONDS:
-                        raise _VoiceProbeError("invalid-probe-duration", "Probe duration must be between 120 and 180 seconds")
-                    probe = self._probe_for_context(text, config, target, digest)
-                    supplied_hash = payload["probe_sha256"]
-                    if not isinstance(supplied_hash, str) or not _PROBE_IDENTITY.fullmatch(supplied_hash):
-                        raise _VoiceProbeError("invalid-probe", "Invalid voice probe identity")
-                    if supplied_hash != probe.probe_sha256:
-                        raise _VoiceProbeError("stale-probe", "The voice probe changed; review the new script before recording")
-                    if probe.status != "ready":
-                        raise _VoiceProbeError("probe-not-ready", "The manuscript does not yet provide a complete 120–180 second probe")
-                    if payload["allow_retention"] is not True:
-                        raise _VoiceProbeError("retention-required", "Explicit permission to retain the private voice probe is required")
-                    fallback = payload["fallback_part_index"]
-                    if type(fallback) is not int or not 1 <= fallback <= len(probe.parts):
-                        raise _VoiceProbeError("invalid-reference-set", "Choose a fallback part from this voice probe")
-                    rows = payload["parts"]
-                    if not isinstance(rows, list) or len(rows) != len(probe.parts):
-                        raise _VoiceProbeError("invalid-reference-set", "Every voice probe part requires one confirmed recording")
-                    from ..speech_references import prepare_reference, save_reference_set
-                    from ..speech_worker import MAX_REFERENCE_BYTES
-
-                    prepared = []
-                    maximum_encoded = 4 * ((MAX_REFERENCE_BYTES + 2) // 3)
-                    for expected, row in enumerate(rows, 1):
-                        if not isinstance(row, dict) or set(row) != {"index", "audio", "transcript", "confirmed"}:
-                            raise _VoiceProbeError("invalid-reference-set", "Invalid voice probe part")
-                        if type(row["index"]) is not int or row["index"] != expected or row["confirmed"] is not True:
-                            raise _VoiceProbeError("invalid-reference-set", "Confirm every part transcript in probe order")
-                        encoded = row["audio"]
-                        transcript = row["transcript"]
-                        if (not isinstance(encoded, str) or not encoded or len(encoded) > maximum_encoded
-                                or not isinstance(transcript, str) or not transcript.strip()):
-                            raise _VoiceProbeError("invalid-reference-set", "Invalid voice probe audio or transcript")
-                        try:
-                            audio = base64.b64decode(encoded, validate=True)
-                        except (binascii.Error, ValueError) as exc:
-                            raise _VoiceProbeError("invalid-reference-set", "Invalid voice probe audio encoding") from exc
-                        prepared.append(prepare_reference(audio, transcript))
-                    if self._speech_bound(payload)[3] != key:
-                        raise _SpeechStale("The selected audio context changed before saving the voice probe")
-                    reference = save_reference_set(
-                        root,
-                        prepared,
-                        source_sha256=probe.source_sha256,
-                        settings_sha256=probe.settings_sha256,
-                        probe_sha256=probe.probe_sha256,
-                        language=probe.language,
-                        terms=probe.covered_terms,
-                        fallback_part_index=fallback,
-                        probe=probe.to_dict(),
-                    )
-                    inspection = self._reference_set_inspection(reference)
-                    activation = self._activate_reference_set(root, reference.id, payload.get("profile_id"))
-                refresh_warning = ""
-                if activation["state"] == "activated":
-                    try:
-                        self.refresh()
-                    except (OSError, ValueError, RuntimeError, UserWarning):
-                        refresh_warning = "Voice probe activated; the dashboard could not refresh. Reload to view the saved settings."
-                from ..speech_references import list_reference_sets, list_references
-
-                log_event(get_logger("server"), "audio_reference_set_saved", part_count=len(prepared),
-                          activation=activation["state"], dashboard_reload_required=bool(refresh_warning))
-                self._json({
-                    "ok": True,
-                    "schema_version": "lixity-audio-reference-set-created/1",
-                    "reference_set": inspection,
-                    "activation": activation,
-                    "reload_required": bool(refresh_warning),
-                    "refresh_warning": refresh_warning,
-                    "references": list_references(root),
-                    "reference_sets": list_reference_sets(root),
-                })
+                self._save_reference_set(payload)
                 return
             if set(payload) != common:
                 raise _VoiceProbeError("invalid-reference-set", "Supply the saved voice probe ID and selected manuscript context")
@@ -824,6 +848,59 @@ class SpeechRoutesMixin(ResponseMixin):
             raise _SpeechStale("The manuscript changed while preparing speech; reload and try again")
         return view
 
+    @staticmethod
+    def _speech_workers(requested_engine: str | None, selected_profile: AudioProfile | None) -> list[dict[str, Any]]:
+        # Probe fixed loopback endpoints without holding the workspace lock.
+        # A worker status is a snapshot, not a promise of later readiness.
+        probe_engine = requested_engine or (selected_profile.engine if selected_profile is not None else None)
+        if probe_engine in EXTERNAL_ENGINES:
+            from ..speech_providers import external_provider_status
+
+            probe_profile = (
+                selected_profile
+                if selected_profile is not None and selected_profile.engine == probe_engine
+                else None
+            )
+            worker = (
+                external_provider_status(probe_profile)
+                if probe_profile is not None
+                else external_provider_status(None, engine=probe_engine)
+            )
+            return [{**worker, "engines": [probe_engine]}]
+        else:
+            workers = native_worker_inventory()
+            if requested_engine is None:
+                from ..speech_providers import external_provider_status
+
+                mlx_worker = external_provider_status(None, engine="mlx-audio")
+                workers.append({**mlx_worker, "engines": ["mlx-audio"]})
+            return workers
+
+    def _recording_status(self, root: Path | None, language: str) -> dict[str, Any]:
+        from ..speech_record import get_microphone_status
+        from ..speech_references import CALIBRATION_TEXTS, list_reference_sets, list_references
+
+        response: dict[str, Any] = {}
+        response["microphone"] = get_microphone_status()
+        response["can_trim_take"] = configured_soundcraft() is not None
+        response["take_trim_limit_seconds"] = MAX_TRIM_INPUT_SECONDS
+        response["reference_format"] = reference_format()
+        response["references"] = list_references(root) if root else []
+        response["reference_sets"] = list_reference_sets(root) if root else []
+        response["voice_probe_format"] = {
+            "schema_version": PROBE_SCHEMA,
+            "minimum_seconds": MIN_PROBE_SECONDS,
+            "maximum_seconds": MAX_PROBE_SECONDS,
+            "default_seconds": DEFAULT_PROBE_SECONDS,
+            "minimum_parts": 3,
+            "maximum_parts": 6,
+            "method_version": PROBE_METHOD_VERSION,
+            "duration_method": DURATION_METHOD,
+        }
+        response["reference_set_format"] = "lixity-audio-reference-set/1"
+        response["calibration_texts"] = CALIBRATION_TEXTS.get(language, CALIBRATION_TEXTS.get("de", {}))
+        return response
+
     def _handle_speech(self, _query: Any = None) -> None:
         try:
             query = self._speech_query(allow_engine=True)
@@ -832,7 +909,7 @@ class SpeechRoutesMixin(ResponseMixin):
                 raise ValueError("Unknown audio engine")
             self._speech_manager().cancel_stale()
             with self._workspace_lock:
-                text, digest, config, _key = self._speech_bound(query)
+                text, digest, config, key = self._speech_bound(query)
                 raw_audio = config.get("audio")
                 settings = None
                 selected_profile = None
@@ -893,61 +970,19 @@ class SpeechRoutesMixin(ResponseMixin):
                     "project_token": query["project_token"],
                     "source_sha256": digest,
                 }
+                root = self.get_author_project_root()
+                language = self.language
             from ..local_providers import LocalProviderError, local_provider
 
             try:
                 response["quick_preview"] = _resolved.key == "de" and local_provider("tiny_voca") is not None
             except LocalProviderError as exc:
                 response["quick_preview_error"] = str(exc)
-            # Probe fixed loopback endpoints without holding the workspace lock.
-            # A worker status is a snapshot, not a promise of later readiness.
-            probe_engine = requested_engine or (selected_profile.engine if selected_profile is not None else None)
-            if probe_engine in EXTERNAL_ENGINES:
-                from ..speech_providers import external_provider_status
-
-                probe_profile = (
-                    selected_profile
-                    if selected_profile is not None and selected_profile.engine == probe_engine
-                    else None
-                )
-                worker = (
-                    external_provider_status(probe_profile)
-                    if probe_profile is not None
-                    else external_provider_status(None, engine=probe_engine)
-                )
-                response["workers"] = [{**worker, "engines": [probe_engine]}]
-            else:
-                workers = native_worker_inventory()
-                if requested_engine is None:
-                    from ..speech_providers import external_provider_status
-
-                    mlx_worker = external_provider_status(None, engine="mlx-audio")
-                    workers.append({**mlx_worker, "engines": ["mlx-audio"]})
-                response["workers"] = workers
-            from ..speech_record import get_microphone_status
-            from ..speech_references import CALIBRATION_TEXTS, list_reference_sets, list_references
-
-            root = self.get_author_project_root()
-            response["microphone"] = get_microphone_status()
-            response["can_trim_take"] = configured_soundcraft() is not None
-            response["take_trim_limit_seconds"] = MAX_TRIM_INPUT_SECONDS
-            response["reference_format"] = reference_format()
-            response["references"] = list_references(root) if root else []
-            response["reference_sets"] = list_reference_sets(root) if root else []
-            response["voice_probe_format"] = {
-                "schema_version": PROBE_SCHEMA,
-                "minimum_seconds": MIN_PROBE_SECONDS,
-                "maximum_seconds": MAX_PROBE_SECONDS,
-                "default_seconds": DEFAULT_PROBE_SECONDS,
-                "minimum_parts": 3,
-                "maximum_parts": 6,
-                "method_version": PROBE_METHOD_VERSION,
-                "duration_method": DURATION_METHOD,
-            }
-            response["reference_set_format"] = "lixity-audio-reference-set/1"
-            response["calibration_texts"] = CALIBRATION_TEXTS.get(self.language, CALIBRATION_TEXTS.get("de", {}))
+            response["workers"] = self._speech_workers(requested_engine, selected_profile)
+            response.update(self._recording_status(root, language))
             with self._workspace_lock:
-                self._speech_bound(query)
+                if self._speech_bound(query)[3] != key:
+                    raise _SpeechStale(workspace_labels_for(self.language)["settings_stale_context"])
                 self._json(response)
         except (OSError, ValueError, RuntimeError, UserWarning) as exc:
             self._speech_error(exc)
@@ -978,203 +1013,256 @@ class SpeechRoutesMixin(ResponseMixin):
     def _handle_speech_plan(self, payload: dict[str, Any]) -> None:
         self._handle_speech_render(payload, plan_only=True)
 
+    @staticmethod
+    def _validate_render_request(payload: dict[str, Any]) -> None:
+        allowed = {
+            "project_token",
+            "source_sha256",
+            "mode",
+            "chapter",
+            "profile",
+            "profile_id",
+            "fill_edition",
+            "fresh_audio",
+            "target",
+            "paragraph",
+            "draft_direction",
+            "draft_replace_id",
+            "ignore_direction",
+            "quick_voice",
+        }
+        if set(payload) - allowed or not {
+            "project_token",
+            "source_sha256",
+            "mode",
+            "chapter",
+        } <= set(payload):
+            raise ValueError("Supply selected audio scope, not browser text or paths")
+        if payload.get("target", "local") not in ("local", "jetson"):
+            raise ValueError("Unknown speech execution target")
+        if type(payload.get("fresh_audio", False)) is not bool:
+            raise ValueError("Fresh audio must be a boolean")
+        if "profile" in payload and "profile_id" in payload:
+            raise ValueError("Choose a draft profile or a saved profile, not both")
+
+    def _render_profile(
+        self, payload: dict[str, Any], text: str, settings: dict[str, Any], *, plan_only: bool,
+    ) -> AudioProfile:
+        mode = payload["mode"]
+        quick_voice = payload.get("quick_voice")
+        if "quick_voice" in payload:
+            from ..local_providers import local_provider
+
+            _document, resolved = resolve_document_config(text, self.language, project_config=settings)
+            if (mode != "preview" or plan_only or quick_voice not in ("DE-F", "DE-M")
+                    or resolved.key != "de" or set(payload) - {
+                        "project_token", "source_sha256", "mode", "chapter", "paragraph", "quick_voice",
+                    }):
+                raise ValueError("Choose a German paragraph and one tiny-voca-de preview voice")
+            provider = local_provider("tiny_voca")
+            if provider is None:
+                raise ValueError("tiny-voca-de is not configured for this installation")
+            profile = AudioProfile(
+                engine="openai-compatible", language="de", model="tiny-voca-de",
+                voice=quick_voice, base_url=provider.url,
+            )
+            return profile
+        return (
+            AudioProfile.model_validate(payload["profile"])
+            if "profile" in payload
+            else resolve_audio_profile(settings, payload.get("profile_id"), language=self.language)
+        )
+
+    def _check_render_edition(
+        self, payload: dict[str, Any], profile: AudioProfile, *, plan_only: bool,
+    ) -> None:
+        edition = payload.get("fill_edition")
+        if edition is not None:
+            from ..audio_editions import inventory
+
+            project = self.get_author_project_root()
+            if plan_only or payload["mode"] != "chapter" or project is None or not self.source_input:
+                raise ValueError("Choose a chapter for the listening edition")
+            source = Path(self.source_input).resolve().relative_to(project).as_posix()
+            chosen = next((e for e in inventory(project, source)["editions"] if e["id"] == edition), None)
+            if (not chosen or chosen["language"].casefold() != profile.language.casefold()
+                    or (chosen["profile"] and chosen["profile"] != payload.get("profile_id"))):
+                raise ValueError("Choose an edition matching the saved voice language and manuscript")
+
+    @staticmethod
+    def _render_directions(
+        payload: dict[str, Any], view: dict[str, Any], *, preview: bool,
+    ) -> tuple[list[Direction], Direction | None]:
+        if type(payload.get("ignore_direction", False)) is not bool:
+            raise ValueError("Ignore direction must be a boolean")
+        directions = [] if payload.get("ignore_direction") else saved_directions(view)
+        if "draft_replace_id" in payload and "draft_direction" not in payload:
+            raise ValueError("Draft replacement requires a direction")
+        draft = None
+        if "draft_direction" in payload:
+            if not preview:
+                raise ValueError("Save passage direction before rendering a chapter")
+            draft = Direction.model_validate(payload["draft_direction"])
+            replacement = payload.get("draft_replace_id", direction_id(draft))
+            if "draft_replace_id" in payload and not any(direction_id(d) == replacement for d in directions):
+                raise ValueError("Choose an existing direction to replace")
+            directions = [d for d in directions if direction_id(d) != replacement]
+        return directions, draft
+
+    @staticmethod
+    def _preview_passage(
+        plan: list[SpeechSegment], view: dict[str, Any], paragraph: dict[str, Any] | None,
+        context: dict[str, Any], *, plan_only: bool,
+    ) -> str:
+        if not plan:
+            raise ValueError("Choose a displayed spoken paragraph")
+        selected = plan[0].anchor
+        passage = next((item["text"] for item in view["passages"] if item["anchor"] == selected), None)
+        if not isinstance(passage, str):
+            raise ValueError("The selected passage changed; choose it again")
+        if paragraph is not None:
+            context.update(paragraph)
+        context["excerpt"] = (passage[:MAX_SEGMENT_CHARS].rstrip() + "…"
+                              if len(passage) > MAX_SEGMENT_CHARS else passage)
+        if not plan_only:
+            context["preview_segments"] = [segment.text for segment in plan if segment.text]
+        context["truncated"] = False
+        return passage
+
+    def _prepare_render_plan(
+        self, payload: dict[str, Any], text: str, settings: dict[str, Any], profile: AudioProfile,
+        source_sha256: str, *, plan_only: bool,
+    ) -> tuple[str, dict[str, Any], dict[str, Any], list[SpeechSegment]]:
+        mode = payload["mode"]
+        preview = mode == "preview"
+        paragraph = payload.get("paragraph")
+        if paragraph is not None:
+            if not preview:
+                raise ValueError("A paragraph selection is only valid for previews")
+            paragraph = PassageAnchor.model_validate(paragraph).model_dump()
+        context: dict[str, Any]
+        if plan_only and mode == "manuscript":
+            if payload["chapter"] is not None:
+                raise ValueError("Manuscript export cannot select a chapter or paragraph")
+            prepared, context = text, {"mode": "manuscript", "chapter": None, "title": ""}
+        else:
+            prepared, context = prepare_speech_source(
+                text,
+                language=self.language,
+                mode=mode,
+                chapter=payload["chapter"],
+                project_config=settings,
+                for_export=plan_only,
+            )
+        view = self._direction_view(source_sha256=source_sha256)
+        directions, draft = self._render_directions(payload, view, preview=preview)
+        profiles = ({"narrator": profile} if payload.get("quick_voice") or (settings.get("audio") is None and profile.engine in EXTERNAL_ENGINES)
+                    else parse_audio_settings(settings.get("audio"), language=self.language).profiles)
+        plan = build_speech_plan(text, profile, directions=directions, profiles=profiles,
+                                 chapter=payload["chapter"], project_config=settings, for_export=plan_only,
+                                 preview_at=(paragraph if paragraph is not None else "first") if preview else None,
+                                 draft_direction=draft)
+        if preview:
+            prepared = self._preview_passage(plan, view, paragraph, context, plan_only=plan_only)
+        context["direction_sha256"] = view["direction_sha256"]
+        return prepared, context, view, plan
+
+    def _send_render_plan(
+        self, payload: dict[str, Any], profile: AudioProfile, plan: list[SpeechSegment],
+        view: dict[str, Any], context: dict[str, Any], source_sha256: str,
+    ) -> None:
+        timeline = timeline_json(plan)
+        timeline["source"] = {"sha256": source_sha256, "mode": payload["mode"], "chapter": payload["chapter"]}
+        try:
+            exported = ssml_export(plan, default_lang=profile.language)
+        except ValueError as exc:
+            exported = {"ssml": None, "warnings": [{"code": "ssml_unavailable", "message": str(exc)}]}
+        legacy_error = None
+        try:
+            legacy_plan = plan_json(plan, ignore_direction=bool(payload.get("ignore_direction")), direction_view=view)
+        except ValueError as exc:
+            legacy_plan = None
+            legacy_error = str(exc)
+        self._json({
+            "ok": True,
+            "plan": legacy_plan,
+            "legacy_plan_error": legacy_error,
+            "timeline": timeline,
+            "ssml": exported["ssml"],
+            "export_warnings": exported["warnings"],
+            "context": context,
+        })
+
+    def _render_staleness_check(
+        self, payload: dict[str, Any], view: dict[str, Any], references: dict[str, VoiceReference],
+    ) -> Callable[[], SpeechStaleReason | None]:
+        binding = {name: payload[name] for name in ("project_token", "source_sha256")}
+        handler = type(self)
+        registry = getattr(self.server, "workspaces", None)
+        generation = handler._speech_generation
+
+        def stale_reason() -> SpeechStaleReason | None:
+            try:
+                if registry is not None and not registry.contains(handler):
+                    return "workspace_closed"
+                with handler._workspace_lock:
+                    root = handler.get_author_project_root()
+                    if root is None or not handler.source_input:
+                        return "workspace_closed"
+                    if project_settings_token(root, handler.source_input) != binding["project_token"]:
+                        return "settings_changed"
+                    if (not payload.get("ignore_direction") and
+                            render_direction_snapshot(root, view["source_path"]) != view["render_direction_sha256"]):
+                        return "direction_changed"
+                    if not references_unchanged(root, references):
+                        return "reference_changed"
+                    if FileUtils.read_source_snapshot(handler.source_input)[1] != binding["source_sha256"]:
+                        return "source_changed"
+                    if handler._speech_generation != generation:
+                        return "workspace_refreshed"
+                    return None
+            except (OSError, ValueError):
+                return "context_unavailable"
+
+        return stale_reason
+
     def _handle_speech_render(self, payload: dict[str, Any], *, plan_only: bool = False) -> None:
         try:
-            allowed = {
-                "project_token",
-                "source_sha256",
-                "mode",
-                "chapter",
-                "profile",
-                "profile_id",
-                "fill_edition",
-                "fresh_audio",
-                "target",
-                "paragraph",
-                "draft_direction",
-                "draft_replace_id",
-                "ignore_direction",
-                "quick_voice",
-            }
-            if set(payload) - allowed or not {
-                "project_token",
-                "source_sha256",
-                "mode",
-                "chapter",
-            } <= set(payload):
-                raise ValueError("Supply selected audio scope, not browser text or paths")
-            if payload.get("target", "local") not in ("local", "jetson"):
-                raise ValueError("Unknown speech execution target")
-            if type(payload.get("fresh_audio", False)) is not bool:
-                raise ValueError("Fresh audio must be a boolean")
-            if "profile" in payload and "profile_id" in payload:
-                raise ValueError("Choose a draft profile or a saved profile, not both")
+            self._validate_render_request(payload)
             self._speech_manager().cancel_stale()
             with self._workspace_lock:
-                text, _digest, settings, key = self._speech_bound(payload)
-                mode = payload["mode"]
-                quick_voice = payload.get("quick_voice")
+                text, digest, settings, key = self._speech_bound(payload)
+                profile = self._render_profile(payload, text, settings, plan_only=plan_only)
                 if "quick_voice" in payload:
-                    from ..local_providers import local_provider
-
-                    _document, resolved = resolve_document_config(text, self.language, project_config=settings)
-                    if (mode != "preview" or plan_only or quick_voice not in ("DE-F", "DE-M")
-                            or resolved.key != "de" or set(payload) - {
-                                "project_token", "source_sha256", "mode", "chapter", "paragraph", "quick_voice",
-                            }):
-                        raise ValueError("Choose a German paragraph and one tiny-voca-de preview voice")
-                    provider = local_provider("tiny_voca")
-                    if provider is None:
-                        raise ValueError("tiny-voca-de is not configured for this installation")
-                    profile = AudioProfile(
-                        engine="openai-compatible", language="de", model="tiny-voca-de",
-                        voice=quick_voice, base_url=provider.url,
-                    )
                     payload = {**payload, "ignore_direction": True}
-                else:
-                    profile = (
-                        AudioProfile.model_validate(payload["profile"])
-                        if "profile" in payload
-                        else resolve_audio_profile(settings, payload.get("profile_id"), language=self.language)
-                    )
-                edition = payload.get("fill_edition")
-                if edition is not None:
-                    from ..audio_editions import inventory
-
-                    project = self.get_author_project_root()
-                    if plan_only or mode != "chapter" or project is None or not self.source_input:
-                        raise ValueError("Choose a chapter for the listening edition")
-                    source = Path(self.source_input).resolve().relative_to(project).as_posix()
-                    chosen = next((e for e in inventory(project, source)["editions"] if e["id"] == edition), None)
-                    if (not chosen or chosen["language"].casefold() != profile.language.casefold()
-                            or (chosen["profile"] and chosen["profile"] != payload.get("profile_id"))):
-                        raise ValueError("Choose an edition matching the saved voice language and manuscript")
-                preview = mode == "preview"
-                paragraph = payload.get("paragraph")
-                if paragraph is not None:
-                    if not preview:
-                        raise ValueError("A paragraph selection is only valid for previews")
-                    paragraph = PassageAnchor.model_validate(paragraph).model_dump()
-                context: dict[str, Any]
-                if plan_only and mode == "manuscript":
-                    if payload["chapter"] is not None:
-                        raise ValueError("Manuscript export cannot select a chapter or paragraph")
-                    prepared, context = text, {"mode": "manuscript", "chapter": None, "title": ""}
-                else:
-                    prepared, context = prepare_speech_source(
-                        text,
-                        language=self.language,
-                        mode=mode,
-                        chapter=payload["chapter"],
-                        project_config=settings,
-                        for_export=plan_only,
-                    )
-                view = self._direction_view(source_sha256=_digest)
-                if type(payload.get("ignore_direction", False)) is not bool:
-                    raise ValueError("Ignore direction must be a boolean")
-                directions = [] if payload.get("ignore_direction") else saved_directions(view)
-                if "draft_replace_id" in payload and "draft_direction" not in payload:
-                    raise ValueError("Draft replacement requires a direction")
-                draft = None
-                if "draft_direction" in payload:
-                    if not preview:
-                        raise ValueError("Save passage direction before rendering a chapter")
-                    draft = Direction.model_validate(payload["draft_direction"])
-                    replacement = payload.get("draft_replace_id", direction_id(draft))
-                    if "draft_replace_id" in payload and not any(direction_id(d) == replacement for d in directions):
-                        raise ValueError("Choose an existing direction to replace")
-                    directions = [d for d in directions if direction_id(d) != replacement]
-                profiles = ({"narrator": profile} if quick_voice or (settings.get("audio") is None and profile.engine in EXTERNAL_ENGINES)
-                            else parse_audio_settings(settings.get("audio"), language=self.language).profiles)
-                plan = build_speech_plan(text, profile, directions=directions, profiles=profiles,
-                                         chapter=payload["chapter"], project_config=settings, for_export=plan_only,
-                                         preview_at=(paragraph if paragraph is not None else "first") if preview else None,
-                                         draft_direction=draft)
-                if preview:
-                    if not plan:
-                        raise ValueError("Choose a displayed spoken paragraph")
-                    selected = plan[0].anchor
-                    passage = next((item["text"] for item in view["passages"] if item["anchor"] == selected), None)
-                    if passage is None:
-                        raise ValueError("The selected passage changed; choose it again")
-                    prepared = passage
-                    if paragraph is not None:
-                        context.update(paragraph)
-                    context["excerpt"] = (passage[:MAX_SEGMENT_CHARS].rstrip() + "…"
-                                          if len(passage) > MAX_SEGMENT_CHARS else passage)
-                    if not plan_only:
-                        context["preview_segments"] = [segment.text for segment in plan if segment.text]
-                    context["truncated"] = False
-                context["direction_sha256"] = view["direction_sha256"]
+                self._check_render_edition(payload, profile, plan_only=plan_only)
+                prepared, context, view, plan = self._prepare_render_plan(
+                    payload, text, settings, profile, digest, plan_only=plan_only,
+                )
                 root = self.get_author_project_root()
                 if root is None:
                     raise ValueError("Open a manuscript project before using audio")
                 if plan_only:
-                    timeline = timeline_json(plan)
-                    timeline["source"] = {"sha256": _digest, "mode": payload["mode"], "chapter": payload["chapter"]}
-                    try:
-                        exported = ssml_export(plan, default_lang=profile.language)
-                    except ValueError as exc:
-                        exported = {"ssml": None, "warnings": [{"code": "ssml_unavailable", "message": str(exc)}]}
-                    legacy_error = None
-                    try:
-                        legacy_plan = plan_json(plan, ignore_direction=bool(payload.get("ignore_direction")), direction_view=view)
-                    except ValueError as exc:
-                        legacy_plan = None
-                        legacy_error = str(exc)
-                    self._json({
-                        "ok": True,
-                        "plan": legacy_plan,
-                        "legacy_plan_error": legacy_error,
-                        "timeline": timeline,
-                        "ssml": exported["ssml"],
-                        "export_warnings": exported["warnings"],
-                        "context": context,
-                    })
+                    self._send_render_plan(payload, profile, plan, view, context, digest)
                     return
                 references = references_for_plan(root, plan)
-                binding = {name: payload[name] for name in ("project_token", "source_sha256")}
+                stale_reason = self._render_staleness_check(payload, view, references)
                 handler = type(self)
-                registry = getattr(self.server, "workspaces", None)
-                generation = handler._speech_generation
-
-                def stale_reason() -> SpeechStaleReason | None:
-                    try:
-                        if registry is not None and not registry.contains(handler):
-                            return "workspace_closed"
-                        with handler._workspace_lock:
-                            root = handler.get_author_project_root()
-                            if root is None or not handler.source_input:
-                                return "workspace_closed"
-                            if project_settings_token(root, handler.source_input) != binding["project_token"]:
-                                return "settings_changed"
-                            if (not payload.get("ignore_direction") and
-                                    render_direction_snapshot(root, view["source_path"]) != view["render_direction_sha256"]):
-                                return "direction_changed"
-                            if not references_unchanged(root, references):
-                                return "reference_changed"
-                            if FileUtils.read_source_snapshot(handler.source_input)[1] != binding["source_sha256"]:
-                                return "source_changed"
-                            if handler._speech_generation != generation:
-                                return "workspace_refreshed"
-                            return None
-                    except (OSError, ValueError):
-                        return "context_unavailable"
 
                 def valid() -> bool:
                     return stale_reason() is None
 
-                cache_dir = project_audio_cache(root) if root is not None and payload["mode"] == "chapter" else None
+                cache_dir = project_audio_cache(root) if payload["mode"] == "chapter" else None
 
                 def retain(output: Path, current: Callable[[], bool]) -> None:
                     # Keep source selection stable through the atomic chapter pointer commit.
                     with handler._workspace_lock:
-                        if root is None or not current():
+                        if not current():
                             raise ValueError("Chapter audio context changed before retention; retry")
                         retain_chapter_audio(root, read_reference_input(output, MAX_CHAPTER_AUDIO_BYTES),
-                                             source_sha256=binding["source_sha256"], chapter=payload["chapter"],
+                                             source_sha256=digest, chapter=payload["chapter"],
                                              origin="generated", manuscript=handler.source_input,
-                                             fill_edition=edition, valid=current)
+                                             fill_edition=payload.get("fill_edition"), valid=current)
 
             reference_options = {"references": references} if references else {}
             job = self._speech_manager().start(key, prepared, profile, context, valid, cache_dir=cache_dir,
@@ -1345,8 +1433,7 @@ class SpeechRoutesMixin(ResponseMixin):
         })
         return
 
-    def _handle_audio_microphone_post(self, payload: dict[str, Any]) -> None:
-        """Handle microphone gain updates, calibration, and voice references."""
+    def _configure_microphone(self, payload: dict[str, Any]) -> None:
         from ..speech_record import (
             DEFAULT_CALIBRATION_COUNTDOWN,
             DEFAULT_CALIBRATION_SECONDS,
@@ -1355,6 +1442,96 @@ class SpeechRoutesMixin(ResponseMixin):
             run_calibration,
             set_alsa_gain,
         )
+
+        try:
+            raw_gain = payload.get("gain")
+            if isinstance(raw_gain, bool) or (isinstance(raw_gain, float) and not raw_gain.is_integer()):
+                raise ValueError("Capture gain must be an integer")
+            gain = int(raw_gain) if raw_gain is not None else None
+            if payload["action"] == "set_gain":
+                if gain is None:
+                    raise ValueError("A capture gain is required")
+                card = payload.get("card")
+                control = payload.get("control", DEFAULT_MIXER_CONTROL)
+                if card is not None and type(card) not in (int, str):
+                    raise ValueError("An ALSA card index or ID is required")
+                if not isinstance(control, str) or not control or control.startswith("-"):
+                    raise ValueError("An ALSA control name is required")
+                if not set_alsa_gain(gain, card=card, control=control):
+                    raise RuntimeError("Could not set the selected ALSA capture gain")
+                self._json({"ok": True, **get_microphone_status(card=card, control=control)})
+            else:
+                duration = float(payload.get("duration", DEFAULT_CALIBRATION_SECONDS))
+                countdown = float(payload.get("countdown", DEFAULT_CALIBRATION_COUNTDOWN))
+                device = payload.get("device")
+                if device is not None and (not isinstance(device, str) or not device):
+                    raise ValueError("Choose a recording device")
+                result = run_calibration(gain=gain, duration=duration, countdown=countdown, device=device)
+                self._json({"ok": True, "calibration": result})
+        except (OSError, RuntimeError, ValueError) as exc:
+            self._speech_error(exc)
+        except (OverflowError, TypeError):
+            self._speech_error(ValueError("Capture gain, duration and countdown must be numeric"))
+
+    def _record_reference(self, payload: dict[str, Any]) -> None:
+        from ..speech_record import record_and_save_reference
+        from ..speech_reference_quality import assess_reference
+        from ..speech_references import get_calibration_text, list_references
+
+        root = self.get_author_project_root()
+        if root is None:
+            self._json({"ok": False, "message": "No open manuscript project"}, 400)
+            return
+        transcript = str(payload.get("transcript", "")).strip()
+        full_phonetic = not transcript
+        if full_phonetic:
+            transcript = get_calibration_text(self.language)
+        try:
+            if "duration" in payload:
+                duration = float(payload["duration"])
+            else:
+                recording = resolve_audio_recording_settings(read_explicit_project_config(root))
+                duration = recording.duration_seconds(full_phonetic=full_phonetic)
+            rec_gain = int(payload["gain"]) if payload.get("gain") is not None else None
+            device = str(payload["device"]) if payload.get("device") else None
+            ref = record_and_save_reference(root, duration, transcript, gain=rec_gain, device=device)
+            quality = assess_reference(ref.audio)
+        except (ValueError, OverflowError, OSError, RuntimeError, TypeError) as exc:
+            self._json({"ok": False, "message": f"Recording failed: {exc}"}, 400)
+            return
+
+        log_event(get_logger("server"), "audio_reference_saved", activation="not_requested")
+        self._json({
+            "ok": True,
+            "reference": {
+                "id": ref.id,
+                "transcript": ref.transcript,
+                "quality": quality,
+            },
+            "references": list_references(root),
+        })
+
+    def _inspect_recorded_reference(self, payload: dict[str, Any]) -> None:
+        from ..speech_reference_quality import assess_reference
+        from ..speech_references import load_reference
+
+        try:
+            if set(payload) != {"action", "project_token", "source_sha256", "reference_id"}:
+                raise ValueError("Supply the saved recording ID and the selected manuscript context")
+            with self._workspace_lock:
+                self._speech_bound(payload)
+                root = self.get_author_project_root()
+                if root is None:
+                    raise ValueError("Open a manuscript project before inspecting a recording")
+                reference = load_reference(root, payload["reference_id"])
+                quality = assess_reference(reference.audio)
+            self._json({"ok": True, "reference_id": reference.id, "quality": quality})
+        except (OSError, ValueError, RuntimeError, UserWarning) as exc:
+            self._speech_error(exc)
+
+    def _handle_audio_microphone_post(self, payload: dict[str, Any]) -> None:
+        """Handle microphone gain updates, calibration, and voice references."""
+        from ..speech_record import get_microphone_status
 
         action = payload.get("action", "status")
         if action == "delete_reference":
@@ -1368,35 +1545,7 @@ class SpeechRoutesMixin(ResponseMixin):
             self._json({"ok": True, **get_microphone_status(device=device)})
             return
         if action in ("set_gain", "calibrate"):
-            try:
-                raw_gain = payload.get("gain")
-                if isinstance(raw_gain, bool) or (isinstance(raw_gain, float) and not raw_gain.is_integer()):
-                    raise ValueError("Capture gain must be an integer")
-                gain = int(raw_gain) if raw_gain is not None else None
-                if action == "set_gain":
-                    if gain is None:
-                        raise ValueError("A capture gain is required")
-                    card = payload.get("card")
-                    control = payload.get("control", DEFAULT_MIXER_CONTROL)
-                    if card is not None and type(card) not in (int, str):
-                        raise ValueError("An ALSA card index or ID is required")
-                    if not isinstance(control, str) or not control or control.startswith("-"):
-                        raise ValueError("An ALSA control name is required")
-                    if not set_alsa_gain(gain, card=card, control=control):
-                        raise RuntimeError("Could not set the selected ALSA capture gain")
-                    self._json({"ok": True, **get_microphone_status(card=card, control=control)})
-                else:
-                    duration = float(payload.get("duration", DEFAULT_CALIBRATION_SECONDS))
-                    countdown = float(payload.get("countdown", DEFAULT_CALIBRATION_COUNTDOWN))
-                    device = payload.get("device")
-                    if device is not None and (not isinstance(device, str) or not device):
-                        raise ValueError("Choose a recording device")
-                    result = run_calibration(gain=gain, duration=duration, countdown=countdown, device=device)
-                    self._json({"ok": True, "calibration": result})
-            except (OSError, RuntimeError, ValueError) as exc:
-                self._speech_error(exc)
-            except (OverflowError, TypeError):
-                self._speech_error(ValueError("Capture gain, duration and countdown must be numeric"))
+            self._configure_microphone(payload)
             return
         if action == "save_reference":
             try:
@@ -1413,60 +1562,10 @@ class SpeechRoutesMixin(ResponseMixin):
                 self._speech_error(exc)
             return
         if action == "record_reference":
-            from ..speech_record import record_and_save_reference
-            from ..speech_reference_quality import assess_reference
-            from ..speech_references import get_calibration_text, list_references
-
-            root = self.get_author_project_root()
-            if root is None:
-                self._json({"ok": False, "message": "No open manuscript project"}, 400)
-                return
-            transcript = str(payload.get("transcript", "")).strip()
-            full_phonetic = not transcript
-            if full_phonetic:
-                transcript = get_calibration_text(self.language)
-            try:
-                if "duration" in payload:
-                    duration = float(payload["duration"])
-                else:
-                    recording = resolve_audio_recording_settings(read_explicit_project_config(root))
-                    duration = recording.duration_seconds(full_phonetic=full_phonetic)
-                rec_gain = int(payload["gain"]) if payload.get("gain") is not None else None
-                device = str(payload["device"]) if payload.get("device") else None
-                ref = record_and_save_reference(root, duration, transcript, gain=rec_gain, device=device)
-                quality = assess_reference(ref.audio)
-            except (ValueError, OverflowError, OSError, RuntimeError, TypeError) as exc:
-                self._json({"ok": False, "message": f"Recording failed: {exc}"}, 400)
-                return
-
-            log_event(get_logger("server"), "audio_reference_saved", activation="not_requested")
-            self._json({
-                "ok": True,
-                "reference": {
-                    "id": ref.id,
-                    "transcript": ref.transcript,
-                    "quality": quality,
-                },
-                "references": list_references(root),
-            })
+            self._record_reference(payload)
             return
         if action == "inspect_reference":
-            from ..speech_reference_quality import assess_reference
-            from ..speech_references import load_reference
-
-            try:
-                if set(payload) != {"action", "project_token", "source_sha256", "reference_id"}:
-                    raise ValueError("Supply the saved recording ID and the selected manuscript context")
-                with self._workspace_lock:
-                    self._speech_bound(payload)
-                    root = self.get_author_project_root()
-                    if root is None:
-                        raise ValueError("Open a manuscript project before inspecting a recording")
-                    reference = load_reference(root, payload["reference_id"])
-                    quality = assess_reference(reference.audio)
-                self._json({"ok": True, "reference_id": reference.id, "quality": quality})
-            except (OSError, ValueError, RuntimeError, UserWarning) as exc:
-                self._speech_error(exc)
+            self._inspect_recorded_reference(payload)
             return
         if action == "list_references":
             from ..speech_references import list_references

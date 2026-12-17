@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Discard audio status results when the project dashboard refreshes during
+  a device or worker check. Clients can request the current status again.
+  Close truncated speech worker error responses and report the HTTP failure
+  without resending the synthesis request.
+
 - Make local source checks flag newly suppressed errors and ignored results
   as failures by default. Share quote and revision checks across individual
   and batch research edits.

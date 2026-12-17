@@ -13,6 +13,7 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer
 from lixity.server import LixityServerHandler
 import lixity.speech_status as speech_status
+import lixity.speech_record as recording
 speech_status.worker_health = lambda target, **kwargs: {'target':target, 'state':'unavailable', 'model':None}
 root = Path(sys.argv[1]); source = root / 'manuscript.md'
 os.environ['XDG_DATA_HOME'] = str(root / 'app-data')
@@ -23,6 +24,13 @@ LixityServerHandler.source_input = str(source)
 LixityServerHandler.exports_dir = str(root / 'exports')
 LixityServerHandler.language = 'de'
 LixityServerHandler.refresh()
+def microphone_status():
+    refresh = root / 'refresh-on-probe'
+    if refresh.exists():
+        refresh.unlink()
+        LixityServerHandler.refresh()
+    return {'devices': []}
+recording.get_microphone_status = microphone_status
 server = ThreadingHTTPServer(('127.0.0.1',0), LixityServerHandler)
 print(json.dumps({'url':f'http://127.0.0.1:{server.server_port}', 'source':str(source)}), flush=True)
 server.serve_forever()
@@ -100,6 +108,15 @@ server.serve_forever()
         assert.equal(await page.evaluate(() => window.microphoneAttempts), 1);
         await page.locator('#modal-speech').screenshot({path: path.join(artifacts, `unavailable-${viewport.width}.png`)});
         await page.locator('#modal-speech [data-speech-action=close]').click();
+        fs.writeFileSync(path.join(path.dirname(server.fixture.source), 'refresh-on-probe'), '');
+        const stale = page.waitForResponse(r => r.url().includes('/api/speech?') && r.status() === 409);
+        await page.locator('#btn-project-record-voice').click();
+        assert.equal((await (await stale).json()).code, 'stale-context');
+        await page.waitForFunction(() => document.querySelector('#speech-status').textContent === uiLabel('settings_stale_context'));
+        assert.equal(await record.isDisabled(), true);
+        assert.equal(await page.evaluate(() => window.microphoneAttempts), 1);
+        await page.locator('#modal-speech [data-speech-action=close]').click();
+
         await page.locator('#btn-project-record-voice').click();
         await page.waitForFunction(() => !document.querySelector('.voice-rec-btn').disabled);
         assert.notEqual(await page.locator('#speech-reference-prompt').textContent(), readingText,

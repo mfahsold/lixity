@@ -221,3 +221,50 @@ def test_speech_index_advertises_probe_and_reference_sets(probe_server):
     assert data["voice_probe_format"]["schema_version"] == "lixity-voice-probe-script/1"
     assert data["reference_set_format"] == "lixity-audio-reference-set/1"
     assert data["reference_sets"] == []
+
+
+def test_speech_index_discards_device_results_after_dashboard_refresh(probe_server, monkeypatch):
+    port, source, handler = probe_server
+    url = "/api/speech?" + urlencode(_context(source, handler))
+
+    def refresh_during_probe():
+        handler.refresh()
+        return {"devices": ["STALE_DEVICE"]}
+
+    monkeypatch.setattr("lixity.speech_record.get_microphone_status", refresh_during_probe)
+    stale = send(port, url)
+    assert stale.status == 409 and stale.json["code"] == "stale-context"
+    assert b"STALE_DEVICE" not in stale.body
+    monkeypatch.setattr("lixity.speech_record.get_microphone_status", lambda: {"devices": []})
+    current = send(port, url)
+    assert current.status == 200 and current.json["microphone"]["devices"] == []
+
+
+def test_last_probe_part_cannot_commit_after_source_change(probe_server, monkeypatch):
+    from lixity import speech_references
+
+    port, source, handler = probe_server
+    bound = _context(source, handler)
+    probe = _generate(port, bound)
+    payload = _save_payload(probe, bound, _probe_audio(probe))
+    original = source.read_bytes()
+    prepare = speech_references.prepare_reference
+    remaining = len(payload["parts"])
+
+    def change_before_save(audio, transcript):
+        nonlocal remaining
+        part = prepare(audio, transcript)
+        remaining -= 1
+        if not remaining:
+            source.write_bytes(original + b"\nConcurrent change.\n")
+        return part
+
+    with monkeypatch.context() as patch:
+        patch.setattr(speech_references, "prepare_reference", change_before_save)
+        stale = send(port, "/api/audio-reference-set", payload=payload)
+    assert remaining == 0
+    assert stale.status == 409 and stale.json["code"] == "stale-context"
+    assert not (source.parent / ".lixity" / "audio-references").exists()
+    source.write_bytes(original)
+    saved = send(port, "/api/audio-reference-set", payload=payload)
+    assert saved.status == 200 and saved.json["reference_set"]["part_count"] == len(payload["parts"])
