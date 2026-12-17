@@ -113,7 +113,7 @@ def read_workspace_source(path: str) -> tuple[str, str]:
 
 # Settings saves render the next dashboard before committing the project file.
 _DASHBOARD_OVERRIDES = {
-    "preserve_line_breaks", "register_profiles", "chapter_registers", "characters",
+    "preserve_line_breaks", "register_profiles", "chapter_registers", "characters", "excerpt", "genre_corridor",
     "frequent_word_exclusions", "motif_regexes_by_language", *CORPUS_DETAIL_KEYS,
 } | ANALYSIS_OVERRIDE_KEYS
 

@@ -1553,6 +1553,57 @@ function corpusNumber(text, decimalShift) {
   var [digits, exponent = "0"] = text.toLowerCase().split("e");
   return Number(digits + "e" + (Number(exponent) - decimalShift));
 }
+function settingsSnapshot(settings) {
+  // Keep unnamed checkboxes distinct even when several share an empty ID.
+  return JSON.stringify(Array.from(settings.querySelectorAll("input, textarea, select"), function(field) {
+    return [field.id, snapshotFieldValue(field)];
+  }));
+}
+
+function collectProjectDefaults(settings, payload) {
+  var submitted = new Map();
+  function record(group, key, value) {
+    payload[key] = value;
+    submitted.set(group, JSON.stringify(value));
+  }
+  var dossierDrafts = settings.querySelector("[data-dossier-drafts-key]");
+  if (dossierDrafts) {
+    var draftSettings = Object.fromEntries(Array.from(dossierDrafts.querySelectorAll("[data-dossier-drafts-field]"), function(field) {
+      return [field.dataset.dossierDraftsField, field.type === "checkbox" ? field.checked : field.valueAsNumber];
+    }));
+    var initialDraftSettings = JSON.parse(dossierDrafts.dataset.initial);
+    if (Object.keys(draftSettings).some(function(key) { return draftSettings[key] !== initialDraftSettings[key]; })) {
+      record(dossierDrafts, dossierDrafts.dataset.dossierDraftsKey, draftSettings);
+    }
+  }
+  var excerptSettings = settings.querySelector("[data-excerpt-key]");
+  if (excerptSettings) {
+    var excerptValue = {
+      context: Number(excerptSettings.querySelector('[data-excerpt-field="context"]').valueAsNumber),
+      marks: Array.from(excerptSettings.querySelectorAll("[data-excerpt-mark]:checked"), function(field) {
+        return field.dataset.excerptMark;
+      }),
+      marker_states: ["open"].concat(Array.from(excerptSettings.querySelectorAll("[data-excerpt-state]:checked"), function(field) {
+        return field.dataset.excerptState;
+      })),
+      format: excerptSettings.querySelector('[data-excerpt-field="format"]').value,
+      evidence: excerptSettings.querySelector('[data-excerpt-field="evidence"]').checked
+    };
+    var initialExcerpt = JSON.parse(excerptSettings.dataset.initial || "{}");
+    var excerptChanged = excerptValue.context !== initialExcerpt.context ||
+      excerptValue.format !== initialExcerpt.format || excerptValue.evidence !== initialExcerpt.evidence ||
+      JSON.stringify(excerptValue.marks) !== JSON.stringify(initialExcerpt.marks) ||
+      JSON.stringify(excerptValue.marker_states) !== JSON.stringify(initialExcerpt.marker_states);
+    if (excerptChanged) record(excerptSettings, excerptSettings.dataset.excerptKey, excerptValue);
+  }
+  var genreCorridor = settings.querySelector("#set-genre-corridor");
+  if (genreCorridor && genreCorridor.value !== genreCorridor.dataset.initial) {
+    payload.genre_corridor = genreCorridor.value || null;
+    submitted.set(genreCorridor, genreCorridor.value);
+  }
+  return submitted;
+}
+
 async function submitSettings() {
   var settings = document.getElementById("settings-form");
   if (!settings) return;
@@ -1589,40 +1640,7 @@ async function submitSettings() {
       submittedCorpusFields.set(field, field.value);
     }
   });
-  var dossierDrafts = settings.querySelector("[data-dossier-drafts-key]");
-  if (dossierDrafts) {
-    var draftSettings = Object.fromEntries(Array.from(dossierDrafts.querySelectorAll("[data-dossier-drafts-field]"), function(field) {
-      return [field.dataset.dossierDraftsField, field.type === "checkbox" ? field.checked : field.valueAsNumber];
-    }));
-    var initialDraftSettings = JSON.parse(dossierDrafts.dataset.initial);
-    if (Object.keys(draftSettings).some(function(key) { return draftSettings[key] !== initialDraftSettings[key]; })) {
-      payload[dossierDrafts.dataset.dossierDraftsKey] = draftSettings;
-    }
-  }
-  var excerptSettings = settings.querySelector("[data-excerpt-key]");
-  if (excerptSettings) {
-    var excerptValue = {
-      context: Number(excerptSettings.querySelector('[data-excerpt-field="context"]').valueAsNumber),
-      marks: Array.from(excerptSettings.querySelectorAll("[data-excerpt-mark]:checked"), function(field) {
-        return field.dataset.excerptMark;
-      }),
-      marker_states: ["open"].concat(Array.from(excerptSettings.querySelectorAll("[data-excerpt-state]:checked"), function(field) {
-        return field.dataset.excerptState;
-      })),
-      format: excerptSettings.querySelector('[data-excerpt-field="format"]').value,
-      evidence: excerptSettings.querySelector('[data-excerpt-field="evidence"]').checked
-    };
-    var initialExcerpt = JSON.parse(excerptSettings.dataset.initial || "{}");
-    var excerptChanged = excerptValue.context !== initialExcerpt.context ||
-      excerptValue.format !== initialExcerpt.format || excerptValue.evidence !== initialExcerpt.evidence ||
-      JSON.stringify(excerptValue.marks) !== JSON.stringify(initialExcerpt.marks) ||
-      JSON.stringify(excerptValue.marker_states) !== JSON.stringify(initialExcerpt.marker_states);
-    if (excerptChanged) payload[excerptSettings.dataset.excerptKey] = excerptValue;
-  }
-  var genreCorridor = settings.querySelector("#set-genre-corridor");
-  if (genreCorridor && genreCorridor.value !== genreCorridor.dataset.initial) {
-    payload.genre_corridor = genreCorridor.value || null;
-  }
+  var submittedGroups = collectProjectDefaults(settings, payload);
   if (locationMode && locationMode.value) {
     var configured = locationNames.value.split("\n").map(function(name) { return name.trim(); }).filter(Boolean);
     var searchNames = locationMode.value === "names";
@@ -1670,14 +1688,9 @@ async function submitSettings() {
   if (submittedToken) payload.project_token = submittedToken;
   var saveDefaults = document.getElementById("set-save-analysis-defaults");
   if (saveDefaults && !saveDefaults.disabled && saveDefaults.checked) payload.save_analysis_defaults = true;
-  var identifiers = Array.from(settings.querySelectorAll("input, textarea, select")).map(function(field) { return field.id; });
-  var submitted = fieldSnapshot(identifiers);
+  var submitted = settingsSnapshot(settings);
   function sameContext() { return settings.isConnected && settings.dataset.projectToken === acceptedToken; }
-  function unchanged() {
-    var currentIds = Array.from(settings.querySelectorAll("input, textarea, select")).map(function(field) { return field.id; });
-    return sameContext() && JSON.stringify(currentIds) === JSON.stringify(identifiers) &&
-      JSON.stringify(fieldSnapshot(identifiers)) === JSON.stringify(submitted);
-  }
+  function unchanged() { return sameContext() && settingsSnapshot(settings) === submitted; }
   try {
     var result = await runAction("settings", payload, button, unchanged, sameContext);
     if (result.ok && sameContext()) {
@@ -1688,9 +1701,7 @@ async function submitSettings() {
       if (Object.prototype.hasOwnProperty.call(payload, "locations")) locationMode.dataset.initial = JSON.stringify(payload.locations);
       if (breaks && Object.hasOwn(payload, "preserve_line_breaks")) breaks.defaultChecked = payload.preserve_line_breaks;
       submittedCorpusFields.forEach(function(value, field) { field.dataset.initial = value; });
-      if (dossierDrafts && Object.hasOwn(payload, dossierDrafts.dataset.dossierDraftsKey)) {
-        dossierDrafts.dataset.initial = JSON.stringify(payload[dossierDrafts.dataset.dossierDraftsKey]);
-      }
+      submittedGroups.forEach(function(value, field) { field.dataset.initial = value; });
       if (payload.publication) settings.dataset.publicationInitial = JSON.stringify(payload.publication);
       if (payload.register_profiles && window.LixityRegisterSettings) window.LixityRegisterSettings.accepted({
         register_profiles: payload.register_profiles, chapter_registers: payload.chapter_registers

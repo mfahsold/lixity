@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep pending excerpt checkbox changes visible during a settings save.
+  Applying again can restore the previous excerpt defaults and genre profile.
+
 - Show the metric picker when analysis opens on small phone screens.
 
 - Keep local publication checklists for reviewed print and e-book file

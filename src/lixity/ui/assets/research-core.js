@@ -130,11 +130,15 @@ function researchFormStatus(button, message, state) {
   window.LixityComponents.setStatus(status, message, state, { baseClass: "ctl-status research-form-status" });
 }
 
+function snapshotFieldValue(field) {
+  if (!field) return "";
+  if (field.multiple) return Array.from(field.selectedOptions, function(option) { return option.value; });
+  return field.type === "checkbox" || field.type === "radio" ? field.checked : field.value;
+}
+
 function fieldSnapshot(identifiers) {
   return Object.fromEntries(identifiers.map(function(identifier) {
-    var field = document.getElementById(identifier);
-    return [identifier, field && field.multiple ? Array.from(field.selectedOptions).map(function(option) { return option.value; }) :
-      field && field.type === "checkbox" ? field.checked : field ? field.value : ""];
+    return [identifier, snapshotFieldValue(document.getElementById(identifier))];
   }));
 }
 

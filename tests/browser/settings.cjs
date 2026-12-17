@@ -251,6 +251,13 @@ server.serve_forever()
       const dossierLimits=page.locator('#settings-dossier-drafts');
       await dossierLimits.locator('summary').click();
       const contextSentences=dossierLimits.locator('#set-dossier-character-context-sentences');
+      await page.locator('#settings-excerpt > summary').click();
+      const evidence = page.locator('[data-excerpt-field="evidence"]');
+      const originalEvidence = await evidence.isChecked();
+      await evidence.setChecked(!originalEvidence);
+      await page.locator('#settings-genre > summary').click();
+      const genre = page.locator('#set-genre-corridor');
+      await genre.selectOption({index:1});
       await dialogueShare.fill('66');
       await contextSentences.fill('3');
       let releaseSave, receivedSave;
@@ -264,11 +271,21 @@ server.serve_forever()
       },{times:1});
       await page.locator('[data-action=settings]').click();
       await awaitHeld(pendingSave, 'the held settings save request to arrive');
-      await dialogueShare.fill('72e-1');
-      await contextSentences.fill('2');
+      await evidence.setChecked(originalEvidence);
       releaseSave();
       await page.waitForFunction(()=>!document.querySelector('[data-action=settings]').disabled);
+      // Let the scheduled reload run with only the anonymous checkbox changed.
+      await page.waitForTimeout(1500);
+      assert.equal(await evidence.isVisible(), true);
+      assert.equal(await evidence.isChecked(), originalEvidence);
+      await genre.selectOption('');
+      await dialogueShare.fill('72e-1');
+      await contextSentences.fill('2');
       const reverted=await apply();
+      assert.equal(reverted.excerpt.evidence, originalEvidence);
+      assert.equal(reverted.genre_corridor, null);
+      assert.equal(await evidence.isChecked(), originalEvidence);
+      assert.equal(await genre.inputValue(), '');
       assert.equal(reverted.dialogue_paragraph_share,0.072);
       assert.equal(reverted.dossier_drafts.character_context_sentences,2);
       await limits.locator('summary').click();

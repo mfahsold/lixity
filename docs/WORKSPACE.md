@@ -1263,7 +1263,9 @@ a running service, its bounded scanning limits and exit codes. Use
 
 Open **Project → Settings** to edit project metadata and publication profiles.
 **Apply** commits the form and rebuilds the dashboard, which can reload the
-view. Restoring defaults changes the form until you apply it. Title, author,
+view. If you change another setting while the save is in progress, the form
+stays open. Choose **Apply** again to save those later changes.
+Restoring defaults changes the form until you apply it. Title, author,
 publication and register settings persist in the selected root. Language and
 thresholds are session-only unless you select **Save analysis defaults for
 this project**. Export and research revision saves are separate actions.
