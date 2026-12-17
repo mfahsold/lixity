@@ -86,6 +86,7 @@ def test_rehearsal_keeps_independent_results_and_skips_drifted_candidate(
         called.append(name)
         receipt["stages"][name]["status"] = "passed"
         if name == "wheel":
+            assert all(receipt["stages"][stage]["status"] == "passed" for stage in ("browser", "corpus"))
             dist = directory / "dist"
             assert str(dist) in command
             dist.mkdir()
@@ -110,19 +111,19 @@ def test_rehearsal_keeps_independent_results_and_skips_drifted_candidate(
     assert receipt["debt_review"] == ("unavailable" if drift == "before wheel" else "debt.json")
     assert (run / "debt.json").exists() == (drift != "before wheel")
     assert receipt["stages"]["browser"]["status"] == receipt["stages"]["corpus"]["status"] == "passed"
+    # Browser and corpus run concurrently. Only the wheel must follow both.
+    assert sorted(called[:2]) == ["browser", "corpus"]
+    assert called[2:] == ([] if drift == "before wheel" else ["wheel"])
     if drift != "none":
         assert receipt["reviewed_commit"] is None
         assert receipt["promotion"] == "not_run"
         assert promotions == []
         if drift == "before wheel":
-            assert called == ["browser", "corpus"]
             assert receipt["stages"]["wheel"]["status"] == "not_run"
         else:
-            assert called == ["browser", "corpus", "wheel"]
             assert receipt["stages"]["wheel"]["status"] == "passed"
     else:
         assert receipt["reviewed_commit"] == clean["commit"]
-        assert called == ["browser", "corpus", "wheel"]
         assert receipt["wheel_checksums"] == {"lixity-0.9.3.whl": "b" * 64}
         assert receipt["promotion"] == "passed"
         assert promotions == [(checkout, run / "dist", final_dist, None)]
