@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Open the exact passage from each revision guide in the writing workshop.
+  The demo and local app share four more exercises in all seven languages.
+
 - Start either sentence rhythm draft directly in the workshop from the English
   and German articles. Return to the same exercise from the editor.
 

@@ -84,6 +84,34 @@
         "a": "Mara handed Jonas the key back.",
         "b": "Mara set the key down between them.",
         "prompt": "What changes between the two characters in the new draft?"
+      },
+      {
+        "id": "plates",
+        "title": "Revise a manuscript",
+        "a": "Mum set three plates on the table. Then she put one back.\n\nSince Dad died there were only two of us.",
+        "b": "Mum set three plates on the table. Then she put one back.",
+        "prompt": "Would you keep the last sentence?"
+      },
+      {
+        "id": "ticket",
+        "title": "Compare novel drafts",
+        "a": "“The train was late,” Jan said. He held out his ticket.",
+        "b": "Jan held out his ticket. “The train was late.”",
+        "prompt": "Which version of Jan’s story do you believe?"
+      },
+      {
+        "id": "stairs",
+        "title": "Analyse your writing style",
+        "a": "I ran up the stairs, two at a time, all the way to her door.",
+        "b": "I ran up the stairs. Two at a time. All the way to her door.",
+        "prompt": "Where do you catch your breath?"
+      },
+      {
+        "id": "key",
+        "title": "Review story structure",
+        "a": "Anna pulled the door shut behind her. The lock clicked.\n\nThe key was still on the kitchen table.",
+        "b": "The key was still on the kitchen table.\n\nAnna pulled the door shut behind her. The lock clicked.",
+        "prompt": "When should the reader learn about the key?"
       }
     ],
     "echo_link": "Fiction writing workshop",
@@ -181,6 +209,34 @@
         "a": "Mara gab Jonas den Schlüssel zurück.",
         "b": "Mara legte den Schlüssel zwischen sie.",
         "prompt": "Was ändert die neue Fassung am Verhältnis der beiden?"
+      },
+      {
+        "id": "plates",
+        "title": "Manuskript überarbeiten",
+        "a": "Mutter stellte drei Teller auf den Tisch. Dann nahm sie einen wieder weg.\n\nSeit Papas Tod waren wir nur noch zu zweit.",
+        "b": "Mutter stellte drei Teller auf den Tisch. Dann nahm sie einen wieder weg.",
+        "prompt": "Soll der letzte Satz bleiben?"
+      },
+      {
+        "id": "ticket",
+        "title": "Romanfassungen vergleichen",
+        "a": "„Der Zug hatte Verspätung“, sagte Jan. Er hielt mir die Fahrkarte hin.",
+        "b": "Jan hielt mir die Fahrkarte hin. „Der Zug hatte Verspätung.“",
+        "prompt": "In welcher Fassung glaubst du Jan?"
+      },
+      {
+        "id": "stairs",
+        "title": "Schreibstil analysieren",
+        "a": "Ich lief die Treppe hoch, zwei Stufen auf einmal, bis zu ihrer Tür.",
+        "b": "Ich lief die Treppe hoch. Zwei Stufen auf einmal. Bis zu ihrer Tür.",
+        "prompt": "Wo hörst du den Atem stocken?"
+      },
+      {
+        "id": "key",
+        "title": "Dramaturgie überprüfen",
+        "a": "Anna zog die Tür hinter sich zu. Das Schloss klickte.\n\nDer Schlüssel lag noch auf dem Küchentisch.",
+        "b": "Der Schlüssel lag noch auf dem Küchentisch.\n\nAnna zog die Tür hinter sich zu. Das Schloss klickte.",
+        "prompt": "Wann soll die Leserin vom Schlüssel erfahren?"
       }
     ],
     "echo_link": "Schreibwerkstatt für Romane",
@@ -278,6 +334,34 @@
         "a": "Mara rendit la clef à Jonas.",
         "b": "Mara posa la clef entre eux.",
         "prompt": "Que change cette version dans leur relation ?"
+      },
+      {
+        "id": "plates",
+        "title": "Retravailler un manuscrit",
+        "a": "Maman a mis trois assiettes sur la table. Puis elle en a rangé une.\n\nDepuis la mort de papa, on n’était plus que deux.",
+        "b": "Maman a mis trois assiettes sur la table. Puis elle en a rangé une.",
+        "prompt": "Faut-il garder la dernière phrase ?"
+      },
+      {
+        "id": "ticket",
+        "title": "Comparer deux versions d’un roman",
+        "a": "« Le train avait du retard », dit Jan. Il me tendit son billet.",
+        "b": "Jan me tendit son billet. « Le train avait du retard. »",
+        "prompt": "Quand Jan te paraît-il le plus sincère ?"
+      },
+      {
+        "id": "stairs",
+        "title": "Analyser son style d’écriture",
+        "a": "J’ai grimpé l’escalier, quatre à quatre, jusqu’à sa porte.",
+        "b": "J’ai grimpé l’escalier. Quatre à quatre. Jusqu’à sa porte.",
+        "prompt": "Où reprends-tu ton souffle ?"
+      },
+      {
+        "id": "key",
+        "title": "Vérifier la tension dramatique",
+        "a": "Anna tira la porte derrière elle. La serrure claqua.\n\nLa clé était restée sur la table de la cuisine.",
+        "b": "La clé était restée sur la table de la cuisine.\n\nAnna tira la porte derrière elle. La serrure claqua.",
+        "prompt": "Quand faut-il révéler où se trouve la clé ?"
       }
     ],
     "echo_link": "Atelier d’écriture romanesque",
@@ -375,6 +459,34 @@
         "a": "Mara le devolvió la llave a Jonas.",
         "b": "Mara dejó la llave entre los dos.",
         "prompt": "¿Qué cambia en la relación entre ambos?"
+      },
+      {
+        "id": "plates",
+        "title": "Revisar un manuscrito",
+        "a": "Mamá puso tres platos en la mesa. Luego guardó uno.\n\nDesde que murió papá, solo éramos dos.",
+        "b": "Mamá puso tres platos en la mesa. Luego guardó uno.",
+        "prompt": "¿Dejarías la última frase?"
+      },
+      {
+        "id": "ticket",
+        "title": "Comparar versiones de una novela",
+        "a": "—El tren llegó tarde —dijo Jan. Me tendió el billete.",
+        "b": "Jan me tendió el billete. —El tren llegó tarde.",
+        "prompt": "¿Cuándo te resulta más convincente Jan?"
+      },
+      {
+        "id": "stairs",
+        "title": "Analizar el estilo de escritura",
+        "a": "Subí corriendo las escaleras, de dos en dos, hasta su puerta.",
+        "b": "Subí corriendo las escaleras. De dos en dos. Hasta su puerta.",
+        "prompt": "¿Dónde te falta el aire?"
+      },
+      {
+        "id": "key",
+        "title": "Revisar la tensión narrativa",
+        "a": "Ana cerró la puerta tras de sí. La cerradura hizo clic.\n\nLa llave seguía en la mesa de la cocina.",
+        "b": "La llave seguía en la mesa de la cocina.\n\nAna cerró la puerta tras de sí. La cerradura hizo clic.",
+        "prompt": "¿Cuándo debería saber el lector dónde está la llave?"
       }
     ],
     "echo_link": "Taller de escritura de novela",
@@ -472,6 +584,34 @@
         "a": "Mara restituì la chiave a Jonas.",
         "b": "Mara posò la chiave fra loro.",
         "prompt": "Che cosa cambia nel rapporto tra i due?"
+      },
+      {
+        "id": "plates",
+        "title": "Rivedere un manoscritto",
+        "a": "Mamma mise tre piatti in tavola. Poi ne ripose uno.\n\nDa quando era morto papà eravamo rimasti in due.",
+        "b": "Mamma mise tre piatti in tavola. Poi ne ripose uno.",
+        "prompt": "Terresti l’ultima frase?"
+      },
+      {
+        "id": "ticket",
+        "title": "Confrontare versioni di un romanzo",
+        "a": "«Il treno era in ritardo», disse Jan. Mi porse il biglietto.",
+        "b": "Jan mi porse il biglietto. «Il treno era in ritardo.»",
+        "prompt": "Quando ti sembra più convincente Jan?"
+      },
+      {
+        "id": "stairs",
+        "title": "Analizzare lo stile di scrittura",
+        "a": "Salii le scale di corsa, due gradini alla volta, fino alla sua porta.",
+        "b": "Salii le scale di corsa. Due gradini alla volta. Fino alla sua porta.",
+        "prompt": "Dove ti manca il fiato?"
+      },
+      {
+        "id": "key",
+        "title": "Verificare la tensione narrativa",
+        "a": "Anna si tirò la porta alle spalle. La serratura scattò.\n\nLa chiave era rimasta sul tavolo della cucina.",
+        "b": "La chiave era rimasta sul tavolo della cucina.\n\nAnna si tirò la porta alle spalle. La serratura scattò.",
+        "prompt": "Quando dovrebbe sapere il lettore dov’è la chiave?"
       }
     ],
     "echo_link": "Laboratorio di scrittura narrativa",
@@ -569,6 +709,34 @@
         "a": "Mara devolveu a chave a Jonas.",
         "b": "Mara pousou a chave entre os dois.",
         "prompt": "O que muda na relação entre os dois?"
+      },
+      {
+        "id": "plates",
+        "title": "Rever um manuscrito",
+        "a": "A mãe pôs três pratos na mesa. Depois voltou a guardar um.\n\nDesde que o pai morreu, éramos só dois.",
+        "b": "A mãe pôs três pratos na mesa. Depois voltou a guardar um.",
+        "prompt": "Manterias a última frase?"
+      },
+      {
+        "id": "ticket",
+        "title": "Comparar versões de um romance",
+        "a": "— O comboio atrasou-se — disse o Jan. Estendeu-me o bilhete.",
+        "b": "O Jan estendeu-me o bilhete. — O comboio atrasou-se.",
+        "prompt": "Quando é que o Jan te parece mais convincente?"
+      },
+      {
+        "id": "stairs",
+        "title": "Analisar o estilo de escrita",
+        "a": "Subi as escadas a correr, de dois em dois degraus, até à porta dela.",
+        "b": "Subi as escadas a correr. De dois em dois degraus. Até à porta dela.",
+        "prompt": "Onde te falta o ar?"
+      },
+      {
+        "id": "key",
+        "title": "Avaliar a tensão narrativa",
+        "a": "A Ana puxou a porta atrás de si. A fechadura fez um clique.\n\nA chave continuava na mesa da cozinha.",
+        "b": "A chave continuava na mesa da cozinha.\n\nA Ana puxou a porta atrás de si. A fechadura fez um clique.",
+        "prompt": "Quando deve o leitor saber onde está a chave?"
       }
     ],
     "echo_link": "Oficina de escrita de ficção",
@@ -666,6 +834,34 @@
         "a": "Mara gaf Jonas de sleutel terug.",
         "b": "Mara legde de sleutel tussen hen in.",
         "prompt": "Wat verandert er in de verhouding tussen die twee?"
+      },
+      {
+        "id": "plates",
+        "title": "Je manuscript herschrijven",
+        "a": "Mam zette drie borden op tafel. Toen zette ze er weer een in de kast.\n\nSinds papa dood was, waren we nog maar met z’n tweeën.",
+        "b": "Mam zette drie borden op tafel. Toen zette ze er weer een in de kast.",
+        "prompt": "Zou je de laatste zin laten staan?"
+      },
+      {
+        "id": "ticket",
+        "title": "Romanversies vergelijken",
+        "a": "‘De trein had vertraging’, zei Jan. Hij stak me zijn kaartje toe.",
+        "b": "Jan stak me zijn kaartje toe. ‘De trein had vertraging.’",
+        "prompt": "Wanneer geloof je Jan eerder?"
+      },
+      {
+        "id": "stairs",
+        "title": "Je schrijfstijl analyseren",
+        "a": "Ik rende de trap op, twee treden tegelijk, helemaal tot aan haar deur.",
+        "b": "Ik rende de trap op. Twee treden tegelijk. Helemaal tot aan haar deur.",
+        "prompt": "Waar hap je naar adem?"
+      },
+      {
+        "id": "key",
+        "title": "De spanningsopbouw controleren",
+        "a": "Anna trok de deur achter zich dicht. Het slot klikte.\n\nDe sleutel lag nog op de keukentafel.",
+        "b": "De sleutel lag nog op de keukentafel.\n\nAnna trok de deur achter zich dicht. Het slot klikte.",
+        "prompt": "Wanneer mag de lezer weten waar de sleutel ligt?"
       }
     ],
     "echo_link": "Schrijfatelier voor romanschrijvers",

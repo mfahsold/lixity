@@ -2,6 +2,7 @@
 
 import atexit
 import html
+import json
 import re
 import sys
 import tempfile
@@ -60,6 +61,12 @@ def _document_anchors(path: Path) -> set[str]:
     """Return explicit IDs and GitHub-style heading anchors for a local document."""
     text = path.read_text(encoding="utf-8")
     found = set(re.findall(r'''\b(?:id|name)\s*=\s*["']([^"']+)["']''', text))
+    if path.suffix == ".html":
+        # The workshop router resolves fragments from this report's embedded catalog.
+        for catalog in re.findall(r'<dialog [^>]*data-workshop="([^"]+)"', text):
+            for exercise in json.loads(html.unescape(catalog))["exercises"]:
+                if re.fullmatch("[a-z]+", exercise["id"]):
+                    found.add("workshop-" + exercise["id"])
     if path.suffix != ".md":
         return found
 
@@ -651,13 +658,7 @@ class TestDocumentation(unittest.TestCase):
             cached = anchor_cache.get(target)
             if cached is not None:
                 return cached
-            text = target.read_text(encoding="utf-8")
-            found = set(re.findall(r'''\bid=["']([^"']+)["']''', text))
-            if target.suffix != ".html":
-                for line in text.splitlines():
-                    if line.startswith("#"):
-                        slug = re.sub(r"[^\w\s-]", "", line.lstrip("#").strip().lower())
-                        found.add(re.sub(r"\s+", "-", slug))
+            found = _document_anchors(target)
             anchor_cache[target] = found
             return found
 

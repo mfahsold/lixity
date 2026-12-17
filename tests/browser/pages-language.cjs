@@ -177,7 +177,7 @@ async function checkHeroImage(page, theme, language = 'en') {
           await expect(dialog).toBeVisible();
           await expect(page).toHaveURL(origin + '/lixity/' + demoReports[language] + '#workshop');
           const lessons = require('../../src/lixity/ui/assets/workshop.json')[language].exercises;
-          assert.equal(lessons.length, 12);
+          assert.deepEqual(lessons.slice(-4).map(lesson => lesson.id), ['plates', 'ticket', 'stairs', 'key']);
           const picker = dialog.locator('.workshop-picker');
           async function select(id) {
             if (await picker.isVisible()) await picker.selectOption(id);
@@ -231,6 +231,20 @@ async function checkHeroImage(page, theme, language = 'en') {
           await expect(page).toHaveURL(origin + '/lixity/' + demoReports[language]);
           await expectVisibleFocus(workshopLink);
           assert.equal(await page.evaluate(() => scrollY), position);
+          if (width === 320) {
+            const home = origin + '/lixity/' + (language === 'en' ? '' : 'index-' + language + '.html');
+            await page.goto(home);
+            const guides = await page.locator('#guides .resource-links a').evaluateAll(
+              links => Object.fromEntries(links.map(link => [link.textContent.trim(), link.href])));
+            for (const lesson of lessons.slice(-4)) {
+              await page.goto(guides[lesson.title]);
+              await page.locator('a[href$="#workshop-' + lesson.id + '"]').click();
+              await expect(dialog).toBeVisible();
+              await expect(picker).toHaveValue(lesson.id);
+              await expect(a).toHaveValue(lesson.a);
+              await expect(b).toHaveValue(lesson.b);
+            }
+          }
           assert.deepEqual(errors, []);
         } finally { await context.close(); }
       }

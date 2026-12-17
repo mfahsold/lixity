@@ -255,7 +255,10 @@ async function checkWelcomeTasks(browser, directory) {
     const workshop = page.locator('#project-controls [data-open-workshop]');
     await workshop.click();
     await expect(page.locator('#writing-workshop')).toBeVisible();
-    await expect(page.locator('#workshop .workshop-index button')).toHaveCount(12);
+    const ticket = page.locator('#workshop [data-exercise="ticket"]');
+    await ticket.click();
+    await expect(page.locator('#workshop-a-text')).toHaveValue(/Jan/);
+    await expect(page.locator('#workshop-b-text')).toHaveValue(/^Jan/);
     await page.keyboard.press('Escape');
     await expect(workshop).toBeFocused();
     await page.reload();

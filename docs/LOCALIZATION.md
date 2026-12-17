@@ -58,6 +58,12 @@ The app and online demo share one dialog. Run `make docs-sync` to rebuild
 running `make examples`. Existing guide links forward to the matching
 exercise in the demo. Without JavaScript the guide remains readable.
 
+In each revision guide the first question and the marked blockquote supply
+the exercise. Keep two plain paragraphs. Use `data-drafts="pair"` for A and
+B with their printed labels, `cut` to omit the second paragraph in B, or
+`reverse` to move it to the beginning. Link to the localized report with
+`#workshop-` followed by the blockquote ID. Keep that ID stable across languages.
+
 The [workshop](guides/word-echo-en.html) retains its original published
 address in each language. The homepage, demo and sitemap use the same
 catalog in `scripts/workshop.json`. This is a build input. No editor or

@@ -787,6 +787,27 @@ def _render_sandbox(document: str, settings: dict, presets: dict[str, str]) -> s
     return document
 
 
+def _guide_exercises(base: Path, lang: str):
+    """Use the marked opening passage as the source for both workspace drafts."""
+    for slug, title in REVISION_GUIDES[lang]:
+        page = (base / 'docs/guides' / f'{slug}.html').read_text(encoding='utf-8')
+        match = re.search(
+            r'<h2>([^<]+)</h2>\s*<blockquote id="([a-z]+)" data-drafts="(cut|pair|reverse)">'
+            r'<p>([^<]+)</p><p>([^<]+)</p></blockquote>', page,
+        )
+        if not match:
+            raise ValueError(f'Invalid workshop passage in {slug}')
+        prompt, key, mode, first, second = map(html.unescape, match.groups())
+        if mode == 'pair':
+            if not first.startswith('A · ') or not second.startswith('B · '):
+                raise ValueError(f'Missing draft labels in {slug}')
+            a, b = first[4:], second[4:]
+        else:
+            a = first + '\n\n' + second
+            b = first if mode == 'cut' else second + '\n\n' + first
+        yield {'id': key, 'title': title, 'a': a, 'b': b, 'prompt': prompt}
+
+
 def _echo_pages(base: Path, locales: dict[str, dict[str, str]], *,
                 workspace: dict | None = None) -> dict[str, str]:
     """Build the reading exercise and the sandbox presets from one reviewed draft."""
@@ -870,6 +891,9 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]], *,
                     )
                     prompt = content[item["prompt"]]
                 exercises.append({"id": item["id"], "title": content[item["title"]], "a": a, "b": b, "prompt": prompt})
+            exercises.extend(_guide_exercises(base, lang))
+            if len({item['id'] for item in exercises}) != len(exercises):
+                raise ValueError(f'Duplicate workshop exercise in {lang}')
             workspace[lang] = {
                 "exercises": exercises,
                 **{key: content[key] for key in (

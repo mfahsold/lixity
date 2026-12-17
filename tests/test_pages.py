@@ -500,12 +500,13 @@ class TestPagesStaging(unittest.TestCase):
                     self.assertIn("<a href=", exercise)
 
     def test_revision_guides_offer_two_readings_and_a_localized_exercise(self):
-        from scripts.build_public_site import LANGUAGES, REVISION_GUIDES, page_path
+        from scripts.build_public_site import LANGUAGES, REVISION_GUIDES, ROOT, page_path
+        from scripts.public_demos import DEMOS
 
+        catalog = json.loads((ROOT / "src/lixity/ui/assets/workshop.json").read_text(encoding="utf-8"))
         output = _staged_docs_site()
         sitemap = (output / "sitemap.xml").read_text(encoding="utf-8")
         for language in LANGUAGES:
-            interface = language
             home = (output / page_path(language)).read_text(encoding="utf-8")
             self.assertEqual(len(REVISION_GUIDES[language]), 4)
             for index, (slug, title) in enumerate(REVISION_GUIDES[language]):
@@ -516,7 +517,19 @@ class TestPagesStaging(unittest.TestCase):
                     guide = (output / path).read_text(encoding="utf-8")
                     self.assertIn(f"<h1>{title}</h1>", guide)
                     self.assertEqual(guide.count("<details><summary>"), 2)
-                    self.assertIn(f"lang={interface}&amp;practice={language}-", guide)
+                    key = ("plates", "ticket", "stairs", "key")[index]
+                    self.assertIn(f'href="../{DEMOS[language].report_path}#workshop-{key}"', guide)
+                    lesson = next(item for item in catalog[language]["exercises"] if item["id"] == key)
+                    opening = guide.split(f'<blockquote id="{key}"')[1].split("</blockquote>")[0]
+                    first, second = [html.unescape(line) for line in re.findall(r"<p>(.*?)</p>", opening)]
+                    full = first + "\n\n" + second
+                    expected = {
+                        "plates": (full, first),
+                        "ticket": (first.removeprefix("A · "), second.removeprefix("B · ")),
+                        "stairs": (first.removeprefix("A · "), second.removeprefix("B · ")),
+                        "key": (full, second + "\n\n" + first),
+                    }
+                    self.assertEqual((lesson["a"], lesson["b"]), expected[key])
                     for code, guides in REVISION_GUIDES.items():
                         url = f"{SITE}guides/{guides[index][0]}.html"
                         if code != language:
