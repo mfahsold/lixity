@@ -65,10 +65,11 @@ sizes. `--firefox` repeats it in Firefox. `audio-chapter-import.cjs` exercises t
 native, source-bound WAV import with a synthetic project and muted playback.
 
 `reader-toolbar.cjs` loads the real native Write entry and checks fully localized
-toolbars in all seven languages and both themes. German and English cover nine
-desktop/mobile widths; the other locales cover wide, compact and mobile layouts.
-This uses 66 cases instead of the redundant 126-case Cartesian matrix; add
-`--exhaustive` to repeat every combination when investigating localization.
+toolbars in all seven languages and both themes. German and English cover all sampled
+widths. Use `--exhaustive` to extend this coverage to every language.
+At 320, 375 and 390 CSS pixels the suite repeats the mouse checks with touch
+emulation. After tapping Analysis, the metric picker must be reachable and at
+least two lines of the first sample paragraph must remain visible.
 It also checks appearance controls, bounded focus controls, keyboard exit and
 aligned dossier actions. Desktop tools compact according to available toolbar
 width; mobile tools may wrap to preserve accessible actions.

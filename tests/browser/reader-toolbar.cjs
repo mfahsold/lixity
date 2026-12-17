@@ -60,17 +60,21 @@ async function checkScrolledControls(page, width) {
  const browser=await (process.argv.includes('--firefox') ? launchFirefox : launchChromium)();
  try {
   let html;
-  const page=await browser.newPage({colorScheme:'dark'});
-  await page.route('http://lixity.test/**',r=>r.fulfill(r.request().url().endsWith('/manuscript-editor.js') ? {contentType:'application/javascript',body:fs.readFileSync(path.join(root,'src/lixity/ui/assets/manuscript-editor.js'),'utf8')} : r.request().url().includes('/api/') ? {json:{ok:true,records:[]}} : {contentType:'text/html',body:html}));
+  const desktop = await browser.newPage();
+  const phone = await browser.newPage({hasTouch:true, isMobile:browser.browserType().name() !== 'firefox'});
+  for (const page of [desktop, phone]) {
+    await page.route('http://lixity.test/**',r=>r.fulfill(r.request().url().endsWith('/manuscript-editor.js') ? {contentType:'application/javascript',body:fs.readFileSync(path.join(root,'src/lixity/ui/assets/manuscript-editor.js'),'utf8')} : r.request().url().includes('/api/') ? {json:{ok:true,records:[]}} : {contentType:'text/html',body:html}));
+  }
   for(const language of ['de','en','fr','es','it','pt','nl']) {
   html=dashboard(language);
   for(const theme of ['light','dark']) {
-  await page.emulateMedia({colorScheme:theme});
+  for (const view of [desktop, phone]) await view.emulateMedia({colorScheme:theme});
   // Geometry is theme-independent; retain both themes at every sampled width.
   // DE/EN cover all breakpoints; other locales cover wide, compact and mobile.
   const widths = process.argv.includes('--exhaustive') || ['de','en'].includes(language)
     ? [2560,1837,1536,1468,1440,1280,1024,768,390,375,320] : [1468,1024,390,375,320];
-  for(const width of widths) {
+  const cases = widths.flatMap(width => width <= 390 ? [[width, desktop], [width, phone]] : [[width, desktop]]);
+  for (const [width, page] of cases) {
    await page.setViewportSize({width,height:width===320 ? 568 : 900});await page.goto('http://lixity.test');
    await page.addScriptTag({url:'http://lixity.test/api/manuscript-editor.js'});
    assert(await page.locator('#manuscript-write').isVisible());
@@ -82,9 +86,18 @@ async function checkScrolledControls(page, width) {
      assert.ok((await toolbar.boundingBox()).height<=64, `The dossier toggle fits one row at 710px (${language})`);
      await toolbar.evaluate(node => {node.style.width='';});
    }
-   const context = `${language}, ${theme}, ${width}px`;
+   const context = [language, theme, width, page === phone ? "touch" : "mouse"].join(", ");
    if ([320, 375, 390].includes(width)) {
-     assert((await toolbar.boundingBox()).height <= 104, `The complete mobile toolbar fits two rows (${context})`);
+     // A translated label may wrap within one button. Count control rows directly.
+     assert(await toolbar.evaluate(bar => {
+       const centers = [...bar.querySelectorAll('button, select, summary')]
+         .filter(control => control.offsetWidth)
+         .map(control => {
+           const box = control.getBoundingClientRect();
+           return box.top + box.height / 2;
+         });
+       return centers.every(y => Math.min(y - Math.min(...centers), Math.max(...centers) - y) < 4);
+     }), `The complete mobile toolbar fits two rows (${context})`);
      assert(await toolbar.evaluate(bar => {
        const bounds = bar.getBoundingClientRect();
        return ['#reader-chapter', '#reader-speech', '#manuscript-analysis-toggle',
@@ -105,7 +118,8 @@ async function checkScrolledControls(page, width) {
    assert(await page.locator('#workspace-reader-toggle').isVisible());
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    const analysis = page.locator('#manuscript-analysis-toggle');
-   await analysis.click();
+   if (page === phone) await analysis.tap();
+   else await analysis.click();
    if (width <= 390) {
      assert(await page.locator('#style-layer').evaluate(field => {
        const box = field.getBoundingClientRect();
@@ -114,10 +128,26 @@ async function checkScrolledControls(page, width) {
          document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === field;
      }), `Analysis opens with a usable metric picker and room to read (${context})`);
    }
+   if (page === phone) {
+     const readable = await page.locator('#chapters .ptext').first().evaluate(paragraph => {
+       const range = document.createRange();
+       range.selectNodeContents(paragraph);
+       const lines = new Set();
+       for (const rect of range.getClientRects()) {
+         const x = rect.left + rect.width / 2;
+         if (rect.width && rect.top >= 0 && rect.bottom <= innerHeight &&
+             [rect.top + 1, rect.bottom - 1].every(y => paragraph.contains(document.elementFromPoint(x, y)))) {
+           lines.add(Math.round(rect.top));
+         }
+       }
+       return lines.size;
+     });
+     assert(readable >= 2, `Two lines remain readable after tapping Analysis (${context}, ${readable})`);
+   }
    await assertSelectGeometry(page.locator('#style-layer'), `Metric picker (${context})`);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await analysis.click();
-   if(language==='de' && theme==='dark' && [1468,1024,390].includes(width)) await page.screenshot({path:path.join(captures, `${width}.png`)});
+   if(language==='de' && theme==='dark' && [1468,1024,390].includes(width)) await page.screenshot({path:path.join(captures, `${width}${page === phone ? '-touch' : ''}.png`)});
    await page.locator('#reader-settings > summary').click();
    assert(await page.locator('#reader-width').isVisible());
    assert(await page.locator('#reader-settings .reader-size-controls .reader-setting-label').isVisible());
