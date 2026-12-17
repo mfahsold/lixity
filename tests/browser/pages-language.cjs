@@ -198,6 +198,20 @@ async function checkHeroImage(page, theme, language = 'en') {
           await a.fill('Private A.');
           if (!await b.isVisible()) await dialog.locator('.workshop-switch button').last().click();
           await b.fill('Private B. Again.');
+          if (width === 1440) {
+            for (const active of [b, a]) {
+              await active.focus();
+              await active.evaluate(el => el.setSelectionRange(2, 5));
+              await page.setViewportSize({width: 320, height: 568});
+              await expect(active).toBeVisible();
+              await expect(active === b ? a : b).toBeHidden();
+              await expect(active).toBeFocused();
+              assert.deepEqual(await active.evaluate(el => [el.selectionStart, el.selectionEnd]), [2, 5]);
+              await page.setViewportSize({width, height});
+              await expect(active === b ? a : b).toBeVisible();
+              await expect(active).toBeFocused();
+            }
+          }
           await expect(dialog.locator('#workshop-a-counts')).toHaveText(/2\s+·.*1$/);
           await expect(dialog.locator('#workshop-b-counts')).toHaveText(/3\s+·.*2$/);
           await dialog.locator('#workshop-b button').first().click();

@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep the active workshop draft and text selection in view when the window narrows.
+
 - Link directly to the software license in exported readers and companions.
 
 - Open the exact explanation from the style projection and chapter comparison

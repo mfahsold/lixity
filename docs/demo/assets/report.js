@@ -23970,8 +23970,10 @@ window.LixityManuscriptLinks = {
     });
     const preview = element('div', '', 'workshop-preview-text');
     preview.tabIndex = 0;
-    if (key === 'b') panel.addEventListener('focusin', () => {
-      if (current.id === 'repetition') dialog.dataset.compared = 'true';
+    panel.addEventListener('focusin', () => {
+      // Preserve the active editor when the two columns collapse into tabs.
+      side = key;
+      if (key === 'b' && current.id === 'repetition') dialog.dataset.compared = 'true';
     });
     const tab = button(key.toUpperCase(), () => showSide(key));
     tab.setAttribute('aria-controls',panel.id);
