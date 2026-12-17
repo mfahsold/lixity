@@ -77,6 +77,16 @@ class SentenceStats:
     kaskade_pct: float
 
 
+@dataclass(frozen=True)
+class _Readability:
+    syllables: int
+    long_words: int
+    asw: float
+    flesch_de: float
+    flesch_variant: str
+    lix: float
+
+
 def share_se(pct: float, n: int) -> float:
     """Binomial standard error of a share in percentage points (plug-in)."""
     return binomial_se_percent(pct, n)
@@ -528,110 +538,32 @@ class CorpusAnalyzer:
         )
         return chapter, c_lower
 
-    def analyze_text(
-        self, full_text: str, *, projection: QuotedProse | None = None,
-        _read_chapter: Callable[[str], QuotedProse] | None = None,
-    ) -> CorpusMetrics:
-        """
-        Performs the complete stylometric and quantitative analysis on
-        a passed text string.
-
-        Workflow:
-        1. Separation of the scholarly appendix (single source of truth).
-        2. Filtering of Markdown HTML comments (<!-- ... -->).
-        3. Tokenisation and capture of vocabulary types.
-        4. Computation of lexical diversity metrics (TTR, Guiraud, Yule).
-        5. Sentence segmentation and sentence-length architecture (without heading artefacts).
-        6. Readability indices (Flesch family, LIX).
-        7. Dialogue and paragraph economy.
-        8. Punctuation and signal word frequencies.
-        9. Chapter-wise segmentation and tense classification.
-
-        Returns:
-            CorpusMetrics object with all computed metrics.
-        """
-        if self._detect_per_input:
-            # A precomputed projection has no profile identity. Rebuild it
-            # from the input after detection binds the language.
-            return CorpusAnalyzer(self.config, sample_text=full_text).analyze_text(full_text)
-
-        # 1. Main text vs. appendix, comments removed
-        main_text = before_appendix(full_text, self.config)
-        cleaned_full = strip_html_comments(full_text)
-        legacy_clean_main = legacy_whitespace_text(main_text, self.config)
-
-        raw_words = len(cleaned_full.split())
-        clean_words = len(legacy_clean_main.split())
-        raw_chars = len(cleaned_full)
-        clean_chars = len(legacy_clean_main)
-        # Token-based measurements share the supported semantic-block scope.
-        # Legacy whitespace words/chars intentionally retain their own contract.
-        prose = projection or quoted_prose(main_text, self.config, language=self.lang)
-        prose_units = prose.parts
-        prose_main = prose.text
-
-        # 2. Tokenisation
-        tokens = self._word_re.findall(prose_main)
+    def _corpus_readability(
+        self, tokens: Sequence[str], freqs: Counter[str], stats: SentenceStats, lw_min: int,
+    ) -> _Readability:
+        """Keep raw counts alongside the indices for the dashboard."""
         n_tokens = len(tokens)
-        lower_tokens = [t.lower() for t in tokens]
-        freqs = Counter(lower_tokens)
-        v_types = len(freqs)
-
-        # 3. Lexical range & stability
-        ttr = v_types / n_tokens if n_tokens else 0.0
-        guiraud_r = v_types / math.sqrt(n_tokens) if n_tokens else 0.0
-
-        # 4. Sentence-length architecture on the same prose as other metrics.
-        stats, (start_entropy, first_person_start_rate, _entropy_se) = self._sentence_measurements(
-            prose_main, prose.sentence_spans,
-        )
-
-        # 5. Readability & complexity (language-calibrated Flesch family + LIX)
-        total_syllables = sum(self.count_syllables(t) * count for t, count in freqs.items())
-        asw = total_syllables / n_tokens if n_tokens else 0.0
-        lw_min = self.long_word_min()
+        syllables = sum(self.count_syllables(t) * count for t, count in freqs.items())
+        asw = syllables / n_tokens if n_tokens else 0.0
         long_words = sum(1 for t in tokens if len(t) > lw_min)
-        if n_tokens == 0 or stats.total == 0:
-            flesch_de = 0.0
-            flesch_variant = self.readability(0.0, 0.0)[1]
-            lix = 0.0
-        else:
-            flesch_de, flesch_variant = (
-                self.readability(stats.asl, asw)
-                if total_syllables > 0
-                else (0.0, self.readability(0.0, 0.0)[1])
-            )
-            lix = stats.asl + (long_words / n_tokens) * 100.0
+        if not n_tokens or not stats.total:
+            return _Readability(syllables, long_words, asw, 0.0, self.readability(0.0, 0.0)[1], 0.0)
+        flesch, variant = (
+            self.readability(stats.asl, asw)
+            if syllables > 0 else (0.0, self.readability(0.0, 0.0)[1])
+        )
+        lix = stats.asl + (long_words / n_tokens) * 100.0
+        return _Readability(syllables, long_words, asw, flesch, variant, lix)
 
-        # 6. Dialogue ratio
-        dialog_words = sum(prose.quoted_counts(self._word_re))
-        dialog_ratio = (dialog_words / n_tokens) * 100.0 if n_tokens else 0.0
-
-        # 7. Paragraph economy, punctuation, signals
-        total_paras, avg_para_len, single_line_paras = self._paragraph_stats(prose_units)
-        punctuation = self._punctuation_profile(prose_main)
-        signal_counts = {
-            name: len(s_re.findall(prose_main))
-            for name, s_re in self._compiled_signals.items()
-        }
-        filter_cnt, sensory_cnt, nominal_cnt, adjective_cnt = self._count_cue_tokens(prose_main)
-
-        # 8. Style densities (per 1,000 tokens, length-comparable)
-        passive_density = self._density(len(self._passive_re.findall(prose_main)), n_tokens)
-        nominalization_density = self._density(nominal_cnt, n_tokens)
-        adjective_density = self._density(adjective_cnt, n_tokens)
-        modal_density = self._density(sum(1 for t in lower_tokens if t in self._modals), n_tokens)
-        filter_density = self._density(filter_cnt, n_tokens)
-        sensory_density = self._density(sensory_cnt, n_tokens)
-        verb_mattr = stratified_mattr(lower_tokens, self._is_verb)
-        desc_mattr = stratified_mattr(lower_tokens, self._is_desc)
-
-        # 9. Chapter-wise segmentation (shared split_chapters: front matter +
-        #    appendix + empty-body rules identical to the structure modules).
+    def _corpus_chapters(
+        self, main_text: str, freqs: Counter[str], n_tokens: int, lw_min: int,
+        read_chapter: Callable[[str], QuotedProse] | None,
+    ) -> list[ChapterMetrics]:
+        """Measure each chapter against the same manuscript vocabulary."""
         chapters: list[ChapterMetrics] = []
         for number, title, body in split_chapters(main_text, self._chapter_config):
             chapter, c_lower = self._chapter_metrics(
-                number, title, body, lw_min, projection=_read_chapter(body) if _read_chapter else None,
+                number, title, body, lw_min, projection=read_chapter(body) if read_chapter else None,
             )
             if chapter is None:
                 # Preserve structural chapter identity when its old visible
@@ -644,16 +576,48 @@ class CorpusAnalyzer:
                 Counter(c_lower), freqs, len(c_lower), n_tokens
             )
             chapters.append(chapter)
+        return chapters
+
+    def analyze_text(
+        self, full_text: str, *, projection: QuotedProse | None = None,
+        _read_chapter: Callable[[str], QuotedProse] | None = None,
+    ) -> CorpusMetrics:
+        """Analyze prose, retaining separate legacy whitespace counts for the source."""
+        if self._detect_per_input:
+            # A precomputed projection has no profile identity. Rebuild it
+            # from the input after detection binds the language.
+            return CorpusAnalyzer(self.config, sample_text=full_text).analyze_text(full_text)
+
+        main_text = before_appendix(full_text, self.config)
+        cleaned_full = strip_html_comments(full_text)
+        legacy_clean_main = legacy_whitespace_text(main_text, self.config)
+
+        prose = projection or quoted_prose(main_text, self.config, language=self.lang)
+        prose_main = prose.text
+        tokens = self._word_re.findall(prose_main)
+        n_tokens = len(tokens)
+        lower_tokens = [t.lower() for t in tokens]
+        freqs = Counter(lower_tokens)
+        v_types = len(freqs)
+        stats, (start_entropy, first_person_start_rate, _entropy_se) = self._sentence_measurements(
+            prose_main, prose.sentence_spans,
+        )
+        lw_min = self.long_word_min()
+        reading = self._corpus_readability(tokens, freqs, stats, lw_min)
+        dialog_words = sum(prose.quoted_counts(self._word_re))
+        total_paras, avg_para_len, single_line_paras = self._paragraph_stats(prose.parts)
+        filter_cnt, sensory_cnt, nominal_cnt, adjective_cnt = self._count_cue_tokens(prose_main)
+        chapters = self._corpus_chapters(main_text, freqs, n_tokens, lw_min, _read_chapter)
 
         metrics = CorpusMetrics(
-            raw_words=raw_words,
-            clean_words=clean_words,
-            raw_chars=raw_chars,
-            clean_chars=clean_chars,
+            raw_words=len(cleaned_full.split()),
+            clean_words=len(legacy_clean_main.split()),
+            raw_chars=len(cleaned_full),
+            clean_chars=len(legacy_clean_main),
             tokens=n_tokens,
             vocab_types=v_types,
-            ttr=ttr,
-            guiraud_r=guiraud_r,
+            ttr=v_types / n_tokens if n_tokens else 0.0,
+            guiraud_r=v_types / math.sqrt(n_tokens) if n_tokens else 0.0,
             yules_k=yules_k_value(lower_tokens),
             total_sentences=stats.total,
             asl=stats.asl,
@@ -661,17 +625,20 @@ class CorpusAnalyzer:
             median_sl_exact=stats.median_exact,
             std_sl=stats.std,
             sentence_dist=stats.distribution,
-            asw=asw,
-            flesch_de=flesch_de,
-            flesch_variant=flesch_variant,
-            lix=lix,
+            asw=reading.asw,
+            flesch_de=reading.flesch_de,
+            flesch_variant=reading.flesch_variant,
+            lix=reading.lix,
             dialog_words=dialog_words,
-            dialog_ratio=dialog_ratio,
+            dialog_ratio=(dialog_words / n_tokens) * 100.0 if n_tokens else 0.0,
             total_paragraphs=total_paras,
             avg_paragraph_len=avg_para_len,
             single_line_paragraphs=single_line_paras,
-            punctuation=punctuation,
-            signal_counts=signal_counts,
+            punctuation=self._punctuation_profile(prose_main),
+            signal_counts={
+                name: len(pattern.findall(prose_main))
+                for name, pattern in self._compiled_signals.items()
+            },
             filter_count=filter_cnt,
             chapters=chapters,
             staccato_pct=stats.staccato_pct,
@@ -681,22 +648,22 @@ class CorpusAnalyzer:
             first_person_start_rate=first_person_start_rate,
             function_word_pct=(percent(sum(token in self.lang.function_words for token in lower_tokens), n_tokens)
                                if n_tokens and self.lang.function_words else None),
-            passive_density=passive_density,
-            nominalization_density=nominalization_density,
-            adjective_density=adjective_density,
-            modal_density=modal_density,
-            filter_density=filter_density,
-            sensory_density=sensory_density,
+            passive_density=self._density(len(self._passive_re.findall(prose_main)), n_tokens),
+            nominalization_density=self._density(nominal_cnt, n_tokens),
+            adjective_density=self._density(adjective_cnt, n_tokens),
+            modal_density=self._density(sum(1 for t in lower_tokens if t in self._modals), n_tokens),
+            filter_density=self._density(filter_cnt, n_tokens),
+            sensory_density=self._density(sensory_cnt, n_tokens),
             sensory_count=sensory_cnt,
-            verb_mattr=verb_mattr,
-            desc_mattr=desc_mattr,
+            verb_mattr=stratified_mattr(lower_tokens, self._is_verb),
+            desc_mattr=stratified_mattr(lower_tokens, self._is_desc),
             hd_d=hd_d_value(lower_tokens),
             mtld=mtld_value(lower_tokens),
             mattr=mattr_value(lower_tokens),
             maas_a2=maas_a2_value(n_tokens, v_types),
         )
-        metrics._readability_syllables = total_syllables
-        metrics._readability_long_words = long_words
+        metrics._readability_syllables = reading.syllables
+        metrics._readability_long_words = reading.long_words
         return metrics
 
     def analyze_file(self, filepath: str) -> CorpusMetrics:

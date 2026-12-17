@@ -10,6 +10,12 @@ review, not a prose grade.
 
 ## Scope of linguistic use
 
+German passive cues can include adjectival states, active perfects and
+ambiguous participles. Long gaps, unusual capitalization, coordination and
+unlisted verbs can hide real passives. Compare revisions using the same cue
+rules. Earlier results could count a bare form of `werden` or an unrelated
+word ending in `-en` or `-t` after `sein`.
+
 A change in sensory word frequency can reflect a change of setting or topic.
 Even the largest change between adjacent chapters can be small. Read both
 passages before deciding whether a detail adds to the scene.

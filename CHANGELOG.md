@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Require a participle candidate for German passive cues. Link the auxiliary
+  and participle in the reader and exclude common active perfect forms.
+  Project-specific patterns remain authoritative.
+
 - Keep repeated phrases visible without a jump link when chapter locations are empty.
 
 - Link adjacent chapters with the largest change in sensory word density

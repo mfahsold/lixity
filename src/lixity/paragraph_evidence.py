@@ -41,7 +41,7 @@ from .sentences import split_sentence_spans
 from .sticky import measure_function_words
 from .tense import TenseMatcher
 from .tense_context import Constructions, EvidenceLocations, TenseLinks, annotate_tense
-from .text_normalization import counting_view
+from .text_normalization import CountingText, counting_view
 
 if TYPE_CHECKING:
     from .style_profile import ParagraphProfile
@@ -177,6 +177,22 @@ class ParagraphCounts:
             "echo": self.echo,
             "indirect_speech": self.indirect_speech,
         }
+
+
+def _evidence_layers(
+    kinds: dict[str, str], values: dict[str, int], unavailable: set[str],
+    matches: dict[str, list[EvidenceSpan]] | None = None, unmapped: set[str] | None = None,
+) -> dict[str, LayerEvidence]:
+    layers: dict[str, LayerEvidence] = {}
+    for key, count in values.items():
+        if key in unavailable:
+            layers[key] = _unavailable_layer(kinds[key], "language_unavailable")
+        elif matches is None:
+            layers[key] = _layer(kinds[key], count, [], reason="inline_mapping_unavailable")
+        else:
+            reason = "unicode_mapping_unavailable" if unmapped and key in unmapped else "zero_width_matches"
+            layers[key] = _layer(kinds[key], count, matches[key], reason=reason)
+    return layers
 
 
 def _layer(kind: str, count: int, spans: list[EvidenceSpan], *,
@@ -422,6 +438,152 @@ class ParagraphMatcher:
             indirect_speech=len(indirect),
         )
 
+    def _sentence_evidence(
+        self, clean: str, spans: dict[str, list[EvidenceSpan]], last_scan: _ParagraphScan | None,
+    ) -> None:
+        if last_scan is not None:
+            spans["asl"] = [dict(sp) for sp in last_scan.asl_spans]  # type: ignore[misc]
+            spans["sticky"] = [dict(sp) for sp in last_scan.sticky_spans]  # type: ignore[misc]
+        else:
+            for start, end in split_sentence_spans(clean, self.language.key):
+                s_tokens = [tok.lower() for tok in self.word.findall(clean[start:end])]
+                words = len(s_tokens)
+                if words:
+                    spans["asl"].append({"start": start, "end": end, "count": 1, "words": words})
+                    if self._is_sticky_sentence(s_tokens):
+                        spans["sticky"].append({"start": start, "end": end, "count": 1, "words": words})
+
+    def _word_evidence(
+        self, clean: str, spans: dict[str, list[EvidenceSpan]], last_scan: _ParagraphScan | None,
+        *, group_echoes: bool,
+    ) -> _WordScan:
+        # A capture owns its range, including the absent-group behavior of findall.
+        word_scan = last_scan.words if last_scan is not None else self._scan_words(clean)
+        spans["function"] = [{"start": start, "end": end, "count": 1} for start, end in word_scan.function]
+        spans["modal"] = [{"start": start, "end": end, "count": 1} for start, end in word_scan.modal]
+        for index, positions in enumerate(word_scan.echo_groups):
+            for start, end in positions:
+                echo_span: EvidenceSpan = {"start": start, "end": end, "count": 1}
+                if group_echoes:
+                    echo_span["echo_group"] = index
+                spans["echo"].append(echo_span)
+        spans["echo"].sort(key=lambda span: (span["start"], span["end"]))
+        filter_spans = (last_scan.filter_spans if last_scan is not None
+                        else [match.span() for match in self.filter.finditer(clean)])
+        spans["filter"] = [{"start": start, "end": end, "count": 1} for start, end in filter_spans]
+        return word_scan
+
+    def _pattern_evidence(self, clean: str, spans: dict[str, list[EvidenceSpan]]) -> None:
+        if self._fast_cues:
+            for match in CUE_WORD_RE.finditer(clean):
+                is_s, is_n = self._classify_cue(match.group())
+                if is_s:
+                    spans["sensory"].append({"start": match.start(), "end": match.end(), "count": 1})
+                if is_n:
+                    spans["nominal"].append({"start": match.start(), "end": match.end(), "count": 1})
+            for match in self.passive.finditer(clean):
+                spans["passive"].append({"start": match.start(), "end": match.end(), "count": 1})
+        else:
+            for key, pattern in (("sensory", self.sensory), ("passive", self.passive), ("nominal", self.nominal)):
+                for match in pattern.finditer(clean):
+                    if key == "nominal" and match.group().lower() in self.nominal_exclusions:
+                        continue
+                    spans[key].append({"start": match.start(), "end": match.end(), "count": 1})
+
+    def _quotation_evidence(
+        self, clean: str, spans: dict[str, list[EvidenceSpan]], last_scan: _ParagraphScan | None,
+        context: QuotationAnalysis, *, include_reader_details: bool,
+    ) -> None:
+        quoted_spans_for_tags = context.quote_ranges
+        quote_counts = (last_scan.quote_counts if last_scan is not None and last_scan.quote_ranges == quoted_spans_for_tags
+                        else quoted_word_counts(clean, self.word, quoted_spans_for_tags))
+        for (start, end), count in zip(quoted_spans_for_tags, quote_counts, strict=True):
+            if count:
+                source_span: EvidenceSpan = {"start": start, "end": end, "count": count}
+                if include_reader_details:
+                    marker = next((part.marker for part in context.spans
+                                   if part.start == start and part.end == end), "")
+                    if marker:
+                        source_span["quotation_marker"] = marker
+                spans["dialogue"].append(source_span)
+        if (last_scan is not None and last_scan.quote_ranges == context.quote_ranges
+                and last_scan.unclear_ranges == tuple(context.unclear)):
+            tags, indirect = last_scan.dialogue_tags, last_scan.indirect_speech
+        else:
+            tags, indirect = self._quotation_cues(clean, context)
+        spans["dialogue_tag"] = [{"start": s, "end": e, "count": 1} for s, e in tags]
+        spans["indirect_speech"] = [{"start": s, "end": e, "count": 1} for s, e in indirect]
+
+    def _annotate_evidence(
+        self, clean: str, spans: dict[str, list[EvidenceSpan]], context: QuotationAnalysis,
+        *, include_reader_details: bool, summaries_only: bool,
+    ) -> None:
+        quoted_spans_for_tags = context.quote_ranges
+        if include_reader_details and not summaries_only:
+            for span in spans["dialogue"]:
+                span["quotation_context"] = "in_quotation"
+            for key in ("asl", "sticky"):
+                for span in spans[key]:
+                    location = self._sentence_quotation_context(clean, span, quoted_spans_for_tags, context.unclear)
+                    if location is not None:
+                        span["quotation_context"] = location
+            for span in spans["sticky"]:
+                start, end = span["start"], span["end"]
+                count, hits = self._sticky_details(clean[start:end], start, end)
+                span["function_words"] = count
+                span["function_spans"] = hits
+        if include_reader_details and summaries_only:
+            for span in spans["sticky"]:
+                start, end = span["start"], span["end"]
+                span["function_words"] = self._sticky_details(clean[start:end], start, end)[0]
+        if "dialogue" in self.available_layers and not summaries_only:
+            for key in _KINDS.keys() - {"dialogue", "asl", "sticky"}:
+                for span in spans[key]:
+                    location = quotation_context(span["start"], span["end"], quoted_spans_for_tags, context.unclear)
+                    if location is not None:
+                        span["quotation_context"] = location
+
+    @staticmethod
+    def _map_evidence(view: CountingText, spans: dict[str, list[EvidenceSpan]]) -> set[str]:
+        """Restore display offsets and flag layers that lost any spans."""
+        unmapped: set[str] = set()
+        for key, matches in spans.items():
+            mapped: list[EvidenceSpan] = []
+            for span in matches:
+                source = view.source_span(span["start"], span["end"])
+                if source is None:
+                    unmapped.add(key)
+                    continue
+                mapped_span: EvidenceSpan = {**span, "start": source[0], "end": source[1]}
+                if "function_spans" in span:
+                    mapped_span["function_spans"] = [
+                        hit for start, end in span["function_spans"]
+                        if (hit := view.source_span(start, end)) is not None
+                    ]
+                mapped.append(mapped_span)
+            spans[key] = mapped
+        return unmapped
+
+    def _reader_details(
+        self, result_layers: dict[str, LayerEvidence], word_scan: _WordScan,
+        view: CountingText, context: QuotationAnalysis, words: int, *, summaries_only: bool,
+    ) -> None:
+        if result_layers["sticky"]["spans"]:
+            result_layers["sticky"]["sticky_rule"] = (self.sticky_min_words, self.sticky_glue_pct)
+        if not summaries_only and result_layers["echo"]["spans"]:
+            mapped_groups: dict[int, list[int]] = defaultdict(list)
+            for index, echo_span in enumerate(result_layers["echo"]["spans"]):
+                mapped_groups[echo_span.pop("echo_group")].append(index)
+            result_layers["echo"]["echo_groups"] = [
+                (len(word_scan.echo_groups[group]), indices) for group, indices in mapped_groups.items()
+            ]
+        if "dialogue" in self.available_layers:
+            dialogue = result_layers["dialogue"]
+            dialogue["denominator"] = words
+            ranges = [view.source_span(left, right) for left, right in context.quote_ranges]
+            if all(item is not None for item in ranges):
+                dialogue["quotation_ranges"] = [item for item in ranges if item is not None]
+
     def evidence(self, clean: str, display: str, counts: ParagraphCounts, *,
                  tense_spans: tuple[list[tuple[int, int]], list[tuple[int, int]]] | None = None,
                  grammar: dict[str, Any] | None = None, constructions: Constructions | None = None,
@@ -459,141 +621,27 @@ class ParagraphMatcher:
         if clean != view.text:
             # The parser's count projection may remove code or destinations
             # still present in ParagraphProfile.text. Do not relocate matches.
-            layers = {
-                key: (_unavailable_layer(kinds[key], "language_unavailable") if key in unavailable
-                      else _layer(kinds[key], count, [], reason="inline_mapping_unavailable"))
-                for key, count in values.items()
-            }
+            layers = _evidence_layers(kinds, values, unavailable)
             if include_reader_details and "dialogue" not in unavailable:
                 layers["dialogue"]["denominator"] = counts.words
             return finish(layers)
 
         last_scan = self._last_scan if self._last_scan is not None and self._last_scan.text == clean else None
-        if last_scan is not None:
-            spans["asl"] = [dict(sp) for sp in last_scan.asl_spans]  # type: ignore[misc]
-            spans["sticky"] = [dict(sp) for sp in last_scan.sticky_spans]  # type: ignore[misc]
-        else:
-            for start, end in split_sentence_spans(clean, self.language.key):
-                s_tokens = [tok.lower() for tok in self.word.findall(clean[start:end])]
-                words = len(s_tokens)
-                if words:
-                    spans["asl"].append({"start": start, "end": end, "count": 1, "words": words})
-                    if self._is_sticky_sentence(s_tokens):
-                        spans["sticky"].append({"start": start, "end": end, "count": 1, "words": words})
-        # A capture owns its range, including the absent-group behavior of findall.
-        word_scan = last_scan.words if last_scan is not None else self._scan_words(clean)
-        spans["function"] = [{"start": start, "end": end, "count": 1} for start, end in word_scan.function]
-        spans["modal"] = [{"start": start, "end": end, "count": 1} for start, end in word_scan.modal]
-        for index, positions in enumerate(word_scan.echo_groups):
-            for start, end in positions:
-                echo_span: EvidenceSpan = {"start": start, "end": end, "count": 1}
-                if include_reader_details and not summaries_only:
-                    echo_span["echo_group"] = index
-                spans["echo"].append(echo_span)
-        spans["echo"].sort(key=lambda span: (span["start"], span["end"]))
-        filter_spans = (last_scan.filter_spans if last_scan is not None
-                        else [match.span() for match in self.filter.finditer(clean)])
-        spans["filter"] = [{"start": start, "end": end, "count": 1} for start, end in filter_spans]
-        if self._fast_cues:
-            for match in CUE_WORD_RE.finditer(clean):
-                is_s, is_n = self._classify_cue(match.group())
-                if is_s:
-                    spans["sensory"].append({"start": match.start(), "end": match.end(), "count": 1})
-                if is_n:
-                    spans["nominal"].append({"start": match.start(), "end": match.end(), "count": 1})
-            for match in self.passive.finditer(clean):
-                spans["passive"].append({"start": match.start(), "end": match.end(), "count": 1})
-        else:
-            for key, pattern in (("sensory", self.sensory), ("passive", self.passive), ("nominal", self.nominal)):
-                for match in pattern.finditer(clean):
-                    if key == "nominal" and match.group().lower() in self.nominal_exclusions:
-                        continue
-                    spans[key].append({"start": match.start(), "end": match.end(), "count": 1})
-        quoted_spans_for_tags = context.quote_ranges
-        quote_counts = (last_scan.quote_counts if last_scan is not None and last_scan.quote_ranges == quoted_spans_for_tags
-                        else quoted_word_counts(clean, self.word, quoted_spans_for_tags))
-        for (start, end), count in zip(quoted_spans_for_tags, quote_counts, strict=True):
-            if count:
-                source_span: EvidenceSpan = {"start": start, "end": end, "count": count}
-                if include_reader_details:
-                    marker = next((part.marker for part in context.spans
-                                   if part.start == start and part.end == end), "")
-                    if marker:
-                        source_span["quotation_marker"] = marker
-                spans["dialogue"].append(source_span)
-        if (last_scan is not None and last_scan.quote_ranges == context.quote_ranges
-                and last_scan.unclear_ranges == tuple(context.unclear)):
-            tags, indirect = last_scan.dialogue_tags, last_scan.indirect_speech
-        else:
-            tags, indirect = self._quotation_cues(clean, context)
-        spans["dialogue_tag"] = [{"start": s, "end": e, "count": 1} for s, e in tags]
-        spans["indirect_speech"] = [{"start": s, "end": e, "count": 1} for s, e in indirect]
-        if include_reader_details and not summaries_only:
-            for span in spans["dialogue"]:
-                span["quotation_context"] = "in_quotation"
-            for key in ("asl", "sticky"):
-                for span in spans[key]:
-                    location = self._sentence_quotation_context(clean, span, quoted_spans_for_tags, context.unclear)
-                    if location is not None:
-                        span["quotation_context"] = location
-            for span in spans["sticky"]:
-                start, end = span["start"], span["end"]
-                count, hits = self._sticky_details(clean[start:end], start, end)
-                span["function_words"] = count
-                span["function_spans"] = hits
-        if include_reader_details and summaries_only:
-            for span in spans["sticky"]:
-                start, end = span["start"], span["end"]
-                span["function_words"] = self._sticky_details(clean[start:end], start, end)[0]
-        if "dialogue" not in unavailable and not summaries_only:
-            for key in _KINDS.keys() - {"dialogue", "asl", "sticky"}:
-                for span in spans[key]:
-                    location = quotation_context(span["start"], span["end"], quoted_spans_for_tags, context.unclear)
-                    if location is not None:
-                        span["quotation_context"] = location
-        unmapped: set[str] = set()
-        if view.text != display:
-            for key, matches in spans.items():
-                mapped: list[EvidenceSpan] = []
-                for span in matches:
-                    source = view.source_span(span["start"], span["end"])
-                    if source is None:
-                        unmapped.add(key)
-                        continue
-                    mapped_span: EvidenceSpan = {**span, "start": source[0], "end": source[1]}
-                    if "function_spans" in span:
-                        mapped_span["function_spans"] = [
-                            hit for start, end in span["function_spans"]
-                            if (hit := view.source_span(start, end)) is not None
-                        ]
-                    mapped.append(mapped_span)
-                spans[key] = mapped
-        result_layers: dict[str, LayerEvidence] = {}
-        for key, count in values.items():
-            if key in unavailable:
-                result_layers[key] = _unavailable_layer(kinds[key], "language_unavailable")
-            else:
-                result_layers[key] = _layer(
-                    kinds[key], count, spans[key],
-                    reason="unicode_mapping_unavailable" if key in unmapped else "zero_width_matches",
-                )
-        if include_reader_details and result_layers["sticky"]["spans"]:
-            result_layers["sticky"]["sticky_rule"] = (self.sticky_min_words, self.sticky_glue_pct)
-        if include_reader_details and not summaries_only and result_layers["echo"]["spans"]:
-            mapped_groups: dict[int, list[int]] = defaultdict(list)
-            for index, echo_span in enumerate(result_layers["echo"]["spans"]):
-                mapped_groups[echo_span.pop("echo_group")].append(index)
-            result_layers["echo"]["echo_groups"] = [
-                (len(word_scan.echo_groups[group]), indices) for group, indices in mapped_groups.items()
-            ]
+        self._sentence_evidence(clean, spans, last_scan)
+        word_scan = self._word_evidence(
+            clean, spans, last_scan, group_echoes=include_reader_details and not summaries_only,
+        )
+        self._pattern_evidence(clean, spans)
+        self._quotation_evidence(clean, spans, last_scan, context, include_reader_details=include_reader_details)
+        self._annotate_evidence(
+            clean, spans, context, include_reader_details=include_reader_details, summaries_only=summaries_only,
+        )
+        unmapped = self._map_evidence(view, spans) if view.text != display else set()
+        result_layers = _evidence_layers(kinds, values, unavailable, spans, unmapped)
         if context.unclear and "dialogue" not in unavailable and "reason" not in result_layers["dialogue"]:
             result_layers["dialogue"]["reason"] = "quotation_context_unresolved"
-        if include_reader_details and "dialogue" not in unavailable:
-            dialogue = result_layers["dialogue"]
-            dialogue["denominator"] = counts.words
-            ranges = [view.source_span(left, right) for left, right in quoted_spans_for_tags]
-            if all(item is not None for item in ranges):
-                dialogue["quotation_ranges"] = [item for item in ranges if item is not None]
+        if include_reader_details:
+            self._reader_details(result_layers, word_scan, view, context, counts.words, summaries_only=summaries_only)
         return finish(result_layers)
 
 

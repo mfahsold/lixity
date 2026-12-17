@@ -1282,8 +1282,14 @@ the expanded short accented-participle pattern. Italian `stato/stati` can be
 intermediate auxiliaries before a lexical participle, not passive heads by
 themselves. Negative examples such as `son vida`, `est si`, `are red` and
 `sono stati a casa` constrain broadening.
-German `sein + participle` state passive is not silently added to the event-
-passive metric. A zero remains zero detected cues, not proof of active voice.
+The German passive cue count includes both possible state constructions
+(`ist geöffnet`) and event constructions (`wird geöffnet`, `geöffnet wurde`,
+`geöffnet worden war`). A finite auxiliary can precede a candidate by up to
+14 intervening words on the same line. Punctuation and selected auxiliaries
+block the gap. A preceding participle must be adjacent to its auxiliary.
+The default uses the tense participle inventory, productive patterns and
+selected exceptions for active perfects. The reader highlights the entire
+matched span, including intervening words. A zero means no cues matched.
 
 Cue patterns (including `dialogue_regex`) use the case-insensitive cue
 contract from §2 across the analysis core and the `dialogue`/`pacing` reports.

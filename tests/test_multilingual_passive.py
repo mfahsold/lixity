@@ -55,8 +55,27 @@ from lixity.style_profile import ParagraphProfiler
     ("fr", "Les lettres furent lues.", 4, "furent lues"),
     ("en", "The tools were used.", 4, "were used"),
     ("en", "The letter was written.", 4, "was written"),
-    ("de", "Die Tür wird geöffnet.", 4, "wird"),
+    ("de", "Die Tür wird geöffnet.", 4, "wird geöffnet"),
+    ("de", "Die Tür war verschlossen worden.", 5, "war verschlossen worden"),
+    ("de", "Als das Kontor abgeschlossen worden war.", 6, "abgeschlossen worden war"),
+    ("de", "Das Buch wurde von ihr abgeholt.", 6, "wurde von ihr abgeholt"),
+    ("de", "Der Text wurde unterschrieben.", 4, "wurde unterschrieben"),
+    ("de", "Das Paket soll abgegeben werden.", 5, "abgegeben werden"),
+    ("de", "Weil er bezahlt wurde.", 4, "bezahlt wurde"),
+    ("de", "Der Eintrag war eng an den äußeren Rand gequetscht.", 9, "war eng an den äußeren Rand gequetscht"),
+    ("de", "Seine Tinte war entlang einer kleinen Papierfalte leicht verlaufen.", 9, None),
+    ("de", "Sie hatte den Versand eingetragen.", 5, None),
+    ("de", "Er ist gestern zurückgekehrt.", 4, None),
+    ("de", "Er war schon gegangen.", 4, None),
+    ("de", "Es war im kalten Zimmer still.", 6, None),
+    ("de", "Sie wird morgen kommen.", 4, None),
+    ("de", "Die Nacht wurde kalt.", 4, None),
+    ("de", "Er ist alt geworden.", 4, None),
     ("de", "Die Tür ist geöffnet.", 4, "ist geöffnet"),
+    ("de", "Er ist bei der Gelegenheit dabei.", 6, None),
+    ("de", "Er war schon dort gewesen.", 5, None),
+    ("de", "Das wird teuer werden.", 4, None),
+    ("de", "Geöffnet wurde erst später.", 4, "Geöffnet wurde"),
     ("de", "Er ist schön.", 3, None),
     ("nl", "De brief wordt gelezen.", 4, "wordt"),
     ("es", "Estas palabras son vida.", 4, None),
@@ -78,10 +97,10 @@ def test_passive_agreement_cues_across_scopes(language, text, words, cue):
     scenes = scene_report(markdown, config)
     count = 0 if cue is None else 1
     expected_density = 1000 * count / words
-    assert metrics.passive_density == expected_density
-    assert metrics.chapters[0].passive_density == expected_density
-    assert paragraphs[0].passive_density == expected_density
-    assert scenes["items"][0]["features"]["passive_density"] == expected_density
+    assert metrics.passive_density == pytest.approx(expected_density)
+    assert metrics.chapters[0].passive_density == pytest.approx(expected_density)
+    assert paragraphs[0].passive_density == round(expected_density, 1)
+    assert scenes["items"][0]["features"]["passive_density"] == pytest.approx(expected_density)
     layer = paragraph_evidence(markdown, config, paragraphs)[0]["layers"]["passive"]
     assert layer["count"] == layer["mapped_count"] == count
     assert layer["status"] == "available"

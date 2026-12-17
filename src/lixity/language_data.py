@@ -2,6 +2,8 @@
 
 from typing import Any, TypedDict
 
+from .lexical_context import GERMAN_EXTRA_PARTICIPLES
+
 # Language-dependent UI labels (missing keys fall back to English)
 PROFILE_DATA: dict[str, dict[str, Any]] = {
     "de": {
@@ -1097,6 +1099,41 @@ GERMAN_PERFECT_PARTICIPLES: dict[str, frozenset[str]] = {
 GERMAN_PRODUCTIVE_PARTICIPLE = (
     r"(?:(?:ab|an|auf|aus|bei|ein|fort|her|hin|los|mit|nach|vor|weg|weiter|wieder|zu|zurück|zusammen)?"
     r"ge(?:[^\W\d_]{2,}t|[^\W\d_]{3,}en)|[^\W\d_]{3,}iert)"
+)
+
+# German passive cues share the tense inventory. Keep gaps within a clause
+# and stop before another auxiliary, including in coordinated predicates.
+_DE_WERDEN = r"(?:werde|wirst|wird|werden|werdet|wurde|wurdest|wurden|wurdet)"
+_DE_SEIN = r"(?:bin|bist|ist|sind|seid|war|warst|waren|wart)"
+_DE_PASSIVE_GAP = (
+    rf"(?:(?!(?:{_DE_WERDEN}|{_DE_SEIN}|aber|ha(?:be|st|t|ben|tte|tten))\b)[^\W_]+[ \t]+){{0,14}}?"
+)
+_DE_LISTED_PARTICIPLES = "|".join(sorted(
+    GERMAN_PERFECT_PARTICIPLES["haben"] | GERMAN_EXTRA_PARTICIPLES["haben"] | {
+        "beschrieben", "betroffen", "bewiesen", "empfohlen", "entlassen", "entsprochen",
+        "erfunden", "erhoben", "erzwungen", "übernommen", "überschrieben", "überwiesen",
+        "unterschrieben", "verboten", "verbunden", "vergeben", "verschlossen", "entfernt",
+        "bezahlt", "vertreten", "vorgenommen", "erkannt", "eröffnet", "verwendet",
+    }
+))
+_DE_PARTICIPLE = (
+    r"(?!(?:gerecht|geistigen|gestatten|geschehen|gewesen|geworden)\b)"
+    rf"(?:{GERMAN_PRODUCTIVE_PARTICIPLE}|{_DE_LISTED_PARTICIPLES}|"
+    r"(?:be|ent|er|ver|zer|über|unter)[^\W\d_]{3,}(?:et|igt|ert|cht|llt|uft|agt|hlt|ckt|sst)|"
+    r"festge[^\W\d_]{2,}(?:t|en))"
+)
+_DE_ACTIVE_PERFECT = "|".join(sorted(
+    GERMAN_PERFECT_PARTICIPLES["sein"] | GERMAN_EXTRA_PARTICIPLES["sein"]
+    | {"verlaufen", "ausgekühlt", "herübergekommen"}
+))
+# A noun such as "Gelegenheit" also fits ge-...-t. Inside a predicate
+# require a lowercase head. Allow fronted participles at sentence start.
+_DE_LOWER_PARTICIPLE = rf"(?-i:(?=[a-zäöüß])){_DE_PARTICIPLE}"
+GERMAN_PASSIVE_PATTERN = (
+    rf"\b(?:{_DE_WERDEN}[ \t]+{_DE_PASSIVE_GAP}{_DE_LOWER_PARTICIPLE}"
+    rf"|{_DE_SEIN}[ \t]+{_DE_PASSIVE_GAP}(?!(?:{_DE_ACTIVE_PERFECT})\b){_DE_LOWER_PARTICIPLE}(?:[ \t]+worden)?"
+    rf"|(?:^|(?<=[.!?] )|(?<=\n)|(?-i:(?=[a-zäöüß]))){_DE_PARTICIPLE}[ \t]+"
+    rf"(?:{_DE_WERDEN}|worden(?:[ \t]+(?:{_DE_SEIN}|sei|seien))?))\b"
 )
 
 DUTCH_SUBJECT_PAST = r"\b(?:ik|je|jij|hij|zij|ze|wij|we|jullie|u)\s+\w{3,}(?:te|de|ten|den)\b"
@@ -2428,11 +2465,7 @@ LEXICON: dict[str, dict[str, list[str]]] = {
 STYLE_DATA: dict[str, dict[str, Any]] = {
     "de": {
         "first_person_starters": ["ich"],
-        "passive_regex": (
-            r"\b(?:wird|werden|wurde|wurden|worden)\b"
-            r"|\b(?:ist|sind|war|waren)\s+(?:[a-zäöüß]+\s+){0,2}"
-            r"(?:ge[a-zäöüß]+(?:t|en)|[a-zäöüß]+(?:iert|t|en))\b"
-        ),
+        "passive_regex": GERMAN_PASSIVE_PATTERN,
         "nominal_suffixes": [
             "ung",
             "heit",
