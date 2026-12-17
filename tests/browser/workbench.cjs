@@ -252,7 +252,7 @@ async function nativeReaderPreferences(browser) {
       for (const [index, outcome, message] of [
         [0, {saved: false}, ''],
         [1, null, 'The PDF could not be created. Try again; after changing projects, reload this page.'],
-        [2, {saved: true, path: savedPath, filename}, 'PDF download started.'],
+        [2, {saved: true, path: savedPath, filename}, ''],
       ]) {
         await download.click();
         await expect(download).toBeDisabled();

@@ -1010,9 +1010,8 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     try {
       var nativeSave = components.saveExport({path: path, method: "POST", payload: payload}, filename, isCurrent);
       if (nativeSave) {
-        var outcome = await nativeSave;
-        if (isCurrent() && outcome.saved) message("manuscript_pdf_success", false);
-        else components.setStatus(status, "", "");
+        await nativeSave;
+        if (isCurrent()) components.setStatus(status, "", "");
         return;
       }
       var response = await window.LixityComponents.request(path, {

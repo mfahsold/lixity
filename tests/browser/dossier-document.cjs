@@ -157,7 +157,7 @@ server.serve_forever()
             [{status: 404}, 'Diese Fassung ist nicht verfügbar.'],
             [{status: 409, serverCode: 'stale-context'}, 'Öffne das Projekt erneut'],
             [{status: 410}, 'Öffne das Projekt erneut'],
-            [{saved: true}, 'PDF-Download gestartet.'],
+            [{saved: true, filename: 'Dossier.pdf', path: '/synthetic/Dossier.pdf'}, ''],
           ]) {
             await button.press('Enter');
             await expect(button).toBeDisabled();
@@ -181,6 +181,7 @@ server.serve_forever()
             if (expected) await expect(status).toContainText(expected);
             else await expect(status).toHaveText('');
           }
+          await expect(page.locator('.desktop-save-toast [role=status]')).toHaveText('Gespeichert: Dossier.pdf');
           assert.equal(requests.length, requestCount, 'The desktop bridge owns every native PDF request');
           await page.evaluate(() => { delete window.lixityDesktop; });
         }

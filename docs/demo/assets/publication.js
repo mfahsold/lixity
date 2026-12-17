@@ -4729,9 +4729,8 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     try {
       var nativeSave = components.saveExport({path: path, method: "POST", payload: payload}, filename, isCurrent);
       if (nativeSave) {
-        var outcome = await nativeSave;
-        if (isCurrent() && outcome.saved) message("manuscript_pdf_success", false);
-        else components.setStatus(status, "", "");
+        await nativeSave;
+        if (isCurrent()) components.setStatus(status, "", "");
         return;
       }
       var response = await window.LixityComponents.request(path, {
@@ -6691,8 +6690,8 @@ document.addEventListener("click", async function(event) {
     var filename = "dossier-v" + revision + ".pdf";
     var nativeSave = components.saveExport({path: path, method: "GET"}, filename, isCurrent);
     if (nativeSave) {
-      var outcome = await nativeSave;
-      if (isCurrent()) components.setStatus(status, outcome.saved ? uiLabel("manuscript_pdf_success") : "", outcome.saved ? "ok" : "");
+      await nativeSave;
+      if (isCurrent()) components.setStatus(status, "", "");
       return;
     }
     var response = await window.LixityComponents.request(path);

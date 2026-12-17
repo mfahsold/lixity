@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Show one save confirmation for manuscript and dossier PDFs on desktop.
+  The download-started message is reserved for browser downloads.
+
 - Export the opening pages of an A4 manuscript as a separate sample in
   the PDF dialog or with `lixity pdf --layout sheet --sample-pages N`.
   Samples omit the configured author and draft notice. The dialog checks
