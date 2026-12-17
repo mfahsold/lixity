@@ -1307,6 +1307,10 @@ margin: 0;
 display: grid; gap: var(--space-3);
 & > p { margin: 0; }
 }
+.project-backup .settings-grid { margin-block: var(--space-3); }
+.project-backup button { min-width: 0; max-width: 100%; }
+.project-backup p[tabindex] { user-select: all; }
+.project-backup :is(label, p) { overflow-wrap: anywhere; }
 .edition-check section { display: grid; gap: var(--space-3); padding-block: var(--space-3); }
 .edition-check section + section { border-top: 1px solid var(--line); }
 .edition-check :is(h3, p) { margin: 0; overflow-wrap: anywhere; }
@@ -3552,7 +3556,7 @@ div.pswp__img--placeholder,
 }
 [data-research-nav-section],
 [data-ribbon-section],
-.edition-check, .edition-check :is(summary, input, button),
+:is(.edition-check, .project-backup), :is(.edition-check, .project-backup) :is(summary, input, button),
 #r-manuscript-draft-preview,
 .research-draft-preview-actions > .ctl {
   scroll-margin-top: calc(var(--workbench-return-height, 0px) + var(--pane-ribbon-height, 3.5rem) + var(--space-4));

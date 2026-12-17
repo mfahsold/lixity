@@ -42,7 +42,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-17T16:09:52.167012+00:00",
+  "created_at": "2026-12-17T16:21:55.746155+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -62,8 +62,8 @@
       "sha256": "6b68c58e4a6fa89906f7cc056e062a86e5ce9eb69365acc2f807adb51dd93266"
     },
     "assets/analysis.css": {
-      "byte_length": 318028,
-      "sha256": "b1cfb1f3c193b3b6350de5d21b1c2959a61bc5ed2c117df50b383b35e6b67b4c"
+      "byte_length": 318304,
+      "sha256": "6de6cf0b39a7f09ca00d8f925dea059755e9bb7e0483945166c712c7ae88a6af"
     },
     "assets/audio/145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5.m4a": {
       "byte_length": 1228426,
@@ -74,8 +74,8 @@
       "sha256": "3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468"
     },
     "assets/publication.css": {
-      "byte_length": 307747,
-      "sha256": "15c45f5027208a4af7c5740a989d074204f5f22e016b03bf2c4353f7b33d65a5"
+      "byte_length": 308023,
+      "sha256": "2ecb6a1868dc32e30c6f522a7690a38945e42cb8e5c7a55a53650bdc9aee5b01"
     },
     "assets/publication.js": {
       "byte_length": 828760,
@@ -110,8 +110,8 @@
       "sha256": "02275d641340296d920390b2f0af0d3eddf539daa32fdb7b9148c18e3639d22d"
     },
     "index.html": {
-      "byte_length": 306782,
-      "sha256": "297cc5e51bceee15aed2b663433fdbbbb8b8f97eda0cd4dad04aafd6fe1c2f28"
+      "byte_length": 307647,
+      "sha256": "ec72b335554e73b177f6681c23245b94c30d67a432302dd7962019373e7e144c"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -160,7 +160,7 @@
   "mode": "reader",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:df2c8ec2-3d54-4b4d-ad9e-2714715d77a4",
+    "id": "urn:uuid:cdb3046d-9a5e-4780-8d69-65858ee4c15b",
     "language": "en",
     "title": "Warehouse 4 — a reader's companion"
   },
@@ -169,7 +169,7 @@
       "chapters"
     ],
     "entry_count": 11,
-    "identity": "e20457779bf7f863d6e405a583ba314a91849807346f33517e05b2e1440993c3",
+    "identity": "ecacd7801fb5503f9dc569ab16a84d9378d6e36132908830960df5e7ccb6d57b",
     "max_chapter": 6,
     "profile": "readers"
   },

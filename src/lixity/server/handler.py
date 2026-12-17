@@ -196,6 +196,7 @@ class LixityServerHandler(
         "load": "_handle_load",
         "project-create": "_handle_project_create",
         "project-open": "_handle_project_open",
+        "project-backup": "_handle_project_backup",
         "edition-review": "_handle_edition_review",
         "research-init": "_handle_research_init",
         "research-ingest": "_handle_research_ingest",
@@ -236,7 +237,7 @@ class LixityServerHandler(
     # research requests. PDF composition and unbound research work remain outside.
     WORKSPACE_MUTATING_ACTIONS: ClassVar[frozenset[str]] = frozenset({
         "manuscript-edit", "manuscript-edit-discard",
-        "settings", "load", "project-create", "project-open", "edition-review",
+        "settings", "load", "project-create", "project-open", "project-backup", "edition-review",
         "research-init",
     })
 

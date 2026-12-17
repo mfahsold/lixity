@@ -1311,6 +1311,12 @@ a chosen file from the terminal. Both paths use the shared composer and
 project metadata. If the browser reports a stale export context, reload the
 project view and select the layout again.
 
+## Back up the current manuscript (development build)
+
+Open **Project → Back up project** after saving. Select any private material
+to include, then choose **Create backup**. The [backup guide](PROJECT_BACKUP.md#back-up-from-the-project-view-development-build)
+explains where the copy goes, what it contains and how to restore it.
+
 ## Check self-publishing files (development build)
 
 Open **Project → Self-publishing · Check editions** in an editable local

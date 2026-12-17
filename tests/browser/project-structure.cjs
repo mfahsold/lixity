@@ -238,7 +238,7 @@ async function mockedFlows(browser) {
   try {
     await page.goto('http://localhost/');
     await page.evaluate(() => switchActiveView('project'));
-    assert.equal(await page.locator('#project-overview, .edition-check').count(), 0);
+    assert.equal(await page.locator('#project-overview, .edition-check, .project-backup').count(), 0);
     assert.equal(await page.locator('#view-pane-project.active').count(), 0);
     assert.equal(reads, 0);
   } finally { await page.close(); }
@@ -264,6 +264,30 @@ async function checkEditionSpacing(page, panel, controls, name) {
     }
   }
   await page.setViewportSize({width: 1280, height: 900});
+}
+
+async function backUpReviewedProject(page) {
+  const panel = page.locator('.project-backup');
+  await panel.locator('summary').click();
+  assert.equal(await panel.locator('input:checked').count(), 0);
+  await panel.locator('[name=edition_proofs]').check();
+  await panel.locator('[name=settings]').check();
+  const response = page.waitForResponse(r => r.url().endsWith('/api/project-backup'));
+  await panel.locator('button').click();
+  const receipt = await (await response).json();
+  assert.equal(receipt.edition_proof_count, 1);
+  assert.equal(Object.hasOwn(receipt, 'submission_count'), false);
+  await panel.locator('p[tabindex]').waitFor();
+  assert.equal(await panel.locator('p[tabindex]').textContent(), receipt.output);
+  assert.ok(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+  assert.equal(fs.realpathSync(path.dirname(receipt.output)), fs.realpathSync(artifacts));
+  const result = pythonFixture(`
+import json
+from lixity.project_backup import restore
+print(json.dumps(restore(${JSON.stringify(receipt.output)}, ${JSON.stringify(path.join(fs.realpathSync(artifacts), 'restored'))})))
+`);
+  assert.equal(result.edition_proof_count, 1);
+  assert.equal(result.research_included, true);
 }
 
 async function savedReview(browser, url) {
@@ -296,6 +320,7 @@ async function savedReview(browser, url) {
       await print.getByRole('status').filter({hasText:expected ? /review is on file/i : /no matching review/i}).waitFor();
       assert.equal(await checkbox.isChecked(), action === 'proof_save');
     }
+    await backUpReviewedProject(page);
   } finally { await page.close(); }
 }
 

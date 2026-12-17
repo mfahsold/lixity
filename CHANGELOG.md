@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Create a local backup from Project with separate choices for settings,
+  print and digital reviews, private submissions and earlier drafts.
+
 - Move saved print and digital review fingerprints with
   `project-backup --include-edition-proofs`. Schema 5 keeps this choice
   independent of private submission history.

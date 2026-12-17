@@ -56,6 +56,15 @@ scope](USAGE.md#lixity-project) and [workspace interpretation](WORKSPACE.md#insp
 Availability reflects metadata. Local paths remain private and are omitted from
 static reports and reading websites.
 
+`POST /api/project-backup` (development build) requires explicit permission
+to create an unencrypted sibling directory. Send only `project_token` from
+the manuscript PDF form, the displayed `source_sha256` and four required
+booleans, `settings`, `edition_proofs`, `submissions` and `recovery`. The
+saved manuscript and project research are always included. The server
+chooses a fresh destination and returns the local CLI backup receipt.
+Keep its absolute output path private. Stale project tokens return 409.
+A changed manuscript or invalid selection returns 400.
+
 `GET /api/project-structure?project_token=...` requires the current token from
 `#settings-form` and an explicitly selected project. It rejects absent/duplicate
 tokens (400), stale selection/settings (409), and cross-origin requests (403).

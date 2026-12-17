@@ -277,11 +277,23 @@ def _restore_options(manifest: dict[str, Any]) -> tuple[bool, bool, bool, bool]:
     return proofs, submissions, audio, recover
 
 
+def _selected_inventory(
+    root: Path, names: list[str], manuscript: str, expected_source_sha256: str | None,
+) -> dict[str, dict[str, Any]]:
+    before = {n: _digest(root / n) for n in names}
+    if expected_source_sha256 is not None and before[manuscript]["sha256"] != expected_source_sha256:
+        raise ResearchError("Manuscript changed before backup")
+    if sum(item["bytes"] for item in before.values()) > MAX_BYTES:
+        raise ResearchError("Project backup exceeds size limit")
+    return before
+
+
 def backup(project: str | Path, output: str | Path, *, manuscript: str,
            settings: list[str] | None = None,
            attachments: list[str] | None = None, include_recovery: bool = False,
            include_audio_editions: bool = False, include_manuscript_editions: bool = False,
-           include_submissions: bool = False, include_edition_proofs: bool = False) -> dict[str, Any]:
+           include_submissions: bool = False, include_edition_proofs: bool = False,
+           expected_source_sha256: str | None = None) -> dict[str, Any]:
     """Capture selected files and research; require writers to be stopped by caller."""
     root = _plain_path(Path(project))
     target = _destination(output)
@@ -300,9 +312,7 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
     schema = _backup_schema(proofs=include_edition_proofs, submissions=include_submissions,
                             audio=include_audio_editions, recovery=include_recovery)
     exclusions = _exclusions(include_recovery, include_audio_editions, include_submissions or include_edition_proofs)
-    before = {n: _digest(root / n) for n in names}
-    if sum(item['bytes'] for item in before.values()) > MAX_BYTES:
-        raise ResearchError('Project backup exceeds size limit')
+    before = _selected_inventory(root, names, manuscript, expected_source_sha256)
     research = root / 'research'
     _plain_path(research)
     target.parent.mkdir(parents=True, exist_ok=True)

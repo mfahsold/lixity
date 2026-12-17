@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import warnings
 from bisect import insort
 from dataclasses import replace
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -16,6 +18,7 @@ from ..config import (
     ANALYSIS_SETTINGS_KEYS,
     PERSISTED_SETTINGS_KEYS,
     PROJECT_CONFIG_FILENAME,
+    PROJECT_CONFIG_FILENAMES,
     apply_config_to_thresholds,
     prepare_project_settings,
     read_explicit_project_config,
@@ -99,6 +102,35 @@ class ProjectRoutesMixin(ResponseMixin):
             self._error(str(exc))
             return
         self._ok(result)
+
+    def _handle_project_backup(self, payload: dict[str, Any]) -> None:
+        """Create a fresh sibling directory for the displayed saved manuscript."""
+        from ..project_backup import backup
+
+        options = {"settings", "recovery", "submissions", "edition_proofs"}
+        token, revision = payload.get("project_token"), payload.get("source_sha256")
+        if (set(payload) != options | {"project_token", "source_sha256"} or
+                any(type(payload[key]) is not bool for key in options) or
+                not all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value)
+                        for value in (token, revision))):
+            self._error("Invalid project backup selection", 400)
+            return
+        ctx = self._capture_manuscript_context(token)
+        if ctx is None:
+            return
+        try:
+            root = Path(ctx.root).resolve(strict=True)
+            manuscript = Path(ctx.source).resolve(strict=True).relative_to(root).as_posix()
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%SZ")
+            target = root.parent / f"Lixity-{stamp}-{secrets.token_hex(4)}"
+            settings = [name for name in PROJECT_CONFIG_FILENAMES if (root / name).exists()] if payload["settings"] else []
+            result = backup(root, target, manuscript=manuscript, settings=settings,
+                            include_recovery=payload["recovery"], include_submissions=payload["submissions"],
+                            include_edition_proofs=payload["edition_proofs"], expected_source_sha256=revision)
+        except (OSError, ValueError, RuntimeError):
+            self._error("Check the saved manuscript and project directory before backing up", 400)
+            return
+        self._json(result)
 
     def _handle_project_structure(self) -> None:
         """Observe the explicitly selected root only, guarded against stale tabs."""

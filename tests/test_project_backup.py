@@ -428,3 +428,39 @@ def test_edition_backup_validates_receipts_even_with_updated_checksums(tmp_path)
     with pytest.raises(ResearchError, match="proof"):
         project_backup.restore(bundle, tmp_path / "bad")
     assert not (tmp_path / "bad").exists()
+
+
+def test_dashboard_backup_is_bound_to_selection_and_never_takes_an_output_path(tmp_path):
+    import hashlib
+
+    from lixity.server.pdf_context import manuscript_pdf_token
+    from tests.support import LoopbackServer, make_handler, send
+
+    root = tmp_path / "synthetic"
+    root.mkdir()
+    source = root / "draft.md"
+    source.write_text("# A synthetic chapter\n\nSome words.")
+    (root / "lixity.toml").write_text('language = "en"')
+    handler = make_handler(root, source_input=source)
+    handler.refresh()
+    token = manuscript_pdf_token(handler.source_input, project_root=handler.workspace_root, language=handler.language,
+                                 title=handler.title, thresholds=handler.thresholds)
+    payload = {"project_token": token, "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+               "settings": False, "recovery": False, "submissions": False, "edition_proofs": False}
+    with LoopbackServer(handler) as server:
+        def post(**fields):
+            return send(server.port, "/api/project-backup", payload={**payload, **fields})
+
+        assert post(output=str(tmp_path / "private")).status == 400
+        assert post(submissions=1).status == 400
+        assert post(project_token="a" * 64).status == 409
+        assert post(source_sha256="b" * 64).status == 400
+        assert set(tmp_path.iterdir()) == {root}
+        first = json.loads(post().body)
+        second = json.loads(post(settings=True, submissions=True, edition_proofs=True, recovery=True).body)
+    assert first["output"] != second["output"]
+    assert Path(first["output"]).parent == tmp_path.resolve()
+    assert first["selected"]["settings"] == []
+    assert first["schema_version"] == project_backup.SCHEMA
+    assert second["selected"]["settings"] == ["lixity.toml"]
+    assert second["edition_proof_count"] == second["submission_count"] == second["recovery_count"] == 0

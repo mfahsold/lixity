@@ -74,6 +74,10 @@ margin: 0;
 display: grid; gap: var(--space-3);
 & > p { margin: 0; }
 }
+.project-backup .settings-grid { margin-block: var(--space-3); }
+.project-backup button { min-width: 0; max-width: 100%; }
+.project-backup p[tabindex] { user-select: all; }
+.project-backup :is(label, p) { overflow-wrap: anywhere; }
 .edition-check section { display: grid; gap: var(--space-3); padding-block: var(--space-3); }
 .edition-check section + section { border-top: 1px solid var(--line); }
 .edition-check :is(h3, p) { margin: 0; overflow-wrap: anywhere; }

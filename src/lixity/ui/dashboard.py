@@ -2292,7 +2292,7 @@ class _DashboardRenderer:
         if controls and not read_only:
             scripts += ("research-passage-suggestions.js",)
             if self.show_project_overview:
-                scripts += ("edition-check.js",)
+                scripts += ("edition-check.js", "project-backup.js")
             if self.allowed_actions and "submission" in self.allowed_actions:
                 scripts += ("submission.js",)
         if self.can_edit:

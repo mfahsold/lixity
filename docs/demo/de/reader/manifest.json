@@ -18,7 +18,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-17T16:09:51.646298+00:00",
+  "created_at": "2026-12-17T16:21:55.050645+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -37,12 +37,12 @@
       "sha256": "3fd34e4dff91fad72a8faec40bf72e8a004efad2ba09f3a274d7d6756013d6ed"
     },
     "assets/analysis.css": {
-      "byte_length": 318028,
-      "sha256": "b1cfb1f3c193b3b6350de5d21b1c2959a61bc5ed2c117df50b383b35e6b67b4c"
+      "byte_length": 318304,
+      "sha256": "6de6cf0b39a7f09ca00d8f925dea059755e9bb7e0483945166c712c7ae88a6af"
     },
     "assets/publication.css": {
-      "byte_length": 307747,
-      "sha256": "15c45f5027208a4af7c5740a989d074204f5f22e016b03bf2c4353f7b33d65a5"
+      "byte_length": 308023,
+      "sha256": "2ecb6a1868dc32e30c6f522a7690a38945e42cb8e5c7a55a53650bdc9aee5b01"
     },
     "assets/publication.js": {
       "byte_length": 828760,
@@ -61,8 +61,8 @@
       "sha256": "cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8"
     },
     "index.html": {
-      "byte_length": 319296,
-      "sha256": "106d9f3c6973dfbfcfe851e4dd7af2e6effa5efbd407d7732464ade26007ac62"
+      "byte_length": 320282,
+      "sha256": "39a555c985696d8f837430fc36dc4ccef5004f1216cffff318928afa236c952d"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -111,7 +111,7 @@
   "mode": "reader",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:ec1f51d6-e251-4b8e-af8b-14a017037594",
+    "id": "urn:uuid:d37daadd-1d19-4c9e-8708-1db7eb934761",
     "language": "de",
     "title": "Schuppen 4 – Begleitheft für Leserinnen und Leser"
   },
@@ -120,7 +120,7 @@
       "chapters"
     ],
     "entry_count": 6,
-    "identity": "ba466dc0ce18f41080aaedf0c7bf1b2e574bf8f6b7ce6cade5f66e7666880a5e",
+    "identity": "d5c71991757c407e2a03f806ad463f97a9138b075b95921874f80710b41851aa",
     "max_chapter": 7,
     "profile": "readers"
   },

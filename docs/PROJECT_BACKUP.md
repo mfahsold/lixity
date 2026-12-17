@@ -15,6 +15,23 @@ of saved files during copying.
 | Accepted research plus a Zotero data directory and its stored attachments | [Paired Zotero/research backup and restore](research/USAGE.md#paired-zoteroresearch-backup-and-restore) |
 | Saved voice references, reference sets, passage directions or chapter recordings | [Separate private audio backup](#back-up-private-audio-separately) |
 
+## Back up from the Project view (development build)
+
+Save your work and pause other writers. In the editable local app open
+**Project → Back up project**. The backup starts with the saved manuscript
+and project research, including retained research sources. Choose settings,
+print and e-book reviews, private submissions or recovery copies as needed.
+All four boxes start unchecked. Include settings to preserve review matches.
+Check both settings files for sensitive information before including them.
+
+Choose **Create backup**. The app displays the path of a new, unencrypted
+`Lixity-…` folder next to the project. Copy that entire folder to private
+storage on another device. A second copy on the same drive cannot protect
+against drive failure. Check the reported counts before relying on a copy.
+
+Use the command line for a custom destination, additional manuscripts,
+attachments, audio editions or restoration. Keep production files separately.
+
 ## Back up and verify a restored copy
 
 ```bash
