@@ -326,7 +326,9 @@ intercepted responses cover different boundaries and remain separate.
 
 The project-structure suite exercises local print and digital file checks,
 independent proof confirmations and resets when the saved edition changes.
-The workshop, teleprompter and dossier suites check dropdown arrow offsets.
+The workshop, teleprompter and dossier suites check that both halves of each
+visible standalone dropdown arrow fit inside the reserved padding. The workshop
+also measures every language name in the rendered control's font.
 
 The project-structure suite checks the native read-only overview in seven locales,
 desktop/mobile navigation, literal filenames, encoded output downloads, stale

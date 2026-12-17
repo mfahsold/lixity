@@ -169,10 +169,11 @@ server.serve_forever()
     await expect(check.getByText('Byte-identical', {exact:true}).filter({visible:true})).toBeVisible();
     await local.setInputFiles({name:'notes.md', mimeType:'text/markdown', buffer:Buffer.from('Short reading copy.')});
     await check.getByRole('button', {name:'Check now'}).click();
-    await checkSelectInset(check.locator('select'));
+    await checkSelectInset(check.locator('select:visible'));
     await check.getByRole('combobox', {name:'Check dossier versions'}).selectOption('different');
     await check.locator('div details:visible > summary').click();
     await expect(check.locator('pre').first()).toBeVisible();
+    await checkSelectInset(check.locator('select:visible'));
     await expect(check.locator('pre').first()).toContainText('+Short reading copy.');
     await check.locator(':scope > summary').click();
     await expect(members).toHaveCount(3);
