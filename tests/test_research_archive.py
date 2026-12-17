@@ -475,6 +475,64 @@ else:
                 restore_archive(source, destination)
             self.assertEqual(list(destination.iterdir()), [])
 
+    def test_restore_reports_failures_after_store_publication(self) -> None:
+        source = self.root / "configured.tar.gz"
+        (self.project / "lixity.toml").write_text('language = "en"\n', encoding="utf-8")
+        exported = export_archive(self.project, source)
+        target = self.root / "partial"
+        replace = os.replace
+
+        def fail_config(src, dest):
+            if dest == target.resolve() / "lixity.toml":
+                raise OSError("Synthetic config failure")
+            return replace(src, dest)
+
+        with (
+            patch.object(archive.os, "replace", side_effect=fail_config),
+            self.assertRaisesRegex(ResearchStorageError, "restored.*configuration"),
+        ):
+            restore_archive(source, target)
+        self.assertFalse((target / "lixity.toml").exists())
+        self.assertTrue(api.audit(target)["ok"])
+        uncertain = self.root / "uncertain"
+        with (
+            patch.object(archive, "sync_directory", side_effect=OSError("Synthetic sync failure")),
+            self.assertRaisesRegex(ResearchStorageError, "restored.*durability"),
+        ):
+            restore_archive(source, uncertain)
+        self.assertTrue((uncertain / "lixity.toml").is_file())
+        self.assertTrue(api.audit(uncertain)["ok"])
+        self.assertEqual(restore_archive(source, self.root / "retry")["snapshot"], exported["snapshot"])
+
+    def test_restore_requires_retained_bytes_even_if_inventory_omits_them(self) -> None:
+        source = self.root / "complete.tar.gz"
+        exported = export_archive(self.project, source)
+        incomplete = self.root / "incomplete.tar"
+        with tarfile.open(source) as original, tarfile.open(incomplete, "w") as target:
+            for member in original.getmembers():
+                if member.name.startswith("research/blobs/"):
+                    continue
+                stream = original.extractfile(member)
+                assert stream is not None
+                with stream:
+                    content = stream.read()
+                if member.name == "EXPORT_MANIFEST.json":
+                    envelope = json.loads(content)
+                    files = envelope["files"]
+                    for name in list(files):
+                        if name.startswith("research/blobs/"):
+                            del files[name]
+                    envelope.update(file_count=len(files), blob_count=0)
+                    content = json.dumps(envelope).encode()
+                    member.size = len(content)
+                target.addfile(member, io.BytesIO(content))
+        destination = self.root / "retry"
+        with self.assertRaisesRegex(ResearchError, "retained blob"):
+            restore_archive(incomplete, destination)
+        self.assertEqual(list(destination.iterdir()), [])
+        self.assertEqual(restore_archive(source, destination)["snapshot"], exported["snapshot"])
+        self.assertTrue(api.audit(destination)["ok"])
+
     def test_restore_accepts_legacy_inventory_without_byte_lengths(self) -> None:
         source = self.root / "lengths.tar.gz"
         exported = export_archive(self.project, source)

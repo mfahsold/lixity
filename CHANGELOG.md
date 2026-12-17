@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Reject research backups missing retained source or extraction bytes even if
+  the archive inventory omits them. Report when the store is already restored
+  but installing project settings or synchronizing the directory failed.
+
 - Reject non-boolean preview flags before research ingestion or purge. Check
   distinct length and media declarations even when records share retained bytes.
 

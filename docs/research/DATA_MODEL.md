@@ -358,7 +358,9 @@ flowchart LR
 Failure before replacement preserves the old output. Failure after replacement
 reports published output with uncertain durability; it does not claim rollback.
 Restore validates the envelope and inventory before selected-path reads, verifies
-member checksums and the complete portable plaintext manifest ancestry, stages
+member checksums and the complete portable plaintext manifest ancestry, checks
+every retained source and extraction against the verified inventory by digest
+and measured length, stages
 gzip manifests plus the storage marker, validates the current-layout snapshot and
 only then publishes the research store. It rejects malformed metadata, duplicate
 members, noncanonical paths and undeclared files. The optional lengths in older

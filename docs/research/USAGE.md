@@ -2377,6 +2377,12 @@ inspect and restore-test that output before retrying. The [archive model](DATA_M
 describes backup validation and publication. Verify a restored copy with an
 audit and a representative retained citation.
 
+Restore checks that every retained source and extracted text referenced by the
+accepted records is present with the expected checksum and length. If the store
+was restored but settings could not be installed, keep the backup and retry in
+a new empty directory. If directory synchronization failed, check the restored
+project before retrying. Neither failure rolls back the restored store.
+
 ### Recover from an interrupted write
 
 Use the reported outcome to decide how to continue. See the [write state reference](DATA_MODEL.md#validation-and-publication).

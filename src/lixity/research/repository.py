@@ -9,7 +9,7 @@ import os
 import sys
 import tempfile
 import zlib
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -227,6 +227,160 @@ def _manifest_schema_version(records: Iterable[Record], current: Snapshot | None
     if current is not None:
         highest = max(highest, int(current.manifest.schema_version.rsplit("/", 1)[1]))
     return cast(ManifestSchemaVersion, f"research-manifest-local/{highest}")
+
+
+def _validate_history(snapshot: Snapshot) -> None:
+    manifest_version = int(snapshot.manifest.schema_version.rsplit("/", 1)[1])
+    histories: dict[str, list[Entity]] = {}
+    for (record_id, number), record in snapshot.revisions.items():
+        if (record_id, number) != (record.id, record.revision) or record_id not in snapshot.records:
+            raise ResearchError("Mismatched revision index")
+        histories.setdefault(record_id, []).append(record)
+    for record in snapshot.records.values():
+        history = histories.get(record.id, [])
+        if len(history) != record.revision or any(
+            (record.id, number) not in snapshot.revisions
+            for number in range(1, record.revision + 1)
+        ):
+            raise ResearchError("Authored revision history must be contiguous")
+        if any(revision.kind != record.kind for revision in history):
+            raise ResearchError("Record identity cannot change kind")
+        if isinstance(record, Dossier):
+            first_geography = min((revision.revision for revision in history
+                                   if revision.schema_version == "research-local/8"), default=None)
+            if first_geography is not None and any(
+                revision.revision >= first_geography and revision.schema_version != "research-local/8"
+                for revision in history
+            ):
+                raise ResearchError("Dossier revisions must retain version 8 after geography opt-in")
+        if int(record.schema_version.rsplit("/", 1)[1]) > manifest_version:
+            raise ResearchError(f"Version {record.schema_version[-1]} records require manifest version {record.schema_version[-1]} or later")
+
+
+def _validate_provenance(
+    snapshot: Snapshot, record: Entity, loaded: Callable[[str], bool],
+    sequences: set[tuple[str, int]], descriptors: dict[str, Blob],
+) -> None:
+    if isinstance(record, SourceVersion):
+        from .images import IMAGE_TYPES
+        if record.blob.media_type in IMAGE_TYPES and record.blob.byte_length > MAX_IMAGE_BYTES:
+            raise ResearchError("Image blobs must be at most 16 MiB")
+        if loaded("source"):
+            snapshot.get(record.source_ref, Source)
+        if descriptors.setdefault(record.blob.sha256, record.blob) != record.blob:
+            raise ResearchError("Inconsistent descriptors for the same blob")
+        key = (record.source_ref.id, record.sequence)
+        if key in sequences:
+            raise ResearchError("Duplicate source version sequence")
+        sequences.add(key)
+    elif isinstance(record, Activity):
+        if loaded("source_version"):
+            snapshot.get(record.source_version_ref, SourceVersion)
+    elif isinstance(record, Extraction):
+        if loaded("source_version") and loaded("activity"):
+            version = snapshot.get(record.source_version_ref, SourceVersion)
+            activity = snapshot.get(record.activity_ref, Activity)
+            if activity.source_version_ref != record.source_version_ref:
+                raise ResearchError("Extraction provenance does not match source bytes")
+            if activity.operation == "extract_utf8" and version.blob != record.text_blob:
+                raise ResearchError("Extraction provenance does not match source bytes")
+        if descriptors.setdefault(record.text_blob.sha256, record.text_blob) != record.text_blob:
+            raise ResearchError("Inconsistent descriptors for the same blob")
+    elif isinstance(record, Passage) and loaded("extraction"):
+        snapshot.get(record.extraction_ref, Extraction)
+
+
+def _validate_evidence(
+    snapshot: Snapshot, record: Entity, loaded: Callable[[str], bool], purged_passages: set[Reference],
+) -> None:
+    if isinstance(record, Dossier):
+        if loaded("source_version"):
+            from .images import resolve_dossier_images
+            resolve_dossier_images(snapshot, record.body)
+        if loaded("passage"):
+            for ref in record.evidence_refs:
+                if ref not in purged_passages or ref.id in snapshot.records:
+                    snapshot.get(ref, Passage)
+    elif isinstance(record, Claim):
+        if record.dossier_ref and loaded("dossier"):
+            snapshot.get(record.dossier_ref, Dossier)
+    elif isinstance(record, ClaimRelation):
+        if loaded("claim"):
+            snapshot.get(record.from_claim_ref, Claim)
+            snapshot.get(record.to_claim_ref, Claim)
+    elif isinstance(record, ManuscriptClaimLink):
+        if loaded("claim"):
+            snapshot.get(record.claim_ref, Claim)
+    elif isinstance(record, EvidenceLink):
+        if loaded("claim"):
+            snapshot.get(record.claim_ref, Claim)
+        if loaded("passage") and (record.passage_ref not in purged_passages or record.passage_ref.id in snapshot.records):
+            snapshot.get(record.passage_ref, Passage)
+
+
+def _validate_decision(
+    snapshot: Snapshot, record: Decision | DecisionAcknowledgement, loaded: Callable[[str], bool],
+) -> None:
+    if isinstance(record, Decision):
+        if record.claim_ref and loaded("claim"):
+            snapshot.get(record.claim_ref, Claim)
+        if loaded("dossier"):
+            for ref in record.dossier_refs:
+                snapshot.get(ref, Dossier)
+    elif loaded("decision") and loaded("dossier"):
+        snapshot.get(record.decision_ref, Decision)
+        snapshot.get(record.dossier_ref, Dossier)
+        if record.supersedes_ref:
+            snapshot.get(record.supersedes_ref, DecisionAcknowledgement)
+
+
+def _revision_entry(record: Entity, previous: Entity | None) -> Entry:
+    try:
+        content = encode(record)
+        ENTITY.validate_json(content)
+    except ValidationError:
+        raise ResearchError("Invalid or unsupported research schema") from None
+    if previous is not None:
+        if (not isinstance(record, AuthoredRecord) or previous.kind != record.kind
+                or record.revision != previous.revision + 1):
+            raise ResearchError("Accepted records cannot be overwritten; append the next authored revision")
+    elif record.revision != 1:
+        raise ResearchError("A record must start at revision 1")
+    return Entry(kind=record.kind, ref=reference(record), sha256=digest(content))
+
+
+def _validate_new_references(
+    candidate: Snapshot, current: Snapshot | None, record: Entity, removals: set[str] | None,
+) -> None:
+    if isinstance(record, Dossier):
+        from .images import validate_image_changes
+        predecessor = current.records.get(record.id) if current else None
+        retained = predecessor.evidence_refs if isinstance(predecessor, Dossier) else []
+        validate_image_changes(candidate, record.body, predecessor.body if isinstance(predecessor, Dossier) else "")
+        for ref in record.evidence_refs:
+            if ref not in retained:
+                candidate.get(ref, Passage)
+    elif isinstance(record, EvidenceLink):
+        predecessor = current.records.get(record.id) if current else None
+        if not isinstance(predecessor, EvidenceLink) or record.passage_ref != predecessor.passage_ref:
+            candidate.get(record.passage_ref, Passage)
+    elif isinstance(record, Tombstone) and record.operation == "purge":
+        _validate_purge_reference(record, current, removals)
+
+
+def _validate_purge_reference(
+    record: Tombstone, current: Snapshot | None, removals: set[str] | None,
+) -> None:
+    if record.target_kind == "passage":
+        if current is None or not removals or record.target_ref.id not in removals:
+            raise ResearchError("Passage purge tombstone requires an accepted passage removal")
+        current.get(record.target_ref, Passage)
+    elif record.target_kind == "source_version":
+        if current is None or not removals or record.target_ref.id not in removals:
+            raise ResearchError("Source version purge tombstone requires an accepted version removal")
+        removed_version = current.get(record.target_ref, SourceVersion)
+        if record.source_ref is not None and record.source_ref != removed_version.source_ref:
+            raise ResearchError("Purge tombstone source ownership does not match the removed source version")
 
 
 class Repository:
@@ -452,31 +606,7 @@ class Repository:
         def loaded(kind: str) -> bool:
             return kinds is None or kind in kinds
 
-        manifest_version = int(snapshot.manifest.schema_version.rsplit("/", 1)[1])
-        histories: dict[str, list[Entity]] = {}
-        for (record_id, number), record in snapshot.revisions.items():
-            if (record_id, number) != (record.id, record.revision) or record_id not in snapshot.records:
-                raise ResearchError("Mismatched revision index")
-            histories.setdefault(record_id, []).append(record)
-        for record in snapshot.records.values():
-            history = histories.get(record.id, [])
-            if len(history) != record.revision or any(
-                (record.id, number) not in snapshot.revisions
-                for number in range(1, record.revision + 1)
-            ):
-                raise ResearchError("Authored revision history must be contiguous")
-            if any(revision.kind != record.kind for revision in history):
-                raise ResearchError("Record identity cannot change kind")
-            if isinstance(record, Dossier):
-                first_geography = min((revision.revision for revision in history
-                                       if revision.schema_version == "research-local/8"), default=None)
-                if first_geography is not None and any(
-                    revision.revision >= first_geography and revision.schema_version != "research-local/8"
-                    for revision in history
-                ):
-                    raise ResearchError("Dossier revisions must retain version 8 after geography opt-in")
-            if int(record.schema_version.rsplit("/", 1)[1]) > manifest_version:
-                raise ResearchError(f"Version {record.schema_version[-1]} records require manifest version {record.schema_version[-1]} or later")
+        _validate_history(snapshot)
         sequences: set[tuple[str, int]] = set()
         descriptors: dict[str, Blob] = {}
         purged_passages = {
@@ -491,71 +621,12 @@ class Repository:
                 raise ResearchError("Cross-project reference rejected")
             if isinstance(record, Project) and record.id != project.id:
                 raise ResearchError("Multiple project records rejected")
-            if isinstance(record, SourceVersion):
-                from .images import IMAGE_TYPES
-                if record.blob.media_type in IMAGE_TYPES and record.blob.byte_length > MAX_IMAGE_BYTES:
-                    raise ResearchError("Image blobs must be at most 16 MiB")
-                if loaded("source"):
-                    snapshot.get(record.source_ref, Source)
-                if descriptors.setdefault(record.blob.sha256, record.blob) != record.blob:
-                    raise ResearchError("Inconsistent descriptors for the same blob")
-                key = (record.source_ref.id, record.sequence)
-                if key in sequences:
-                    raise ResearchError("Duplicate source version sequence")
-                sequences.add(key)
-            elif isinstance(record, Activity):
-                if loaded("source_version"):
-                    snapshot.get(record.source_version_ref, SourceVersion)
-            elif isinstance(record, Extraction):
-                if loaded("source_version") and loaded("activity"):
-                    version = snapshot.get(record.source_version_ref, SourceVersion)
-                    activity = snapshot.get(record.activity_ref, Activity)
-                    if activity.source_version_ref != record.source_version_ref:
-                        raise ResearchError("Extraction provenance does not match source bytes")
-                    if activity.operation == "extract_utf8" and version.blob != record.text_blob:
-                        raise ResearchError("Extraction provenance does not match source bytes")
-                if descriptors.setdefault(record.text_blob.sha256, record.text_blob) != record.text_blob:
-                    raise ResearchError("Inconsistent descriptors for the same blob")
-            elif isinstance(record, Passage):
-                if loaded("extraction"):
-                    snapshot.get(record.extraction_ref, Extraction)
-            elif isinstance(record, Dossier):
-                if loaded("source_version"):
-                    from .images import resolve_dossier_images
-                    resolve_dossier_images(snapshot, record.body)
-                if loaded("passage"):
-                    for ref in record.evidence_refs:
-                        if ref not in purged_passages or ref.id in snapshot.records:
-                            snapshot.get(ref, Passage)
-            elif isinstance(record, Claim):
-                if record.dossier_ref and loaded("dossier"):
-                    snapshot.get(record.dossier_ref, Dossier)
-            elif isinstance(record, ClaimRelation):
-                if loaded("claim"):
-                    snapshot.get(record.from_claim_ref, Claim)
-                    snapshot.get(record.to_claim_ref, Claim)
-            elif isinstance(record, ManuscriptClaimLink):
-                if loaded("claim"):
-                    snapshot.get(record.claim_ref, Claim)
-            elif isinstance(record, EvidenceLink):
-                if loaded("claim"):
-                    snapshot.get(record.claim_ref, Claim)
-                if loaded("passage") and (record.passage_ref not in purged_passages or record.passage_ref.id in snapshot.records):
-                    snapshot.get(record.passage_ref, Passage)
-            elif isinstance(record, Decision):
-                if record.claim_ref and loaded("claim"):
-                    snapshot.get(record.claim_ref, Claim)
-                if loaded("dossier"):
-                    for ref in record.dossier_refs:
-                        snapshot.get(ref, Dossier)
-            elif isinstance(record, DecisionAcknowledgement):
-                if loaded("decision") and loaded("dossier"):
-                    snapshot.get(record.decision_ref, Decision)
-                    snapshot.get(record.dossier_ref, Dossier)
-                    if record.supersedes_ref:
-                        snapshot.get(record.supersedes_ref, DecisionAcknowledgement)
-            elif isinstance(record, Tombstone):
-                pass
+            if isinstance(record, (SourceVersion, Activity, Extraction, Passage)):
+                _validate_provenance(snapshot, record, loaded, sequences, descriptors)
+            elif isinstance(record, (Decision, DecisionAcknowledgement)):
+                _validate_decision(snapshot, record, loaded)
+            else:
+                _validate_evidence(snapshot, record, loaded, purged_passages)
         try:
             latest_acknowledgements(snapshot.records.values())
         except ValueError as error:
@@ -649,21 +720,9 @@ class Repository:
             entries = [e for e in entries if e.ref.id not in removals]
 
         for record in additions:
-            try:
-                content = encode(record)
-                ENTITY.validate_json(content)
-            except ValidationError:
-                raise ResearchError("Invalid or unsupported research schema") from None
-            previous = records.get(record.id)
-            if previous is not None:
-                if (not isinstance(record, AuthoredRecord) or previous.kind != record.kind
-                        or record.revision != previous.revision + 1):
-                    raise ResearchError("Accepted records cannot be overwritten; append the next authored revision")
-            elif record.revision != 1:
-                raise ResearchError("A record must start at revision 1")
+            entries.append(_revision_entry(record, records.get(record.id)))
             records[record.id] = record
             revisions[(record.id, record.revision)] = record
-            entries.append(Entry(kind=record.kind, ref=reference(record), sha256=digest(content)))
         project = next((record for record in records.values() if isinstance(record, Project)), None)
         if project is None:
             raise ResearchError("Project record required")
@@ -673,30 +732,82 @@ class Repository:
         manifest_bytes = encode(manifest)
         candidate = Snapshot(digest(manifest_bytes), manifest, records, revisions=revisions)
         for record in additions:
-            if isinstance(record, Dossier):
-                from .images import validate_image_changes
-                predecessor = current.records.get(record.id) if current else None
-                retained = predecessor.evidence_refs if isinstance(predecessor, Dossier) else []
-                validate_image_changes(candidate, record.body, predecessor.body if isinstance(predecessor, Dossier) else "")
-                for ref in record.evidence_refs:
-                    if ref not in retained:
-                        candidate.get(ref, Passage)
-            elif isinstance(record, EvidenceLink):
-                predecessor = current.records.get(record.id) if current else None
-                if not isinstance(predecessor, EvidenceLink) or record.passage_ref != predecessor.passage_ref:
-                    candidate.get(record.passage_ref, Passage)
-            elif isinstance(record, Tombstone) and record.operation == "purge" and record.target_kind == "passage":
-                if current is None or not removals or record.target_ref.id not in removals:
-                    raise ResearchError("Passage purge tombstone requires an accepted passage removal")
-                current.get(record.target_ref, Passage)
-            elif isinstance(record, Tombstone) and record.operation == "purge" and record.target_kind == "source_version":
-                if current is None or not removals or record.target_ref.id not in removals:
-                    raise ResearchError("Source version purge tombstone requires an accepted version removal")
-                removed_version = current.get(record.target_ref, SourceVersion)
-                if record.source_ref is not None and record.source_ref != removed_version.source_ref:
-                    raise ResearchError("Purge tombstone source ownership does not match the removed source version")
+            _validate_new_references(candidate, current, record, removals)
         self.validate(candidate)
         return candidate, manifest_bytes
+
+    def _cleanup_paths(
+        self, current: Snapshot | None, removals: set[str] | None, delete_blobs: set[str] | None,
+    ) -> list[Path]:
+        cleanup_paths: list[Path] = []
+        if removals and current:
+            cleanup_paths.extend(self.record_path(entry) for entry in current.manifest.entries
+                                 if entry.ref.id in removals)
+        if delete_blobs:
+            cleanup_paths.extend(self.safe(self.data / "blobs" / sha) for sha in sorted(delete_blobs))
+        if removals:
+            cleanup_paths.append(self.safe(self.cache / "catalogue.sqlite3"))
+        return cleanup_paths
+
+    def _publish_blobs(
+        self, blobs: dict[str, bytes], additions: list[Entity], candidate: Snapshot,
+    ) -> None:
+        for checksum, content in blobs.items():
+            if digest(content) != checksum:
+                raise ResearchError("Blob digest does not match bytes")
+            publish(self.safe(self.data / "blobs" / checksum), content)
+        for record in additions:
+            if isinstance(record, SourceVersion):
+                content = self.read_blob(record.blob)
+                from .images import IMAGE_TYPES, validate_image
+                from .media import VIDEO_TYPES, validate_media
+                media_type = record.blob.media_type
+                if media_type in IMAGE_TYPES:
+                    image = validate_image(content)
+                    if image["media_type"] != media_type:
+                        raise ResearchError("Image bytes do not match their blob media type")
+                elif (
+                    media_type in VIDEO_TYPES
+                    or (media_type == "application/pdf" and record.schema_version == "research-local/9")
+                ) and validate_media(content)["media_type"] != media_type:
+                    raise ResearchError("Media bytes do not match their blob media type")
+            elif isinstance(record, Passage):
+                self.quote(candidate, record)
+
+    def _recover_publication(
+        self, current: Snapshot | None, candidate: Snapshot, created_paths: list[Path],
+        error: OSError | ResearchError,
+    ) -> None:
+        # Only clean this attempt's authored revision files when HEAD
+        # is known to be unchanged. Visible or uninspectable publication
+        # retains every recovery file and never claims durable success.
+        try:
+            head = Head.model_validate_json(self.read(self.data / "HEAD.json"))
+        except FileNotFoundError:
+            head = None
+        except (OSError, ResearchError, ValidationError):
+            raise ResearchPublicationError(candidate.digest, published=False) from error
+        observed = head.sha256 if head else None
+        if observed == candidate.digest:
+            raise ResearchPublicationError(candidate.digest, published=True) from error
+        if observed != (current.digest if current else None):
+            raise ResearchPublicationError(candidate.digest, published=False) from error
+        for path in created_paths:
+            with suppress(OSError):
+                path.unlink(missing_ok=True)
+
+    def _cleanup_published(self, candidate: Snapshot, cleanup_paths: list[Path]) -> None:
+        pending_paths = []
+        cleanup_cause: OSError | ResearchError | None = None
+        for path in cleanup_paths:
+            try:
+                self.safe(path).unlink(missing_ok=True)
+            except (OSError, ResearchError) as error:  # noqa: PERF203 - Attempt every independent filesystem cleanup.
+                pending_paths.append(path)
+                if cleanup_cause is None:
+                    cleanup_cause = error
+        if pending_paths:
+            raise ResearchCleanupError(candidate.digest, pending_paths, project_root=self.root) from cleanup_cause
 
     def _commit(
         self,
@@ -716,35 +827,8 @@ class Repository:
             candidate, manifest_bytes = self.prepare_commit(additions, current, removals)
             entries = candidate.manifest.entries
             project = candidate.project
-            cleanup_paths: list[Path] = []
-            if removals and current:
-                cleanup_paths.extend(self.record_path(entry) for entry in current.manifest.entries
-                                     if entry.ref.id in removals)
-            if delete_blobs:
-                cleanup_paths.extend(self.safe(self.data / "blobs" / sha) for sha in sorted(delete_blobs))
-            if removals:
-                cleanup_paths.append(self.safe(self.cache / "catalogue.sqlite3"))
-            for checksum, content in blobs.items():
-                if digest(content) != checksum:
-                    raise ResearchError("Blob digest does not match bytes")
-                publish(self.safe(self.data / "blobs" / checksum), content)
-            for record in additions:
-                if isinstance(record, SourceVersion):
-                    content = self.read_blob(record.blob)
-                    from .images import IMAGE_TYPES, validate_image
-                    from .media import VIDEO_TYPES, validate_media
-                    media_type = record.blob.media_type
-                    if media_type in IMAGE_TYPES:
-                        image = validate_image(content)
-                        if image["media_type"] != media_type:
-                            raise ResearchError("Image bytes do not match their blob media type")
-                    elif (
-                        media_type in VIDEO_TYPES
-                        or (media_type == "application/pdf" and record.schema_version == "research-local/9")
-                    ) and validate_media(content)["media_type"] != media_type:
-                        raise ResearchError("Media bytes do not match their blob media type")
-                elif isinstance(record, Passage):
-                    self.quote(candidate, record)
+            cleanup_paths = self._cleanup_paths(current, removals, delete_blobs)
+            self._publish_blobs(blobs, additions, candidate)
             created_paths: list[Path] = []
             try:
                 for record, entry in zip(additions, entries[len(entries) - len(additions):], strict=True):
@@ -761,40 +845,14 @@ class Repository:
                 self.write_manifest(candidate.digest, manifest_bytes)
                 replace_head(self.safe(self.data / "HEAD.json"), encode(Head(sha256=candidate.digest)))
             except (OSError, ResearchError) as error:
-                # Only clean this attempt's authored revision files when HEAD
-                # is known to be unchanged. Visible or uninspectable publication
-                # retains every recovery file and never claims durable success.
-                try:
-                    head = Head.model_validate_json(self.read(self.data / "HEAD.json"))
-                except FileNotFoundError:
-                    head = None
-                except (OSError, ResearchError, ValidationError):
-                    raise ResearchPublicationError(candidate.digest, published=False) from error
-                observed = head.sha256 if head else None
-                if observed == candidate.digest:
-                    raise ResearchPublicationError(candidate.digest, published=True) from error
-                if observed != (current.digest if current else None):
-                    raise ResearchPublicationError(candidate.digest, published=False) from error
-                for path in created_paths:
-                    with suppress(OSError):
-                        path.unlink(missing_ok=True)
+                self._recover_publication(current, candidate, created_paths, error)
                 raise
 
             # Orphan deletion and cache invalidation happen only after HEAD has been
             # atomically rotated. A crash here leaves unreferenced but harmless files;
             # a crash before replace_head leaves the old, fully consistent archive intact.
             self._snapshot = candidate
-            pending_paths = []
-            cleanup_cause: OSError | ResearchError | None = None
-            for path in cleanup_paths:
-                try:
-                    self.safe(path).unlink(missing_ok=True)
-                except (OSError, ResearchError) as error:  # noqa: PERF203 - Attempt every independent filesystem cleanup.
-                    pending_paths.append(path)
-                    if cleanup_cause is None:
-                        cleanup_cause = error
-            if pending_paths:
-                raise ResearchCleanupError(candidate.digest, pending_paths, project_root=self.root) from cleanup_cause
+            self._cleanup_published(candidate, cleanup_paths)
             return candidate
 
     def citation(self, snapshot: Snapshot, passage: Passage) -> dict[str, Any]:
