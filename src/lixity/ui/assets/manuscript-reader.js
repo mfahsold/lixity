@@ -831,6 +831,20 @@
     });
     return table;
   }
+  function tenseAnchorTarget(panel, kind, anchor) {
+    var target = null;
+    if (anchor && Number.isSafeInteger(anchor.start_line) && Number.isSafeInteger(anchor.end_line)) {
+      var index = panels.indexOf(panel);
+      var candidates = kind === "previous" ? [panels[index - 1]] :
+        chapters.querySelectorAll('.ptext[data-start="' + anchor.start_line + '"]');
+      if (candidates.length === 1) target = candidates[0];
+    }
+    if (!target || target.closest(".chapter") !== panel.closest(".chapter") ||
+        Number(target.dataset.start) !== anchor.start_line || Number(target.dataset.end) !== anchor.end_line ||
+        target.dataset.paragraphSha256 !== anchor.paragraph_sha256 || anchor.start_line > Number(panel.dataset.start) ||
+        passageBlocker(target)) return null;
+    return target;
+  }
   function tenseComparison(panel, host, counts, evidence, beginReveal, owner, clearSelected) {
     var context = evidence.context;
     if (!context) {
@@ -853,17 +867,8 @@
     block.className = "reader-tense-comparison";
     details.appendChild(block);
     function link(kind) {
-      var anchor = context[kind], target = null;
-      if (anchor && Number.isSafeInteger(anchor.start_line) && Number.isSafeInteger(anchor.end_line)) {
-        var index = panels.indexOf(panel);
-        var candidates = kind === "previous" ? [panels[index - 1]] :
-          chapters.querySelectorAll('.ptext[data-start="' + anchor.start_line + '"]');
-        if (candidates.length === 1) target = candidates[0];
-      }
-      if (!target || target.closest(".chapter") !== panel.closest(".chapter") ||
-          Number(target.dataset.start) !== anchor.start_line || Number(target.dataset.end) !== anchor.end_line ||
-          target.dataset.paragraphSha256 !== anchor.paragraph_sha256 || anchor.start_line > Number(panel.dataset.start) ||
-          passageBlocker(target)) {
+      var anchor = context[kind], target = tenseAnchorTarget(panel, kind, anchor);
+      if (!target) {
         block.appendChild(tenseNote(uiLabel("reading_tense_anchor_unavailable")));
         return;
       }
@@ -939,6 +944,81 @@
     });
     host.insertBefore(filter, groups[0].node);
   }
+  function appendTenseGrammar(panel, host, grammar) {
+    var groups = grammar.groups;
+    if (!panel.classList.contains("flagged")) {
+      host.appendChild(tenseNote(uiLabel("reading_tense_grammar_" + grammar.scope)));
+    }
+    host.appendChild(tenseNote(uiFormat("reading_tense_grammar_summary", {
+      groups:groups.length,
+      excluded:groups.filter(function(group) {return !group.selected;}).length,
+      other:groups.filter(function(group) {return group.selected && !group.bucket && group.tense !== "unresolved";}).length,
+      unresolved:groups.filter(function(group) {return group.tense === "unresolved" || group.scope === "unresolved";}).length
+    })));
+  }
+  function tenseCueGroup(key, layer, selectCue) {
+    var group = document.createElement("section"); group.className = "reader-tense-group";
+    group.setAttribute("aria-label", uiLabel("reading_tense_" + key));
+    var title = document.createElement("strong"), items = [];
+    group.appendChild(title);
+    var position = layer.cues[0].position;
+    var uniform = position && layer.cues.every(cue => cue.position === position);
+    var cues = document.createElement("div"); cues.className = "reader-tense-cues";
+    var extra = document.createElement("details"), summary = document.createElement("summary");
+    extra.appendChild(summary);
+    var rest = document.createElement("div"); rest.className = "reader-tense-cues"; extra.appendChild(rest);
+    var detail = tenseNote("", "ctl-note reader-tense-selection");
+    detail.setAttribute("role", "status");
+    layer.cues.forEach(function(cue) {
+      var button = document.createElement("button"); button.type = "button"; button.className = "ctl reader-tense-cue";
+      button.textContent = cue.quote; button.title = uiLabel("reading_tense_cue_help");
+      var label = tenseCueLabel(cue, key, layer);
+      button.setAttribute("aria-label", label);
+      var select = restoring => selectCue(key, cue, button, detail, label, restoring);
+      button.addEventListener("click", () => select(false));
+      tenseReturns.set(button, () => select(true));
+      var node = button;
+      if (!uniform && cue.position) {
+        var pair = document.createElement("span");
+        pair.className = "reader-tense-pair";
+        var hint = document.createElement("small");
+        hint.textContent = uiLabel("reading_tense_" + cue.position);
+        pair.append(button, hint); node = pair;
+      }
+      items.push({node:node, position:cue.position});
+    });
+    // Reuse verified buttons so each retains its original source index,
+    // ordinal and sensitivity even if it moves into the first three slots.
+    function show(value) {
+      var shown = value === "all" ? items : items.filter(item => item.position === value);
+      group.hidden = !shown.length;
+      var amount = shown.length === layer.count ? layer.count : shown.length + " / " + layer.count;
+      title.textContent = uiLabel("reading_tense_" + key) + " · " + amount;
+      if (uniform && value === "all") title.append(" · " + uiLabel("reading_tense_" + position));
+      cues.replaceChildren(); rest.replaceChildren();
+      shown.forEach(function(item, index) { (index < 3 ? cues : rest).appendChild(item.node); });
+      if (shown.length > 3) {
+        summary.textContent = uiCountFormat("reading_tense_more", shown.length - 3);
+        cues.after(extra);
+      } else extra.remove();
+    }
+    group.appendChild(cues); show("all");
+    group.appendChild(detail);
+    return {node:group, items:items, show:show};
+  }
+  function appendTenseGroups(panel, host, evidence, selectCue) {
+    var complete = true, cueGroups = [];
+    ["present", "past"].forEach(function(key) {
+      var layer = evidence && evidence[key], count = Number(panel.dataset[key === "present" ? "pre" : "pas"]);
+      if (!layer || layer.count !== count) {complete = false; return;}
+      if (layer.status !== "available") complete = false;
+      if (!layer.cues.length) return;
+      var group = tenseCueGroup(key, layer, selectCue);
+      host.appendChild(group.node);
+      cueGroups.push(group);
+    });
+    return {complete, cueGroups};
+  }
   async function renderTenseCues(panel, host, counts) {
     var owner = window.LixityAnalysisEvidence, source = paragraphContent[panel.id];
     var project = sourceContext(), hash = panel.dataset.paragraphSha256;
@@ -959,23 +1039,8 @@
     try { if (owner && owner.tense) evidence = await owner.tense(panel); } catch (_) { /* Missing evidence stays explicit. */ }
     if (!current()) return;
     host.setAttribute("aria-busy", "false");
-    if (evidence && evidence.grammar) {
-      var groups = evidence.grammar.groups;
-      if (!panel.classList.contains("flagged")) {
-        var grammarMethod = document.createElement("p"); grammarMethod.className = "ctl-note";
-        grammarMethod.textContent = uiLabel("reading_tense_grammar_" + evidence.grammar.scope);
-        host.appendChild(grammarMethod);
-      }
-      var grammarNote = document.createElement("p"); grammarNote.className = "ctl-note";
-      grammarNote.textContent = uiFormat("reading_tense_grammar_summary", {
-        groups:groups.length,
-        excluded:groups.filter(function(group) {return !group.selected;}).length,
-        other:groups.filter(function(group) {return group.selected && !group.bucket && group.tense !== "unresolved";}).length,
-        unresolved:groups.filter(function(group) {return group.tense === "unresolved" || group.scope === "unresolved";}).length
-      });
-      host.appendChild(grammarNote);
-    }
-    var complete = true, selected = null, extraCounts, cueGroups = [];
+    if (evidence?.grammar) appendTenseGrammar(panel, host, evidence.grammar);
+    var selected = null, extraCounts;
     function clearSelected() {
       if (selected) {
         selected.button.removeAttribute("aria-current");
@@ -983,91 +1048,36 @@
         selected = null;
       }
     }
+    async function selectCue(key, cue, button, detail, label, restoring) {
+      var active = beginReveal();
+      if (!active()) return;
+      var revealed = false;
+      try { revealed = await owner.revealTense(panel, key, cue.index, active, restoring, () => cueReturn(button, active)); } catch (_) { /* Recheck failed; do not guess a range. */ }
+      if (!active()) return;
+      if (!revealed) {
+        host.textContent = uiLabel("reading_tense_unmapped");
+        counts?.querySelector(".reader-tense-comparison")?.remove();
+        return;
+      }
+      if (restoring) return;
+      clearSelected();
+      selected = {button:button, detail:detail};
+      button.setAttribute("aria-current", "true");
+      (button.closest(".reader-tense-pair") || button).after(detail);
+      var sensitive = evidence.context?.sensitive;
+      detail.textContent = label + (sensitive === key || sensitive === "both" ?
+        " " + uiFormat("triage_mix_sensitive", {tense:uiLabel(key)}) : "");
+      if (!narrowContext.matches && dock) fitInspectorControl(button);
+    }
     if (evidence && (evidence.present?.count || evidence.past?.count)) {
       extraCounts = tenseComparison(panel, host, counts, evidence, beginReveal, owner, clearSelected);
     }
-    ["present", "past"].forEach(function(key) {
-      var layer = evidence && evidence[key], count = Number(panel.dataset[key === "present" ? "pre" : "pas"]);
-      if (!layer || layer.count !== count) {complete = false; return;}
-      if (layer.status !== "available") complete = false;
-      if (!layer.cues.length) return;
-      var group = document.createElement("section"); group.className = "reader-tense-group";
-      group.setAttribute("aria-label", uiLabel("reading_tense_" + key));
-      var title = document.createElement("strong"), items = [];
-      group.appendChild(title);
-      var position = layer.cues[0].position;
-      var uniform = position && layer.cues.every(cue => cue.position === position);
-      var cues = document.createElement("div"); cues.className = "reader-tense-cues";
-      var extra = document.createElement("details"), summary = document.createElement("summary");
-      extra.appendChild(summary);
-      var rest = document.createElement("div"); rest.className = "reader-tense-cues"; extra.appendChild(rest);
-      var detail = tenseNote("", "ctl-note reader-tense-selection");
-      detail.setAttribute("role", "status");
-      layer.cues.forEach(function(cue) {
-        var button = document.createElement("button"); button.type = "button"; button.className = "ctl reader-tense-cue";
-        button.textContent = cue.quote; button.title = uiLabel("reading_tense_cue_help");
-        var label = tenseCueLabel(cue, key, layer);
-        button.setAttribute("aria-label", label);
-        async function selectCue(restoring) {
-          var active = beginReveal();
-          if (!active()) return;
-          var revealed = false;
-          try { revealed = await owner.revealTense(panel, key, cue.index, active, restoring, () => cueReturn(button, active)); } catch (_) { /* Recheck failed; do not guess a range. */ }
-          if (!active()) return;
-          if (!revealed) {
-            host.textContent = uiLabel("reading_tense_unmapped");
-            counts?.querySelector(".reader-tense-comparison")?.remove();
-            return;
-          }
-          if (restoring) return;
-          clearSelected();
-          selected = {button:button, detail:detail};
-          button.setAttribute("aria-current", "true");
-          (button.closest(".reader-tense-pair") || button).after(detail);
-          var sensitive = evidence.context?.sensitive;
-          detail.textContent = label + (sensitive === key || sensitive === "both" ?
-            " " + uiFormat("triage_mix_sensitive", {tense:uiLabel(key)}) : "");
-          if (!narrowContext.matches && dock) fitInspectorControl(button);
-        }
-        button.addEventListener("click", function() {selectCue(false);});
-        tenseReturns.set(button, () => selectCue(true));
-        var node = button;
-        if (!uniform && cue.position) {
-          var pair = document.createElement("span");
-          pair.className = "reader-tense-pair";
-          var hint = document.createElement("small");
-          hint.textContent = uiLabel("reading_tense_" + cue.position);
-          pair.append(button, hint); node = pair;
-        }
-        items.push({node:node, position:cue.position});
-      });
-      // Reuse verified buttons so each retains its original source index,
-      // ordinal and sensitivity even if it moves into the first three slots.
-      function show(value) {
-        var shown = value === "all" ? items : items.filter(item => item.position === value);
-        group.hidden = !shown.length;
-        var amount = shown.length === layer.count ? layer.count : shown.length + " / " + layer.count;
-        title.textContent = uiLabel("reading_tense_" + key) + " · " + amount;
-        if (uniform && value === "all") title.append(" · " + uiLabel("reading_tense_" + position));
-        cues.replaceChildren(); rest.replaceChildren();
-        shown.forEach(function(item, index) { (index < 3 ? cues : rest).appendChild(item.node); });
-        if (shown.length > 3) {
-          summary.textContent = uiCountFormat("reading_tense_more", shown.length - 3);
-          cues.after(extra);
-        } else extra.remove();
-      }
-      group.appendChild(cues); show("all");
-      group.appendChild(detail); host.appendChild(group);
-      cueGroups.push({node:group, items:items, show:show});
-    });
+    var {complete, cueGroups} = appendTenseGroups(panel, host, evidence, selectCue);
     if (evidence?.context) tenseCueFilter(host, cueGroups, function() {
       ++serial; clearSelected(); owner.clearFilteredTense();
     });
     if (extraCounts) host.appendChild(extraCounts);
-    if (!complete) {
-      var note = document.createElement("p"); note.className = "ctl-note";
-      note.textContent = uiLabel("reading_tense_unmapped"); host.appendChild(note);
-    }
+    if (!complete) host.appendChild(tenseNote(uiLabel("reading_tense_unmapped")));
   }
 
   function renderPassageBacklinks(panel, container) {
