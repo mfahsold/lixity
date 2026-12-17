@@ -3,7 +3,6 @@
 import io
 import json
 import re
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -54,7 +53,6 @@ class TestLocalization(unittest.TestCase):
         self.assertEqual(set(LOCALES), set(WORKSPACE_LABELS))
         self.assertEqual(set(LOCALES), set(LANGUAGE_PROFILES) - {"generic"})
 
-    @unittest.skipIf(sys.version_info < (3, 11), "Project TOML loading requires Python 3.11+")
     def test_cli_uses_the_manuscript_project_from_another_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
