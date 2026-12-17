@@ -22,7 +22,8 @@ def site_data(bundle):
 
 def response(data, route, **query):
     suffix = '?' + urlencode(sorted(query.items())) if query else ''
-    return data['responses']['/api/research/' + route + suffix]
+    path = '/api/research/' + route + suffix
+    return data['responses'][data.get('response_aliases', {}).get(path, path)]
 
 
 def make_reader_project(root: Path) -> Path:

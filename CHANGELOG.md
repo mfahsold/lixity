@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Reduce offline website size by sharing identical research responses across
+  prepared queries while preserving each approved lookup.
+
 - Link English demo visitors directly to the canonical homepage and build
   workspace requests and offline resource keys from relative route names.
 

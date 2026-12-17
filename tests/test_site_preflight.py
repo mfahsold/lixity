@@ -54,6 +54,26 @@ def test_response_count_limit_is_distinct_from_byte_limit(monkeypatch):
     assert len(reads.responses) == 1 and len(reads.aliases) == 2
 
 
+def test_equal_prepared_reads_share_one_direct_target_only_when_smaller():
+    import lixity.site_export as export
+
+    reads = export._Reads("prepared")
+    payload = {"title": "Überfahrt <&>" * 10, "approved": True}
+    reads.add("record", payload, id="a")
+    reads.add("record", dict(payload), id="b")
+    reads.add("record", {"later": True}, id="b", companion=True)
+    reads.add("record", {**payload, "approved": 1}, id="c")
+    reads.add("claims", payload, id="a")
+    reads.add("record", {}, id="d")
+    reads.add("record", {}, id="e")
+    route = "/api/research/record?id="
+    assert reads.aliases[route + "b"] == route + "a"
+    assert reads.aliases[route + "b&project_token=prepared"] == route + "a"
+    assert set(reads.aliases.values()) <= reads.responses.keys()
+    assert set(reads.responses) == {route + key for key in "acde"} | {"/api/research/claims?id=a"}
+    assert reads.size == sum(export._site_data_size(table) - 2 for table in (reads.responses, reads.aliases))
+
+
 def test_response_aliases_respect_first_prepared_route():
     import lixity.site_export as export
 

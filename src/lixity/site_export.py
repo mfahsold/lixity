@@ -321,8 +321,22 @@ class _Reads:
         self.token = token
         self.responses: dict[str, Any] = {}
         self.aliases: dict[str, str] = {}
+        self._targets: dict[tuple[str, bytes], str] = {}
         self.size = 0
         self.bytes_by_route: dict[str, int] = {}
+
+    def _target(self, route: str, path: str, public: Any) -> str:
+        # Keep the first prepared answer even if a later call adds token variants.
+        if path in self.responses or path in self.aliases:
+            return self.aliases.get(path, path)
+        encoded = script_json(public).encode("utf-8")
+        key = (route, hashlib.sha256(encoded).digest())
+        target = self._targets.setdefault(key, path)
+        # Compare the actual wire representation, including JSON types.
+        if (target != path and _site_data_size(target) < len(encoded)
+                and script_json(self.responses[target]).encode("utf-8") == encoded):
+            return target
+        return path
 
     def add(self, route: str, payload: Any, *, companion: bool = False, **query: Any) -> None:
         public = _public_data(payload)
@@ -333,9 +347,7 @@ class _Reads:
                          {**parameters, "project_token": self.token, "research_token": self.token}]
         route_path = "/api/research/" + route
         paths = [route_path + "?" + urlencode(sorted(values.items())) if values else route_path for values in variants]
-        canonical = paths[0]
-        if canonical in self.aliases:
-            return
+        canonical = self._target(route, paths[0], public)
         for path in paths:
             if path in self.responses or path in self.aliases:
                 continue
