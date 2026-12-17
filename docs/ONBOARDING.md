@@ -9,8 +9,10 @@ preparing a reading copy.
 
 ## Try a revision before opening a project
 
-Open the [writing workshop](demo/report.html#workshop) from the welcome
-screen or project actions. Choose [Conflict](guides/word-echo-en.html#conflict)
+Try the [writing workshop](demo/report.html#workshop) in your browser.
+In the development workspace, open it from the welcome screen or project
+actions. Check [desktop availability](guides/installation.html#desktop)
+before downloading a preview. Choose [Conflict](guides/word-echo-en.html#conflict)
 and give each answer one more line. Who has to decide what happens next?
 
 [Compare the hallway scene](guides/word-echo-en.html#repetition).

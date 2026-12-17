@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Return to the localized home page from the public demo via the Lixity link.
+  Closing the workshop restores keyboard focus. The installation guides flag
+  workshop and sentence preview availability for the reviewed desktop preview.
+
 - Try hiding and restoring a sentence in Paragraph details. Compare the
   passage without editing the manuscript or changing its measurements.
 

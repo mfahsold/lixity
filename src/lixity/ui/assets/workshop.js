@@ -181,15 +181,40 @@
     else showSide(side);
     (picker.offsetWidth ? picker : sidebar.querySelector('[aria-current=true]')).focus();
   }
+  const workshopHash = /^#workshop(?:-([a-z]+))?$/;
+  const demoLink = document.querySelector('#demo-routes a[href="#workshop"]');
+  let opener = null;
   for (const trigger of document.querySelectorAll('[data-open-workshop]')) {
-    trigger.addEventListener('click', () => open());
+    trigger.addEventListener('click', () => {
+      opener = trigger;
+      open();
+    });
   }
+  demoLink?.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    // Preserve the reader entry and avoid scrolling to the hidden fragment.
+    history.pushState({workshopFromReader:true}, '', demoLink.hash);
+    route();
+  });
   function route() {
-    const match = /^#workshop(?:-([a-z]+))?$/.exec(location.hash);
-    if (match) open(lessons.find(item => item.id === match[1]));
+    const match = workshopHash.exec(location.hash);
+    if (!match) {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    opener = history.state?.workshopFromReader ? demoLink : null;
+    open(lessons.find(item => item.id === match[1]));
   }
   dialog.addEventListener('close', () => {
-    if (location.hash.startsWith('#workshop')) history.replaceState(history.state,'',location.pathname+location.search);
+    if (dialog.open) return;
+    const target = opener?.getClientRects().length ? opener :
+      document.querySelector('#demo-routes summary') || document.getElementById('manuscript-analysis-toggle');
+    opener = null;
+    target?.focus({preventScroll:true});
+    if (!workshopHash.test(location.hash)) return;
+    if (history.state?.workshopFromReader) history.back();
+    else history.replaceState(history.state, '', location.pathname + location.search);
   });
   window.addEventListener('hashchange', route);
   route();

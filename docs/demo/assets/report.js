@@ -21557,6 +21557,9 @@ window.LixityManuscriptLinks = {
     });
     updateGuide();
   }
+  function clearPendingDockAnchor(revision) {
+    if (pendingDockAnchor?.revision === revision) pendingDockAnchor = null;
+  }
   function restore(anchor, arrival, stillCurrent, didBegin) {
     if (!anchor) return;
     if (clampedAnchor && clampedAnchor.anchor !== anchor) clampedAnchor = null;
@@ -21567,18 +21570,18 @@ window.LixityManuscriptLinks = {
     var scheduledContext = sourceContext(), scheduledHash = anchor.panel.dataset.paragraphSha256;
     requestAnimationFrame(function() {
       if (stillCurrent && !stillCurrent()) {
-        if (pendingDockAnchor && pendingDockAnchor.revision === revision) pendingDockAnchor = null;
+        clearPendingDockAnchor(revision);
         return;
       }
       if (didBegin) didBegin();
       if (scheduledNavigationRevision !== passageNavigationRevision || revision !== arrangementRevision) {
-        if (pendingDockAnchor && pendingDockAnchor.revision === revision) pendingDockAnchor = null;
+        clearPendingDockAnchor(revision);
         return;
       }
       if (!anchor.panel.isConnected || !anchor.panel.getClientRects().length || sourceContext() !== scheduledContext ||
           anchor.panel.dataset.paragraphSha256 !== scheduledHash) {
         clampedAnchor = null;
-        if (pendingDockAnchor && pendingDockAnchor.revision === revision) pendingDockAnchor = null;
+        clearPendingDockAnchor(revision);
         return;
       }
       var scrollRoot = document.scrollingElement || document.documentElement;
@@ -21587,7 +21590,7 @@ window.LixityManuscriptLinks = {
       // gesture that actually moved this document supersedes the restoration.
       if (scheduledScrollIntent !== scrollIntentRevision && Math.abs(window.scrollY - scheduledScrollY) >= 1) {
         clampedAnchor = null;
-        if (pendingDockAnchor && pendingDockAnchor.revision === revision) pendingDockAnchor = null;
+        clearPendingDockAnchor(revision);
         return;
       }
       var top = anchor.panel.getBoundingClientRect().top;
@@ -21609,7 +21612,7 @@ window.LixityManuscriptLinks = {
         Math.abs(window.scrollY - before - offset) > 1 ?
         {anchor: anchor, scrollY: window.scrollY, context: sourceContext(), hash: anchor.panel.dataset.paragraphSha256} : null;
       if (arrival && window.LixityMotion) window.LixityMotion.passage(anchor.panel);
-      if (pendingDockAnchor && pendingDockAnchor.revision === revision) pendingDockAnchor = null;
+      clearPendingDockAnchor(revision);
     });
   }
   function retain(action) {
@@ -22481,6 +22484,22 @@ window.LixityManuscriptLinks = {
     if (dock) dock.scrollTop = 0;
     if (trigger) document.getElementById("reader-inspector-close").focus({preventScroll: true});
   }
+  function selectPassageRange(range) {
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  function linkPassage(panel, range) {
+    if (!range) {
+      var prose = panel.querySelector(".ptext-inner > p");
+      if (!prose) return;
+      range = document.createRange();
+      range.selectNodeContents(prose);
+    }
+    selectPassageRange(range);
+    var link = panel.querySelector("[data-manuscript-link-selection]");
+    if (link) link.click();
+  }
   function run(action) {
     if (!current || !current.isConnected) return;
     var panel = current, range = rangeFor(current) || savedRange, point = evidencePoint;
@@ -22490,11 +22509,7 @@ window.LixityManuscriptLinks = {
     if (action === "values") {
       inspectValues(panel, point, returnTarget);
     } else if (action === "excerpt") {
-      if (range) {
-        var selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
+      if (range) selectPassageRange(range);
       if (window.LixityExcerpt) window.LixityExcerpt.openForPanel(panel);
     } else if (action === "passage-suggestions") {
       window.LixityPassageSuggestions.open(panel);
@@ -22503,16 +22518,7 @@ window.LixityManuscriptLinks = {
         detail: {mode:"reader", passage:panel, opener:returnTarget}
       }));
     } else if (action === "link") {
-      if (!range) {
-        var pnode = panel.querySelector(".ptext-inner > p");
-        if (pnode) {
-          range = document.createRange();
-          range.selectNodeContents(pnode);
-        }
-      }
-      if (!range) return;
-      var selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
-      var link = panel.querySelector("[data-manuscript-link-selection]"); if (link) link.click();
+      linkPassage(panel, range);
     } else if (action === "companion") {
       requestTool("dossier", panel, returnTarget);
       var close = document.getElementById("workspace-reader-close");
@@ -23675,15 +23681,40 @@ window.LixityManuscriptLinks = {
     else showSide(side);
     (picker.offsetWidth ? picker : sidebar.querySelector('[aria-current=true]')).focus();
   }
+  const workshopHash = /^#workshop(?:-([a-z]+))?$/;
+  const demoLink = document.querySelector('#demo-routes a[href="#workshop"]');
+  let opener = null;
   for (const trigger of document.querySelectorAll('[data-open-workshop]')) {
-    trigger.addEventListener('click', () => open());
+    trigger.addEventListener('click', () => {
+      opener = trigger;
+      open();
+    });
   }
+  demoLink?.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    // Preserve the reader entry and avoid scrolling to the hidden fragment.
+    history.pushState({workshopFromReader:true}, '', demoLink.hash);
+    route();
+  });
   function route() {
-    const match = /^#workshop(?:-([a-z]+))?$/.exec(location.hash);
-    if (match) open(lessons.find(item => item.id === match[1]));
+    const match = workshopHash.exec(location.hash);
+    if (!match) {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    opener = history.state?.workshopFromReader ? demoLink : null;
+    open(lessons.find(item => item.id === match[1]));
   }
   dialog.addEventListener('close', () => {
-    if (location.hash.startsWith('#workshop')) history.replaceState(history.state,'',location.pathname+location.search);
+    if (dialog.open) return;
+    const target = opener?.getClientRects().length ? opener :
+      document.querySelector('#demo-routes summary') || document.getElementById('manuscript-analysis-toggle');
+    opener = null;
+    target?.focus({preventScroll:true});
+    if (!workshopHash.test(location.hash)) return;
+    if (history.state?.workshopFromReader) history.back();
+    else history.replaceState(history.state, '', location.pathname + location.search);
   });
   window.addEventListener('hashchange', route);
   route();

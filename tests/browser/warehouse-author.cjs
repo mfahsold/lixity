@@ -1,3 +1,4 @@
+const {checkRevisionPreview} = require('./support/revision-preview.cjs');
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
 const fs = require('node:fs');
@@ -202,6 +203,17 @@ async function checkWelcomeTasks(browser, directory) {
     const workspace = new URL(page.url());
     assert.match(workspace.pathname, /^\/w\/[a-f0-9]{32}\/$/);
     const api = new URL('api', workspace).href;
+
+    await page.locator('#project-controls').locator('..').locator('summary').first().click();
+    const workshop = page.locator('#project-controls [data-open-workshop]');
+    await workshop.click();
+    await expect(page.locator('#writing-workshop')).toBeVisible();
+    await expect(page.locator('#workshop .workshop-index button')).toHaveCount(12);
+    await page.keyboard.press('Escape');
+    await expect(workshop).toBeFocused();
+    await page.reload();
+    await checkRevisionPreview(page);
+    assert.deepEqual(fs.readFileSync(manuscript), original, 'The sentence preview is read-only');
 
     await page.goto(workspace.href + '#example-task-compare');
     await page.reload();

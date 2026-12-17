@@ -98,6 +98,15 @@ async function checkSupportContact(page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
+async function expectVisibleFocus(target) {
+  await expect(target).toBeFocused();
+  await expect.poll(() => target.evaluate(node => {
+    // Inline links can wrap. The center of the union can fall between lines.
+    return Array.from(node.getClientRects()).some(rect =>
+      node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)));
+  })).toBe(true);
+}
+
 async function checkHeroImage(page, theme, language = 'en') {
   const image = page.locator('.hero-film img');
   const locale = language === 'en' ? '' : '-' + language;
@@ -194,9 +203,26 @@ async function checkHeroImage(page, theme, language = 'en') {
           await page.keyboard.press('Escape');
           await expect(dialog).toBeHidden();
           await expect(page).toHaveURL(origin + '/lixity/' + demoReports[language]);
-          if (!await page.locator('#demo-routes a[href="#workshop"]').isVisible()) await page.locator("#demo-routes summary").click();
-          await page.locator('#demo-routes a[href="#workshop"]').click();
+          const routes = page.locator('#demo-routes summary');
+          const workshopLink = page.locator('#demo-routes a[href="#workshop"]');
+          await expectVisibleFocus(routes);
+          if (!await workshopLink.isVisible()) await routes.click();
+          await workshopLink.focus();
+          const position = await page.evaluate(() => scrollY);
+          await workshopLink.press('Enter');
           await expect(a).toHaveValue('Private A.');
+          await expect(dialog).toBeVisible();
+          await page.goBack();
+          await expect(dialog).toBeHidden();
+          await expectVisibleFocus(workshopLink);
+          await page.goForward();
+          await expect(dialog).toBeVisible();
+          await expect(b).toHaveValue('Private B. Again.');
+          await dialog.locator('[data-close-modal]').click();
+          await expect(dialog).toBeHidden();
+          await expect(page).toHaveURL(origin + '/lixity/' + demoReports[language]);
+          await expectVisibleFocus(workshopLink);
+          assert.equal(await page.evaluate(() => scrollY), position);
           assert.deepEqual(errors, []);
         } finally { await context.close(); }
       }

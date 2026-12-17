@@ -400,6 +400,23 @@ def installer_links(installers: list[dict[str, Any]], tag: str, *, preview: bool
     return links
 
 
+def _preview_scope(build: dict[str, Any], *, german: bool = False) -> str:
+    """Only make feature claims for the reviewed preview source."""
+    version = build["tag"]
+    if build["commit"] == "173d55527349abb8beccbd616d9003429939c8eb":
+        text = (
+            f'{version} enthält weder Schreibwerkstatt noch Satzprobe. '
+            '<a href="../demo/de/report.html#workshop">Beides online testen</a>'
+            if german else
+            f'{version} lacks the workshop and sentence preview. '
+            '<a href="../demo/report.html#workshop">Try both online</a>'
+        )
+    else:
+        text = (f"Die Desktop-Vorschau {version} kann sich vom Beispiel im Browser unterscheiden."
+                if german else f"Desktop preview {version} may differ from the browser example.")
+    return f'<p class="desktop-preview-scope">{text}</p>\n'
+
+
 def render(catalog: dict[str, Any], test_build: dict[str, Any] | None = None) -> str:
     validate_catalog(catalog)
     tag = catalog["tag"]
@@ -411,7 +428,7 @@ def render(catalog: dict[str, Any], test_build: dict[str, Any] | None = None) ->
             if preview_tag:
                 installers = test_build["installers"]
                 links = installer_links(installers, preview_tag, preview=True)
-                return (f'{render_platforms(links)}\n'
+                return (f'{_preview_scope(test_build)}{render_platforms(links)}\n'
                         f'<p id="desktop-test-downloads">These {test_build["tag"]} desktop preview builds are '
                         'available as direct downloads without a GitHub account. Choose a Download button for your system. '
                         'macOS builds use ad hoc signing, and Windows builds are unsigned. '
@@ -460,6 +477,9 @@ def render(catalog: dict[str, Any], test_build: dict[str, Any] | None = None) ->
 
 
 def render_german(catalog: dict[str, Any], test_build: dict[str, Any] | None) -> str:
+    validate_catalog(catalog)
+    if test_build is not None and catalog["tag"] is None:
+        validate_test_build(test_build)
     tag = catalog["tag"]
     preview_tag = test_build.get("preview_release_tag") if tag is None and test_build else None
     release = tag or preview_tag
@@ -473,7 +493,8 @@ def render_german(catalog: dict[str, Any], test_build: dict[str, Any] | None) ->
     note = ('<p>Die Vorschau ist ohne GitHub-Konto verfügbar. Mac-Dateien sind ohne Apple-Zertifikat '
             'signiert, Windows-Dateien sind unsigniert. Prüfe die Datei vor dem Öffnen.</p>\n'
             if preview_tag else '')
-    return (f'{render_platforms(links, german=True)}\n{note}'
+    scope = _preview_scope(test_build, german=True) if preview_tag and test_build else ''
+    return (f'{scope}{render_platforms(links, german=True)}\n{note}'
             f'{render_verification(installers, german=True)}\n'
             f'<p><a href="{RELEASES}/download/{release}/{CHECKSUMS}">Prüfsummen für alle Dateien</a> · '
             f'<a href="{RELEASES}/tag/{release}">Dateien auf GitHub ansehen</a></p>')

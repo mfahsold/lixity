@@ -166,6 +166,19 @@ class TestDesktopDownloads(unittest.TestCase):
             with self.subTest(bad_tag=bad_tag), self.assertRaises(ValueError):
                 desktop_downloads.validate_test_build({**PREVIEW_BUILD, "preview_release_tag": bad_tag})
 
+    def test_preview_scope_follows_reviewed_source(self):
+        catalog = {"schema_version": desktop_downloads.SCHEMA, "tag": None, "installers": []}
+        preview = {**PREVIEW_BUILD, "preview_release_tag": "desktop-preview-v0.9.3"}
+        reviewed = {**preview, "commit": "173d55527349abb8beccbd616d9003429939c8eb"}
+        for renderer, route, feature in (
+            (desktop_downloads.render, "../demo/report.html#workshop", "sentence preview"),
+            (desktop_downloads.render_german, "../demo/de/report.html#workshop", "Satzprobe"),
+        ):
+            html = renderer(catalog, reviewed)
+            self.assertLess(html.index(feature), html.index("desktop-download-grid"))
+            self.assertIn(f'href="{route}"', html)
+            self.assertNotIn(feature, renderer(catalog, preview))
+
     def test_test_build_requires_exact_targets_and_reviewed_metadata(self):
         artifacts = PREVIEW_BUILD["artifacts"]
         missing = {key: value for key, value in artifacts.items() if value != 104}
@@ -1473,6 +1486,27 @@ class TestPublicAnalyticsBoundary(unittest.TestCase):
 
 
 class TestPublicLanguages(unittest.TestCase):
+    def test_public_report_home_links_reach_the_matching_edition(self):
+        from lixity.ui.components import FAVICON_DATA_URI
+        from scripts.example_publications import _demo_home
+        from scripts.public_demos import DEMOS
+
+        exported = (
+            '<div><span class="product-name" role="img" aria-label="Lixity">'
+            f'<img src="{FAVICON_DATA_URI}" width="20" height="20" alt=""/>'
+            '<span aria-hidden="true">Lixity</span></span>'
+            '<div class="manuscript-reader-controls" id="manuscript-reader-controls" hidden></div></div>'
+        )
+        for language, demo in DEMOS.items():
+            with self.subTest(language=language):
+                document = _demo_home(exported, demo)
+                links = re.findall(r'data-demo-home href="([^"]+)" aria-label="Lixity · ([^"]+)"', document)
+                self.assertEqual(len(links), 2)
+                self.assertEqual(links[0], links[1])
+                target = "index.html" if language == "en" else f"index-{language}.html"
+                self.assertEqual(urljoin(f"/project/{demo.report_path}", links[0][0]), f"/project/{target}")
+                self.assertNotIn('role="img"', document)
+
     def test_home_social_metadata_reads_the_card_and_keeps_the_hero_screenshot(self):
         from unittest.mock import patch
 

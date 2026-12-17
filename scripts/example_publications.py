@@ -31,8 +31,9 @@ from lixity.ui.asset_bundle import (
     WORKSPACE_STYLES,
     bundle_assets,
 )
-from lixity.ui.components import script_json
+from lixity.ui.components import FAVICON_DATA_URI, script_json
 from scripts.build_demo_audio import read_reviewed_recording
+from scripts.build_public_site import page_path
 from scripts.example_project import (
     DEMO_MANUSCRIPT,
     DEMO_MANUSCRIPT_DE,
@@ -68,6 +69,24 @@ def _require(condition: bool, message: str) -> None:
         raise SystemExit(message)
 
 
+def _demo_home(document: str, demo: PublicDemo) -> str:
+    """Keep the public exit reachable when the navigation rail scrolls away."""
+    translations = json.loads((ROOT / "scripts/sandbox.json").read_text(encoding="utf-8"))["translations"]
+    label = html.escape(f'Lixity · {translations[demo.language]["homeLabel"]}')
+    prefix = "../" * len(PurePosixPath(demo.directory).parts)
+    attrs = f'data-demo-home href="{prefix}{page_path(demo.language)}" aria-label="{label}" title="{label}"'
+    icon = f'<img src="{FAVICON_DATA_URI}" width="20" height="20" alt=""/>'
+    brand = f'{icon}<span aria-hidden="true">Lixity</span>'
+    document = _replace_once(
+        document, f'<span class="product-name" role="img" aria-label="Lixity">{brand}</span>',
+        f'<a class="product-name" {attrs}>{brand}</a>', "public workspace brand",
+    )
+    toolbar = '<div class="manuscript-reader-controls" id="manuscript-reader-controls" hidden>'
+    return _replace_once(
+        document, toolbar, toolbar + f'<a class="demo-reader-home" {attrs}>{icon}</a>', "public reader controls",
+    )
+
+
 def _demo_entry(document: str) -> str:
     """Open the public example in its annotated manuscript on a bare URL."""
     body = '<body id="top" class="lixity-workspace has-reading"'
@@ -78,7 +97,15 @@ def _demo_entry(document: str) -> str:
     # Keep the sticky toolbar stable when the counter switches between a
     # specific paragraph and the total number of marked paragraphs.
     styles = (
-        '<style>@media (max-width: 30rem) {\n'
+        '<style>\n'
+        'a.product-name[data-demo-home] { min-block-size: 44px; min-inline-size: 24px; }\n'
+        '.demo-reader-home { display: none; }\n'
+        '@media screen and (max-width: 1099px) {\n'
+        '  .demo-reader-home { display: inline-grid; place-items: center; inline-size: 36px; align-self: stretch; min-block-size: 36px; }\n'
+        '}\n'
+        '@media (max-width: 30rem) {\n'
+        '  [data-demo-entry] .reader-chapter { min-inline-size: 4rem; flex-basis: 4rem; }\n'
+        '  [data-demo-entry] .reader-chapter select { padding-inline-start: .25rem; }\n'
         '  [data-demo-entry] .reader-analysis-controls .reader-outlier-navigation {\n'
         '    inline-size: min(100%, 17rem);\n'
         '  }\n'
@@ -317,6 +344,7 @@ def _review_report(
 ) -> tuple[str, bool, dict[str, bytes]]:
     """Apply the shared entry, language metadata and public measurement policy."""
     document = _demo_entry(bundle.files["index.html"].decode("utf-8"))
+    document = _demo_home(document, demo)
     document, shared_assets = _externalize_report_assets(document, demo)
     document = _replace_title(document, title)
     language_name = html.escape(demo.language_name)

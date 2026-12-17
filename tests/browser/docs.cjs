@@ -1,3 +1,4 @@
+const {checkRevisionPreview} = require('./support/revision-preview.cjs');
 const {openAnalysisSettings, selectMetric, setAnalysisOption} = require('./support/analysis-controls.cjs');
 const {launchChromium, playwrightModule, fullMatrix} = require('../../scripts/browser_tools.cjs');
 // Validate the public static site without contacting production or loading private data.
@@ -1295,12 +1296,23 @@ async function checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch) 
     await page.goto(url);
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
     await expect(page.locator('body')).toHaveAttribute('data-read-only', 'true');
+    const brand = page.locator('a.product-name[data-demo-home]');
+    const destination = site + (home || 'index.html');
+    assert.equal(await brand.evaluate(a => a.href), destination);
     if (!javaScriptEnabled) {
       await expect(page.locator('#chapters .ptext p').first()).toBeVisible();
       await expect(page.locator('#view-pane-research')).toBeHidden();
       await expect(page.locator('#chapters .reader-comparison-value:visible')).toHaveCount(0);
       continue;
     }
+    await checkDemoLanding(page, url);
+    const exit = width === 1440 ? brand : page.locator('a.demo-reader-home[data-demo-home]');
+    await expect(exit).toBeInViewport({ratio:1});
+    await expect(exit).toHaveAccessibleName(/Lixity/);
+    if (hasTouch) await exit.tap();
+    else await exit.click();
+    await expect(page).toHaveURL(destination);
+    await page.goBack();
     await checkDemoLanding(page, url);
     const routes = page.locator('#demo-routes');
     await routes.locator('summary').click();
@@ -1341,6 +1353,7 @@ async function checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch) 
     await expect(analysis).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('#chapters .reader-comparison-value:visible')).toHaveCount(0);
 
+    if (establishedDemo) await checkRevisionPreview(page);
     if (width === 1440 && establishedDemo) {
       await page.goto(site + home);
       await page.goto(`${url}#ch-2`);
