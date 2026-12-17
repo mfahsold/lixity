@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Reject non-boolean preview flags before research ingestion or purge. Check
+  distinct length and media declarations even when records share retained bytes.
+
 - Speed up dialogue tag lookup in chapters with many quotations by indexing
   quote boundaries. Use the same turn calculations for chapters and whole manuscripts.
 

@@ -1149,7 +1149,11 @@ if ancestry verification did not complete. `manifest_capacity` reports
 limit, `warnings` contains an advisory capacity warning without failing integrity.
 The audit checks accepted revision objects, retained source/text bytes, citations
 and dossier media pins; it does not establish factual accuracy, fully decode
-media or check search-index freshness.
+media or check search-index freshness. When records share bytes, the audit
+checks each distinct declared length, media type and applicable PDF validation rule.
+For Python `ingest` and `purge`, pass `dry_run=True` to preview. Omitting it
+or passing `False` requests a write. Other values raise `ResearchError` before
+the operation starts. Checkpoint imports only accept `dry_run=False` or omission.
 For exact output formats and defaults, inspect the selected command's `--help` or
 `lixity about --section commands`. `--pager` requires explicit use with a human format and
 interactive input/output; pipes never start one. Progress phases use stderr,

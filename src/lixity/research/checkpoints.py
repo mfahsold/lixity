@@ -330,7 +330,7 @@ def ingest(project: str | Path, files: Sequence[str | Path] | None = None, *, ch
            progress_callback: Callable[[str, str], None] | None = None) -> dict[str, Any]:
     if allow_retention is not True:
         raise ResearchError("Explicit local retention permission is required (--allow-retention)")
-    if dry_run:
+    if dry_run is not False:
         raise ResearchError("Checkpoint imports cannot use --dry-run; ordinary ingest previews do not write")
     repository = Repository(project)
     snapshot = repository.snapshot()

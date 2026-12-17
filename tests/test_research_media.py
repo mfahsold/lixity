@@ -245,3 +245,52 @@ def test_media_range_requests_stream_without_full_blob_read(project, media):
             assert sliced.status == 206 and sliced.body == media[1][1:5]
             invalid = server.request(url, headers={"Range": "bytes=999999-"})
             assert invalid.status == 416
+
+
+def test_image_entry_points_reject_non_image_media_without_publication(project, media):
+    filename, content, _ = media
+    dossier = api.create_dossier(project, "Images", "Only images here.")["dossier_id"]
+    repository = Repository(project)
+    before = repository.snapshot()
+    with pytest.raises(ResearchError, match="PNG"):
+        api.ingest_image(project, content, filename=filename, allow_retention=True)
+    with pytest.raises(ResearchError, match="PNG"):
+        api.attach_dossier_image(
+            project, dossier, content, filename=filename, expected_snapshot=before.digest,
+            expected_revision=1, allow_retention=True,
+        )
+    assert repository.snapshot().digest == before.digest
+
+
+def test_audit_checks_distinct_descriptors_even_when_bytes_are_shared(project):
+    for title in ("First", "Second"):
+        api.ingest_media(project, mp4(), filename="clip.mp4", title=title, allow_retention=True)
+    snapshot = Repository(project).snapshot()
+    first, second = [record for record in snapshot.records.values() if isinstance(record, SourceVersion)]
+    assert first.blob == second.blob
+    invalid = second.blob.model_copy(update={"byte_length": second.blob.byte_length + 1})
+    snapshot.records[second.id] = second.model_copy(update={"blob": invalid})
+    with patch.object(Repository, "snapshot", return_value=snapshot):
+        report = api.audit(project)
+    assert not report["ok"]
+    assert "length mismatch" in report["errors"][0]
+    assert api.audit(project)["ok"]
+
+
+def test_ingest_and_purge_reject_non_boolean_previews_before_writing(project):
+    captured = api.ingest_media(project, mp4(), filename="clip.mp4", allow_retention=True)
+    source = captured["source_id"]
+    for invalid in (None, 0, "", "false"):
+        with pytest.raises(ResearchError, match="dry_run"):
+            api.ingest(project, project / "manuscript.md", allow_retention=True, dry_run=invalid)
+        with pytest.raises(ResearchError, match="--dry-run"):
+            api.ingest_checkpoint(
+                project, [project / "manuscript.md"], checkpoint="invalid.json",
+                allow_retention=True, dry_run=invalid,
+            )
+        with pytest.raises(ResearchError, match="dry_run"):
+            api.purge(project, source, dry_run=invalid)
+    preview = api.purge(project, source, dry_run=True)
+    assert preview["snapshot"] == captured["snapshot"]
+    assert preview["deleted_blobs"]
+    assert api.audit(project)["ok"]

@@ -325,6 +325,200 @@ def _read_source_bytes(path: Path) -> bytes:
     return content
 
 
+def _capture_source(
+    snapshot: Snapshot, path: Path, *, source_id: str | None, title: str | None,
+    language: str | None, actor: str, generic: bool, planned_source_id: str | None,
+    context: Mapping[str, Any] | None, origin_url: str | None,
+) -> tuple[Source, SourceVersion | None, SourceContext]:
+    if source_id:
+        source = snapshot.get(Reference(id=source_id), Source)
+        if (title is not None and title != source.title) or (
+            language is not None and language != source.language
+        ):
+            raise ResearchError("Source refresh cannot change its title or language in this pilot")
+    else:
+        values = envelope(snapshot.project.id, actor)
+        values.update(
+            title=title or path.name,
+            language=language or ("generic" if generic else snapshot.project.language),
+        )
+        if planned_source_id is not None:
+            values["id"] = planned_source_id
+        source = Source.model_validate(values)
+
+    versions = [
+        record
+        for record in snapshot.records.values()
+        if isinstance(record, SourceVersion) and record.source_ref.id == source.id
+    ]
+    latest = max(versions, key=lambda record: record.sequence) if versions else None
+    source_context = (
+        SourceContext.model_validate(dict(context))
+        if context is not None
+        else latest.context
+        if latest
+        else SourceContext()
+    )
+    if origin_url is not None:
+        source_context = SourceContext.model_validate(
+            {**source_context.model_dump(), "origin_url": origin_url}
+        )
+    return source, latest, source_context
+
+
+@dataclass(frozen=True)
+class _ExtractedText:
+    text: str
+    spans: list[tuple[int, int]]
+    warnings: list[str]
+    implementation: Literal[
+        "utf8-paragraphs/1", "baidu-unlimited-ocr/1", "tesseract-cli/1", "poppler-native/1"
+    ]
+    newly_extracted_pdf: bool = False
+
+
+def _pdf_text(
+    repository: Repository, snapshot: Snapshot, latest: SourceVersion | None,
+    content: bytes, checksum: str, allow_fallback: bool,
+    progress_callback: Callable[[str, str], None] | None,
+) -> _ExtractedText:
+    prior = [
+        record
+        for record in snapshot.records.values()
+        if isinstance(record, Extraction)
+        and latest is not None
+        and record.source_version_ref.id == latest.id
+    ]
+    retained_only = (
+        latest is not None and latest.schema_version == "research-local/9" and not prior
+    )
+    if latest is not None and latest.blob.sha256 == checksum and not retained_only:
+        if progress_callback:
+            progress_callback("read", "Verifying retained PDF extraction...")
+        repository.read_blob(latest.blob)
+        if len(prior) != 1:
+            raise ResearchError("PDF refresh requires one verified retained extraction")
+        text = repository.read_blob(prior[0].text_blob).decode("utf-8")
+        passages = sorted(
+            (
+                record
+                for record in snapshot.records.values()
+                if isinstance(record, Passage) and record.extraction_ref.id == prior[0].id
+            ),
+            key=lambda record: record.start,
+        )
+        if any(text[passage.start : passage.end] != passage.verbatim for passage in passages):
+            raise ResearchError("Retained PDF extraction does not match its passages")
+        spans = [(passage.start, passage.end) for passage in passages]
+        implementation = snapshot.get(prior[0].activity_ref, Activity).implementation
+        return _ExtractedText(text, spans, [], implementation, False)
+
+    if progress_callback:
+        progress_callback(
+            "ocr", "Rasterizing PDF pages and extracting text via OCR/poppler..."
+        )
+    from ..env import ocr_fallback_enabled
+
+    effective_fallback = allow_fallback or ocr_fallback_enabled()
+    # Extract the exact bytes retained below, even if the caller replaces its file.
+    with tempfile.TemporaryDirectory(prefix="lixity-source-") as directory:
+        stable_path = Path(directory) / "source.pdf"
+        stable_path.write_bytes(content)
+        ocr_res = extract_pdf_document(stable_path, allow_fallback=effective_fallback)
+    return _ExtractedText(
+        ocr_res.full_text, ocr_res.spans, ocr_res.warnings, ocr_res.implementation_id, True
+    )
+
+
+def _plain_text(content: bytes) -> _ExtractedText:
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ResearchError(
+            "Text sources must be UTF-8; use a .pdf file for PDF extraction"
+        ) from None
+    spans = [
+        (match.start(), match.start() + len(match.group().rstrip()))
+        for match in re.finditer(r"\S.*?(?=\n\s*\n|\Z)", text, re.DOTALL)
+    ]
+    return _ExtractedText(text, spans, [], "utf8-paragraphs/1")
+
+
+def _extraction_records(
+    snapshot: Snapshot, source: Source, version: SourceVersion, actor: str,
+    extracted: _ExtractedText, text_blob: Blob, is_pdf: bool,
+    progress_callback: Callable[[str, str], None] | None,
+) -> list[Entity]:
+    activity = Activity(
+        **envelope(snapshot.project.id, actor),
+        source_version_ref=reference(version),
+        schema_version=(
+            "research-local/4"
+            if extracted.implementation in {"tesseract-cli/1", "poppler-native/1"}
+            else "research-local/1"
+        ),
+        operation="extract_ocr" if is_pdf else "extract_utf8",
+        implementation=extracted.implementation,
+        status="succeeded",
+    )
+    extraction = Extraction(
+        **envelope(snapshot.project.id, actor),
+        source_version_ref=reference(version),
+        activity_ref=reference(activity),
+        text_blob=text_blob,
+    )
+    records: list[Entity] = [activity, extraction]
+    if progress_callback:
+        progress_callback("passages", f"Segmenting {len(extracted.spans)} verified passages...")
+    for start, end in extracted.spans:
+        records.append(
+            Passage(
+                **envelope(snapshot.project.id, actor),
+                extraction_ref=reference(extraction),
+                start=start,
+                end=end,
+                verbatim=extracted.text[start:end],
+                language=source.language,
+            )
+        )
+    return records
+
+
+def _capture_version(
+    snapshot: Snapshot, source: Source, latest: SourceVersion | None, source_context: SourceContext,
+    actor: str, blob: Blob, *, retained_media: bool,
+) -> SourceVersion:
+    return SourceVersion(
+        **envelope(snapshot.project.id, actor),
+        source_ref=reference(source),
+        schema_version=(
+            "research-local/9" if retained_media
+            else "research-local/3" if source_context.external_reference
+            else "research-local/2" if source_context.origin_url
+            else "research-local/1"
+        ),
+        sequence=latest.sequence + 1 if latest else 1,
+        blob=blob,
+        retention_confirmed=True,
+        context=source_context,
+    )
+
+
+def _capture_summary(
+    source: Source, dry_run: bool, extracted: _ExtractedText | None, media_type: str,
+) -> dict[str, Any]:
+    result: dict[str, Any] = {
+        "schema_version": "research-ingest-local/1",
+        "source_id": source.id,
+        "dry_run": dry_run,
+        "passages": len(extracted.spans) if extracted else 0,
+        "warnings": extracted.warnings if extracted else [],
+    }
+    if not extracted:
+        result["media_type"] = media_type
+    return result
+
+
 def _prepare_ingest(
     repository: Repository,
     snapshot: Snapshot,
@@ -354,275 +548,70 @@ def _prepare_ingest(
             else "Source must be a local PDF file"
         )
 
-    records: list[Entity] = []
-    if source_id:
-        source = snapshot.get(Reference(id=source_id), Source)
-        if (title is not None and title != source.title) or (
-            language is not None and language != source.language
-        ):
-            raise ResearchError("Source refresh cannot change its title or language in this pilot")
-    else:
-        values = envelope(snapshot.project.id, actor)
-        values.update(
-            title=title or path.name,
-            language=language or ("generic" if is_image or is_video else snapshot.project.language),
-        )
-        if planned_source_id is not None:
-            values["id"] = planned_source_id
-        source = Source.model_validate(values)
-        records.append(source)
-
-    versions = [
-        record
-        for record in snapshot.records.values()
-        if isinstance(record, SourceVersion) and record.source_ref.id == source.id
-    ]
-    latest = max(versions, key=lambda record: record.sequence) if versions else None
-    source_context = (
-        SourceContext.model_validate(dict(context))
-        if context is not None
-        else latest.context
-        if latest
-        else SourceContext()
+    source, latest, source_context = _capture_source(
+        snapshot, path, source_id=source_id, title=title, language=language, actor=actor,
+        generic=is_image or is_video, planned_source_id=planned_source_id,
+        context=context, origin_url=origin_url,
     )
-    if origin_url is not None:
-        source_context = SourceContext.model_validate(
-            {**source_context.model_dump(), "origin_url": origin_url}
-        )
-
     if progress_callback:
         progress_callback("read", f"Reading source file {path.name}...")
 
     content = _read_source_bytes(path)
-    if expected_source_digest is not None and digest(content) != expected_source_digest:
+    checksum = digest(content)
+    if expected_source_digest is not None and checksum != expected_source_digest:
         raise ResearchError("Source file bytes changed since checkpoint creation")
+    extracted = None
     if is_image or is_video or (is_pdf and retain_only):
-        image = (
-            validate_image(content, filename=path.name)
-            if is_image
-            else validate_media(content, filename=path.name)
+        validate = validate_image if is_image else validate_media
+        media_type = validate(content, filename=path.name)["media_type"]
+    elif is_pdf:
+        media_type = "application/pdf"
+        extracted = _pdf_text(
+            repository, snapshot, latest, content, checksum, allow_fallback, progress_callback
         )
-        checksum = digest(content)
-        if (
-            latest is not None
-            and latest.blob.sha256 == checksum
-            and latest.context == source_context
-        ):
-            repository.read_blob(latest.blob)
-            result = {
-                "schema_version": "research-ingest-local/1",
-                "source_id": source.id,
-                "source_version_id": latest.id,
-                "snapshot": snapshot.digest,
-                "unchanged": True,
-                "dry_run": dry_run,
-                "passages": 0,
-                "warnings": [],
-                "media_type": image["media_type"],
-            }
-            return _PreparedCapture([], {}, result, source.id, latest.id, source.title)
-        version = SourceVersion(
-            **envelope(snapshot.project.id, actor),
-            source_ref=reference(source),
-            schema_version=(
-                "research-local/9"
-                if not is_image
-                else "research-local/3"
-                if source_context.external_reference
-                else "research-local/2"
-                if source_context.origin_url
-                else "research-local/1"
-            ),
-            sequence=latest.sequence + 1 if latest else 1,
-            blob=Blob(sha256=checksum, byte_length=len(content), media_type=image["media_type"]),
-            retention_confirmed=True,
-            context=source_context,
-        )
-        records.append(version)
-        result = {
-            "schema_version": "research-ingest-local/1",
-            "source_id": source.id,
-            "source_version_id": version.id,
-            "unchanged": False,
-            "passages": 0,
-            "dry_run": dry_run,
-            "warnings": [],
-            "media_type": image["media_type"],
-        }
-        return _PreparedCapture(
-            records,
-            {checksum: content},
-            result,
-            source.id,
-            latest.id if latest else None,
-            source.title,
-        )
-    blobs_to_commit: dict[str, bytes] = {}
-    extraction_warnings: list[str] = []
-    implementation: Literal[
-        "utf8-paragraphs/1", "baidu-unlimited-ocr/1", "tesseract-cli/1", "poppler-native/1"
-    ]
-    added_extraction = False
-    if is_pdf:
-        prior = [
-            record
-            for record in snapshot.records.values()
-            if isinstance(record, Extraction)
-            and latest is not None
-            and record.source_version_ref.id == latest.id
-        ]
-        retained_only = (
-            latest is not None and latest.schema_version == "research-local/9" and not prior
-        )
-        if latest is not None and latest.blob.sha256 == digest(content) and not retained_only:
-            if progress_callback:
-                progress_callback("read", "Verifying retained PDF extraction...")
-            repository.read_blob(latest.blob)
-            if len(prior) != 1:
-                raise ResearchError("PDF refresh requires one verified retained extraction")
-            text = repository.read_blob(prior[0].text_blob).decode("utf-8")
-            passages = sorted(
-                (
-                    record
-                    for record in snapshot.records.values()
-                    if isinstance(record, Passage) and record.extraction_ref.id == prior[0].id
-                ),
-                key=lambda record: record.start,
-            )
-            if any(text[passage.start : passage.end] != passage.verbatim for passage in passages):
-                raise ResearchError("Retained PDF extraction does not match its passages")
-            spans = [(passage.start, passage.end) for passage in passages]
-            implementation = snapshot.get(prior[0].activity_ref, Activity).implementation
-        else:
-            added_extraction = True
-            if progress_callback:
-                progress_callback(
-                    "ocr", "Rasterizing PDF pages and extracting text via OCR/poppler..."
-                )
-            from ..env import ocr_fallback_enabled
-
-            effective_fallback = allow_fallback or ocr_fallback_enabled()
-            # Extract the exact bytes retained below, even if the caller replaces its file.
-            with tempfile.TemporaryDirectory(prefix="lixity-source-") as directory:
-                stable_path = Path(directory) / "source.pdf"
-                stable_path.write_bytes(content)
-                ocr_res = extract_pdf_document(stable_path, allow_fallback=effective_fallback)
-            text = ocr_res.full_text
-            spans = ocr_res.spans
-            extraction_warnings = ocr_res.warnings
-            implementation = ocr_res.implementation_id
-        if not spans or len(spans) > 5000:
-            raise ResearchError("Source must contain between 1 and 5000 nonempty paragraphs")
-        operation: Literal["extract_utf8", "extract_ocr"] = "extract_ocr"
-        source_checksum = digest(content)
-        text_bytes = text.encode("utf-8")
-        text_checksum = digest(text_bytes)
-        source_blob = Blob(
-            sha256=source_checksum, byte_length=len(content), media_type="application/pdf"
-        )
-        text_blob = Blob(sha256=text_checksum, byte_length=len(text_bytes), media_type="text/plain")
-        blobs_to_commit[source_checksum] = content
-        blobs_to_commit[text_checksum] = text_bytes
     else:
-        try:
-            text = content.decode("utf-8")
-        except UnicodeDecodeError:
-            raise ResearchError(
-                "Text sources must be UTF-8; use a .pdf file for PDF extraction"
-            ) from None
-        spans = [
-            (match.start(), match.start() + len(match.group().rstrip()))
-            for match in re.finditer(r"\S.*?(?=\n\s*\n|\Z)", text, re.DOTALL)
-        ]
-        if not spans or len(spans) > 5000:
-            raise ResearchError("Source must contain between 1 and 5000 nonempty paragraphs")
-        operation = "extract_utf8"
-        implementation = "utf8-paragraphs/1"
-        source_checksum = digest(content)
-        source_blob = Blob(
-            sha256=source_checksum, byte_length=len(content), media_type="text/plain"
-        )
-        text_blob = source_blob
-        blobs_to_commit[source_checksum] = content
+        media_type = "text/plain"
+        extracted = _plain_text(content)
+    if extracted and not 1 <= len(extracted.spans) <= 5000:
+        raise ResearchError("Source must contain between 1 and 5000 nonempty paragraphs")
 
+    result = _capture_summary(source, dry_run, extracted, media_type)
     if (
         latest is not None
-        and latest.blob.sha256 == source_checksum
+        and latest.blob.sha256 == checksum
         and latest.context == source_context
-        and not added_extraction
+        and not (extracted and extracted.newly_extracted_pdf)
     ):
         repository.read_blob(latest.blob)
-        result = {
-            "schema_version": "research-ingest-local/1",
-            "source_id": source.id,
-            "source_version_id": latest.id,
-            "snapshot": snapshot.digest,
-            "unchanged": True,
-            "dry_run": dry_run,
-            "passages": len(spans),
-            "warnings": extraction_warnings,
-        }
+        result.update(source_version_id=latest.id, snapshot=snapshot.digest, unchanged=True)
         return _PreparedCapture([], {}, result, source.id, latest.id, source.title)
 
-    version = SourceVersion(
-        **envelope(snapshot.project.id, actor),
-        source_ref=reference(source),
-        schema_version=(
-            "research-local/3"
-            if source_context.external_reference
-            else "research-local/2"
-            if source_context.origin_url
-            else "research-local/1"
-        ),
-        sequence=latest.sequence + 1 if latest else 1,
-        blob=source_blob,
-        retention_confirmed=True,
-        context=source_context,
+    version = _capture_version(
+        snapshot, source, latest, source_context, actor,
+        Blob(sha256=checksum, byte_length=len(content), media_type=media_type),
+        retained_media=not extracted and not is_image,
     )
-    activity = Activity(
-        **envelope(snapshot.project.id, actor),
-        source_version_ref=reference(version),
-        schema_version=(
-            "research-local/4"
-            if implementation in {"tesseract-cli/1", "poppler-native/1"}
-            else "research-local/1"
-        ),
-        operation=operation,
-        implementation=implementation,
-        status="succeeded",
-    )
-    extraction = Extraction(
-        **envelope(snapshot.project.id, actor),
-        source_version_ref=reference(version),
-        activity_ref=reference(activity),
-        text_blob=text_blob,
-    )
-    records.extend([version, activity, extraction])
-    if progress_callback:
-        progress_callback("passages", f"Segmenting {len(spans)} verified passages...")
-    for start, end in spans:
-        records.append(
-            Passage(
-                **envelope(snapshot.project.id, actor),
-                extraction_ref=reference(extraction),
-                start=start,
-                end=end,
-                verbatim=text[start:end],
-                language=source.language,
-            )
-        )
-    result = {
-        "schema_version": "research-ingest-local/1",
-        "source_id": source.id,
-        "source_version_id": version.id,
-        "unchanged": False,
-        "passages": len(spans),
-        "dry_run": dry_run,
-        "warnings": extraction_warnings,
-    }
+    records: list[Entity] = [] if source_id else [source]
+    records.append(version)
+    blobs = {checksum: content}
+    if extracted:
+        text_blob = version.blob
+        if is_pdf:
+            data = extracted.text.encode("utf-8")
+            text_blob = Blob(sha256=digest(data), byte_length=len(data), media_type="text/plain")
+            blobs[text_blob.sha256] = data
+        records.extend(_extraction_records(
+            snapshot, source, version, actor, extracted, text_blob, is_pdf, progress_callback
+        ))
+    result.update(source_version_id=version.id, unchanged=False)
     return _PreparedCapture(
-        records, blobs_to_commit, result, source.id, latest.id if latest else None, source.title
+        records, blobs, result, source.id, latest.id if latest else None, source.title
     )
+
+
+def _check_dry_run(dry_run: bool) -> None:
+    if type(dry_run) is not bool:
+        raise ResearchError("dry_run must be a boolean")
 
 
 def ingest(
@@ -652,6 +641,7 @@ def ingest(
     """
     if allow_retention is not True:
         raise ResearchError("Explicit local retention permission is required (--allow-retention)")
+    _check_dry_run(dry_run)
     repository = Repository(project)
     snapshot = repository.snapshot()
     if expected_snapshot is not None and snapshot.digest != expected_snapshot:
@@ -798,81 +788,172 @@ def list_dossier_images(
     }
 
 
-def ingest_image(
-    project: str | Path,
-    content: bytes,
-    *,
-    filename: str,
-    allow_retention: bool = False,
-    source_id: str | None = None,
-    title: str | None = None,
-    context: Mapping[str, Any] | None = None,
-    origin_url: str | None = None,
-    expected_snapshot: str | None = None,
-    actor: str = "local-author",
-) -> dict[str, Any]:
-    """Capture explicitly authorized local raster bytes through ordinary ingest."""
-    if allow_retention is not True:
+def _check_attachment(
+    alt: str, caption: str | None, reason: str | None, expected_revision: int, expected_snapshot: str,
+) -> None:
+    if not isinstance(alt, str) or len(alt) > MAX_IMAGE_ALT_CHARS or "\n" in alt or "\r" in alt:
+        raise ResearchError("Image alternative text must be one line of at most 1000 characters")
+    if caption is not None and (
+        not isinstance(caption, str) or len(caption) > MAX_IMAGE_CAPTION_CHARS
+    ):
+        raise ResearchError("Image caption must be text of at most 10000 characters")
+    if reason is not None and (
+        not isinstance(reason, str) or not reason.strip() or len(reason) > 2000
+    ):
         raise ResearchError(
-            "Explicit local retention permission is required (allow_retention: true)"
+            "Image attachment reason must be nonblank text of at most 2000 characters"
         )
-    validate_image(content, filename=filename)
-    return ingest_media(
-        project,
-        content,
-        filename=filename,
-        allow_retention=allow_retention,
-        source_id=source_id,
-        title=title,
-        context=context,
-        origin_url=origin_url,
-        expected_snapshot=expected_snapshot,
-        actor=actor,
-    )
+    if (
+        type(expected_revision) is not int
+        or expected_revision < 1
+        or not isinstance(expected_snapshot, str)
+    ):
+        raise ResearchError("Image attachment requires an expected snapshot and dossier revision")
 
 
-def ingest_media(
-    project: str | Path,
-    content: bytes,
-    *,
-    filename: str,
-    allow_retention: bool = False,
-    source_id: str | None = None,
-    title: str | None = None,
-    context: Mapping[str, Any] | None = None,
-    origin_url: str | None = None,
-    expected_snapshot: str | None = None,
-    actor: str = "local-author",
-) -> dict[str, Any]:
-    """Retain an explicitly selected document/video or image without extraction."""
-    if allow_retention is not True:
-        raise ResearchError(
-            "Explicit local retention permission is required (allow_retention: true)"
+@dataclass(frozen=True)
+class _MediaCapture:
+    """Bind the allowed formats at the API boundary, never from request options."""
+
+    images_only: bool
+
+    def ingest_media(
+        self,
+        project: str | Path,
+        content: bytes,
+        *,
+        filename: str,
+        allow_retention: bool = False,
+        source_id: str | None = None,
+        title: str | None = None,
+        context: Mapping[str, Any] | None = None,
+        origin_url: str | None = None,
+        expected_snapshot: str | None = None,
+        actor: str = "local-author",
+    ) -> dict[str, Any]:
+        """Retain selected media without extraction. ingest_image accepts PNG/JPEG only."""
+        if allow_retention is not True:
+            raise ResearchError(
+                "Explicit local retention permission is required (allow_retention: true)"
+            )
+        if self.images_only or Path(filename).suffix.lower() in IMAGE_SUFFIXES:
+            validate_image(content, filename=filename)
+        else:
+            validate_media(content, filename=filename)
+        expected_snapshot = (
+            expected_snapshot
+            if expected_snapshot is not None
+            else Repository(project).snapshot().digest
         )
-    if Path(filename).suffix.lower() in IMAGE_SUFFIXES:
-        validate_image(content, filename=filename)
-    else:
-        validate_media(content, filename=filename)
-    expected_snapshot = (
-        expected_snapshot
-        if expected_snapshot is not None
-        else Repository(project).snapshot().digest
-    )
-    with tempfile.TemporaryDirectory(prefix="lixity-image-") as directory:
-        path = Path(directory) / ("image" + Path(filename).suffix.lower())
-        path.write_bytes(content)
-        return ingest(
-            project,
-            path,
-            allow_retention=True,
-            source_id=source_id,
-            title=title if source_id else title or Path(filename).name,
-            context=context,
-            origin_url=origin_url,
-            expected_snapshot=expected_snapshot,
-            retain_only=True,
+        with tempfile.TemporaryDirectory(prefix="lixity-image-") as directory:
+            path = Path(directory) / ("image" + Path(filename).suffix.lower())
+            path.write_bytes(content)
+            return ingest(
+                project,
+                path,
+                allow_retention=True,
+                source_id=source_id,
+                title=title if source_id else title or Path(filename).name,
+                context=context,
+                origin_url=origin_url,
+                expected_snapshot=expected_snapshot,
+                retain_only=True,
+                actor=actor,
+            )
+
+    def attach_dossier_media(
+        self,
+        project: str | Path,
+        dossier_id: str,
+        content: bytes,
+        *,
+        filename: str,
+        expected_snapshot: str,
+        expected_revision: int,
+        allow_retention: bool = False,
+        alt: str = "",
+        caption: str | None = None,
+        section: str | None = None,
+        replace_reference: str | None = None,
+        title: str | None = None,
+        context: Mapping[str, Any] | None = None,
+        origin_url: str | None = None,
+        reason: str | None = None,
+        change_kind: str = "supersession",
+        actor: str = "local-author",
+    ) -> dict[str, Any]:
+        """Commit media and a dossier revision together. attach_dossier_image accepts PNG/JPEG only."""
+        from .revisions import _apply_changes, _record, _view
+
+        if self.images_only:
+            validate_image(content, filename=filename)
+        if allow_retention is not True:
+            raise ResearchError(
+                "Explicit local retention permission is required (allow_retention: true)"
+            )
+        _check_attachment(alt, caption, reason, expected_revision, expected_snapshot)
+        repository = Repository(project)
+        snapshot = repository.snapshot()
+        previous = _record(snapshot, "dossier", dossier_id)
+        if not isinstance(previous, Dossier):
+            raise ResearchError("Image attachment requires a dossier")
+        if snapshot.digest != expected_snapshot or previous.revision != expected_revision:
+            raise ResearchConflictError(
+                "Research snapshot or dossier revision changed; reload and retry attachment"
+            )
+        is_image = Path(filename).suffix.lower() in IMAGE_SUFFIXES
+        if not self.images_only:
+            validate = validate_image if is_image else validate_media
+            validate(content, filename=filename)
+        with tempfile.TemporaryDirectory(prefix="lixity-image-") as directory:
+            path = Path(directory) / ("image" + Path(filename).suffix.lower())
+            path.write_bytes(content)
+            prepared = _prepare_ingest(
+                repository,
+                snapshot,
+                path,
+                title=title or Path(filename).name,
+                context=context,
+                origin_url=origin_url,
+                actor=actor,
+                retain_only=True,
+            )
+        namespace = "image" if is_image else "media"
+        markup = attachment_markup(
+            alt, namespace, prepared.source_id, prepared.result["source_version_id"], caption
+        )
+        body = place_attachment(
+            previous.body, markup, section=section, replace_reference=replace_reference
+        )
+        if not any(
+            ref.source_id == prepared.source_id
+            and ref.source_version_id == prepared.result["source_version_id"]
+            for ref in extract_image_references(body, media=not is_image)
+        ):
+            raise ResearchError(
+                "Attachment location is inside Markdown code; close it or choose another section"
+            )
+        revised = _apply_changes(
+            snapshot,
+            previous,
+            {"body": body},
+            change_kind=change_kind,
+            reason=reason if reason is not None else f"Attached {namespace} {prepared.title}.",
             actor=actor,
         )
+        accepted = repository.commit([*prepared.records, revised], prepared.blobs, snapshot)
+        return {
+            **_view(repository, accepted, revised),
+            "capture": {**prepared.result, "snapshot": accepted.digest},
+        }
+
+
+_images = _MediaCapture(images_only=True)
+_media = _MediaCapture(images_only=False)
+ingest_image = _images.ingest_media
+ingest_media = _media.ingest_media
+attach_dossier_image = _images.attach_dossier_media
+attach_dossier_media = _media.attach_dossier_media
 
 
 def read_image(
@@ -908,149 +989,48 @@ def read_media(
     )
 
 
-def attach_dossier_image(
-    project: str | Path,
-    dossier_id: str,
-    content: bytes,
-    *,
-    filename: str,
-    expected_snapshot: str,
-    expected_revision: int,
-    allow_retention: bool = False,
-    alt: str = "",
-    caption: str | None = None,
-    section: str | None = None,
-    replace_reference: str | None = None,
-    title: str | None = None,
-    context: Mapping[str, Any] | None = None,
-    origin_url: str | None = None,
-    reason: str | None = None,
-    change_kind: str = "supersession",
-    actor: str = "local-author",
-) -> dict[str, Any]:
-    """Preserve the PNG/JPEG-only attachment interface."""
-    validate_image(content, filename=filename)
-    return attach_dossier_media(
-        project,
-        dossier_id,
-        content,
-        filename=filename,
-        expected_snapshot=expected_snapshot,
-        expected_revision=expected_revision,
-        allow_retention=allow_retention,
-        alt=alt,
-        caption=caption,
-        section=section,
-        replace_reference=replace_reference,
-        title=title,
-        context=context,
-        origin_url=origin_url,
-        reason=reason,
-        change_kind=change_kind,
-        actor=actor,
-    )
-
-
-def attach_dossier_media(
-    project: str | Path,
-    dossier_id: str,
-    content: bytes,
-    *,
-    filename: str,
-    expected_snapshot: str,
-    expected_revision: int,
-    allow_retention: bool = False,
-    alt: str = "",
-    caption: str | None = None,
-    section: str | None = None,
-    replace_reference: str | None = None,
-    title: str | None = None,
-    context: Mapping[str, Any] | None = None,
-    origin_url: str | None = None,
-    reason: str | None = None,
-    change_kind: str = "supersession",
-    actor: str = "local-author",
-) -> dict[str, Any]:
-    """Publish one new retained media capture and dossier revision under exact CAS."""
-    from .revisions import _apply_changes, _record, _view
-
+def _batch_items(
+    items: Sequence[Mapping[str, Any]], expected_snapshot: str, expected_revision: int,
+    allow_retention: bool, dry_run: bool,
+) -> list[ImageBatchItem]:
     if allow_retention is not True:
         raise ResearchError(
             "Explicit local retention permission is required (allow_retention: true)"
         )
-    if not isinstance(alt, str) or len(alt) > MAX_IMAGE_ALT_CHARS or "\n" in alt or "\r" in alt:
-        raise ResearchError("Image alternative text must be one line of at most 1000 characters")
-    if caption is not None and (
-        not isinstance(caption, str) or len(caption) > MAX_IMAGE_CAPTION_CHARS
-    ):
-        raise ResearchError("Image caption must be text of at most 10000 characters")
-    if reason is not None and (
-        not isinstance(reason, str) or not reason.strip() or len(reason) > 2000
-    ):
-        raise ResearchError(
-            "Image attachment reason must be nonblank text of at most 2000 characters"
-        )
     if (
-        type(expected_revision) is not int
+        type(dry_run) is not bool
+        or type(expected_revision) is not int
         or expected_revision < 1
         or not isinstance(expected_snapshot, str)
-    ):
-        raise ResearchError("Image attachment requires an expected snapshot and dossier revision")
-    repository = Repository(project)
-    snapshot = repository.snapshot()
-    previous = _record(snapshot, "dossier", dossier_id)
-    if not isinstance(previous, Dossier):
-        raise ResearchError("Image attachment requires a dossier")
-    if snapshot.digest != expected_snapshot or previous.revision != expected_revision:
-        raise ResearchConflictError(
-            "Research snapshot or dossier revision changed; reload and retry attachment"
-        )
-    is_image = Path(filename).suffix.lower() in IMAGE_SUFFIXES
-    if is_image:
-        validate_image(content, filename=filename)
-    else:
-        validate_media(content, filename=filename)
-    with tempfile.TemporaryDirectory(prefix="lixity-image-") as directory:
-        path = Path(directory) / ("image" + Path(filename).suffix.lower())
-        path.write_bytes(content)
-        prepared = _prepare_ingest(
-            repository,
-            snapshot,
-            path,
-            title=title or Path(filename).name,
-            context=context,
-            origin_url=origin_url,
-            actor=actor,
-            retain_only=True,
-        )
-    namespace = "image" if is_image else "media"
-    markup = attachment_markup(
-        alt, namespace, prepared.source_id, prepared.result["source_version_id"], caption
-    )
-    body = place_attachment(
-        previous.body, markup, section=section, replace_reference=replace_reference
-    )
-    if not any(
-        ref.source_id == prepared.source_id
-        and ref.source_version_id == prepared.result["source_version_id"]
-        for ref in extract_image_references(body, media=not is_image)
+        or not re.fullmatch(r"[0-9a-f]{64}", expected_snapshot)
     ):
         raise ResearchError(
-            "Attachment location is inside Markdown code; close it or choose another section"
+            "Batch requires a boolean dry_run and exact snapshot/positive dossier revision"
         )
-    revised = _apply_changes(
+    if not 1 <= len(items) <= 100:
+        raise ResearchError("Image batch must contain between 1 and 100 explicit items")
+    return [ImageBatchItem.model_validate(dict(item)) for item in items]
+
+
+def _prepare_batch_image(
+    repository: Repository, snapshot: Snapshot, item: ImageBatchItem, actor: str,
+) -> tuple[Path, _PreparedCapture, str]:
+    path = Path(item.file).expanduser()
+    if path.suffix.lower() not in IMAGE_SUFFIXES:
+        raise ResearchError("Image batches accept only explicit local PNG/JPEG files")
+    prepared = _prepare_ingest(
+        repository,
         snapshot,
-        previous,
-        {"body": body},
-        change_kind=change_kind,
-        reason=reason if reason is not None else f"Attached {namespace} {prepared.title}.",
+        path,
+        title=item.title,
+        context=item.context.model_dump() if item.context else None,
+        origin_url=item.origin_url,
         actor=actor,
     )
-    accepted = repository.commit([*prepared.records, revised], prepared.blobs, snapshot)
-    return {
-        **_view(repository, accepted, revised),
-        "capture": {**prepared.result, "snapshot": accepted.digest},
-    }
+    checksum = next(iter(prepared.blobs))
+    if item.sha256 is not None and item.sha256 != checksum:
+        raise ResearchConflictError("Batch image bytes changed since the reviewed SHA-256")
+    return path, prepared, checksum
 
 
 def attach_dossier_images(
@@ -1069,23 +1049,7 @@ def attach_dossier_images(
     from .images import validate_image_changes
     from .revisions import _apply_changes, _record, _view
 
-    if allow_retention is not True:
-        raise ResearchError(
-            "Explicit local retention permission is required (allow_retention: true)"
-        )
-    if (
-        type(dry_run) is not bool
-        or type(expected_revision) is not int
-        or expected_revision < 1
-        or not isinstance(expected_snapshot, str)
-        or not re.fullmatch(r"[0-9a-f]{64}", expected_snapshot)
-    ):
-        raise ResearchError(
-            "Batch requires a boolean dry_run and exact snapshot/positive dossier revision"
-        )
-    if not 1 <= len(items) <= 100:
-        raise ResearchError("Image batch must contain between 1 and 100 explicit items")
-    selected = [ImageBatchItem.model_validate(dict(item)) for item in items]
+    selected = _batch_items(items, expected_snapshot, expected_revision, allow_retention, dry_run)
     repository = Repository(project)
     snapshot = repository.snapshot()
     previous = _record(snapshot, "dossier", dossier_id)
@@ -1101,21 +1065,7 @@ def attach_dossier_images(
     captures: list[dict[str, Any]] = []
     placements: list[dict[str, Any]] = []
     for item in selected:
-        path = Path(item.file).expanduser()
-        if path.suffix.lower() not in IMAGE_SUFFIXES:
-            raise ResearchError("Image batches accept only explicit local PNG/JPEG files")
-        prepared = _prepare_ingest(
-            repository,
-            snapshot,
-            path,
-            title=item.title,
-            context=item.context.model_dump() if item.context else None,
-            origin_url=item.origin_url,
-            actor=actor,
-        )
-        checksum = next(iter(prepared.blobs))
-        if item.sha256 is not None and item.sha256 != checksum:
-            raise ResearchConflictError("Batch image bytes changed since the reviewed SHA-256")
+        path, prepared, checksum = _prepare_batch_image(repository, snapshot, item, actor)
         total += sum(len(content) for content in prepared.blobs.values())
         if total > 128 * 1024 * 1024:
             raise ResearchError("Image batch source bytes exceed the 128 MiB limit")
@@ -1259,6 +1209,30 @@ def cite(project: str | Path, passage_id: str) -> dict[str, Any]:
     return repository.citation(snapshot, passage)
 
 
+def _audit_bytes(repository: Repository, snapshot: Snapshot) -> None:
+    # Identical bytes can have different declared lengths, types or PDF validation rules.
+    checked: set[tuple[str, int, str, bool]] = set()
+    for record in snapshot.records.values():
+        if isinstance(record, Passage):
+            repository.quote(snapshot, record)
+            continue
+        if not isinstance(record, (SourceVersion, Extraction)):
+            continue
+        blob = record.blob if isinstance(record, SourceVersion) else record.text_blob
+        media_type = blob.media_type
+        retained_pdf = media_type == "application/pdf" and record.schema_version == "research-local/9"
+        key = (blob.sha256, blob.byte_length, media_type, retained_pdf)
+        if key in checked:
+            continue
+        content = repository.read_blob(blob)
+        if media_type in IMAGE_TYPES:
+            if validate_image(content)["media_type"] != media_type:
+                raise ResearchError("Retained image type does not match its blob descriptor")
+        elif (media_type in VIDEO_TYPES or retained_pdf) and validate_media(content)["media_type"] != media_type:
+            raise ResearchError("Retained media type does not match its blob descriptor")
+        checked.add(key)
+
+
 def audit(project: str | Path) -> dict[str, Any]:
     """Check accepted manifest ancestry, retained bytes and pinned references.
 
@@ -1294,28 +1268,7 @@ def audit(project: str | Path) -> dict[str, Any]:
                 "Historical authored revisions consume entries as well as current records."
             )
         history_checked = len(_manifest_history(repository, snapshot))
-        checked: set[str] = set()
-        for record in snapshot.records.values():
-            if isinstance(record, SourceVersion) and record.blob.sha256 not in checked:
-                content = repository.read_blob(record.blob)
-                media_type = record.blob.media_type
-                if media_type in IMAGE_TYPES:
-                    image = validate_image(content)
-                    if image["media_type"] != media_type:
-                        raise ResearchError(
-                            "Retained image type does not match its blob descriptor"
-                        )
-                elif (
-                    media_type in VIDEO_TYPES
-                    or (media_type == "application/pdf" and record.schema_version == "research-local/9")
-                ) and validate_media(content)["media_type"] != media_type:
-                    raise ResearchError("Retained media type does not match its blob descriptor")
-                checked.add(record.blob.sha256)
-            elif isinstance(record, Extraction) and record.text_blob.sha256 not in checked:
-                repository.read_blob(record.text_blob)
-                checked.add(record.text_blob.sha256)
-            elif isinstance(record, Passage):
-                repository.quote(snapshot, record)
+        _audit_bytes(repository, snapshot)
         for record in snapshot.revisions.values():
             if isinstance(record, Dossier):
                 if any(
@@ -1446,6 +1399,69 @@ def compare_source(
     return format_compare_markdown(result) if format == "md" else result
 
 
+def _source_version(snapshot: Snapshot, source: Source, version_id: str) -> SourceVersion:
+    version = snapshot.get(Reference(id=version_id), SourceVersion)
+    if version.source_ref.id != source.id:
+        raise ResearchError("Source version does not belong to the requested source")
+    return version
+
+
+def _check_withdrawal(
+    source_id: str | None, version_id: str | None, dossier_id: str | None,
+    expected_snapshot: str | None, expected_revision: int | None, dry_run: bool,
+) -> None:
+    _check_dry_run(dry_run)
+    if (source_id is None) == (dossier_id is None):
+        raise ResearchError("Select exactly one source or dossier to withdraw")
+    if dossier_id is not None:
+        if version_id is not None:
+            raise ResearchError("A source version cannot select a dossier withdrawal")
+        if not isinstance(expected_snapshot, str) or not re.fullmatch(
+            r"[0-9a-f]{64}", expected_snapshot
+        ):
+            raise ResearchError("Dossier withdrawal requires an expected snapshot SHA-256 digest")
+        if type(expected_revision) is not int or expected_revision < 1:
+            raise ResearchError("Dossier withdrawal requires an exact positive expected revision")
+    elif expected_snapshot is not None or expected_revision is not None or dry_run:
+        raise ResearchError(
+            "Reviewed revision guards and withdrawal dry-run apply only to dossiers"
+        )
+
+
+def _withdrawal_target(
+    snapshot: Snapshot, source_id: str | None, version_id: str | None,
+    dossier_id: str | None, expected_snapshot: str | None, expected_revision: int | None,
+) -> tuple[Reference, Literal["source", "source_version", "dossier"]]:
+    from .revisions import _record
+
+    target_kind: Literal["source", "source_version", "dossier"]
+    if dossier_id is not None:
+        if snapshot.digest != expected_snapshot:
+            raise ResearchConflictError(
+                "Research snapshot changed; review the dossier before withdrawal"
+            )
+        dossier = _record(snapshot, "dossier", dossier_id)
+        if dossier.revision != expected_revision:
+            raise ResearchConflictError("Dossier revision changed; review it before withdrawal")
+        target_ref, target_kind = reference(dossier), "dossier"
+    else:
+        if source_id is None:
+            raise ResearchError("A source identifier is required")
+        source = snapshot.get(Reference(id=source_id), Source)
+        if version_id is not None:
+            target_ref = reference(_source_version(snapshot, source, version_id))
+            target_kind = "source_version"
+        else:
+            target_ref, target_kind = reference(source), "source"
+
+    if any(
+        isinstance(rec, Tombstone) and rec.target_ref.id in (target_ref.id, source_id)
+        for rec in snapshot.records.values()
+    ):
+        raise ResearchError("Target has already been withdrawn or purged")
+    return target_ref, target_kind
+
+
 def withdraw(
     project: str | Path,
     source_id: str | None = None,
@@ -1463,64 +1479,16 @@ def withdraw(
     The source response remains ``research-withdraw-local/1``. Dossiers require
     exact snapshot/revision guards and have separate result/preview envelopes.
     """
-    from .revisions import _record
-
-    if type(dry_run) is not bool:
-        raise ResearchError("dry_run must be a boolean")
-    if (source_id is None) == (dossier_id is None):
-        raise ResearchError("Select exactly one source or dossier to withdraw")
-    if dossier_id is not None:
-        if version_id is not None:
-            raise ResearchError("A source version cannot select a dossier withdrawal")
-        if not isinstance(expected_snapshot, str) or not re.fullmatch(
-            r"[0-9a-f]{64}", expected_snapshot
-        ):
-            raise ResearchError("Dossier withdrawal requires an expected snapshot SHA-256 digest")
-        if type(expected_revision) is not int or expected_revision < 1:
-            raise ResearchError("Dossier withdrawal requires an exact positive expected revision")
-    elif expected_snapshot is not None or expected_revision is not None or dry_run:
-        raise ResearchError(
-            "Reviewed revision guards and withdrawal dry-run apply only to dossiers"
-        )
+    _check_withdrawal(source_id, version_id, dossier_id, expected_snapshot, expected_revision, dry_run)
     reason = reason.strip() if reason else "Withdrawn by user"
     if not (1 <= len(reason) <= 500):
         raise ResearchError("Withdrawal reason must be between 1 and 500 characters")
     repository = Repository(project)
     snapshot = repository.snapshot()
 
-    source = None
-    target_kind: Literal["source", "source_version", "dossier"]
-    if dossier_id is not None:
-        if snapshot.digest != expected_snapshot:
-            raise ResearchConflictError(
-                "Research snapshot changed; review the dossier before withdrawal"
-            )
-        dossier = _record(snapshot, "dossier", dossier_id)
-        if dossier.revision != expected_revision:
-            raise ResearchConflictError("Dossier revision changed; review it before withdrawal")
-        target_ref, target_kind = reference(dossier), "dossier"
-    else:
-        if source_id is None:
-            raise ResearchError("A source identifier is required")
-        source = snapshot.get(Reference(id=source_id), Source)
-    if source is not None and version_id is not None:
-        version = snapshot.get(Reference(id=version_id), SourceVersion)
-        if version.source_ref.id != source.id:
-            raise ResearchError("Source version does not belong to the requested source")
-        target_ref = reference(version)
-        target_kind = "source_version"
-    elif source is not None:
-        target_ref = reference(source)
-        target_kind = "source"
-
-    already_tombstoned = any(
-        isinstance(rec, Tombstone)
-        and rec.target_ref.id in (target_ref.id, source.id if source else target_ref.id)
-        for rec in snapshot.records.values()
+    target_ref, target_kind = _withdrawal_target(
+        snapshot, source_id, version_id, dossier_id, expected_snapshot, expected_revision
     )
-    if already_tombstoned:
-        raise ResearchError("Target has already been withdrawn or purged")
-
     tombstone = Tombstone(
         **envelope(snapshot.project.id, actor),
         target_ref=target_ref,
@@ -1563,6 +1531,106 @@ def withdraw(
     }
 
 
+def _purge_records(
+    snapshot: Snapshot, versions: Sequence[SourceVersion], remove_source_id: str | None,
+) -> tuple[set[str], list[Passage]]:
+    version_ids = {version.id for version in versions}
+    removals = version_ids.copy()
+    if remove_source_id is not None:
+        removals.add(remove_source_id)
+    extraction_ids: set[str] = set()
+    for record in snapshot.records.values():
+        if isinstance(record, (Activity, Extraction)) and record.source_version_ref.id in version_ids:
+            removals.add(record.id)
+            if isinstance(record, Extraction):
+                extraction_ids.add(record.id)
+    passages = [
+        record for record in snapshot.records.values()
+        if isinstance(record, Passage) and record.extraction_ref.id in extraction_ids
+    ]
+    removals.update(passage.id for passage in passages)
+    return removals, passages
+
+
+def _purge_blobs(snapshot: Snapshot, records_to_remove: set[str]) -> tuple[set[str], set[str]]:
+    purged_blob_shas: set[str] = set()
+    remaining_blob_shas: set[str] = set()
+    for record in snapshot.records.values():
+        if isinstance(record, SourceVersion):
+            descriptor = record.blob
+        elif isinstance(record, Extraction):
+            descriptor = record.text_blob
+        else:
+            continue
+        owners = purged_blob_shas if record.id in records_to_remove else remaining_blob_shas
+        owners.add(descriptor.sha256)
+    retained_shared_blobs = purged_blob_shas & remaining_blob_shas
+    deleted_blobs = purged_blob_shas - remaining_blob_shas
+    return retained_shared_blobs, deleted_blobs
+
+
+def _commit_purge(
+    repository: Repository, snapshot: Snapshot, source_id: str, tombstones: list[Entity],
+    records_to_remove: set[str], deleted_blobs: set[str],
+) -> str:
+    from .checkpoints import purge_guard
+
+    with purge_guard(repository, source_id) as discard_preparation:
+        cleanup_error = None
+        try:
+            new_snapshot = repository.commit(
+                tombstones,
+                {},
+                snapshot,
+                removals=records_to_remove,
+                delete_blobs=deleted_blobs,
+            )
+            new_digest = new_snapshot.digest
+        except ResearchCleanupError as error:
+            cleanup_error = error
+            new_digest = error.accepted_snapshot
+        pending_paths = discard_preparation()
+        if cleanup_error is not None:
+            pending_paths.extend(cleanup_error.pending_paths)
+        if pending_paths:
+            raise ResearchCleanupError(
+                new_digest, pending_paths, project_root=repository.root
+            ) from cleanup_error
+    return new_digest
+
+
+def _purge_placeholders(
+    snapshot: Snapshot, actor: str, reason: str, passages_to_purge: Sequence[Passage],
+    versions_to_purge: Sequence[SourceVersion], purge_source_record: bool,
+) -> list[Entity]:
+    passage_tombstones = [
+        Tombstone(
+            **envelope(snapshot.project.id, actor),
+            target_ref=reference(passage),
+            target_kind="passage",
+            operation="purge",
+            reason=reason,
+        )
+        for passage in passages_to_purge
+    ]
+    # Exact image pins must still resolve to an explicit placeholder after
+    # source-level purge has removed the immutable version records.
+    version_tombstones = [
+        Tombstone(
+            **envelope(snapshot.project.id, actor),
+            target_ref=reference(version),
+            schema_version="research-local/2",
+            source_ref=version.source_ref,
+            target_kind="source_version",
+            operation="purge",
+            reason=reason,
+        )
+        for version in versions_to_purge
+        if purge_source_record and version.blob.media_type in IMAGE_TYPES | MEDIA_TYPES
+    ]
+    return [*passage_tombstones, *version_tombstones]
+
+
 def purge(
     project: str | Path,
     source_id: str,
@@ -1577,6 +1645,7 @@ def purge(
     ``dry_run`` reports the planned removal without writing; returns
     ``research-purge-local/1``. Identity metadata remains as a tombstone.
     """
+    _check_dry_run(dry_run)
     reason = reason.strip() if reason else "Purged by user"
     if not (1 <= len(reason) <= 500):
         raise ResearchError("Purge reason must be between 1 and 500 characters")
@@ -1587,9 +1656,7 @@ def purge(
     target_kind: Literal["source", "source_version"]
 
     if version_id is not None:
-        target_version = snapshot.get(Reference(id=version_id), SourceVersion)
-        if target_version.source_ref.id != source.id:
-            raise ResearchError("Source version does not belong to the requested source")
+        target_version = _source_version(snapshot, source, version_id)
         versions_to_purge = [target_version]
         target_ref = reference(target_version)
         target_kind = "source_version"
@@ -1604,50 +1671,10 @@ def purge(
         target_kind = "source"
         purge_source_record = True
 
-    version_ids = {v.id for v in versions_to_purge}
-
-    activities_to_purge = [
-        rec
-        for rec in snapshot.records.values()
-        if isinstance(rec, Activity) and rec.source_version_ref.id in version_ids
-    ]
-    activity_ids = {a.id for a in activities_to_purge}
-
-    extractions_to_purge = [
-        rec
-        for rec in snapshot.records.values()
-        if isinstance(rec, Extraction) and rec.source_version_ref.id in version_ids
-    ]
-    extraction_ids = {e.id for e in extractions_to_purge}
-
-    passages_to_purge = [
-        rec
-        for rec in snapshot.records.values()
-        if isinstance(rec, Passage) and rec.extraction_ref.id in extraction_ids
-    ]
-    passage_ids = {p.id for p in passages_to_purge}
-
-    records_to_remove: set[str] = set()
-    records_to_remove.update(version_ids)
-    records_to_remove.update(activity_ids)
-    records_to_remove.update(extraction_ids)
-    records_to_remove.update(passage_ids)
-    if purge_source_record:
-        records_to_remove.add(source.id)
-
-    purged_blob_shas: set[str] = set()
-    remaining_blob_shas: set[str] = set()
-    for record in snapshot.records.values():
-        if isinstance(record, SourceVersion):
-            descriptor = record.blob
-        elif isinstance(record, Extraction):
-            descriptor = record.text_blob
-        else:
-            continue
-        owners = purged_blob_shas if record.id in records_to_remove else remaining_blob_shas
-        owners.add(descriptor.sha256)
-    retained_shared_blobs = purged_blob_shas & remaining_blob_shas
-    deleted_blobs = purged_blob_shas - remaining_blob_shas
+    records_to_remove, passages_to_purge = _purge_records(
+        snapshot, versions_to_purge, source.id if purge_source_record else None
+    )
+    retained_shared_blobs, deleted_blobs = _purge_blobs(snapshot, records_to_remove)
 
     tombstone = Tombstone(
         **envelope(snapshot.project.id, actor),
@@ -1664,54 +1691,13 @@ def purge(
     if dry_run:
         new_digest = snapshot.digest
     else:
-        passage_tombstones = [
-            Tombstone(
-                **envelope(snapshot.project.id, actor),
-                target_ref=reference(passage),
-                target_kind="passage",
-                operation="purge",
-                reason=reason,
-            )
-            for passage in passages_to_purge
-        ]
-        # Exact image pins must still resolve to an explicit placeholder after
-        # source-level purge has removed the immutable version records.
-        version_tombstones = [
-            Tombstone(
-                **envelope(snapshot.project.id, actor),
-                target_ref=reference(version),
-                schema_version="research-local/2",
-                source_ref=version.source_ref,
-                target_kind="source_version",
-                operation="purge",
-                reason=reason,
-            )
-            for version in versions_to_purge
-            if purge_source_record and version.blob.media_type in IMAGE_TYPES | MEDIA_TYPES
-        ]
-        from .checkpoints import purge_guard
-
-        with purge_guard(repository, source.id) as discard_preparation:
-            cleanup_error = None
-            try:
-                new_snapshot = repository.commit(
-                    [tombstone, *passage_tombstones, *version_tombstones],
-                    {},
-                    snapshot,
-                    removals=records_to_remove,
-                    delete_blobs=deleted_blobs,
-                )
-                new_digest = new_snapshot.digest
-            except ResearchCleanupError as error:
-                cleanup_error = error
-                new_digest = error.accepted_snapshot
-            pending_paths = discard_preparation()
-            if cleanup_error is not None:
-                pending_paths.extend(cleanup_error.pending_paths)
-            if pending_paths:
-                raise ResearchCleanupError(
-                    new_digest, pending_paths, project_root=repository.root
-                ) from cleanup_error
+        placeholders = _purge_placeholders(
+            snapshot, actor, reason, passages_to_purge, versions_to_purge, purge_source_record
+        )
+        new_digest = _commit_purge(
+            repository, snapshot, source.id, [tombstone, *placeholders],
+            records_to_remove, deleted_blobs,
+        )
 
     return {
         "schema_version": "research-purge-local/1",
