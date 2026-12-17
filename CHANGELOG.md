@@ -5,6 +5,12 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Split dashboard rendering and research command handling into smaller units.
+  Use the same source eligibility checks for research analysis and comparison.
+- Record desktop menu, external link and new window failures without logging
+  URLs or paths. Show a localized message if the logs folder cannot open.
+- Highlight new findings and growing functions in local debt reports.
+
 - Include a local technical debt report in source checks and release
   rehearsals. Run `make debt-verify` for evidence from nine browser suites.
 

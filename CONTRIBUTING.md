@@ -238,6 +238,13 @@ parent. With no parent the comparison is against HEAD itself. Use
 `make debt-report DEBT_BASE=v0.9.5 DEBT_ARGS="--depth 30"` to choose another
 base and history window. Only locally available commits are consulted.
 
+The terminal shows up to ten warnings. Both reports list all new signals
+and increases in length or branch count for functions already over a threshold.
+A renamed function can appear as a removal and an addition. Check the diff.
+Use `make debt-report DEBT_ARGS=--fail-on=handling` to fail on newly detected
+suppressed errors or ignored results. Use `--fail-on=all` to include structural
+warnings. Both options leave unchanged findings advisory.
+
 Use `make debt-verify` to run the nine critical browser suites and retain a
 fresh report and browser diagnostics under `run-*`. It returns a nonzero
 exit status on missing or unsuccessful checks. A static scan never reuses

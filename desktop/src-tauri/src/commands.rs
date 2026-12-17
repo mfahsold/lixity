@@ -62,8 +62,13 @@ fn file_path_to_pathbuf(fp: FilePath) -> Result<PathBuf, String> {
 }
 
 fn refresh_app_menu(app: &AppHandle, locale: &str) {
-    if let Ok(app_menu) = build_app_menu(app, locale) {
-        let _ = app.set_menu(app_menu);
+    match build_app_menu(app, locale) {
+        Ok(menu) => {
+            if app.set_menu(menu).is_err() {
+                crate::log_desktop_event("WARN", "event=desktop_menu_install_failed");
+            }
+        }
+        Err(_) => crate::log_desktop_event("WARN", "event=desktop_menu_build_failed"),
     }
 }
 
@@ -231,7 +236,9 @@ pub fn spawn_desktop_window(
     window_chrome::apply_backdrop(&window, None);
     if let Err(error) = window.show() {
         // A hidden workspace would otherwise keep its label and count as open.
-        let _ = window.destroy();
+        if window.destroy().is_err() {
+            crate::log_desktop_event("WARN", "event=desktop_hidden_window_cleanup_failed");
+        }
         return Err(format!("Failed showing desktop window: {error}"));
     }
     Ok(window)
@@ -297,7 +304,9 @@ fn open_system_url(app: &AppHandle, url: &Url) -> Result<(), String> {
 
 fn keep_in_webview(app: &AppHandle, url: &Url, port: u16) -> bool {
     route_webview_navigation(url, port, |external| {
-        let _ = open_system_url(app, external);
+        if open_system_url(app, external).is_err() {
+            crate::log_desktop_event("WARN", "event=desktop_external_open_failed");
+        }
     })
 }
 

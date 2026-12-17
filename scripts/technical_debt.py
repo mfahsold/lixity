@@ -302,6 +302,33 @@ def journeys(root, directory, include_results):
     ]
 
 
+def review_warnings(rows):
+    """Prioritize new failure boundaries, then structural additions and growth."""
+    warnings = []
+    for row in rows:
+        rule = row["rule"]
+        if row["change"] == "added":
+            reason = "added"
+        elif (
+            row["change"] == "existing"
+            and rule in ("long function", "branch-heavy function")
+            and row["value"] > row["baseline_value"]
+        ):
+            reason = "grew"
+        else:
+            continue
+        warnings.append({
+            "id": row["id"],
+            "reason": reason,
+            "category": "structure" if rule in (
+                "long function", "branch-heavy function", "duplicate block"
+            ) else "handling",
+            "message": f"{row['path']}:{row['line']} {reason} {rule}"
+            + (f" ({row['baseline_value']} -> {row['value']})" if reason == "grew" else ""),
+        })
+    return sorted(warnings, key=lambda w: (w["category"], w["message"]))
+
+
 def markdown(report):
     rows = report["findings"]
     lines = [
@@ -321,6 +348,10 @@ def markdown(report):
         lines.append(
             f"| {rule} | {c['added'] + c['existing']} | {c['added']} | {c['removed']} | {c['existing']} |"
         )
+    if report["warnings"]:
+        lines += ["", "## Review first", "",
+                  "Trace failures to the caller. Check new boundaries against the original behavior.", ""]
+        lines.extend(f"- `{warning['message']}`" for warning in report["warnings"])
     lines += [
         "",
         "## Product history",
@@ -404,6 +435,7 @@ def generate(root, directory, source, base=None, depth=12, *, include_results=Fa
         "history_depth": len(samples),
         "history": history_rows,
         "findings": findings,
+        "warnings": review_warnings(findings),
         "journeys": journeys(root, directory, include_results),
     }
     if source_state(root) != source:
@@ -417,6 +449,11 @@ def generate(root, directory, source, base=None, depth=12, *, include_results=Fa
         f"in {directory / 'debt.md'}",
         flush=True,
     )
+    warnings = report["warnings"]
+    for warning in warnings[:10]:
+        print(f"warning: {warning['message']}", file=sys.stderr)
+    if len(warnings) > 10:
+        print(f"{len(warnings) - 10} more warnings in debt.md", file=sys.stderr)
     return report
 
 
@@ -426,6 +463,8 @@ def main():
     parser.add_argument("--depth", type=int, default=12, help="Number of product revisions to inspect")
     parser.add_argument("--verify", action="store_true", help="Run the critical browser journeys first")
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--fail-on", choices=("handling", "all"),
+                        help="Fail on new error-handling signals or all warnings including growth")
     args = parser.parse_args()
     if args.depth < 1 or args.jobs < 1:
         parser.error("Depth and jobs must be positive")
@@ -449,7 +488,9 @@ def main():
             cwd=ROOT,
         )
     report = generate(ROOT, directory, source, args.base, args.depth, include_results=args.verify)
-    return code or int(args.verify and any(i["status"] != "passed" for i in report["journeys"]))
+    failed = args.verify and any(i["status"] != "passed" for i in report["journeys"])
+    flagged = any(args.fail_on in ("all", w["category"]) for w in report["warnings"])
+    return code or int(failed or flagged)
 
 
 if __name__ == "__main__":

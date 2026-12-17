@@ -743,6 +743,1079 @@ def _command_epilog(command: argparse.ArgumentParser, name: str) -> str:
     return "\n\n".join(sections)
 
 
+def _add_common_arguments(command: argparse.ArgumentParser, name: str, help_text: str) -> None:
+    formats, default_format = OUTPUT_FORMATS.get(
+        name, (("html",), "html") if name == "dashboard" else (("json",), "json")
+    )
+    command.set_defaults(
+        cli_output_formats=formats, cli_default_output=default_format, cli_purpose=help_text
+    )
+    if name in OUTPUT_FORMATS:
+        output_group = command.add_mutually_exclusive_group()
+        output_group.add_argument(
+            "--format",
+            choices=formats,
+            default=default_format,
+            help=f"Output format (default: {default_format})",
+        )
+        output_group.add_argument(
+            "--json",
+            dest="format",
+            action="store_const",
+            const="json",
+            help="JSON output (alias for --format json)",
+        )
+    if name in ("sources", "audit"):
+        command.add_argument(
+            "--pager",
+            action="store_true",
+            help="Page text/Markdown only when input and output are interactive terminals",
+        )
+    if name not in ("restore", "ocr-status", "zotero-restore", "extract-article"):
+        command.add_argument(
+            "--project",
+            required=name in ("init", "migrate-storage"),
+            help="Explicit project directory"
+            if name == "init"
+            else "Explicit project directory containing the store to migrate"
+            if name == "migrate-storage"
+            else "Project directory (default: current directory, only with a valid initialized research archive)",
+        )
+    elif name == "ocr-status":
+        command.add_argument(
+            "--project", help="Optional project directory for local OCR settings"
+        )
+        command.add_argument(
+            "--worker-cmd", help="Explicit OCR worker binary or command to inspect"
+        )
+        command.add_argument(
+            "--probe",
+            action="store_true",
+            help="Execute a live test probe against the configured OCR worker",
+        )
+
+
+def _add_tools_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name == "check-dossiers":
+        command.add_argument("--collection", required=True, help="Configured collection identifier")
+        command.add_argument("--pair", action="append", nargs=2, default=[], metavar=("DOSSIER_ID", "FILE"), help="Assign an ordinary Markdown file to a dossier; repeat for more files")
+        command.add_argument("--draft", action="append", default=[], metavar="FILE", help="Compare a Lixity edit export using its embedded project and dossier IDs")
+    if name == "canvas":
+        command.add_argument(
+            "-o",
+            "--output",
+            help="Optional output .canvas file path (default: stdout)",
+        )
+    elif name == "extract-article":
+        command.add_argument(
+            "file",
+            help="Local HTML file to extract into structured Markdown",
+        )
+        command.add_argument(
+            "--url",
+            help="Origin URL for link resolution and provenance",
+        )
+        command.add_argument(
+            "-o",
+            "--output",
+            help="Optional output .md file path (default: stdout)",
+        )
+    if name == "zotero" or name.startswith("zotero-"):
+        from . import _zotero_cli
+
+        _zotero_cli.configure(command, name)
+
+
+def _add_revisions_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name in ("dossier", "claim", "link-evidence", "decision", "relate"):
+        command.add_argument(
+            "--update",
+            action="store_true",
+            help="Update the record; accepted changes create an immutable version",
+        )
+        command.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Validate an --update exactly without writing or acquiring the writer lock",
+        )
+        command.add_argument(
+            "--compact",
+            action="store_true",
+            help="With --update [--dry-run], return a short receipt without the record body; default JSON stays complete",
+        )
+        command.add_argument(
+            "--prepare",
+            action="store_true",
+            help="Preview an unsaved draft against the current version; never changes the archive",
+        )
+        command.add_argument(
+            "--diff",
+            action="store_true",
+            help="Preview the change as a unified terminal diff; never writes",
+        )
+        command.add_argument(
+            "--from-revision",
+            type=int,
+            help="With --diff, compare this immutable version instead of a draft",
+        )
+        command.add_argument(
+            "--to-revision",
+            type=int,
+            help="Destination version for --diff --from-revision (default: HEAD)",
+        )
+        command.add_argument(
+            "--base-revision",
+            type=int,
+            help="Original version required with --prepare draft fields",
+        )
+        command.add_argument(
+            "--resolve",
+            action="append",
+            metavar="FIELD=current|mine",
+            help="Explicit field choice for a --prepare conflict; repeat for each field",
+        )
+        command.add_argument(
+            "--history", action="store_true", help="List immutable record versions"
+        )
+        command.add_argument("--inspect", action="store_true", help="Inspect the latest record")
+        command.add_argument("--revision", type=int, help="Inspect one historical version")
+        command.add_argument(
+            "--expected-snapshot",
+            help="Optional strict archive digest; if omitted, update checks --expected-revision against the current record",
+        )
+        command.add_argument(
+            "--expected-revision",
+            type=int,
+            help="Reviewed record version required for an update; changed associations need explicit pins when snapshot is omitted",
+        )
+        command.add_argument(
+            "--latest",
+            action="store_true",
+            help="Use the current HEAD version of the record as --expected-revision "
+            "(single-author convenience; implies --expected-snapshot from the same read)",
+        )
+        command.add_argument(
+            "--change-kind",
+            choices=("correction", "supersession"),
+            help="Reason category required for --update or a reviewed --output packet",
+        )
+        command.add_argument("--reason", help="Why this authored record is being revised")
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for saved changes (default: local-author)",
+        )
+
+
+def _add_terms_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name in ("link-manuscript", "review-manuscript"):
+        _add_manuscript_argument(command)
+        command.add_argument(
+            "--language",
+            choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
+            help="Optional manuscript language override",
+        )
+    if name == "review-manuscript":
+        command.epilog = (
+            (command.epilog or "")
+            + " Read-only: check current chapter locations and review needs. Flags do not prove contradictions."
+        )
+    if name == "terms":
+        _add_manuscript_argument(command)
+        command.epilog = (
+            (command.epilog or "")
+            + " Read-only occurrence lookup unless --set-term or --delete-term is supplied. "
+            "Candidate occurrences never create archive revisions or prove contradictions."
+        )
+        command.add_argument(
+            "--term", help="Filter manuscript occurrence review to one configured term"
+        )
+        term_edit = command.add_mutually_exclusive_group()
+        term_edit.add_argument(
+            "--set-term",
+            metavar="TERM",
+            help="Create or update one term/prop profile in lixity.toml",
+        )
+        term_edit.add_argument(
+            "--delete-term",
+            metavar="TERM",
+            help="Remove one term/prop profile from lixity.toml",
+        )
+        command.add_argument(
+            "--aliases", help="Comma-separated unscoped aliases for --set-term"
+        )
+        command.add_argument(
+            "--scoped-alternative",
+            action="append",
+            dest="scoped_alternatives",
+            metavar="FORM:CHAPTERS",
+            help="Chapter-scoped alternative for --set-term (e.g. 'Gaslamp:1,2'); repeat as needed",
+        )
+        command.add_argument(
+            "--case-sensitive",
+            action="store_true",
+            help="Match case-sensitively for --set-term",
+        )
+        command.add_argument(
+            "--strict-boundaries",
+            action=argparse.BooleanOptionalAction,
+            default=None,
+            help="Treat hyphens as word characters for --set-term (implied by --case-sensitive; use --no-strict-boundaries to disable)",
+        )
+        command.add_argument(
+            "--match-compounds",
+            action=argparse.BooleanOptionalAction,
+            default=None,
+            help="Match compound words where the term is head noun or modifier for --set-term",
+        )
+        command.add_argument(
+            "--dossier-id", help="Optional reference dossier UUID for --set-term"
+        )
+        command.add_argument("--claim-id", help="Optional reference claim UUID for --set-term")
+        command.add_argument(
+            "--language",
+            choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
+            help="Optional manuscript language override",
+        )
+
+
+def _add_anchors_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name == "link-manuscript":
+        command.add_argument(
+            "--claim-id",
+            required=True,
+            help="Reviewed claim UUID to associate with the quotation",
+        )
+        command.add_argument(
+            "--claim-revision",
+            type=int,
+            required=True,
+            help="Exact reviewed claim version to pin",
+        )
+        source_group = command.add_mutually_exclusive_group(required=True)
+        source_group.add_argument(
+            "--selection",
+            help="Selection JSON object (literal or local file) with start_line, "
+            "end_line, paragraph_sha256, start, end, quote",
+        )
+        source_group.add_argument(
+            "--quote",
+            help="Displayed-text quote; resolved against the manuscript "
+            "(combine with --line when the quote is ambiguous)",
+        )
+        command.add_argument(
+            "--line",
+            type=int,
+            help="Restrict a --quote resolution to the paragraph containing this source line",
+        )
+        command.add_argument(
+            "--expected-snapshot",
+            help="Optional strict archive digest; the current snapshot is used when omitted",
+        )
+        command.add_argument(
+            "--expected-source-sha256",
+            help="Optional strict source digest; the current file bytes are used when omitted",
+        )
+        command.add_argument(
+            "--allow-retention",
+            action="store_true",
+            help="Confirm permission to retain the local quote (required)",
+        )
+        command.add_argument("--note", help="Optional author note stored with the association")
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for saved changes (default: local-author)",
+        )
+    if name == "manuscript-links":
+        command.add_argument("--claim-id", help="Only associations of this claim")
+        command.add_argument(
+            "--include-retracted",
+            action="store_true",
+            help="Include associations whose latest revision is retracted",
+        )
+    if name == "find-anchor":
+        _add_manuscript_argument(command)
+        command.epilog = (
+            command.epilog or ""
+        ) + " Read-only lookup. Unicode is not normalized; link/code syntax remains."
+        command.add_argument(
+            "--query",
+            "--quote",
+            required=True,
+            help="Exact, case-sensitive quote from one displayed paragraph",
+        )
+        command.add_argument(
+            "--query-format",
+            choices=("display", "markdown"),
+            default="display",
+            help="display: reader text; markdown: remove supported inline formatting from a copied quote",
+        )
+        command.add_argument(
+            "--line", type=int, help="Search only the paragraph at this source line"
+        )
+        command.add_argument(
+            "--language",
+            choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
+            help="Optional manuscript language override",
+        )
+
+
+def _add_reconciliation_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name == "reconcile-manuscript":
+        _add_manuscript_argument(command)
+        command.epilog = (
+            (command.epilog or "")
+            + " Preview by default. Acceptance writes one revision per link "
+            "and commits accepted batch updates in one publication transaction; inspect accepted/skipped, "
+            "then run review-manuscript again."
+        )
+        command.add_argument("--link-id", help="Preview or update only this association")
+        command.add_argument(
+            "--new-quote",
+            "--quote",
+            help="Replacement quote from the current text; requires --link-id and --accept-moved to save",
+        )
+        command.add_argument(
+            "--line",
+            type=int,
+            help="Resolve the replacement quote within this source line's paragraph",
+        )
+        command.add_argument("--reason", help="Reason recorded with the revision")
+        command.add_argument(
+            "--accept-moved",
+            action="store_true",
+            help="Accept uniquely moved/adjusted passages with unchanged quotes, or the explicit replacement quote",
+        )
+        command.add_argument(
+            "--accept-all-moved",
+            action="store_true",
+            help="Batch-accept all uniquely resolved, relocated or adjusted links to the current manuscript source",
+        )
+        command.add_argument(
+            "--accept-claim-updates",
+            action="store_true",
+            help="Accept newer claim versions; text anchors stay unchanged unless combined with --accept-moved",
+        )
+        command.add_argument(
+            "--update-sha",
+            action="store_true",
+            help="No additional effect: accepting an anchor already refreshes its source hash",
+        )
+        command.add_argument(
+            "--expected-snapshot", help="Optional strict archive digest for the initial review"
+        )
+        command.add_argument(
+            "--expected-source-sha256",
+            help="Optional strict source digest; the current file bytes are used when omitted",
+        )
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for saved changes (default: local-author)",
+        )
+        command.add_argument(
+            "--language",
+            choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
+            help="Optional manuscript language override",
+        )
+    if name in ("dossier", "claim", "decision", "sources"):
+        command.add_argument(
+            "action",
+            nargs="?",
+            metavar="list|show|inspect|RECORD_ID",
+            help="list (default), show/inspect <ID>, or a record UUID to inspect",
+        )
+        command.add_argument(
+            "record_id",
+            nargs="?",
+            metavar="RECORD_ID",
+            help="Record UUID to show/inspect (alias for the command's named ID option)",
+        )
+
+
+def _add_ingest_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name == "init":
+        command.add_argument(
+            "--title", required=True, help="Title for the new research project"
+        )
+        command.add_argument(
+            "--language",
+            choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
+            default="en",
+            help="Research content language (default: en)",
+        )
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for saved changes (default: local-author)",
+        )
+    elif name == "ingest":
+        command.add_argument(
+            "--file",
+            nargs="+",
+            help="Path(s) to local UTF-8 text, PDF, PNG or JPEG file(s); required unless resuming or discarding",
+        )
+        command.add_argument("--title", help="Source title (default: local filename)")
+        command.add_argument(
+            "--language",
+            choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
+            help="Language of retained source text (default: research project language)",
+        )
+        command.add_argument(
+            "--source-id", help="Refresh this source without invalidating old citations"
+        )
+        command.add_argument(
+            "--actor",
+            help="Capture actor (default: local-author; resume retains the checkpoint actor)",
+        )
+        command.add_argument(
+            "--allow-retention",
+            action="store_true",
+            help="Confirm permission to retain a local copy, not to redistribute it",
+        )
+        command.add_argument(
+            "--dry-run", action="store_true", help="Validate and preview; do not write"
+        )
+        command.add_argument(
+            "--context", help="Source criticism JSON object or path to its JSON file"
+        )
+        command.add_argument(
+            "--origin-url", help="Original HTTP(S) source URL (metadata only; never fetched)"
+        )
+        command.add_argument(
+            "--progress", action="store_true", help="Report real-time progress phases on stderr"
+        )
+        command.add_argument(
+            "--fallback",
+            "--allow-fallback",
+            dest="fallback",
+            action="store_true",
+            help="Allow fallback to native PDF text layer if OCR worker fails or times out",
+        )
+        checkpoint_group = command.add_mutually_exclusive_group()
+        checkpoint_group.add_argument(
+            "--checkpoint",
+            metavar="PATH",
+            help="Opt-in .json checkpoint under the project's .lixity/research/imports directory",
+        )
+        checkpoint_group.add_argument(
+            "--discard-checkpoint",
+            metavar="PATH",
+            help="Remove checkpoint preparation without changing accepted research records",
+        )
+        command.add_argument(
+            "--resume",
+            action="store_true",
+            help="Resume the named checkpoint; files and omitted settings come from it",
+        )
+        command.add_argument(
+            "--expected-snapshot",
+            help="Explicit current snapshot acknowledgement for a resumed checkpoint",
+        )
+
+
+def _add_queries_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name == "search":
+        command.add_argument(
+            "--query",
+            required=True,
+            help="Literal search words; not a semantic query or instructions",
+        )
+        command.add_argument(
+            "--scope",
+            choices=("sources", "dossiers", "claims", "decisions", "all"),
+            default="sources",
+            help="Search sources (default) or current authored records",
+        )
+        command.add_argument(
+            "--limit",
+            type=int,
+            choices=range(1, 101),
+            default=20,
+            metavar="1..100",
+            help="Maximum returned matches (default: 20)",
+        )
+        command.add_argument(
+            "--strict",
+            action="store_true",
+            help="Require an existing, readable and current search index",
+        )
+    elif name == "cite":
+        selection = command.add_mutually_exclusive_group(required=True)
+        selection.add_argument(
+            "--passage", help="Exact retained passage UUID (historical citations supported)"
+        )
+        selection.add_argument(
+            "--query", help="Find a full source paragraph by literal keywords"
+        )
+        command.add_argument(
+            "--pick", type=int, help="Choose numbered query match; requires --expected-snapshot"
+        )
+        command.add_argument(
+            "--expected-snapshot", help="Snapshot displayed by citation search"
+        )
+    elif name in ("analyze", "dashboard"):
+        command.add_argument("--source-id", required=True, help="Source UUID")
+        command.add_argument("--version-id", help="Explicit source version UUID")
+        command.add_argument(
+            "--thresholds", help="Path to JSON file or JSON string of analysis thresholds"
+        )
+    elif name == "compare":
+        command.add_argument("--source-id", required=True, help="Source UUID")
+        _add_manuscript_argument(command, allow_external=True)
+        command.add_argument("--version-id", help="Explicit source version UUID")
+        command.add_argument(
+            "--language",
+            choices=LANGUAGE_CHOICES,
+            help="Manuscript language (default: selected project's root-local language, otherwise en; auto explicitly detects)",
+        )
+        command.add_argument(
+            "--top-n", type=int, default=20, help="Number of top terms to return (default: 20)"
+        )
+        command.add_argument("--output", help="Optional output file destination")
+    elif name == "sources":
+        command.add_argument("--source-id", help="Optional source UUID to inspect passages")
+        command.add_argument(
+            "--limit",
+            type=int,
+            choices=range(1, 101),
+            metavar="1..100",
+            help="Sources per human-output page (default: 50; JSON remains complete)",
+        )
+        command.add_argument(
+            "--offset",
+            type=_non_negative,
+            default=0,
+            help="Zero-based human-output page offset (default: 0)",
+        )
+
+
+def _add_dossier_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name == "dossier":
+        command.epilog = (
+            "Examples (use --project PATH for an archive outside the current directory):\n"
+            "  lixity research dossier ID --section Evidence --format text\n"
+            "  lixity research dossier ID --section Evidence --format text --body-only > section.md\n"
+            "  lixity research dossier ID --section Evidence --file section.md --diff --format text\n"
+            "  lixity research dossier ID --section Evidence --file section.md --update --dry-run \\\n"
+            "    --expected-revision 1 --change-kind correction --reason 'Reviewed evidence' --compact\n"
+            "  lixity research dossier ID --section Evidence --file section.md --update "
+            "--expected-revision 1 --change-kind correction --reason 'Reviewed evidence'\n"
+            "  lixity research dossier ID --export-edit dossier-edit.md\n"
+            "  lixity research dossier ID --prepare --edit-file dossier-edit.md\n\n"
+            "--body-only writes the selected content as UTF-8 without display headings or an added newline.\n"
+            "Redirect it to a file for source text containing terminal controls or bidi formatting.\n"
+            "Only actual, unique headings listed in editable_sections are section-edit targets;\n"
+            "use --preamble to select content before the first heading. A selected heading includes all descendants.\n\n"
+            "Inspect an ID with --format text to read recorded places, route context and approximate\n"
+            "distances; --summary keeps the body excerpt short. JSON geography_summary describes the\n"
+            "selected version without changing stored records. Distances join supplied coordinates\n"
+            "on a sphere, "
+            "not road routing, elevation or travel time; coordinate digits do not establish accuracy."
+        )
+        command.add_argument("--dossier-id", help="Dossier UUID to inspect")
+        command.add_argument(
+            "--title", help="Title for a new dossier or replacement title with --update"
+        )
+        content = command.add_mutually_exclusive_group()
+        content.add_argument(
+            "--file", help="Existing readable UTF-8 Markdown file; use --body for literal text"
+        )
+        content.add_argument(
+            "--body", help="Literal authored Markdown body (alternative to --file PATH)"
+        )
+        content.add_argument(
+            "--edit-file",
+            nargs="+",
+            help="Exported dossier edit document(s) to reconcile with --prepare",
+        )
+        command.add_argument(
+            "--export-edit",
+            metavar="PATH",
+            help="Export a selected version as an editable Markdown draft; never overwrites",
+        )
+        command.add_argument(
+            "--output",
+            metavar="PATH",
+            help="With --prepare --edit-file, write a ready reviewed packet for revise-batch; never overwrites",
+        )
+        command.add_argument("--tags", help="Comma-separated tags")
+        command.add_argument(
+            "--tag",
+            action="append",
+            dest="filter_tags",
+            help="List-only exact stored tag filter (case-sensitive); repeat to require all tags",
+        )
+        command.add_argument(
+            "--collection",
+            help="List-only collection filter: a configured collection ID (in reading order), 'unassigned', or 'all'",
+        )
+        _add_collection_arguments(command)
+        command.add_argument("--evidence", help="Comma-separated passage UUIDs")
+        command.add_argument(
+            "--geography",
+            metavar="JSON_OR_FILE",
+            help="Dossier GeoJSON FeatureCollection: Point/LineString/Polygon or null geometry, "
+            "WGS84 [longitude, latitude], properties.label required; JSON null clears geography",
+        )
+        command.add_argument(
+            "--language",
+            choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
+            help="Dossier language (new dossiers default to the research project language)",
+        )
+        command.add_argument(
+            "--summary",
+            action="store_true",
+            help="Return metadata, complete image/media references, geography coverage and route distances, section outline, "
+            "and body excerpt without full text; distances are not road routing or travel time",
+        )
+        selection = command.add_mutually_exclusive_group()
+        selection.add_argument(
+            "--preamble",
+            action="store_true",
+            help="Inspect or replace content before the first actual heading",
+        )
+        selection.add_argument(
+            "--section",
+            help="Inspect or replace the named heading's content and all descendants; "
+            "an H1 can select nearly the entire dossier (preview with --diff)",
+        )
+        command.add_argument(
+            "--body-only",
+            action="store_true",
+            help="With a selected dossier --format text read, emit its source body (or --section content); "
+            "redirect to a file for an editable draft (no added newline)",
+        )
+        command.add_argument(
+            "--omit-citations", action="store_true", help="Omit resolved citations from output"
+        )
+        command.add_argument(
+            "--manuscript",
+            help="Optional manuscript path to include read-only manuscript evidence projection",
+        )
+
+
+def _add_media_context_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name == "media-context":
+        for field, field_help in (
+            ("dossier-id", "Dossier UUID containing the retained media reference"),
+            ("source-id", "Retained media source UUID"),
+            ("source-version-id", "Exact retained media version UUID"),
+            ("expected-snapshot", "Archive snapshot digest from the reviewed dossier"),
+            ("reason", "Author's reason for correcting the provenance"),
+        ):
+            command.add_argument("--" + field, required=True, help=field_help)
+        command.add_argument(
+            "--expected-revision", required=True, type=int, help="Reviewed dossier revision"
+        )
+        command.add_argument(
+            "--context",
+            required=True,
+            help="JSON object or file; only origin_url and provenance_note; null clears a field",
+        )
+        command.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Validate the provenance correction without writing revisions",
+        )
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for saved changes (default: local-author)",
+        )
+    elif name == "dossier-images":
+        command.add_argument("--dossier-id", help="Limit to one active dossier")
+        command.add_argument(
+            "--missing-provenance",
+            action="store_true",
+            help="Only image references missing origin_url or provenance_note; presence check, not rights validation",
+        )
+        command.add_argument(
+            "--limit", type=int, default=100, help="References per page (1..200; default: 100)"
+        )
+        command.add_argument(
+            "--offset", type=int, default=0, help="Zero-based reference offset"
+        )
+    elif name == "passage-suggestions":
+        from .passage_suggestions import KINDS
+
+        _add_manuscript_argument(command)
+        command.add_argument("--model", required=True, help="Installed local Ollama model name")
+        command.add_argument("--port", type=int, default=11434, help="Loopback Ollama port")
+        command.add_argument("--kind", choices=KINDS, required=True, help="Type of suggestion to preview")
+        command.add_argument("--start-line", required=True, type=int, help="First manuscript line to include")
+        command.add_argument("--end-line", type=int, help="Last manuscript line to include (default: start line)")
+        command.add_argument("--language", help="Override the selected edition language")
+    elif name == "dossier-refresh-character":
+        _add_manuscript_argument(command)
+        command.add_argument("--dossier-id", required=True, help="Existing generated character dossier UUID")
+        command.add_argument("--language", help="Override the selected project's analysis language")
+        command.add_argument("--expected-preview-sha256", help="Apply the exact reviewed preview digest")
+        command.add_argument("--actor", default="local-author", help="Author attribution for the revision")
+    elif name in ("dossier-drafts", "dossier-from-manuscript"):
+        from .manuscript_drafts import DRAFT_KINDS
+
+        creating = name == "dossier-from-manuscript"
+        _add_manuscript_argument(command, allow_external=True)
+        if not creating:
+            command.add_argument("--include-existing", action="store_true", help="Show covered proposals and bound character dossier IDs")
+        if creating:
+            command.add_argument("--draft-id", help="Specific draft ID from dossier-drafts")
+            command.add_argument("--preview-sha256", help="Confirm the preview digest returned for the selected draft")
+        command.add_argument(
+            "--kind",
+            choices=DRAFT_KINDS,
+            default="character" if creating else "all",
+            help=("Fallback draft kind if --draft-id is omitted (default: character)"
+                  if creating else "Draft kind filter (default: all)"),
+        )
+        command.add_argument(
+            "--language", help="Override the selected project's analysis language (en if unset, or auto to detect)"
+        )
+        if creating:
+            command.add_argument(
+                "--actor",
+                default="local-author",
+                help="Author attribution for saved changes (default: local-author)",
+            )
+
+
+def _add_media_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name in ("dossier-image", "dossier-media"):
+        command.add_argument("--dossier-id", required=True, help="Dossier UUID to revise")
+        command.add_argument(
+            "--compact",
+            action="store_true",
+            help="Return a short revision receipt without the record body; batch previews remain bounded JSON",
+        )
+        files = command.add_mutually_exclusive_group(required=True)
+        files.add_argument("--file", help="Explicit local attachment file")
+        if name == "dossier-image":
+            files.add_argument(
+                "--batch",
+                help="Versioned JSON image batch manifest; relative files resolve beside it",
+            )
+            command.add_argument(
+                "--dry-run",
+                action="store_true",
+                help="With --batch, validate all files and placements without writing",
+            )
+        command.add_argument(
+            "--expected-snapshot",
+            required=True,
+            help="Snapshot digest from the reviewed dossier",
+        )
+        command.add_argument(
+            "--expected-revision", required=True, type=int, help="Reviewed dossier revision"
+        )
+        command.add_argument(
+            "--allow-retention",
+            action="store_true",
+            help="Confirm permission to retain a local copy, not to redistribute it",
+        )
+        command.add_argument(
+            "--alt", default="", help="One-line alternative text for the attachment"
+        )
+        command.add_argument("--caption", help="Optional attachment caption")
+        placement = command.add_mutually_exclusive_group()
+        placement.add_argument(
+            "--section", help="Append inside an existing unique dossier heading"
+        )
+        placement.add_argument(
+            "--replace-reference",
+            metavar="MARKDOWN",
+            help="Replace one exact ordinary Markdown image marker occurring once outside code; no other text changes",
+        )
+        command.add_argument("--title", help="Title for the retained attachment source")
+        command.add_argument(
+            "--context", help="Source criticism JSON object or path to its JSON file"
+        )
+        command.add_argument(
+            "--origin-url", help="Original HTTP(S) source URL (metadata only; never fetched)"
+        )
+        command.add_argument(
+            "--reason", help="Why the attachment is being added (default: name the attachment)"
+        )
+        command.add_argument(
+            "--change-kind",
+            choices=("correction", "supersession"),
+            default="supersession",
+            help="Reason category for the dossier revision (default: supersession)",
+        )
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for saved changes (default: local-author)",
+        )
+
+
+def _add_records_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name == "claim":
+        command.add_argument("--claim-id", help="Claim UUID to inspect")
+        command.add_argument("--title", help="Title for new claim")
+        command.add_argument("--statement", help="Full factual statement or hypothesis")
+        command.add_argument(
+            "--confidence",
+            choices=("hypothetical", "evidenced", "disputed"),
+            help="Author-assessed claim state (new claims default to hypothetical)",
+        )
+        command.add_argument("--time-period", help="Temporal scope")
+        command.add_argument("--place", help="Geographic scope")
+        command.add_argument(
+            "--actors", help="Comma-separated key historical actors or entities"
+        )
+        command.add_argument("--dossier-id", help="Optional associated dossier UUID")
+        command.add_argument(
+            "--dossier-revision", type=int, help="Explicit dossier revision to pin on update"
+        )
+        command.add_argument("--tags", help="Comma-separated tags")
+    elif name == "timeline":
+        command.add_argument(
+            "--dossier-id", help="Limit chronology to claims associated with this dossier"
+        )
+    elif name == "relate":
+        command.add_argument(
+            "from_claim_id",
+            nargs="?",
+            metavar="FROM_CLAIM",
+            help="Cause claim UUID; omit both endpoints to list",
+        )
+        command.add_argument(
+            "to_claim_id", nargs="?", metavar="TO_CLAIM", help="Outcome claim UUID"
+        )
+        command.add_argument(
+            "--relation-id", help="Authored relationship UUID to inspect or revise"
+        )
+        command.add_argument("--claim-id", help="List relationships touching this claim")
+        command.add_argument(
+            "--include-retracted",
+            action="store_true",
+            help="Include withdrawn author interpretations in the list",
+        )
+        command.add_argument(
+            "--from-claim-revision", type=int, help="Exact cause claim revision to pin"
+        )
+        command.add_argument(
+            "--to-claim-revision", type=int, help="Exact outcome claim revision to pin"
+        )
+        command.add_argument(
+            "--relation",
+            choices=("causes", "results_in"),
+            help="Author assertion; results_in is an alias for causes",
+        )
+        command.add_argument("--rationale", help="Why the author proposes this connection")
+        command.add_argument(
+            "--state",
+            choices=("active", "retracted"),
+            help="Explicit state change on an authored revision",
+        )
+    elif name == "link-evidence":
+        command.add_argument(
+            "--evidence-link-id", help="Evidence-link UUID to inspect or revise"
+        )
+        command.add_argument("--claim-id", help="Claim UUID")
+        command.add_argument(
+            "--claim-revision", type=int, help="Explicit claim revision to pin on update"
+        )
+        command.add_argument("--passage-id", help="Passage citation UUID")
+        command.add_argument(
+            "--relation",
+            choices=("supports", "contradicts", "qualifies", "contextualizes"),
+            help="Reviewer-assessed evidence relation (new links default to supports)",
+        )
+        command.add_argument("--rationale", help="Reviewer rationale for link")
+        command.add_argument("--reviewer", help="Reviewer identifier")
+    elif name == "link":
+        command.add_argument(
+            "passage_id",
+            metavar="PASSAGE_ID",
+            help="Complete passage UUID URN from search or cite",
+        )
+        command.add_argument(
+            "claim_id", metavar="CLAIM_ID", help="Complete claim UUID URN from the claim list"
+        )
+        command.add_argument(
+            "--relation",
+            choices=("supports", "contradicts", "qualifies", "contextualizes"),
+            help="Evidence relation (default: supports)",
+        )
+        command.add_argument("--rationale", help="Reviewer rationale for link")
+        command.add_argument("--reviewer", help="Reviewer identifier (default: author)")
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for saved changes (default: local-author)",
+        )
+
+
+def _add_decisions_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name == "unlink-manuscript":
+        _add_manuscript_argument(command)
+        command.add_argument("--link-id", required=True, help="Association to retract")
+        command.add_argument(
+            "--reason", default="Withdrawn by user", help="Reason for retraction"
+        )
+        command.add_argument("--expected-snapshot", help="Optional strict archive digest")
+        command.add_argument(
+            "--expected-revision", type=int, help="Reviewed link revision required"
+        )
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for saved changes (default: local-author)",
+        )
+    elif name == "decision":
+        command.add_argument("--decision-id", help="Decision UUID to inspect or revise")
+        command.add_argument("--title", help="Title for new author decision")
+        command.add_argument("--rationale", help="Artistic or historical rationale")
+        command.add_argument("--claim-id", help="Optional claim UUID being decided upon")
+        command.add_argument(
+            "--claim-revision", type=int, help="Explicit claim revision to pin on update"
+        )
+        command.add_argument("--dossier-id", help="Associated dossier UUID")
+        command.add_argument(
+            "--dossiers", help="Comma-separated dossier UUIDs impacted by this decision"
+        )
+        command.add_argument(
+            "--dossier-revisions",
+            help="JSON map of selected dossier UUIDs to explicit revisions on update or preview",
+        )
+        command.add_argument(
+            "--deviation-from-fact",
+            action=argparse.BooleanOptionalAction,
+            default=None,
+            help="Set or clear intentional deviation from historical evidence",
+        )
+        command.add_argument(
+            "--impact-on-plot", help="Description of plot or worldbuilding impact"
+        )
+    elif name == "decision-impact":
+        command.add_argument("--decision-id", required=True, help="Decision UUID")
+    elif name == "review":
+        command.add_argument(
+            "--prepare-batch",
+            metavar="FILE",
+            help="Prepare an atomic revise-batch packet from a JSON list of pin-review actions",
+        )
+        command.add_argument(
+            "--output",
+            metavar="PATH",
+            help="With --prepare-batch, write the reviewed batch packet to PATH; never overwrites",
+        )
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for the prepared revisions (default: local-author)",
+        )
+    elif name in ("mark-applied", "reopen"):
+        command.add_argument("--decision-id", required=True, help="Reviewed decision UUID")
+        command.add_argument("--dossier-id", required=True, help="Reviewed dossier UUID")
+        command.add_argument(
+            "--expected-snapshot", required=True, help="Archive snapshot digest from the review"
+        )
+        command.add_argument(
+            "--expected-decision-revision",
+            type=int,
+            required=True,
+            help="Exact reviewed decision revision",
+        )
+        command.add_argument(
+            "--expected-dossier-revision",
+            type=int,
+            required=True,
+            help="Exact reviewed dossier revision",
+        )
+        command.add_argument(
+            "--note", help="Optional author note; not independent verification"
+        )
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for saved changes (default: local-author)",
+        )
+
+
+def _add_lifecycle_arguments(command: argparse.ArgumentParser, name: str) -> None:
+    if name == "revise-batch":
+        command.add_argument(
+            "--file", required=True, help="UTF-8 JSON operations list or saved batch preview"
+        )
+        command.add_argument(
+            "--apply", action="store_true", help="Apply all reviewed revisions in one commit"
+        )
+        command.add_argument(
+            "--expected-snapshot",
+            help="Snapshot digest from the preview, required with --apply",
+        )
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for saved changes (default: local-author)",
+        )
+    elif name in ("withdraw", "purge"):
+        if name == "withdraw":
+            selection = command.add_mutually_exclusive_group(required=True)
+            selection.add_argument("--source-id", help="Source UUID")
+            selection.add_argument(
+                "--dossier-id", help="Dossier UUID to retire, preserving its history"
+            )
+            command.add_argument(
+                "--expected-snapshot",
+                help="Reviewed archive SHA-256 digest; required for a dossier",
+            )
+            command.add_argument(
+                "--expected-revision",
+                type=int,
+                help="Reviewed current dossier revision; required for a dossier",
+            )
+            command.add_argument(
+                "--dry-run",
+                action="store_true",
+                help="Preview dossier withdrawal without locking or writing",
+            )
+        else:
+            command.add_argument("--source-id", required=True, help="Source UUID")
+        command.add_argument("--version-id", help="Explicit source version UUID")
+        command.add_argument(
+            "--reason",
+            default="Withdrawn by user" if name == "withdraw" else "Purged by user",
+            help="Reason for action",
+        )
+        command.add_argument(
+            "--actor",
+            default="local-author",
+            help="Author attribution for saved changes (default: local-author)",
+        )
+        if name == "purge":
+            command.add_argument(
+                "--dry-run",
+                action="store_true",
+                help="Preview records, passages and blobs to be removed without deleting",
+            )
+    elif name == "migrate-storage":
+        command.add_argument(
+            "--backup",
+            required=True,
+            help="Non-overwriting .tar.gz backup outside research and its cache",
+        )
+        command.add_argument("--expected-snapshot", help="Reject a different current snapshot")
+    elif name == "export":
+        command.add_argument("--output", required=True, help="Destination .tar.gz archive path")
+    elif name == "restore":
+        command.add_argument(
+            "--from", dest="archive_source", required=True, help="Source .tar.gz archive path"
+        )
+        command.add_argument(
+            "--to",
+            dest="target_dir",
+            required=True,
+            help="New or empty target project directory",
+        )
+    elif name == "matrix":
+        command.add_argument("--output", help="Optional output file destination")
+
+
 def configure(
     parser: argparse.ArgumentParser, *, selected_command: str | None = None
 ) -> None:
@@ -786,1057 +1859,20 @@ def configure(
             )
             command.epilog = _command_epilog(command, name)
             continue
-        formats, default_format = OUTPUT_FORMATS.get(
-            name, (("html",), "html") if name == "dashboard" else (("json",), "json")
-        )
-        command.set_defaults(
-            cli_output_formats=formats, cli_default_output=default_format, cli_purpose=help_text
-        )
-        if name in OUTPUT_FORMATS:
-            output_group = command.add_mutually_exclusive_group()
-            output_group.add_argument(
-                "--format",
-                choices=formats,
-                default=default_format,
-                help=f"Output format (default: {default_format})",
-            )
-            output_group.add_argument(
-                "--json",
-                dest="format",
-                action="store_const",
-                const="json",
-                help="JSON output (alias for --format json)",
-            )
-        if name in ("sources", "audit"):
-            command.add_argument(
-                "--pager",
-                action="store_true",
-                help="Page text/Markdown only when input and output are interactive terminals",
-            )
-        if name not in ("restore", "ocr-status", "zotero-restore", "extract-article"):
-            command.add_argument(
-                "--project",
-                required=name in ("init", "migrate-storage"),
-                help="Explicit project directory"
-                if name == "init"
-                else "Explicit project directory containing the store to migrate"
-                if name == "migrate-storage"
-                else "Project directory (default: current directory, only with a valid initialized research archive)",
-            )
-        elif name == "ocr-status":
-            command.add_argument(
-                "--project", help="Optional project directory for local OCR settings"
-            )
-            command.add_argument(
-                "--worker-cmd", help="Explicit OCR worker binary or command to inspect"
-            )
-            command.add_argument(
-                "--probe",
-                action="store_true",
-                help="Execute a live test probe against the configured OCR worker",
-            )
-        if name == "check-dossiers":
-            command.add_argument("--collection", required=True, help="Configured collection identifier")
-            command.add_argument("--pair", action="append", nargs=2, default=[], metavar=("DOSSIER_ID", "FILE"), help="Assign an ordinary Markdown file to a dossier; repeat for more files")
-            command.add_argument("--draft", action="append", default=[], metavar="FILE", help="Compare a Lixity edit export using its embedded project and dossier IDs")
-        if name == "canvas":
-            command.add_argument(
-                "-o",
-                "--output",
-                help="Optional output .canvas file path (default: stdout)",
-            )
-        elif name == "extract-article":
-            command.add_argument(
-                "file",
-                help="Local HTML file to extract into structured Markdown",
-            )
-            command.add_argument(
-                "--url",
-                help="Origin URL for link resolution and provenance",
-            )
-            command.add_argument(
-                "-o",
-                "--output",
-                help="Optional output .md file path (default: stdout)",
-            )
-        if name == "zotero" or name.startswith("zotero-"):
-            from . import _zotero_cli
-
-            _zotero_cli.configure(command, name)
-        if name in ("dossier", "claim", "link-evidence", "decision", "relate"):
-            command.add_argument(
-                "--update",
-                action="store_true",
-                help="Update the record; accepted changes create an immutable version",
-            )
-            command.add_argument(
-                "--dry-run",
-                action="store_true",
-                help="Validate an --update exactly without writing or acquiring the writer lock",
-            )
-            command.add_argument(
-                "--compact",
-                action="store_true",
-                help="With --update [--dry-run], return a short receipt without the record body; default JSON stays complete",
-            )
-            command.add_argument(
-                "--prepare",
-                action="store_true",
-                help="Preview an unsaved draft against the current version; never changes the archive",
-            )
-            command.add_argument(
-                "--diff",
-                action="store_true",
-                help="Preview the change as a unified terminal diff; never writes",
-            )
-            command.add_argument(
-                "--from-revision",
-                type=int,
-                help="With --diff, compare this immutable version instead of a draft",
-            )
-            command.add_argument(
-                "--to-revision",
-                type=int,
-                help="Destination version for --diff --from-revision (default: HEAD)",
-            )
-            command.add_argument(
-                "--base-revision",
-                type=int,
-                help="Original version required with --prepare draft fields",
-            )
-            command.add_argument(
-                "--resolve",
-                action="append",
-                metavar="FIELD=current|mine",
-                help="Explicit field choice for a --prepare conflict; repeat for each field",
-            )
-            command.add_argument(
-                "--history", action="store_true", help="List immutable record versions"
-            )
-            command.add_argument("--inspect", action="store_true", help="Inspect the latest record")
-            command.add_argument("--revision", type=int, help="Inspect one historical version")
-            command.add_argument(
-                "--expected-snapshot",
-                help="Optional strict archive digest; if omitted, update checks --expected-revision against the current record",
-            )
-            command.add_argument(
-                "--expected-revision",
-                type=int,
-                help="Reviewed record version required for an update; changed associations need explicit pins when snapshot is omitted",
-            )
-            command.add_argument(
-                "--latest",
-                action="store_true",
-                help="Use the current HEAD version of the record as --expected-revision "
-                "(single-author convenience; implies --expected-snapshot from the same read)",
-            )
-            command.add_argument(
-                "--change-kind",
-                choices=("correction", "supersession"),
-                help="Reason category required for --update or a reviewed --output packet",
-            )
-            command.add_argument("--reason", help="Why this authored record is being revised")
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for saved changes (default: local-author)",
-            )
-        if name in ("link-manuscript", "review-manuscript"):
-            _add_manuscript_argument(command)
-            command.add_argument(
-                "--language",
-                choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
-                help="Optional manuscript language override",
-            )
-        if name == "review-manuscript":
-            command.epilog = (
-                (command.epilog or "")
-                + " Read-only: check current chapter locations and review needs. Flags do not prove contradictions."
-            )
-        if name == "terms":
-            _add_manuscript_argument(command)
-            command.epilog = (
-                (command.epilog or "")
-                + " Read-only occurrence lookup unless --set-term or --delete-term is supplied. "
-                "Candidate occurrences never create archive revisions or prove contradictions."
-            )
-            command.add_argument(
-                "--term", help="Filter manuscript occurrence review to one configured term"
-            )
-            term_edit = command.add_mutually_exclusive_group()
-            term_edit.add_argument(
-                "--set-term",
-                metavar="TERM",
-                help="Create or update one term/prop profile in lixity.toml",
-            )
-            term_edit.add_argument(
-                "--delete-term",
-                metavar="TERM",
-                help="Remove one term/prop profile from lixity.toml",
-            )
-            command.add_argument(
-                "--aliases", help="Comma-separated unscoped aliases for --set-term"
-            )
-            command.add_argument(
-                "--scoped-alternative",
-                action="append",
-                dest="scoped_alternatives",
-                metavar="FORM:CHAPTERS",
-                help="Chapter-scoped alternative for --set-term (e.g. 'Gaslamp:1,2'); repeat as needed",
-            )
-            command.add_argument(
-                "--case-sensitive",
-                action="store_true",
-                help="Match case-sensitively for --set-term",
-            )
-            command.add_argument(
-                "--strict-boundaries",
-                action=argparse.BooleanOptionalAction,
-                default=None,
-                help="Treat hyphens as word characters for --set-term (implied by --case-sensitive; use --no-strict-boundaries to disable)",
-            )
-            command.add_argument(
-                "--match-compounds",
-                action=argparse.BooleanOptionalAction,
-                default=None,
-                help="Match compound words where the term is head noun or modifier for --set-term",
-            )
-            command.add_argument(
-                "--dossier-id", help="Optional reference dossier UUID for --set-term"
-            )
-            command.add_argument("--claim-id", help="Optional reference claim UUID for --set-term")
-            command.add_argument(
-                "--language",
-                choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
-                help="Optional manuscript language override",
-            )
-        if name == "link-manuscript":
-            command.add_argument(
-                "--claim-id",
-                required=True,
-                help="Reviewed claim UUID to associate with the quotation",
-            )
-            command.add_argument(
-                "--claim-revision",
-                type=int,
-                required=True,
-                help="Exact reviewed claim version to pin",
-            )
-            source_group = command.add_mutually_exclusive_group(required=True)
-            source_group.add_argument(
-                "--selection",
-                help="Selection JSON object (literal or local file) with start_line, "
-                "end_line, paragraph_sha256, start, end, quote",
-            )
-            source_group.add_argument(
-                "--quote",
-                help="Displayed-text quote; resolved against the manuscript "
-                "(combine with --line when the quote is ambiguous)",
-            )
-            command.add_argument(
-                "--line",
-                type=int,
-                help="Restrict a --quote resolution to the paragraph containing this source line",
-            )
-            command.add_argument(
-                "--expected-snapshot",
-                help="Optional strict archive digest; the current snapshot is used when omitted",
-            )
-            command.add_argument(
-                "--expected-source-sha256",
-                help="Optional strict source digest; the current file bytes are used when omitted",
-            )
-            command.add_argument(
-                "--allow-retention",
-                action="store_true",
-                help="Confirm permission to retain the local quote (required)",
-            )
-            command.add_argument("--note", help="Optional author note stored with the association")
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for saved changes (default: local-author)",
-            )
-        if name == "manuscript-links":
-            command.add_argument("--claim-id", help="Only associations of this claim")
-            command.add_argument(
-                "--include-retracted",
-                action="store_true",
-                help="Include associations whose latest revision is retracted",
-            )
-        if name == "find-anchor":
-            _add_manuscript_argument(command)
-            command.epilog = (
-                command.epilog or ""
-            ) + " Read-only lookup. Unicode is not normalized; link/code syntax remains."
-            command.add_argument(
-                "--query",
-                "--quote",
-                required=True,
-                help="Exact, case-sensitive quote from one displayed paragraph",
-            )
-            command.add_argument(
-                "--query-format",
-                choices=("display", "markdown"),
-                default="display",
-                help="display: reader text; markdown: remove supported inline formatting from a copied quote",
-            )
-            command.add_argument(
-                "--line", type=int, help="Search only the paragraph at this source line"
-            )
-            command.add_argument(
-                "--language",
-                choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
-                help="Optional manuscript language override",
-            )
-        if name == "reconcile-manuscript":
-            _add_manuscript_argument(command)
-            command.epilog = (
-                (command.epilog or "")
-                + " Preview by default. Acceptance writes one revision per link "
-                "and commits accepted batch updates in one publication transaction; inspect accepted/skipped, "
-                "then run review-manuscript again."
-            )
-            command.add_argument("--link-id", help="Preview or update only this association")
-            command.add_argument(
-                "--new-quote",
-                "--quote",
-                help="Replacement quote from the current text; requires --link-id and --accept-moved to save",
-            )
-            command.add_argument(
-                "--line",
-                type=int,
-                help="Resolve the replacement quote within this source line's paragraph",
-            )
-            command.add_argument("--reason", help="Reason recorded with the revision")
-            command.add_argument(
-                "--accept-moved",
-                action="store_true",
-                help="Accept uniquely moved/adjusted passages with unchanged quotes, or the explicit replacement quote",
-            )
-            command.add_argument(
-                "--accept-all-moved",
-                action="store_true",
-                help="Batch-accept all uniquely resolved, relocated or adjusted links to the current manuscript source",
-            )
-            command.add_argument(
-                "--accept-claim-updates",
-                action="store_true",
-                help="Accept newer claim versions; text anchors stay unchanged unless combined with --accept-moved",
-            )
-            command.add_argument(
-                "--update-sha",
-                action="store_true",
-                help="No additional effect: accepting an anchor already refreshes its source hash",
-            )
-            command.add_argument(
-                "--expected-snapshot", help="Optional strict archive digest for the initial review"
-            )
-            command.add_argument(
-                "--expected-source-sha256",
-                help="Optional strict source digest; the current file bytes are used when omitted",
-            )
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for saved changes (default: local-author)",
-            )
-            command.add_argument(
-                "--language",
-                choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
-                help="Optional manuscript language override",
-            )
-        if name in ("dossier", "claim", "decision", "sources"):
-            command.add_argument(
-                "action",
-                nargs="?",
-                metavar="list|show|inspect|RECORD_ID",
-                help="list (default), show/inspect <ID>, or a record UUID to inspect",
-            )
-            command.add_argument(
-                "record_id",
-                nargs="?",
-                metavar="RECORD_ID",
-                help="Record UUID to show/inspect (alias for the command's named ID option)",
-            )
-        if name == "init":
-            command.add_argument(
-                "--title", required=True, help="Title for the new research project"
-            )
-            command.add_argument(
-                "--language",
-                choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
-                default="en",
-                help="Research content language (default: en)",
-            )
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for saved changes (default: local-author)",
-            )
-        elif name == "ingest":
-            command.add_argument(
-                "--file",
-                nargs="+",
-                help="Path(s) to local UTF-8 text, PDF, PNG or JPEG file(s); required unless resuming or discarding",
-            )
-            command.add_argument("--title", help="Source title (default: local filename)")
-            command.add_argument(
-                "--language",
-                choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
-                help="Language of retained source text (default: research project language)",
-            )
-            command.add_argument(
-                "--source-id", help="Refresh this source without invalidating old citations"
-            )
-            command.add_argument(
-                "--actor",
-                help="Capture actor (default: local-author; resume retains the checkpoint actor)",
-            )
-            command.add_argument(
-                "--allow-retention",
-                action="store_true",
-                help="Confirm permission to retain a local copy, not to redistribute it",
-            )
-            command.add_argument(
-                "--dry-run", action="store_true", help="Validate and preview; do not write"
-            )
-            command.add_argument(
-                "--context", help="Source criticism JSON object or path to its JSON file"
-            )
-            command.add_argument(
-                "--origin-url", help="Original HTTP(S) source URL (metadata only; never fetched)"
-            )
-            command.add_argument(
-                "--progress", action="store_true", help="Report real-time progress phases on stderr"
-            )
-            command.add_argument(
-                "--fallback",
-                "--allow-fallback",
-                dest="fallback",
-                action="store_true",
-                help="Allow fallback to native PDF text layer if OCR worker fails or times out",
-            )
-            checkpoint_group = command.add_mutually_exclusive_group()
-            checkpoint_group.add_argument(
-                "--checkpoint",
-                metavar="PATH",
-                help="Opt-in .json checkpoint under the project's .lixity/research/imports directory",
-            )
-            checkpoint_group.add_argument(
-                "--discard-checkpoint",
-                metavar="PATH",
-                help="Remove checkpoint preparation without changing accepted research records",
-            )
-            command.add_argument(
-                "--resume",
-                action="store_true",
-                help="Resume the named checkpoint; files and omitted settings come from it",
-            )
-            command.add_argument(
-                "--expected-snapshot",
-                help="Explicit current snapshot acknowledgement for a resumed checkpoint",
-            )
-        elif name == "search":
-            command.add_argument(
-                "--query",
-                required=True,
-                help="Literal search words; not a semantic query or instructions",
-            )
-            command.add_argument(
-                "--scope",
-                choices=("sources", "dossiers", "claims", "decisions", "all"),
-                default="sources",
-                help="Search sources (default) or current authored records",
-            )
-            command.add_argument(
-                "--limit",
-                type=int,
-                choices=range(1, 101),
-                default=20,
-                metavar="1..100",
-                help="Maximum returned matches (default: 20)",
-            )
-            command.add_argument(
-                "--strict",
-                action="store_true",
-                help="Require an existing, readable and current search index",
-            )
-        elif name == "cite":
-            selection = command.add_mutually_exclusive_group(required=True)
-            selection.add_argument(
-                "--passage", help="Exact retained passage UUID (historical citations supported)"
-            )
-            selection.add_argument(
-                "--query", help="Find a full source paragraph by literal keywords"
-            )
-            command.add_argument(
-                "--pick", type=int, help="Choose numbered query match; requires --expected-snapshot"
-            )
-            command.add_argument(
-                "--expected-snapshot", help="Snapshot displayed by citation search"
-            )
-        elif name in ("analyze", "dashboard"):
-            command.add_argument("--source-id", required=True, help="Source UUID")
-            command.add_argument("--version-id", help="Explicit source version UUID")
-            command.add_argument(
-                "--thresholds", help="Path to JSON file or JSON string of analysis thresholds"
-            )
-        elif name == "compare":
-            command.add_argument("--source-id", required=True, help="Source UUID")
-            _add_manuscript_argument(command, allow_external=True)
-            command.add_argument("--version-id", help="Explicit source version UUID")
-            command.add_argument(
-                "--language",
-                choices=LANGUAGE_CHOICES,
-                help="Manuscript language (default: selected project's root-local language, otherwise en; auto explicitly detects)",
-            )
-            command.add_argument(
-                "--top-n", type=int, default=20, help="Number of top terms to return (default: 20)"
-            )
-            command.add_argument("--output", help="Optional output file destination")
-        elif name == "sources":
-            command.add_argument("--source-id", help="Optional source UUID to inspect passages")
-            command.add_argument(
-                "--limit",
-                type=int,
-                choices=range(1, 101),
-                metavar="1..100",
-                help="Sources per human-output page (default: 50; JSON remains complete)",
-            )
-            command.add_argument(
-                "--offset",
-                type=_non_negative,
-                default=0,
-                help="Zero-based human-output page offset (default: 0)",
-            )
-        elif name == "dossier":
-            command.epilog = (
-                "Examples (use --project PATH for an archive outside the current directory):\n"
-                "  lixity research dossier ID --section Evidence --format text\n"
-                "  lixity research dossier ID --section Evidence --format text --body-only > section.md\n"
-                "  lixity research dossier ID --section Evidence --file section.md --diff --format text\n"
-                "  lixity research dossier ID --section Evidence --file section.md --update --dry-run \\\n"
-                "    --expected-revision 1 --change-kind correction --reason 'Reviewed evidence' --compact\n"
-                "  lixity research dossier ID --section Evidence --file section.md --update "
-                "--expected-revision 1 --change-kind correction --reason 'Reviewed evidence'\n"
-                "  lixity research dossier ID --export-edit dossier-edit.md\n"
-                "  lixity research dossier ID --prepare --edit-file dossier-edit.md\n\n"
-                "--body-only writes the selected content as UTF-8 without display headings or an added newline.\n"
-                "Redirect it to a file for source text containing terminal controls or bidi formatting.\n"
-                "Only actual, unique headings listed in editable_sections are section-edit targets;\n"
-                "use --preamble to select content before the first heading. A selected heading includes all descendants.\n\n"
-                "Inspect an ID with --format text to read recorded places, route context and approximate\n"
-                "distances; --summary keeps the body excerpt short. JSON geography_summary describes the\n"
-                "selected version without changing stored records. Distances join supplied coordinates\n"
-                "on a sphere, "
-                "not road routing, elevation or travel time; coordinate digits do not establish accuracy."
-            )
-            command.add_argument("--dossier-id", help="Dossier UUID to inspect")
-            command.add_argument(
-                "--title", help="Title for a new dossier or replacement title with --update"
-            )
-            content = command.add_mutually_exclusive_group()
-            content.add_argument(
-                "--file", help="Existing readable UTF-8 Markdown file; use --body for literal text"
-            )
-            content.add_argument(
-                "--body", help="Literal authored Markdown body (alternative to --file PATH)"
-            )
-            content.add_argument(
-                "--edit-file",
-                nargs="+",
-                help="Exported dossier edit document(s) to reconcile with --prepare",
-            )
-            command.add_argument(
-                "--export-edit",
-                metavar="PATH",
-                help="Export a selected version as an editable Markdown draft; never overwrites",
-            )
-            command.add_argument(
-                "--output",
-                metavar="PATH",
-                help="With --prepare --edit-file, write a ready reviewed packet for revise-batch; never overwrites",
-            )
-            command.add_argument("--tags", help="Comma-separated tags")
-            command.add_argument(
-                "--tag",
-                action="append",
-                dest="filter_tags",
-                help="List-only exact stored tag filter (case-sensitive); repeat to require all tags",
-            )
-            command.add_argument(
-                "--collection",
-                help="List-only collection filter: a configured collection ID (in reading order), 'unassigned', or 'all'",
-            )
-            collection_edit = command.add_mutually_exclusive_group()
-            collection_edit.add_argument(
-                "--set-collection",
-                metavar="COLLECTION_ID",
-                help="Create or update one named dossier collection in lixity.toml without revising dossiers",
-            )
-            collection_edit.add_argument(
-                "--delete-collection",
-                metavar="COLLECTION_ID",
-                help="Delete one named dossier collection from lixity.toml without revising dossiers",
-            )
-            command.add_argument(
-                "--collection-name",
-                metavar="NAME",
-                help="Human-readable collection name for --set-collection",
-            )
-            command.add_argument(
-                "--dossiers",
-                metavar="UUIDS",
-                help="Comma-separated dossier UUIDs in explicit reading order for --set-collection",
-            )
-            command.add_argument("--evidence", help="Comma-separated passage UUIDs")
-            command.add_argument(
-                "--geography",
-                metavar="JSON_OR_FILE",
-                help="Dossier GeoJSON FeatureCollection: Point/LineString/Polygon or null geometry, "
-                "WGS84 [longitude, latitude], properties.label required; JSON null clears geography",
-            )
-            command.add_argument(
-                "--language",
-                choices=("en", "de", "fr", "es", "it", "pt", "nl", "generic"),
-                help="Dossier language (new dossiers default to the research project language)",
-            )
-            command.add_argument(
-                "--summary",
-                action="store_true",
-                help="Return metadata, complete image/media references, geography coverage and route distances, section outline, "
-                "and body excerpt without full text; distances are not road routing or travel time",
-            )
-            selection = command.add_mutually_exclusive_group()
-            selection.add_argument(
-                "--preamble",
-                action="store_true",
-                help="Inspect or replace content before the first actual heading",
-            )
-            selection.add_argument(
-                "--section",
-                help="Inspect or replace the named heading's content and all descendants; "
-                "an H1 can select nearly the entire dossier (preview with --diff)",
-            )
-            command.add_argument(
-                "--body-only",
-                action="store_true",
-                help="With a selected dossier --format text read, emit its source body (or --section content); "
-                "redirect to a file for an editable draft (no added newline)",
-            )
-            command.add_argument(
-                "--omit-citations", action="store_true", help="Omit resolved citations from output"
-            )
-            command.add_argument(
-                "--manuscript",
-                help="Optional manuscript path to include read-only manuscript evidence projection",
-            )
-        elif name == "media-context":
-            for field, field_help in (
-                ("dossier-id", "Dossier UUID containing the retained media reference"),
-                ("source-id", "Retained media source UUID"),
-                ("source-version-id", "Exact retained media version UUID"),
-                ("expected-snapshot", "Archive snapshot digest from the reviewed dossier"),
-                ("reason", "Author's reason for correcting the provenance"),
-            ):
-                command.add_argument("--" + field, required=True, help=field_help)
-            command.add_argument(
-                "--expected-revision", required=True, type=int, help="Reviewed dossier revision"
-            )
-            command.add_argument(
-                "--context",
-                required=True,
-                help="JSON object or file; only origin_url and provenance_note; null clears a field",
-            )
-            command.add_argument(
-                "--dry-run",
-                action="store_true",
-                help="Validate the provenance correction without writing revisions",
-            )
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for saved changes (default: local-author)",
-            )
-        elif name == "dossier-images":
-            command.add_argument("--dossier-id", help="Limit to one active dossier")
-            command.add_argument(
-                "--missing-provenance",
-                action="store_true",
-                help="Only image references missing origin_url or provenance_note; presence check, not rights validation",
-            )
-            command.add_argument(
-                "--limit", type=int, default=100, help="References per page (1..200; default: 100)"
-            )
-            command.add_argument(
-                "--offset", type=int, default=0, help="Zero-based reference offset"
-            )
-        elif name == "passage-suggestions":
-            from .passage_suggestions import KINDS
-
-            _add_manuscript_argument(command)
-            command.add_argument("--model", required=True, help="Installed local Ollama model name")
-            command.add_argument("--port", type=int, default=11434, help="Loopback Ollama port")
-            command.add_argument("--kind", choices=KINDS, required=True, help="Type of suggestion to preview")
-            command.add_argument("--start-line", required=True, type=int, help="First manuscript line to include")
-            command.add_argument("--end-line", type=int, help="Last manuscript line to include (default: start line)")
-            command.add_argument("--language", help="Override the selected edition language")
-        elif name == "dossier-refresh-character":
-            _add_manuscript_argument(command)
-            command.add_argument("--dossier-id", required=True, help="Existing generated character dossier UUID")
-            command.add_argument("--language", help="Override the selected project's analysis language")
-            command.add_argument("--expected-preview-sha256", help="Apply the exact reviewed preview digest")
-            command.add_argument("--actor", default="local-author", help="Author attribution for the revision")
-        elif name in ("dossier-drafts", "dossier-from-manuscript"):
-            from .manuscript_drafts import DRAFT_KINDS
-
-            creating = name == "dossier-from-manuscript"
-            _add_manuscript_argument(command, allow_external=True)
-            if not creating:
-                command.add_argument("--include-existing", action="store_true", help="Show covered proposals and bound character dossier IDs")
-            if creating:
-                command.add_argument("--draft-id", help="Specific draft ID from dossier-drafts")
-                command.add_argument("--preview-sha256", help="Confirm the preview digest returned for the selected draft")
-            command.add_argument(
-                "--kind",
-                choices=DRAFT_KINDS,
-                default="character" if creating else "all",
-                help=("Fallback draft kind if --draft-id is omitted (default: character)"
-                      if creating else "Draft kind filter (default: all)"),
-            )
-            command.add_argument(
-                "--language", help="Override the selected project's analysis language (en if unset, or auto to detect)"
-            )
-            if creating:
-                command.add_argument(
-                    "--actor",
-                    default="local-author",
-                    help="Author attribution for saved changes (default: local-author)",
-                )
-        elif name in ("dossier-image", "dossier-media"):
-            command.add_argument("--dossier-id", required=True, help="Dossier UUID to revise")
-            command.add_argument(
-                "--compact",
-                action="store_true",
-                help="Return a short revision receipt without the record body; batch previews remain bounded JSON",
-            )
-            files = command.add_mutually_exclusive_group(required=True)
-            files.add_argument("--file", help="Explicit local attachment file")
-            if name == "dossier-image":
-                files.add_argument(
-                    "--batch",
-                    help="Versioned JSON image batch manifest; relative files resolve beside it",
-                )
-                command.add_argument(
-                    "--dry-run",
-                    action="store_true",
-                    help="With --batch, validate all files and placements without writing",
-                )
-            command.add_argument(
-                "--expected-snapshot",
-                required=True,
-                help="Snapshot digest from the reviewed dossier",
-            )
-            command.add_argument(
-                "--expected-revision", required=True, type=int, help="Reviewed dossier revision"
-            )
-            command.add_argument(
-                "--allow-retention",
-                action="store_true",
-                help="Confirm permission to retain a local copy, not to redistribute it",
-            )
-            command.add_argument(
-                "--alt", default="", help="One-line alternative text for the attachment"
-            )
-            command.add_argument("--caption", help="Optional attachment caption")
-            placement = command.add_mutually_exclusive_group()
-            placement.add_argument(
-                "--section", help="Append inside an existing unique dossier heading"
-            )
-            placement.add_argument(
-                "--replace-reference",
-                metavar="MARKDOWN",
-                help="Replace one exact ordinary Markdown image marker occurring once outside code; no other text changes",
-            )
-            command.add_argument("--title", help="Title for the retained attachment source")
-            command.add_argument(
-                "--context", help="Source criticism JSON object or path to its JSON file"
-            )
-            command.add_argument(
-                "--origin-url", help="Original HTTP(S) source URL (metadata only; never fetched)"
-            )
-            command.add_argument(
-                "--reason", help="Why the attachment is being added (default: name the attachment)"
-            )
-            command.add_argument(
-                "--change-kind",
-                choices=("correction", "supersession"),
-                default="supersession",
-                help="Reason category for the dossier revision (default: supersession)",
-            )
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for saved changes (default: local-author)",
-            )
-        elif name == "claim":
-            command.add_argument("--claim-id", help="Claim UUID to inspect")
-            command.add_argument("--title", help="Title for new claim")
-            command.add_argument("--statement", help="Full factual statement or hypothesis")
-            command.add_argument(
-                "--confidence",
-                choices=("hypothetical", "evidenced", "disputed"),
-                help="Author-assessed claim state (new claims default to hypothetical)",
-            )
-            command.add_argument("--time-period", help="Temporal scope")
-            command.add_argument("--place", help="Geographic scope")
-            command.add_argument(
-                "--actors", help="Comma-separated key historical actors or entities"
-            )
-            command.add_argument("--dossier-id", help="Optional associated dossier UUID")
-            command.add_argument(
-                "--dossier-revision", type=int, help="Explicit dossier revision to pin on update"
-            )
-            command.add_argument("--tags", help="Comma-separated tags")
-        elif name == "timeline":
-            command.add_argument(
-                "--dossier-id", help="Limit chronology to claims associated with this dossier"
-            )
-        elif name == "relate":
-            command.add_argument(
-                "from_claim_id",
-                nargs="?",
-                metavar="FROM_CLAIM",
-                help="Cause claim UUID; omit both endpoints to list",
-            )
-            command.add_argument(
-                "to_claim_id", nargs="?", metavar="TO_CLAIM", help="Outcome claim UUID"
-            )
-            command.add_argument(
-                "--relation-id", help="Authored relationship UUID to inspect or revise"
-            )
-            command.add_argument("--claim-id", help="List relationships touching this claim")
-            command.add_argument(
-                "--include-retracted",
-                action="store_true",
-                help="Include withdrawn author interpretations in the list",
-            )
-            command.add_argument(
-                "--from-claim-revision", type=int, help="Exact cause claim revision to pin"
-            )
-            command.add_argument(
-                "--to-claim-revision", type=int, help="Exact outcome claim revision to pin"
-            )
-            command.add_argument(
-                "--relation",
-                choices=("causes", "results_in"),
-                help="Author assertion; results_in is an alias for causes",
-            )
-            command.add_argument("--rationale", help="Why the author proposes this connection")
-            command.add_argument(
-                "--state",
-                choices=("active", "retracted"),
-                help="Explicit state change on an authored revision",
-            )
-        elif name == "link-evidence":
-            command.add_argument(
-                "--evidence-link-id", help="Evidence-link UUID to inspect or revise"
-            )
-            command.add_argument("--claim-id", help="Claim UUID")
-            command.add_argument(
-                "--claim-revision", type=int, help="Explicit claim revision to pin on update"
-            )
-            command.add_argument("--passage-id", help="Passage citation UUID")
-            command.add_argument(
-                "--relation",
-                choices=("supports", "contradicts", "qualifies", "contextualizes"),
-                help="Reviewer-assessed evidence relation (new links default to supports)",
-            )
-            command.add_argument("--rationale", help="Reviewer rationale for link")
-            command.add_argument("--reviewer", help="Reviewer identifier")
-        elif name == "link":
-            command.add_argument(
-                "passage_id",
-                metavar="PASSAGE_ID",
-                help="Complete passage UUID URN from search or cite",
-            )
-            command.add_argument(
-                "claim_id", metavar="CLAIM_ID", help="Complete claim UUID URN from the claim list"
-            )
-            command.add_argument(
-                "--relation",
-                choices=("supports", "contradicts", "qualifies", "contextualizes"),
-                help="Evidence relation (default: supports)",
-            )
-            command.add_argument("--rationale", help="Reviewer rationale for link")
-            command.add_argument("--reviewer", help="Reviewer identifier (default: author)")
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for saved changes (default: local-author)",
-            )
-        if name == "unlink-manuscript":
-            _add_manuscript_argument(command)
-            command.add_argument("--link-id", required=True, help="Association to retract")
-            command.add_argument(
-                "--reason", default="Withdrawn by user", help="Reason for retraction"
-            )
-            command.add_argument("--expected-snapshot", help="Optional strict archive digest")
-            command.add_argument(
-                "--expected-revision", type=int, help="Reviewed link revision required"
-            )
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for saved changes (default: local-author)",
-            )
-        elif name == "decision":
-            command.add_argument("--decision-id", help="Decision UUID to inspect or revise")
-            command.add_argument("--title", help="Title for new author decision")
-            command.add_argument("--rationale", help="Artistic or historical rationale")
-            command.add_argument("--claim-id", help="Optional claim UUID being decided upon")
-            command.add_argument(
-                "--claim-revision", type=int, help="Explicit claim revision to pin on update"
-            )
-            command.add_argument("--dossier-id", help="Associated dossier UUID")
-            command.add_argument(
-                "--dossiers", help="Comma-separated dossier UUIDs impacted by this decision"
-            )
-            command.add_argument(
-                "--dossier-revisions",
-                help="JSON map of selected dossier UUIDs to explicit revisions on update or preview",
-            )
-            command.add_argument(
-                "--deviation-from-fact",
-                action=argparse.BooleanOptionalAction,
-                default=None,
-                help="Set or clear intentional deviation from historical evidence",
-            )
-            command.add_argument(
-                "--impact-on-plot", help="Description of plot or worldbuilding impact"
-            )
-        elif name == "decision-impact":
-            command.add_argument("--decision-id", required=True, help="Decision UUID")
-        elif name == "review":
-            command.add_argument(
-                "--prepare-batch",
-                metavar="FILE",
-                help="Prepare an atomic revise-batch packet from a JSON list of pin-review actions",
-            )
-            command.add_argument(
-                "--output",
-                metavar="PATH",
-                help="With --prepare-batch, write the reviewed batch packet to PATH; never overwrites",
-            )
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for the prepared revisions (default: local-author)",
-            )
-        elif name in ("mark-applied", "reopen"):
-            command.add_argument("--decision-id", required=True, help="Reviewed decision UUID")
-            command.add_argument("--dossier-id", required=True, help="Reviewed dossier UUID")
-            command.add_argument(
-                "--expected-snapshot", required=True, help="Archive snapshot digest from the review"
-            )
-            command.add_argument(
-                "--expected-decision-revision",
-                type=int,
-                required=True,
-                help="Exact reviewed decision revision",
-            )
-            command.add_argument(
-                "--expected-dossier-revision",
-                type=int,
-                required=True,
-                help="Exact reviewed dossier revision",
-            )
-            command.add_argument(
-                "--note", help="Optional author note; not independent verification"
-            )
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for saved changes (default: local-author)",
-            )
-        elif name == "revise-batch":
-            command.add_argument(
-                "--file", required=True, help="UTF-8 JSON operations list or saved batch preview"
-            )
-            command.add_argument(
-                "--apply", action="store_true", help="Apply all reviewed revisions in one commit"
-            )
-            command.add_argument(
-                "--expected-snapshot",
-                help="Snapshot digest from the preview, required with --apply",
-            )
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for saved changes (default: local-author)",
-            )
-        elif name in ("withdraw", "purge"):
-            if name == "withdraw":
-                selection = command.add_mutually_exclusive_group(required=True)
-                selection.add_argument("--source-id", help="Source UUID")
-                selection.add_argument(
-                    "--dossier-id", help="Dossier UUID to retire, preserving its history"
-                )
-                command.add_argument(
-                    "--expected-snapshot",
-                    help="Reviewed archive SHA-256 digest; required for a dossier",
-                )
-                command.add_argument(
-                    "--expected-revision",
-                    type=int,
-                    help="Reviewed current dossier revision; required for a dossier",
-                )
-                command.add_argument(
-                    "--dry-run",
-                    action="store_true",
-                    help="Preview dossier withdrawal without locking or writing",
-                )
-            else:
-                command.add_argument("--source-id", required=True, help="Source UUID")
-            command.add_argument("--version-id", help="Explicit source version UUID")
-            command.add_argument(
-                "--reason",
-                default="Withdrawn by user" if name == "withdraw" else "Purged by user",
-                help="Reason for action",
-            )
-            command.add_argument(
-                "--actor",
-                default="local-author",
-                help="Author attribution for saved changes (default: local-author)",
-            )
-            if name == "purge":
-                command.add_argument(
-                    "--dry-run",
-                    action="store_true",
-                    help="Preview records, passages and blobs to be removed without deleting",
-                )
-        elif name == "migrate-storage":
-            command.add_argument(
-                "--backup",
-                required=True,
-                help="Non-overwriting .tar.gz backup outside research and its cache",
-            )
-            command.add_argument("--expected-snapshot", help="Reject a different current snapshot")
-        elif name == "export":
-            command.add_argument("--output", required=True, help="Destination .tar.gz archive path")
-        elif name == "restore":
-            command.add_argument(
-                "--from", dest="archive_source", required=True, help="Source .tar.gz archive path"
-            )
-            command.add_argument(
-                "--to",
-                dest="target_dir",
-                required=True,
-                help="New or empty target project directory",
-            )
-        elif name == "matrix":
-            command.add_argument("--output", help="Optional output file destination")
+        _add_common_arguments(command, name, help_text)
+        _add_tools_arguments(command, name)
+        _add_revisions_arguments(command, name)
+        _add_terms_arguments(command, name)
+        _add_anchors_arguments(command, name)
+        _add_reconciliation_arguments(command, name)
+        _add_ingest_arguments(command, name)
+        _add_queries_arguments(command, name)
+        _add_dossier_arguments(command, name)
+        _add_media_context_arguments(command, name)
+        _add_media_arguments(command, name)
+        _add_records_arguments(command, name)
+        _add_decisions_arguments(command, name)
+        _add_lifecycle_arguments(command, name)
         if name in REVISION_FIELDS:
             command.set_defaults(
                 cli_draft_arguments=tuple(
@@ -1869,3 +1905,27 @@ def command_metadata() -> list[dict[str, Any]]:
         for name, command in commands.choices.items()
         if name == command.get_default("research_command")
     ]
+
+
+def _add_collection_arguments(command: argparse.ArgumentParser) -> None:
+    collection_edit = command.add_mutually_exclusive_group()
+    collection_edit.add_argument(
+        "--set-collection",
+        metavar="COLLECTION_ID",
+        help="Create or update one named dossier collection in lixity.toml without revising dossiers",
+    )
+    collection_edit.add_argument(
+        "--delete-collection",
+        metavar="COLLECTION_ID",
+        help="Delete one named dossier collection from lixity.toml without revising dossiers",
+    )
+    command.add_argument(
+        "--collection-name",
+        metavar="NAME",
+        help="Human-readable collection name for --set-collection",
+    )
+    command.add_argument(
+        "--dossiers",
+        metavar="UUIDS",
+        help="Comma-separated dossier UUIDs in explicit reading order for --set-collection",
+    )

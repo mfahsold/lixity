@@ -257,12 +257,24 @@ fn handle_menu_event(app: &AppHandle, id: &str) {
     }
     match id {
         "help-documentation" => {
-            let _ = app
+            if app
                 .opener()
-                .open_url("https://lixity.de/", None::<&str>);
+                .open_url("https://lixity.de/", None::<&str>)
+                .is_err()
+            {
+                log_desktop_event("WARN", "event=desktop_help_open_failed");
+            }
         }
         "tools-open-logs" => {
-            let _ = commands::open_logs_folder(app.clone());
+            if commands::open_logs_folder(app.clone()).is_err() {
+                log_desktop_event("WARN", "event=desktop_logs_open_failed");
+                let labels = labels_for_locale(&detect_system_locale());
+                app.dialog()
+                    .message(labels.startup_logs_unavailable)
+                    .title("Lixity")
+                    .kind(MessageDialogKind::Error)
+                    .show(|_| {});
+            }
         }
         "file-new-window" => {
             open_fresh_window_async(app.clone(), None);
@@ -462,7 +474,7 @@ fn open_fresh_window_async(app: AppHandle, explicit_label: Option<&'static str>)
             if let Ok(Ok(nonce)) =
                 tauri::async_runtime::spawn_blocking(move || sidecar.mint_handshake_nonce()).await
             {
-                let _ = spawn_desktop_window(
+                if spawn_desktop_window(
                     &app,
                     WindowLaunchSpec {
                         port,
@@ -472,8 +484,16 @@ fn open_fresh_window_async(app: AppHandle, explicit_label: Option<&'static str>)
                         app_version: &version,
                         explicit_label,
                     },
-                );
+                )
+                .is_err()
+                {
+                    log_desktop_event("ERROR", "event=desktop_new_window_failed phase=window");
+                }
+            } else {
+                log_desktop_event("ERROR", "event=desktop_new_window_failed phase=handshake");
             }
+        } else {
+            log_desktop_event("ERROR", "event=desktop_new_window_failed phase=state");
         }
     });
 }

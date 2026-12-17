@@ -52,27 +52,10 @@ class SourceAnalysisResult:
         return self.dashboard_html
 
 
-def analyze(
-    project: str | Path,
-    source_id: str,
-    *,
-    version_id: str | None = None,
-    thresholds: Mapping[str, Any] | None = None,
-) -> SourceAnalysisResult:
-    """Analyze verified archived text with explicit settings; never accept a claim."""
-    if thresholds is not None:
-        for key in thresholds:
-            if key not in _ALLOWED_THRESHOLDS:
-                raise ValueError(f"Unknown threshold: {key}")
-
-    thresholds_dict = dict(thresholds) if thresholds is not None else {}
-    try:
-        resolved_thresholds: FingerprintThresholds = resolve_thresholds(
-            project_config={}, **thresholds_dict
-        )
-    except TypeError as exc:
-        raise ValueError(str(exc)) from exc
-
+def _analysis_source(
+    project: str | Path, source_id: str, version_id: str | None,
+) -> tuple[Snapshot, Source, SourceVersion, str]:
+    """Resolve and read a permitted version against one repository snapshot."""
     repository = Repository(project)
     snapshot = repository.snapshot()
 
@@ -103,7 +86,31 @@ def analyze(
     if version.id in withdrawn_or_purged:
         raise ResearchError("Source version has been withdrawn or purged; refusing analysis")
 
-    text = _source_text(repository, snapshot, version)
+    return snapshot, source, version, _source_text(repository, snapshot, version)
+
+
+def analyze(
+    project: str | Path,
+    source_id: str,
+    *,
+    version_id: str | None = None,
+    thresholds: Mapping[str, Any] | None = None,
+) -> SourceAnalysisResult:
+    """Analyze verified archived text with explicit settings; never accept a claim."""
+    if thresholds is not None:
+        for key in thresholds:
+            if key not in _ALLOWED_THRESHOLDS:
+                raise ValueError(f"Unknown threshold: {key}")
+
+    thresholds_dict = dict(thresholds) if thresholds is not None else {}
+    try:
+        resolved_thresholds: FingerprintThresholds = resolve_thresholds(
+            project_config={}, **thresholds_dict
+        )
+    except TypeError as exc:
+        raise ValueError(str(exc)) from exc
+
+    snapshot, source, version, text = _analysis_source(project, source_id, version_id)
 
     config = CorpusConfig(language=source.language)
     resolved = resolve_language(config, sample_text=text)
@@ -245,37 +252,7 @@ def compare_source_to_manuscript(
     if top_n < 1 or top_n > 100:
         raise ValueError("top_n must be between 1 and 100")
 
-    repository = Repository(project)
-    snapshot = repository.snapshot()
-
-    source = snapshot.get(Reference(id=source_id), Source)
-
-    withdrawn_or_purged = {
-        record.target_ref.id
-        for record in snapshot.records.values()
-        if isinstance(record, Tombstone) and record.operation in ("withdraw", "purge")
-    }
-    if source.id in withdrawn_or_purged:
-        raise ResearchError("Source has been withdrawn or purged; refusing analysis")
-
-    if version_id is None:
-        versions = [
-            record
-            for record in snapshot.records.values()
-            if isinstance(record, SourceVersion) and record.source_ref.id == source.id
-        ]
-        if not versions:
-            raise ResearchError("Source has no versions")
-        version = max(versions, key=lambda rec: rec.sequence)
-    else:
-        version = snapshot.get(Reference(id=version_id), SourceVersion)
-        if version.source_ref.id != source.id:
-            raise ResearchError("Source version does not belong to the requested source")
-
-    if version.id in withdrawn_or_purged:
-        raise ResearchError("Source version has been withdrawn or purged; refusing analysis")
-
-    source_text = _source_text(repository, snapshot, version)
+    snapshot, source, version, source_text = _analysis_source(project, source_id, version_id)
 
     # Load manuscript text
     ms_text: str

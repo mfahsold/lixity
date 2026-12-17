@@ -45,7 +45,8 @@ The following checks are specific to Lixity.
    includes `tests/test_failure_boundaries.py`. Its pattern checks cover selected
    handlers only. Review each new finding before changing any exception.
 5. Run `make debt-report` or read the report from `make check`. Compare
-   added, removed and recurring candidates with the actual diff. For critical
+   new warnings and growth with the actual diff, including moved code.
+   For an added silent handler, exercise failure and retry. For critical
    workflows use `make debt-verify` and review the current suite receipts.
    [Interpret the report](CONTRIBUTING.md#review-technical-debt).
 6. Keep the regression in the owning suite so the next change rechecks it.

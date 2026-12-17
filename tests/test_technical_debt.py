@@ -120,3 +120,18 @@ def test_browser_status_needs_valid_evidence_from_this_run(tmp_path):
         )
     )
     assert {j["status"] for j in debt.journeys(tmp_path, tmp_path, True)} == {"failed", "missing"}
+
+
+def test_warnings_prioritize_new_handlers_and_only_report_positive_growth():
+    def records(count, extra=""):
+        code = "def measured():\n" + "    if condition: run()\n" * count + extra
+        return {r["id"]: r for r in debt.scan("file.py", code)[0]}
+
+    old = records(101)
+    new = records(102, "    try: run()\n    except OSError: pass\n")
+    warnings = debt.review_warnings(debt.compare(new, old, []))
+    assert [w["category"] for w in warnings] == ["handling", "structure", "structure"]
+    assert warnings[0]["message"] == "file.py:105 added typed pass"
+    assert all(w["reason"] == "grew" for w in warnings[1:])
+    assert not debt.review_warnings(debt.compare(old, new, []))
+    assert not debt.review_warnings(debt.compare(new, new, []))
