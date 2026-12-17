@@ -23,8 +23,8 @@
       "icons/icon.ico"
     ],
     "copyright": "Copyright (c) Matthias Fahsold — AGPL-3.0-or-later",
-    "shortDescription": "Local offline manuscript workspace for close reading, traceable research and linguistic analysis.",
-    "longDescription": "Lixity keeps your manuscript, deterministic linguistic measurements and traceable research dossiers in one offline workspace.",
+    "shortDescription": "Compare drafts and find repeated phrases in your manuscript offline.",
+    "longDescription": "Lixity finds repeated phrases across chapters and shows what changed between drafts. Read the passages in context and decide which lines to keep. Built-in analysis runs offline.",
     "targets": "all",
     "resources": {
       "../build/runtime/current/": "runtime/",

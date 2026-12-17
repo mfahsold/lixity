@@ -11,6 +11,11 @@
 
 ## Start with the current contract
 
+Use the shared engine to find passages and compare drafts. Give the writer
+the relevant text location and distinguish counted evidence from a possible
+interpretation. Keep the decision to revise with the writer.
+[Product direction](PRODUCT.md) · [Verification limits](METHODS.md#what-the-checks-establish)
+
 | What you need | Contract |
 | --- | --- |
 | Discover a CLI, web or MCP session | [Choose the interface](#choose-the-interface) |

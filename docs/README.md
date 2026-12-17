@@ -1,5 +1,9 @@
 # Lixity documentation
 
+Lixity finds repeated wording, compares saved drafts and takes you back to
+the sources you linked. Start with the passage you want to revise.
+[What Lixity automates and what stays with you](PRODUCT.md)
+
 Use this index to find the reference for your task. The app and its metric
 guides are available in German, English, French, Spanish, Italian, Portuguese
 and Dutch. The technical manuals are maintained in English.

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lixity"
 dynamic = ["version"]
-description = "Compare manuscript chapters and drafts locally, inspect the passage behind each measurement, and keep sources linked."
+description = "Find repeated phrases, compare manuscript drafts and trace passages to their sources with one offline analysis engine."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"

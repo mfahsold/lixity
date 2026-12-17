@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What does this PR change and why? -->
+<!-- For author-facing changes, what repeated work disappears? What can the writer inspect and undo? -->
 
 ## Changes
 

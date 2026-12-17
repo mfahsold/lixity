@@ -7,6 +7,19 @@ manuals. [Automation](AGENTS.md) owns request and result contracts. The
 [research documentation map](research/README.md) separates implemented archive
 behavior from unimplemented proposals.
 
+### Automating a revision task
+
+The [product direction](PRODUCT.md) starts with work a writer would otherwise
+repeat. Keep the calculation and its evidence in the shared engine. Resolve
+language data and project preferences once per analysis. A view can shorten
+a preview or translate a label without recalculating the result.
+
+For instance, `motifs.py` applies word exclusions before ranking individual
+words. Phrase detection still sees the complete token sequence. A list
+preference is outside the identity of a saved scene judgment. The UI can
+therefore offer a reversible shortcut without changing that judgment.
+For mathematical boundaries, see the [verification approach](METHODS.md#what-the-checks-establish).
+
 ### How to read this document
 
 | Question | Reference |

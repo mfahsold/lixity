@@ -2,10 +2,10 @@
 Version=1.0
 Type=Application
 Name={{name}}
-GenericName=Manuscript Analysis Workbench
-GenericName[de]=Manuskript-Analysewerkbank
-Comment=Local offline manuscript workspace for close reading, traceable research and linguistic analysis
-Comment[de]=Lokale Offline-Werkbank für Manuskriptanalyse, Schreiben, Recherche und Überarbeitung
+GenericName=Manuscript editor
+GenericName[de]=Manuskripteditor
+Comment=Compare drafts and find repeated phrases in your manuscript offline
+Comment[de]=Romanfassungen vergleichen und wiederkehrende Wendungen offline finden
 Exec={{exec}} %F
 Icon={{icon}}
 Terminal=false

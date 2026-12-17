@@ -8,6 +8,18 @@ and exploratory linguistics. The [linguistic workflow](USAGE.md#linguistic-text-
 covers reproducible inputs, settings and outputs. See [Stability](STABILITY.md)
 for research context and limits and [Usage](USAGE.md) for flags.
 
+## What the checks establish
+
+| Question | Evidence | Limit |
+| --- | --- | --- |
+| Does the rule satisfy its mathematical specification? | Lean 4 proofs for [tense dominance](https://github.com/mfahsold/lixity/blob/main/proofs/Dominance.lean), [review thresholds](https://github.com/mfahsold/lixity/blob/main/proofs/Review.lean), [uncertain context](https://github.com/mfahsold/lixity/blob/main/proofs/Context.lean) and [multiple testing](https://github.com/mfahsold/lixity/blob/main/proofs/StepUp.lean) | The proofs assume the stated inputs and conditions. |
+| Does Python produce the specified result? | Compare Python and executable Lean results on shared cases, especially at boundaries. | Agreement covers the tested inputs. |
+| Does the language rule identify the intended words? | Check marked spans against annotated passages and counterexamples. | Coverage depends on the language and corpus. |
+| Does this help a writer revise? | Observe a writer locating a passage, judging the result and returning to the draft. | A corpus run cannot establish editorial usefulness. |
+
+Lean is a development tool. A writer can run the built-in analysis offline
+without installing a theorem prover.
+
 Review thresholds are configurable heuristics, not universal laws. Read their
 active values from passport `meta`; formula constants and estimator conventions
 are separate from author preferences.

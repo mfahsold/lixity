@@ -1,4 +1,4 @@
-"""Lixity – Quantitative text linguistics, stylometry and self-calibrating style passports."""
+"""Lixity – Offline manuscript analysis for locating patterns and comparing drafts."""
 from __future__ import annotations
 
 from importlib import import_module

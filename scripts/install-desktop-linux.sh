@@ -48,10 +48,10 @@ cat >"$DESKTOP_FILE" <<EOF
 Version=1.0
 Type=Application
 Name=Lixity
-GenericName=Manuscript Analysis Workbench
-GenericName[de]=Manuskript-Analysewerkbank
-Comment=Local offline manuscript analysis, writing and revision workbench
-Comment[de]=Lokale Offline-Werkbank für Manuskriptanalyse, Schreiben und Überarbeitung
+GenericName=Manuscript editor
+GenericName[de]=Manuskripteditor
+Comment=Compare drafts and find repeated phrases in your manuscript offline
+Comment[de]=Romanfassungen vergleichen und wiederkehrende Wendungen offline finden
 Exec="$LIXITY_BIN" service start --open
 Icon=lixity
 Terminal=false

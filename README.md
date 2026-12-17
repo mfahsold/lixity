@@ -5,9 +5,11 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](https://github.com/mfahsold/lixity/blob/main/LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23390297.svg)](https://doi.org/10.5281/zenodo.23390297)
 
-**Lixity is an open-source editor for revising novels.** Compare saved drafts,
-trace a repeated phrase to its paragraph and check a detail against the source
-you used. The built-in analysis runs offline on your computer.
+**Lixity is an open-source editor for revising novels.** Which line did you
+cut from the old draft? Where else does your narrator use that phrase?
+Lixity compares saved drafts and finds repeated wording across chapters.
+Open the passages side by side and decide what to keep. The built-in
+analysis runs offline on your computer.
 
 [Try the writing workshop](https://lixity.de/guides/word-echo-en.html) ·
 [Explore a read-only novel project](https://lixity.de/demo/report.html) ·
@@ -101,6 +103,16 @@ Try the same repeated word in four tools and trace the result to the passage.
 [Compare manuscript analysis tools](https://lixity.de/guides/manuscript-analysis-tools.html)
 
 ## How the project is built
+
+The same passage can raise three different questions. How often does a
+word occur? Lixity counts it. Has the narrator slipped into the past?
+Language-specific rules flag possible shifts and show the cues. Does the
+shift work? That decision stays with you.
+
+We check the rules against annotated passages and use [Lean 4 specifications](https://github.com/mfahsold/lixity/tree/main/proofs)
+for selected mathematical properties, including the effect of a single
+tense cue. These proofs assume the supplied counts. [Product direction](https://github.com/mfahsold/lixity/blob/main/docs/PRODUCT.md)
+explains how we decide what to automate.
 
 The Python engine serves the CLI, local browser app and Rust/Tauri desktop
 host. The desktop host provides the native window, platform controls and

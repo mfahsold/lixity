@@ -2,22 +2,14 @@
 <component type="desktop-application">
   <id>io.github.mfahsold.Lixity</id>
   <name>Lixity</name>
-  <summary>Offline manuscript analysis, close reading and traceable research workspace</summary>
-  <summary xml:lang="de">Lokale Offline-Workbench für Manuskriptanalyse, Lektorat und nachvollziehbare Recherche</summary>
+  <summary>Compare drafts and find repeated phrases in your manuscript offline</summary>
+  <summary xml:lang="de">Romanfassungen vergleichen und wiederkehrende Wendungen offline finden</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-or-later</project_license>
   <developer_name>Matthias Fahsold</developer_name>
   <description>
-    <p>
-      Lixity is a local, deterministic manuscript-analysis and research workbench for authors and editors.
-      Inspect sentence rhythm, vocabulary diversity, dialogue ratios, tense signals and source-backed
-      research dossiers completely offline without cloud accounts or subscriptions.
-    </p>
-    <p xml:lang="de">
-      Lixity ist eine lokale, deterministische Manuskriptanalyse- und Recherche-Workbench für Autorinnen,
-      Autoren und Lektorate. Prüfen Sie Satzrhythmus, Wortschatz, Dialoganteile, Tempus-Signale und
-      quellenbasierte Recherche-Dossiers vollständig offline ohne Cloud-Konto oder Abo.
-    </p>
+    <p>Lixity finds repeated phrases across chapters and shows what changed between drafts. Read the passages in context and decide which lines to keep. Built-in analysis runs offline.</p>
+    <p xml:lang="de">Lixity findet wiederkehrende Wendungen im ganzen Roman und zeigt, was sich zwischen zwei Fassungen geändert hat. Lies die Stellen im Zusammenhang und entscheide, was bleibt. Die Analyse läuft offline.</p>
   </description>
   <launchable type="desktop-id">io.github.mfahsold.Lixity.desktop</launchable>
   <url type="homepage">https://lixity.de/</url>

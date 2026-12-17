@@ -2221,8 +2221,9 @@ def _build_parser(
     parser = argparse.ArgumentParser(
         prog="lixity",
         description=(
-            "Read and analyze manuscripts, maintain research, and prepare reading "
-            "or audio exports. Measurements support human review; they do not grade prose."
+            "Find recurring phrases, compare drafts and trace passages to sources. "
+            "Analyze manuscripts offline and prepare reading or audio exports. "
+            "Use the findings to decide what to reread."
         ),
         epilog=(
             "Open the local app:  lixity service start --open\n"

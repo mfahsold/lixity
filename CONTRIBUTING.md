@@ -292,6 +292,23 @@ before refactoring. Check the original operation again after the fix.
   first-parent revisions touching product paths by default. Gaps reset the
   date. Older findings may predate the window. No AI authorship is inferred.
 
+#### Evaluate a new revision aid
+
+Follow the [product direction](docs/PRODUCT.md). Identify the repeated step
+and the existing engine or data source that can do it once. Exercise a
+deliberate exception and a missing input. Compare changed observations on
+the same manuscript and settings. If a decision boundary has a useful
+mathematical invariant, prefer a small Lean 4 specification and test the
+production rule against it. Run the existing proof comparisons locally
+with Lean 4 on PATH or set `LEAN` to the executable.
+
+```sh
+.venv/bin/python -m pytest -q -rs tests/test_dominance_proofs.py tests/test_review_proofs.py tests/test_narrative_context.py tests/test_step_up_proofs.py
+```
+
+Check for skipped comparisons. Keep proof scope, annotated language
+examples and observations from writers distinct in the change report.
+
 #### Rehearse a release and review the results
 
 Run `make release-rehearsal` locally with the [browser tools](tests/browser/README.md)

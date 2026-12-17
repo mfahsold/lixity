@@ -5,7 +5,7 @@ cask "lixity" do
   url "https://github.com/mfahsold/lixity/releases/download/v#{version}/@ASSET@",
       verified: "github.com/mfahsold/lixity/"
   name "Lixity"
-  desc "Offline manuscript analysis, close reading and traceable research workspace"
+  desc "Compare drafts and find repeated phrases offline"
   homepage "https://lixity.de/"
 
 @ARCH_DEPENDENCY@  depends_on macos: ">= :monterey"

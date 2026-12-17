@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Explain how Lixity finds repeated wording and compares drafts across
+  the seven homepages, documentation and package descriptions. Distinguish
+  the scope of Lean proofs from linguistic and editorial judgment.
+
 - Hide and restore individual frequent words per project and analysis
   language. Phrases, tracked motifs and prior review decisions stay intact.
   Saved language-specific motif rules also take effect on the first refresh.

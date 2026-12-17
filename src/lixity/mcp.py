@@ -39,7 +39,7 @@ _ABOUT_DESCRIPTION = (
 _ANALYZE_DESCRIPTION = (
     "Corpus metrics for Markdown prose: words, sentences, readability, "
     "dialogue share, chapters and per-chapter style signals. "
-    "Measurements support human review; they do not grade prose."
+    "Use these measurements to locate passages for review. The writer judges the prose."
 )
 _PROFILE_DESCRIPTION = (
     "Paragraph tense/style profile with line anchors. "

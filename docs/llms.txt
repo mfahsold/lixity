@@ -1,8 +1,9 @@
 # Lixity
 
-> Local manuscript writing, close reading, linguistic analysis, traceable
-> research and reading exports. Browser, CLI and Python API share one offline
-> engine. Measurements describe supplied text and support author review.
+> Lixity helps writers revise novels offline. Its shared engine counts words,
+> locates recurring phrases and compares drafts. Report exact observations
+> separately from heuristic cues. Keep editorial decisions with the author.
+> [Product direction](https://lixity.de/PRODUCT.md)
 
 Documentation source version: 0.9.6. Check the [latest GitHub release](https://github.com/mfahsold/lixity/releases/latest)
 and [PyPI](https://pypi.org/project/lixity/) for published packages.

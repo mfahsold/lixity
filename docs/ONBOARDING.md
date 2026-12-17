@@ -2,10 +2,9 @@
 
 [Documentation map](README.md) · [Install Lixity](INSTALLATION.md) · [Workspace manual](WORKSPACE.md)
 
-Start with a passage that made you pause. Read it, compare it with the surrounding
-chapters or saved draft, and inspect the words behind any measurement. Decide
-whether the passage stays or changes before opening research, listening or
-preparing a reading copy.
+Pick a phrase you suspect you use too often. Let Lixity find where it
+recurs, then read two of those passages. Would you keep the phrase in
+both? You can start with the example before opening your own manuscript.
 
 ## Try a revision before opening a project
 

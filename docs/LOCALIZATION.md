@@ -135,6 +135,12 @@ each additional example, see [demo editions](https://github.com/mfahsold/lixity/
 
 ## Product vocabulary and ownership
 
+[Product direction](PRODUCT.md) owns the promise to writers. In each language,
+name the work Lixity takes over and give the writer a decision they can
+make in the passage. Describe a count as a count and a possible shift as
+a clue. Use a familiar expression in that language, even when the example
+changes. Reserve claims about proofs for the property actually checked.
+
 This is the central terminology contract. [Methods](METHODS.md) owns formulas,
 counting rules and limitations; [Research data model](research/DATA_MODEL.md)
 owns retained records and relations. The existing language resource packs own

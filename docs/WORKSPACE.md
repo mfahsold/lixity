@@ -1,7 +1,9 @@
 # Lixity workspace manual
 
-The desktop and local browser apps share one project workspace for writing,
-reading, analysis, linked research and reader copies. Menus use the source
+Lixity can find a recurring phrase across chapters, show where two drafts
+differ and reopen the source you linked to a scene. Start with one of those
+passages and decide what to change. The desktop and local browser apps
+share the same workspace. Menus use the source
 version's English labels. Localized routes prioritize German. Check your
 [installed build](INSTALLATION.md#where-lixity-is-published) if controls differ.
 

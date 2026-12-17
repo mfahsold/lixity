@@ -61,7 +61,7 @@ CLI_TEXTS: dict[str, dict[str, str]] = {
         "layer_dialogue": 'quoted words',
         "layer_words": 'words',
         "layer_more": 'further spans; use --json for all offsets',
-        "about_title": "lixity {version} – quantitative text linguistics & stylometry",
+        "about_title": "lixity {version} – offline manuscript analysis and draft comparison",
         "about_languages": "Languages: {languages}",
         "about_features": "Features ({count}):",
         "about_heuristics": (
@@ -241,7 +241,7 @@ CLI_TEXTS: dict[str, dict[str, str]] = {
         "layer_dialogue": 'Wörter in Anführungszeichen',
         "layer_words": 'Wörter',
         "layer_more": 'weitere Bereiche; --json zeigt alle Positionen',
-        "about_title": "lixity {version} – quantitative Textlinguistik & Stilometrie",
+        "about_title": "lixity {version} – Manuskripte offline analysieren und Fassungen vergleichen",
         "about_languages": "Sprachen: {languages}",
         "about_features": "Merkmale ({count}):",
         "about_heuristics": (

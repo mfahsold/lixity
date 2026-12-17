@@ -1,9 +1,56 @@
 # Product direction and capability boundaries
 
-Lixity helps novelists revise a draft with the passage in view. Compare
-chapters or revisions, open the words behind a measurement, then decide what
-to keep or change. When a scene depends on research, reopen the exact source
-version linked to the passage.
+A novelist should be able to ask “Where else did I use that phrase?” and
+start reading the answers straight away. Lixity takes on the work of finding,
+counting, comparing and keeping track of sources. The writer decides what
+a passage means and what belongs in the next draft.
+
+## What Lixity should take off the writer’s hands
+
+| Work the writer would otherwise repeat | What Lixity does | What the writer decides |
+| --- | --- | --- |
+| Search every chapter for familiar turns of phrase | Groups recurring phrases and links them to the passages it can locate | Does the repetition give someone a distinctive voice? |
+| Read two drafts line by line to find a cut | Compares saved versions and shows the surrounding text | Which line, if any, should come back? |
+| Check each verb while following a shift in time | Collects tense cues and shows the words behind a possible shift | Is the narrator remembering, quoting someone or slipping out of tense? |
+| Retrace a fact through a folder of notes | Reopens the source version the writer linked to a scene | What could the character have known at that moment? |
+
+A useful default works on the first reading. A writer who repeatedly dismisses
+the same name from a word list should be able to hide it once for that project
+and language. That choice should be reversible and leave character evidence
+and phrase counts intact. The [word list](USAGE.md#lixity-motifs) illustrates
+this in the development version.
+
+## How we decide what to automate
+
+Start with a task observed during revision. Name the repeated step, the
+evidence already available and the decision that should stay with the writer.
+Before adding a setting, try to remove a step using the text, saved versions
+or links the writer has already supplied. Ask for input when the missing
+information is a preference or an intention only the writer can supply.
+
+1. **Compute once.** Use a shared algorithm for counts, comparisons and
+   source locations. Keep language data and project preferences separate
+   from the calculation. The reader, exports and automation interfaces
+   should agree when given the same text and settings.
+2. **Make uncertainty visible.** A counted word is an observation. A possible
+   tense change is an interpretation based on cues. Show the passage and
+   explain missing coverage. A writer can keep a deliberate exception.
+3. **Check the rule against data.** Include annotated examples, deliberate
+   counterexamples and the languages affected. Compare old and new results
+   on the same corpus. Inspect changed passages before changing defaults.
+4. **Prove tractable properties.** Prefer a small Lean 4 specification for
+   consequential arithmetic or decision boundaries when it can settle a
+   precise question. Compare the executable specification with production
+   code on boundary cases. Keep ordinary editorial preferences editable.
+5. **Check the benefit with writers.** Watch a writer complete the same
+   revision task with and without the proposed shortcut. Record searches,
+   repeated entries, wrong turns and whether they can explain and reverse
+   the result. A passing test alone cannot establish time saved.
+
+For example, Lean can check how a tense label changes when one cue is
+added. Whether a verb in dialogue belongs to the narrator calls for
+annotated passages. Whether the shift works in the scene belongs to the
+writer. [Methods](METHODS.md) · [Limits](STABILITY.md) · [Architecture](ARCHITECTURE.md)
 
 ## Current priority
 
@@ -88,10 +135,12 @@ changes after the published release.
 
 ## Product direction
 
-Keep editing, evidence and recovery in one local workflow. Develop optional
-research assistance around the text a writer can inspect and the decisions
-the writer makes. Use the same evidence and revision model across the reader,
-editor and dossiers.
+Prioritize changes that remove repeated work across a whole manuscript.
+For a proposed shortcut, describe the steps it replaces, the passage or
+source the writer can inspect and how to undo it. Prefer extending an
+existing reading or editing action. Compare the result on a short scene
+and a book-length draft, then check whether writers still find their way
+back to the same sentence.
 
 <a id="reuse-before-building"></a>
 

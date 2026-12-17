@@ -9,11 +9,11 @@ PackageName: Lixity
 PackageUrl: https://lixity.de/
 License: AGPL-3.0-or-later
 LicenseUrl: https://github.com/mfahsold/lixity/blob/main/LICENSE
-ShortDescription: Offline manuscript analysis, close reading and traceable research workspace.
+ShortDescription: Compare drafts and find repeated phrases in your manuscript offline.
 Description: >-
-  Lixity keeps your manuscript, deterministic linguistic measurements and
-  source-backed research dossiers in one offline workspace without cloud
-  accounts or subscriptions.
+  Lixity finds repeated phrases across chapters and shows what changed between
+  drafts. Read the passages in context and decide which lines to keep. Built-
+  in analysis runs offline.
 Tags:
   - writing
   - manuscript
