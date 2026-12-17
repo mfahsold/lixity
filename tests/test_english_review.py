@@ -92,7 +92,11 @@ def test_localized_mixture_shares_and_sensitivity(locale):
                            options=DashboardOptions(interface_language=locale, corpus_config=config))
     labels = get_language_profile(locale).labels
     reasons = {int(i): unescape(value) for i, value in re.findall(r'<p id="tense-reason-p-(\d+)">([^<]+)</p>', html)}
-    assert len(reasons) == 4
+    signals = {int(i): value.split() for i, value in re.findall(
+        r'<tr class="flag-row"[^>]*data-target="p-(\d+)"[^>]*data-triage-signals="([^"]*)"', html
+    )}
+    assert set(signals) == set(reasons) == {0, 1, 2, 3}
+    assert {i for i, values in signals.items() if "sensitive" in values} == {0, 1, 2}
     for i, smaller in enumerate(("past", "present")):
         reason = reasons[i]
         assert pct(25, locale) in reason and pct(75, locale) in reason
