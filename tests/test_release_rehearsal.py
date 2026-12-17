@@ -165,3 +165,24 @@ def test_comparison_rejects_different_inputs_and_separates_timing_environment(tm
     assert "Timing comparison unavailable" in report
     assert "sample.md (en): result digest changed" in report
     assert "10.00 ->" not in report
+
+
+@pytest.mark.parametrize("omit_editor", [False, True])
+def test_browser_stage_requires_every_journey_even_on_zero_exit(tmp_path, monkeypatch, omit_editor):
+    names = set(rehearsal.JOURNEYS)
+    if omit_editor:
+        names.remove("manuscript-editor.cjs")
+    passed = {"status": "passed", "exit_code": 0, "seconds": 1}
+    evidence = {
+        "schema_version": 1, "status": "passed", "jobs": 1, "seconds": 1, "full_matrix": False,
+        "preflight": passed, "suites": [dict(passed, name=name) for name in sorted(names)],
+        "counts": {"passed": len(names), "selected": len(names), "completed": len(names),
+                   "failed": 0, "not_run": 0, "active": 0},
+    }
+    (tmp_path / "browser").mkdir()
+    (tmp_path / "browser/results.json").write_text(json.dumps(evidence), encoding="utf-8")
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0))
+    receipt = {"stages": {"browser": {}}}
+    assert rehearsal.run_stage(tmp_path, receipt, "browser", ["browser.py"]) is not omit_editor
+    assert receipt["stages"]["browser"]["status"] == ("failed" if omit_editor else "passed")
+    assert set(rehearsal.browser_outcomes(tmp_path)) == names  # Historical runs remain comparable.

@@ -316,6 +316,7 @@ installed. The browser run connects the following author-facing checks.
 
 | Behavior | Reviewed input and expected result |
 | --- | --- |
+| Continue editing at the reviewed passage | The editor opens the change in a long synthetic novel, keeps the cursor at the reviewed wording after adoption and leaves the file untouched until explicit save. Separate cases exercise sentence cuts, repeated paragraphs and a changed source. |
 | Read, revise and reopen an editable project | Warehouse 4 opens in a real loopback workspace. The explanation marks 22 of 31 words, the draft comparison leaves the file alone, explicit save survives reload, and the earlier pinned claim is still reachable. |
 | Trace a measurement across surfaces | Seven manually annotated public-domain excerpts agree across the CLI, dashboard and server. The hand annotations cover counting and evidence boundaries. |
 | Open the first-run product tour | The staged Pages site plays the actual responsive videos with localized captions and a working fallback. |

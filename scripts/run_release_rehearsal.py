@@ -30,7 +30,7 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "lixity-release-rehearsal/1"
-JOURNEYS = ("warehouse-author.cjs", "linguistic-reference.cjs", "home-tour.cjs")
+JOURNEYS = ("manuscript-editor.cjs", "warehouse-author.cjs", "linguistic-reference.cjs", "home-tour.cjs")
 STAGES = ("browser", "corpus", "wheel")
 
 
@@ -64,6 +64,8 @@ def run_stage(directory: Path, receipt: dict, name: str, command: list[str], *,
         )
         status = "passed" if not outcome.returncode else "failed"
         extra["exit_code"] = outcome.returncode
+        if name == "browser" and not outcome.returncode:
+            browser_outcomes(directory, require_complete=True)
         if json_output is not None and not outcome.returncode:
             data = json.loads(outcome.stdout)
             if [(item["file"], item["language"]) for item in data["results"]] != list(DEFAULT_CORPUS):
@@ -175,13 +177,18 @@ def read_receipt(directory: Path) -> dict:
     return data
 
 
-def browser_outcomes(directory: Path) -> dict[str, str]:
+def browser_outcomes(directory: Path, *, require_complete: bool = False) -> dict[str, str]:
     path = directory / "browser" / "results.json"
-    if not path.is_file():
+    if not require_complete and not path.is_file():
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))
     diagnostic_counts(data)
-    return {suite["name"]: suite["status"] for suite in data["suites"]}
+    outcomes = {suite["name"]: suite["status"] for suite in data["suites"]}
+    if require_complete:
+        missing = [name for name in JOURNEYS if outcomes.get(name) != "passed"]
+        if missing or data["status"] != "passed":
+            raise ValueError(f"Browser rehearsal {data['status']}. Missing or unsuccessful journeys: {missing}")
+    return outcomes
 
 
 def compare(previous: Path, current: Path) -> None:

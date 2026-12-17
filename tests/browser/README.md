@@ -177,6 +177,11 @@ make browser-full     # every suite, run before a release (3 workers)
 # or: python3 scripts/run_browser_suites.py --area audio --jobs 2
 ```
 
+The release rehearsal runs `manuscript-editor.cjs` on synthetic projects.
+Its long manuscript contains the same paragraph twice. The test changes the
+last occurrence, edits the preview and continues typing in the adopted draft.
+It checks both the cursor position and the unchanged source file.
+
 `warehouse-author.cjs` exercises the complete, disposable Warehouse 4 example
 via the real local server. It follows the passage explanation, compares an
 unsaved revision, saves and reopens it, then follows a retained research link
