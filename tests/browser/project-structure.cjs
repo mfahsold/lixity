@@ -25,6 +25,7 @@ for locale in ('en', 'de', 'fr', 'es', 'it', 'pt', 'nl'):
     labels = {**get_language_profile(locale).labels, **WORKSPACE_LABELS[locale]}
     options = dict(controls=True, project_overview_enabled=True, project_token='a'*64,
                    labels=labels, language_key=locale, title='Synthetic project overview',
+                   publication=dict(isbn_print='9780306406157', isbn_digital='9783161484100'),
                    enabled_actions=('analyze',), research_context_token='c'*64,
                    site_publication_context_token='c'*64)
     result[locale] = {'labels': labels,
@@ -56,6 +57,62 @@ async function settled(page) {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
+async function checkPublishing(page, labels, locale, width) {
+  const panel = page.locator('.edition-check');
+  const summary = panel.locator('summary');
+  assert.equal(await summary.textContent(), labels.edition_check_title);
+  await summary.press('Enter');
+  const print = panel.locator('section').first(), digital = panel.locator('section').last();
+  assert.match(await print.locator('h3').innerText(), /9780306406157/);
+  assert.match(await digital.locator('h3').innerText(), /9783161484100/);
+  const suffix = {ebook:'.epub', cover:'.png'};
+  const pick = (role, data) => panel.locator('[data-edition-file=' + role + ']').setInputFiles({
+    name: 'private-' + role + (suffix[role] || '.pdf'), mimeType:'application/octet-stream', buffer:Buffer.from(data),
+  });
+  const printProof = print.locator('input[type=checkbox]'), digitalProof = digital.locator('input[type=checkbox]');
+  const notice = (section, key) => section.locator('[role=status]').filter({hasText:labels['edition_check_' + key]}).waitFor();
+  await pick('interior', '%PDF-1.7 synthetic interior');
+  await pick('jacket', '%PDF-1.7 synthetic interior');
+  await notice(print, 'duplicate');
+  assert.equal(await printProof.isVisible(), false);
+  await pick('jacket', '%PDF-1.7 synthetic exterior');
+  await printProof.check();
+  await notice(print, 'next_print');
+  await pick('ebook', '%PDF-1.7 synthetic interior');
+  await notice(digital, 'mismatch');
+  const first = Buffer.alloc(30);
+  first.write('PK\x03\x04');
+  first.writeUInt16LE(8, 26);
+  first.writeUInt32LE(20, 18);
+  first.writeUInt32LE(20, 22);
+  await pick('ebook', Buffer.concat([first, Buffer.from('mimetypeapplication/epub+zip')]));
+  await pick('cover', [137,80,78,71,13,10,26,10]);
+  await digitalProof.check();
+  await notice(digital, 'next_digital');
+  assert.equal(await printProof.isChecked(), true);
+  assert.ok(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+  await panel.evaluate(node => node.scrollIntoView({block:'start',behavior:'instant'}));
+  await settled(page);
+  assert.ok(await summary.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  }), 'Project ribbon must leave the check heading accessible');
+  if (locale === 'de' || locale === 'en') await page.screenshot({path:path.join(artifacts, 'publishing-' + locale + width + '.png')});
+  await pick('interior', 'renamed text');
+  await notice(print, 'mismatch');
+  assert.equal(await printProof.isChecked(), false);
+  await digital.locator('button').click();
+  assert.equal(await digitalProof.isChecked(), false);
+  assert.equal(await digital.locator('input[type=file]').first().inputValue(), '');
+  await page.locator('#settings-form').evaluate(form => {
+    const saved = form.dataset.publicationInitial;
+    form.dataset.publicationInitial = '{}';
+    form.dataset.publicationInitial = saved;
+  });
+  assert.equal(await print.locator('input[type=file]').first().inputValue(), '');
+  await summary.press('Enter');
+}
+
 async function mockedFlows(browser) {
   for (const locale of ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl']) for (const width of [1440, 320]) {
     const page = await browser.newPage({viewport: {width, height: 960}, reducedMotion: 'reduce'});
@@ -84,6 +141,7 @@ async function mockedFlows(browser) {
       await page.locator('#project-overview-body:not([hidden])').waitFor();
       assert.deepEqual(reads, [token]);
       const overview = page.locator('#project-overview'), labels = fixtures[locale].labels;
+      await checkPublishing(page, labels, locale, width);
       assert.equal(await overview.locator('h3').textContent(), labels.project_structure_title);
       assert.equal(await overview.locator('.project-overview-workflow [data-project-role="manuscript"] button').isVisible(), true);
       assert.equal(await overview.locator('.project-overview-workflow [data-project-role="research"] button').isVisible(), true);
@@ -166,7 +224,7 @@ async function mockedFlows(browser) {
   try {
     await page.goto('http://localhost/');
     await page.evaluate(() => switchActiveView('project'));
-    assert.equal(await page.locator('#project-overview').count(), 0);
+    assert.equal(await page.locator('#project-overview, .edition-check').count(), 0);
     assert.equal(await page.locator('#view-pane-project.active').count(), 0);
     assert.equal(reads, 0);
   } finally { await page.close(); }

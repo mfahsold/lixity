@@ -1,3 +1,4 @@
+const {checkSelectInset} = require('./support/select-inset.cjs');
 // Synthetic collection editing: title selection, ordered membership and context safety.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -168,6 +169,7 @@ server.serve_forever()
     await expect(check.getByText('Byte-identical', {exact:true}).filter({visible:true})).toBeVisible();
     await local.setInputFiles({name:'notes.md', mimeType:'text/markdown', buffer:Buffer.from('Short reading copy.')});
     await check.getByRole('button', {name:'Check now'}).click();
+    await checkSelectInset(check.locator('select'));
     await check.getByRole('combobox', {name:'Check dossier versions'}).selectOption('different');
     await check.locator('div details:visible > summary').click();
     await expect(check.locator('pre').first()).toBeVisible();

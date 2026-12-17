@@ -1,3 +1,4 @@
+const {checkSelectInset} = require('./support/select-inset.cjs');
 const {launchChromium} = require('../../scripts/browser_tools.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -8,9 +9,10 @@ const path = require('node:path');
   const page = await browser.newPage({viewport:{width:1280,height:900}});
   await page.setContent('<button id="reader-teleprompter">Read</button><main id="chapters">'+[1,2].map(n=>`<section class="chapter" id="ch-${n}"><h2>Chapter ${n}</h2><div class="ptext" data-start="${n}" data-end="${n}" data-paragraph-sha256="paragraph-${n}"><div class="ptext-inner"><p>${'A synthetic sentence with several words. '.repeat(200)}</p></div></div></section>`).join('')+'</main>');
   const assets = path.join(__dirname,'../../src/lixity/ui/assets');
-  for (const filename of ['design-tokens.css', 'teleprompter.css']) {
+  for (const filename of ['design-tokens.css', 'components.css', 'teleprompter.css']) {
    await page.addStyleTag({content:fs.readFileSync(path.join(assets,filename),'utf8')});
   }
+  await page.addScriptTag({path:path.join(assets,"icons.js")});
   await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../../src/lixity/ui/assets/teleprompter.js'),'utf8')});
   await page.locator('#reader-teleprompter').click();
   const pane=page.locator('.teleprompter-scroll-pane');
@@ -27,6 +29,7 @@ const path = require('node:path');
    el.scrollTop=p.offsetTop + 100;
    el.dispatchEvent(new Event('scroll'));
   });
+  await checkSelectInset(page.locator('.teleprompter-select'));
   assert.equal(await page.locator('.teleprompter-select').inputValue(),'ch-2');
   await pane.evaluate(el=>{el.style.removeProperty('scroll-behavior');el.scrollTop=200;});
   const start=await pane.evaluate(el=>el.scrollTop);

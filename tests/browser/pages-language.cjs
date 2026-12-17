@@ -1,3 +1,4 @@
+const {checkSelectInset} = require('./support/select-inset.cjs');
 // Exercise real generated pages: suggestions must never replace explicit URLs.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -441,6 +442,7 @@ async function checkHeroImage(page, theme, language = 'en') {
             await expect(page.locator('#nav-demo')).toHaveAttribute('hreflang', sandboxLanguage);
             const switcher = page.locator('#lang-toggle');
             await expect(switcher).toHaveValue(language);
+            await checkSelectInset(switcher);
             const spacing = await switcher.evaluate(field => {
               const style = getComputedStyle(field);
               const inset = parseFloat(style.paddingInlineStart);

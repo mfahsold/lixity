@@ -1311,6 +1311,22 @@ a chosen file from the terminal. Both paths use the shared composer and
 project metadata. If the browser reports a stale export context, reload the
 project view and select the layout again.
 
+## Check self-publishing files (development build)
+
+Open **Project → Self-publishing · Check editions** in an editable local
+project. Compare the saved ISBN, if present, with the edition you are preparing.
+
+- For print, choose separate PDFs for the interior and full cover. Lixity
+  flags identical files. The A5 reading PDF still needs a printer’s review.
+- For an e-book, choose the EPUB and a JPEG or PNG cover.
+
+Lixity checks extensions and file headers locally. Inspect the printed proof
+or the e-book preview yourself before ticking its box. Changing either file
+clears that edition’s confirmation. Reloading or changing the saved publication
+details or manuscript revision clears both selections. This check stores and
+uploads nothing. It cannot verify the book contents, certify compliance with
+a distributor’s requirements or publish your book.
+
 ## Prepare a submission (development build)
 
 One agency asks for ten opening pages and a synopsis. Another wants thirty

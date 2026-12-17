@@ -164,7 +164,7 @@
     leftGroup.appendChild(brand);
 
     chapterSelect = document.createElement("select");
-    chapterSelect.className = "teleprompter-select";
+    chapterSelect.className = "ctl teleprompter-select";
     chapterSelect.setAttribute("aria-label", label("reading_chapter"));
     chapterSelect.addEventListener("change", function() {
       var targetId = chapterSelect.value;

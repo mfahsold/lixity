@@ -1307,6 +1307,11 @@ margin: 0;
 display: grid; gap: var(--space-3);
 & > p { margin: 0; }
 }
+.edition-check section { display: grid; gap: var(--space-3); padding-block: var(--space-3); }
+.edition-check section + section { border-top: 1px solid var(--line); }
+.edition-check :is(h3, p) { margin: 0; overflow-wrap: anywhere; }
+.edition-check :is(input[type=file], .settings-grid) { min-width: 0; width: 100%; }
+.edition-check button { justify-self: start; }
 .publication-field-multiline { grid-column: 1 / -1; }
 .publication-settings {
 & .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3547,6 +3552,7 @@ div.pswp__img--placeholder,
 }
 [data-research-nav-section],
 [data-ribbon-section],
+.edition-check, .edition-check :is(summary, input, button),
 #r-manuscript-draft-preview,
 .research-draft-preview-actions > .ctl {
   scroll-margin-top: calc(var(--workbench-return-height, 0px) + var(--pane-ribbon-height, 3.5rem) + var(--space-4));

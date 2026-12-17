@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-17T14:54:47.756450+00:00",
+  "created_at": "2026-12-17T15:08:17.127565+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,12 +38,12 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 346029,
-      "sha256": "d4922efedb44e0b375d8185070cfc4c7e5e5a414505ebbed7de645285650dc97"
+      "byte_length": 346126,
+      "sha256": "2d86065fffc8304c5ea5d1463faf05b176a6d96bb8e505aeffb57a6282db99c3"
     },
     "assets/report.js": {
-      "byte_length": 1481698,
-      "sha256": "81d31fafc3b89e6b8bd479a2e8bd455c1bdcdb9e1bcecdc61c914d803f98106a"
+      "byte_length": 1481806,
+      "sha256": "5125a90684b9f1991bd2f0b6402602918a299cadd421aaac74f0277c76c264fc"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -54,8 +54,8 @@
       "sha256": "aff27978f0d44dc0318bb5080c6f77de1fcefa8dc285105bddaca86b58a5e3f5"
     },
     "assets/teleprompter.js": {
-      "byte_length": 55451,
-      "sha256": "72d9226e68ad3cf971c77c43f633022b747bde04414d60ad96a32b6720a23228"
+      "byte_length": 55455,
+      "sha256": "9c4d03c4553333e86754c70182644888174758d4f0a8717a5e1cfe0ba78c4a6f"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 965773,
-      "sha256": "05c39cb2675e25ec749d81a257522b8d8bbb9fb37f59c6f63edfce84f9de5e5c"
+      "byte_length": 967488,
+      "sha256": "3fbc327be66f76977e0eb155af78f7e4c43501d41d9ece6389aca38992b67ea1"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:c49e70a9-136f-4a50-a8f7-ea6c6acd2977",
+    "id": "urn:uuid:c66713b7-b164-402a-87d5-d48e357a8993",
     "language": "it",
     "title": "La cassa del magazzino 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "e40cf6c1b482ef9d2c813f4e61f8966c6bb89d044e5f6691f0f79472387cf025"
+    "snapshot": "10a3e2b25b1f821e6d1af346bdbe75aa1a2844095e65399aa0e970e40142996f"
   },
   "schema_version": "lixity-read-only-site/1"
 }

@@ -10330,6 +10330,12 @@ document.addEventListener("click", async function(event) {
   } finally { state.pending = false; updateResearchCollectionEditor(); }
 });
 
+function collectionFileSelect() {
+  var field = document.createElement("select");
+  field.className = "ctl";
+  return field;
+}
+
 function renderCollectionFileCheck(bar, collection) {
   var previous = bar.querySelector("[data-collection-check]");
   var context = researchReadContext();
@@ -10356,7 +10362,7 @@ function renderCollectionFileCheck(bar, collection) {
     label.textContent = (entry.title || entry.dossier_id) + " · " +
       (entry.status === "available" ? uiFormat("research_revision_number", {revision: entry.revision}) :
         uiLabel("research_dossier_collection_missing"));
-    var choice = document.createElement("select");
+    var choice = collectionFileSelect();
     choice.add(new Option(uiLabel("research_check_unassigned"), ""));
     choice.disabled = entry.status !== "available";
     var result = document.createElement("pre");
@@ -10380,7 +10386,7 @@ function renderCollectionFileCheck(bar, collection) {
   run.textContent = uiLabel("research_check_now");
   save.textContent = uiLabel("research_check_save");
   panel.append(run, save, status);
-  var filter = document.createElement("select");
+  var filter = collectionFileSelect();
   filter.setAttribute("aria-label", uiLabel("research_check_files"));
   [["all", "research_filter_all"], ["different", "research_check_different"],
     ["unassigned", "research_check_unassigned"]].forEach(function(option) {

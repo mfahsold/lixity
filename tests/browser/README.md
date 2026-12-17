@@ -324,6 +324,10 @@ rendering, labels and submitted machine values. Language-independent interaction
 and conflict scenarios run once per relevant viewport. Native server saves and
 intercepted responses cover different boundaries and remain separate.
 
+The project-structure suite exercises local print and digital file checks,
+independent proof confirmations and resets when the saved edition changes.
+The workshop, teleprompter and dossier suites check dropdown arrow offsets.
+
 The project-structure suite checks the native read-only overview in seven locales,
 desktop/mobile navigation, literal filenames, encoded output downloads, stale
 project rejection and mismatched research contexts. Synthetic source, settings

@@ -2291,6 +2291,8 @@ class _DashboardRenderer:
         scripts = _JS_FILES if controls else _REPORT_JS_FILES
         if controls and not read_only:
             scripts += ("research-passage-suggestions.js",)
+            if self.show_project_overview:
+                scripts += ("edition-check.js",)
             if self.allowed_actions and "submission" in self.allowed_actions:
                 scripts += ("submission.js",)
         if self.can_edit:
