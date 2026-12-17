@@ -162,6 +162,7 @@ def test_pipe_eof_exits_child_and_close_reaps_it():
         lifecycle._connection.close()
         process.join(timeout=5)
         assert not process.is_alive()
+        assert process.exitcode == 0
 
 
 def load_failing():
@@ -307,3 +308,48 @@ if __name__ == "__main__":
             if child_pid is not None and not child_exited:
                 with suppress(ProcessLookupError):
                     os.kill(child_pid, signal.SIGTERM)
+
+
+def load_rejecting():
+    def render(request):
+        if request.get("fail"):
+            raise ValueError("PRIVATE_ADAPTER_DETAIL")
+        return generate_silence_wav(.01, 24000)
+    return render
+
+
+def test_first_render_failure_is_not_a_load_failure(recorded, capfd):
+    with ModelLifecycle(load_rejecting) as lifecycle:
+        with pytest.raises(RuntimeError, match="synthesis"):
+            lifecycle({"fail": True})
+        assert lifecycle.child_pid is None
+        assert lifecycle({})[:4] == b"RIFF"
+    logs = recorded.getvalue()
+    assert "PRIVATE_ADAPTER_DETAIL" not in logs + capfd.readouterr().err
+    loads = [line for line in logs.splitlines() if "event=worker_model_load" in line]
+    assert len([line for line in loads if "status=ready" in line]) == 2
+    assert not any("status=failed" in line for line in loads)
+
+
+def test_adapter_failure_exits_child_with_nonzero_status(capfd):
+    import multiprocessing
+
+    from lixity.speech_lifecycle import _child
+
+    context = multiprocessing.get_context("spawn")
+    parent, child = context.Pipe()
+    process = context.Process(target=_child, args=(child, load_failing))
+    process.start()
+    child.close()
+    try:
+        process.join(timeout=10)
+        assert process.exitcode == 1
+        with pytest.raises(EOFError):
+            parent.recv_bytes()
+        assert "Synthetic loading failure" not in capfd.readouterr().err
+    finally:
+        parent.close()
+        if process.is_alive():
+            process.terminate()
+            process.join()
+        process.close()

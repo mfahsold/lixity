@@ -362,6 +362,12 @@ class TestSharedPrimitives(unittest.TestCase):
         self.assertEqual(ratio_or_zero(3.0, 0.0), 0.0)
         self.assertEqual(ratio_or_zero(3.0, 2.0, scale=10.0), 15.0)
 
+    def test_scaled_ratio_overflow_keeps_the_exact_sign(self):
+        for sign in (-1, 1):
+            self.assertEqual(ratio_or_zero(1e-300, 1e300, scale=sign * 10**1000), sign * math.inf)
+            self.assertEqual(ratio_or_zero(1e308, -1e-308, scale=sign), -sign * math.inf)
+        self.assertAlmostEqual(ratio_or_zero(1e-300, 1e300, scale=10**600), 1.0)
+
     def test_plugin_standard_errors_match_the_documented_estimators(self):
         # Binomial SE of a 50 % share over 100 observations: sqrt(.25/100)*100.
         self.assertAlmostEqual(binomial_se_percent(50.0, 100), 5.0)

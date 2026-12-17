@@ -30,10 +30,7 @@ def test_detector_recognizes_block_and_promise_handlers():
     assert not EMPTY_HANDLER.search("catch (error) { throw error; }")
 
 
-def test_broad_python_suppression_has_a_reviewed_owner():
-    # The speech child closes its pipe to report failure without sharing
-    # source data. Only its explicit Exception handler has this contract.
-    reviewed = {("speech_lifecycle.py", "_child", "Exception")}
+def test_no_broad_python_suppression():
     findings = []
     for path in PACKAGE.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -53,10 +50,7 @@ def test_broad_python_suppression_has_a_reviewed_owner():
             while not isinstance(owner, ast.FunctionDef | ast.AsyncFunctionDef | ast.Module):
                 owner = parents[owner]
             key = (path.relative_to(PACKAGE).as_posix(), getattr(owner, "name", ""), kind)
-            if key in reviewed:
-                reviewed.remove(key)
-            else:
-                findings.append((key, node.lineno))
+            findings.append((key, node.lineno))
     assert not findings
 
 

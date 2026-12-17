@@ -308,6 +308,11 @@ that fixed binding. The JSON deliberately omits runtime and cache paths. `ready`
 means these prerequisites are present, not that weights loaded or speech quality
 was measured.
 
+Check the exit status of `read-aloud` plan, SSML and timeline exports.
+A failed write returns status 1 even when a previous export still exists.
+For `audio-import-transcript`, choose an output distinct from both the
+recording and the original timestamp file, including filesystem aliases.
+
 A ZONOS3 reference profile contains `voice: "reference"` and an opaque 64-hex
 `reference_id`. Resolve references only through an explicitly selected project;
 do not infer a path from the identity. `read-aloud` validates and snapshots the

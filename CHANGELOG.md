@@ -5,6 +5,13 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Return a failed exit status when a listening plan or converted transcript
+  cannot be written. Protect both transcript and audio inputs during conversion.
+  Distinguish model startup failures from failures during the first synthesis.
+- Preserve unrelated files on dossier draft staging collisions and reject a
+  detected staging file replacement before linking the draft.
+- Preserve the sign of overflow when converting an exact scaled ratio to float.
+
 - Preserve existing outputs when comparison reads or text decoding fail.
   Reject ambiguous raw PDF page counts during native extraction. Keep
   worker exception details out of OCR fallback warnings.

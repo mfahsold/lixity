@@ -242,6 +242,41 @@ def write_dossier_edit(
     write_research_draft_file(project, path, document)
 
 
+def _draft_link_matches(path: str | Path, directory: int | None, identity: tuple[int, int]) -> bool:
+    try:
+        linked = os.stat(path, dir_fd=directory, follow_symlinks=False)
+    except FileNotFoundError:
+        return False
+    return (linked.st_dev, linked.st_ino) == identity
+
+
+def _open_draft_stage(parent: Path, directory: int | None) -> tuple[int, str]:
+    if directory is None:
+        return tempfile.mkstemp(dir=parent, prefix=".lixity-edit-")
+    name = f".lixity-edit-{uuid4().hex}"
+    try:
+        descriptor = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
+    except FileExistsError as exc:
+        raise ResearchError("Dossier edit staging name already in use; export again") from exc
+    return descriptor, name
+
+
+def _remove_draft_link(path: str | Path, directory: int | None, identity: tuple[int, int]) -> None:
+    """Remove only a link to the inode created by this export."""
+    if _draft_link_matches(path, directory, identity):
+        with suppress(FileNotFoundError):
+            os.unlink(path, dir_fd=directory)
+
+
+def _publish_draft_link(temporary: str, target: Path, directory: int | None, identity: tuple[int, int]) -> None:
+    if not _draft_link_matches(temporary, directory, identity):
+        raise ResearchError("Dossier edit staging file changed; export again")
+    if directory is not None:
+        os.link(temporary, target.name, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
+    else:
+        os.link(temporary, target)
+
+
 def write_research_draft_file(project: str | Path, path: str | Path, document: str) -> None:
     """Publish an explicit draft atomically and exclusively outside archive paths.
 
@@ -290,11 +325,7 @@ def write_research_draft_file(project: str | Path, path: str | Path, document: s
             if (opened.st_dev, opened.st_ino) != parent_identity:
                 raise ResearchError("Dossier edit destination directory changed; export again")
         check_parent()
-        if directory is not None:
-            temporary = f".lixity-edit-{uuid4().hex}"
-            descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
-        else:
-            descriptor, temporary = tempfile.mkstemp(dir=parent, prefix=".lixity-edit-")
+        descriptor, temporary = _open_draft_stage(parent, directory)
         with os.fdopen(descriptor, "wb") as stream:
             staged = os.fstat(stream.fileno())
             staged_identity = (staged.st_dev, staged.st_ino)
@@ -302,11 +333,7 @@ def write_research_draft_file(project: str | Path, path: str | Path, document: s
             stream.flush()
             os.fsync(stream.fileno())
         check_parent()
-        if directory is not None:
-            os.link(temporary, target.name, src_dir_fd=directory, dst_dir_fd=directory,
-                    follow_symlinks=False)
-        else:
-            os.link(temporary, target)
+        _publish_draft_link(temporary, target, directory, staged_identity)
         published = True
         check_parent()
         if directory is not None:
@@ -322,18 +349,10 @@ def write_research_draft_file(project: str | Path, path: str | Path, document: s
         try:
             # A replaced path must never redirect cleanup to somebody else's
             # file. POSIX cleanup still reaches our original directory by fd.
-            if temporary is not None and (directory is not None or same_parent()):
-                relative = {"dir_fd": directory} if directory is not None else {}
+            if temporary is not None and staged_identity is not None and (directory is not None or same_parent()):
                 if published and not complete:
-                    try:
-                        linked = os.stat(target.name if directory is not None else target,
-                                         follow_symlinks=False, **relative)
-                        if (linked.st_dev, linked.st_ino) == staged_identity:
-                            os.unlink(target.name if directory is not None else target, **relative)
-                    except FileNotFoundError:
-                        pass
-                with suppress(FileNotFoundError):
-                    os.unlink(temporary, **relative)
+                    _remove_draft_link(target.name if directory is not None else target, directory, staged_identity)
+                _remove_draft_link(temporary, directory, staged_identity)
         finally:
             if directory is not None:
                 os.close(directory)

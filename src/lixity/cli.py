@@ -31,6 +31,9 @@ from .status import (
 if TYPE_CHECKING:
     from .language import ResolvedLanguage
     from .models import CorpusConfig
+    from .speech_direction import SpeechSegment
+    from .speech_profiles import AudioProfile, AudioSettings
+    from .speech_references import VoiceReference
     from .style_fingerprint import FingerprintThresholds, ParagraphLayerCell
     from .style_profile import ParagraphProfile
 
@@ -811,19 +814,193 @@ def _cmd_pdf(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-def _cmd_read_aloud(args: argparse.Namespace) -> int:
-    """Create a local manuscript listening copy with a validated project profile."""
-    import warnings
+def _apply_voice_overrides(
+    args: argparse.Namespace, changes: dict[str, Any], previous_engine: str | None,
+) -> None:
+    options = (
+        "engine", "voice", "voice_description", "reference_id", "instructions", "speed",
+        "base_url", "model", "api_key_env", "supports_instructions",
+    )
+    changes.update({name: getattr(args, name) for name in options if getattr(args, name) is not None})
+    if getattr(args, "_speech_explicit_language", None) is not None:
+        changes["language"] = args._speech_explicit_language
+    if args.engine == "qwen3-design" and args.voice is None and previous_engine != "qwen3-design":
+        changes["voice"] = "design"
+    if args.engine in NATIVE_ENGINES and native_engine(args.engine).reference_required and args.voice is None:
+        changes["voice"] = "reference"
+    if args.engine == "mlx-audio" and args.reference_id and args.voice is None:
+        changes["voice"] = "reference"
+    if args.engine in ("coqui", "coqui-reference") and args.voice is None:
+        changes["voice"] = "reference" if args.engine == "coqui-reference" else "thorsten"
+    if args.engine and args.engine != "qwen3-design" and previous_engine == "qwen3-design" and args.voice_description is None:
+        changes.pop("voice_description", None)
+    if (args.engine and (args.engine not in NATIVE_ENGINES or not native_engine(args.engine).reference_required)
+            and previous_engine is not None and previous_engine in NATIVE_ENGINES and native_engine(previous_engine).reference_required
+            and args.reference_id is None):
+        changes.pop("reference_id", None)
+    if args.engine and args.engine not in EXTERNAL_ENGINES and previous_engine in EXTERNAL_ENGINES:
+        for key in ("base_url", "model", "api_key_env", "supports_instructions"):
+            if getattr(args, key) is None:
+                changes.pop(key, None)
+    if (args.engine == "openai-compatible" and previous_engine not in EXTERNAL_ENGINES
+            and args.voice is None):
+        raise ValueError("Choose an explicit --voice identifier supported by the external provider")
 
-    from .speech import render_speech_audio
-    from .speech_cache import project_audio_cache
+
+def _validate_voice_options(
+    args: argparse.Namespace, changes: dict[str, Any], previous_engine: str | None,
+) -> None:
+    reference_engine = ((changes["engine"] in NATIVE_ENGINES
+                         and native_engine(changes["engine"]).reference_required)
+                        or (changes["engine"] == "mlx-audio"
+                            and changes.get("voice") == "reference"))
+    if not reference_engine and args.reference_id:
+        raise ValueError(_m("audio_reference_wrong_engine"))
+    if reference_engine:
+        if not changes.get("reference_id"):
+            raise ValueError(_m("audio_base_reference_required"))
+        if (changes.get("instructions")
+                and changes["engine"] not in ("ims-toucan", "mlx-audio")):
+            raise ValueError(_m("audio_base_instructions_inherited" if args.instructions is None
+                                else "audio_base_instructions_explicit"))
+    if changes["engine"] == "qwen3-design" and not changes.get("voice_description"):
+        raise ValueError(_m("audio_design_description_required"))
+    if args.engine == "qwen3" and previous_engine != "qwen3" and args.voice is None:
+        raise ValueError(_m("audio_custom_voice_required"))
+
+
+def _listening_profile(args: argparse.Namespace) -> tuple[AudioProfile, AudioSettings | None, bool]:
     from .speech_profiles import (
         DEFAULT_PLAYBACK_SPEED,
         AudioProfile,
         parse_audio_settings,
         resolve_audio_profile,
     )
-    from .speech_references import VoiceReference, references_for_plan, references_unchanged
+    raw_audio = args._project_config.get("audio")
+    saved_audio = parse_audio_settings(raw_audio, language=args.language) if raw_audio is not None else None
+    external_bootstrap = args.engine in EXTERNAL_ENGINES and (
+        (saved_audio is None and args.profile in (None, "narrator"))
+        or (saved_audio is not None and not saved_audio.profiles and args.profile is None)
+    )
+    previous_engine = None
+    if external_bootstrap:
+        # Validate the requested provider directly, without an unrelated native language gate.
+        changes = {"engine": args.engine, "language": args.language, "speed": DEFAULT_PLAYBACK_SPEED}
+    else:
+        profile = resolve_audio_profile(args._project_config, args.profile, language=args.language)
+        changes = profile.model_dump()
+        previous_engine = profile.engine
+    _apply_voice_overrides(args, changes, previous_engine)
+    _validate_voice_options(args, changes, previous_engine)
+    return AudioProfile.model_validate(changes), saved_audio, external_bootstrap
+
+
+def _ignored_direction_view(
+    args: argparse.Namespace, language: str, source_hash: str,
+) -> dict[str, Any] | None:
+    """Only count ignored directions if they belong to the same readable draft."""
+    from .speech_direction import direction_state
+
+    workspace = args._workspace
+    try:
+        observed = direction_state(workspace.root, workspace.manuscript, language=language)
+    except (OSError, ValueError):
+        return None
+    return observed if observed["source_sha256"] == source_hash else None
+
+
+def _export_listening_plan(
+    args: argparse.Namespace, plan: list[SpeechSegment], profile: AudioProfile,
+    view: dict[str, Any] | None, source_hash: str, preview: bool,
+) -> int:
+    from .speech_direction import plan_json
+    from .speech_export import ssml_export, timeline_json
+
+    def render() -> int:
+        if getattr(args, "ssml", False):
+            exported = ssml_export(plan, default_lang=profile.language)
+            print(exported["ssml"])
+            for warning in exported["warnings"]:
+                if isinstance(warning, dict):
+                    code = warning.get("code")
+                    message = warning.get("message")
+                    if code and message:
+                        text_warning = f"{code}: {message}"
+                    elif message:
+                        text_warning = str(message)
+                    else:
+                        text_warning = _json(warning)
+                else:
+                    text_warning = str(warning)
+                print(f"[export] {text_warning}", file=sys.stderr)
+        elif args.timeline:
+            timeline = timeline_json(plan)
+            timeline["source"] = {"sha256": source_hash, "mode": "preview" if preview else "chapter" if args.chapter else "manuscript",
+                                  "chapter": args.chapter}
+            text_content = _json(timeline, indent=True)
+            print(text_content)
+        else:
+            if args.no_direction:
+                summary = _ignored_direction_view(args, profile.language, source_hash)
+            else:
+                summary = view
+            print(_json(plan_json(plan, ignore_direction=args.no_direction, direction_view=summary), indent=True))
+        return EXIT_OK
+
+    return _run_text_report(args, render, source_file=args._workspace.manuscript)
+
+
+def _check_listening_context(
+    args: argparse.Namespace, source_hash: str, direction_hash: str | None, references: dict[str, VoiceReference],
+) -> bool:
+    import warnings
+
+    from .speech_direction import direction_snapshot
+    from .speech_references import references_unchanged
+
+    workspace = args._workspace
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", UserWarning)
+            use_explicit, start = args._speech_config_selection
+            current_settings = (read_explicit_project_config(start) if use_explicit
+                                else load_project_config(start))
+        valid = (FileUtils.read_source_snapshot(workspace.manuscript)[1] == source_hash
+                 and current_settings == args._project_config
+                 and (direction_hash is None or direction_snapshot(workspace.root) == direction_hash)
+                 and references_unchanged(workspace.root, references))
+    except (OSError, ValueError, UserWarning) as exc:
+        raise ValueError("Manuscript, settings or speech directions changed or became unreadable; retry") from exc
+    if not valid:
+        raise ValueError("Manuscript, settings or speech directions changed during rendering; retry")
+    return False
+
+
+def _build_listening_plan(
+    args: argparse.Namespace, text: str, profile: AudioProfile, saved_audio: AudioSettings | None,
+    external_bootstrap: bool, view: dict[str, Any] | None, preview: bool,
+) -> list[SpeechSegment]:
+    from .speech_direction import build_speech_plan, saved_directions
+    from .speech_profiles import AudioProfile, parse_audio_settings
+
+    profiles = (saved_audio.profiles if saved_audio is not None else {"narrator": profile}
+                if external_bootstrap else parse_audio_settings(None, language=profile.language).profiles)
+    if args.speed is not None:
+        profiles = {key: AudioProfile.model_validate({**item.model_dump(), "speed": args.speed})
+                    for key, item in profiles.items()}
+    return build_speech_plan(text, profile,
+        directions=saved_directions(view) if view is not None else [], profiles=profiles,
+        chapter=args.chapter, project_config=args._project_config, skip_markers=not args.keep_markers,
+        for_export=args.plan_only, preview_at=(args.preview_line if args.preview_line is not None else "first")
+        if preview else None)
+
+
+def _cmd_read_aloud(args: argparse.Namespace) -> int:
+    """Create a local manuscript listening copy with a validated project profile."""
+    from .speech import render_speech_audio
+    from .speech_cache import project_audio_cache
+    from .speech_direction import direction_state
+    from .speech_references import references_for_plan
 
     workspace = args._workspace
     args.plan_only = args.plan_only or args.ssml or args.timeline
@@ -835,85 +1012,7 @@ def _cmd_read_aloud(args: argparse.Namespace) -> int:
     )
     try:
         FileUtils.require_distinct_output(workspace.manuscript, output)
-    except (OSError, ValueError) as exc:
-        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-        return EXIT_ERROR
-
-    try:
-        raw_audio = args._project_config.get("audio")
-        saved_audio = parse_audio_settings(raw_audio, language=args.language) if raw_audio is not None else None
-        external_bootstrap = args.engine in EXTERNAL_ENGINES and (
-            (saved_audio is None and args.profile in (None, "narrator"))
-            or (saved_audio is not None and not saved_audio.profiles and args.profile is None)
-        )
-        previous_engine = None
-        if external_bootstrap:
-            # Validate the requested provider directly, without an unrelated native language gate.
-            changes = {"engine": args.engine, "language": args.language, "speed": DEFAULT_PLAYBACK_SPEED}
-        else:
-            profile = resolve_audio_profile(args._project_config, args.profile, language=args.language)
-            changes = profile.model_dump()
-            previous_engine = profile.engine
-        for name, value in (("engine", args.engine),
-                            ("voice", args.voice),
-                            ("voice_description", args.voice_description),
-                            ("reference_id", args.reference_id),
-                            ("instructions", args.instructions),
-                            ("speed", args.speed),
-                            ("base_url", args.base_url),
-                            ("model", args.model),
-                            ("api_key_env", args.api_key_env),
-                            ("supports_instructions", args.supports_instructions),
-                            ("language", getattr(args, "_speech_explicit_language", None))):
-            if value is not None:
-                changes[name] = value
-        if args.engine == "qwen3-design" and args.voice is None and previous_engine != "qwen3-design":
-            changes["voice"] = "design"
-        if args.engine in NATIVE_ENGINES and native_engine(args.engine).reference_required and args.voice is None:
-            changes["voice"] = "reference"
-        if args.engine == "mlx-audio" and args.reference_id and args.voice is None:
-            changes["voice"] = "reference"
-        if args.engine in ("coqui", "coqui-reference") and args.voice is None:
-            changes["voice"] = "reference" if args.engine == "coqui-reference" else "thorsten"
-        if args.engine and args.engine != "qwen3-design" and previous_engine == "qwen3-design" and args.voice_description is None:
-            changes.pop("voice_description", None)
-        if (args.engine and (args.engine not in NATIVE_ENGINES or not native_engine(args.engine).reference_required)
-                and previous_engine is not None and previous_engine in NATIVE_ENGINES and native_engine(previous_engine).reference_required
-                and args.reference_id is None):
-            changes.pop("reference_id", None)
-        if args.engine and args.engine not in EXTERNAL_ENGINES and previous_engine in EXTERNAL_ENGINES:
-            for key in ("base_url", "model", "api_key_env", "supports_instructions"):
-                if getattr(args, key) is None:
-                    changes.pop(key, None)
-        if (args.engine == "openai-compatible" and previous_engine not in EXTERNAL_ENGINES
-                and args.voice is None):
-            raise ValueError("Choose an explicit --voice identifier supported by the external provider")
-        reference_engine = ((changes["engine"] in NATIVE_ENGINES
-                             and native_engine(changes["engine"]).reference_required)
-                            or (changes["engine"] == "mlx-audio"
-                                and changes.get("voice") == "reference"))
-        if not reference_engine and args.reference_id:
-            raise ValueError(_m("audio_reference_wrong_engine"))
-        if reference_engine:
-            if not changes.get("reference_id"):
-                raise ValueError(_m("audio_base_reference_required"))
-            if (changes.get("instructions")
-                    and changes["engine"] not in ("ims-toucan", "mlx-audio")):
-                raise ValueError(_m("audio_base_instructions_inherited" if args.instructions is None
-                                    else "audio_base_instructions_explicit"))
-        if changes["engine"] == "qwen3-design" and not changes.get("voice_description"):
-            raise ValueError(_m("audio_design_description_required"))
-        if args.engine == "qwen3" and previous_engine != "qwen3" and args.voice is None:
-            raise ValueError(_m("audio_custom_voice_required"))
-        profile = AudioProfile.model_validate(changes)
-        from .speech_direction import (
-            build_speech_plan,
-            direction_snapshot,
-            direction_state,
-            plan_json,
-            saved_directions,
-        )
-        from .speech_export import ssml_export, timeline_json
+        profile, saved_audio, external_bootstrap = _listening_profile(args)
         text, source_hash = FileUtils.read_source_snapshot(workspace.manuscript)
         view = None if args.no_direction else direction_state(workspace.root, workspace.manuscript, language=profile.language)
         if view is not None and view["source_sha256"] != source_hash:
@@ -922,79 +1021,13 @@ def _cmd_read_aloud(args: argparse.Namespace) -> int:
         references: dict[str, VoiceReference] = {}
 
         def check_context() -> bool:
-            try:
-                with warnings.catch_warnings():
-                    warnings.simplefilter("error", UserWarning)
-                    use_explicit, start = args._speech_config_selection
-                    current_settings = (read_explicit_project_config(start) if use_explicit
-                                        else load_project_config(start))
-                valid = (FileUtils.read_source_snapshot(workspace.manuscript)[1] == source_hash
-                         and current_settings == args._project_config
-                         and (direction_hash is None or direction_snapshot(workspace.root) == direction_hash)
-                         and references_unchanged(workspace.root, references))
-            except (OSError, ValueError, UserWarning) as exc:
-                raise ValueError("Manuscript, settings or speech directions changed or became unreadable; retry") from exc
-            if not valid:
-                raise ValueError("Manuscript, settings or speech directions changed during rendering; retry")
-            return False
+            return _check_listening_context(args, source_hash, direction_hash, references)
 
         check_context()
-        profiles = (saved_audio.profiles if saved_audio is not None else {"narrator": profile}
-                    if external_bootstrap else parse_audio_settings(None, language=profile.language).profiles)
-        if args.speed is not None:
-            profiles = {key: AudioProfile.model_validate({**item.model_dump(), "speed": args.speed})
-                        for key, item in profiles.items()}
-        plan = build_speech_plan(text, profile,
-            directions=saved_directions(view) if view is not None else [], profiles=profiles,
-            chapter=args.chapter, project_config=args._project_config, skip_markers=not args.keep_markers,
-            for_export=args.plan_only, preview_at=(args.preview_line if args.preview_line is not None else "first")
-            if preview else None)
+        plan = _build_listening_plan(args, text, profile, saved_audio, external_bootstrap, view, preview)
         if args.plan_only:
             check_context()
-            if getattr(args, "ssml", False):
-                exported = ssml_export(plan, default_lang=profile.language)
-                if args.output:
-                    _run_text_report(args, lambda: print(exported["ssml"]) or EXIT_OK)
-                else:
-                    print(exported["ssml"])
-                for warning in exported["warnings"]:
-                    if isinstance(warning, dict):
-                        code = warning.get("code")
-                        message = warning.get("message")
-                        if code and message:
-                            text_warning = f"{code}: {message}"
-                        elif message:
-                            text_warning = str(message)
-                        else:
-                            text_warning = _json(warning)
-                    else:
-                        text_warning = str(warning)
-                    print(f"[export] {text_warning}", file=sys.stderr)
-            elif args.timeline:
-                timeline = timeline_json(plan)
-                timeline["source"] = {"sha256": source_hash, "mode": "preview" if preview else "chapter" if args.chapter else "manuscript",
-                                      "chapter": args.chapter}
-                text_content = _json(timeline, indent=True)
-                if args.output:
-                    _run_text_report(args, lambda: print(text_content) or EXIT_OK)
-                else:
-                    print(text_content)
-            else:
-                summary_view = view
-                if args.no_direction:
-                    try:
-                        observed = direction_state(workspace.root, workspace.manuscript, language=profile.language)
-                        if observed["source_sha256"] == source_hash:
-                            summary_view = observed
-                    except (OSError, ValueError):
-                        # Ignored directions may be unreadable. Keep their count unknown.
-                        pass
-                text_content = _json(plan_json(plan, ignore_direction=args.no_direction, direction_view=summary_view), indent=True)
-                if args.output:
-                    _run_text_report(args, lambda: print(text_content) or EXIT_OK)
-                else:
-                    print(text_content)
-            return EXIT_OK
+            return _export_listening_plan(args, plan, profile, view, source_hash, preview)
         references = references_for_plan(workspace.root, plan)
         render_options: dict[str, Any] = {"references": references} if references else {}
         out_path = render_speech_audio(
@@ -1279,15 +1312,23 @@ def _add_threshold_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _run_text_report(args: argparse.Namespace, render: Callable[[], int], *, source_file: str | None = None) -> int:
+def _run_text_report(
+    args: argparse.Namespace, render: Callable[[], int], *, source_file: str | None = None,
+    additional_sources: tuple[str, ...] = (),
+) -> int:
     """Write successful report data atomically, leaving diagnostics on stderr."""
     output = getattr(args, "output", None)
     source = source_file or getattr(args, "file", None) or getattr(args, "audio", None)
     try:
         if output is None:
             return render()
-        if source:
-            FileUtils.require_distinct_output(source, output)
+
+        def guard_inputs() -> None:
+            for path in (source, *additional_sources):
+                if path:
+                    FileUtils.require_distinct_output(path, output)
+
+        guard_inputs()
         with StringIO() as captured, redirect_stdout(captured):
             status = render()
             content = captured.getvalue()
@@ -1295,7 +1336,7 @@ def _run_text_report(args: argparse.Namespace, render: Callable[[], int], *, sou
             return status
         FileUtils.atomic_write_if_changed(
             output, content,
-            before_replace=(lambda: FileUtils.require_distinct_output(source, output)) if source else None,
+            before_replace=guard_inputs if source or additional_sources else None,
         )
     except (OSError, ValueError) as exc:
         print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
@@ -2602,14 +2643,10 @@ def _run_audio_import_transcript(args: argparse.Namespace) -> int:
             language=args.language,
         )
         content = _json(transcript_obj, indent=True)
-        if args.output:
-            _run_text_report(args, lambda: print(content) or EXIT_OK)
-        else:
-            print(content)
+        return _run_text_report(args, lambda: print(content) or EXIT_OK, additional_sources=(args.transcript,))
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
         return EXIT_ERROR
-    return EXIT_OK
 
 
 def _print_microphone_status(status: Mapping[str, Any]) -> None:

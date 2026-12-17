@@ -92,17 +92,19 @@ def _child(connection: Connection, loader: Loader) -> None:
         metadata = {"runtime": asdict(runtime)} if is_dataclass(runtime) and not isinstance(runtime, type) else {}
         connection.send_bytes(json.dumps(metadata).encode())
         while True:
-            request = json.loads(connection.recv_bytes(MAX_REFERENCE_SET_REQUEST_BYTES))
+            try:
+                payload = connection.recv_bytes(MAX_REFERENCE_SET_REQUEST_BYTES)
+            except EOFError:
+                return  # The owner closed an idle worker.
+            request = json.loads(payload)
             data = renderer(request)
             if not isinstance(data, bytes) or len(data) > MAX_RESPONSE_BYTES or read_pcm_wav(data)[0] != SPEECH_PCM_FORMAT:
                 raise ValueError("Invalid generated PCM audio")
             connection.send_bytes(data)
-    except (EOFError, BrokenPipeError):
-        pass
-    except Exception:  # noqa: BLE001, S110 - parent reports a bounded failure without source data
-        # Closing the pipe makes loading and synthesis failure explicit. A retry
-        # always starts a fresh process, including after optional adapter errors.
-        pass
+    except Exception:  # noqa: BLE001 - never print adapter exceptions containing private input
+        # The parent observes EOF and disposes the worker. A failed adapter
+        # must also have a nonzero process exit status.
+        raise SystemExit(1) from None
     finally:
         connection.close()
 
@@ -213,6 +215,7 @@ class ModelLifecycle:
                     with self._state_lock:
                         self._runtime = metadata
                         self._state = "loaded"
+                    loading = False
                     log_event(self._logger, "worker_model_load", status="ready",
                               duration_ms=int((time.monotonic() - started) * 1000))
                 if self._connection is None:
@@ -227,7 +230,8 @@ class ModelLifecycle:
                     log_event(self._logger, "worker_model_load", logging.WARNING, status="failed",
                               duration_ms=int((time.monotonic() - started) * 1000))
                 self._dispose("failed")
-                raise RuntimeError("Native model process failed during loading or synthesis") from exc
+                phase = "loading" if loading else "synthesis"
+                raise RuntimeError(f"Native model process failed during {phase}") from exc
             finally:
                 with self._state_lock:
                     self._active = False
@@ -261,6 +265,6 @@ def serve_worker(loader: Loader, *, model: str, port: int,
         try:
             server.serve_forever()
         except KeyboardInterrupt:
-            pass
+            log_event(get_logger("speech.worker"), "worker_shutdown", status="interrupted")
         finally:
             server.server_close()

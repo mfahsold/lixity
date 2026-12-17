@@ -1533,7 +1533,9 @@ Use the snapshot returned with the ready packet. The versioned packet binds the
 reviewed project and snapshot; a later archive change requires another preview,
 not substituting a newer digest. Applying reads the packet, not later edits to
 the Markdown file. Export and packet output require new files outside the archive
-and its internal `.lixity` directory; existing files are never overwritten.
+and its internal `.lixity` directory. Existing files are never overwritten.
+If another file takes the staging name, retry the export after checking
+the destination directory. Leave unrelated temporary files in place.
 
 `dossier show ID --export-edit draft.md` and the direct ID form
 are equivalent. Explicit incompatible inspection/editing modes still fail.

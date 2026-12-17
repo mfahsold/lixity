@@ -329,3 +329,44 @@ def test_prepare_dossier_edits_rejects_duplicate_and_foreign_files(project, tmp_
     with pytest.raises(ResearchError, match="different project"):
         prepare_dossier_edits(project, [draft1, other_draft])
 
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX directory-relative staging")
+def test_draft_cleanup_preserves_an_existing_staging_name(project, tmp_path, monkeypatch):
+    from uuid import UUID
+
+    from lixity.research import dossier_edit
+
+    token = UUID(int=1)
+    occupied = tmp_path / f".lixity-edit-{token.hex}"
+    occupied.write_bytes(b"Another draft")
+    target = tmp_path / "draft.md"
+    with monkeypatch.context() as patch:
+        patch.setattr(dossier_edit, "uuid4", lambda: token)
+        with pytest.raises(ResearchError):
+            dossier_edit.write_research_draft_file(project, target, "New draft")
+    assert occupied.read_bytes() == b"Another draft"
+    assert not target.exists()
+    dossier_edit.write_research_draft_file(project, target, "New draft")
+    assert target.read_bytes() == b"New draft"
+    assert occupied.read_bytes() == b"Another draft"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX replacement of an open file")
+def test_draft_replaced_during_sync_is_neither_published_nor_deleted(project, tmp_path, monkeypatch):
+    from lixity.research import dossier_edit
+
+    sync = os.fsync
+    target = tmp_path / "draft.md"
+    other = tmp_path / "other.md"
+    other.write_bytes(b"Unrelated file")
+
+    def replace_staging(descriptor):
+        sync(descriptor)
+        other.replace(next(tmp_path.glob(".lixity-edit-*")))
+
+    monkeypatch.setattr(dossier_edit.os, "fsync", replace_staging)
+    with pytest.raises(ResearchError, match="changed"):
+        dossier_edit.write_research_draft_file(project, target, "Synthetic draft")
+    assert not target.exists()
+    assert next(tmp_path.glob(".lixity-edit-*")).read_bytes() == b"Unrelated file"

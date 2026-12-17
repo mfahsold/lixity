@@ -110,7 +110,12 @@ def normal_two_sided_p(z: float) -> float:
 
 
 def _exact_scaled_ratio(numerator: float, denominator: float, scale: float) -> float:
-    return float(Fraction(numerator) * Fraction(scale) / Fraction(denominator))
+    exact = Fraction(numerator) * Fraction(scale) / Fraction(denominator)
+    try:
+        return float(exact)
+    except OverflowError:
+        # Match floating-point overflow without converting a huge scale to float.
+        return -math.inf if exact < 0 else math.inf
 
 
 def ratio_or_zero(numerator: float, denominator: float, *, scale: float = 1.0) -> float:
@@ -125,10 +130,7 @@ def ratio_or_zero(numerator: float, denominator: float, *, scale: float = 1.0) -
             and all(isinstance(value, int) or math.isfinite(value) for value in (numerator, denominator, scale))):
         # Keep the scale factor in the exact ratio when the division alone
         # would overflow, underflow or round prematurely to a subnormal.
-        try:
-            return _exact_scaled_ratio(numerator, denominator, scale)
-        except OverflowError:
-            pass
+        return _exact_scaled_ratio(numerator, denominator, scale)
     return ratio * scale
 
 

@@ -271,6 +271,12 @@ def test_audio_import_transcript_whisper_conversion(tmp_path):
         ]
     }), encoding="utf-8")
 
+    original = whisper_json.read_bytes()
+    for protected in (audio_path, whisper_json):
+        assert main(["audio-import-transcript", str(audio_path), str(whisper_json), "-o", str(protected)]) == 1
+        assert audio_path.read_bytes() == audio_bytes
+        assert whisper_json.read_bytes() == original
+
     out_transcript = tmp_path / "transcript.json"
     assert main(["audio-import-transcript", str(audio_path), str(whisper_json), "-o", str(out_transcript), "--language", "en"]) == 0
     assert out_transcript.is_file()
@@ -280,3 +286,21 @@ def test_audio_import_transcript_whisper_conversion(tmp_path):
     assert result["model"] == "whisper-large-v3"
     assert [w["text"] for w in result["words"]] == ["the", "red", "bird"]
 
+
+
+@pytest.mark.parametrize("flag", ["--ssml", "--timeline", "--plan-only"])
+def test_failed_plan_write_returns_error_and_preserves_previous_export(export_project, flag, capsys, monkeypatch):
+    target = export_project.parent / "export.txt"
+    target.write_bytes(b"Previous export")
+    args = ["read-aloud", "--project", str(export_project.parent), flag, "-o", str(target)]
+
+    def reject(*args, **kwargs):
+        raise OSError("Synthetic write failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("lixity.io.FileUtils.atomic_write_if_changed", reject)
+        assert main(args) == 1
+    assert "Synthetic write failure" in capsys.readouterr().err
+    assert target.read_bytes() == b"Previous export"
+    assert main(args) == 0
+    assert "red bird" in target.read_text()
