@@ -30,7 +30,7 @@
     if (busy) return;
     if (!current()) return ui.setStatus(status, label("stale"), "err");
     busy = true;
-    const controls = panel.querySelectorAll("button, input, textarea");
+    const controls = panel.querySelectorAll("button, input, textarea, select");
     controls.forEach(control => { control.disabled = true; });
     ui.setStatus(status, ui.uiLabel("editor_loading"), "");
     try {
@@ -64,6 +64,88 @@
     }));
   }
 
+  function displayDay(day) {
+    return new Date(day + "T12:00:00").toLocaleDateString(document.documentElement.lang);
+  }
+
+  function limitDay(input, future) {
+    const now = new Date();
+    input.max = future ? "" : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    input.setCustomValidity(input.validity.rangeOverflow ? label("invalid_date") : "");
+  }
+
+  function activityForm(save) {
+    const editor = document.createElement("form");
+    function field(tag, name) {
+      const wrapper = document.createElement("label"), input = document.createElement(tag);
+      input.name = name;
+      input.className = "ctl";
+      if (tag === "select") input.setAttribute("aria-label", label(name));
+      else wrapper.append(label(name));
+      wrapper.append(input);
+      editor.append(wrapper);
+      return input;
+    }
+    const kind = field("select", "activity");
+    for (const key of ["sent", "reply", "follow_up"]) kind.add(new Option(label(key), key));
+    const day = field("input", "day"), note = field("textarea", "note");
+    note.maxLength = 1000;
+    day.type = "date";
+    day.required = true;
+    const updateLimit = () => limitDay(day, kind.value === "follow_up");
+    kind.addEventListener("change", updateLimit);
+    day.addEventListener("input", updateLimit);
+    updateLimit();
+    const submit = document.createElement("button");
+    submit.type = "submit";
+    submit.className = "ctl";
+    submit.textContent = label("record");
+    editor.append(submit);
+    editor.addEventListener("submit", event => {
+      event.preventDefault();
+      save({event: {kind: kind.value, day: day.value, note: note.value}});
+    });
+    return editor;
+  }
+
+  function activityPanel(id) {
+    const section = document.createElement("details"), title = document.createElement("summary");
+    section.className = "submission-activity";
+    title.textContent = label("activity");
+    section.append(title);
+    const list = document.createElement("div"), hint = document.createElement("p");
+    hint.textContent = label("manual");
+    hint.className = "ctl-note";
+    function row(event) {
+      const item = document.createElement("details"), heading = document.createElement("summary");
+      heading.textContent = displayDay(event.day) + " · " + label(event.kind);
+      const note = document.createElement("p");
+      note.textContent = event.note;
+      item.append(heading, note, button("remove", () => update({remove: event.id})));
+      return item;
+    }
+    let editor;
+    function update(change) {
+      return run(async () => {
+        const data = await request({action: "activity", id, ...change});
+        if (!current()) return;
+        list.replaceChildren(...data.events.map(row));
+        if (!editor) {
+          editor = activityForm(update);
+          section.append(hint, list, editor);
+        }
+        if (change.event) {
+          editor.elements.day.value = "";
+          editor.elements.note.value = "";
+        }
+      });
+    }
+    section.addEventListener("toggle", () => {
+      if (section.open && !editor) update({});
+    });
+    return section;
+  }
+
   function receipt(entry, selected) {
     if (entry.unavailable) {
       const problem = document.createElement("p");
@@ -81,7 +163,8 @@
     info.className = "ctl-note";
     info.textContent = [ui.uiLabel("manuscript_pdf_sample_pages") + " · " + plan.pages,
       plan.synopsis_required && label("required"), entry.source_sha256 !== revision && label("changed"),
-      entry.project_token !== project && label("settings"), plan.instructions].filter(Boolean).join(" · ");
+      entry.project_token !== project && label("settings"), plan.instructions,
+      plan.source, plan.checked_on && label("checked_on") + " " + displayDay(plan.checked_on)].filter(Boolean).join(" · ");
     const actions = document.createElement("div");
     actions.className = "manuscript-pdf-actions";
     actions.append(download(entry, "sample"));
@@ -89,11 +172,15 @@
     actions.append(button("reuse", () => {
       recipient.value = plan.recipient;
       instructions.value = plan.instructions;
+      source.value = plan.source || "";
+      checked.value = plan.checked_on || "";
+      limitDay(checked, false);
+      provenance.open = Boolean(source.value || checked.value);
       count.value = plan.pages;
       required.checked = plan.synopsis_required;
       recipient.focus();
     }));
-    details.append(summary, info, actions);
+    details.append(summary, info, actions, activityPanel(entry.id));
     return details;
   }
 
@@ -108,6 +195,10 @@
     const sample = document.getElementById("pdf-sample-pages");
     if (!count.value && sample && !sample.disabled) count.value = sample.value;
   }
+  const source = byId("source"), checked = byId("checked"), provenance = byId("provenance");
+  limitDay(checked, false);
+  checked.addEventListener("input", () => limitDay(checked, false));
+  checked.addEventListener("invalid", () => { provenance.open = true; });
   panel.hidden = false;
   panel.querySelector("summary").addEventListener("click", () => {
     if (!panel.open) copySampleCount();
@@ -123,6 +214,7 @@
       return;
     }
     const requirements = {recipient: recipient.value, pages: count.valueAsNumber,
+      source: source.value, checked_on: checked.value || null,
       instructions: instructions.value, synopsis_required: required.checked};
     run(async () => {
       const result = await request({action: "prepare", source_sha256: revision, requirements,

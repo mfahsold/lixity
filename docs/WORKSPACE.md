@@ -1333,6 +1333,17 @@ submission** in an editable local project.
    a previous recipient’s settings into the form. It leaves the synopsis
    editor alone. Review the current text before saving.
 
+Under **Source and review date**, paste the agency’s guidelines link and
+enter the day you checked it. Lixity keeps both when you reuse requirements.
+It never opens the link or updates the date for you.
+
+After sending the PDFs yourself, open the saved entry and choose **Submission
+history**. Choose **Sent**, enter the actual date and select **Add to history**.
+Use **Reply received** for an answer or **Follow up** for a future date.
+These are private notes. Lixity sends no mail or reminders. To correct a
+mistake, expand the dated entry and choose **Remove this entry**. Your saved
+PDFs stay intact.
+
 Each entry refers to the exact saved revision. A changed manuscript or
 project context is flagged when you reopen the list. Saving the same inputs
 and PDFs again reuses the entry. Editing a manuscript leaves earlier PDFs

@@ -363,6 +363,36 @@ def test_submission_storage_refuses_directory_links(pdf_server, tmp_path):
     assert request(port, payload, action="submission")[0] == 400
 
 
+def test_manual_submission_activity_preserves_documents(pdf_server):
+    port, root, handler, token = pdf_server
+    revision = hashlib.sha256(Path(handler.source_input).read_bytes()).hexdigest()
+
+    def post(action, **fields):
+        return request(port, {"project_token": token, "action": action, **fields}, action="submission")
+
+    plan = {"recipient": "First", "pages": 1, "instructions": "", "synopsis_required": False,
+            "source": "https://example.invalid", "checked_on": "2025-01-01"}
+    inputs = {"source_sha256": revision, "requirements": plan, "synopsis": None}
+    key = json.loads(post("prepare", **inputs)[2])["id"]
+    assert json.loads(post("history")[2])["entries"][0]["requirements"] == plan
+    folder = next((root / ".lixity" / "submissions").glob(f"*/{key}"))
+    originals = {item: item.read_bytes() for item in folder.iterdir()}
+    assert post("download", id=key, part="sample")[0] == 200
+    assert json.loads(post("activity", id=key)[2])["events"] == []
+    for kind, day in [("reply", "9999-12-31"), ("sent", "2025-02-30"), ("send", "2025-01-01")]:
+        assert post("activity", id=key, event={"kind": kind, "day": day, "note": ""})[0] == 400
+    for kind in ("sent", "reply", "follow_up"):
+        event = {"kind": kind, "day": "2099-01-01" if kind == "follow_up" else "2025-01-02", "note": kind}
+        for _ in range(2):
+            assert post("activity", id=key, event=event)[0] == 200
+    events = json.loads(post("activity", id=key)[2])["events"]
+    assert len(events) == 3
+    assert post("activity", id=key, remove="../receipt.json")[0] == 400
+    for entry in events:
+        assert post("activity", id=key, remove=entry["id"])[0] == 200
+    assert {item: item.read_bytes() for item in folder.iterdir()} == originals
+
+
 def test_changed_source_during_submission_never_commits_partial_documents(pdf_server, monkeypatch):
     from lixity import pdf_export
 

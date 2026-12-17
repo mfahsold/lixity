@@ -121,6 +121,7 @@ the bundle directly at that path.
 
 ## Back up prepared submissions separately (development build)
 
+This directory also holds private sources, review dates and correspondence notes.
 Copy the complete private `.lixity/submissions/` directory separately after
 the app finishes saving. The standard backup omits it. Keep the same
 project-relative manuscript path when restoring. Open the local submission

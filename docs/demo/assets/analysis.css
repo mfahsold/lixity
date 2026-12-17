@@ -2666,6 +2666,10 @@ body.lixity-workspace { padding: 1.5rem 1.5rem 3rem 17rem; }
 .lixity-workspace .workspace-bar .ctl { max-width: 100%; white-space: normal; }
 .lixity-workspace .workspace-bar .manuscript-pdf { min-width: 0; width: 100%; border-top: 1px solid var(--line); padding-top: .5rem; }
 #submission-form, #submission-history { display: grid; gap: var(--space-3); margin-block: var(--space-3); }
+#submission-provenance[open], .submission-activity form, .submission-activity label {
+  display: grid; min-inline-size: 0; gap: var(--space-2);
+}
+.submission-activity .ctl, #submission-provenance input { min-inline-size: 0; inline-size: 100%; }
 #submission-form .setting-field { min-width: 0; }
 #submission-form button, #submission-history button { white-space: normal; max-inline-size: 100%; }
 #submission-history summary, #submission-history p { overflow-wrap: anywhere; }

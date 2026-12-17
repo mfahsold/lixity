@@ -11,7 +11,7 @@ from ..io import FileUtils
 from ..pdf_document import PdfError, SampleLengthError
 from ..research.dossier_pdf import compose_dossier_pdf
 from ..research.models import Reference
-from ..submissions import Requirements, SubmissionHistory
+from ..submissions import Activity, Requirements, SubmissionHistory
 from ..workspace import slugify
 from ._base import ResponseMixin
 from .constants import MAX_DASHBOARD_SOURCE_BYTES
@@ -107,6 +107,8 @@ class PdfRoutesMixin(ResponseMixin):
                 entries, more = history.entries()
                 if self._manuscript_context_still_current(ctx):
                     self._json({"ok": True, "entries": entries, "more": more})
+            elif payload.get("action") == "activity":
+                self._submission_activity(ctx, history, payload, fields)
             elif payload.get("action") == "download" and fields == {"id", "part"}:
                 key, part = payload["id"], payload["part"]
                 if not isinstance(key, str) or part not in ("sample", "synopsis"):
@@ -122,6 +124,24 @@ class PdfRoutesMixin(ResponseMixin):
             self._error(str(exc), 400, error_code="sample_too_long")
         except (OSError, ValueError, RuntimeError, PdfError, UserWarning):
             self._error("Check the submission details, documents and local project storage", 400)
+
+    def _submission_activity(
+        self, ctx: SelectedManuscriptContext, history: SubmissionHistory, payload: dict[str, Any], fields: set[str],
+    ) -> None:
+        key = payload.get("id")
+        if not isinstance(key, str):
+            raise ValueError("Invalid submission identifier")
+        with self._workspace_lock:
+            if not self._manuscript_context_still_current(ctx):
+                return
+            if fields == {"id", "event"}:
+                history.record(key, Activity.model_validate(payload["event"]))
+            elif fields == {"id", "remove"} and isinstance(payload["remove"], str):
+                history.remove_activity(key, payload["remove"])
+            elif fields != {"id"}:
+                raise ValueError("Invalid submission activity")
+            events = history.activity(key)
+        self._json({"ok": True, "events": events})
 
     def _prepare_submission(
         self, ctx: SelectedManuscriptContext, history: SubmissionHistory, payload: dict[str, Any],

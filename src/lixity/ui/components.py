@@ -662,6 +662,10 @@ def submission_controls(labels: Mapping[str, str] | None, *, api_base: str) -> s
                        '<input class="ctl" id="submission-pages" type="number" inputmode="numeric" min="1" required>')
     instructions = form_field("submission-instructions", L("submission_instructions"),
                               '<textarea class="ctl" id="submission-instructions" maxlength="2000" rows="2"></textarea>')
+    source = form_field("submission-source", L("submission_source"),
+                        '<input class="ctl" id="submission-source" maxlength="1000">')
+    checked = form_field("submission-checked", L("submission_checked_on"),
+                         '<input class="ctl" type="date" id="submission-checked">')
     synopsis = form_field("submission-synopsis", L("submission_synopsis_text"),
                           '<textarea class="ctl" id="submission-synopsis" maxlength="100000" rows="4"></textarea>')
     return (
@@ -670,6 +674,7 @@ def submission_controls(labels: Mapping[str, str] | None, *, api_base: str) -> s
         f'<p class="ctl-note">{L("submission_privacy")}</p>'
         f'<form id="submission-form" autocomplete="off" method="post" action="{esc(api_base.rstrip("/") + "/submission")}">'
         f'{recipient}{pages}{instructions}'
+        f'<details id="submission-provenance"><summary>{L("submission_provenance")}</summary>{source}{checked}</details>'
         f'<label><input id="submission-required" type="checkbox"> {L("submission_required")}</label>'
         f'{synopsis}<button class="ctl primary" type="submit">{L("submission_save")}</button></form>'
         f'{status_banner("submission-status", "")}<div id="submission-history"></div></details>'

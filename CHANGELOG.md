@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep the source and review date of submission requirements. Record sent
+  dates, replies and follow-ups privately alongside each saved submission.
 - Prepare a recipient-specific opening sample and optional synopsis under
   Project actions. Keep the original PDFs in a private local history and
   reuse requirements after a revision. Preparation never sends a submission.

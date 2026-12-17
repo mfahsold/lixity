@@ -6,11 +6,18 @@ import hashlib
 import heapq
 import re
 import tempfile
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationInfo,
+    field_validator,
+)
 
 from . import _json
 from .io import FileUtils
@@ -24,6 +31,28 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _calendar_day(value: str, *, allow_future: bool = False) -> str:
+    day = date.fromisoformat(value)
+    if value != day.isoformat() or (not allow_future and day > datetime.now(timezone.utc).astimezone().date()):
+        raise ValueError("Invalid calendar day")
+    return value
+
+
+class Activity(BaseModel):
+    """One explicit author note. No download or clock tick generates an event."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True, str_strip_whitespace=True)
+
+    kind: Literal["sent", "reply", "follow_up"]
+    day: str
+    note: str = Field(max_length=1000)
+
+    @field_validator("day")
+    @classmethod
+    def validate_day(cls, value: str, info: ValidationInfo) -> str:
+        return _calendar_day(value, allow_future=info.data.get("kind") == "follow_up")
+
+
 class Requirements(BaseModel):
     """The recipient and the author's interpretation of their instructions."""
 
@@ -33,6 +62,13 @@ class Requirements(BaseModel):
     pages: int = Field(ge=1)
     instructions: str = Field(max_length=2000)
     synopsis_required: bool
+    source: str = Field(default="", max_length=1000)
+    checked_on: str | None = None
+
+    @field_validator("checked_on")
+    @classmethod
+    def validate_checked_on(cls, value: str | None) -> str | None:
+        return None if value is None else _calendar_day(value)
 
 
 class Submission(BaseModel):
@@ -49,7 +85,10 @@ class Submission(BaseModel):
 
     def key(self) -> str:
         # Preparing identical materials reuses their original timestamp.
-        return digest(_json.dumps_bytes(self.model_dump(exclude={"prepared"}), sort_keys=True))
+        # Absent optional provenance must preserve existing receipt identifiers.
+        fields = self.model_dump(exclude={"prepared"})
+        fields["requirements"] = self.requirements.model_dump(exclude_defaults=True)
+        return digest(_json.dumps_bytes(fields, sort_keys=True))
 
 
 class SubmissionHistory:
@@ -99,6 +138,40 @@ class SubmissionHistory:
             # An unreadable record must not hide a different recipient's files.
             return {"id": key, "unavailable": True}
         return {"id": key, **item.model_dump()}
+
+    def activity(self, key: str) -> list[dict[str, str]]:
+        folder, _ = self._read(key)
+        events = []
+        for path in folder.glob("activity-*.json"):
+            data = FileUtils.read_bounded_regular_bytes(path, maximum=8192, nofollow=True)[0]
+            event_id = digest(data)
+            if path.name != f"activity-{event_id}.json":
+                raise ValueError("Activity record changed")
+            event = Activity.model_validate(_json.loads(data))
+            events.append({"id": event_id, **event.model_dump()})
+        return sorted(events, key=lambda e: (e["day"], e["kind"], e["id"]))
+
+    def record(self, key: str, event: Activity) -> None:
+        folder, _ = self._read(key)
+        data = _json.dumps_bytes(event.model_dump(), sort_keys=True)
+        path = folder / f"activity-{digest(data)}.json"
+        if path.is_symlink():
+            raise ValueError("Unsafe activity record")
+        if path.exists():
+            if FileUtils.read_bounded_regular_bytes(path, maximum=8192, nofollow=True)[0] != data:
+                raise ValueError("Activity record changed")
+            return
+        FileUtils.atomic_write_bytes_if_changed(str(path), data)
+
+    def remove_activity(self, key: str, event_id: str) -> None:
+        folder, _ = self._read(key)
+        if not re.fullmatch(r"[a-f0-9]{64}", event_id):
+            raise ValueError("Invalid activity identifier")
+        path = folder / f"activity-{event_id}.json"
+        data = FileUtils.read_bounded_regular_bytes(path, maximum=8192, nofollow=True)[0]
+        if digest(data) != event_id:
+            raise ValueError("Activity record changed")
+        path.unlink()
 
     def download(self, key: str, part: Literal["sample", "synopsis"]) -> bytes:
         folder, item = self._read(key)

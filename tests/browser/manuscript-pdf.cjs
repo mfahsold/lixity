@@ -63,13 +63,17 @@ async function checkSubmission(page, width, sampleBytes) {
   await name.fill('Agency <b>One</b>');
   assert.equal(await panel.locator('#submission-pages').inputValue(), '2');
   await panel.locator('#submission-instructions').fill('Private instructions');
+  await panel.locator('#submission-provenance summary').click();
+  const sourceField = panel.locator('#submission-source'), checked = panel.locator('#submission-checked');
+  await sourceField.fill('Guidelines');
+  await checked.fill('2025-01-15');
   await panel.locator('#submission-required').check();
   await save.click();
   const synopsis = panel.locator('#submission-synopsis');
   assert.ok(await synopsis.evaluate(field => field === document.activeElement));
   await synopsis.fill('The story ends on the bridge.');
   await save.click();
-  const entry = panel.locator('#submission-history details[open]');
+  const entry = panel.locator('#submission-history > details[open]');
   await entry.waitFor({timeout:5000});
   assert.equal(await entry.locator('b').count(), 0);
   assert.ok((await entry.innerText()).includes('Agency <b>One</b>'));
@@ -89,7 +93,23 @@ async function checkSubmission(page, width, sampleBytes) {
   }
   assert.ok(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
   await panel.screenshot({path: path.join(artifacts, 'submission-' + width + '.png')});
-  await entry.locator('button').last().click();
+  const activity = entry.locator('.submission-activity');
+  await activity.locator('summary').click();
+  await activity.locator('select').selectOption('follow_up');
+  await activity.locator('input').fill('2099-01-01');
+  await activity.locator('textarea').fill('Check <b>reply</b>');
+  await activity.locator('button[type=submit]').click();
+  const row = activity.locator('details');
+  await row.locator('summary').click();
+  assert.ok((await row.innerText()).includes('Check <b>reply</b>'));
+  assert.ok(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+  await row.locator('button').click();
+  await row.waitFor({state:'detached'});
+  await sourceField.clear();
+  await checked.clear();
+  await entry.locator('.manuscript-pdf-actions button').last().click();
+  assert.equal(await checked.inputValue(), '2025-01-15');
+  assert.equal(await sourceField.inputValue(), 'Guidelines');
   assert.ok(await name.evaluate(field => field === document.activeElement));
 }
 

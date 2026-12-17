@@ -429,13 +429,21 @@ text for identifying details before sharing.
 on `GET /api`. Every `POST /api/submission` requires the current
 `project_token` from the PDF form and one `action`. Requests are local.
 Preparation requires explicit permission to retain the PDFs and recipient
-details. The endpoint never sends mail or records delivery.
+details. The endpoint never sends mail or infers delivery.
 
 | Action | Additional fields | Result |
 | --- | --- | --- |
 | `prepare` | `source_sha256` from the displayed manuscript, `requirements`, `synopsis` | `ok` and the stored `id` |
 | `history` | None | `ok`, `entries` and `more`. Up to 50 entries, each with `id`, `prepared` (UTC), `requirements`, `source_sha256`, `project_token`, `sample_sha256` and nullable `synopsis_sha256` |
 | `download` | `id` and `part` (`sample` or `synopsis`) | Verified PDF attachment from the retained entry |
+| `activity` | `id` and optionally either `event` or `remove` | `ok` and `events` with an ID per event |
+
+With only an ID, activity is read-only. An event contains `kind` (`sent`,
+`reply` or `follow_up`), `day` (YYYY-MM-DD) and `note` (up to 1,000 characters).
+Only follow-ups allow future dates. Identical events are stored once. Supply
+the event ID as `remove` to delete one note. Require explicit permission for
+each change. Optional requirement fields are `source` (up to 1,000 characters
+of plain text) and `checked_on` (YYYY-MM-DD through today or null).
 
 The requirements object contains `recipient` (1–160 characters), `pages`
 (positive integer below the complete sheet count), `instructions` (up to
