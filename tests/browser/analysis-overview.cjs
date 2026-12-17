@@ -32,6 +32,8 @@ chunks = []
 for number in range(1, 17):
     paragraphs = [prose[(number + paragraph) % 3] * 4 for paragraph in range(5)]
     paragraphs.insert(2, ('"Come here," Mara said. "Leave the lamp beside the gate." Tomas nodded. ') * (number + 1))
+    if number in (1, 16):
+        paragraphs.append("Maria took the lamp.")
     chunks.append(f"## Chapter {number}: A synthetic title for table review\\n\\n" + "\\n\\n".join(paragraphs))
 chunks.append("## Short observation\\n\\nMara waits.")
 text = "\\n\\n".join(chunks)
@@ -40,7 +42,7 @@ analysis = analyze_document(text, config, FingerprintThresholds(z_mild=100, z_st
 reports = dict(dialogue=dialogue_report(text, config).to_dict(),
                motifs=motif_report(text, {"Gate": r"\\bgate\\b"}, config).to_dict(),
                scenes=scene_report_for_display(text, config, None),
-               characters=presence_report(text, ["Mara", "Tomas", "Unmentioned name"], config),
+               characters=presence_report(text, ["Mara", "Maria", "Tomas", "Unmentioned name"], config),
                pacing=pacing_report(text, config).to_dict(),
                showing=showing_report(text, config, metrics=analysis.metrics).to_dict())
 def render(language, controls):
@@ -393,6 +395,14 @@ async function pinnedIdentity(page, panel, cellIndex) {
       assert.deepEqual(counts, [...Array(16).fill('0'), '–'], 'Measured zero and unavailable comparisons remain distinct');
       if (locale === 'en' || locale === 'de') await page.locator('#matrix').screenshot({path: path.join(artifacts, `matrix-${locale}-${width}.png`)});
       await selectSection('characters');
+      const questions = page.locator('#characters .character-review');
+      assert.equal(await questions.count(), 3);
+      for (const question of await questions.all()) {
+        await question.locator('summary').click();
+        assert.ok(await question.locator('li').first().isVisible());
+        assert.ok(await question.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+      }
+      assert.deepEqual(await questions.last().locator('a').evaluateAll(nodes => nodes.map(a => a.hash)), ['#ch-1', '#ch-16']);
       await pinnedIdentity(page, 'characters', 0);
       const characterColumnHelp = page.locator('#characters th .help[data-help]');
       assert.equal(await characterColumnHelp.count(), 3);

@@ -24,6 +24,24 @@ from lixity.ui.narration import (
 from tests.locales import LOCALES
 
 
+def test_dialogue_review_respects_chapter_boundaries_and_project_thresholds():
+    from lixity.pipeline import analyze_document
+    from lixity.style_fingerprint import FingerprintThresholds
+
+    text = '## One\n\n"Stay."\n\n## Two\n\n"Why?"\n\n"Come here," she said.\n\nThe gate closed.'
+    cfg = CorpusConfig(short_turn_max_words=2)
+    analysis = analyze_document(text, cfg, FingerprintThresholds(), include_evidence=True)
+    report = dialogue_report(text, cfg).to_display_dict(cfg)
+    labels = get_language_profile("en").labels
+    html = render_dialogue_panel(report, labels, "en", paragraphs=analysis.paragraphs, paragraph_share=0.5)
+    assert 'href="#p-1"' in html
+    assert labels["dlg_run_summary"].format(chapter=2, paragraphs=2, short=1, count=2) in html
+    one = render_dialogue_panel({**report, "short_turn_max_words": 1}, labels, "en", paragraphs=analysis.paragraphs)
+    assert "up to 1 word)" in one
+    stricter = render_dialogue_panel(report, labels, "en", paragraphs=analysis.paragraphs, paragraph_share=0.6)
+    assert "dialogue-run" not in stricter
+
+
 def synthetic_scenes():
     text = "\n\n".join(
         f"## Synthetic chapter {chapter}\n\n"
@@ -771,3 +789,34 @@ def test_unavailable_generic_dialogue_patterns_do_not_read_as_measured_zero():
     cells = panel.findall(".//tbody/tr/td")
     assert [cell.text for cell in cells[-2:]] == ["—", "—"]
     assert cells[0].text == "0"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_character_review_uses_measured_mentions_and_keeps_aliases_together(locale):
+    from lixity.characters import presence_report
+    from lixity.ui.narration import render_characters_panel
+
+    labels = get_language_profile(locale).labels
+    report = presence_report(
+        "## One\n\nMara and Maria.\n\n## Two\n\nNothing.\n\n## Three\n\nMai.",
+        {"Mara|Mai": "Mara", "Maria": "Maria", "Absent": "Marx"},
+        CorpusConfig(language=locale),
+    )
+    panel = ElementTree.fromstring(render_characters_panel(report, [], labels, locale))  # noqa: S314 - synthetic fixture
+    review = panel.findall(".//details[@class='character-review']")
+    assert [item.findtext("summary") for item in review] == [
+        labels[key] for key in ("chr_similar", "chr_arrivals", "chr_returns")
+    ]
+    assert [a.text for a in review[0].iter("a")] == ["Mara", "Maria"]
+    assert [a.get("href") for a in review[1].iter("a")] == ["#ch-1"]
+    assert [a.get("href") for a in review[2].iter("a")] == ["#ch-1", "#ch-3"]
+
+
+def test_character_review_normalizes_names_without_matching_short_or_identical_labels():
+    from lixity.ui.narration import _similar_names
+
+    assert _similar_names(["Léa", "LE\u0301A", "Lea", "Le", "Mara", "Mark"]) == [
+        ("Léa", "Lea"), ("Mara", "Mark")
+    ]
+    assert not _similar_names(["Mara", "Arma"])
+    assert not _similar_names(["x" * 1000, "x" * 1001])

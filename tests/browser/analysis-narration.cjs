@@ -17,7 +17,7 @@ from lixity.style_fingerprint import FEATURE_UNITS, FingerprintThresholds
 from lixity.ui import render_dashboard
 text = '\n\n'.join(
     f'## Synthetic chapter {number}\n\n' +
-    ('"Come here." ' * number if number < 17 else '') +
+    ('"Come here."\n\n' * number if number == 16 else '"Come here." ' * number if number < 17 else '') +
     'Rain fell across the garden. The path was quiet. ' * 20 +
     ('In the garden she said that it was in the way and that it would be there.' if number == 17 else '')
     for number in range(1, 18))
@@ -58,6 +58,17 @@ print(json.dumps(documents))
         await page.goto('http://localhost/');
         assert.match(await page.title(), /Synthetic narration coverage/);
         assert.equal(await page.locator('h1').textContent(), 'Synthetic narration coverage');
+        await page.locator('#workbench-overview-open').click();
+        await openAnalysisSection(page, 'dialogue');
+        const run = page.locator('#dialogue .dialogue-run');
+        const read = run.locator('a');
+        assert.equal(await read.getAttribute('href'), '#p-15');
+        assert.ok((await run.innerText()).includes('16'));
+        assert.equal(await run.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+        await read.focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.getElementById('p-15').getBoundingClientRect().top < innerHeight);
+        assert.equal(await page.locator('#style-layer').inputValue(), 'dialogue');
         await page.locator('#workbench-overview-open').click();
         await openAnalysisSection(page, 'dialogue');
         const chart = page.locator('#dialogue .dist.scrollable');

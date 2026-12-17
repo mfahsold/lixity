@@ -5,6 +5,12 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Check retained manuscript versions against their revision checksum before
+  loading them as drafts. Keep older recovery entries with opaque IDs readable.
+- Link the character overview to similar names, groups of first mentions and
+  returns after chapter gaps. Open the longest run of dialogue-heavy paragraphs
+  from the dialogue panel and review how many of those paragraphs are short.
+
 - Reject research backups missing retained source or extraction bytes even if
   the archive inventory omits them. Report when the store is already restored
   but installing project settings or synchronizing the directory failed.

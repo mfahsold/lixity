@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
+from ..dialogue import DIALOGUE_PARAGRAPH_SHARE
 from ..diversity import MIN_TOKENS_LD
 from ..language import ResolvedLanguage
 from ..markers import Marker
@@ -2056,8 +2057,12 @@ class _DashboardRenderer:
         #     character presence & local echoes) -------------------------------
         parts.append(render_pacing_panel(self.data.content.pacing, labels, language_key, metrics=metrics, genre_corridor=self.data.content.genre_corridor))
         parts.append(self.scenes_panel)
-        parts.append(render_dialogue_panel(self.data.content.dialogue, labels, language_key,
-                                           counted_text_available=bool(controls and self.has_reading and self.has_paragraph_evidence)))
+        parts.append(render_dialogue_panel(
+            self.data.content.dialogue, labels, language_key,
+            counted_text_available=bool(controls and self.has_reading and self.has_paragraph_evidence),
+            paragraphs=paragraphs if self.has_reading else (),
+            paragraph_share=self.options.corpus_config.dialogue_paragraph_share if self.options.corpus_config else DIALOGUE_PARAGRAPH_SHARE,
+        ))
         if not self.has_pacing:
             parts.append(render_sentence_dist_panel(metrics, labels, language_key))
         sentence_bounds = metrics.sentence_dist._word_bounds if metrics is not None else None

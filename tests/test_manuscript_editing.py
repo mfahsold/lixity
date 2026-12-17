@@ -1316,3 +1316,21 @@ def test_word_comparison_partitions_distant_edits_and_reports_an_oversized_block
     assert row["word_changes"] == [{"before": "Red", "after": "Blue"}] * 2
     row, = compare_texts(original, original.replace("word", "other"))["chapter_deltas"]
     assert row["word_changes_limited"] and "word_changes" not in row
+
+
+def test_recover_rejects_changed_utf8_version_and_allows_retry(tmp_path):
+    editor, source = store(tmp_path)
+    original = source.read_bytes()
+    opened = editor.open()
+    save(editor, opened, "Saved revision.")
+    revision = opened["revision"]
+    with closing(editor._database()) as db, db:
+        db.execute("UPDATE recovery SET content=? WHERE document=? AND id=?",
+                   (original.replace(b"prose", b"verse"), editor.document, revision))
+    with pytest.raises(ValueError, match="Recovery version"):
+        editor.recover(revision)
+    assert source.read_bytes() == b"Saved revision."
+    with closing(editor._database()) as db, db:
+        db.execute("UPDATE recovery SET content=? WHERE document=? AND id=?",
+                   (original, editor.document, revision))
+    assert editor.recover(revision)["text"] == opened["text"]

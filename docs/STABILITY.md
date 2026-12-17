@@ -574,6 +574,7 @@ The audit also reproduces unresolved weaknesses:
 | Unicode | NFC equivalence is corrected, preserving source bytes and offsets. Combining sequences without a precomposed letter can still exceed the word patterns' coverage; the mapper does not claim full grapheme segmentation. See [Unicode UAX #29](https://www.unicode.org/reports/tr29/). |
 | Tense | The default lexical path counts recognized perfect groups once. Unlisted constructions, homographs, names, omitted subjects and intervening words still cause errors. A mixed count cannot establish a narrative switch. See the [external checks](#default-tense-cues-on-external-data). |
 | Compound cues | Selected forms of *be* plus participle count as perfects. Others can leave only the finite auxiliary. The broad past bucket covers different constructions and cannot determine the time of an event. Custom patterns and optional grammatical models retain their separate behavior. |
+| Dialogue passage link | Adjacent profiled paragraphs may include quotations from one speaker or cross a scene break. Paragraph length cannot establish turn length, speaker changes or whether a line is expendable. Rounding can affect inclusion near the configured share. |
 | Dialogue | Romance language profiles (`fr`, `es`, `it`, `pt`) recognize line-initial dialogue dashes (`^[—–]`), but inline mid-paragraph dashes and unclosed quotes remain outside default patterns. Zero detected quotation words does not establish absence of speech. Overlapping custom matches can count the same words in more than one turn. Counts and shares of quoted words use the union of recognized ranges. |
 | Syllables | Italian `count_it()` strips silent `qu`/`gu` and merges rising `[iu]`+vowel diphthongs; unmarked hiatuses (`paura`, `mio` vs. `fiore`) and stress-dependent splits remain heuristic. French `count_fr()` adds exceptions for `-ment` mute verbs, `souvent`, and `-éC+ent`, while remaining orthographic rather than phonological. The corrected Dutch `ij` rule is not a complete pronunciation model. Generic `count_generic()` retains only ASCII `a–z` letters (`[aeiouy]+` nuclei); non-Latin tokens yield zero syllables (causing Flesch/ASW to report unavailable when `asw == 0.0` while LIX remains measured), and non-ASCII Latin diacritics outside the seven language profiles are stripped. |
 | Sentence spans | Sentence-final abbreviations can merge sentences. Paired spaced closers and German single `‚…‘` closers have direct boundary/evidence controls, but quotation pairing and abbreviation tables are incomplete; a matching total does not guarantee correct boundaries. |
@@ -1282,6 +1283,11 @@ and returned as `null` rather than `0.0`. Single-revision manuscripts report
   window and triggering `cohesion_drop` at `<= 0.05`) is a lexical surface
   signal: rapid dialogue exchanges or figurative shifts can trigger low overlap
   without a plot break, and short scenes can lack enough content words.
+- **Character review questions.** Similar spellings are a heuristic for review.
+  A spelling match does not establish confusion or pronunciation. The first
+  mention and the gap between mentions depend on configured name patterns,
+  which can overlap. A character can appear throughout a gap under a pronoun.
+  The examples are selective, with no recommended cast size or gap length.
 - **Character voice separation & interaction matrix (`character_voices`,
   `character_interactions`):** deterministic single-speaker adjacent-window
   attribution skips ambiguous multi-speaker or unattributed turns and marks

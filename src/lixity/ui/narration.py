@@ -5,8 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from itertools import pairwise
 from typing import Any
+from unicodedata import normalize
 
-from ..dialogue import LONG_TURN_MIN_WORDS, SHORT_TURN_MAX_WORDS
+from ..characters import MAX_CHARACTER_NAME_CHARS
+from ..dialogue import DIALOGUE_PARAGRAPH_SHARE, LONG_TURN_MIN_WORDS, SHORT_TURN_MAX_WORDS
 from ..diversity import DEFAULT_STRATIFIED_WINDOW, MIN_TOKENS_LD
 from ..format import pct as format_pct
 from ..models import CorpusMetrics
@@ -14,7 +16,7 @@ from ..motifs import MAX_DISPLAY_OCCURRENCES
 from ..pacing import HOOK_SHORT_SENTENCE, MONOTONY_MIN_RUN, sentence_group_intervals
 from ..showing import COMPARISON_LAYERS, MIN_COMPARISON_CHAPTERS
 from ..style_fingerprint import FEATURE_UNITS, FEATURES, MIN_COMPARABLE_WORDS
-from ..style_profile import ChapterProfile
+from ..style_profile import ChapterProfile, ParagraphProfile
 from .components import (
     action_strip,
     attr_json,
@@ -355,54 +357,31 @@ def render_sentence_dist_panel(
     return "".join(parts)
 
 
-def render_dialogue_panel(
-    dialogue: Mapping[str, Any] | None,
-    labels: Mapping[str, str] | None = None,
-    language_key: str = "generic",
-    *,
-    counted_text_available: bool = False,
-) -> str:
-    """Render recognized quoted spans and their manuscript word shares."""
-    if not dialogue:
-        return ""
+def _dialogue_ratio(row: Mapping[str, Any], key: str, denominator: str, display: Callable[[float], str]) -> str:
+    # Partial reports may supply only a value. Full reports can encode
+    # an unsupported measurement or an undefined ratio as zero.
+    if ((key == "dialogue_tags_per_1000" and row.get("dialogue_tag_available") is False)
+            or (key == "indirect_speech_per_1000" and row.get("indirect_speech_available") is False)):
+        return "—"
+    value = row.get(key)
+    if value is None or row.get(denominator) == 0:
+        return "—"
+    return display(float(value))
 
+
+def _dialogue_tiles(
+    dialogue: Mapping[str, Any], labels: Mapping[str, str] | None, language_key: str,
+    short_words: str, long_words: str, short_label: str, long_label: str,
+) -> list[str]:
     L, N, P = panel_formatters(labels, language_key)
-
-    def ratio(row: Mapping[str, Any], key: str, denominator: str, display: Callable[[float], str]) -> str:
-        # Partial reports may supply only a value. Full reports can encode
-        # an unsupported measurement or an undefined ratio as zero.
-        if ((key == "dialogue_tags_per_1000" and row.get("dialogue_tag_available") is False)
-                or (key == "indirect_speech_per_1000" and row.get("indirect_speech_available") is False)):
-            return "—"
-        value = row.get(key)
-        if value is None or row.get(denominator) == 0:
-            return "—"
-        return display(float(value))
-
-    summary_tiles = [kpi(N(dialogue.get("turns", 0), 0), L("dlg_turns"))]
-    if "dialogue_words" in dialogue:
-        summary_tiles.append(kpi(N(dialogue["dialogue_words"], 0), L("measurement_quoted_words")))
-    summary_tiles.append(
-        kpi(ratio(dialogue, "dialogue_pct", "words", P),
-            help_term(labels, "dialogue", L("analysis_dialogue_share"))),
-    )
-    parts = [
-        panel_start("dialogue", labels, "panel_dialogue"),
-        panel_guide(L("analysis_dialogue_guide")),
-        kpi_row(summary_tiles),
-    ]
     tiles = [
-        kpi(ratio(dialogue, "avg_turn_words", "turns", N), L("dlg_avg_turn"), jump="#chapters"),
-        kpi(ratio(dialogue, "turns_per_1000", "words", N), L("dlg_turns_per_1000"), jump="#chapters"),
+        kpi(_dialogue_ratio(dialogue, "avg_turn_words", "turns", N), L("dlg_avg_turn"), jump="#chapters"),
+        kpi(_dialogue_ratio(dialogue, "turns_per_1000", "words", N), L("dlg_turns_per_1000"), jump="#chapters"),
     ]
-    short_words = N(dialogue.get("short_turn_max_words", SHORT_TURN_MAX_WORDS), 0)
-    long_words = N(dialogue.get("long_turn_min_words", LONG_TURN_MIN_WORDS), 0)
-    short_label = esc(label(labels, "dlg_short_turns").replace("{max_words}", short_words))
-    long_label = esc(label(labels, "dlg_long_turns").replace("{min_words}", long_words))
     if "short_turn_pct" in dialogue:
         tiles.append(
             kpi(
-                ratio(dialogue, "short_turn_pct", "turns", P),
+                _dialogue_ratio(dialogue, "short_turn_pct", "turns", P),
                 help_term(
                     labels,
                     "dlg_short_turns",
@@ -437,20 +416,20 @@ def render_dialogue_panel(
     if dialogue.get("dialogue_tag_available"):
         tiles.append(
             kpi(
-                ratio(dialogue, "dialogue_tags_per_1000", "words", N),
+                _dialogue_ratio(dialogue, "dialogue_tags_per_1000", "words", N),
                 L("dlg_tags_per_1000"),
             )
         )
         tiles.append(
             kpi(
-                f'{N(int(dialogue.get("dialogue_tags", 0)), 0)} ({ratio(dialogue, "dialogue_tag_pct", "turns", P)})',
+                f'{N(int(dialogue.get("dialogue_tags", 0)), 0)} ({_dialogue_ratio(dialogue, "dialogue_tag_pct", "turns", P)})',
                 L("dlg_tags"),
             )
         )
     if dialogue.get("adverbial_tag_available"):
         tiles.append(
             kpi(
-                f'{N(int(dialogue.get("adverbial_tags", 0)), 0)} ({ratio(dialogue, "adverbial_tag_pct", "dialogue_tags", P)})',
+                f'{N(int(dialogue.get("adverbial_tags", 0)), 0)} ({_dialogue_ratio(dialogue, "adverbial_tag_pct", "dialogue_tags", P)})',
                 L("dlg_adverbial_tags"),
             )
         )
@@ -463,7 +442,7 @@ def render_dialogue_panel(
         )
         tiles.append(
             kpi(
-                ratio(dialogue, "indirect_speech_per_1000", "words", N),
+                _dialogue_ratio(dialogue, "indirect_speech_per_1000", "words", N),
                 L("dlg_indirect_speech_per_1000"),
             )
         )
@@ -477,6 +456,139 @@ def render_dialogue_panel(
                 L("dlg_voice_separation"),
             )
         )
+    return tiles
+
+
+def _dialogue_table(
+    dialogue_chapters: Sequence[Mapping[str, Any]], labels: Mapping[str, str] | None, language_key: str,
+    short_label: str, long_label: str,
+) -> str:
+    L, N, P = panel_formatters(labels, language_key)
+    parts: list[str] = []
+    if any("short_turn_pct" in ch or "dialogue_asl" in ch for ch in dialogue_chapters):
+        has_ch_tags = any("dialogue_tags_per_1000" in ch for ch in dialogue_chapters)
+        has_ch_indirect = any("indirect_speech_per_1000" in ch for ch in dialogue_chapters)
+        tags_th = f'<th scope="col" class="num">{L("dlg_tags_per_1000")}</th>' if has_ch_tags else ""
+        indirect_th = f'<th scope="col" class="num">{L("dlg_indirect_speech_per_1000")}</th>' if has_ch_indirect else ""
+        parts.append(details_start(f'{L("dlg_chapter_details")} ({len(dialogue_chapters)})',
+                                   extra_class="dialogue-measurements"))
+        parts.append(
+            table_wrap_start(label(labels, "dlg_chapter_details"))
+            + "<thead><tr>"
+            f'<th scope="col">{L("chapter")}</th>'
+            f'<th scope="col" class="num">{L("dlg_turns")}</th>'
+            f'<th scope="col" class="num">{short_label}</th>'
+            f'<th scope="col" class="num">{long_label}</th>'
+            f'<th scope="col" class="num">{L("dlg_dialogue_asl")}</th>'
+            f'<th scope="col" class="num">{L("dlg_narration_asl")}</th>'
+            f'<th scope="col" class="num">{L("dlg_voice_contrast")}</th>'
+            f"{tags_th}{indirect_th}"
+            "</tr></thead><tbody>"
+        )
+        for chapter in dialogue_chapters:
+            num = int(chapter.get("chapter_num", 0))
+            turns = int(chapter.get("turns", 0))
+            short_turns = int(chapter.get("short_turns", 0))
+            short_pct = _dialogue_ratio(chapter, "short_turn_pct", "turns", P)
+            long_turns = int(chapter.get("long_turns", 0))
+            dlg_asl = float(chapter.get("dialogue_asl", 0.0))
+            nar_asl = float(chapter.get("narration_asl", 0.0))
+            ch_contrast = chapter.get("asl_contrast")
+            chapter_label = f'{label(labels, "chapter")} {num} · {chapter.get("title", "")}'
+            if ch_contrast is not None:
+                cval = float(ch_contrast)
+                cls = "val-positive" if cval > 0 else ("val-negative" if cval < 0 else "")
+                contrast_cell = f'<span class="{cls}">{N(cval, 1, signed=True)}</span>'
+            else:
+                contrast_cell = '<span class="text-muted">–</span>'
+            tags_cell = (
+                f'<td class="num">{_dialogue_ratio(chapter, "dialogue_tags_per_1000", "words", N)}</td>'
+                if has_ch_tags
+                else ""
+            )
+            indirect_cell = (
+                f'<td class="num">{_dialogue_ratio(chapter, "indirect_speech_per_1000", "words", N)}</td>'
+                if has_ch_indirect
+                else ""
+            )
+            parts.append(
+                f"<tr>"
+                f'<th scope="row">{chapter_link(num, chapter_label, layer="dialogue")}</th>'
+                f'<td class="num">{N(turns, 0)}</td>'
+                f'<td class="num">{N(short_turns, 0)} ({short_pct})</td>'
+                f'<td class="num">{N(long_turns, 0)}</td>'
+                f'<td class="num">{N(dlg_asl, 1) if turns > 0 and dlg_asl > 0 else "—"}</td>'
+                f'<td class="num">{N(nar_asl, 1) if nar_asl > 0 else "–"}</td>'
+                f'<td class="num">{contrast_cell}</td>'
+                f"{tags_cell}{indirect_cell}"
+                f"</tr>"
+            )
+        parts.append("</tbody></table></div></details>")
+    return "".join(parts)
+
+
+def _dialogue_run(
+    paragraphs: Sequence[ParagraphProfile], share: float, short_words: int,
+    labels: Mapping[str, str] | None,
+) -> str:
+    """Offer one passage to reread. Quoted paragraphs need not be separate speakers."""
+    start = best = length = 0
+    for index, paragraph in enumerate(paragraphs):
+        if not paragraph.words or paragraph.dialogue_pct / 100 < share:
+            start = index + 1
+            continue
+        if index and paragraphs[index - 1].chapter_num != paragraph.chapter_num:
+            start = index
+        if index - start + 1 > length:
+            best, length = start, index - start + 1
+    if length < 2:
+        return ""
+    short = sum(p.words <= short_words for p in paragraphs[best:best + length])
+    summary = label(labels, "dlg_run_summary_one" if short_words == 1 else "dlg_run_summary").format(
+        chapter=paragraphs[best].chapter_num, paragraphs=length, short=short, count=short_words,
+    )
+    return (
+        '<div class="ctl-guidance dialogue-run">'
+        f'<p class="ctl-note">{esc(summary)}</p>'
+        f'<a class="ctl" href="#p-{best}" data-jump="#p-{best}" data-layer="dialogue">'
+        f'{esc(label(labels, "dlg_run_read"))}</a></div>'
+    )
+
+
+def render_dialogue_panel(
+    dialogue: Mapping[str, Any] | None,
+    labels: Mapping[str, str] | None = None,
+    language_key: str = "generic",
+    *,
+    counted_text_available: bool = False,
+    paragraphs: Sequence[ParagraphProfile] = (),
+    paragraph_share: float = DIALOGUE_PARAGRAPH_SHARE,
+) -> str:
+    """Render recognized quoted spans and their manuscript word shares."""
+    if not dialogue:
+        return ""
+
+    L, N, P = panel_formatters(labels, language_key)
+
+    summary_tiles = [kpi(N(dialogue.get("turns", 0), 0), L("dlg_turns"))]
+    if "dialogue_words" in dialogue:
+        summary_tiles.append(kpi(N(dialogue["dialogue_words"], 0), L("measurement_quoted_words")))
+    summary_tiles.append(
+        kpi(_dialogue_ratio(dialogue, "dialogue_pct", "words", P),
+            help_term(labels, "dialogue", L("analysis_dialogue_share"))),
+    )
+    parts = [
+        panel_start("dialogue", labels, "panel_dialogue"),
+        panel_guide(L("analysis_dialogue_guide")),
+        kpi_row(summary_tiles),
+    ]
+    short_words = N(dialogue.get("short_turn_max_words", SHORT_TURN_MAX_WORDS), 0)
+    long_words = N(dialogue.get("long_turn_min_words", LONG_TURN_MIN_WORDS), 0)
+    short_label = esc(label(labels, "dlg_short_turns").replace("{max_words}", short_words))
+    long_label = esc(label(labels, "dlg_long_turns").replace("{min_words}", long_words))
+    tiles = _dialogue_tiles(dialogue, labels, language_key, short_words, long_words, short_label, long_label)
+    voice_sep = dialogue.get("voice_separation")
+    parts.append(_dialogue_run(paragraphs, paragraph_share, dialogue.get("short_turn_max_words", SHORT_TURN_MAX_WORDS), labels))
     dialogue_chapters = dialogue.get("chapters", [])
     if dialogue_chapters:
         reading_guide = label(labels, "analysis_dialogue_reading_guide")
@@ -490,7 +602,7 @@ def render_dialogue_panel(
             num = int(chapter.get("chapter_num", 0))
             turns = int(chapter.get("turns", 0))
             turns_label = L("dlg_turns_one" if turns == 1 else "dlg_turns")
-            share = ratio(chapter, "dialogue_pct", "words", P)
+            share = _dialogue_ratio(chapter, "dialogue_pct", "words", P)
             chapter_label = f'{label(labels, "chapter")} {num} · {chapter.get("title", "")}'
             parts.append(
                 dist_row(
@@ -503,65 +615,7 @@ def render_dialogue_panel(
                 )
             )
         parts.append("</div>")
-        if any("short_turn_pct" in ch or "dialogue_asl" in ch for ch in dialogue_chapters):
-            has_ch_tags = any("dialogue_tags_per_1000" in ch for ch in dialogue_chapters)
-            has_ch_indirect = any("indirect_speech_per_1000" in ch for ch in dialogue_chapters)
-            tags_th = f'<th scope="col" class="num">{L("dlg_tags_per_1000")}</th>' if has_ch_tags else ""
-            indirect_th = f'<th scope="col" class="num">{L("dlg_indirect_speech_per_1000")}</th>' if has_ch_indirect else ""
-            parts.append(details_start(f'{L("dlg_chapter_details")} ({len(dialogue_chapters)})',
-                                       extra_class="dialogue-measurements"))
-            parts.append(
-                table_wrap_start(label(labels, "dlg_chapter_details"))
-                + "<thead><tr>"
-                f'<th scope="col">{L("chapter")}</th>'
-                f'<th scope="col" class="num">{L("dlg_turns")}</th>'
-                f'<th scope="col" class="num">{short_label}</th>'
-                f'<th scope="col" class="num">{long_label}</th>'
-                f'<th scope="col" class="num">{L("dlg_dialogue_asl")}</th>'
-                f'<th scope="col" class="num">{L("dlg_narration_asl")}</th>'
-                f'<th scope="col" class="num">{L("dlg_voice_contrast")}</th>'
-                f"{tags_th}{indirect_th}"
-                "</tr></thead><tbody>"
-            )
-            for chapter in dialogue_chapters:
-                num = int(chapter.get("chapter_num", 0))
-                turns = int(chapter.get("turns", 0))
-                short_turns = int(chapter.get("short_turns", 0))
-                short_pct = ratio(chapter, "short_turn_pct", "turns", P)
-                long_turns = int(chapter.get("long_turns", 0))
-                dlg_asl = float(chapter.get("dialogue_asl", 0.0))
-                nar_asl = float(chapter.get("narration_asl", 0.0))
-                ch_contrast = chapter.get("asl_contrast")
-                chapter_label = f'{label(labels, "chapter")} {num} · {chapter.get("title", "")}'
-                if ch_contrast is not None:
-                    cval = float(ch_contrast)
-                    cls = "val-positive" if cval > 0 else ("val-negative" if cval < 0 else "")
-                    contrast_cell = f'<span class="{cls}">{N(cval, 1, signed=True)}</span>'
-                else:
-                    contrast_cell = '<span class="text-muted">–</span>'
-                tags_cell = (
-                    f'<td class="num">{ratio(chapter, "dialogue_tags_per_1000", "words", N)}</td>'
-                    if has_ch_tags
-                    else ""
-                )
-                indirect_cell = (
-                    f'<td class="num">{ratio(chapter, "indirect_speech_per_1000", "words", N)}</td>'
-                    if has_ch_indirect
-                    else ""
-                )
-                parts.append(
-                    f"<tr>"
-                    f'<th scope="row">{chapter_link(num, chapter_label, layer="dialogue")}</th>'
-                    f'<td class="num">{N(turns, 0)}</td>'
-                    f'<td class="num">{N(short_turns, 0)} ({short_pct})</td>'
-                    f'<td class="num">{N(long_turns, 0)}</td>'
-                    f'<td class="num">{N(dlg_asl, 1) if turns > 0 and dlg_asl > 0 else "—"}</td>'
-                    f'<td class="num">{N(nar_asl, 1) if nar_asl > 0 else "–"}</td>'
-                    f'<td class="num">{contrast_cell}</td>'
-                    f"{tags_cell}{indirect_cell}"
-                    f"</tr>"
-                )
-            parts.append("</tbody></table></div></details>")
+        parts.append(_dialogue_table(dialogue_chapters, labels, language_key, short_label, long_label))
     parts.extend((
         details_start(L("analysis_dialogue_corpus_details"), element_id="dialogue-corpus-details"),
         kpi_row(tiles),
@@ -587,23 +641,76 @@ def render_dialogue_panel(
     return "".join(parts)
 
 
-def render_characters_panel(
-    characters: Mapping[str, Any] | None,
-    chapters: Sequence[ChapterProfile],
-    labels: Mapping[str, str] | None = None,
-    language_key: str = "generic",
-) -> str:
-    """Render measured name mentions separately from author-declared POV."""
-    if characters and characters.get("error"):
-        return (panel_start("characters", labels, "panel_characters")
-                + f'<p role="status">{esc(characters["error"])}</p></section>')
-    if not (characters and characters.get("figures")):
-        return ""
+_CHARACTER_REVIEW_LIMIT = 5
 
-    L, N, P = panel_formatters(labels, language_key)
 
-    parts: list[str] = [panel_start("characters", labels, "panel_characters")]
-    parts.append(f'<p class="hint">{L("chr_hint")}</p>')
+def _similar_names(names: Sequence[str]) -> list[tuple[str, str]]:
+    """Compare configured display names by one insertion, deletion or substitution."""
+    labels: dict[str, str] = {}
+    for name in names:
+        if len(name) > MAX_CHARACTER_NAME_CHARS:
+            continue
+        key = normalize("NFC", name.casefold())
+        if len(key) >= 3:
+            labels.setdefault(key, name)
+    substitutions: dict[tuple[int, str], str] = {}
+    pairs: dict[tuple[str, str], None] = {}
+    for key, name in labels.items():
+        for index in range(len(key)):
+            shorter = key[:index] + key[index + 1:]
+            previous = substitutions.setdefault((index, shorter), name)
+            if previous != name:
+                pairs[previous, name] = None
+            if shorter in labels:
+                pairs[labels[shorter], name] = None
+            if len(pairs) >= _CHARACTER_REVIEW_LIMIT:
+                return list(pairs)[:_CHARACTER_REVIEW_LIMIT]
+    return list(pairs)
+
+
+def _character_review(figures: Sequence[Mapping[str, Any]], L: Callable[[str], str]) -> str:
+    """Link review questions to chapters containing measured mentions."""
+    first: dict[str, int] = {}
+    arrivals: dict[int, list[str]] = {}
+    gaps: list[tuple[int, int, int, str]] = []
+    for figure in figures:
+        chapters = figure.get("chapters_present")
+        name = figure.get("name")
+        if not chapters or not name:
+            continue
+        first[name] = chapters[0]
+        arrivals.setdefault(chapters[0], []).append(name)
+        for left, right in pairwise(chapters):
+            if right > left + 1:
+                gaps.append((right - left - 1, left, right, name))
+
+    def link(number: int) -> str:
+        return chapter_link(number, f"{L('chapter')} {number}")
+
+    similar = [
+        f"{chapter_link(first[a], a)} · {chapter_link(first[b], b)}"
+        for a, b in _similar_names(list(first))
+    ]
+    introductions = [
+        f"{link(number)} · {esc(', '.join(group))}"
+        for number, group in sorted(arrivals.items(), key=lambda item: (-len(item[1]), item[0]))
+        if len(group) > 1
+    ]
+    gaps.sort(key=lambda gap: (-gap[0], gap[1]))
+    returns = [
+        f"{esc(name)} · {link(left)} → {link(right)}"
+        for _, left, right, name in gaps[:_CHARACTER_REVIEW_LIMIT]
+    ]
+    parts = []
+    for key, items in (("chr_similar", similar), ("chr_arrivals", introductions), ("chr_returns", returns)):
+        if items:
+            rows = "".join(f"<li>{item}</li>" for item in items[:_CHARACTER_REVIEW_LIMIT])
+            parts.append(f'<details class="character-review"><summary>{L(key)}</summary><ul>{rows}</ul></details>')
+    return "".join(parts)
+
+
+def _character_pov(characters: Mapping[str, Any], L: Callable[[str], str]) -> str:
+    parts: list[str] = []
     total = int(characters.get("chapters", 0))
     pov_summary = characters.get("pov_summary")
     if isinstance(pov_summary, Mapping) and int(pov_summary.get("declared_figures", 0)) > 0:
@@ -616,64 +723,59 @@ def render_characters_panel(
             else ""
         )
         parts.append(f'<p class="hint">{L("chr_pov_coverage")}: {cov} / {total}{missing_txt}</p>')
-    has_pov = any("declared_pov_chapters" in figure for figure in characters["figures"])
-    has_pov_gaps = has_pov and any("pov_longest_gap" in figure for figure in characters["figures"])
-    parts.append(table_wrap_start(label(labels, "panel_characters")) + "<thead><tr>")
-    for key in (
-        "chr_name",
-        "chr_mentions",
-        "chr_chapters",
-        "chr_span",
-        "chr_gap",
-        "chr_share",
-    ):
-        num_cls = ' class="num"' if key != "chr_name" else ""
-        th_content = help_term(labels, key, L(key)) if key in {"chr_span", "chr_gap", "chr_share"} else L(key)
-        parts.append(f'<th scope="col"{num_cls}>{th_content}</th>')
+    return "".join(parts)
+
+
+def _character_row(
+    figure: Mapping[str, Any], chapters: Sequence[ChapterProfile], L: Callable[[str], str],
+    total: int, has_pov: bool, has_pov_gaps: bool,
+) -> str:
+    parts: list[str] = []
+    first = figure.get("first_chapter")
+    jump = f' data-jump="#ch-{int(first)}"' if first else ""
+    row_class = ' class="row-link"' if first else ""
+    name = figure.get("name", "")
+    name_link = chapter_link(int(first), name) if first else esc(name)
+    share = float(figure.get("presence_ratio", 0.0)) * 100.0
+    chapter_span = f"{first}–{figure.get('last_chapter')}" if first else "–"
+    first_chapter = next((c for c in chapters if c.num == first), None)
+    span_title = (
+        f"{L('chapter')} {first} · {esc(first_chapter.title)}"
+        if first_chapter is not None
+        else ""
+    )
+    parts.append(
+        f'<tr{row_class}{jump}>'
+        f'<td class="name">{name_link}</td>'
+        f'<td class="num">{int(figure.get("mentions", 0))}</td>'
+        f'<td class="num">{len(figure.get("chapters_present", []))} / {total}</td>'
+        f'<td class="num" title="{span_title}">{esc(chapter_span)}</td>'
+        f'<td class="num">{int(figure.get("longest_gap", 0))}</td>'
+        f'<td class="num bar-cell"><i style="--v:{min(100.0, share):.1f}%"></i>{share:.0f} %</td>'
+    )
     if has_pov:
-        parts.append(f'<th scope="col">{L("chr_pov")}</th>')
+        declared = ", ".join(str(int(number)) for number in figure.get("declared_pov_chapters", [])) or "–"
+        pov_share = figure.get("pov_share")
+        share_suffix = f" ({float(pov_share) * 100.0:.0f} %)" if pov_share is not None and figure.get("declared_pov_chapters") else ""
+        parts.append(f'<td>{esc(declared)}{esc(share_suffix)}</td>')
     if has_pov_gaps:
-        parts.append(f'<th scope="col" class="num">{L("chr_pov_gap")}</th>')
-    parts.append("</tr></thead><tbody>")
-    for figure in characters["figures"]:
-        first = figure.get("first_chapter")
-        jump = f' data-jump="#ch-{int(first)}"' if first else ""
-        row_class = ' class="row-link"' if first else ""
-        name = figure.get("name", "")
-        name_link = chapter_link(int(first), name) if first else esc(name)
-        share = float(figure.get("presence_ratio", 0.0)) * 100.0
-        chapter_span = f"{first}–{figure.get('last_chapter')}" if first else "–"
-        first_chapter = next((c for c in chapters if c.num == first), None)
-        span_title = (
-            f"{L('chapter')} {first} · {esc(first_chapter.title)}"
-            if first_chapter is not None
-            else ""
+        pov_gap = figure.get("pov_longest_gap")
+        gap_list = figure.get("pov_gaps") or []
+        gap_tip = "; ".join(
+            f'{int(g["from_chapter"])}→{int(g["to_chapter"])} ({int(g["gap_chapters"])})'
+            for g in gap_list
         )
-        parts.append(
-            f'<tr{row_class}{jump}>'
-            f'<td class="name">{name_link}</td>'
-            f'<td class="num">{int(figure.get("mentions", 0))}</td>'
-            f'<td class="num">{len(figure.get("chapters_present", []))} / {total}</td>'
-            f'<td class="num" title="{span_title}">{esc(chapter_span)}</td>'
-            f'<td class="num">{int(figure.get("longest_gap", 0))}</td>'
-            f'<td class="num bar-cell"><i style="--v:{min(100.0, share):.1f}%"></i>{share:.0f} %</td>'
-        )
-        if has_pov:
-            declared = ", ".join(str(int(number)) for number in figure.get("declared_pov_chapters", [])) or "–"
-            pov_share = figure.get("pov_share")
-            share_suffix = f" ({float(pov_share) * 100.0:.0f} %)" if pov_share is not None and figure.get("declared_pov_chapters") else ""
-            parts.append(f'<td>{esc(declared)}{esc(share_suffix)}</td>')
-        if has_pov_gaps:
-            pov_gap = figure.get("pov_longest_gap")
-            gap_list = figure.get("pov_gaps") or []
-            gap_tip = "; ".join(
-                f'{int(g["from_chapter"])}→{int(g["to_chapter"])} ({int(g["gap_chapters"])})'
-                for g in gap_list
-            )
-            gap_text = str(int(pov_gap)) if pov_gap is not None and figure.get("declared_pov_chapters") else "–"
-            parts.append(f'<td class="num" title="{esc(gap_tip)}">{gap_text}</td>')
-        parts.append("</tr>")
-    parts.append("</tbody></table></div>")
+        gap_text = str(int(pov_gap)) if pov_gap is not None and figure.get("declared_pov_chapters") else "–"
+        parts.append(f'<td class="num" title="{esc(gap_tip)}">{gap_text}</td>')
+    parts.append("</tr>")
+    return "".join(parts)
+
+
+def _character_voices(
+    characters: Mapping[str, Any], labels: Mapping[str, str] | None, language_key: str,
+) -> str:
+    parts: list[str] = []
+    L, N, P = panel_formatters(labels, language_key)
     voices = characters.get("character_voices")
     if isinstance(voices, Mapping) and (voices.get("characters") or voices.get("narrator")):
         parts.append(
@@ -729,6 +831,15 @@ def render_characters_panel(
                 )
             parts.append("</tbody></table></div>")
         parts.append("</details>")
+    return "".join(parts)
+
+
+def _character_interactions(
+    characters: Mapping[str, Any], labels: Mapping[str, str] | None, language_key: str,
+) -> str:
+    parts: list[str] = []
+    L, N, _ = panel_formatters(labels, language_key)
+    voices = characters.get("character_voices")
     interactions = characters.get("character_interactions")
     if not isinstance(interactions, Mapping) and isinstance(voices, Mapping):
         interactions = voices.get("character_interactions")
@@ -785,6 +896,55 @@ def render_characters_panel(
                 )
             parts.append("</tbody></table></div>")
         parts.append("</details>")
+    return "".join(parts)
+
+
+def render_characters_panel(
+    characters: Mapping[str, Any] | None,
+    chapters: Sequence[ChapterProfile],
+    labels: Mapping[str, str] | None = None,
+    language_key: str = "generic",
+) -> str:
+    """Render measured name mentions separately from author-declared POV."""
+    if characters and characters.get("error"):
+        return (panel_start("characters", labels, "panel_characters")
+                + f'<p role="status">{esc(characters["error"])}</p></section>')
+    if not (characters and characters.get("figures")):
+        return ""
+
+    L, _, _ = panel_formatters(labels, language_key)
+
+    parts: list[str] = [panel_start("characters", labels, "panel_characters")]
+    parts.append(f'<p class="hint">{L("chr_hint")}</p>')
+    parts.append(_character_review(characters["figures"], L))
+    parts.append(_character_pov(characters, L))
+    has_pov = any("declared_pov_chapters" in figure for figure in characters["figures"])
+    has_pov_gaps = has_pov and any("pov_longest_gap" in figure for figure in characters["figures"])
+    parts.append(table_wrap_start(label(labels, "panel_characters")) + "<thead><tr>")
+    for key in (
+        "chr_name",
+        "chr_mentions",
+        "chr_chapters",
+        "chr_span",
+        "chr_gap",
+        "chr_share",
+    ):
+        num_cls = ' class="num"' if key != "chr_name" else ""
+        th_content = help_term(labels, key, L(key)) if key in {"chr_span", "chr_gap", "chr_share"} else L(key)
+        parts.append(f'<th scope="col"{num_cls}>{th_content}</th>')
+    if has_pov:
+        parts.append(f'<th scope="col">{L("chr_pov")}</th>')
+    if has_pov_gaps:
+        parts.append(f'<th scope="col" class="num">{L("chr_pov_gap")}</th>')
+    parts.append("</tr></thead><tbody>")
+    total = int(characters.get("chapters", 0))
+    parts.extend(
+        _character_row(figure, chapters, L, total, has_pov, has_pov_gaps)
+        for figure in characters["figures"]
+    )
+    parts.append("</tbody></table></div>")
+    parts.append(_character_voices(characters, labels, language_key))
+    parts.append(_character_interactions(characters, labels, language_key))
     parts.append("</section>")
     return "".join(parts)
 

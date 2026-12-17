@@ -28,7 +28,7 @@ from typing import Any
 from .dialogue import find_indirect_speech_spans, indirect_speech_available
 from .diversity import mattr as mattr_value
 from .io import FileUtils
-from .language import compile_word_pattern, resolve_language
+from .language import ResolvedLanguage, compile_word_pattern, resolve_language
 from .log import get_logger, log_event
 from .markdown_parser import (
     _front_matter_end,
@@ -141,6 +141,15 @@ class _ComparisonRevision:
     recorded: sqlite3.Row | None
     text: str | None = None
     compatible: bool = True
+
+
+def _editor_bytes(text: str) -> bytes:
+    if "\r" in text or "\0" in text:
+        raise ValueError("Editor text must use LF and contain no NUL")
+    encoded = text.encode("utf-8")
+    if len(encoded) > MAX_TEXT_BYTES:
+        raise ValueError("Manuscript exceeds the 4 MiB editing limit")
+    return encoded
 
 
 def _digest(data: bytes) -> str:
@@ -291,7 +300,7 @@ class ManuscriptStore:
             return False
         return True
 
-    def _database(self, *, readonly: bool = False, migrate: bool = True) -> sqlite3.Connection:
+    def _prepare_database_path(self, readonly: bool) -> Path:
         if self.directory.parent.is_symlink() or self.directory.is_symlink():
             raise ValueError("Recovery directory must not be a symlink")
         if not self.directory.resolve().is_relative_to(self.root):
@@ -315,6 +324,10 @@ class ManuscriptStore:
                     raise ValueError("Recovery database must be a regular file") from None
             else:
                 os.close(fd)
+        return path
+
+    def _database(self, *, readonly: bool = False, migrate: bool = True) -> sqlite3.Connection:
+        path = self._prepare_database_path(readonly)
         access = "ro" if readonly else "rw"
         db = sqlite3.connect(f"{path.as_uri()}?mode={access}", uri=True, timeout=_RECOVERY_BUSY_TIMEOUT)
         try:
@@ -493,8 +506,12 @@ class ManuscriptStore:
             content = row["content"]
             if not isinstance(content, bytes):
                 raise ValueError("Recovery content is invalid or exceeds the 4 MiB editing limit")
+            revision = _digest(content)
+            # Older recovery entries use opaque IDs rather than content addresses.
+            if row["kind"] == "version" and len(identifier) == 64 and revision != identifier:
+                raise ValueError("Recovery version does not match the retained revision")
             return {"schema_version": "lixity-editor/1", "document": self.document,
-                    "revision": _digest(content), "id": identifier, "kind": str(row["kind"]),
+                    "revision": revision, "id": identifier, "kind": str(row["kind"]),
                     "text": _decode(content)[0]}
 
     def _saved_response(self, db: sqlite3.Connection, operation: str, request: str) -> dict[str, str] | None:
@@ -516,13 +533,93 @@ class ManuscriptStore:
         with self._operation_lock:
             return self._save(revision, operation, text)
 
+    def _journal_save(
+        self, db: sqlite3.Connection, operation: str, revision: str, original: bytes, candidate: bytes,
+    ) -> tuple[bool, str | None, float]:
+        """Commit recovery bytes before checking for conflicts or replacing the manuscript."""
+        document = self.document
+        prior = db.execute(
+            _SELECT_RECOVERY_CONTENT + ",created,base_revision FROM recovery WHERE document=? AND id=?",
+            (MAX_TEXT_BYTES, document, operation),
+        ).fetchone()
+        recorded_base = prior["base_revision"] if prior is not None else None
+        if prior is not None and (prior["content"] != candidate
+                                  or (recorded_base is not None and recorded_base != revision)):
+            raise ValueError("Operation identifier was reused for different content")
+        count = int(db.execute("SELECT count(*) AS n FROM recovery WHERE document=? AND kind='draft'", (document,)).fetchone()["n"])
+        if prior is None and count >= RECOVERY_DRAFT_LIMIT:
+            raise ValueError("Eight recovery drafts retained; recover or remove a draft before saving")
+        verified_base = _digest(original) == revision
+        journal_base = revision if verified_base else recorded_base
+        now = (
+            float(prior["created"]) if not verified_base and prior is not None
+            and recorded_base is not None else time.time()
+        )
+        with db:
+            db.execute(
+                "INSERT INTO recovery (document, id, kind, content, created, base_revision) VALUES (?,?,?,?,?,?) "
+                "ON CONFLICT(document, id) DO UPDATE SET kind=excluded.kind, content=excluded.content, "
+                "created=excluded.created, base_revision=excluded.base_revision",
+                (document, operation, "draft", candidate, now, journal_base),
+            )
+            if verified_base and original != candidate:
+                db.execute(
+                    "INSERT INTO recovery (document, id, kind, content, created) VALUES (?,?,?,?,?) "
+                    "ON CONFLICT(document, id) DO UPDATE SET kind=excluded.kind, content=excluded.content, "
+                    "created=excluded.created",
+                    (document, revision, "version", original, now),
+                )
+        # A retry after replacement but before receipt persistence is safe
+        # only when this exact operation was already journaled.
+        if not verified_base and not (prior is not None and original == candidate):
+            log_event(logger, "manuscript_save_conflict", level=logging.WARNING, stage="revision-mismatch")
+            raise EditConflict("Manuscript changed elsewhere; your draft is retained")
+        return verified_base, journal_base, now
+
+    def _replace_manuscript(self, original: bytes, candidate: bytes) -> None:
+        identity = self.source.stat()
+
+        def guard() -> None:
+            current = self.source.stat()
+            if (current.st_dev, current.st_ino) != (identity.st_dev, identity.st_ino) or self._read() != original:
+                log_event(logger, "manuscript_save_conflict", level=logging.WARNING, stage="write-guard")
+                raise EditConflict("Manuscript changed while saving; your draft is retained")
+
+        FileUtils.atomic_write_bytes_if_changed(str(self.source), candidate, before_replace=guard)
+
+    def _record_receipt(
+        self, db: sqlite3.Connection, operation: str, request: str, response: dict[str, str],
+        candidate: bytes, journal_base: str | None,
+    ) -> None:
+        """Finish this draft inside the revision snapshot transaction."""
+        document = self.document
+        db.execute(
+            "DELETE FROM recovery WHERE document=? AND id=? AND kind='draft' AND content=? AND base_revision IS ?",
+            (document, operation, candidate, journal_base),
+        )
+        db.execute(
+            "INSERT INTO receipts (document, id, request, response, created) VALUES (?,?,?,?,?)",
+            (document, operation, request, json.dumps(response), time.time()),
+        )
+        db.execute(
+            "DELETE FROM recovery WHERE document=? AND kind='version' AND id IN ("
+            "SELECT id FROM (SELECT version.id, ROW_NUMBER() OVER (ORDER BY EXISTS ("
+            "SELECT 1 FROM recovery AS pending WHERE pending.document=version.document "
+            "AND pending.kind='draft' AND pending.base_revision=version.id"
+            ") DESC, version.created DESC, version.id DESC) AS rn "
+            "FROM recovery AS version WHERE version.document=? AND version.kind='version') WHERE rn > ?)",
+            (document, document, RECOVERY_VERSION_LIMIT),
+        )
+        db.execute(
+            "DELETE FROM receipts WHERE document=? AND id IN ("
+            "SELECT id FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY created DESC, id DESC) AS rn "
+            "FROM receipts WHERE document=?) WHERE rn > 100)",
+            (document, document),
+        )
+
     def _save(self, revision: str, operation: str, text: str) -> dict[str, str]:
         document = self.document
-        if "\r" in text or "\0" in text:
-            raise ValueError("Editor text must use LF and contain no NUL")
-        encoded = text.encode("utf-8")
-        if len(encoded) > MAX_TEXT_BYTES:
-            raise ValueError("Manuscript exceeds the 4 MiB editing limit")
+        encoded = _editor_bytes(text)
         request = _digest(revision.encode() + b"\0" + encoded)
         with self._lock(), closing(self._database()) as db:
             saved = self._saved_response(db, operation, request)
@@ -533,52 +630,9 @@ class ManuscriptStore:
             candidate = bom + text.replace("\n", newline).encode("utf-8")
             if len(candidate) > MAX_TEXT_BYTES:
                 raise ValueError("Encoded manuscript exceeds the 4 MiB editing limit")
-            prior = db.execute(
-                _SELECT_RECOVERY_CONTENT + ",created,base_revision FROM recovery WHERE document=? AND id=?",
-                (MAX_TEXT_BYTES, document, operation),
-            ).fetchone()
-            recorded_base = prior["base_revision"] if prior is not None else None
-            if prior is not None and (prior["content"] != candidate
-                                      or (recorded_base is not None and recorded_base != revision)):
-                raise ValueError("Operation identifier was reused for different content")
-            count = int(db.execute("SELECT count(*) AS n FROM recovery WHERE document=? AND kind='draft'", (document,)).fetchone()["n"])
-            if prior is None and count >= RECOVERY_DRAFT_LIMIT:
-                raise ValueError("Eight recovery drafts retained; recover or remove a draft before saving")
-            verified_base = _digest(original) == revision
-            journal_base = revision if verified_base else recorded_base
-            now = (
-                float(prior["created"]) if not verified_base and prior is not None
-                and recorded_base is not None else time.time()
-            )
-            with db:
-                db.execute(
-                    "INSERT INTO recovery (document, id, kind, content, created, base_revision) VALUES (?,?,?,?,?,?) "
-                    "ON CONFLICT(document, id) DO UPDATE SET kind=excluded.kind, content=excluded.content, "
-                    "created=excluded.created, base_revision=excluded.base_revision",
-                    (document, operation, "draft", candidate, now, journal_base),
-                )
-                if verified_base and original != candidate:
-                    db.execute(
-                        "INSERT INTO recovery (document, id, kind, content, created) VALUES (?,?,?,?,?) "
-                        "ON CONFLICT(document, id) DO UPDATE SET kind=excluded.kind, content=excluded.content, "
-                        "created=excluded.created",
-                        (document, revision, "version", original, now),
-                    )
-            # A retry after replacement but before receipt persistence is safe
-            # only when this exact operation was already journaled.
-            if not verified_base and not (prior is not None and original == candidate):
-                log_event(logger, "manuscript_save_conflict", level=logging.WARNING, stage="revision-mismatch")
-                raise EditConflict("Manuscript changed elsewhere; your draft is retained")
+            verified_base, journal_base, now = self._journal_save(db, operation, revision, original, candidate)
             if original != candidate:
-                identity = self.source.stat()
-
-                def guard() -> None:
-                    current = self.source.stat()
-                    if (current.st_dev, current.st_ino) != (identity.st_dev, identity.st_ino) or self._read() != original:
-                        log_event(logger, "manuscript_save_conflict", level=logging.WARNING, stage="write-guard")
-                        raise EditConflict("Manuscript changed while saving; your draft is retained")
-
-                FileUtils.atomic_write_bytes_if_changed(str(self.source), candidate, before_replace=guard)
+                self._replace_manuscript(original, candidate)
             target_rev = _digest(candidate)
             response = {"document": document, "revision": target_rev}
             parent = journal_base if journal_base != target_rev else None
@@ -609,29 +663,7 @@ class ManuscriptStore:
                     db, target_rev, target_snap, settings_sha256=self._snapshot_settings(target_config),
                     parent_revision=parent, created_at=now,
                 )
-            db.execute(
-                "DELETE FROM recovery WHERE document=? AND id=? AND kind='draft' AND content=? AND base_revision IS ?",
-                (document, operation, candidate, journal_base),
-            )
-            db.execute(
-                "INSERT INTO receipts (document, id, request, response, created) VALUES (?,?,?,?,?)",
-                (document, operation, request, json.dumps(response), time.time()),
-            )
-            db.execute(
-                "DELETE FROM recovery WHERE document=? AND kind='version' AND id IN ("
-                "SELECT id FROM (SELECT version.id, ROW_NUMBER() OVER (ORDER BY EXISTS ("
-                "SELECT 1 FROM recovery AS pending WHERE pending.document=version.document "
-                "AND pending.kind='draft' AND pending.base_revision=version.id"
-                ") DESC, version.created DESC, version.id DESC) AS rn "
-                "FROM recovery AS version WHERE version.document=? AND version.kind='version') WHERE rn > ?)",
-                (document, document, RECOVERY_VERSION_LIMIT),
-            )
-            db.execute(
-                "DELETE FROM receipts WHERE document=? AND id IN ("
-                "SELECT id FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY created DESC, id DESC) AS rn "
-                "FROM receipts WHERE document=?) WHERE rn > 100)",
-                (document, document),
-            )
+            self._record_receipt(db, operation, request, response, candidate, journal_base)
         log_event(logger, "manuscript_save", changed=parent is not None, bytes=len(candidate))
         return response
 
@@ -781,10 +813,7 @@ class ManuscriptStore:
         if settings_sha256 is not None and not re.fullmatch(r"[a-f0-9]{64}", settings_sha256):
             raise ValueError("Invalid comparison settings identifier")
         for supplied in (base_text, draft_text):
-            if "\r" in supplied or "\0" in supplied:
-                raise ValueError("Editor text must use LF and contain no NUL")
-            if len(supplied.encode("utf-8")) > MAX_TEXT_BYTES:
-                raise ValueError("Manuscript exceeds the 4 MiB editing limit")
+            _editor_bytes(supplied)
 
         with self._lock():
             source = self._read()
@@ -821,6 +850,38 @@ class ManuscriptStore:
             "primary_diff": primary_diff,
         }
 
+    def _comparison_target(
+        self, db: sqlite3.Connection | None, target_revision: str | None,
+    ) -> tuple[_ComparisonRevision, sqlite3.Row | None, CorpusConfig | None, tuple[str, str] | None]:
+        """Resolve the target and language against the same captured bytes as the baseline."""
+        current_bytes: tuple[str, str] | None
+        if target_revision is None:
+            source = self._read()
+            revision, text = _digest(source), _decode(source)[0]
+            current_bytes = (revision, text)
+            config = self._fixed_auto_config(text)
+            target_row = self._revision_row(db, revision) if db is not None else None
+            current = (self._capture_comparison_revision(db, target_row, config=config, current_bytes=current_bytes)
+                       if db is not None and target_row is not None else _ComparisonRevision(revision, None, text))
+        else:
+            target_row = self._revision_row(db, target_revision) if db is not None else None
+            if db is None or target_row is None:
+                raise ValueError("Target revision not found in manuscript history")
+            try:
+                source = self._read()
+                current_bytes = (_digest(source), _decode(source)[0])
+            except (OSError, ValueError):
+                # An explicit historical comparison can still use retained data.
+                current_bytes = None
+            config = None
+            if self.language.strip().lower() == "auto":
+                target_text = (current_bytes[1] if current_bytes is not None and current_bytes[0] == target_revision
+                               else self._retained_revision_text(db, target_revision))
+                if target_text is not None:
+                    config = self._fixed_auto_config(target_text)
+            current = self._capture_comparison_revision(db, target_row, config=config, current_bytes=current_bytes)
+        return current, target_row, config, current_bytes
+
     def delta(self, base_revision: str | None = None, target_revision: str | None = None) -> dict[str, Any]:
         """Compare retained measurements or the captured current source, never interpolating."""
         if base_revision is not None and not RECOVERY_ID.fullmatch(base_revision):
@@ -832,33 +893,7 @@ class ManuscriptStore:
             if db is not None:
                 db.execute("BEGIN")
             history = self._timeline_rows(db, 100, positions_only=True) if db is not None else []
-            current_bytes: tuple[str, str] | None
-            if target_revision is None:
-                source = self._read()
-                revision, text = _digest(source), _decode(source)[0]
-                current_bytes = (revision, text)
-                config = self._fixed_auto_config(text)
-                target_row = self._revision_row(db, revision) if db is not None else None
-                current = (self._capture_comparison_revision(db, target_row, config=config, current_bytes=current_bytes)
-                           if db is not None and target_row is not None else _ComparisonRevision(revision, None, text))
-            else:
-                target_row = self._revision_row(db, target_revision) if db is not None else None
-                if db is None or target_row is None:
-                    raise ValueError("Target revision not found in manuscript history")
-                try:
-                    source = self._read()
-                    current_bytes = (_digest(source), _decode(source)[0])
-                except (OSError, ValueError):
-                    # An explicit historical comparison can still use retained data.
-                    current_bytes = None
-                config = None
-                if self.language.strip().lower() == "auto":
-                    target_text = (current_bytes[1] if current_bytes is not None and current_bytes[0] == target_revision
-                                   else self._retained_revision_text(db, target_revision))
-                    if target_text is not None:
-                        config = self._fixed_auto_config(target_text)
-                current = self._capture_comparison_revision(db, target_row, config=config, current_bytes=current_bytes)
-
+            current, target_row, config, current_bytes = self._comparison_target(db, target_revision)
             baseline_id = base_revision
             if baseline_id is None and target_row is not None:
                 baseline_id = self._implicit_base_id(history, target_row, explicit=target_revision is not None)
@@ -914,23 +949,53 @@ def _chapter_context(
     )
 
 
+def _sticky_counts(
+    body: str, c_sent_tokens: list[list[str]], word_re: re.Pattern[str],
+    lang_key: str, function_words: frozenset[str], cfg: CorpusConfig,
+) -> tuple[int, int]:
+    sticky_sents = sticky_denom = 0
+    raw_scenes, _ = split_scenes(body)
+    for scene_raw in raw_scenes:
+        if len(raw_scenes) == 1 and scene_raw == body:
+            scene_tokens = iter(c_sent_tokens)
+        else:
+            scene_clean = prose_text(scene_raw, _front_matter=False)
+            if not word_re.search(scene_clean):
+                continue
+            scene_tokens = (
+                [word.lower() for word in word_re.findall(sentence)]
+                for sentence in split_prose_sentences(scene_clean, lang_key)
+            )
+        for sentence_tokens in scene_tokens:
+            if sentence_tokens:
+                sticky_denom += 1
+                sticky_sents += measure_function_words(
+                    sentence_tokens, function_words,
+                    min_words=cfg.sticky_min_words, min_pct=cfg.sticky_glue_pct,
+                ).sticky
+    return sticky_sents, sticky_denom
+
+
+@dataclass(frozen=True)
+class _ChapterMeasurement:
+    words: int
+    asl: float | None
+    dialogue_pct: float | None
+    signature: tuple[str, ...]
+    text_hash: str
+    tokens: tuple[str, ...]
+    sentence_lengths: tuple[int, ...]
+    dialogue_words: int
+    sticky_sentences: int
+    sticky_total: int
+    indirect_words: int
+    indirect_hits: int
+
+
 @lru_cache(maxsize=256)
 def _measure_chapter_body(
     body: str, cfg_json: str, lang_key: str,
-) -> tuple[
-    int,
-    float | None,
-    float | None,
-    list[str],
-    str,
-    tuple[str, ...],
-    tuple[int, ...],
-    int,
-    int,
-    int,
-    int,
-    int,
-] | None:
+) -> _ChapterMeasurement | None:
     cfg, resolved, word_re, function_words, sticky_available, ind_speech_available = _chapter_context(
         cfg_json, lang_key
     )
@@ -950,28 +1015,10 @@ def _measure_chapter_body(
     c_dial_words = count_quoted_words(cl_b, word_re, chapter.analysis.spans)
     c_dial_pct = (c_dial_words / n_cw) * 100.0
 
-    sticky_sents = 0
-    sticky_denom = 0
-    if sticky_available:
-        raw_scenes, _ = split_scenes(body)
-        for scene_raw in raw_scenes:
-            if len(raw_scenes) == 1 and scene_raw == body:
-                scene_tokens = iter(c_sent_tokens)
-            else:
-                scene_clean = prose_text(scene_raw, _front_matter=False)
-                if not word_re.search(scene_clean):
-                    continue
-                scene_tokens = (
-                    [word.lower() for word in word_re.findall(sentence)]
-                    for sentence in split_prose_sentences(scene_clean, lang_key)
-                )
-            for sentence_tokens in scene_tokens:
-                if sentence_tokens:
-                    sticky_denom += 1
-                    sticky_sents += measure_function_words(
-                        sentence_tokens, function_words,
-                        min_words=cfg.sticky_min_words, min_pct=cfg.sticky_glue_pct,
-                    ).sticky
+    sticky_sents, sticky_denom = (
+        _sticky_counts(body, c_sent_tokens, word_re, lang_key, function_words, cfg)
+        if sticky_available else (0, 0)
+    )
 
     ind_words = 0
     ind_hits = 0
@@ -982,11 +1029,11 @@ def _measure_chapter_body(
             excluded = merge_quotation_spans((*analysis.quote_ranges, *analysis.unclear))
             ind_hits += len(find_indirect_speech_spans(cl_b[start:end], excluded, lang_key))
 
-    return (
+    return _ChapterMeasurement(
         n_cw,
         round(float(c_asl), 2) if c_total_sents > 0 else None,
         round(float(c_dial_pct), 2) if n_cw > 0 else None,
-        sig,
+        tuple(sig),
         text_hash,
         c_lower,
         c_sent_lengths,
@@ -996,6 +1043,60 @@ def _measure_chapter_body(
         ind_words,
         ind_hits,
     )
+
+
+def _chapter_prefix(main_text: str, cfg: CorpusConfig, chapter_count: int) -> str | None:
+    """Return prose before reusable chapters, or None when the full text must be measured."""
+    if cfg.word_regex is not None:
+        return None
+    headings = chapter_heading_spans(main_text, cfg)
+    if not headings:
+        return "" if chapter_count == 1 else None
+    if chapter_count != len(headings):
+        return None
+    prefix = main_text[:headings[0][0]]
+    lines = _without_comments(prefix).splitlines(keepends=True)
+    first = "".join(lines[_front_matter_end(lines):]).strip()
+    if not first:
+        return ""
+    return prefix if first.startswith("# ") else None
+
+
+def _snapshot_prose(
+    text: str, cfg: CorpusConfig, resolved: ResolvedLanguage,
+) -> tuple[list[str], list[int], int]:
+    word_re = compile_word_pattern(resolved.word_regex)
+    projection = quoted_prose(text, cfg, language=resolved)
+    tokens = [token.lower() for token in word_re.findall(projection.text)]
+    sentences = split_prose_sentences(projection.text, resolved.key)
+    lengths = [n for n in (len(word_re.findall(sentence)) for sentence in sentences) if n > 0]
+    dialogue = count_quoted_words(projection.text, word_re, projection.analysis.spans)
+    return tokens, lengths, dialogue
+
+
+def _snapshot_metrics(
+    lower_tokens: list[str], sent_lengths: list[int], dialog_words: int,
+) -> dict[str, int | float | None]:
+    n_tokens = len(lower_tokens)
+    mattr_score = mattr_value(lower_tokens) if lower_tokens else None
+    total_sentences = len(sent_lengths)
+    if total_sentences > 0:
+        asl = sum(sent_lengths) / total_sentences
+        variance = sum((x - asl) ** 2 for x in sent_lengths) / total_sentences
+        sentence_cv = (math.sqrt(variance) / asl) if asl else 0.0
+    else:
+        asl = 0.0
+        sentence_cv = 0.0
+
+    dialog_ratio = (dialog_words / n_tokens) * 100.0 if n_tokens else 0.0
+
+    return {
+        "sentences": int(total_sentences),
+        "asl": round(float(asl), 3) if total_sentences > 0 else None,
+        "asl_cv": round(float(sentence_cv), 4) if total_sentences > 0 else None,
+        "dialogue_ratio": round(float(dialog_ratio), 3) if n_tokens > 0 else None,
+        "mattr": round(float(mattr_score), 4) if mattr_score is not None else None,
+    }
 
 
 def analyze_manuscript_snapshot(
@@ -1013,7 +1114,6 @@ def analyze_manuscript_snapshot(
     else:
         cfg = config
         resolved = resolve_language(cfg, sample_text=text)
-    word_re = compile_word_pattern(resolved.word_regex)
     lang_key = resolved.key
     cfg_json = cfg.model_dump_json()
 
@@ -1021,7 +1121,6 @@ def analyze_manuscript_snapshot(
     clean_words = len(legacy_whitespace_text(main_text, cfg).split())
 
     ch_list = split_chapters(main_text, cfg)
-    headings = chapter_heading_spans(main_text, cfg)
 
     chapters: list[dict[str, Any]] = []
     all_corpus_sentence_lengths: list[int] = []
@@ -1047,89 +1146,33 @@ def analyze_manuscript_snapshot(
             })
             continue
 
-        (
-            n_cw,
-            c_asl_rounded,
-            c_dial_pct_rounded,
-            sig,
-            text_hash,
-            c_lower,
-            c_sent_lengths,
-            c_dial_words,
-            sticky_sents,
-            sticky_denom,
-            ind_words,
-            ind_hits,
-        ) = measured
-        chapter_lower_tokens.extend(c_lower)
-        chapter_dial_words += c_dial_words
         chapters.append({
             "num": int(number),
             "title": str(title),
-            "words": int(n_cw),
-            "asl": c_asl_rounded,
-            "dialog_pct": c_dial_pct_rounded,
-            "sig": list(sig),
-            "text_hash": text_hash, "content_sha256": content_hash,
+            "words": measured.words,
+            "asl": measured.asl,
+            "dialog_pct": measured.dialogue_pct,
+            "sig": list(measured.signature),
+            "text_hash": measured.text_hash, "content_sha256": content_hash,
         })
-        all_corpus_sentence_lengths.extend(c_sent_lengths)
-        total_sticky_sentences += sticky_sents
-        total_sticky_denom += sticky_denom
-        indirect_speech_words += ind_words
-        all_indirect_speech += ind_hits
+        chapter_lower_tokens.extend(measured.tokens)
+        chapter_dial_words += measured.dialogue_words
+        all_corpus_sentence_lengths.extend(measured.sentence_lengths)
+        total_sticky_sentences += measured.sticky_sentences
+        total_sticky_denom += measured.sticky_total
+        indirect_speech_words += measured.indirect_words
+        all_indirect_speech += measured.indirect_hits
 
-    can_reuse_chapters = False
-    prefix_lower: list[str] = []
-    prefix_sents: list[int] = []
-    prefix_dial = 0
-    if cfg.word_regex is None:
-        if not headings and len(ch_list) == 1:
-            can_reuse_chapters = True
-        elif headings and len(ch_list) == len(headings):
-            first_end = headings[0][0]
-            first_lines = _without_comments(main_text[:first_end]).splitlines(keepends=True)
-            fm_end = _front_matter_end(first_lines)
-            first = "".join(first_lines[fm_end:]).strip()
-            if not first:
-                can_reuse_chapters = True
-            elif first.startswith("# "):
-                can_reuse_chapters = True
-                prefix_proj = quoted_prose(main_text[:first_end], cfg, language=resolved)
-                if prefix_proj.text:
-                    prefix_lower = [w.lower() for w in word_re.findall(prefix_proj.text)]
-                    prefix_sents = [
-                        n
-                        for n in (len(word_re.findall(s)) for s in split_prose_sentences(prefix_proj.text, lang_key))
-                        if n > 0
-                    ]
-                    prefix_dial = count_quoted_words(prefix_proj.text, word_re, prefix_proj.analysis.spans)
-
-    if can_reuse_chapters:
-        lower_tokens = [*prefix_lower, *chapter_lower_tokens] if prefix_lower else chapter_lower_tokens
-        n_tokens = len(lower_tokens)
-        sent_lengths = [*prefix_sents, *all_corpus_sentence_lengths] if prefix_sents else all_corpus_sentence_lengths
-        dialog_words = prefix_dial + chapter_dial_words
+    prefix = _chapter_prefix(main_text, cfg, len(ch_list))
+    if prefix is None:
+        lower_tokens, sent_lengths, dialog_words = _snapshot_prose(main_text, cfg, resolved)
+    elif prefix:
+        lower_tokens, sent_lengths, dialog_words = _snapshot_prose(prefix, cfg, resolved)
+        lower_tokens.extend(chapter_lower_tokens)
+        sent_lengths.extend(all_corpus_sentence_lengths)
+        dialog_words += chapter_dial_words
     else:
-        projection = quoted_prose(main_text, cfg, language=resolved)
-        prose_main = projection.text
-        tokens = word_re.findall(prose_main)
-        n_tokens = len(tokens)
-        lower_tokens = [t.lower() for t in tokens]
-        sentences = split_prose_sentences(prose_main, lang_key)
-        sent_lengths = [n for n in (len(word_re.findall(s)) for s in sentences) if n > 0]
-        dialog_words = count_quoted_words(prose_main, word_re, projection.analysis.spans)
-
-    mattr_score = mattr_value(lower_tokens) if lower_tokens else None
-    total_sentences = len(sent_lengths)
-    if total_sentences > 0:
-        asl = sum(sent_lengths) / total_sentences
-        variance = sum((x - asl) ** 2 for x in sent_lengths) / total_sentences
-        sentence_cv = (math.sqrt(variance) / asl) if asl else 0.0
-    else:
-        asl = 0.0
-        sentence_cv = 0.0
-
-    dialog_ratio = (dialog_words / n_tokens) * 100.0 if n_tokens else 0.0
+        lower_tokens, sent_lengths, dialog_words = chapter_lower_tokens, all_corpus_sentence_lengths, chapter_dial_words
 
     rhythm = compute_rhythm_profile(
         all_corpus_sentence_lengths, short_sentence_max=cfg.short_sentence_max
@@ -1137,11 +1180,7 @@ def analyze_manuscript_snapshot(
     raw_entropy = rhythm.get("length_entropy")
     return {
         "words": int(clean_words),
-        "sentences": int(total_sentences),
-        "asl": round(float(asl), 3) if total_sentences > 0 else None,
-        "asl_cv": round(float(sentence_cv), 4) if total_sentences > 0 else None,
-        "dialogue_ratio": round(float(dialog_ratio), 3) if n_tokens > 0 else None,
-        "mattr": round(float(mattr_score), 4) if mattr_score is not None else None,
+        **_snapshot_metrics(lower_tokens, sent_lengths, dialog_words),
         "length_entropy": round(float(raw_entropy), 4) if raw_entropy is not None else None,
         "sticky_pct": (
             round(total_sticky_sentences / total_sticky_denom * 100.0, 2)
@@ -1204,6 +1243,60 @@ def _chapter_similarity(base_ch: Mapping[str, Any], target_ch: Mapping[str, Any]
     return (len(set_b & set_t) / union) if union else 0.0
 
 
+def _content_index(chapters: list[dict[str, Any]]) -> dict[str, list[int]]:
+    index: dict[str, list[int]] = defaultdict(list)
+    for i, chapter in enumerate(chapters):
+        if digest := chapter.get("text_hash"):
+            index[digest].append(i)
+    return index
+
+
+def _mutual_chapter_matches(
+    base_chapters: list[dict[str, Any]], target_chapters: list[dict[str, Any]],
+    remaining_b: list[int], remaining_t: list[int],
+) -> dict[int, int]:
+    base_candidates: dict[int, list[tuple[float, int]]] = defaultdict(list)
+    target_candidates: dict[int, list[tuple[float, int]]] = defaultdict(list)
+    for bi in remaining_b:
+        for ti in remaining_t:
+            score = _chapter_similarity(base_chapters[bi], target_chapters[ti])
+            if score:
+                base_candidates[bi].append((score, ti))
+                target_candidates[ti].append((score, bi))
+    for candidates in (*base_candidates.values(), *target_candidates.values()):
+        candidates.sort(reverse=True)
+    inferred: dict[int, int] = {}
+    for bi, candidates in base_candidates.items():
+        score, ti = candidates[0]
+        target_choices = target_candidates[ti]
+        base_runner_up = candidates[1][0] if len(candidates) > 1 else 0.0
+        target_runner_up = target_choices[1][0] if len(target_choices) > 1 else 0.0
+        if (target_choices[0][1] == bi and score >= 0.35
+                and score - max(base_runner_up, target_runner_up) >= 0.12):
+            inferred[ti] = bi
+    return inferred
+
+
+def _distinct_chapter_titles(titles: list[str]) -> bool:
+    return len(titles) == 1 or (
+        len(set(titles)) == len(titles)
+        and not any(_is_generic_chapter_title(title) for title in titles)
+    )
+
+
+def _exact_chapter_matches(
+    base_chapters: list[dict[str, Any]], target_chapters: list[dict[str, Any]],
+) -> dict[int, int]:
+    """Pair only content hashes that occur exactly once in both revisions."""
+    matches = {}
+    base_by_content = _content_index(base_chapters)
+    for digest, targets in _content_index(target_chapters).items():
+        bases = base_by_content.get(digest, [])
+        if len(bases) == len(targets) == 1:
+            matches[targets[0]] = bases[0]
+    return matches
+
+
 def _match_chapters(
     base_chapters: list[dict[str, Any]],
     target_chapters: list[dict[str, Any]],
@@ -1211,30 +1304,11 @@ def _match_chapters(
     """Pair target chapters with base chapters only when correspondence is clear."""
     n_b = len(base_chapters)
     n_t = len(target_chapters)
-    if not n_t:
-        return []
-    if not n_b:
-        return [(None, "unmatched") for _ in target_chapters]
+    if not n_t or not n_b:
+        return [(None, "unmatched")] * n_t
 
-    matched_t: dict[int, int] = {}
-    matched_b: set[int] = set()
-
-    def content_index(chapters: list[dict[str, Any]]) -> dict[str, list[int]]:
-        index: dict[str, list[int]] = defaultdict(list)
-        for i, chapter in enumerate(chapters):
-            if digest := chapter.get("text_hash"):
-                index[digest].append(i)
-        return index
-
-    base_by_content = content_index(base_chapters)
-    target_by_content = content_index(target_chapters)
-    for digest, target_indices in target_by_content.items():
-        base_indices = base_by_content.get(digest, [])
-        if len(base_indices) == len(target_indices) == 1:
-            bi, ti = base_indices[0], target_indices[0]
-            matched_t[ti] = bi
-            matched_b.add(bi)
-
+    matched_t = _exact_chapter_matches(base_chapters, target_chapters)
+    matched_b = set(matched_t.values())
     remaining_b = [bi for bi in range(n_b) if bi not in matched_b]
     remaining_t = [ti for ti in range(n_t) if ti not in matched_t]
     base_titles = [_norm_chapter_title(ch.get("title")) for ch in base_chapters]
@@ -1242,44 +1316,16 @@ def _match_chapters(
     stable_layout = base_titles == target_titles and all(bi == ti for ti, bi in matched_t.items())
     # Compare signatures only within a bounded remainder and require mutual leads.
     if stable_layout and len(remaining_b) * len(remaining_t) <= _MAX_CHAPTER_SIMILARITY_PAIRS:
-        base_candidates: dict[int, list[tuple[float, int]]] = defaultdict(list)
-        target_candidates: dict[int, list[tuple[float, int]]] = defaultdict(list)
-        for bi in remaining_b:
-            for ti in remaining_t:
-                score = _chapter_similarity(base_chapters[bi], target_chapters[ti])
-                if score:
-                    base_candidates[bi].append((score, ti))
-                    target_candidates[ti].append((score, bi))
-        for candidates in (*base_candidates.values(), *target_candidates.values()):
-            candidates.sort(reverse=True)
-        inferred: dict[int, int] = {}
-        for bi, candidates in base_candidates.items():
-            score, ti = candidates[0]
-            target_choices = target_candidates[ti]
-            base_runner_up = candidates[1][0] if len(candidates) > 1 else 0.0
-            target_runner_up = target_choices[1][0] if len(target_choices) > 1 else 0.0
-            if (target_choices[0][1] == bi and score >= 0.35
-                    and score - max(base_runner_up, target_runner_up) >= 0.12):
-                inferred[ti] = bi
+        inferred = _mutual_chapter_matches(base_chapters, target_chapters, remaining_b, remaining_t)
         stable_layout = all(bi == ti for ti, bi in inferred.items())
         if stable_layout:
             matched_t.update(inferred)
-            matched_b.update(inferred.values())
 
     # Titles alone cannot support a match through a structural change.
-    stable_titles = (
-        stable_layout
-        and (n_b == 1 or (
-            len(set(base_titles)) == n_b
-            and not any(_is_generic_chapter_title(title) for title in base_titles)
-        ))
-    )
-    if stable_titles:
-        for i in range(n_t):
-            matched_t[i] = i
-            matched_b.add(i)
+    if stable_layout and _distinct_chapter_titles(base_titles):
+        return [(chapter, "matched") for chapter in base_chapters]
 
-    has_unmatched_base = len(matched_b) < n_b
+    has_unmatched_base = len(matched_t) < n_b
     results: list[tuple[dict[str, Any] | None, str]] = []
     for ti in range(n_t):
         if ti in matched_t:

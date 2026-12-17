@@ -159,7 +159,9 @@ Choose an entry in **Versions → Choose a recovery copy**. **Load as draft**
 opens a retained copy for review with saving paused. If the editor already has
 unsaved changes, choose **Compare versions** to review the selected copy
 alongside your working text. **Download draft** saves a separate Markdown copy
-of the text currently in the editor.
+of the text currently in the editor. For saved versions identified by their
+SHA-256 checksum, Lixity verifies the retained bytes before loading the text.
+A mismatch leaves the manuscript and recovery copy untouched.
 
 Recovery lives in `.lixity/editing/recovery.sqlite3`, with up to 20 previous source
 versions and eight unresolved drafts per document. Unresolved drafts are not
@@ -267,6 +269,18 @@ continue across paragraphs in the same chapter and scene. The evidence card
 identifies the recognized marks and reports uncertain boundaries. A project's
 `dialogue_regex` can declare other quotation or reply markers. The editor
 labels a version delta with the date of its actual baseline.
+
+In the character overview, expand a review question to compare similar names,
+see which names first appear together or revisit a character after a gap.
+Follow the chapter links to read the passages in context. These prompts use
+mentions of configured names and aliases. A character can still be present
+when the text uses a pronoun instead.
+
+In **Quotes and marked speech**, choose **Read the passage** to revisit the
+longest stretch of consecutive paragraphs with a high share of quoted words
+within a chapter. The link appears when at least two such paragraphs occur
+together. The short count covers whole paragraphs, including narration.
+Try reading past one line. Does the silence change who controls the exchange?
 
 Use Zotero to manage your source library and Lixity to retain selected evidence,
 record claims and decisions, and link them to manuscript passages. The

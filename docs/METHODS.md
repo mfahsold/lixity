@@ -1003,6 +1003,7 @@ restating formulas.
 | Rhythm entropy | By default ≤ 6 / 7–20 / > 20 words (`pacing.py`, `rhythm_profile`) | The three-bin entropy uses its own medium/long threshold. Its buckets and entropy are comparable between reports with the same settings. |
 | Hook | Closing sentence ≤ `HOOK_SHORT_SENTENCE` (8) words, ending in `?`, `!` or `…`, or containing detected dialogue (`pacing.py`) | Each condition adds one point; the displayed mean is over chapter endings, not scenes. This is not a validated suspense measure. Only the ellipsis character scores; `...` does not |
 | <a id="sentence-repetition-and-overlap"></a>Sentence-start monotony & adjacent overlap | `repeated_start_runs`: count of runs of ≥ `MONOTONY_MIN_RUN` (3) consecutive sentences in the same paragraph starting with the identical lowercased word token; `sentence_overlap_pct`: percentage of within-paragraph adjacent pairs with a shared lowercased content word, among pairs with content words on both sides (0.0 when no pair qualifies) (tokens of length ≥ 2 not in `function_words`, or length ≥ `COHESION_FALLBACK_MIN_LEN` = 4 when `function_words` is empty) (`pacing.py`) | Repeated starts can be deliberate anaphora or unwitting monotony; lexical overlap ignores synonyms, pronouns, morphology and cross-paragraph links |
+| Dialogue passage link | The overview selects the first longest run of at least two consecutive profiled paragraphs in one chapter whose displayed quotation share (one decimal place) reaches the project’s `dialogue_paragraph_share`. Within the run, short paragraphs have at most `short_turn_max_words` total words. | Zero-word paragraphs interrupt the run. The count covers whole paragraphs, including any narration. Chapter dialogue statistics use unrounded word counts. |
 | Dialogue paragraph | ≥ 50 % of the paragraph's words inside chapter-wide recognized dialogue spans (`dialogue.py`); a span may cover multiple paragraphs | Quotation conventions differ per language; an unrecognized or unclosed quotation is not counted |
 | Dialogue cadence & voice contrast | `short_turns` / `short_turn_pct`: quoted spans with 1–`SHORT_TURN_MAX_WORDS` (12) words; `long_turns`: quoted spans with ≥ `LONG_TURN_MIN_WORDS` (80) words; `dialogue_asl` vs. `narration_asl` and `asl_contrast = dialogue_asl - narration_asl` over recognized quoted spans vs. chapter prose outside unioned quoted spans (`dialogue.py`) | Split quotes around a reporting clause count as separate spans (`"Alpha," she said, "and beta."`); `asl_contrast` is `null` when either quoted speech or unquoted narration is absent |
 | Tense mixed/switch | `mixed`: ≥ 2 present and ≥ 2 past markers and minority share ≥ 25 %; `switch`: the dominant tense changes between consecutive paragraphs (`style_profile.py`) | Lexical cues and language-specific patterns are incomplete and can be ambiguous; they are not grammatical parses. Since v0.7.7, an unknown German `-te/-ten/-test` ending alone is not a past cue; no productive present pattern |
@@ -1952,6 +1953,17 @@ they do not estimate literary quality or a reader's experienced immersion.
   relate to the distinct
   scene-segmentation task studied by [Zehe et al. (2021)](https://aclanthology.org/2021.eacl-main.276/)
   and [Zehe et al. (2025)](https://aclanthology.org/2025.naacl-long.500/).
+- **Character review questions.** The character panel uses chapter numbers with
+  measured name mentions, including configured aliases. It groups first mentions
+  by chapter (at least two names), most new names first, and ranks consecutive
+  mentions in chapters `a` and `b` by the positive gap `b - a - 1`. Ties use
+  chapter order. Links open the relevant chapters. For similar spellings, it
+  compares mentioned display names within the character profile length limit
+  (100 code points), keeping distinct forms after case folding and NFC
+  normalization. Names of at least three code points may differ by one insertion,
+  deletion or substitution. For substitutions with the same omitted position
+  and remaining string, each later name is paired with the first in report order.
+  Each question shows up to five examples.
 - **Character voice separation & interaction matrix (`dialogue.py`, `characters.py`):**
   `character_voice_profiles()` (and `presence_report()["character_voices"]`)
   computes `{min_turns: 3, narrator: {words, asl, question_excl_rate,
