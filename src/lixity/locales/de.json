@@ -600,7 +600,7 @@
   "submission_sample": "Leseprobe",
   "submission_synopsis": "Exposé",
   "submission_changed": "Manuskript geändert",
-  "submission_settings": "Projekteinstellungen geändert",
+  "submission_settings": "Speicherort oder Projekteinstellungen geändert",
   "submission_error": "Prüfe Unterlagen und Projektordner. Die Einreichung ließ sich nicht öffnen oder speichern.",
   "submission_stale": "Das Projekt hat sich geändert. Lade es erneut.",
   "submission_more": "Die letzten 50 Einreichungen werden angezeigt.",

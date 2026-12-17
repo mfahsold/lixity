@@ -23885,7 +23885,11 @@ window.LixityManuscriptLinks = {
   body.append(sidebar,picker,main);
   compact.addEventListener('change', () => { if (dialog.open) showSide(side); });
   function open(lesson) {
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      // WebKit can leave focus on the surrounding section after a pointer click.
+      opener?.focus({preventScroll:true});
+      dialog.showModal();
+    }
     if (lesson || !drafts.size) select(lesson || current);
     else showSide(side);
     (picker.offsetWidth ? picker : sidebar.querySelector('[aria-current=true]')).focus();
@@ -23920,7 +23924,11 @@ window.LixityManuscriptLinks = {
     const target = opener?.getClientRects().length ? opener :
       document.querySelector('#demo-routes summary') || document.getElementById('manuscript-analysis-toggle');
     opener = null;
-    target?.focus({preventScroll:true});
+    // The browser may already have returned focus and the writer moved on
+    // before this queued event runs.
+    if (document.activeElement === document.body || dialog.contains(document.activeElement)) {
+      target?.focus({preventScroll:true});
+    }
     if (!workshopHash.test(location.hash)) return;
     if (history.state?.workshopFromReader) history.back();
     else history.replaceState(history.state, '', location.pathname + location.search);

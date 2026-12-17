@@ -142,7 +142,9 @@ requirements, sources and dated correspondence notes. It is not encrypted.
 Both commands check receipts, PDF fingerprints and activity files before
 publishing the destination. An unexpected file or a damaged record stops the
 operation. After restoring, open the same relative manuscript path, preview
-a saved sample and check its correspondence.
+a saved sample and check its correspondence. The location or settings notice
+can appear because the restored project lives in a new folder. It does not
+mean that the saved PDF changed.
 
 ## Back up private audio separately
 

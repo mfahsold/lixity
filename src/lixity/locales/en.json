@@ -600,7 +600,7 @@
   "submission_sample": "Sample",
   "submission_synopsis": "Synopsis",
   "submission_changed": "Manuscript changed",
-  "submission_settings": "Project settings changed",
+  "submission_settings": "Project location or settings changed",
   "submission_error": "Check the documents and project folder. The submission could not be opened or saved.",
   "submission_stale": "Reload the changed project before continuing.",
   "submission_more": "Showing the 50 most recent submissions.",

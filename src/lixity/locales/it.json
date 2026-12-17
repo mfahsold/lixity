@@ -600,7 +600,7 @@
   "submission_sample": "Estratto",
   "submission_synopsis": "Sinossi",
   "submission_changed": "Manoscritto modificato",
-  "submission_settings": "Impostazioni del progetto modificate",
+  "submission_settings": "Il percorso o le impostazioni del progetto sono cambiati",
   "submission_error": "Controlla i documenti e la cartella del progetto. Impossibile aprire o salvare i materiali.",
   "submission_stale": "Il progetto è cambiato. Ricaricalo.",
   "submission_more": "Sono visualizzati gli ultimi 50 invii preparati.",

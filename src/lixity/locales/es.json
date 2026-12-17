@@ -600,7 +600,7 @@
   "submission_sample": "Muestra",
   "submission_synopsis": "Sinopsis",
   "submission_changed": "Manuscrito modificado",
-  "submission_settings": "Ajustes del proyecto modificados",
+  "submission_settings": "Ha cambiado la ubicación o la configuración del proyecto",
   "submission_error": "Revisa los documentos y la carpeta del proyecto. No se pudo abrir o guardar el envío.",
   "submission_stale": "El proyecto ha cambiado. Vuelve a cargarlo.",
   "submission_more": "Se muestran los últimos 50 envíos preparados.",

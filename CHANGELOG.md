@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep the next keyboard action focused after the writing workshop closes.
+  Explain that moving a project can change the context of a saved submission.
 - Back up and restore private submission history for the selected manuscript
   with `project-backup --include-submissions` (bundle schema 4).
 - Distinguish preferred and mandatory sample lengths. Attach an optional

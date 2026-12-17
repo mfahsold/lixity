@@ -172,6 +172,17 @@ async function checkWelcomeTasks(browser, directory) {
       assert.equal(fs.existsSync(path.join(target, 'copies')), false, 'Practice creates no project');
       const button = page.locator(`[data-example-task="${task}"]`);
       await expect(button).toBeVisible();
+      // Closing returns focus synchronously. A later close event must respect
+      // the next keyboard action even when it runs in the same frame.
+      await button.evaluate(async next => {
+        const dialog = document.querySelector('#writing-workshop');
+        document.querySelector('#welcome-hero [data-open-workshop]').click();
+        const closed = new Promise(resolve => dialog.addEventListener('close', resolve, {once:true}));
+        dialog.close();
+        next.focus();
+        await closed;
+      });
+      await expect(button).toBeFocused({timeout:1000});
       await Promise.all([
         page.waitForURL(url => url.pathname !== initialPath),
         button.press('Enter'),

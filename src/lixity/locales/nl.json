@@ -600,7 +600,7 @@
   "submission_sample": "Leesfragment",
   "submission_synopsis": "Synopsis",
   "submission_changed": "Manuscript gewijzigd",
-  "submission_settings": "Projectinstellingen gewijzigd",
+  "submission_settings": "Projectlocatie of instellingen gewijzigd",
   "submission_error": "Controleer de documenten en de projectmap. De inzending kon niet worden geopend of opgeslagen.",
   "submission_stale": "Het project is gewijzigd. Laad het opnieuw.",
   "submission_more": "De laatste 50 inzendingen worden weergegeven.",
