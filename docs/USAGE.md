@@ -1905,6 +1905,12 @@ Give a shared motif a language-specific search pattern in project settings.
 Names without an override retain the shared pattern. The motif report includes
 the expression actually used.
 
+Lixity checks every language table when saving these settings or using
+the project's motifs. For example, a mistyped `ed` instead of `de` or an
+invalid French pattern also stops analysis of the English edition. Correct
+the reported entry in the project file. An explicit set of replacement
+motifs bypasses the project's motif tables for that run.
+
 ```toml
 [motif_regexes]
 Door = "Tür"

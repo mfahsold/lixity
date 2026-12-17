@@ -10,6 +10,7 @@ import pytest
 from lixity import api
 from lixity.analyzer import CorpusAnalyzer
 from lixity.cli import main
+from lixity.config import prepare_project_settings, read_project_config
 from lixity.models import CorpusConfig
 from lixity.motifs import motif_report
 from lixity.pipeline import resolve_document_config
@@ -223,3 +224,36 @@ def test_registered_nested_edition_resolves_cli_language_and_motifs(tmp_path, ca
         motif, = json.loads(capsys.readouterr().out)["motifs"]
         assert motif["mentions"] == count
         assert motif["pattern"] == ("door" if count else "Tür")
+
+
+@pytest.mark.parametrize("tables,detail", [
+    ({"ed": {"Door": "Tür"}}, "ed"),
+    ({"fr": {"Door": "("}}, "fr"),
+])
+def test_localized_motif_errors_agree_on_save_and_analysis(tmp_path, tables, detail):
+    settings = {"motif_regexes_by_language": tables}
+    with pytest.raises(ValueError) as save:
+        prepare_project_settings(tmp_path, settings)
+    with pytest.raises(ValueError) as analyze:
+        resolve_document_config(TEXT, "en", project_config=settings)
+    assert str(save.value) == str(analyze.value)
+    assert "motif_regexes_by_language" in str(save.value)
+    assert detail in str(save.value).split("motif_regexes_by_language", 1)[1]
+    assert not (tmp_path / "lixity.toml").exists()
+    assert api.motifs(TEXT, {}, project_config=settings)["motifs"] == []
+
+
+def test_project_motif_tables_follow_detected_language_without_crossing_editions(tmp_path):
+    settings = {
+        "motif_regexes": {"Shared": "Mara", "Door": "door"},
+        "motif_regexes_by_language": {"de": {"Door": "Tür"}, "fr": {"Door": "porte"}},
+    }
+    localized = {"motif_regexes_by_language": settings["motif_regexes_by_language"]}
+    prepare_project_settings(tmp_path, localized).commit()
+    assert read_project_config(tmp_path) == localized
+    text = "Die Tür ist zu und Mara steht vor der Tür. Sie hat den Schlüssel in der Hand."
+    german, _ = resolve_document_config(text, "auto", project_config=settings)
+    english, _ = resolve_document_config(TEXT, "en", project_config=settings)
+    assert german.motif_regexes == {"Shared": "Mara", "Door": "Tür"}
+    assert english.motif_regexes == {"Shared": "Mara", "Door": "door"}
+    assert settings["motif_regexes"]["Door"] == "door"

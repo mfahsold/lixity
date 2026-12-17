@@ -11,7 +11,7 @@ from typing import Any
 from unicodedata import normalize
 
 from .analyzer import CorpusAnalyzer
-from .config import project_signal_keywords
+from .config import project_motif_tables, project_signal_keywords
 from .corridors import evaluate_genre_corridor, pacing_corridor_observation
 from .dialogue import dialogue_report
 from .language import ResolvedLanguage, resolve_language
@@ -113,12 +113,10 @@ def resolve_document_config(
         if signal_keywords != config.signal_keywords:
             config = config.model_copy(update={"language": resolved.key, "signal_keywords": signal_keywords})
             resolved = resolve_language(config)
-    localized = (project_config or {}).get("motif_regexes_by_language", {})
-    if not isinstance(localized, Mapping):
-        raise ValueError("motif_regexes_by_language must be a table keyed by language")
-    if resolved.key in localized and "motif_regexes" not in overrides:
-        patterns = resolve_motif_settings(None, {"motifs": localized[resolved.key]})
-        config = config.model_copy(update={"motif_regexes": {**config.motif_regexes, **patterns}})
+    localized = project_motif_tables(motif_settings.get("motif_regexes_by_language", {}))
+    if resolved.key in localized:
+        patterns = {**config.motif_regexes, **localized[resolved.key]}
+        config = config.model_copy(update={"motif_regexes": patterns})
     return config.model_copy(update={"language": resolved.key}), resolved
 
 

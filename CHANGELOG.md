@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Report invalid language keys and motif expressions consistently when
+  saving or using multilingual project settings, including other editions.
+
 - Keep Overview and the dossier within reach on narrow phones. The demo
   also gives the chapter picker more room beside the home link.
 

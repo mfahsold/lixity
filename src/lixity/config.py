@@ -101,6 +101,24 @@ TOOL_KEYS = frozenset(
 ) | frozenset(CorpusConfig.model_fields) | UNINTERPRETED_KEYS
 
 
+def project_motif_tables(raw: Any) -> dict[str, dict[str, str]]:
+    """Validate every edition consistently when reading or saving project settings."""
+    from .motifs import resolve_motif_settings
+    from .status import LANGUAGE_CODES
+
+    if not isinstance(raw, Mapping):
+        raise ValueError("motif_regexes_by_language must be a table keyed by language")
+    tables = {}
+    for language, patterns in raw.items():
+        if language not in LANGUAGE_CODES:
+            raise ValueError(f"Unsupported language in motif_regexes_by_language: {language}")
+        try:
+            tables[language] = resolve_motif_settings(None, {"motifs": patterns})
+        except ValueError as exc:
+            raise ValueError(f"Invalid motif_regexes_by_language.{language}: {exc}") from exc
+    return tables
+
+
 def project_signal_keywords(
     settings: Mapping[str, Any], language: str, legacy: dict[str, str] | None,
 ) -> dict[str, str] | None:
@@ -526,12 +544,7 @@ def _project_metadata(root: Path, key: str, raw: Any) -> Any:
 def _project_option(root: Path, key: str, raw: Any) -> Any:
     value: Any
     if key == "motif_regexes_by_language":
-        from .motifs import resolve_motif_settings
-        from .status import LANGUAGE_CODES
-
-        if not isinstance(raw, dict) or any(lang not in LANGUAGE_CODES for lang in raw):
-            raise ValueError("Choose supported languages for motif expressions")
-        value = {lang: resolve_motif_settings(None, {"motifs": table}) for lang, table in raw.items()}
+        value = project_motif_tables(raw)
     elif key == "genre_corridor":
         if raw is None:
             value = None
