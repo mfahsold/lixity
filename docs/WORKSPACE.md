@@ -33,8 +33,11 @@ your version before reloading.
 In an editable project, change A or B and choose the version to keep.
 Select **Preview in manuscript** to read it in context. Check the surrounding
 paragraphs, then choose **Use as draft**. The editor pauses automatic saving
-until you choose **Save this draft**. You can compare earlier revisions in
-the editor.
+until you choose **Save this draft**. Close the editor to refresh the analysis.
+If you saved the preview unchanged as a single paragraph, the reader reopens
+its details even if the original paragraph appeared twice. Choose **Compare
+paragraph** again to start from the saved wording. You can compare earlier
+revisions in the editor.
 
 Finish any pending editor changes first. If the file changed on disk, copy
 your wording before refreshing the reader. If the paragraph differs from

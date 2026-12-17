@@ -494,6 +494,7 @@
     if (current.document !== snapshot.document || recovered && recovered.document !== snapshot.document) throw new Error(comparisonWords[8]);
     const buffer = editor.text();
     const draft = proposal ? proposedText(current, buffer, proposal) : recovered ? recovered.text : buffer;
+    if (proposal && readerPosition.review) readerPosition.review.preview = draft;
     comparisonSnapshot = current;
     comparisonBuffer.open = false;
     comparisonBuffer.hidden = !dirty;
@@ -1229,6 +1230,11 @@
     const chapterLine = chapter > 0 && before[chapter - 1]?.trim()
       ? uniqueLine(after, before[chapter - 1]) : null;
     if (source === text) return {line: start, last: end, chapterLine, metric, selection, exact: true};
+    // A verified paragraph splice identifies the occurrence even if the original
+    // repeats. Any further edit requires the usual conservative relocation.
+    if (text === review.preview) {
+      return {line: start, last: end + after.length - before.length, chapterLine, metric, exact: true};
+    }
     const originalIsUnique = original.trim() && uniqueLine(before, original) === start;
     let line = originalIsUnique ? uniqueLine(after, original) : null;
     let last = line === null ? null : line + end - start;

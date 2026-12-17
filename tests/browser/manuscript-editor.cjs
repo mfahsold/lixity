@@ -44,6 +44,13 @@ async function checkWorkshopProposal(browser) {
     await page.locator('#manuscript-save').click();
     await page.locator('#manuscript-save-status[data-state=saved]').waitFor();
     assert.equal(file(), expected);
+    await Promise.all([page.waitForNavigation(), page.locator('#manuscript-close').click()]);
+    await page.locator('#reader-inspector [data-reader-action=workshop]').waitFor();
+    const target = page.locator('#chapters .reader-inspector-target');
+    assert.equal(await target.getAttribute('data-start'), '7');
+    assert.equal(await target.evaluate(node => paragraphContent[node.id][0]), proposal);
+    await page.locator('#reader-inspector [data-reader-action=workshop]').click();
+    assert.equal(await page.locator('#workshop-a-text').inputValue(), proposal);
   } finally {
     await page.close();
     await project.close();
