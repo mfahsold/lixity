@@ -24925,6 +24925,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       arrival:scrollPosition(passageScrollContainers(panel), trigger)};
     opening = verification;
     var serial = ++request, key = passageKey || select.value, record = await prepare(panel, key);
+    // A revision target can depend on the same pending evidence batch.
+    // Resolve it inside this request so later navigation still cancels the card.
+    if (point instanceof Promise) point = await point;
     var inspectorTrigger = trigger && trigger.isConnected && trigger.closest("#reader-inspector") && trigger.dataset.readerEvidenceParagraph === panel.id &&
       panel.classList.contains("reader-inspector-target") && shown(trigger) &&
       panel.isConnected && panel.getClientRects().length && !panel.closest("[hidden]");

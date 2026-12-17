@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep the newly matched wording selected when a revision count is
+  opened before its evidence finishes loading.
+
 - Show additions and removals together when a revised paragraph swaps
   matched wording. Open a newly matched phrase first when identifiable.
 

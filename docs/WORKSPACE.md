@@ -56,7 +56,9 @@ the same wording within the paragraph preserves the count.
 Select a count to open an example. Lixity starts with a newly matched
 wording when it can identify one. If another copy of an existing match
 appears, the count can change without identifying which copy was added.
-Use **Next match** to step through the examples. Escape
+You can open the count while the examples load. Press Escape to keep
+the example closed. Once the example opens, **Next match** steps through
+the other examples. Escape
 returns focus to the count. The examples cover all current matches,
 including ones that were already present. A row ending in zero has no
 current example to open. If you had no measure selected, the first count

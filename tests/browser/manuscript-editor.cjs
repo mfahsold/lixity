@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const {awaitHeld} = require('./support/await-held.cjs');
 const {startEditorProject} = require('./support/editor-project.cjs');
 const {launchChromium, launchFirefox, modShortcut} = require('../../scripts/browser_tools.cjs');
 
@@ -48,9 +49,19 @@ async function checkWorkshopProposal(browser) {
       const key = 'lixity:editor-return:' + location.pathname + location.search;
       window.savedReturn = JSON.parse(sessionStorage.getItem(key));
     });
+    const evidence = await holdRead(page, '**/paragraph-evidence?*');
     await Promise.all([page.waitForNavigation(), page.locator('#manuscript-close').click()]);
     await page.locator('#reader-inspector [data-reader-action=workshop]').waitFor();
     const summary = page.locator('#reader-inspector-body .reader-revision-matches');
+    // A click before verification finishes must open the same match as a later click.
+    await summary.locator('#revision-match-modal').click();
+    await evidence.requested();
+    await evidence.deliver();
+    const earlyQuote = page.locator('#analysis-evidence-card blockquote');
+    await earlyQuote.waitFor();
+    assert.equal(await earlyQuote.innerText(), 'can');
+    await page.keyboard.press('Escape');
+    await earlyQuote.waitFor({state:'hidden'});
     await summary.getByText(/1 added · 1 removed/).waitFor();
     assert.ok(!JSON.stringify(await page.evaluate(() => window.savedReturn)).includes('might'));
     const changes = await summary.innerText();
@@ -85,6 +96,20 @@ async function checkWorkshopProposal(browser) {
     await page.locator('#reader-inspector [data-reader-action=workshop]').click();
     assert.equal(await page.locator('#workshop-a-text').inputValue(), proposal);
     await page.keyboard.press('Escape');
+    // Escape cancels a pending inspection even if its comparison finishes later.
+    await page.evaluate(() => {
+      sessionStorage.setItem('lixity:editor-return:' + location.pathname + location.search, JSON.stringify(window.savedReturn));
+    });
+    const canceled = await holdRead(page, '**/paragraph-evidence?*');
+    await page.reload();
+    const modal = summary.locator('#revision-match-modal');
+    await modal.press('Enter');
+    await canceled.requested();
+    await page.keyboard.press('Escape');
+    await canceled.deliver();
+    await summary.getByText(/1 added · 1 removed/).waitFor();
+    assert.ok(await page.locator('#analysis-evidence-card').isHidden());
+    assert.ok(await modal.evaluate(node => node === document.activeElement));
     // Replay the same return with a different settings identity.
     await page.evaluate(() => {
       window.savedReturn.review.before.project = 'different-settings';
@@ -99,7 +124,7 @@ async function checkWorkshopProposal(browser) {
   }
 }
 
-async function holdVersionRead(page, urlPattern) {
+async function holdRead(page, urlPattern) {
   let markRequested, release, markDelivered;
   const requested = new Promise(resolve => {markRequested = resolve;});
   const held = new Promise(resolve => {release = resolve;});
@@ -114,10 +139,10 @@ async function holdVersionRead(page, urlPattern) {
   };
   await page.route(urlPattern, handle, {times: 1});
   return {
-    requested,
+    requested: () => awaitHeld(requested, urlPattern),
     async deliver() {
       release();
-      await delivered;
+      await awaitHeld(delivered, 'delivery of ' + urlPattern);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     },
   };
@@ -223,9 +248,9 @@ async function holdVersionRead(page, urlPattern) {
     await page.locator('#manuscript-compare').click();
     await page.locator('#manuscript-comparison-cancel').click();
     await page.locator('#manuscript-comparison').waitFor({state: 'hidden'});
-    const compareRead = await holdVersionRead(page, '**/manuscript-edit');
+    const compareRead = await holdRead(page, '**/manuscript-edit');
     await page.locator('#manuscript-compare').click();
-    await compareRead.requested;
+    await compareRead.requested();
     assert.ok(await page.locator('#manuscript-comparison').isHidden());
     await versions.click();
     await page.locator('#manuscript-close').click();
@@ -270,9 +295,9 @@ async function holdVersionRead(page, urlPattern) {
     await versions.click();
     const draft = await page.locator('#manuscript-recovery option[data-kind="draft"]').first().getAttribute('value');
     await page.locator('#manuscript-recovery').selectOption(draft);
-    const oldMenuRead = await holdVersionRead(page, '**/manuscript-edit?recovery=*');
+    const oldMenuRead = await holdRead(page, '**/manuscript-edit?recovery=*');
     await page.locator('#manuscript-recover').click();
-    await oldMenuRead.requested;
+    await oldMenuRead.requested();
     await versions.press('Escape');
     await versions.press('Enter');
     await oldMenuRead.deliver();
@@ -280,9 +305,9 @@ async function holdVersionRead(page, urlPattern) {
     assert.ok(await versions.evaluate(node => node === document.activeElement), 'A closed version request cannot steal focus after reopening');
     assert.doesNotMatch(await page.locator('.cm-content').innerText(), /My retained draft/, 'Reopening Versions cannot revive an old recovery request');
 
-    const delayedRecovery = await holdVersionRead(page, '**/manuscript-edit?recovery=*');
+    const delayedRecovery = await holdRead(page, '**/manuscript-edit?recovery=*');
     await page.locator('#manuscript-recover').click();
-    await delayedRecovery.requested;
+    await delayedRecovery.requested();
     await page.locator('.cm-content').click();
     await page.keyboard.press(modShortcut('End'));
     await page.keyboard.type('Concurrent typing.');

@@ -1271,7 +1271,6 @@
         summary.append(line);
         continue;
       }
-      let point;
       const inspect = button(text, 'revision-match-' + key, () => {
         if (inspect.isConnected && panel.isConnected && panel.classList.contains('reader-inspector-target') &&
             paragraphContent[panel.id] === source && document.body.dataset.manuscriptProjectToken === after.project) {
@@ -1283,9 +1282,7 @@
       inspect.dataset.readerEvidenceParagraph = panel.id;
       inspect.setAttribute('aria-haspopup', 'dialog');
       tools.append(inspect);
-      compareMatches(panel, key, previous, count, before.matches, inspect).then(first => {
-        point = first;
-      }).catch(error => {
+      const point = compareMatches(panel, key, previous, count, before.matches, inspect).catch(error => {
         window.LixityLog?.debug?.('revision:counts-only', {reason: error.name});
       });
     }
