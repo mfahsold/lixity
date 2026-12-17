@@ -259,6 +259,13 @@ async function checkWelcomeTasks(browser, directory) {
     await ticket.click();
     await expect(page.locator('#workshop-a-text')).toHaveValue(/Jan/);
     await expect(page.locator('#workshop-b-text')).toHaveValue(/^Jan/);
+    await page.locator('#workshop [data-exercise="own"]').click();
+    await page.locator('#workshop-a-text').fill('Private draft.');
+    await expect(page.locator('#workshop-b-text')).toHaveValue('Private draft.');
+    await page.locator('#workshop-b-text').fill('Private revision.');
+    await ticket.click();
+    await expect(page.locator('#workshop-b-text')).toHaveValue(/^Jan/);
+    assert.deepEqual(fs.readFileSync(manuscript), original, 'Practice drafts stay outside the manuscript');
     await page.keyboard.press('Escape');
     await expect(workshop).toBeFocused();
     await page.reload();

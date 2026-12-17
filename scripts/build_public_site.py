@@ -891,6 +891,8 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]], *,
                     )
                     prompt = content[item["prompt"]]
                 exercises.append({"id": item["id"], "title": content[item["title"]], "a": a, "b": b, "prompt": prompt})
+            exercises.insert(1, {"id": "own", "title": content["workshop_own"], "a": "", "b": "",
+                                 "prompt": content["workshop_paste"]})
             exercises.extend(_guide_exercises(base, lang))
             if len({item['id'] for item in exercises}) != len(exercises):
                 raise ValueError(f'Duplicate workshop exercise in {lang}')
@@ -898,7 +900,7 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]], *,
                 "exercises": exercises,
                 **{key: content[key] for key in (
                     "echo_link", "echo_choose", "echo_clear", "echo_saved", "echo_marks", "echo_word",
-                    "workshop_hint", "workshop_words", "workshop_sentences",
+                    "workshop_hint", "workshop_words", "workshop_sentences", "workshop_independent",
                 )},
             }
 

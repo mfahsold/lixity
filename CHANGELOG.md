@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Compare your own paragraph in the writing workshop. B follows A until
+  you edit B, leaving practice drafts and the manuscript untouched.
+
 - Open the exact passage from each revision guide in the writing workshop.
   The demo and local app share four more exercises in all seven languages.
 

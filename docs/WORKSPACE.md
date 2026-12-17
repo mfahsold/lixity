@@ -17,6 +17,12 @@ Edit either draft in the workshop. Switching exercises keeps your changes
 until you leave or reload the page. Copy any lines you want to keep. Your
 project manuscript stays untouched.
 
+Choose **Compare your own paragraph** in the workshop or after picking a
+draft. Paste a passage into A. B follows A until you first edit B. From
+then on both versions stay independent, even if you empty B or switch
+exercises. Copy your preferred wording before leaving the workspace.
+The workshop does not save either version to your project.
+
 On compact screens, open **Project actions** to read the manuscript counts. In a narrow companion pane, choosing a dossier folds its controls into a summary bearing the selected title. Open the summary to switch dossiers. Website preflight reports the export language and any chapter limit alongside the included full dossiers.
 
 Chapter headings and manuscript prose share a serif reading face. The workspace uses the system sans serif for controls and a monospace face for shortcuts and code. In research search and audio editions, record titles use the section heading size, decision status uses the control size, and revision, recording origin and duration use the smaller note size. Audio edition summaries identify a selected take and any chapter-text change before the chapter is expanded.

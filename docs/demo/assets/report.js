@@ -23780,6 +23780,7 @@ window.LixityManuscriptLinks = {
   const body = dialog.querySelector('#workshop');
   const copy = JSON.parse(dialog.dataset.workshop);
   const lessons = copy.exercises;
+  const own = lessons.find(lesson => lesson.id === 'own');
   const drafts = new Map();
   const compact = matchMedia('(max-width: 48rem)');
   let current = lessons[0];
@@ -23809,6 +23810,10 @@ window.LixityManuscriptLinks = {
   const columns = element('div', '', 'workshop-columns');
   const result = element('p', '', 'ctl-status');
   result.setAttribute('role', 'status');
+  const compare = button(own.title, () => {
+    select(own);
+    controls.a.input.focus();
+  });
   const hint = element('p', copy.workshop_hint, 'ctl-note');
   const toggle = element('label', '', 'workshop-marks');
   const marks = element('input');
@@ -23828,6 +23833,7 @@ window.LixityManuscriptLinks = {
   }
   function updateChoice() {
     const selected = drafts.get(current.id).selected;
+    compare.hidden = current === own || !selected;
     for (const key of ['a','b']) {
       const {keep, panel} = controls[key];
       keep.setAttribute('aria-pressed', String(selected === key));
@@ -23870,7 +23876,7 @@ window.LixityManuscriptLinks = {
     for (const item of sidebar.children) item.setAttribute('aria-current', String(item.dataset.exercise === lesson.id));
     if (!drafts.has(lesson.id)) drafts.set(lesson.id, {a:lesson.a, b:lesson.b, selected:null});
     title.textContent = lesson.title;
-    prompt.textContent = lesson.prompt;
+    prompt.textContent = drafts.get(lesson.id).independent ? copy.workshop_independent : lesson.prompt;
     toggle.hidden = lesson.id !== 'repetition';
     main.classList.toggle('workshop-passage', !toggle.hidden);
     highlighted = marks.checked = false;
@@ -23900,7 +23906,16 @@ window.LixityManuscriptLinks = {
     const input = element('textarea');
     label.htmlFor = input.id = panel.id + '-text';
     input.addEventListener('input', () => {
-      drafts.get(current.id)[key] = input.value;
+      const draft = drafts.get(current.id);
+      draft[key] = input.value;
+      if (current === own && !draft.independent) {
+        if (key === 'a') {
+          draft.b = controls.b.input.value = draft.a;
+        } else {
+          draft.independent = true;
+          prompt.textContent = copy.workshop_independent;
+        }
+      }
       updateCounts();
       updateChoice();
     });
@@ -23946,7 +23961,7 @@ window.LixityManuscriptLinks = {
     columns.append(panel);
     controls[key] = {panel,input,preview,tab,keep,counts};
   }
-  main.append(title,prompt,toggle,switcher,columns,result,hint);
+  main.append(title,prompt,toggle,switcher,columns,result,compare,hint);
   body.append(sidebar,picker,main);
   compact.addEventListener('change', () => { if (dialog.open) showSide(side); });
   function open(lesson) {

@@ -1556,7 +1556,7 @@ async function checkSandboxQuotationPairs(page) {
             const language = path.basename(route, '.html').split('-').pop();
             await expect(page).toHaveURL(origin + '/lixity/' + demoReports[language] + '#workshop');
             await expect(page.locator('#writing-workshop')).toBeVisible();
-            await expect(page.locator('#writing-workshop .workshop-index button')).toHaveCount(16);
+            await expect(page.locator('#writing-workshop .workshop-index button')).toHaveCount(17);
             continue;
           }
           assert.equal(await page.locator('h1').count(), 1);
