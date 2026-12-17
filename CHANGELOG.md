@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Preview a chosen workshop paragraph in the local manuscript editor.
+  Verify the source revision and exact lines before offering the draft,
+  even when the same paragraph occurs twice. Saving requires confirmation.
+
 - Start a comparison from the reader’s paragraph actions. Each paragraph
   keeps its own temporary drafts without changing the manuscript.
 

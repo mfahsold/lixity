@@ -196,6 +196,8 @@
   "editor_compare_change_position": "Modifica {current} di {total}",
   "editor_compare_empty_change": "Nessun testo su questo lato",
   "editor_compare_changes_unavailable": "Il confronto supera i limiti dell’anteprima. Leggi le versioni complete qui sotto.",
+  "editor_compare_passage": "Anteprima nel manoscritto",
+  "editor_compare_passage_mismatch": "Il paragrafo non coincide esattamente con il testo originale. Controlla la formattazione o copia la tua versione dal laboratorio.",
   "editor_compare_versions": "Confronta versioni",
   "editor_compare_versions_help": "Confronta il file su disco con il testo attuale o con la copia di recupero selezionata.",
   "editor_conflict_retained": "Conflitto — bozza conservata",

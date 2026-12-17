@@ -4,6 +4,52 @@ const path = require('node:path');
 const {startEditorProject} = require('./support/editor-project.cjs');
 const {launchChromium, launchFirefox, modShortcut} = require('../../scripts/browser_tools.cjs');
 
+async function checkWorkshopProposal(browser) {
+  const line = 'The door was open.';
+  const original = '# Chapter\n\nA quiet morning beside the river.\n\n' + line + '\n\n' + line + '\n';
+  const proposal = 'The ticket read $& and $1.';
+  const project = await startEditorProject(original, {prefix:'lixity-workshop-'});
+  const page = await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(10000);
+  try {
+    const file = () => fs.readFileSync(project.source, 'utf8');
+    const preview = page.locator('#workshop-preview-draft');
+    async function prepare() {
+      await page.goto(project.base);
+      await page.locator('#chapters .ptext').nth(2).locator('.reader-paragraph-actions').click();
+      await page.locator('#manuscript-context-menu [data-reader-action=values]').click();
+      await page.locator('#reader-inspector [data-reader-action=workshop]').click();
+      const b = page.locator('#workshop-b-text');
+      assert.equal(await b.inputValue(), line);
+      await page.locator('#workshop-b button').first().click();
+      assert.ok(await preview.isHidden());
+      await b.fill(proposal);
+      await preview.waitFor();
+    }
+    await prepare();
+    fs.writeFileSync(project.source, original + '\nAnother line.\n');
+    await preview.click();
+    await page.locator('#manuscript-opening-error').waitFor();
+    assert.ok(await page.locator('#manuscript-comparison').isHidden());
+    assert.equal(file(), original + '\nAnother line.\n');
+    fs.writeFileSync(project.source, original);
+    await prepare();
+    await preview.click();
+    await page.locator('#manuscript-comparison').waitFor();
+    const expected = '# Chapter\n\nA quiet morning beside the river.\n\n' + line + '\n\n' + proposal + '\n';
+    assert.equal(await page.locator('#manuscript-comparison-draft').inputValue(), expected);
+    assert.equal(file(), original);
+    await page.locator('#manuscript-comparison-use').click();
+    assert.equal(file(), original);
+    await page.locator('#manuscript-save').click();
+    await page.locator('#manuscript-save-status[data-state=saved]').waitFor();
+    assert.equal(file(), expected);
+  } finally {
+    await page.close();
+    await project.close();
+  }
+}
+
 async function holdVersionRead(page, urlPattern) {
   let markRequested, release, markDelivered;
   const requested = new Promise(resolve => {markRequested = resolve;});
@@ -35,6 +81,7 @@ async function holdVersionRead(page, urlPattern) {
   let browser;
   try {
     browser = await (process.argv.includes('--firefox') ? launchFirefox() : launchChromium());
+    await checkWorkshopProposal(browser);
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
     page.setDefaultTimeout(15000);
     await page.goto(base);

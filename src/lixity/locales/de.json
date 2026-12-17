@@ -196,6 +196,8 @@
   "editor_compare_change_position": "Änderung {current} von {total}",
   "editor_compare_empty_change": "Auf dieser Seite steht kein Text",
   "editor_compare_changes_unavailable": "Dieser Vergleich überschreitet die Vorschaugrenzen. Die vollständigen Fassungen stehen unten.",
+  "editor_compare_passage": "Im Manuskript prüfen",
+  "editor_compare_passage_mismatch": "Der Absatz stimmt nicht genau mit dem Quelltext überein. Prüfe die Formatierung oder kopiere deine Fassung aus der Werkstatt.",
   "editor_compare_versions": "Fassungen vergleichen",
   "editor_compare_versions_help": "Die Datei auf dem Datenträger mit dem aktuellen Text oder der gewählten Wiederherstellungskopie vergleichen.",
   "editor_conflict_retained": "Konflikt — Entwurf gesichert",

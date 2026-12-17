@@ -40,6 +40,18 @@
     select(own);
     controls.a.input.focus();
   });
+  const previewDraft = button('', () => {
+    const draft = drafts.get(current.id);
+    if (!canPreview(draft)) return;
+    dialog.close();
+    void window.LixityManuscriptEditor.openParagraphComparison(passage.panel, draft.original, draft[draft.selected]);
+  });
+  previewDraft.id = 'workshop-preview-draft';
+  function canPreview(draft) {
+    return current === passage && draft.selected && draft[draft.selected].trim() &&
+      draft[draft.selected] !== draft.original && passage.panel.isConnected &&
+      window.LixityManuscriptEditor?.openParagraphComparison && !window.LixityManuscriptEditor.isDirty();
+  }
   const hint = element('p', copy.workshop_hint, 'ctl-note');
   const toggle = element('label', '', 'workshop-marks');
   const marks = element('input');
@@ -58,7 +70,10 @@
     }
   }
   function updateChoice() {
-    const selected = drafts.get(current.id).selected;
+    const draft = drafts.get(current.id);
+    const selected = draft.selected;
+    previewDraft.hidden = !canPreview(draft);
+    if (!previewDraft.hidden) previewDraft.textContent = uiLabel('editor_compare_passage') + ' · ' + selected.toUpperCase();
     compare.hidden = current === own || current === passage || !selected;
     for (const key of ['a','b']) {
       const {keep, panel} = controls[key];
@@ -188,7 +203,7 @@
     columns.append(panel);
     controls[key] = {panel,input,preview,tab,keep,counts};
   }
-  main.append(title,prompt,toggle,switcher,columns,result,compare,hint);
+  main.append(title,prompt,toggle,switcher,columns,result,previewDraft,compare,hint);
   body.append(sidebar,picker,main);
   compact.addEventListener('change', () => { if (dialog.open) showSide(side); });
   function open(lesson) {
@@ -217,6 +232,7 @@
         comparisons.set(panel, draft);
       }
       drafts.set(passage.id, draft);
+      passage.panel = panel;
       passage.prompt = location;
       opener = trigger;
       open(passage);

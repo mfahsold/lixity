@@ -196,6 +196,8 @@
   "editor_compare_change_position": "Wijziging {current} van {total}",
   "editor_compare_empty_change": "Geen tekst aan deze kant",
   "editor_compare_changes_unavailable": "Deze vergelijking overschrijdt de limieten van het voorbeeld. Lees hieronder de volledige versies.",
+  "editor_compare_passage": "Bekijken in het manuscript",
+  "editor_compare_passage_mismatch": "De alinea komt niet precies overeen met de brontekst. Controleer de opmaak of kopieer je versie uit de schrijfwerkplaats.",
   "editor_compare_versions": "Versies vergelijken",
   "editor_compare_versions_help": "Vergelijk het bestand op schijf met de huidige tekst of de gekozen herstelkopie.",
   "editor_conflict_retained": "Conflict — concept bewaard",

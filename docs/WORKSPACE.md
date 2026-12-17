@@ -21,15 +21,25 @@ Choose **Compare your own paragraph** in the workshop or after picking a
 draft. Paste a passage into A. B follows A until you first edit B. From
 then on both versions stay independent, even if you empty B or switch
 exercises. Copy your preferred wording before leaving the workspace.
-The workshop does not save either version to your project.
+Pasted passages have no link to a manuscript file.
 
 In the development build, open a paragraph’s actions in the reader and
 choose **Compare paragraph**. The workshop opens two copies with the cursor
 in B. The chapter and line numbers identify the source. Press Escape to return
 to the paragraph. Reopening the same paragraph restores its comparison while
-the document stays open and the source is unchanged. Copy the version you
-want before reloading. The separate **Compare your own paragraph** drafts
-stay available.
+the document stays open and the source is unchanged. In the public demo, copy
+your version before reloading.
+
+In an editable project, change A or B and choose the version to keep.
+Select **Preview in manuscript** to read it in context. Check the surrounding
+paragraphs, then choose **Use as draft**. The editor pauses automatic saving
+until you choose **Save this draft**. You can compare earlier revisions in
+the editor.
+
+Finish any pending editor changes first. If the file changed on disk, copy
+your wording before refreshing the reader. If the paragraph differs from
+its source lines (for example, because of formatting), copy your wording
+into the editor by hand to preserve the original markup.
 
 On compact screens, open **Project actions** to read the manuscript counts. In a narrow companion pane, choosing a dossier folds its controls into a summary bearing the selected title. Open the summary to switch dossiers. Website preflight reports the export language and any chapter limit alongside the included full dossiers.
 

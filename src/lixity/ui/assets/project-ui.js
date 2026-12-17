@@ -316,7 +316,7 @@ window.addEventListener("load", function() {
   const task = tasks.find(item => item.paragraph === panel.dataset.paragraphSha256);
   links.navigate(panel);
   if (task.replacement) {
-    void window.LixityManuscriptEditor?.openExampleComparison(panel, links.text(panel), task.replacement);
+    void window.LixityManuscriptEditor?.openParagraphComparison(panel, links.text(panel), task.replacement);
   } else {
     void links.passage?.(panel);
   }

@@ -196,6 +196,8 @@
   "editor_compare_change_position": "Alteração {current} de {total}",
   "editor_compare_empty_change": "Não há texto neste lado",
   "editor_compare_changes_unavailable": "Esta comparação excede os limites da pré-visualização. Consulte as versões completas abaixo.",
+  "editor_compare_passage": "Ver no manuscrito",
+  "editor_compare_passage_mismatch": "O parágrafo não corresponde exatamente ao texto original. Verifica a formatação ou copia a tua versão da oficina.",
   "editor_compare_versions": "Comparar versões",
   "editor_compare_versions_help": "Compara o ficheiro guardado com o texto atual ou com a cópia de recuperação selecionada.",
   "editor_conflict_retained": "Conflito — rascunho preservado",

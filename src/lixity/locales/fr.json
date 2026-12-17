@@ -196,6 +196,8 @@
   "editor_compare_change_position": "Modification {current} sur {total}",
   "editor_compare_empty_change": "Aucun texte de ce côté",
   "editor_compare_changes_unavailable": "Cette comparaison dépasse les limites de l’aperçu. Consultez les versions complètes ci-dessous.",
+  "editor_compare_passage": "Voir dans le manuscrit",
+  "editor_compare_passage_mismatch": "Le paragraphe ne correspond pas exactement au texte source. Vérifie la mise en forme ou copie ta version depuis l’atelier.",
   "editor_compare_versions": "Comparer les versions",
   "editor_compare_versions_help": "Compare le fichier sur le disque au texte en cours ou à la copie de récupération sélectionnée.",
   "editor_conflict_retained": "Conflit — brouillon conservé",

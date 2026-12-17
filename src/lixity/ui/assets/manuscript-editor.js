@@ -471,22 +471,36 @@
     field.scrollIntoView({block:'nearest', behavior:'instant'});
     return '';
   }
+  function proposedText(current, buffer, proposal) {
+    const {panel, quote, replacement, revision} = proposal;
+    if (dirty || buffer !== current.text || current.revision !== revision ||
+        revision !== snapshot.revision || !panel.isConnected || !chapters.contains(panel)) {
+      throw new Error(L('editor_compare_changed'));
+    }
+    const start = Number(panel.dataset.start), end = Number(panel.dataset.end);
+    const lines = buffer.split('\n');
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start || end > lines.length ||
+        !quote || lines.slice(start - 1, end).join('\n') !== quote) {
+      throw new Error(L('editor_compare_passage_mismatch'));
+    }
+    lines.splice(start - 1, end - start + 1, replacement);
+    return lines.join('\n');
+  }
   const compareVersions = (proposal) => readVersion(async ({signal, revision, selected, isCurrent}) => {
     const current = await request('/manuscript-edit', null, {signal});
     if (!isCurrent()) return;
-    const recovered = selected ? await readRecovery(selected, signal) : null;
+    const recovered = selected && !proposal ? await readRecovery(selected, signal) : null;
     if (!isCurrent()) return;
     if (current.document !== snapshot.document || recovered && recovered.document !== snapshot.document) throw new Error(comparisonWords[8]);
     const buffer = editor.text();
-    if (proposal && (dirty || buffer !== current.text || buffer.split(proposal.quote).length !== 2)) return;
+    const draft = proposal ? proposedText(current, buffer, proposal) : recovered ? recovered.text : buffer;
     comparisonSnapshot = current;
     comparisonBuffer.open = false;
     comparisonBuffer.hidden = !dirty;
     comparisonBufferText.value = dirty ? buffer : '';
     comparisonFields[0].field.value = snapshot.text; comparisonFields[0].identity.textContent = revision.slice(0,12);
     comparisonFields[1].field.value = current.text; comparisonFields[1].identity.textContent = current.revision.slice(0,12);
-    comparisonFields[2].field.value = proposal ? buffer.replace(proposal.quote, proposal.replacement) :
-      recovered ? recovered.text : buffer;
+    comparisonFields[2].field.value = draft;
     comparisonFields[2].identity.textContent = recovered ? recovered.revision.slice(0,12) : '';
     comparisonFields[2].identity.hidden = !recovered;
     comparisonOriginal = comparisonFields[2].field.value;
@@ -1427,7 +1441,7 @@
       if (!checkReviewRevision(reviewPanel, snapshot.revision)) return;
       captureReviewPassage(reviewPanel, metric, selection, position);
       showWritingMode(position, requestedLine, true);
-      return;
+      return true;
     }
     cancelOpening();
     const controller = new AbortController(), identity = projectIdentity();
@@ -1448,6 +1462,7 @@
       showRecovery(snapshot);
       showWritingMode(position, requestedLine, shouldFocus);
       show('saved', text(5));
+      return true;
     } catch (_) {
       if (current()) {
         openingError.textContent = L('editor_open_error');
@@ -1531,11 +1546,12 @@
   window.LixityManuscriptEditor = {
     openAtLine: line => open(line),
     openReviewComparison,
-    async openExampleComparison(panel, quote, replacement) {
-      await open(Number(panel.dataset.start));
-      if (!editor || section.hidden || dirty) return;
+    async openParagraphComparison(panel, quote, replacement) {
+      const revision = document.body.dataset.manuscriptSourceSha256;
+      if (!revision || !panel.isConnected || !await open(Number(panel.dataset.start), panel)) return;
+      if (section.hidden || dirty || inflight) return;
       versions.open = true;
-      await compareVersions({quote, replacement});
+      await compareVersions({panel, quote, replacement, revision});
     },
     openPassage: (panel, metric, selection) => open(Number(panel.dataset.start), panel, metric, selection),
     isDirty: () => Boolean(dirty || inflight),
