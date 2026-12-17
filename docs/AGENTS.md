@@ -997,6 +997,9 @@ workflows, not authorization to edit the manuscript.
 
 ### 3.7 Excerpt contract (`lixity-excerpt/1`)
 
+The following excerpt interfaces are in the development build. They are
+unavailable in 0.9.5.
+
 `lixity excerpt FILE`, the MCP tool `lixity_excerpt`, `POST /api/excerpt` and
 `lixity.api.excerpt` return the same envelope. A selection resolves against the
 same displayed paragraph projection as the reader and research anchors. The

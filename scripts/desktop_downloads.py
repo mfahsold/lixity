@@ -405,11 +405,11 @@ def _preview_scope(build: dict[str, Any], *, german: bool = False) -> str:
     version = build["tag"]
     if build["commit"] == "173d55527349abb8beccbd616d9003429939c8eb":
         text = (
-            f'{version} enthält weder Schreibwerkstatt noch Satzprobe. '
-            '<a href="../demo/de/report.html#workshop">Beides online testen</a>'
+            f'{version} ohne Satzprobe und Dialog für Textauszüge. '
+            '<a href="../demo/de/report.html#workshop">Schreibwerkstatt nur online</a>'
             if german else
-            f'{version} lacks the workshop and sentence preview. '
-            '<a href="../demo/report.html#workshop">Try both online</a>'
+            f'No sentence preview or excerpt dialog in {version}. '
+            '<a href="../demo/report.html#workshop">Workshop online only</a>'
         )
     else:
         text = (f"Die Desktop-Vorschau {version} kann sich vom Beispiel im Browser unterscheiden."

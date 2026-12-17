@@ -178,6 +178,9 @@ class TestDesktopDownloads(unittest.TestCase):
             self.assertLess(html.index(feature), html.index("desktop-download-grid"))
             self.assertIn(f'href="{route}"', html)
             self.assertNotIn(feature, renderer(catalog, preview))
+            excerpt = "excerpt dialog" if renderer is desktop_downloads.render else "Dialog für Textauszüge"
+            self.assertLess(html.index(excerpt), html.index("desktop-download-grid"))
+            self.assertNotIn(excerpt, renderer(catalog, preview))
 
     def test_test_build_requires_exact_targets_and_reviewed_metadata(self):
         artifacts = PREVIEW_BUILD["artifacts"]

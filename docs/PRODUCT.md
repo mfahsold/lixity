@@ -69,8 +69,9 @@ A writer preparing a reading has a new audience. In the
 may know who used to sit at the table. A listener joining at breakfast
 has only the third plate to go on.
 
-Today a writer can search earlier mentions, compare saved wording and
-[review an excerpt](USAGE.md#review-changes-and-prepare-an-excerpt).
+A writer can search earlier mentions and compare saved wording. The
+development build also has a dialog to [review an excerpt](USAGE.md#review-changes-and-prepare-an-excerpt).
+Desktop preview 0.9.5 does not include that dialog.
 The writer chooses the passage and checks the exact copy others will see.
 
 For future improvements, test whether a writer can prepare a short reading

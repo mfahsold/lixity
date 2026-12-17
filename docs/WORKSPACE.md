@@ -1269,7 +1269,8 @@ Restoring defaults changes the form until you apply it. Title, author,
 publication and register settings persist in the selected root. Language and
 thresholds are session-only unless you select **Save analysis defaults for
 this project**. Export and research revision saves are separate actions.
-**Genre profile** orients the pacing panel with descriptive ranges for one
+**Development build.** Desktop preview 0.9.5 does not include the following
+two settings. **Genre profile** orients the pacing panel with descriptive ranges for one
 fiction category. **Excerpts** sets the defaults for the excerpt dialog, the
 CLI and the API. Both are written to the selected project root when you apply
 them.

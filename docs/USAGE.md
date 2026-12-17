@@ -1977,6 +1977,10 @@ Read the selection aloud without the preceding paragraph. If a listener
 would have to guess who “she” is, try starting one sentence earlier.
 Compare that opening with the shorter one before changing the manuscript.
 
+The dedicated excerpt dialog and `lixity excerpt` command are available
+in the development build. In 0.9.5, copy the passage into a separate
+document and review it there.
+
 Check the exported copy itself for surrounding paragraphs, marks and evidence
 you meant to keep private. Keep a note of the version you reviewed so you
 can check any later edits before reusing the passage. The
