@@ -465,6 +465,12 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
           assert.equal(await page.locator('#project-actions').getAttribute('open'), null);
           assert.ok(await hero.getByRole('button', {name: labels.welcome_open_action}).isVisible());
           assert.ok(await hero.getByRole('link', {name: labels.welcome_example}).isVisible());
+          const liveExample = hero.getByRole('link', {name: labels.welcome_example});
+          const report = language === 'en' ? 'demo/report.html' : `demo/${language}/report.html`;
+          assert.equal(await liveExample.getAttribute('href'), 'https://lixity.de/' + report);
+          assert.equal(await hero.locator('.welcome-option:has([data-open-workshop]) p').textContent(), labels.welcome_practice_help);
+          assert.ok(await hero.evaluate(node => Boolean(node.querySelector('#welcome-project-recent').compareDocumentPosition(
+            node.querySelector('.welcome-actions')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Recent projects come first');
           const showSample = hero.getByRole('button', {name: labels.welcome_sample_action});
           assert.ok(await showSample.isVisible());
           assert.equal(await hero.locator('.welcome-actions > li').first().getAttribute('id'), 'welcome-sample');

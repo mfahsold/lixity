@@ -148,14 +148,28 @@ async function checkRetainedAssociation(page, api, claimId) {
 async function checkWelcomeTasks(browser, directory) {
   const emptyCode = fixtureCode.replace('LixityServerHandler.source_input = str(manuscript)',
     "LixityServerHandler.source_input = None\nLixityServerHandler.workspace_root = str(project.parent)\nLixityServerHandler.project_create_base = str(project.parent / 'copies')");
-  for (const [task, width] of [['compare', 1440], ['source', 320]]) {
-    const target = path.join(directory, task);
+  for (const [language, task, width] of [
+    ['en', 'compare', 1440], ['en', 'source', 320],
+    ['de', 'compare', 320], ['de', 'source', 1440],
+  ]) {
+    const german = language === 'de';
+    const target = path.join(directory, language + '-' + task);
     fs.mkdirSync(target);
-    const server = await startNativeServer(emptyCode, target);
-    const page = await browser.newPage({viewport: {width, height: 900}, colorScheme: task === 'source' ? 'dark' : 'light'});
+    const server = await startNativeServer(emptyCode.replace("LixityServerHandler.source_input = None",
+      `LixityServerHandler.source_input = None\nLixityServerHandler.language = "${language}"`), target);
+    const page = await browser.newPage({viewport: {width, height: width === 320 ? 568 : 900}, colorScheme: task === 'source' ? 'dark' : 'light'});
     try {
       await page.goto(server.fixture.url);
       const initialPath = new URL(page.url()).pathname;
+      await expect(page.locator('#hero-btn-example')).toBeInViewport({ratio: 1});
+      await expect(page.locator('#hero-btn-new-project')).toBeInViewport({ratio: 1});
+      const practice = page.locator('#welcome-hero [data-open-workshop]');
+      await practice.click();
+      await expect(page.locator('#writing-workshop')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#writing-workshop')).toBeHidden();
+      await expect(practice).toBeFocused();
+      assert.equal(fs.existsSync(path.join(target, 'copies')), false, 'Practice creates no project');
       const button = page.locator(`[data-example-task="${task}"]`);
       await expect(button).toBeVisible();
       await Promise.all([
@@ -164,13 +178,15 @@ async function checkWelcomeTasks(browser, directory) {
       ]);
       if (task === 'compare') {
         await expect(page.locator('#manuscript-comparison')).toBeVisible();
-        await expect(page.locator('#manuscript-comparison-draft')).toHaveValue(new RegExp(revision.replace('.', '\\.')));
+        await expect(page.locator('#manuscript-comparison-draft')).toHaveValue(german ? /Dann kam Ivo um die Ecke/ : new RegExp(revision.replace('.', '\\.')));
       } else {
-        await expect(page.locator('[data-passage-linked-decision]')).toContainText('Keep the inspection at dawn');
+        await expect(page.locator('[data-passage-linked-decision]')).toContainText(german ? 'Mara lässt die Empfangszeile offen' : 'Keep the inspection at dawn');
       }
       assert.doesNotMatch(new URL(page.url()).hash, /^#example-task-/);
-      const copy = path.join(target, 'copies', 'warehouse-4', 'harbour-manuscript.md');
-      assert.ok(fs.readFileSync(copy, 'utf8').includes(sentence), 'The example task never saves a revision');
+      const copy = path.join(target, 'copies', german ? 'warehouse-4-de' : 'warehouse-4',
+        german ? 'schuppen-4-manuskript.md' : 'harbour-manuscript.md');
+      const sample = german ? path.join(path.dirname(source), 'first-look-de.md') : source;
+      assert.deepEqual(fs.readFileSync(copy), fs.readFileSync(sample), 'The task leaves the example intact');
     } finally {
       await page.close();
       await server.close();

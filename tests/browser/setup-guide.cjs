@@ -39,6 +39,15 @@ print(json.dumps(fixtures))
         return route.fulfill({contentType: 'text/html', body: fixtures[language].html});
       });
       await page.goto('http://lixity.test/');
+      if (width === 320) {
+        await page.setViewportSize({width, height: 568});
+        for (const id of ['hero-btn-example', 'hero-btn-new-project']) {
+          const box = await page.locator('#' + id).boundingBox();
+          assert.ok(box && box.y >= 0 && box.y + box.height <= 568,
+            `${language}: ${id} is reachable without scrolling on a short screen`);
+        }
+        await page.setViewportSize({width, height: 1000});
+      }
       const mark = page.locator('#welcome-hero .welcome-heading img');
       assert.equal(await mark.isVisible(), true);
       assert.equal(await mark.evaluate(img => img.complete && img.naturalWidth > 0), true);

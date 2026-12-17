@@ -565,17 +565,28 @@ class _DashboardRenderer:
             quote=True,
         )
 
+    def _project_metadata(self) -> None:
+        chapters, metrics = self.data.chapters, self.data.metrics
+        labels, N = self.labels, self.N
+        meta_bits: list[str] = []
+        if chapters and self.total_words > 0:
+            chapter_key = "chapter" if len(chapters) == 1 else "chapters"
+            meta_bits.append(f"{len(chapters)} {label(labels, chapter_key)}")
+            count_label = label(labels, 'readability_tokens' if metrics is not None else 'words')
+            meta_bits.append(f"{N(self.total_words, 0)} {count_label}")
+        if self.options.manuscript_name:
+            meta_bits.append(self.options.manuscript_name)
+        self.project_meta = " · ".join(meta_bits)
+        self.count_hint = (label(labels, "word_count_units").format(tokens=N(metrics.tokens, 0), clean=N(metrics.clean_words, 0))
+                      if metrics is not None else "")
+
     def _document_head(self) -> None:
         workspace_labels_json = self._workspace_labels()
         controls = self.options.controls
-        chapters = self.data.chapters
-        metrics = self.data.metrics
         read_only = self.options.read_only
         parts = self.parts
         esc = html.escape
-        labels = self.labels
         L = self.L
-        N = self.N
         edition_position = f'data-edition-position="{esc(self.options.edition_position_key)}" ' if self.options.edition_position_key else ""
         evidence_view = f'data-paragraph-evidence-view="{esc(self.options.paragraph_evidence_view)}" ' if self.options.paragraph_evidence_view else ""
         from ..excerpt import (
@@ -593,21 +604,13 @@ class _DashboardRenderer:
             "marker_states": list(MARKER_STATES),
             "max_context": MAX_CONTEXT_PARAGRAPHS,
         })
-        meta_bits: list[str] = []
-        if chapters and self.total_words > 0:
-            chapter_key = "chapter" if len(chapters) == 1 else "chapters"
-            meta_bits.append(f"{len(chapters)} {label(labels, chapter_key)}")
-            count_label = label(labels, 'readability_tokens' if metrics is not None else 'words')
-            meta_bits.append(f"{N(self.total_words, 0)} {count_label}")
-        if self.options.manuscript_name:
-            meta_bits.append(self.options.manuscript_name)
-        self.project_meta = " · ".join(meta_bits)
-        self.count_hint = (label(labels, "word_count_units").format(tokens=N(metrics.tokens, 0), clean=N(metrics.clean_words, 0))
-                      if metrics is not None else "")
+        self._project_metadata()
         self.read_only_note = f'<span class="site-read-only-notice" role="note">{L("site_read_only")}</span>' if read_only else ""
         body_class = "lixity-workspace" if controls else "lixity-report"
         if controls and self.has_reading:
             body_class += " has-reading"
+        if self.first_workspace:
+            body_class += " first-workspace"
         if self.options.live_workspace:
             body_class += " live-workspace"
         parts.extend([
@@ -651,13 +654,32 @@ class _DashboardRenderer:
                f'<span aria-hidden="true">{esc(self.options.engine_name)}</span></span></div>') if controls else ()),
         ])
 
+    def _prepare_examples(self) -> None:
+        L = self.L
+        catalog = json.loads(_bundle(("workshop.json",)))
+        locale = self.html_lang if self.html_lang in catalog else "en"
+        self.example_url = docs_url("demo/report.html" if locale == "en" else f"demo/{locale}/report.html")
+        workshop = catalog[locale]
+        workshop_title = html.escape(workshop["echo_link"])
+        self.workshop_button = (
+            '<button type="button" class="ctl" data-open-workshop aria-haspopup="dialog" '
+            f'aria-controls="writing-workshop">{workshop_title}</button>'
+        )
+        self.workshop_dialog = modal_shell(
+            "writing-workshop", "workshop-title", workshop_title,
+            '<div class="modal-body" id="workshop"></div>',
+            close_label=L("modal_close"),
+            extra_attrs=f'data-workshop="{attr_json(workshop)}" data-copy="{L("excerpt_copy")}" '
+                        f'data-words="{L("research_ground_words")}" data-sentences="{L("evidence_sentence_unit")}" '
+                        f'data-copied="{L("excerpt_copied")}" data-failed="{L("excerpt_copy_failed")}"',
+        )
+
     def _navigation(self) -> None:
         controls = self.options.controls
         chapters = self.data.chapters
         paragraphs = self.data.paragraphs
         read_only = self.options.read_only
         parts = self.parts
-        esc = html.escape
         labels = self.labels
         L = self.L
         if not controls:
@@ -665,21 +687,7 @@ class _DashboardRenderer:
 
         self.workshop_dialog = ""
         if controls:
-            catalog = json.loads(_bundle(("workshop.json",)))
-            workshop = catalog.get(self.html_lang, catalog["en"])
-            workshop_title = esc(workshop["echo_link"])
-            self.workshop_button = (
-                '<button type="button" class="ctl" data-open-workshop aria-haspopup="dialog" '
-                f'aria-controls="writing-workshop">{workshop_title}</button>'
-            )
-            self.workshop_dialog = modal_shell(
-                "writing-workshop", "workshop-title", workshop_title,
-                '<div class="modal-body" id="workshop"></div>',
-                close_label=L("modal_close"),
-                extra_attrs=f'data-workshop="{attr_json(workshop)}" data-copy="{L("excerpt_copy")}" '
-                            f'data-words="{L("research_ground_words")}" data-sentences="{L("evidence_sentence_unit")}" '
-                            f'data-copied="{L("excerpt_copied")}" data-failed="{L("excerpt_copy_failed")}"',
-            )
+            self._prepare_examples()
             parts.append(
                 '<nav class="view-navigation" role="tablist" aria-label="' + L("workspace") + '">'
                 f'<button type="button" class="view-nav-tab{" active" if self.default_view == "analysis" else ""}" data-view="analysis" role="tab" id="tab-view-analysis" '
@@ -788,6 +796,51 @@ class _DashboardRenderer:
                     parts.append(f'<tr><th scope="row">{L(label_key)}</th><td>{esc(val_str)}</td></tr>')
             parts.append("</tbody></table></div></section>")
 
+    def _welcome_recent(self) -> None:
+        L = self.L
+        self.parts.append(
+            '<section id="welcome-project-recent" class="recent-projects-panel" data-recent-projects hidden '
+            'aria-labelledby="welcome-project-recent-heading">'
+            '<div class="recent-projects-header">'
+            f'<h3 id="welcome-project-recent-heading" class="recent-projects-heading">{L("recent_projects_heading")}</h3>'
+            f'<button type="button" class="ctl ctl-sm" data-clear-recent-projects>{L("clear_recent_projects")}</button>'
+            '</div>'
+            f'<p class="ctl-note">{L("recent_projects_help")}</p>'
+            '<ul id="welcome-project-recent-list" class="recent-projects-list" data-recent-project-list></ul>'
+            '<p class="ctl-status" data-recent-project-status role="status" hidden></p>'
+            '</section>'
+        )
+
+    def _welcome_actions(self) -> None:
+        parts, L = self.parts, self.L
+        parts.append('    <ul class="welcome-actions">')
+        parts.append(
+            '    <li class="welcome-option" id="welcome-sample">'
+            '<button type="button" class="ctl primary" id="hero-btn-example" data-open-example '
+            f'aria-describedby="welcome-sample-help">{L("welcome_sample_action")}</button>'
+            f'<p class="ctl-note" id="welcome-sample-help">{L("welcome_sample_help")}</p>'
+            '<p class="ctl-status project-form-status" role="status" hidden></p></li>'
+        )
+        for button_id, caption, description in (
+            ("hero-btn-new-project", "welcome_import_action", "welcome_import_help"),
+            ("hero-btn-open-project", "welcome_open_action", "welcome_open_help"),
+            ("hero-btn-write", "welcome_write_action", "welcome_write_help"),
+        ):
+            guide_id = f"{button_id}-help"
+            parts.append(
+                '<li class="welcome-option">'
+                f'<button type="button" class="ctl" id="{button_id}" '
+                f'aria-describedby="{guide_id}">{L(caption)}</button>'
+                f'<p class="ctl-note" id="{guide_id}">{L(description)}</p></li>'
+            )
+        if self.first_workspace:
+            parts.append(
+                '<li class="welcome-option">'
+                f'{self.workshop_button}'
+                f'<p class="ctl-note">{L("welcome_practice_help")}</p></li>'
+            )
+        parts.append('    </ul>')
+
     def _welcome(self) -> None:
         controls = self.options.controls
         chapters = self.data.chapters
@@ -811,6 +864,27 @@ class _DashboardRenderer:
             )
             parts.append(f'    <p class="welcome-desc">{L("welcome_desc")}</p>')
             if controls:
+                self._welcome_recent()
+                self._welcome_actions()
+                if self.first_workspace:
+                    parts.append(
+                        f'<h3>{L("welcome_task_heading")}</h3>'
+                        '<div class="row" data-welcome-tasks>'
+                        f'<button type="button" class="ctl" data-example-task="compare">{L("welcome_task_compare")}</button>'
+                        f'<button type="button" class="ctl" data-example-task="source">{L("welcome_task_source")}</button>'
+                        '<p class="ctl-status project-form-status" role="status" hidden></p></div>'
+                    )
+                parts.append(
+                    '    <p class="welcome-example"><a href='
+                    f'"{self.example_url}" target="_blank" rel="noopener noreferrer">'
+                    f"{L('welcome_example')}</a>"
+                    + (support_lixity_link(labels) if self.first_workspace else "")
+                    + "</p>"
+                )
+            parts.append(
+                f'    <details class="welcome-more"><summary>{L("welcome_quickstart")}</summary>'
+            )
+            if controls:
                 parts.append(
                     '    <ol class="welcome-steps">'
                     f'<li>{L("welcome_step_start")}</li>'
@@ -818,68 +892,7 @@ class _DashboardRenderer:
                     f'<li>{L("welcome_step_review")}</li>'
                     '</ol>'
                 )
-                if self.first_workspace:
-                    parts.append(
-                        f'<h3>{L("welcome_task_heading")}</h3>'
-                        '<div class="row" data-welcome-tasks>'
-                        f'{self.workshop_button}'
-                        f'<button type="button" class="ctl" data-example-task="compare">{L("welcome_task_compare")}</button>'
-                        f'<button type="button" class="ctl" data-example-task="source">{L("welcome_task_source")}</button>'
-                        '<p class="ctl-status project-form-status" role="status" hidden></p></div>'
-                    )
-                parts.append('    <ul class="welcome-actions">')
-                parts.append(
-                    '    <li class="welcome-option" id="welcome-sample">'
-                    '<button type="button" class="ctl primary" id="hero-btn-example" data-open-example '
-                    f'aria-describedby="welcome-sample-help">{L("welcome_sample_action")}</button>'
-                    f'<p class="ctl-note" id="welcome-sample-help">{L("welcome_sample_help")}</p>'
-                    '<p class="ctl-status project-form-status" role="status" hidden></p></li>'
-                )
-                for button_id, caption, description in (
-                    ("hero-btn-new-project", "welcome_import_action", "welcome_import_help"),
-                    ("hero-btn-open-project", "welcome_open_action", "welcome_open_help"),
-                    ("hero-btn-write", "welcome_write_action", "welcome_write_help"),
-                ):
-                    guide_id = f"{button_id}-help"
-                    parts.append(
-                        '<li class="welcome-option">'
-                        f'<button type="button" class="ctl" id="{button_id}" '
-                        f'aria-describedby="{guide_id}">{L(caption)}</button>'
-                        f'<p class="ctl-note" id="{guide_id}">{L(description)}</p></li>'
-                    )
-                parts.append('    </ul>')
-                parts.append(
-                    '    <section id="welcome-project-recent" class="recent-projects-panel" data-recent-projects hidden aria-labelledby="welcome-project-recent-heading">'
-                )
-                parts.append(
-                    '      <div class="recent-projects-header">'
-                )
-                parts.append(
-                    f'        <h3 id="welcome-project-recent-heading" class="recent-projects-heading">{L("recent_projects_heading")}</h3>'
-                )
-                parts.append(
-                    f'        <button type="button" class="ctl ctl-sm" data-clear-recent-projects>{L("clear_recent_projects")}</button>'
-                )
-                parts.append(
-                    '      </div>'
-                )
-                parts.append(f'      <p class="ctl-note">{L("recent_projects_help")}</p>')
-                parts.append(
-                    '      <ul id="welcome-project-recent-list" class="recent-projects-list" data-recent-project-list></ul>'
-                )
-                parts.append(
-                    '      <p class="ctl-status" data-recent-project-status role="status" hidden></p>'
-                )
-                parts.append("    </section>")
-                parts.append(
-                    '    <p class="welcome-example"><a href='
-                    f'"{docs_url("demo/report.html")}" target="_blank" rel="noopener noreferrer">'
-                    f"{L('welcome_example')}</a>"
-                    + (support_lixity_link(labels) if self.first_workspace else "")
-                    + "</p>"
-                )
             parts.append(
-                f'    <details class="welcome-more"><summary>{L("welcome_quickstart")}</summary>'
                 f'<p class="ctl-note">{L("welcome_research_desc")}</p></details>'
             )
             parts.append("  </div>")

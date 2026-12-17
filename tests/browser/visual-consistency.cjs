@@ -73,7 +73,12 @@ async function checkSelectedHover(page, selector, label) {
 }
 async function checkTypography(page, label) {
   const body = await textRole(page.locator('body'));
-  const controlFamilies = await page.locator('button, select, textarea, input.ctl:not(.ctl-code)').evaluateAll(elements =>
+  const prose = await textRole(page.locator('#chapters .ptext-inner > p').first());
+  assert.notEqual(prose.family, body.family, `${label} manuscript prose uses the reading font`);
+  for (const id of ['workshop-a-text', 'workshop-b-text']) {
+    assert.equal((await textRole(page.locator('#' + id))).family, prose.family, `${label} ${id} matches manuscript prose`);
+  }
+  const controlFamilies = await page.locator('button, select, textarea:not(#workshop-a-text,#workshop-b-text), input.ctl:not(.ctl-code)').evaluateAll(elements =>
     elements.map(element => ({id: element.id || element.className, family: getComputedStyle(element).fontFamily})));
   assert.ok(controlFamilies.length > 0 && controlFamilies.every(control => control.family === body.family),
     `${label} UI control fonts: ${JSON.stringify(controlFamilies.filter(control => control.family !== body.family))}`);

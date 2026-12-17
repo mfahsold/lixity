@@ -11,7 +11,8 @@ preparing a reading copy.
 
 Try the [writing workshop](demo/report.html#workshop) in your browser.
 In the development workspace, open it from the welcome screen or project
-actions. Check [desktop availability](guides/installation.html#desktop)
+actions. Practice creates no project. Copy any lines you want to keep
+before leaving or reloading. Check [desktop availability](guides/installation.html#desktop)
 before downloading a preview. Choose [Conflict](guides/word-echo-en.html#conflict)
 and give each answer one more line. Who has to decide what happens next?
 
@@ -52,9 +53,10 @@ or the published browser app and CLI.
 | A folder where you already work | Choose **Open a project folder**, select the folder containing your manuscript, and confirm in the form. From an open workspace, use **Project actions → Open Project**. |
 | A file to copy into a new project | Choose **Import a manuscript** on the welcome screen, or **Project actions → New Project → Import manuscript**. Lixity previews a Word, Markdown, or plain-text file before copying it. |
 | A new manuscript | Choose **Start writing**, enter a title and manuscript language, and create the project. From an open workspace, use **Project actions → New Project → Start new manuscript**. |
-| An example to explore first | Choose **Try the example offline** in the desktop or local browser app to open the editable English Warehouse 4 manuscript and its research archive. |
+| An example to explore first | Choose **Try the example offline** in the desktop or local browser app to create an editable local copy with sources. A German workspace opens the German manuscript when bundled. Other languages use the English sample. |
 
-On the first welcome screen, follow the three steps shown there:
+If you have worked here before, choose a recent project at the top.
+For a first review, expand **Your first manuscript review** below the actions.
 
 1. Start with the example, import a Word, Markdown, or text manuscript, or
    open a project folder.
@@ -62,8 +64,8 @@ On the first welcome screen, follow the three steps shown there:
    language profile, so this choice belongs before the first comparison.
 3. Open a marked passage, decide whether it stays or changes, and save.
 
-In the example, choose **Compare two versions** or **Check a statement
-against its source** to start with a task. Comparing leaves the file
+Choose **Compare two versions** or **Check a statement against its source**
+on the welcome screen to create a fresh example and jump to that task. Comparing leaves the file
 unchanged until you explicitly save. If you already created the example,
 **Open a project folder** reopens your copy. In the desktop app, new and
 imported manuscripts use a new folder under `~/Lixity` by default; check the

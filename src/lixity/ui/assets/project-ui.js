@@ -285,11 +285,16 @@ document.querySelectorAll("[data-open-example]").forEach(function (exampleButton
 
 // Use the checked paragraph identities so public excerpts need not embed sample prose.
 const exampleTasks = {
-  compare: {
-    paragraph: "3947427b301b000648966b8996e583af266f095034a61801f1055d941ba4d0a1",
-    replacement: "Only then did she wonder why he had left the line blank.",
-  },
-  source: {paragraph: "87fdbdbf2f70fd128d261618d69bf4d3d51733e9e88a3e385966b14f6a7bdf1b"},
+  compare: [
+    {paragraph: "3947427b301b000648966b8996e583af266f095034a61801f1055d941ba4d0a1",
+      replacement: "Only then did she wonder why he had left the line blank."},
+    {paragraph: "121d235657a4524c9c165f0c5eceb395fec90b33646b1c22dd312d47450319cd",
+      replacement: "Schritte hinter dem Tor. Mara hob die Hand. Der Wächter erstarrte. Noch ein Schritt. Dann kam Ivo um die Ecke, den Mantel über dem Arm."},
+  ],
+  source: [
+    {paragraph: "87fdbdbf2f70fd128d261618d69bf4d3d51733e9e88a3e385966b14f6a7bdf1b"},
+    {paragraph: "b01a6e4cfecbeae4b46eaef5cc00de569e9595fdacfbbdc6bd80083de5e641bf"},
+  ],
 };
 document.querySelectorAll("[data-example-task]").forEach(function(button) {
   button.addEventListener("click", function() {
@@ -301,17 +306,19 @@ window.addEventListener("load", function() {
   const match = /^#example-task-(compare|source)$/.exec(location.hash);
   if (!match || document.body.dataset.readOnly === "true") return;
   history.replaceState(history.state, "", location.pathname + location.search);
-  const task = exampleTasks[match[1]];
+  const tasks = exampleTasks[match[1]];
   const links = window.LixityManuscriptLinks;
   const panels = Array.from(document.querySelectorAll("#chapters .ptext")).filter(function(panel) {
-    return panel.dataset.paragraphSha256 === task.paragraph;
+    return tasks.some(task => task.paragraph === panel.dataset.paragraphSha256);
   });
   if (panels.length !== 1) return;
-  links.navigate(panels[0]);
+  const panel = panels[0];
+  const task = tasks.find(item => item.paragraph === panel.dataset.paragraphSha256);
+  links.navigate(panel);
   if (task.replacement) {
-    void window.LixityManuscriptEditor?.openExampleComparison(panels[0], links.text(panels[0]), task.replacement);
+    void window.LixityManuscriptEditor?.openExampleComparison(panel, links.text(panel), task.replacement);
   } else {
-    void links.passage?.(panels[0]);
+    void links.passage?.(panel);
   }
 });
 

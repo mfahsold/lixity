@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Start with recent projects and writing actions on the welcome screen.
+  Practice stays separate from editable example copies. The German sample
+  opens its own comparison and source passages. Online examples follow
+  the welcome screen language.
+
 - Keep hover explanations clear of the paragraph menu. The German welcome
   screen explains that the example creates an editable local copy.
 
