@@ -84,3 +84,20 @@ def test_help_presentation_preserves_exclusive_audio_exports(capsys):
         _build_parser().parse_args(["read-aloud", "--ssml", "--timeline"])
     assert stopped.value.code == 2
     assert "not allowed with argument" in capsys.readouterr().err
+
+
+def test_shared_manuscript_options_survive_command_specific_registration():
+    from lixity.cli import _build_parser
+
+    full = _build_parser()
+    for name in ("analyze", "profile", "excerpt", "dialogue", "pacing", "showing", "style", "pdf"):
+        argv = [name, "draft.md", "--language", "de"]
+        if name != "pdf":
+            argv.append("--json")
+        if name == "excerpt":
+            argv.extend(["--paragraph", "1"])
+        for parser in (full, _build_parser(name)):
+            args = parser.parse_args(argv)
+            assert args.file == "draft.md"
+            assert args.language == "de"
+            assert args.json is (name != "pdf")

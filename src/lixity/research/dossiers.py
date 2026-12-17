@@ -28,6 +28,7 @@ from .revisions import EvidenceCitationReader, dossier_withdrawal, revise_record
 from .sections import (
     _editable_section_titles,
     _extract_sections,
+    _Section,
     _section_spans,
     _section_subtree_end,
     extract_sections,
@@ -117,6 +118,24 @@ def list_dossiers(
     return _list_dossiers(snapshot, root=repository.root, collection=collection)
 
 
+def _collection_members(
+    dossiers: list[dict[str, Any]], collections: list[dict[str, Any]],
+    unassigned_ids: list[str], selected: str,
+) -> list[dict[str, Any]]:
+    if not selected:
+        raise ResearchError("Collection filter requires a nonblank collection ID")
+    if selected == "all":
+        return dossiers
+    if selected == "unassigned":
+        unassigned = set(unassigned_ids)
+        return [item for item in dossiers if item["id"] in unassigned]
+    matched = next((entry for entry in collections if entry["id"] == selected), None)
+    if matched is None:
+        raise ResearchError(f"Unknown dossier collection: {selected!r}")
+    by_id = {str(item["id"]): item for item in dossiers}
+    return [by_id[did] for did in matched["dossier_ids"] if did in by_id]
+
+
 def _list_dossiers(
     snapshot: Snapshot,
     *,
@@ -190,35 +209,17 @@ def _list_dossiers(
     for item in dossiers_list:
         item["collections"] = memberships.get(str(item["id"]), [])
 
-    if collection is not None:
-        selected = collection.strip()
-        if not selected:
-            raise ResearchError("Collection filter requires a nonblank collection ID")
-        if selected == "all":
-            pass
-        elif selected == "unassigned":
-            unassigned_set = set(unassigned_ids)
-            dossiers_list = [item for item in dossiers_list if item["id"] in unassigned_set]
-        else:
-            matched = next((entry for entry in collections if entry["id"] == selected), None)
-            if matched is None:
-                raise ResearchError(f"Unknown dossier collection: {selected!r}")
-            by_id = {str(item["id"]): item for item in dossiers_list}
-            dossiers_list = [by_id[did] for did in matched["dossier_ids"] if did in by_id]
-        return {
-            "schema_version": "research-dossiers-local/1",
-            "dossiers": dossiers_list,
-            "collections": collections,
-            "unassigned_dossier_ids": unassigned_ids,
-            "selected_collection": selected,
-        }
-
-    return {
+    result: dict[str, Any] = {
         "schema_version": "research-dossiers-local/1",
         "dossiers": dossiers_list,
         "collections": collections,
         "unassigned_dossier_ids": unassigned_ids,
     }
+    if collection is not None:
+        selected = collection.strip()
+        result["dossiers"] = _collection_members(dossiers_list, collections, unassigned_ids, selected)
+        result["selected_collection"] = selected
+    return result
 
 
 def save_dossier_collection(
@@ -335,6 +336,29 @@ def set_dossier_collections(
     return _list_dossiers(snapshot, settings={"dossier_collections": serialized})
 
 
+_ConfigSnapshot = tuple[tuple[int, ...] | None, bytes]
+
+
+def _read_term_settings(
+    root: Path, expected: _ConfigSnapshot | None,
+) -> tuple[_ConfigSnapshot, dict[str, Any]]:
+    from ..config import project_config_snapshot, read_explicit_project_config
+
+    observed = project_config_snapshot(root / "lixity.toml", maximum_bytes=65536)
+    if expected is not None and observed != expected:
+        raise ValueError("Project config changed while saving; nothing was overwritten")
+    return observed, read_explicit_project_config(root, maximum_bytes=65536)
+
+
+def _commit_term_settings(root: Path, serialized: dict[str, Any], observed: _ConfigSnapshot) -> None:
+    from ..config import prepare_project_settings
+
+    prepared = prepare_project_settings(root, {"terms": serialized})
+    if prepared.original != observed:
+        raise ValueError("Project config changed while saving; nothing was overwritten")
+    prepared.commit()
+
+
 def save_term_profile(
     project: str | Path,
     term: str,
@@ -349,22 +373,12 @@ def save_term_profile(
     expected_config_snapshot: tuple[tuple[int, ...] | None, bytes] | None = None,
 ) -> dict[str, Any]:
     """Create or update one author-chosen term/prop profile in lixity.toml without archive writes."""
-    from ..config import (
-        prepare_project_settings,
-        project_config_snapshot,
-        read_explicit_project_config,
-    )
     from ..terms import parse_terms
 
     repository = Repository(project)
     snapshot = repository.snapshot()
     try:
-        observed_config = project_config_snapshot(
-            repository.root / "lixity.toml", maximum_bytes=65536
-        )
-        if expected_config_snapshot is not None and observed_config != expected_config_snapshot:
-            raise ValueError("Project config changed while saving; nothing was overwritten")
-        current_settings = read_explicit_project_config(repository.root, maximum_bytes=65536)
+        observed_config, current_settings = _read_term_settings(repository.root, expected_config_snapshot)
         terms_map = {
             name: profile.model_dump(exclude_none=True)
             for name, profile in parse_terms(current_settings.get("terms")).items()
@@ -385,10 +399,7 @@ def save_term_profile(
         serialized = {
             name: profile.model_dump(exclude_none=True) for name, profile in validated.items()
         }
-        prepared = prepare_project_settings(repository.root, {"terms": serialized})
-        if prepared.original != observed_config:
-            raise ValueError("Project config changed while saving; nothing was overwritten")
-        prepared.commit()
+        _commit_term_settings(repository.root, serialized, observed_config)
     except (ValidationError, ValueError) as error:
         raise ResearchError(f"Invalid term profile: {error}") from error
     return {
@@ -409,22 +420,12 @@ def delete_term_profile(
     expected_config_snapshot: tuple[tuple[int, ...] | None, bytes] | None = None,
 ) -> dict[str, Any]:
     """Delete one configured term/prop profile from lixity.toml without archive writes."""
-    from ..config import (
-        prepare_project_settings,
-        project_config_snapshot,
-        read_explicit_project_config,
-    )
     from ..terms import parse_terms
 
     repository = Repository(project)
     snapshot = repository.snapshot()
     try:
-        observed_config = project_config_snapshot(
-            repository.root / "lixity.toml", maximum_bytes=65536
-        )
-        if expected_config_snapshot is not None and observed_config != expected_config_snapshot:
-            raise ValueError("Project config changed while saving; nothing was overwritten")
-        current_settings = read_explicit_project_config(repository.root, maximum_bytes=65536)
+        observed_config, current_settings = _read_term_settings(repository.root, expected_config_snapshot)
         terms_map = dict(parse_terms(current_settings.get("terms")))
     except (ValidationError, ValueError) as error:
         raise ResearchError(f"Invalid term configuration: {error}") from error
@@ -435,10 +436,7 @@ def delete_term_profile(
         name: profile.model_dump(exclude_none=True) for name, profile in terms_map.items()
     }
     try:
-        prepared = prepare_project_settings(repository.root, {"terms": serialized})
-        if prepared.original != observed_config:
-            raise ValueError("Project config changed while saving; nothing was overwritten")
-        prepared.commit()
+        _commit_term_settings(repository.root, serialized, observed_config)
     except ValueError as error:
         raise ResearchError(f"Could not update term configuration: {error}") from error
     return {
@@ -514,6 +512,109 @@ def get_dossier(
     )
 
 
+def _dossier_section(
+    snapshot: Snapshot, dossier: Dossier, section: str, spans: list[_Section],
+    sections: dict[str, str], editable_sections: list[str], availability: dict[str, Any],
+    decision_reviews: list[dict[str, Any]],
+) -> dict[str, Any]:
+    matches = [span for span in spans if span.title.casefold() == section.strip().casefold()]
+    if len(matches) > 1:
+        raise ResearchError(
+            f"Section '{section}' is ambiguous: {len(matches)} headings share this title; read the full dossier"
+        )
+    matched = next((k for k in sections if k.casefold() == section.strip().casefold()), None)
+    if matched is None:
+        raise ResearchError(
+            f"Section '{section}' not found in dossier; available: {', '.join(sections.keys()) or 'none'}"
+        )
+    selected_content = (
+        dossier.body[
+            matches[0].content_start : _section_subtree_end(
+                spans, matches[0], len(dossier.body)
+            )
+        ].strip("\r\n")
+        if matches
+        else sections[matched]
+    )
+    return {
+        "id": dossier.id,
+        **availability,
+        "project_id": snapshot.project.id,
+        "images": resolve_dossier_images(snapshot, selected_content),
+        "media": resolve_dossier_media(snapshot, selected_content),
+        "title": dossier.title,
+        "revision": dossier.revision,
+        "snapshot": snapshot.digest,
+        "section": matched,
+        "section_level": matches[0].level if matches else None,
+        "editable_sections": editable_sections,
+        "content": selected_content,
+        "decision_reviews": decision_reviews,
+        "review_needed": any(r["status"] == "review_needed" for r in decision_reviews),
+    }
+
+
+def _dossier_overview(
+    repository: Repository, snapshot: Snapshot, dossier: Dossier, *,
+    summary: bool, include_citations: bool, sections: dict[str, str],
+    editable_sections: list[str], availability: dict[str, Any],
+    decision_reviews: list[dict[str, Any]],
+) -> dict[str, Any]:
+    if summary:
+        display_body = dossier_display_body(snapshot, dossier)
+    reader = EvidenceCitationReader(repository, snapshot)
+    resolved_citations = (
+        [reader.read(ref) for ref in dossier.evidence_refs] if include_citations else []
+    )
+
+    common = {
+        "id": dossier.id,
+        **availability,
+        "project_id": snapshot.project.id,
+        "images": resolve_dossier_images(snapshot, dossier.body),
+        "media": resolve_dossier_media(snapshot, dossier.body),
+        "title": dossier.title,
+        "language": dossier.language,
+        "tags": dossier.tags,
+        "origin": dossier_origin(snapshot, dossier),
+    }
+    if summary:
+        return {
+            **common,
+            "revision": dossier.revision,
+            "snapshot": snapshot.digest,
+            "created_at": dossier.created_at,
+            "created_by": dossier.created_by,
+            "body_length": len(dossier.body),
+            "sections": list(sections.keys()),
+            "editable_sections": editable_sections,
+            "citation_count": len(dossier.evidence_refs),
+            "geography_feature_count": len(dossier.geography.features) if dossier.geography else 0,
+            "geography_summary": summarize_geography(dossier.geography),
+            "excerpt": display_body[:500] + ("..." if len(display_body) > 500 else ""),
+            "decision_reviews": decision_reviews,
+            "review_needed": any(r["status"] == "review_needed" for r in decision_reviews),
+            "source_updates": source_updates(resolved_citations) if include_citations else [],
+        }
+    return {
+        **common,
+        "body": dossier.body,
+        "geography": dossier.geography.model_dump(mode="json") if dossier.geography else None,
+        "geography_summary": summarize_geography(dossier.geography),
+        "sections": list(sections.keys()),
+        "editable_sections": editable_sections,
+        "section_map": sections,
+        "created_at": dossier.created_at,
+        "created_by": dossier.created_by,
+        "citations": resolved_citations,
+        "revision": dossier.revision,
+        "snapshot": snapshot.digest,
+        "source_updates": source_updates(resolved_citations),
+        "decision_reviews": decision_reviews,
+        "review_needed": any(r["status"] == "review_needed" for r in decision_reviews),
+    }
+
+
 def _get_dossier(
     repository: Repository,
     snapshot: Snapshot,
@@ -569,124 +670,22 @@ def _get_dossier(
             "media": resolve_dossier_media(snapshot, content),
             "editable_sections": editable_sections,
         }
-        if manuscript is not None:
-            res["manuscript_evidence"] = dossier_manuscript_evidence(
-                repository.root, dossier.id, manuscript=manuscript
-            )
-        return res
-    if summary:
-        display_body = dossier_display_body(snapshot, dossier)
-        reader = EvidenceCitationReader(repository, snapshot)
-        resolved_citations = (
-            [reader.read(ref) for ref in dossier.evidence_refs] if include_citations else []
+    elif section is not None and not summary:
+        res = _dossier_section(
+            snapshot, dossier, section, spans, sections, editable_sections, availability, decision_reviews,
         )
-        res = {
-            "id": dossier.id,
-            **availability,
-            "project_id": snapshot.project.id,
-            "images": resolve_dossier_images(snapshot, dossier.body),
-            "media": resolve_dossier_media(snapshot, dossier.body),
-            "title": dossier.title,
-            "language": dossier.language,
-            "tags": dossier.tags,
-            "origin": dossier_origin(snapshot, dossier),
-            "revision": dossier.revision,
-            "snapshot": snapshot.digest,
-            "created_at": dossier.created_at,
-            "created_by": dossier.created_by,
-            "body_length": len(dossier.body),
-            "sections": list(sections.keys()),
-            "editable_sections": editable_sections,
-            "citation_count": len(dossier.evidence_refs),
-            "geography_feature_count": len(dossier.geography.features) if dossier.geography else 0,
-            "geography_summary": summarize_geography(dossier.geography),
-            "excerpt": display_body[:500] + ("..." if len(display_body) > 500 else ""),
-            "decision_reviews": decision_reviews,
-            "review_needed": any(r["status"] == "review_needed" for r in decision_reviews),
-            "source_updates": source_updates(resolved_citations) if include_citations else [],
-        }
-        if manuscript is not None:
-            res["manuscript_evidence"] = dossier_manuscript_evidence(
-                repository.root, dossier.id, manuscript=manuscript
-            )
-        return res
-
-    if section is not None:
-        matches = [span for span in spans if span.title.casefold() == section.strip().casefold()]
-        if len(matches) > 1:
-            raise ResearchError(
-                f"Section '{section}' is ambiguous: {len(matches)} headings share this title; read the full dossier"
-            )
-        matched = next((k for k in sections if k.casefold() == section.strip().casefold()), None)
-        if matched is None:
-            raise ResearchError(
-                f"Section '{section}' not found in dossier; available: {', '.join(sections.keys()) or 'none'}"
-            )
-        selected_content = (
-            dossier.body[
-                matches[0].content_start : _section_subtree_end(
-                    spans, matches[0], len(dossier.body)
-                )
-            ].strip("\r\n")
-            if matches
-            else sections[matched]
+    else:
+        res = _dossier_overview(
+            repository, snapshot, dossier, summary=summary, include_citations=include_citations,
+            sections=sections, editable_sections=editable_sections, availability=availability,
+            decision_reviews=decision_reviews,
         )
-        res = {
-            "id": dossier.id,
-            **availability,
-            "project_id": snapshot.project.id,
-            "images": resolve_dossier_images(snapshot, selected_content),
-            "media": resolve_dossier_media(snapshot, selected_content),
-            "title": dossier.title,
-            "revision": dossier.revision,
-            "snapshot": snapshot.digest,
-            "section": matched,
-            "section_level": matches[0].level if matches else None,
-            "editable_sections": editable_sections,
-            "content": selected_content,
-            "decision_reviews": decision_reviews,
-            "review_needed": any(r["status"] == "review_needed" for r in decision_reviews),
-        }
-        if manuscript is not None:
-            res["manuscript_evidence"] = dossier_manuscript_evidence(
-                repository.root, dossier.id, manuscript=manuscript
-            )
-        return res
-
-    reader = EvidenceCitationReader(repository, snapshot)
-    resolved_citations = (
-        [reader.read(ref) for ref in dossier.evidence_refs] if include_citations else []
-    )
-
-    res = {
-        "id": dossier.id,
-        **availability,
-        "project_id": snapshot.project.id,
-        "images": resolve_dossier_images(snapshot, dossier.body),
-        "media": resolve_dossier_media(snapshot, dossier.body),
-        "title": dossier.title,
-        "language": dossier.language,
-        "tags": dossier.tags,
-        "origin": dossier_origin(snapshot, dossier),
-        "body": dossier.body,
-        "geography": dossier.geography.model_dump(mode="json") if dossier.geography else None,
-        "geography_summary": summarize_geography(dossier.geography),
-        "sections": list(sections.keys()),
-        "editable_sections": editable_sections,
-        "section_map": sections,
-        "created_at": dossier.created_at,
-        "created_by": dossier.created_by,
-        "citations": resolved_citations,
-        "revision": dossier.revision,
-        "snapshot": snapshot.digest,
-        "source_updates": source_updates(resolved_citations),
-        "decision_reviews": decision_reviews,
-        "review_needed": any(r["status"] == "review_needed" for r in decision_reviews),
-    }
     if manuscript is not None:
         res["manuscript_evidence"] = dossier_manuscript_evidence(
             repository.root, dossier.id, manuscript=manuscript
         )
+    if preamble or section is not None or summary:
+        return res
     if include_character_binding and revision is None and _generated_character_name(snapshot, dossier.id):
         res["character_analysis_available"] = True
     display_body = dossier_display_body(snapshot, dossier)

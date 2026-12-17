@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Organize research panel and project dialog rendering by task and separate CLI command handlers
+  from option registration, project resolution and document analysis. Share
+  term settings checks and dossier metadata across research views.
+
 - Stop microphone capture if the caller disconnects during startup. Report
   desktop window, log rotation and staging cleanup failures without recording
   paths or device names. Surface a failed workspace launch on the main thread.

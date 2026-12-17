@@ -60,51 +60,24 @@ def _project_destination(
     )
 
 
-def render_project_modals(
-    labels: Mapping[str, str] | None = None,
-    language_key: str = "generic",
-    language_options: Sequence[Any] | None = None,
-    *,
-    current_language: str | None = None,
-    project_create_base: str = "",
-) -> str:
-    """Renders the project wizard and research revision modal dialogs."""
-
-    L = panel_label(labels)
-
-    # Creation requires a concrete profile. Preserve the placeholder if the
-    # current settings use detection or a profile the host does not offer.
-    choices = language_options if language_options is not None else analysis_language_options(labels)
-    project_languages = [(code, name) for code, name in choices if code in LANGUAGE_CHOICES and code != "auto"]
-    configured = current_language if current_language is not None else language_key
-    selected = configured if any(code == configured for code, _name in project_languages) else ""
-
-    def project_language_options() -> str:
-        placeholder = f'<option value="" disabled{" selected" if not selected else ""}>{L("wizard_choose_language")}</option>'
-        return placeholder + "".join(
-            f'<option value="{esc(code)}"{" selected" if code == selected else ""}>{esc(name)}</option>'
-            for code, name in project_languages
-        )
-
-    close_lbl = label(labels, "modal_close")
-    parts: list[str] = []
-    parts.append(
-        modal_shell(
-            "modal-runtime",
-            "runtime-title",
-            L("runtime_title"),
-            '<div class="modal-body">'
-            + status_banner("runtime-status", css_class="")
-            + '<div id="runtime-content"></div>'
-            f'<p class="ctl-note">{L("runtime_scope_note")}</p></div>',
-            close_label=close_lbl,
-            footer_html=modal_footer(
-                f'<button type="button" class="ctl" data-close-modal aria-keyshortcuts="Escape">{L("modal_close")}</button>'
-                f'<button type="button" class="ctl" id="runtime-refresh">{L("runtime_refresh")}</button>'
-            ),
-        )
+def _runtime_modal(L: Callable[[str], str], close_lbl: str) -> str:
+    return modal_shell(
+        "modal-runtime",
+        "runtime-title",
+        L("runtime_title"),
+        '<div class="modal-body">'
+        + status_banner("runtime-status", css_class="")
+        + '<div id="runtime-content"></div>'
+        f'<p class="ctl-note">{L("runtime_scope_note")}</p></div>',
+        close_label=close_lbl,
+        footer_html=modal_footer(
+            f'<button type="button" class="ctl" data-close-modal aria-keyshortcuts="Escape">{L("modal_close")}</button>'
+            f'<button type="button" class="ctl" id="runtime-refresh">{L("runtime_refresh")}</button>'
+        ),
     )
 
+
+def _site_export_modal(L: Callable[[str], str], close_lbl: str) -> str:
     site_export_body: list[str] = [
         '<form id="site-export-form" class="modal-body" method="dialog">',
         f'<p class="ctl-note">{L("site_export_intro")}</p>',
@@ -150,31 +123,27 @@ def render_project_modals(
         status_banner("site-export-status"),
         '</form>',
     ]
-    parts.append(
-        modal_shell(
-            "modal-site-export",
-            "site-export-title",
-            L("site_export"),
-            "".join(site_export_body),
-            close_label=close_lbl,
-            extra_attrs="data-requires-write",
-            footer_html=modal_footer(
-                f'<button type="button" class="ctl" data-close-modal aria-keyshortcuts="Escape">{L("modal_cancel")}</button>'
-                f'<button type="submit" form="site-export-form" class="ctl" id="site-export-check">{L("site_export_check")}</button>'
-                f'<span id="site-export-note-warning" class="ctl-note">{L("site_export_work_notes")}</span>'
-                f'<button type="submit" aria-describedby="site-export-note-warning" form="site-export-form" class="ctl primary" id="site-export-download">{L("site_export_download")}</button>'
-            ),
-        )
+    return modal_shell(
+        "modal-site-export",
+        "site-export-title",
+        L("site_export"),
+        "".join(site_export_body),
+        close_label=close_lbl,
+        extra_attrs="data-requires-write",
+        footer_html=modal_footer(
+            f'<button type="button" class="ctl" data-close-modal aria-keyshortcuts="Escape">{L("modal_cancel")}</button>'
+            f'<button type="submit" form="site-export-form" class="ctl" id="site-export-check">{L("site_export_check")}</button>'
+            f'<span id="site-export-note-warning" class="ctl-note">{L("site_export_work_notes")}</span>'
+            f'<button type="submit" aria-describedby="site-export-note-warning" form="site-export-form" class="ctl primary" id="site-export-download">{L("site_export_download")}</button>'
+        ),
     )
 
-    # Modal: New Project (with Import & From-Scratch Tabs)
-    lang_options_html = project_language_options()
-    create_body = [
-        '    <div class="modal-tabs" role="tablist" aria-labelledby="modal-create-title">',
-        f'      <button type="button" class="modal-tab-btn active" role="tab" id="tab-btn-import" aria-controls="tab-pane-import" aria-selected="true" data-tab-target="tab-pane-import">{L("wizard_import_tab")}</button>',
-        f'      <button type="button" class="modal-tab-btn" role="tab" id="tab-btn-scratch" aria-controls="tab-pane-scratch" aria-selected="false" data-tab-target="tab-pane-scratch">{L("wizard_scratch_tab")}</button>',
-        '    </div>',
-        f'    <p class="ctl-note modal-intro">{L("wizard_intro")}</p>',
+
+def _import_tab(
+    L: Callable[[str], str], labels: Mapping[str, str] | None,
+    lang_options_html: str, project_create_base: str,
+) -> str:
+    return "".join((
         '    <div class="modal-tab-pane active" id="tab-pane-import" role="tabpanel" aria-labelledby="tab-btn-import">',
         '      <form id="form-project-import" class="modal-form" method="dialog">',
         '        <div class="modal-body">',
@@ -227,6 +196,14 @@ def render_project_modals(
         ),
         '      </form>',
         '    </div>',
+    ))
+
+
+def _scratch_tab(
+    L: Callable[[str], str], labels: Mapping[str, str] | None,
+    lang_options_html: str, project_create_base: str,
+) -> str:
+    return "".join((
         '    <div class="modal-tab-pane" id="tab-pane-scratch" role="tabpanel" aria-labelledby="tab-btn-scratch" hidden>',
         '      <form id="form-project-create" class="modal-form" method="dialog">',
         '        <div class="modal-body">',
@@ -279,18 +256,10 @@ def render_project_modals(
         ),
         '      </form>',
         '    </div>',
-    ]
-    parts.append(
-        modal_shell(
-            "modal-project-create",
-            "modal-create-title",
-            L("create_project"),
-            "".join(create_body),
-            close_label=close_lbl,
-            extra_attrs="data-requires-write",
-        )
-    )
+    ))
 
+
+def _open_project_modal(L: Callable[[str], str], close_lbl: str, labels: Mapping[str, str] | None) -> str:
     # Modal: Open Project
     open_body = [
         '    <form id="form-project-open" class="modal-body" method="dialog">',
@@ -339,21 +308,22 @@ def render_project_modals(
         ),
         '    </form>',
     ]
-    parts.append(
-        modal_shell(
-            "modal-project-open",
-            "modal-open-title",
-            help_term(labels, "open_existing", L("open_project")),
-            "".join(open_body),
-            close_label=close_lbl,
-            extra_attrs="data-requires-write",
-            footer_html=modal_footer(
-                f'<button type="button" class="ctl" data-close-modal aria-keyshortcuts="Escape">{L("modal_cancel")}</button>'
-                f'<button type="submit" form="form-project-open" class="ctl primary" id="btn-submit-open-project">{L("open")}</button>'
-            ),
-        )
+    return modal_shell(
+        "modal-project-open",
+        "modal-open-title",
+        help_term(labels, "open_existing", L("open_project")),
+        "".join(open_body),
+        close_label=close_lbl,
+        extra_attrs="data-requires-write",
+        footer_html=modal_footer(
+            f'<button type="button" class="ctl" data-close-modal aria-keyshortcuts="Escape">{L("modal_cancel")}</button>'
+            f'<button type="submit" form="form-project-open" class="ctl primary" id="btn-submit-open-project">{L("open")}</button>'
+        ),
     )
 
+
+def _revision_modals(L: Callable[[str], str], close_lbl: str) -> str:
+    parts: list[str] = []
     # One editor and history view for all authored research record kinds.
     revision_body = [
         f'    <p class="ctl-note research-revision-meta" id="research-revision-stage-help" hidden>{L("research_dossier_draft_revision_help")}</p>',
@@ -430,7 +400,7 @@ def render_project_modals(
             extra_attrs="data-requires-write",
             footer_html=modal_footer(
                 f'<button type="button" class="ctl" id="research-revision-batch-clear">{L("research_revision_batch_clear")}</button>'
-                f'<button type="button" class="ctl" data-close-modal aria-keyshortcuts="Escape">{L("modal_cancel" if False else "research_revision_batch_close")}</button>'
+                f'<button type="button" class="ctl" data-close-modal aria-keyshortcuts="Escape">{L("research_revision_batch_close")}</button>'
                 f'<button type="button" class="ctl" id="research-revision-batch-check">{L("research_revision_batch_check")}</button>'
                 f'<button type="button" class="ctl primary" id="research-revision-batch-apply" disabled>{L("research_revision_batch_apply")}</button>'
             ),
@@ -438,3 +408,57 @@ def render_project_modals(
     )
 
     return "".join(parts)
+
+
+def render_project_modals(
+    labels: Mapping[str, str] | None = None,
+    language_key: str = "generic",
+    language_options: Sequence[Any] | None = None,
+    *,
+    current_language: str | None = None,
+    project_create_base: str = "",
+) -> str:
+    """Renders the project wizard and research revision modal dialogs."""
+
+    L = panel_label(labels)
+
+    # Creation requires a concrete profile. Preserve the placeholder if the
+    # current settings use detection or a profile the host does not offer.
+    choices = language_options if language_options is not None else analysis_language_options(labels)
+    project_languages = [(code, name) for code, name in choices if code in LANGUAGE_CHOICES and code != "auto"]
+    configured = current_language if current_language is not None else language_key
+    selected = configured if any(code == configured for code, _name in project_languages) else ""
+
+    def project_language_options() -> str:
+        placeholder = f'<option value="" disabled{" selected" if not selected else ""}>{L("wizard_choose_language")}</option>'
+        return placeholder + "".join(
+            f'<option value="{esc(code)}"{" selected" if code == selected else ""}>{esc(name)}</option>'
+            for code, name in project_languages
+        )
+
+    close_lbl = label(labels, "modal_close")
+    # Modal: New Project (with Import & From-Scratch Tabs)
+    lang_options_html = project_language_options()
+    create_body = [
+        '    <div class="modal-tabs" role="tablist" aria-labelledby="modal-create-title">',
+        f'      <button type="button" class="modal-tab-btn active" role="tab" id="tab-btn-import" aria-controls="tab-pane-import" aria-selected="true" data-tab-target="tab-pane-import">{L("wizard_import_tab")}</button>',
+        f'      <button type="button" class="modal-tab-btn" role="tab" id="tab-btn-scratch" aria-controls="tab-pane-scratch" aria-selected="false" data-tab-target="tab-pane-scratch">{L("wizard_scratch_tab")}</button>',
+        '    </div>',
+        f'    <p class="ctl-note modal-intro">{L("wizard_intro")}</p>',
+        _import_tab(L, labels, lang_options_html, project_create_base),
+        _scratch_tab(L, labels, lang_options_html, project_create_base),
+    ]
+    return "".join((
+        _runtime_modal(L, close_lbl),
+        _site_export_modal(L, close_lbl),
+        modal_shell(
+            "modal-project-create",
+            "modal-create-title",
+            L("create_project"),
+            "".join(create_body),
+            close_label=close_lbl,
+            extra_attrs="data-requires-write",
+        ),
+        _open_project_modal(L, close_lbl, labels),
+        _revision_modals(L, close_lbl),
+    ))

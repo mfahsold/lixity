@@ -1605,6 +1605,567 @@ def _cmd_analysis_report(
     raise ValueError("Unknown textual analysis report")
 
 
+def _add_backup_options(p: argparse.ArgumentParser, name: str) -> bool:
+    if name == "project-backup":
+        p.add_argument("--project", required=True)
+        p.add_argument("--manuscript", required=True, help="Project-relative manuscript file")
+        p.add_argument("--settings", action="append", default=[], help="Root settings file; repeatable")
+        p.add_argument("--attachment", action="append", default=[], help="Selected project-relative file; repeatable")
+        p.add_argument("--include-manuscript-editions", action="store_true", help="Include registered manuscripts, project settings and chapter review baselines")
+        p.add_argument("--include-audio-editions", action="store_true", help="Include listening editions and their recordings for this manuscript")
+        p.add_argument("--include-recovery", action="store_true", help="Include private recovery copies for this manuscript")
+        p.add_argument("--output", required=True, help="New bundle directory outside project")
+        return True
+    if name == "project-restore":
+        p.add_argument("--from", dest="bundle", required=True)
+        p.add_argument("--to", dest="target", required=True)
+        return True
+    return False
+
+
+def _add_recording_options(p: argparse.ArgumentParser, name: str) -> bool:
+    from .cli_help import AUDIO_OPTION_HELP
+
+    if name in ("audio-inspect", "audio-verify"):
+        p.add_argument("audio", help="WAV, FLAC or MP3 audio file (read-only)")
+        p.add_argument("--plan", required=name == "audio-verify", help="Exported JSON direction timeline")
+        p.add_argument("--transcript", help="Timestamped lixity-audio-transcript/1 JSON tied to this audio SHA-256")
+        p.add_argument("--language", default="en", help="Explicit tokenization language (default: en)")
+        p.add_argument("--json", action="store_true", help="JSON output (also the default)")
+        return True
+    if name == "audio-transcribe":
+        from .speech_transcription import DEFAULT_BASE_URL, DEFAULT_MODEL
+        p.add_argument("audio", help="WAV, FLAC or MP3 audio file sent to the explicit service")
+        p.add_argument("--base-url", default=DEFAULT_BASE_URL,
+                       help="MLX-Audio OpenAI-compatible base URL (default: local service)")
+        p.add_argument("--model", default=DEFAULT_MODEL, help="MLX-Audio transcription model")
+        p.add_argument("--language", default=None, help="Optional explicit transcription language code")
+        p.add_argument("-o", "--output", help="Write transcription JSON atomically")
+        return True
+    if name == "audio-import-transcript":
+        p.add_argument("audio", help="Reference WAV, FLAC or MP3 file for SHA-256 binding")
+        p.add_argument("transcript", help=AUDIO_OPTION_HELP[name]['transcript'])
+        p.add_argument("-o", "--output", help=AUDIO_OPTION_HELP[name]['--output'])
+        p.add_argument("--model", help=AUDIO_OPTION_HELP[name]['--model'])
+        p.add_argument("--language", default="en", help="Explicit tokenization language (default: en)")
+        return True
+    if name == "audio-status":
+        p.add_argument("--project", help="Explicit project root; omit to inspect workers only")
+        p.add_argument("--engine", choices=(*NATIVE_ENGINES, *EXTERNAL_ENGINES), help="Compare this model variant instead of the selected profile")
+        p.add_argument("--json", action="store_true", help="Machine-readable status")
+        return True
+    if name == "audio-microphone":
+        p.add_argument("action", nargs="?", default="status", choices=("status", "set", "devices", "calibrate"), help=AUDIO_OPTION_HELP[name]['action'])
+        p.add_argument("--gain", type=int, default=None, help=AUDIO_OPTION_HELP[name]['--gain'])
+        p.add_argument("--device", default=None, help=AUDIO_OPTION_HELP[name]['--device'])
+        p.add_argument("--card", default=None, help=AUDIO_OPTION_HELP[name]['--card'])
+        p.add_argument("--control", help=AUDIO_OPTION_HELP[name]['--control'])
+        p.add_argument("--json", action="store_true", help="Machine-readable JSON output")
+        return True
+    if name == "audio-calibrate":
+        from .speech_record import DEFAULT_CALIBRATION_COUNTDOWN, DEFAULT_CALIBRATION_SECONDS
+
+        p.add_argument("--gain", type=int, default=None, help=AUDIO_OPTION_HELP[name]['--gain'])
+        p.add_argument("--duration", type=float, default=DEFAULT_CALIBRATION_SECONDS, help=AUDIO_OPTION_HELP[name]['--duration'])
+        p.add_argument("--countdown", type=float, default=DEFAULT_CALIBRATION_COUNTDOWN, help="Prep countdown delay in seconds (default: %(default)s)")
+        p.add_argument("--device", default=None, help=AUDIO_OPTION_HELP[name]['--device'])
+        p.add_argument("--json", action="store_true", help="Machine-readable JSON calibration result")
+        return True
+    if name == "audio-import":
+        from .speech_artifacts_cli import configure
+        configure(p)
+        return True
+    return False
+
+
+def _add_reference_options(p: argparse.ArgumentParser, name: str) -> bool:
+    from .cli_help import AUDIO_OPTION_HELP
+
+    if name == "audio-reference":
+        from .speech_recording_settings import (
+            DEFAULT_SHORT_REFERENCE_SECONDS,
+            MAX_REFERENCE_SECONDS,
+            MIN_REFERENCE_SECONDS,
+        )
+        from .speech_worker import MAX_REFERENCE_BYTES
+
+        p.add_argument("action", choices=("create", "inspect", "record", "generate", "calibration-text", "probe-script", "reference-take"))
+        p.add_argument("--project", default=None, help=AUDIO_OPTION_HELP[name]['--project'])
+        p.add_argument("--audio", help=AUDIO_OPTION_HELP[name]['--audio'].format(
+            minimum=MIN_REFERENCE_SECONDS, maximum=MAX_REFERENCE_SECONDS, mib=MAX_REFERENCE_BYTES // 1024**2,
+        ))
+        p.add_argument("--transcript-file", help=AUDIO_OPTION_HELP[name]['--transcript-file'])
+        p.add_argument("--transcript", default=None, help="record/generate: exact inline transcript text")
+        p.add_argument("--reference-id", help="inspect: saved reference identity to measure")
+        p.add_argument("--duration", type=float, help=AUDIO_OPTION_HELP[name]['--duration'].format(
+            minimum=MIN_REFERENCE_SECONDS, maximum=MAX_REFERENCE_SECONDS, default=DEFAULT_SHORT_REFERENCE_SECONDS,
+        ))
+        p.add_argument("--gain", type=int, default=None, help=AUDIO_OPTION_HELP[name]['--gain'])
+        p.add_argument("--device", default=None, help="record: hardware capture device")
+        p.add_argument("--calibration-text", action="store_true", help="record: read the standard phonetically balanced calibration text")
+        p.add_argument("--variant", choices=("phonetic", "short"), default="phonetic", help=AUDIO_OPTION_HELP[name]['--variant'])
+        p.add_argument("--language", dest="audio_reference_language", default=None, choices=("de", "en"), help=AUDIO_OPTION_HELP[name]['--language'])
+        p.add_argument("--voice-description", default=None, help="generate: description of the voice to synthesize")
+        p.add_argument("--words-per-minute", type=float, default=130, help="reference-take: measured or estimated reading rate")
+        p.add_argument("--target-seconds", type=int, default=150, help=AUDIO_OPTION_HELP[name]['--target-seconds'])
+        p.add_argument("-o", "--output", help=AUDIO_OPTION_HELP[name]['--output'])
+        return True
+    if name == "audio-direction":
+        from .speech_direction_cli import configure
+        p.epilog = None
+        configure(p)
+        return True
+    if name == "audio-migrate":
+        p.add_argument("--project", required=True, help="Explicit project root")
+        schemas = p.add_mutually_exclusive_group()
+        schemas.add_argument("--to-schema-3", action="store_true", help="Prepare a backed-up upgrade for Coqui profiles")
+        schemas.add_argument("--to-schema-4", action="store_true", help="Prepare a backed-up upgrade for external speech providers")
+        schemas.add_argument("--to-schema-5", action="store_true", help="Prepare a backed-up upgrade for phonetics and structured prosody")
+        schemas.add_argument("--to-schema-6", action="store_true", help="Prepare a backed-up upgrade for Official ZONOS3 profiles")
+        p.add_argument("--replace", action="append", default=[], metavar="PROFILE=VOICE",
+                       help=AUDIO_OPTION_HELP[name]['--replace'])
+        p.add_argument("--instructions", action="append", default=[], metavar="PROFILE=TEXT",
+                       help=AUDIO_OPTION_HELP[name]['--instructions'])
+        p.add_argument("--apply", action="store_true", help="Apply the reviewed candidate; default only previews")
+        p.add_argument("--backup", help=AUDIO_OPTION_HELP[name]['--backup'])
+        p.add_argument("--expected-snapshot", help=AUDIO_OPTION_HELP[name]['--expected-snapshot'])
+        return True
+    return False
+
+
+def _add_workspace_options(p: argparse.ArgumentParser, name: str) -> bool:
+    if name == "analysis-review":
+        p.add_argument("--project", required=True, help="Explicit project root")
+        p.add_argument("--manuscript", help="Manuscript within project (default: configured manuscript)")
+        p.add_argument("--language", default=None, help="Explicit analysis language; default: project setting or en")
+        p.add_argument("--tense-model", default=None, help="Explicit installed local syntax model; no download or fallback")
+        p.add_argument("--tense-scope", choices=("all", "narration"), default=None,
+                       help="Grammatical tense scope: all predicates or outside recognized quotations")
+        p.add_argument("--json", action="store_true", help="Complete versioned observation and review identities")
+        p.add_argument("--observation", help="Exact observation ID from a current read")
+        p.add_argument("--status", choices=("kept", "changed", "later"), help="Your decision, never a verified text edit")
+        for name_part in ("source", "analysis", "review"):
+            p.add_argument("--expected-" + name_part + "-sha256", help="Reviewed exact identity required for saving")
+        p.epilog = ("Reads write nothing. To save, supply --observation, --status and all three reviewed "
+                    "--expected-*-sha256 values. Decisions live in .lixity/analysis-review.json, not manuscript prose. "
+                    "Changed text or analysis makes prior decisions stale; deferred items stay open.")
+        return True
+    if name == "project":
+        selector = p.add_mutually_exclusive_group()
+        selector.add_argument("project_path", nargs="?", default=argparse.SUPPRESS,
+                              help="Explicit project folder (default: current directory)")
+        selector.add_argument("--project", dest="project_path", default=argparse.SUPPRESS,
+                              metavar="PATH", help="Explicit project folder (same as positional)")
+        p.add_argument("--json", action="store_true", help="Metadata observation and structural findings as JSON")
+        p.epilog = ("Reads only the selected root and bounded export metadata. No files are moved, "
+                    "created or repaired; research integrity and output freshness are not inferred. "
+                    "Exit 1 indicates structural errors or an unavailable project. "
+                    "Example: lixity project --project ./novel --json")
+        return True
+    if name == "doctor":
+        p.add_argument("--project", dest="diagnose_project", metavar="PATH", help="Inspect this project alongside the service startup context")
+        p.add_argument("--json", action="store_true", help="Machine-readable installation diagnostics")
+        p.add_argument("--port", type=int, default=None, help=f"Service port (default: LIXITY_PORT or {DEFAULT_PORT})")
+        return True
+    if name == "export-site":
+        from .site_contracts import SITE_MODES
+
+        p.add_argument("file", nargs="?", help="Manuscript inside the selected project (default: project manuscript)")
+        p.add_argument("--project", required=True, metavar="PATH", help="Explicit project root")
+        p.add_argument("-o", "--output", help="A new directory for the reading website; existing paths are never overwritten")
+        p.add_argument("--preflight", action="store_true", help="Measure the prepared package without writing it; omit --output")
+        p.add_argument("--language", default=None, help="Analysis language (default: project language or en)")
+        p.add_argument("--include-research", action="store_true", help="Review mode only: include authored research, revision history, cited excerpts and manuscript links")
+        p.add_argument("--include-source-files", action="store_true", help="Include selected source files with redistribution permission; review mode also requires --include-research")
+        p.add_argument("--include-audio", action="store_true", help="Reader mode: include saved chapter WAVs matching the current manuscript, within the chapter cap; never synthesize")
+        p.add_argument("--mode", choices=SITE_MODES, default="review", help="review (default): author workspace; reader: curated novel; companion: notes without novel text")
+        p.add_argument("--local-image-base", metavar="DIR", help="Package local PNG/JPEG references relative to this project directory in reader/companion mode")
+        p.add_argument("--publication-profile", metavar="NAME", help="Required in reader/companion mode: root-local site_publications profile")
+        p.add_argument("--max-chapter", type=int, metavar="N", help="Reader/companion only: last included chapter (0 or higher); later content/assets are omitted")
+        p.add_argument("--analysis", action="append", choices=("chapters", "language", "full", "all"),
+                       help="Reader only: disclose chapters/language (each once), or full alone (all is an alias); default none")
+        p.add_argument("--json", action="store_true", help="JSON output: preflight report with --preflight, export manifest otherwise")
+        p.epilog = (
+            "Creates a portable read-only snapshot, not an authenticated website or backup. "
+            "Open index.html locally or serve the exported directory with static hosting. "
+            "Review all included content before sharing; copying cannot be prevented. "
+            "Exporting does not publish, upload or change the source project."
+        )
+        return True
+    return False
+
+
+def _add_report_options(p: argparse.ArgumentParser, name: str) -> bool:
+    if name == "completion":
+        p.add_argument(
+            "shell",
+            nargs="?",
+            default="bash",
+            choices=("bash", "zsh", "sh"),
+            help="Target shell (default: bash)",
+        )
+        return True
+    if name == "about":
+        p.add_argument(
+            "--json", action="store_true",
+            help="JSON output",
+        )
+        p.add_argument(
+            "--section", choices=ABOUT_SECTIONS,
+            help="Return one metadata section as JSON, retaining version metadata",
+        )
+        return True
+    if name == "scenes":
+        p.add_argument("file", nargs="?", help="Markdown manuscript (default: selected workspace manuscript)")
+        p.add_argument(
+            "--language", default=None, help="Language profile (default: project setting or en)"
+        )
+        p.add_argument("--json", action="store_true", help="JSON output (scene schema v1)")
+        p.add_argument("-o", "--output", help="Write report text or JSON to a file instead of stdout")
+        p.add_argument("--chapter", type=_positive_chapter, metavar="N",
+                       help="Select a canonical chapter number; comparisons retain the full manuscript")
+        scene_selector = p.add_mutually_exclusive_group()
+        scene_selector.add_argument("--scene", type=_scene_identifier, metavar="CHAPTER:SCENE",
+                                    help="Select an exact measured or planned scene ID; --chapter must agree when supplied")
+        scene_selector.add_argument("--latest", action="store_true",
+                                    help="Last measured scene in document order, optionally within --chapter (not modification time)")
+        return True
+    if name == "pacing":
+        from .corridors import GENRE_CORRIDOR_KEYS
+
+        p.add_argument(
+            "--genre",
+            choices=GENRE_CORRIDOR_KEYS,
+            default=None,
+            help="Optional non-prescriptive genre reference corridor for descriptive orientation",
+        )
+    if name == "canvas":
+        p.add_argument("file", nargs="?", help="Markdown manuscript (default: selected workspace manuscript)")
+        p.add_argument(
+            "--language", default=None, help="Language profile (default: project setting or en)"
+        )
+        p.add_argument("-o", "--output", help="Write .canvas file to a path instead of stdout")
+        return True
+    if name == "diff":
+        p.add_argument("base", nargs="?",
+                       help="Base file, or manuscript for revision history (default: project manuscript)")
+        p.add_argument("target", nargs="?", help="Target manuscript file (omit to diff recorded revisions)")
+        p.add_argument("--base-rev", default=None, help="Base revision SHA-256 when diffing recorded revisions")
+        p.add_argument("--target-rev", default=None, help="Target revision SHA-256 when diffing recorded revisions")
+        p.add_argument("--language", default=None, help="Explicit tokenization language (default: project setting or en)")
+        p.add_argument("--json", action="store_true", help="JSON output")
+        return True
+    return False
+
+
+def _add_book_options(p: argparse.ArgumentParser, name: str) -> bool:
+    if name == "build":
+        p.epilog = (
+            "Writes metrics, paragraph profile and style JSON, a style passport, "
+            "a Markdown report and an HTML dashboard under the project's exports/ "
+            "folder. Changed artifacts are archived; identical content is not "
+            "rewritten. Use --dry-run to inspect planned paths without writing. "
+            "This does not switch a running app's project."
+        )
+        p.add_argument("file", nargs="?", help="Markdown manuscript (default: configured manuscript or folder discovery)")
+        p.add_argument(
+            "--language", default=None, help="de|en|fr|es|it|pt|nl|generic|auto (default: project setting or en; auto requests detection)"
+        )
+        p.add_argument("--dry-run", action="store_true", help="Show planned artifacts only")
+        return True
+    if name == "motifs":
+        p.add_argument("file", nargs="?", help="Markdown manuscript (default: manuscript in root-local project config)")
+        p.add_argument(
+            "--motif",
+            action="append",
+            default=[],
+            help="Motif as NAME=REGEX (repeatable)",
+        )
+        p.add_argument("--phrases", type=int, default=3, help="Phrase size (default 3)")
+        p.add_argument(
+            "--language", default=None, help="de|en|fr|es|it|pt|nl|generic|auto (default: project setting or en; auto requests detection)"
+        )
+        p.add_argument("--json", action="store_true", help="JSON output")
+        p.add_argument("-o", "--output", help="Write report text or JSON to a file instead of stdout")
+        return True
+    if name == "characters":
+        p.add_argument("file", nargs="?", help="Markdown manuscript (default: manuscript in root-local project config)")
+        p.add_argument("_extra_files", nargs="*", help=argparse.SUPPRESS)
+        p.add_argument(
+            "--name",
+            action="append",
+            default=[],
+            help="Figure name or alias regex (repeatable; overrides project selection)",
+        )
+        p.add_argument("--names", help="Comma-separated names; omitted uses project characters or legacy names")
+        p.add_argument(
+            "--language", default=None, help="de|en|fr|es|it|pt|nl|generic|auto (default: project setting or en; auto requests detection)"
+        )
+        p.add_argument("--json", action="store_true", help="JSON output")
+        p.add_argument("-o", "--output", help="Write report text or JSON to a file instead of stdout")
+        return True
+    if name == "dashboard":
+        p.description = "Generate a self-contained offline HTML report containing manuscript text, measurements and work-marker notes."
+        p.epilog = (
+            "Open the written HTML file in your browser. It embeds manuscript "
+            "text and notes: review it before sharing. Project changes and "
+            "research writes require the local app: lixity service start --open."
+        )
+        p.add_argument("file", nargs="?", help="Markdown manuscript (default: manuscript in root-local project config)")
+        p.add_argument(
+            "--language", default=None, help="de|en|fr|es|it|pt|nl|generic|auto (default: project setting or en; auto requests detection)"
+        )
+        p.add_argument("--names", help="Comma-separated figure names (character panel)")
+        p.add_argument("-o", "--output", help="HTML target file (default: lixity-dashboard.html)")
+        return True
+    return False
+
+
+def _add_speech_options(p: argparse.ArgumentParser, name: str) -> bool:
+    from .cli_help import AUDIO_OPTION_HELP
+
+    if name in ("read-aloud", "audio-export-plan"):
+        p.epilog = None
+        p.add_argument("file", nargs="?", help="Markdown manuscript (default: configured manuscript or folder discovery)")
+        p.add_argument("-o", "--output", help=AUDIO_OPTION_HELP[name]['--output'])
+        p.add_argument("--chapter", type=int, default=None, help=AUDIO_OPTION_HELP[name]['--chapter'])
+        p.add_argument("--language", default=None, help=AUDIO_OPTION_HELP[name]['--language'])
+        p.add_argument("--profile", default=None, help="Saved project audio profile (default: selected project profile)")
+        p.add_argument("--plan-only", action="store_true", help=AUDIO_OPTION_HELP[name]['--plan-only'])
+        exports = p.add_mutually_exclusive_group()
+        exports.add_argument("--ssml", action="store_true", help="Export W3C SSML; implies --plan-only; unsupported controls are reported on stderr")
+        exports.add_argument("--timeline", action="store_true", help="Export a lossless direction timeline as JSON; implies --plan-only")
+        p.add_argument("--base-url", help="Explicit OpenAI-compatible service URL; only contacted when rendering")
+        p.add_argument("--model", help="External provider model identifier")
+        p.add_argument("--api-key-env", help="Environment variable containing the provider credential (never the credential itself)")
+        p.add_argument("--supports-instructions", action="store_true", default=None, help="Declare that this external provider accepts delivery instructions")
+        previews = p.add_mutually_exclusive_group()
+        previews.add_argument("--preview", action="store_true", help="Preview the first anchored paragraph or list item")
+        previews.add_argument("--preview-line", type=int, help="Preview the anchored paragraph or list item containing this source line")
+        p.add_argument("--progress", action="store_true", help="Report segment progress and estimated remaining time to stderr")
+        p.add_argument("--no-direction", action="store_true", help="Ignore saved passage direction, range voice assignments and pauses for this invocation")
+        p.add_argument("--instructions", default=None, help="Delivery instructions for this invocation; selected engine must support free-text direction")
+        p.add_argument("--engine", choices=(*NATIVE_ENGINES, *EXTERNAL_ENGINES), default=None, help=AUDIO_OPTION_HELP[name]['--engine'])
+        p.add_argument("--voice-description", default=None, help="VoiceDesign voice description")
+        p.add_argument("--reference-id", default=None, help="Project-local saved voice reference identity")
+        p.add_argument("--voice", default=None, help=AUDIO_OPTION_HELP[name]['--voice'])
+        p.add_argument("--speed", type=float, default=None, help="Override all profile tempo factors for this render (0.5–2.0; FFmpeg required unless 1.0)")
+        p.add_argument("--speech-target", choices=("local", "jetson"), default="local", help=AUDIO_OPTION_HELP[name]['--speech-target'])
+        p.add_argument("--no-audio-cache", action="store_true", help="Render without reading or retaining reusable audio segments")
+        p.add_argument("--fresh-audio", action="store_true", help=AUDIO_OPTION_HELP[name]['--fresh-audio'])
+        p.add_argument("--keep-markers", action="store_true", help="Read editorial markers aloud instead of omitting them")
+        if name == "audio-export-plan":
+            p.set_defaults(plan_only=True, timeline=True)
+        return True
+    return False
+
+
+def _add_server_options(p: argparse.ArgumentParser, name: str) -> bool:
+    if name == "serve":
+        p.epilog = (
+            "Keeps the server in this terminal; Ctrl+C stops it. Use "
+            "--no-project to start an empty workspace. For the managed app, "
+            "use lixity service start --open; service stop only manages "
+            "instances created by that controller."
+        )
+        p.add_argument("--_service-token", help=argparse.SUPPRESS)
+        p.add_argument("--_desktop-mode", action="store_true", help=argparse.SUPPRESS)
+        p.add_argument(
+            "path",
+            nargs="?",
+            default=None,
+            help="Manuscript file or workspace folder (default: LIXITY_DIR or current folder)",
+        )
+        p.add_argument(
+            "--host", default=DEFAULT_HOST, help=f"Bind address (default: {DEFAULT_HOST})"
+        )
+        p.add_argument(
+            "--port", type=int, default=DEFAULT_PORT, help=f"Port (default: {DEFAULT_PORT})"
+        )
+        p.add_argument(
+            "--language",
+            default=None,
+            help="Language profile (default: project setting or en; auto is explicit)",
+        )
+        p.add_argument("--title", default=None, help="Dashboard title (default: filename)")
+        p.add_argument("--open", action="store_true", help="Open dashboard in browser")
+        p.add_argument(
+            "--no-project",
+            action="store_true",
+            help="Start without preloading a project",
+        )
+        p.add_argument(
+            "--research-project",
+            "--research-dir",
+            dest="research_project",
+            default=None,
+            help="Explicit research project root for evidence management",
+        )
+        p.add_argument(
+            "--debug",
+            action="store_true",
+            help="Enable verbose request logging, stack traces, and browser devtools debugging",
+        )
+        return True
+    return False
+
+
+def _add_excerpt_options(p: argparse.ArgumentParser, name: str) -> None:
+    if name == "excerpt":
+        from .excerpt import EXCERPT_FORMATS
+
+        p.formatter_class = argparse.RawDescriptionHelpFormatter
+        p.epilog = (
+            "Select exactly one source:\n"
+            "  lixity excerpt manuscript.md --paragraph 3 --context 1\n"
+            "  lixity excerpt manuscript.md --range 3-7 --marks markers --format markdown\n"
+            "  lixity excerpt manuscript.md --chapter 2 --marks analysis --evidence --json\n"
+            "  lixity excerpt manuscript.md --selection-file selection.json --marks research\n\n"
+            "Paragraph ordinals are 1-based; the reader's #p-N anchor is 0-based and echoed as index.\n"
+            "A user selection is the exact paragraph identity plus Unicode codepoint offsets\n"
+            "(start inclusive, end exclusive) and the quote; it is never normalized.\n"
+            "Marks are a separate projection and never enter the text. Research marks need a\n"
+            "local research archive; without one the excerpt is still returned and the\n"
+            "availability block explains what is missing. --strict turns that into a non-zero exit.\n"
+            "Project settings under [tool.lixity.excerpt] provide defaults."
+        )
+        selector = p.add_mutually_exclusive_group(required=True)
+        selector.add_argument("--paragraph", type=int, metavar="N", help="1-based displayed paragraph")
+        selector.add_argument("--range", dest="paragraph_range", metavar="A-B", help="Inclusive 1-based paragraph range")
+        selector.add_argument("--chapter", type=int, metavar="N", help="Chapter number (0 = preface)")
+        selector.add_argument("--selection", metavar="JSON", help="Exact user selection JSON")
+        selector.add_argument("--selection-file", metavar="FILE", help="Read the user selection JSON from a file")
+        p.add_argument("--context", type=int, default=None, metavar="N",
+                       help="Context paragraphs before and after (0-20; default: project setting or 0)")
+        p.add_argument("--marks", action="append", metavar="LIST",
+                       help="marks,analysis,research (repeatable or comma-separated)")
+        p.add_argument("--marker-states", metavar="LIST",
+                       help="open,done (default: project setting or open)")
+        p.add_argument("--format", choices=EXCERPT_FORMATS, default=None,
+                       help="Output format (default: project setting or text)")
+        p.add_argument("--evidence", action="store_true", default=None,
+                       help="Include full mark evidence details")
+        p.add_argument("--strict", action="store_true",
+                       help="Non-zero exit when requested marks are unavailable")
+
+
+def _add_output_options(p: argparse.ArgumentParser, name: str) -> None:
+    p.add_argument("file", nargs="?", help="Markdown manuscript (default: manuscript in root-local project config)")
+    p.add_argument(
+        "--language", default=None, help="de|en|fr|es|it|pt|nl|generic|auto (default: project setting or en; auto requests detection)"
+    )
+    p.add_argument(
+        "--json", action="store_true", help=argparse.SUPPRESS if name == "pdf" else "JSON output"
+    )
+    if name == "profile":
+        p.formatter_class = argparse.RawDescriptionHelpFormatter
+        p.epilog = (
+            "Start with one question, such as sentence rhythm:\n"
+            "  lixity profile manuscript.md --language en --layer asl --only-notable\n"
+            "Then inspect the counted text:\n"
+            "  lixity profile manuscript.md --language en --layer asl --only-notable --evidence\n\n"
+            "ASL means words per sentence. Read the reported source lines before deciding.\n"
+            "Paragraph comparisons use the same chapter, not the manuscript-wide chapter baseline.\n"
+            "Notable means a descriptive difference, not an error or quality verdict.\n"
+            "Unavailable comparison is not a measured zero. English is the default;\n"
+            "choose the manuscript language explicitly. Add --json for structured output."
+        )
+        p.add_argument(
+            "--layer", choices=tuple(LAYER_FEATURES),
+            help="Inspect one paragraph metric and its within-chapter comparison (text; --json for paragraph-layer/1)",
+        )
+        p.add_argument(
+            "--only-notable", action="store_true",
+            help="With --layer, show only notable paragraphs; retain the full chapter reference",
+        )
+        p.add_argument(
+            "--evidence", action="store_true",
+            help="With --layer, include literal counted spans (JSON: paragraph-layer-evidence/1)",
+        )
+    p.add_argument("-o", "--output", help="PDF target file" if name == "pdf" else "Write report text or JSON to a file instead of stdout")
+    if name == "pdf":
+        from .pdf_export import PDF_LAYOUTS
+
+        p.epilog = (
+            "Manuscript layouts retain headings, scene breaks, lists, quotations and endnotes. "
+            r"Embedded LaTeX supports \emph, \textit, \textbf, \texttt and \textnormal; "
+            r"standalone \newpage/\clearpage request page breaks. "
+            "No TeX execution, mathematics typesetting or image placement. "
+            "Unsupported TeX constructs fail before the output file is written."
+        )
+        p.add_argument(
+            "--layout",
+            choices=PDF_LAYOUTS,
+            default="report",
+            help="editor: A4 editorial copy with line numbers and comment margins · "
+            "book: A5 reading copy · sheet: 30 lines of 60 characters · report: A4 analysis · "
+            "document: neutral A4 text without line numbers or a generated cover",
+        )
+        p.add_argument(
+            "--title",
+            default=None,
+            help="Document title override (default: project or manuscript title)",
+        )
+        p.add_argument("--author", default=None, help="Author byline and running header")
+        p.add_argument(
+            "--draft-notice",
+            default=None,
+            help="Running-header notice on every layout (default: project draft_notice)",
+        )
+        p.add_argument("--serif-font", default=None, help="TrueType file for running text")
+        p.add_argument("--bold-font", default=None, help="TrueType file for headings")
+        p.add_argument("--italic-font", default=None, help="TrueType file for italic manuscript text")
+        p.add_argument("--bold-italic-font", default=None, help="TrueType file for bold italic manuscript text")
+        p.add_argument("--mono-font", default=None, help="TrueType file for the sheet grid")
+        p.add_argument("--sans-font", default=None, help="TrueType file for the report text")
+        p.add_argument(
+            "--sans-bold-font", default=None, help="TrueType file for report headings"
+        )
+
+
+# Each family returns True when it has supplied the complete grammar.
+_STANDALONE_OPTIONS = (
+    _add_backup_options, _add_recording_options, _add_reference_options, _add_workspace_options,
+)
+_SPECIALIZED_OPTIONS = (_add_book_options, _add_speech_options, _add_server_options)
+
+
+def _add_manuscript_options(p: argparse.ArgumentParser, name: str) -> None:
+    if name not in ("serve", "completion", "about"):
+        p.add_argument("--project", metavar="PATH",
+                       help="Select an explicit project root; relative manuscript files resolve inside it; settings are root-local (no user or ancestor configuration)")
+    if name in _EDITION_ANALYSIS_COMMANDS:
+        p.add_argument("--edition", metavar="ID", help="Select a named edition in the project instead of passing a manuscript file")
+    if name in ("analyze", "profile", "style", "dashboard", "serve", "build", "scenes"):
+        p.add_argument("--tense-model", default=None,
+                       help="Explicit installed local syntax model for grammatical verb groups (no download/fallback)")
+        p.add_argument("--tense-scope", choices=("all", "narration"), default=None,
+                       help="Grammatical tense scope: all predicates or outside recognized quotations")
+    if name == "style":
+        p.epilog = (
+            "Dimensions compare complete chapters using standardized midranks. "
+            "Text output explains coverage, chapter scores and signed loadings; "
+            "JSON dimension_diagnostics reports support and unavailable-data reasons. "
+            "The per-axis cutoff box is not a confidence region or a literary-quality target."
+        )
+    if _add_report_options(p, name):
+        return
+    if name in ("style", "dashboard", "serve", "build"):
+        p.add_argument(
+            "--min-chapters",
+            type=int,
+            default=None,
+            help="Minimum usable chapters for a style baseline (project override; built-in default: 2)",
+        )
+    if name not in ("motifs", "characters", "read-aloud", "audio-export-plan"):
+        _add_threshold_arguments(p)
+    for configure in _SPECIALIZED_OPTIONS:
+        if configure(p, name):
+            return
+    _add_excerpt_options(p, name)
+    _add_output_options(p, name)
+
+
 def _build_parser(
     only_command: str | None = None, *, research_command: str | None = None
 ) -> argparse.ArgumentParser:
@@ -1614,7 +2175,7 @@ def _build_parser(
     top-level help), sibling subcommands still register their name, group and
     summary for help formatting, while skipping their heavy option imports.
     """
-    from .cli_help import AUDIO_OPTION_HELP, GroupedHelpFormatter, finish_command_help
+    from .cli_help import GroupedHelpFormatter, finish_command_help
 
     parser = argparse.ArgumentParser(
         prog="lixity",
@@ -1657,506 +2218,11 @@ def _build_parser(
         p = sub.add_parser(name, help=help_text, description=help_text)
         if name == "mcp":
             continue
-        if name == "project-backup":
-            p.add_argument("--project", required=True)
-            p.add_argument("--manuscript", required=True, help="Project-relative manuscript file")
-            p.add_argument("--settings", action="append", default=[], help="Root settings file; repeatable")
-            p.add_argument("--attachment", action="append", default=[], help="Selected project-relative file; repeatable")
-            p.add_argument("--include-manuscript-editions", action="store_true", help="Include registered manuscripts, project settings and chapter review baselines")
-            p.add_argument("--include-audio-editions", action="store_true", help="Include listening editions and their recordings for this manuscript")
-            p.add_argument("--include-recovery", action="store_true", help="Include private recovery copies for this manuscript")
-            p.add_argument("--output", required=True, help="New bundle directory outside project")
-            continue
-        if name == "project-restore":
-            p.add_argument("--from", dest="bundle", required=True)
-            p.add_argument("--to", dest="target", required=True)
-            continue
-        if name in ("audio-inspect", "audio-verify"):
-            p.add_argument("audio", help="WAV, FLAC or MP3 audio file (read-only)")
-            p.add_argument("--plan", required=name == "audio-verify", help="Exported JSON direction timeline")
-            p.add_argument("--transcript", help="Timestamped lixity-audio-transcript/1 JSON tied to this audio SHA-256")
-            p.add_argument("--language", default="en", help="Explicit tokenization language (default: en)")
-            p.add_argument("--json", action="store_true", help="JSON output (also the default)")
-            continue
-        if name == "audio-transcribe":
-            from .speech_transcription import DEFAULT_BASE_URL, DEFAULT_MODEL
-            p.add_argument("audio", help="WAV, FLAC or MP3 audio file sent to the explicit service")
-            p.add_argument("--base-url", default=DEFAULT_BASE_URL,
-                           help="MLX-Audio OpenAI-compatible base URL (default: local service)")
-            p.add_argument("--model", default=DEFAULT_MODEL, help="MLX-Audio transcription model")
-            p.add_argument("--language", default=None, help="Optional explicit transcription language code")
-            p.add_argument("-o", "--output", help="Write transcription JSON atomically")
-            continue
-        if name == "audio-import-transcript":
-            p.add_argument("audio", help="Reference WAV, FLAC or MP3 file for SHA-256 binding")
-            p.add_argument("transcript", help=AUDIO_OPTION_HELP[name]['transcript'])
-            p.add_argument("-o", "--output", help=AUDIO_OPTION_HELP[name]['--output'])
-            p.add_argument("--model", help=AUDIO_OPTION_HELP[name]['--model'])
-            p.add_argument("--language", default="en", help="Explicit tokenization language (default: en)")
-            continue
-        if name == "audio-status":
-            p.add_argument("--project", help="Explicit project root; omit to inspect workers only")
-            p.add_argument("--engine", choices=(*NATIVE_ENGINES, *EXTERNAL_ENGINES), help="Compare this model variant instead of the selected profile")
-            p.add_argument("--json", action="store_true", help="Machine-readable status")
-            continue
-        if name == "audio-microphone":
-            p.add_argument("action", nargs="?", default="status", choices=("status", "set", "devices", "calibrate"), help=AUDIO_OPTION_HELP[name]['action'])
-            p.add_argument("--gain", type=int, default=None, help=AUDIO_OPTION_HELP[name]['--gain'])
-            p.add_argument("--device", default=None, help=AUDIO_OPTION_HELP[name]['--device'])
-            p.add_argument("--card", default=None, help=AUDIO_OPTION_HELP[name]['--card'])
-            p.add_argument("--control", help=AUDIO_OPTION_HELP[name]['--control'])
-            p.add_argument("--json", action="store_true", help="Machine-readable JSON output")
-            continue
-        if name == "audio-calibrate":
-            from .speech_record import DEFAULT_CALIBRATION_COUNTDOWN, DEFAULT_CALIBRATION_SECONDS
-
-            p.add_argument("--gain", type=int, default=None, help=AUDIO_OPTION_HELP[name]['--gain'])
-            p.add_argument("--duration", type=float, default=DEFAULT_CALIBRATION_SECONDS, help=AUDIO_OPTION_HELP[name]['--duration'])
-            p.add_argument("--countdown", type=float, default=DEFAULT_CALIBRATION_COUNTDOWN, help="Prep countdown delay in seconds (default: %(default)s)")
-            p.add_argument("--device", default=None, help=AUDIO_OPTION_HELP[name]['--device'])
-            p.add_argument("--json", action="store_true", help="Machine-readable JSON calibration result")
-            continue
-        if name == "audio-import":
-            from .speech_artifacts_cli import configure
-            configure(p)
-            continue
-        if name == "audio-reference":
-            from .speech_recording_settings import (
-                DEFAULT_SHORT_REFERENCE_SECONDS,
-                MAX_REFERENCE_SECONDS,
-                MIN_REFERENCE_SECONDS,
-            )
-            from .speech_worker import MAX_REFERENCE_BYTES
-
-            p.add_argument("action", choices=("create", "inspect", "record", "generate", "calibration-text", "probe-script", "reference-take"))
-            p.add_argument("--project", default=None, help=AUDIO_OPTION_HELP[name]['--project'])
-            p.add_argument("--audio", help=AUDIO_OPTION_HELP[name]['--audio'].format(
-                minimum=MIN_REFERENCE_SECONDS, maximum=MAX_REFERENCE_SECONDS, mib=MAX_REFERENCE_BYTES // 1024**2,
-            ))
-            p.add_argument("--transcript-file", help=AUDIO_OPTION_HELP[name]['--transcript-file'])
-            p.add_argument("--transcript", default=None, help="record/generate: exact inline transcript text")
-            p.add_argument("--reference-id", help="inspect: saved reference identity to measure")
-            p.add_argument("--duration", type=float, help=AUDIO_OPTION_HELP[name]['--duration'].format(
-                minimum=MIN_REFERENCE_SECONDS, maximum=MAX_REFERENCE_SECONDS, default=DEFAULT_SHORT_REFERENCE_SECONDS,
-            ))
-            p.add_argument("--gain", type=int, default=None, help=AUDIO_OPTION_HELP[name]['--gain'])
-            p.add_argument("--device", default=None, help="record: hardware capture device")
-            p.add_argument("--calibration-text", action="store_true", help="record: read the standard phonetically balanced calibration text")
-            p.add_argument("--variant", choices=("phonetic", "short"), default="phonetic", help=AUDIO_OPTION_HELP[name]['--variant'])
-            p.add_argument("--language", dest="audio_reference_language", default=None, choices=("de", "en"), help=AUDIO_OPTION_HELP[name]['--language'])
-            p.add_argument("--voice-description", default=None, help="generate: description of the voice to synthesize")
-            p.add_argument("--words-per-minute", type=float, default=130, help="reference-take: measured or estimated reading rate")
-            p.add_argument("--target-seconds", type=int, default=150, help=AUDIO_OPTION_HELP[name]['--target-seconds'])
-            p.add_argument("-o", "--output", help=AUDIO_OPTION_HELP[name]['--output'])
-            continue
-        if name == "audio-direction":
-            from .speech_direction_cli import configure
-            p.epilog = None
-            configure(p)
-            continue
-        if name == "audio-migrate":
-            p.add_argument("--project", required=True, help="Explicit project root")
-            schemas = p.add_mutually_exclusive_group()
-            schemas.add_argument("--to-schema-3", action="store_true", help="Prepare a backed-up upgrade for Coqui profiles")
-            schemas.add_argument("--to-schema-4", action="store_true", help="Prepare a backed-up upgrade for external speech providers")
-            schemas.add_argument("--to-schema-5", action="store_true", help="Prepare a backed-up upgrade for phonetics and structured prosody")
-            schemas.add_argument("--to-schema-6", action="store_true", help="Prepare a backed-up upgrade for Official ZONOS3 profiles")
-            p.add_argument("--replace", action="append", default=[], metavar="PROFILE=VOICE",
-                           help=AUDIO_OPTION_HELP[name]['--replace'])
-            p.add_argument("--instructions", action="append", default=[], metavar="PROFILE=TEXT",
-                           help=AUDIO_OPTION_HELP[name]['--instructions'])
-            p.add_argument("--apply", action="store_true", help="Apply the reviewed candidate; default only previews")
-            p.add_argument("--backup", help=AUDIO_OPTION_HELP[name]['--backup'])
-            p.add_argument("--expected-snapshot", help=AUDIO_OPTION_HELP[name]['--expected-snapshot'])
-            continue
-        if name == "analysis-review":
-            p.add_argument("--project", required=True, help="Explicit project root")
-            p.add_argument("--manuscript", help="Manuscript within project (default: configured manuscript)")
-            p.add_argument("--language", default=None, help="Explicit analysis language; default: project setting or en")
-            p.add_argument("--tense-model", default=None, help="Explicit installed local syntax model; no download or fallback")
-            p.add_argument("--tense-scope", choices=("all", "narration"), default=None,
-                           help="Grammatical tense scope: all predicates or outside recognized quotations")
-            p.add_argument("--json", action="store_true", help="Complete versioned observation and review identities")
-            p.add_argument("--observation", help="Exact observation ID from a current read")
-            p.add_argument("--status", choices=("kept", "changed", "later"), help="Your decision, never a verified text edit")
-            for name_part in ("source", "analysis", "review"):
-                p.add_argument("--expected-" + name_part + "-sha256", help="Reviewed exact identity required for saving")
-            p.epilog = ("Reads write nothing. To save, supply --observation, --status and all three reviewed "
-                        "--expected-*-sha256 values. Decisions live in .lixity/analysis-review.json, not manuscript prose. "
-                        "Changed text or analysis makes prior decisions stale; deferred items stay open.")
-            continue
-        if name == "project":
-            selector = p.add_mutually_exclusive_group()
-            selector.add_argument("project_path", nargs="?", default=argparse.SUPPRESS,
-                                  help="Explicit project folder (default: current directory)")
-            selector.add_argument("--project", dest="project_path", default=argparse.SUPPRESS,
-                                  metavar="PATH", help="Explicit project folder (same as positional)")
-            p.add_argument("--json", action="store_true", help="Metadata observation and structural findings as JSON")
-            p.epilog = ("Reads only the selected root and bounded export metadata. No files are moved, "
-                        "created or repaired; research integrity and output freshness are not inferred. "
-                        "Exit 1 indicates structural errors or an unavailable project. "
-                        "Example: lixity project --project ./novel --json")
-            continue
-        if name == "doctor":
-            p.add_argument("--project", dest="diagnose_project", metavar="PATH", help="Inspect this project alongside the service startup context")
-            p.add_argument("--json", action="store_true", help="Machine-readable installation diagnostics")
-            p.add_argument("--port", type=int, default=None, help=f"Service port (default: LIXITY_PORT or {DEFAULT_PORT})")
-            continue
-        if name == "export-site":
-            from .site_contracts import SITE_MODES
-
-            p.add_argument("file", nargs="?", help="Manuscript inside the selected project (default: project manuscript)")
-            p.add_argument("--project", required=True, metavar="PATH", help="Explicit project root")
-            p.add_argument("-o", "--output", help="A new directory for the reading website; existing paths are never overwritten")
-            p.add_argument("--preflight", action="store_true", help="Measure the prepared package without writing it; omit --output")
-            p.add_argument("--language", default=None, help="Analysis language (default: project language or en)")
-            p.add_argument("--include-research", action="store_true", help="Review mode only: include authored research, revision history, cited excerpts and manuscript links")
-            p.add_argument("--include-source-files", action="store_true", help="Include selected source files with redistribution permission; review mode also requires --include-research")
-            p.add_argument("--include-audio", action="store_true", help="Reader mode: include saved chapter WAVs matching the current manuscript, within the chapter cap; never synthesize")
-            p.add_argument("--mode", choices=SITE_MODES, default="review", help="review (default): author workspace; reader: curated novel; companion: notes without novel text")
-            p.add_argument("--local-image-base", metavar="DIR", help="Package local PNG/JPEG references relative to this project directory in reader/companion mode")
-            p.add_argument("--publication-profile", metavar="NAME", help="Required in reader/companion mode: root-local site_publications profile")
-            p.add_argument("--max-chapter", type=int, metavar="N", help="Reader/companion only: last included chapter (0 or higher); later content/assets are omitted")
-            p.add_argument("--analysis", action="append", choices=("chapters", "language", "full", "all"),
-                           help="Reader only: disclose chapters/language (each once), or full alone (all is an alias); default none")
-            p.add_argument("--json", action="store_true", help="JSON output: preflight report with --preflight, export manifest otherwise")
-            p.epilog = (
-                "Creates a portable read-only snapshot, not an authenticated website or backup. "
-                "Open index.html locally or serve the exported directory with static hosting. "
-                "Review all included content before sharing; copying cannot be prevented. "
-                "Exporting does not publish, upload or change the source project."
-            )
-            continue
-        if name not in ("serve", "completion", "about"):
-            p.add_argument("--project", metavar="PATH",
-                           help="Select an explicit project root; relative manuscript files resolve inside it; settings are root-local (no user or ancestor configuration)")
-        if name in _EDITION_ANALYSIS_COMMANDS:
-            p.add_argument("--edition", metavar="ID", help="Select a named edition in the project instead of passing a manuscript file")
-        if name in ("analyze", "profile", "style", "dashboard", "serve", "build", "scenes"):
-            p.add_argument("--tense-model", default=None,
-                           help="Explicit installed local syntax model for grammatical verb groups (no download/fallback)")
-            p.add_argument("--tense-scope", choices=("all", "narration"), default=None,
-                           help="Grammatical tense scope: all predicates or outside recognized quotations")
-        if name == "style":
-            p.epilog = (
-                "Dimensions compare complete chapters using standardized midranks. "
-                "Text output explains coverage, chapter scores and signed loadings; "
-                "JSON dimension_diagnostics reports support and unavailable-data reasons. "
-                "The per-axis cutoff box is not a confidence region or a literary-quality target."
-            )
-        if name == "completion":
-            p.add_argument(
-                "shell",
-                nargs="?",
-                default="bash",
-                choices=("bash", "zsh", "sh"),
-                help="Target shell (default: bash)",
-            )
-            continue
-        if name == "about":
-            p.add_argument(
-                "--json", action="store_true",
-                help="JSON output",
-            )
-            p.add_argument(
-                "--section", choices=ABOUT_SECTIONS,
-                help="Return one metadata section as JSON, retaining version metadata",
-            )
-            continue
-        if name == "scenes":
-            p.add_argument("file", nargs="?", help="Markdown manuscript (default: selected workspace manuscript)")
-            p.add_argument(
-                "--language", default=None, help="Language profile (default: project setting or en)"
-            )
-            p.add_argument("--json", action="store_true", help="JSON output (scene schema v1)")
-            p.add_argument("-o", "--output", help="Write report text or JSON to a file instead of stdout")
-            p.add_argument("--chapter", type=_positive_chapter, metavar="N",
-                           help="Select a canonical chapter number; comparisons retain the full manuscript")
-            scene_selector = p.add_mutually_exclusive_group()
-            scene_selector.add_argument("--scene", type=_scene_identifier, metavar="CHAPTER:SCENE",
-                                        help="Select an exact measured or planned scene ID; --chapter must agree when supplied")
-            scene_selector.add_argument("--latest", action="store_true",
-                                        help="Last measured scene in document order, optionally within --chapter (not modification time)")
-            continue
-        if name == "pacing":
-            from .corridors import GENRE_CORRIDOR_KEYS
-
-            p.add_argument(
-                "--genre",
-                choices=GENRE_CORRIDOR_KEYS,
-                default=None,
-                help="Optional non-prescriptive genre reference corridor for descriptive orientation",
-            )
-        if name == "canvas":
-            p.add_argument("file", nargs="?", help="Markdown manuscript (default: selected workspace manuscript)")
-            p.add_argument(
-                "--language", default=None, help="Language profile (default: project setting or en)"
-            )
-            p.add_argument("-o", "--output", help="Write .canvas file to a path instead of stdout")
-            continue
-        if name == "diff":
-            p.add_argument("base", nargs="?",
-                           help="Base file, or manuscript for revision history (default: project manuscript)")
-            p.add_argument("target", nargs="?", help="Target manuscript file (omit to diff recorded revisions)")
-            p.add_argument("--base-rev", default=None, help="Base revision SHA-256 when diffing recorded revisions")
-            p.add_argument("--target-rev", default=None, help="Target revision SHA-256 when diffing recorded revisions")
-            p.add_argument("--language", default=None, help="Explicit tokenization language (default: project setting or en)")
-            p.add_argument("--json", action="store_true", help="JSON output")
-            continue
-        if name in ("style", "dashboard", "serve", "build"):
-            p.add_argument(
-                "--min-chapters",
-                type=int,
-                default=None,
-                help="Minimum usable chapters for a style baseline (project override; built-in default: 2)",
-            )
-        if name not in ("motifs", "characters", "read-aloud", "audio-export-plan"):
-            _add_threshold_arguments(p)
-        if name == "build":
-            p.epilog = (
-                "Writes metrics, paragraph profile and style JSON, a style passport, "
-                "a Markdown report and an HTML dashboard under the project's exports/ "
-                "folder. Changed artifacts are archived; identical content is not "
-                "rewritten. Use --dry-run to inspect planned paths without writing. "
-                "This does not switch a running app's project."
-            )
-            p.add_argument("file", nargs="?", help="Markdown manuscript (default: configured manuscript or folder discovery)")
-            p.add_argument(
-                "--language", default=None, help="de|en|fr|es|it|pt|nl|generic|auto (default: project setting or en; auto requests detection)"
-            )
-            p.add_argument("--dry-run", action="store_true", help="Show planned artifacts only")
-            continue
-        if name == "motifs":
-            p.add_argument("file", nargs="?", help="Markdown manuscript (default: manuscript in root-local project config)")
-            p.add_argument(
-                "--motif",
-                action="append",
-                default=[],
-                help="Motif as NAME=REGEX (repeatable)",
-            )
-            p.add_argument("--phrases", type=int, default=3, help="Phrase size (default 3)")
-            p.add_argument(
-                "--language", default=None, help="de|en|fr|es|it|pt|nl|generic|auto (default: project setting or en; auto requests detection)"
-            )
-            p.add_argument("--json", action="store_true", help="JSON output")
-            p.add_argument("-o", "--output", help="Write report text or JSON to a file instead of stdout")
-            continue
-        if name == "characters":
-            p.add_argument("file", nargs="?", help="Markdown manuscript (default: manuscript in root-local project config)")
-            p.add_argument("_extra_files", nargs="*", help=argparse.SUPPRESS)
-            p.add_argument(
-                "--name",
-                action="append",
-                default=[],
-                help="Figure name or alias regex (repeatable; overrides project selection)",
-            )
-            p.add_argument("--names", help="Comma-separated names; omitted uses project characters or legacy names")
-            p.add_argument(
-                "--language", default=None, help="de|en|fr|es|it|pt|nl|generic|auto (default: project setting or en; auto requests detection)"
-            )
-            p.add_argument("--json", action="store_true", help="JSON output")
-            p.add_argument("-o", "--output", help="Write report text or JSON to a file instead of stdout")
-            continue
-        if name == "dashboard":
-            p.description = "Generate a self-contained offline HTML report containing manuscript text, measurements and work-marker notes."
-            p.epilog = (
-                "Open the written HTML file in your browser. It embeds manuscript "
-                "text and notes: review it before sharing. Project changes and "
-                "research writes require the local app: lixity service start --open."
-            )
-            p.add_argument("file", nargs="?", help="Markdown manuscript (default: manuscript in root-local project config)")
-            p.add_argument(
-                "--language", default=None, help="de|en|fr|es|it|pt|nl|generic|auto (default: project setting or en; auto requests detection)"
-            )
-            p.add_argument("--names", help="Comma-separated figure names (character panel)")
-            p.add_argument("-o", "--output", help="HTML target file (default: lixity-dashboard.html)")
-            continue
-        if name in ("read-aloud", "audio-export-plan"):
-            p.epilog = None
-            p.add_argument("file", nargs="?", help="Markdown manuscript (default: configured manuscript or folder discovery)")
-            p.add_argument("-o", "--output", help=AUDIO_OPTION_HELP[name]['--output'])
-            p.add_argument("--chapter", type=int, default=None, help=AUDIO_OPTION_HELP[name]['--chapter'])
-            p.add_argument("--language", default=None, help=AUDIO_OPTION_HELP[name]['--language'])
-            p.add_argument("--profile", default=None, help="Saved project audio profile (default: selected project profile)")
-            p.add_argument("--plan-only", action="store_true", help=AUDIO_OPTION_HELP[name]['--plan-only'])
-            exports = p.add_mutually_exclusive_group()
-            exports.add_argument("--ssml", action="store_true", help="Export W3C SSML; implies --plan-only; unsupported controls are reported on stderr")
-            exports.add_argument("--timeline", action="store_true", help="Export a lossless direction timeline as JSON; implies --plan-only")
-            p.add_argument("--base-url", help="Explicit OpenAI-compatible service URL; only contacted when rendering")
-            p.add_argument("--model", help="External provider model identifier")
-            p.add_argument("--api-key-env", help="Environment variable containing the provider credential (never the credential itself)")
-            p.add_argument("--supports-instructions", action="store_true", default=None, help="Declare that this external provider accepts delivery instructions")
-            previews = p.add_mutually_exclusive_group()
-            previews.add_argument("--preview", action="store_true", help="Preview the first anchored paragraph or list item")
-            previews.add_argument("--preview-line", type=int, help="Preview the anchored paragraph or list item containing this source line")
-            p.add_argument("--progress", action="store_true", help="Report segment progress and estimated remaining time to stderr")
-            p.add_argument("--no-direction", action="store_true", help="Ignore saved passage direction, range voice assignments and pauses for this invocation")
-            p.add_argument("--instructions", default=None, help="Delivery instructions for this invocation; selected engine must support free-text direction")
-            p.add_argument("--engine", choices=(*NATIVE_ENGINES, *EXTERNAL_ENGINES), default=None, help=AUDIO_OPTION_HELP[name]['--engine'])
-            p.add_argument("--voice-description", default=None, help="VoiceDesign voice description")
-            p.add_argument("--reference-id", default=None, help="Project-local saved voice reference identity")
-            p.add_argument("--voice", default=None, help=AUDIO_OPTION_HELP[name]['--voice'])
-            p.add_argument("--speed", type=float, default=None, help="Override all profile tempo factors for this render (0.5–2.0; FFmpeg required unless 1.0)")
-            p.add_argument("--speech-target", choices=("local", "jetson"), default="local", help=AUDIO_OPTION_HELP[name]['--speech-target'])
-            p.add_argument("--no-audio-cache", action="store_true", help="Render without reading or retaining reusable audio segments")
-            p.add_argument("--fresh-audio", action="store_true", help=AUDIO_OPTION_HELP[name]['--fresh-audio'])
-            p.add_argument("--keep-markers", action="store_true", help="Read editorial markers aloud instead of omitting them")
-            if name == "audio-export-plan":
-                p.set_defaults(plan_only=True, timeline=True)
-            continue
-        if name == "serve":
-            p.epilog = (
-                "Keeps the server in this terminal; Ctrl+C stops it. Use "
-                "--no-project to start an empty workspace. For the managed app, "
-                "use lixity service start --open; service stop only manages "
-                "instances created by that controller."
-            )
-            p.add_argument("--_service-token", help=argparse.SUPPRESS)
-            p.add_argument("--_desktop-mode", action="store_true", help=argparse.SUPPRESS)
-            p.add_argument(
-                "path",
-                nargs="?",
-                default=None,
-                help="Manuscript file or workspace folder (default: LIXITY_DIR or current folder)",
-            )
-            p.add_argument(
-                "--host", default=DEFAULT_HOST, help=f"Bind address (default: {DEFAULT_HOST})"
-            )
-            p.add_argument(
-                "--port", type=int, default=DEFAULT_PORT, help=f"Port (default: {DEFAULT_PORT})"
-            )
-            p.add_argument(
-                "--language",
-                default=None,
-                help="Language profile (default: project setting or en; auto is explicit)",
-            )
-            p.add_argument("--title", default=None, help="Dashboard title (default: filename)")
-            p.add_argument("--open", action="store_true", help="Open dashboard in browser")
-            p.add_argument(
-                "--no-project",
-                action="store_true",
-                help="Start without preloading a project",
-            )
-            p.add_argument(
-                "--research-project",
-                "--research-dir",
-                dest="research_project",
-                default=None,
-                help="Explicit research project root for evidence management",
-            )
-            p.add_argument(
-                "--debug",
-                action="store_true",
-                help="Enable verbose request logging, stack traces, and browser devtools debugging",
-            )
-            continue
-        if name == "excerpt":
-            from .excerpt import EXCERPT_FORMATS
-
-            p.formatter_class = argparse.RawDescriptionHelpFormatter
-            p.epilog = (
-                "Select exactly one source:\n"
-                "  lixity excerpt manuscript.md --paragraph 3 --context 1\n"
-                "  lixity excerpt manuscript.md --range 3-7 --marks markers --format markdown\n"
-                "  lixity excerpt manuscript.md --chapter 2 --marks analysis --evidence --json\n"
-                "  lixity excerpt manuscript.md --selection-file selection.json --marks research\n\n"
-                "Paragraph ordinals are 1-based; the reader's #p-N anchor is 0-based and echoed as index.\n"
-                "A user selection is the exact paragraph identity plus Unicode codepoint offsets\n"
-                "(start inclusive, end exclusive) and the quote; it is never normalized.\n"
-                "Marks are a separate projection and never enter the text. Research marks need a\n"
-                "local research archive; without one the excerpt is still returned and the\n"
-                "availability block explains what is missing. --strict turns that into a non-zero exit.\n"
-                "Project settings under [tool.lixity.excerpt] provide defaults."
-            )
-            selector = p.add_mutually_exclusive_group(required=True)
-            selector.add_argument("--paragraph", type=int, metavar="N", help="1-based displayed paragraph")
-            selector.add_argument("--range", dest="paragraph_range", metavar="A-B", help="Inclusive 1-based paragraph range")
-            selector.add_argument("--chapter", type=int, metavar="N", help="Chapter number (0 = preface)")
-            selector.add_argument("--selection", metavar="JSON", help="Exact user selection JSON")
-            selector.add_argument("--selection-file", metavar="FILE", help="Read the user selection JSON from a file")
-            p.add_argument("--context", type=int, default=None, metavar="N",
-                           help="Context paragraphs before and after (0-20; default: project setting or 0)")
-            p.add_argument("--marks", action="append", metavar="LIST",
-                           help="marks,analysis,research (repeatable or comma-separated)")
-            p.add_argument("--marker-states", metavar="LIST",
-                           help="open,done (default: project setting or open)")
-            p.add_argument("--format", choices=EXCERPT_FORMATS, default=None,
-                           help="Output format (default: project setting or text)")
-            p.add_argument("--evidence", action="store_true", default=None,
-                           help="Include full mark evidence details")
-            p.add_argument("--strict", action="store_true",
-                           help="Non-zero exit when requested marks are unavailable")
-        p.add_argument("file", nargs="?", help="Markdown manuscript (default: manuscript in root-local project config)")
-        p.add_argument(
-            "--language", default=None, help="de|en|fr|es|it|pt|nl|generic|auto (default: project setting or en; auto requests detection)"
-        )
-        p.add_argument(
-            "--json", action="store_true", help=argparse.SUPPRESS if name == "pdf" else "JSON output"
-        )
-        if name == "profile":
-            p.formatter_class = argparse.RawDescriptionHelpFormatter
-            p.epilog = (
-                "Start with one question, such as sentence rhythm:\n"
-                "  lixity profile manuscript.md --language en --layer asl --only-notable\n"
-                "Then inspect the counted text:\n"
-                "  lixity profile manuscript.md --language en --layer asl --only-notable --evidence\n\n"
-                "ASL means words per sentence. Read the reported source lines before deciding.\n"
-                "Paragraph comparisons use the same chapter, not the manuscript-wide chapter baseline.\n"
-                "Notable means a descriptive difference, not an error or quality verdict.\n"
-                "Unavailable comparison is not a measured zero. English is the default;\n"
-                "choose the manuscript language explicitly. Add --json for structured output."
-            )
-            p.add_argument(
-                "--layer", choices=tuple(LAYER_FEATURES),
-                help="Inspect one paragraph metric and its within-chapter comparison (text; --json for paragraph-layer/1)",
-            )
-            p.add_argument(
-                "--only-notable", action="store_true",
-                help="With --layer, show only notable paragraphs; retain the full chapter reference",
-            )
-            p.add_argument(
-                "--evidence", action="store_true",
-                help="With --layer, include literal counted spans (JSON: paragraph-layer-evidence/1)",
-            )
-        p.add_argument("-o", "--output", help="PDF target file" if name == "pdf" else "Write report text or JSON to a file instead of stdout")
-        if name == "pdf":
-            from .pdf_export import PDF_LAYOUTS
-
-            p.epilog = (
-                "Manuscript layouts retain headings, scene breaks, lists, quotations and endnotes. "
-                r"Embedded LaTeX supports \emph, \textit, \textbf, \texttt and \textnormal; "
-                r"standalone \newpage/\clearpage request page breaks. "
-                "No TeX execution, mathematics typesetting or image placement. "
-                "Unsupported TeX constructs fail before the output file is written."
-            )
-            p.add_argument(
-                "--layout",
-                choices=PDF_LAYOUTS,
-                default="report",
-                help="editor: A4 editorial copy with line numbers and comment margins · "
-                "book: A5 reading copy · sheet: 30 lines of 60 characters · report: A4 analysis · "
-                "document: neutral A4 text without line numbers or a generated cover",
-            )
-            p.add_argument(
-                "--title",
-                default=None,
-                help="Document title override (default: project or manuscript title)",
-            )
-            p.add_argument("--author", default=None, help="Author byline and running header")
-            p.add_argument(
-                "--draft-notice",
-                default=None,
-                help="Running-header notice on every layout (default: project draft_notice)",
-            )
-            p.add_argument("--serif-font", default=None, help="TrueType file for running text")
-            p.add_argument("--bold-font", default=None, help="TrueType file for headings")
-            p.add_argument("--italic-font", default=None, help="TrueType file for italic manuscript text")
-            p.add_argument("--bold-italic-font", default=None, help="TrueType file for bold italic manuscript text")
-            p.add_argument("--mono-font", default=None, help="TrueType file for the sheet grid")
-            p.add_argument("--sans-font", default=None, help="TrueType file for the report text")
-            p.add_argument(
-                "--sans-bold-font", default=None, help="TrueType file for report headings"
-            )
+        for configure in _STANDALONE_OPTIONS:
+            if configure(p, name):
+                break
+        else:
+            _add_manuscript_options(p, name)
     for command_name, command_parser in sub.choices.items():
         finish_command_help(command_parser, command_name)
     return parser
@@ -2192,681 +2258,738 @@ def _normalize_service_argv(argv: list[str]) -> list[str]:
     return argv
 
 
-def _main(argv: list[str] | None = None) -> int:
-    raw_argv = _normalize_service_argv(sys.argv[1:] if argv is None else list(argv))
-    if raw_argv in (["--version"], ["-V"]):
-        print(f"lixity {__version__}")
-        raise SystemExit(EXIT_OK)
-    command_names = {name for name, _help in _COMMANDS}
-    if raw_argv in (["--help"], ["-h"], []):
-        only_command: str | None = "__top__"
-    elif raw_argv and raw_argv[0] in command_names:
-        only_command = raw_argv[0]
-    else:
-        only_command = None
-    # Research accepts no parent options except help. Keep the full grammar for
-    # ambiguous prefixes such as an explicit end-of-options marker.
-    research_command = None
-    if only_command == "research":
-        if len(raw_argv) == 1 or raw_argv[1] in ("-h", "--help"):
-            research_command = ""
-        elif not raw_argv[1].startswith("-"):
-            research_command = raw_argv[1]
-    parser = _build_parser(only_command=only_command, research_command=research_command)
-    args = parser.parse_args(raw_argv)
-    if args.command == "characters" and args._extra_files:
-        parser.error(
-            "characters takes one manuscript per run. Run it separately for each file, "
-            "or use one manuscript with chapter headings. See lixity characters --help."
+def _reference_from_manuscript(args: argparse.Namespace) -> int:
+    from .speech_probe import build_voice_probe_script
+    from .workspace import resolve_manuscript_target
+
+    workspace = resolve_manuscript_target(None, project=args.project, allow_discovery=False)
+    text, source_hash = FileUtils.read_source_snapshot(workspace.manuscript)
+    project_settings = read_explicit_project_config(workspace.root)
+    language = (
+        args.audio_reference_language if args.audio_reference_language is not None
+        else project_settings.get("language", "en")
+    )
+    if args.action == "reference-take":
+        from .speech_take import select_reference_take
+
+        take = select_reference_take(
+            text, language=language, settings=project_settings,
+            seconds=args.duration if args.duration is not None else 60,
+            words_per_minute=args.words_per_minute,
         )
-    if args.command in ("project-backup", "project-restore"):
-        from . import project_backup
-        from .research.repository import ResearchError
-
-        try:
-            if args.command == "project-backup":
-                backup_result = project_backup.backup(args.project, args.output,
-                    manuscript=args.manuscript, settings=args.settings, attachments=args.attachment,
-                    include_recovery=args.include_recovery, include_audio_editions=args.include_audio_editions,
-                    include_manuscript_editions=args.include_manuscript_editions)
-            else:
-                backup_result = project_backup.restore(args.bundle, args.target)
-        except (OSError, ResearchError) as exc:
-            print(f"Project backup/restore failed: {exc}", file=sys.stderr)
-            return 2
-        print(_json(backup_result))
+        take["source_sha256"] = source_hash
+        print(_json(take, indent=True))
         return EXIT_OK
-    if args.command == "audio-export-plan":
-        args.command = "read-aloud"
-    if args.command == "analysis-review":
-        from .analysis_review import record_analysis_review, review_analysis
-        from .format import safe_text
+    probe = build_voice_probe_script(
+        text, language=language, project_config=project_settings,
+        target_seconds=args.target_seconds, source_sha256=source_hash,
+    )
+    print(_json(probe.to_dict(), indent=True))
+    return EXIT_OK
 
-        fields = (args.observation, args.status, args.expected_source_sha256,
-                  args.expected_analysis_sha256, args.expected_review_sha256)
-        if any(value is not None for value in fields) and not all(value is not None for value in fields):
-            parser.error("Saving requires --observation, --status and all three --expected-*-sha256 values")
-        try:
-            if args.status:
-                triage_report = record_analysis_review(args.project, args.observation, args.status,
-                    manuscript=args.manuscript, language=args.language,
-                    tense_model=args.tense_model, tense_scope=args.tense_scope,
-                    expected_source_sha256=args.expected_source_sha256,
-                    expected_analysis_sha256=args.expected_analysis_sha256,
-                    expected_review_sha256=args.expected_review_sha256)
-            else:
-                triage_report = review_analysis(args.project, manuscript=args.manuscript, language=args.language,
-                                               tense_model=args.tense_model, tense_scope=args.tense_scope)
-            if args.json:
-                print(dumps_bytes(triage_report, indent=True).decode())
-            else:
-                print(f"Tense-pattern review: {triage_report['completed']} / {triage_report['total']} decisions completed.")
-                print("Differences are not errors; changed is your assertion, and later remains open.")
-                unmatched = triage_report["unmatched_decisions"]
-                if unmatched:
-                    noun, verb, retained = (("decision", "matches", "it is") if unmatched == 1
-                                            else ("decisions", "match", "they are"))
-                    print(f"{unmatched} previously saved {noun} for this manuscript no longer {verb} current observations; "
-                          f"{retained} retained in the project.")
-                for observation in triage_report["observations"][:20]:
-                    print(safe_text(f"{triage_report['source_path']}:{observation['start_line']}-{observation['end_line']} · "
-                        f"{observation['status']} · present {observation['present_hits']} / past {observation['past_hits']} · {observation['id']}"))
-                if triage_report["total"] > 20:
-                    print("First 20 observations shown; use --json for the complete guarded report.")
-            return EXIT_OK
-        except (OSError, ValueError, RuntimeError) as error:
-            print(f"{_m('err_prefix')} {safe_text(str(error))}", file=sys.stderr)
-            return EXIT_ERROR
-    if args.command == "project":
-        return _cmd_project(args)
-    if args.command == "service":
-        from .service import run as run_service
 
-        return run_service(args)
-    if args.command == "research":
-        from .research.cli import run as run_research
+def _inspect_reference(args: argparse.Namespace) -> int:
+    from .speech_reference_quality import assess_reference
+    from .speech_references import SpeechReferenceSet, load_voice_reference
 
-        return run_research(args)
-    if args.command == "doctor":
-        from .diagnostics import DOCTOR_SCHEMA, doctor
-        from .env import InvalidServicePort, parse_port_env
+    if not args.reference_id:
+        raise ValueError(_m("audio_reference_inspect_input"))
+    inspected_reference = load_voice_reference(args.project, args.reference_id)
+    if isinstance(inspected_reference, SpeechReferenceSet):
+        from .audio_pcm import read_pcm_wav
 
-        try:
-            port = args.port if args.port is not None else parse_port_env()
-            result = doctor(port=port, project=args.diagnose_project)
-        except InvalidServicePort:
-            result = {"schema_version": DOCTOR_SCHEMA, "ok": False,
-                      "error": {"code": "invalid-service-port", "message": _m("doctor_invalid_service_port")}}
-        if args.json:
-            print(dumps_bytes(result).decode("utf-8"))
-        elif "error" in result:
-            print(f"{_m('err_prefix')} {result['error']['message']}", file=sys.stderr)
+        inspected_parts = []
+        total_duration = 0.0
+        for index, part in enumerate(inspected_reference.parts, 1):
+            (channels, width, rate), frames = read_pcm_wav(part.audio)
+            duration = len(frames) / (channels * width * rate)
+            total_duration += duration
+            inspected_parts.append({
+                "index": index,
+                "id": part.id,
+                "transcript": part.transcript,
+                "duration_seconds": round(duration, 3),
+                "quality": assess_reference(part.audio),
+                "fallback": index == inspected_reference.fallback_part_index,
+            })
+        print(_json({
+            "schema_version": "lixity-audio-reference-set-inspection/1",
+            "id": inspected_reference.id,
+            "kind": "set",
+            "part_count": len(inspected_reference.parts),
+            "duration_seconds": round(total_duration, 3),
+            "language": inspected_reference.language,
+            "source_sha256": inspected_reference.source_sha256,
+            "settings_sha256": inspected_reference.settings_sha256,
+            "probe_sha256": inspected_reference.probe_sha256,
+            "fallback_part_index": inspected_reference.fallback_part_index,
+            "terms": list(inspected_reference.terms),
+            "parts": inspected_parts,
+        }, indent=True))
+        return EXIT_OK
+    print(_json({**assess_reference(inspected_reference.audio), "reference_id": inspected_reference.id}, indent=True))
+    return EXIT_OK
+
+
+def _run_project_backup(args: argparse.Namespace) -> int:
+    from . import project_backup
+    from .research.repository import ResearchError
+
+    try:
+        if args.command == "project-backup":
+            backup_result = project_backup.backup(args.project, args.output,
+                manuscript=args.manuscript, settings=args.settings, attachments=args.attachment,
+                include_recovery=args.include_recovery, include_audio_editions=args.include_audio_editions,
+                include_manuscript_editions=args.include_manuscript_editions)
         else:
-            installation = result["installation"]
-            for key in ("cli_version", "distribution_version", "package_sha256", "module_path", "interpreter"):
-                print(f"{_m('doctor_' + key)}: {installation[key] if installation[key] is not None else _m('doctor_unknown')}")
-            if "project" in result:
-                from .format import safe_text
+            backup_result = project_backup.restore(args.bundle, args.target)
+    except (OSError, ResearchError) as exc:
+        print(f"Project backup/restore failed: {exc}", file=sys.stderr)
+        return 2
+    print(_json(backup_result))
+    return EXIT_OK
 
-                print(safe_text(result["project"]["root"]))
-            if "research" in result:
-                print(f"archive_audit: not_run | search_index: {result['research']['search_index']}")
-            service = result["service"]
-            print(f"{_m('doctor_service')}: {service['state']} ({service['port']})")
-            if service["state"] in ("running", "starting"):
-                startup = service.get("startup_project")
-                label = "doctor_unknown" if startup is None else "doctor_with_project" if startup else "doctor_without_project"
-                print(f"{_m('doctor_startup')}: {_m(label)}")
-                version = service.get("running_version") or _m("doctor_unknown")
-                print(f"{_m('doctor_running_version')}: {version}")
-                digest = service.get("running_package_sha256") or _m("doctor_unknown")
-                print(f"{_m('doctor_running_package_sha256')}: {digest}")
-            for issue in result["issues"]:
-                print("- " + _m("doctor_" + issue["code"].replace("-", "_")))
-            if result["ok"]:
-                print(_m("doctor_ok"))
-        return EXIT_OK if result["ok"] else EXIT_ERROR
-    if args.command == "about":
-        _print_about_json(args.section) if args.json or args.section else _print_about_text()
-        return EXIT_OK
-    if args.command == "mcp":
-        from .mcp import main as mcp_main
-        return mcp_main()
-    if args.command == "diff":
-        from pathlib import Path
 
-        from .manuscript_editing import ManuscriptStore, compare_texts
-        from .manuscript_editions import edition_settings
+def _run_analysis_review(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    from .analysis_review import record_analysis_review, review_analysis
+    from .format import safe_text
 
-        if args.target is not None:
-            if args.project is not None:
-                parser.error("diff --project requires a single manuscript file or its configured default")
-            if args.base_rev is not None or args.target_rev is not None:
-                parser.error("diff revision options require a single manuscript or its configured default")
-        try:
-            target_path = Path(args.target) if args.target is not None else None
-            history_root = None
-            if args.project is not None or args.base is None:
-                from .workspace import resolve_manuscript_target
-
-                history_workspace = resolve_manuscript_target(args.base, project=args.project)
-                history_root = Path(history_workspace.root)
-                base_path = Path(history_workspace.manuscript)
-                proj_cfg = read_explicit_project_config(history_root)
-            else:
-                base_path = Path(args.base)
-                proj_cfg = load_project_config(target_path or base_path)
-            proj_cfg = edition_settings(target_path or base_path, proj_cfg, root=history_root)
-            lang = str(args.language or proj_cfg.get("language") or "en")
-            if target_path is not None:
-                base_text = FileUtils.read_file(str(base_path))
-                target_text = FileUtils.read_file(str(target_path))
-                payload = compare_texts(
-                    base_text, target_text, language=lang, project_config=proj_cfg
-                )
-            else:
-                history_source = base_path if history_root is not None else base_path.resolve(strict=True)
-                store = ManuscriptStore(
-                    history_root if history_root is not None else history_source.parent,
-                    history_source,
-                    language=lang,
-                    project_config=proj_cfg,
-                )
-                payload = store.delta(base_revision=args.base_rev, target_revision=args.target_rev)
-        except (OSError, ValueError) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
-        if args.json:
-            print(_json(payload, indent=True))
+    fields = (args.observation, args.status, args.expected_source_sha256,
+              args.expected_analysis_sha256, args.expected_review_sha256)
+    if any(value is not None for value in fields) and not all(value is not None for value in fields):
+        parser.error("Saving requires --observation, --status and all three --expected-*-sha256 values")
+    try:
+        if args.status:
+            triage_report = record_analysis_review(args.project, args.observation, args.status,
+                manuscript=args.manuscript, language=args.language,
+                tense_model=args.tense_model, tense_scope=args.tense_scope,
+                expected_source_sha256=args.expected_source_sha256,
+                expected_analysis_sha256=args.expected_analysis_sha256,
+                expected_review_sha256=args.expected_review_sha256)
         else:
-            deltas = payload.get("deltas")
-            if not deltas:
-                print(f"{payload.get('schema_version', 'lixity-diff/1')}: no baseline revision available")
-            else:
-                lines = [f"{payload.get('schema_version', 'lixity-diff/1')}"]
-                for key in (
-                    "words",
-                    "sentences",
-                    "asl",
-                    "asl_cv",
-                    "length_entropy",
-                    "sticky_pct",
-                    "indirect_speech_per_1000",
-                    "dialogue_ratio",
-                    "mattr",
-                ):
-                    val = deltas.get(key)
-                    if val is not None:
-                        sign = "+" if isinstance(val, (int, float)) and val > 0 else ""
-                        lines.append(f"  {key}: {sign}{val}")
-                from .format import safe_text
-                from .workspace_labels import workspace_labels_for
-                labels = workspace_labels_for(lang)
-                for chapter in payload.get("chapter_deltas", []):
-                    if chapter["match_status"] != "matched":
-                        lines.append(f"  {safe_text(chapter['title'])} · {chapter['match_status']}")
-                        continue
-                    state = chapter["text_changed"]
-                    text_status = "unknown" if state is None else "changed" if state else "unchanged"
-                    metric_status = "changed" if chapter["metrics_changed"] else "unchanged"
-                    statuses = [labels["revision_text_" + text_status], labels["revision_metrics_" + metric_status]]
-                    if chapter["moved"]:
-                        statuses.append(f"{chapter['base_num']} → {chapter['num']}")
-                    lines.append("  " + " · ".join([safe_text(chapter["title"]), *statuses]))
-                    if chapter.get("word_changes_limited"):
-                        lines.append("    " + labels["revision_word_changes_limited"])
-                    lines.extend(safe_text(f"    {edit['before']} → {edit['after']}") for edit in chapter.get("word_changes", []))
-                print("\n".join(lines))
+            triage_report = review_analysis(args.project, manuscript=args.manuscript, language=args.language,
+                                           tense_model=args.tense_model, tense_scope=args.tense_scope)
+        if args.json:
+            print(dumps_bytes(triage_report, indent=True).decode())
+        else:
+            print(f"Tense-pattern review: {triage_report['completed']} / {triage_report['total']} decisions completed.")
+            print("Differences are not errors; changed is your assertion, and later remains open.")
+            unmatched = triage_report["unmatched_decisions"]
+            if unmatched:
+                noun, verb, retained = (("decision", "matches", "it is") if unmatched == 1
+                                        else ("decisions", "match", "they are"))
+                print(f"{unmatched} previously saved {noun} for this manuscript no longer {verb} current observations; "
+                      f"{retained} retained in the project.")
+            for observation in triage_report["observations"][:20]:
+                print(safe_text(f"{triage_report['source_path']}:{observation['start_line']}-{observation['end_line']} · "
+                    f"{observation['status']} · present {observation['present_hits']} / past {observation['past_hits']} · {observation['id']}"))
+            if triage_report["total"] > 20:
+                print("First 20 observations shown; use --json for the complete guarded report.")
         return EXIT_OK
-    if args.command == "completion":
-        shell = (args.shell or "bash").strip().lower()
-        if shell in ("bash", "sh"):
-            sys.stdout.write(_completion_scripts()[0])
-            return EXIT_OK
-        if shell == "zsh":
-            sys.stdout.write(_completion_scripts()[1])
-            return EXIT_OK
-        # argparse choices already rejected unknown shells; keep a defensive path
-        print(f"{_m('err_prefix')} {_m('err_shell', shell=args.shell)}", file=sys.stderr)
+    except (OSError, ValueError, RuntimeError) as error:
+        print(f"{_m('err_prefix')} {safe_text(str(error))}", file=sys.stderr)
         return EXIT_ERROR
-    if args.command == "audio-transcribe":
-        from .speech_transcription import transcribe_audio
-        try:
-            result = transcribe_audio(
-                args.audio, base_url=args.base_url, model=args.model, language=args.language,
+
+
+def _run_service(args: argparse.Namespace) -> int:
+    from .service import run as run_service
+
+    return run_service(args)
+
+
+def _run_research(args: argparse.Namespace) -> int:
+    from .research.cli import run as run_research
+
+    return run_research(args)
+
+
+def _run_doctor(args: argparse.Namespace) -> int:
+    from .diagnostics import DOCTOR_SCHEMA, doctor
+    from .env import InvalidServicePort, parse_port_env
+
+    try:
+        port = args.port if args.port is not None else parse_port_env()
+        result = doctor(port=port, project=args.diagnose_project)
+    except InvalidServicePort:
+        result = {"schema_version": DOCTOR_SCHEMA, "ok": False,
+                  "error": {"code": "invalid-service-port", "message": _m("doctor_invalid_service_port")}}
+    if args.json:
+        print(dumps_bytes(result).decode("utf-8"))
+    elif "error" in result:
+        print(f"{_m('err_prefix')} {result['error']['message']}", file=sys.stderr)
+    else:
+        installation = result["installation"]
+        for key in ("cli_version", "distribution_version", "package_sha256", "module_path", "interpreter"):
+            print(f"{_m('doctor_' + key)}: {installation[key] if installation[key] is not None else _m('doctor_unknown')}")
+        if "project" in result:
+            from .format import safe_text
+
+            print(safe_text(result["project"]["root"]))
+        if "research" in result:
+            print(f"archive_audit: not_run | search_index: {result['research']['search_index']}")
+        service = result["service"]
+        print(f"{_m('doctor_service')}: {service['state']} ({service['port']})")
+        if service["state"] in ("running", "starting"):
+            startup = service.get("startup_project")
+            label = "doctor_unknown" if startup is None else "doctor_with_project" if startup else "doctor_without_project"
+            print(f"{_m('doctor_startup')}: {_m(label)}")
+            version = service.get("running_version") or _m("doctor_unknown")
+            print(f"{_m('doctor_running_version')}: {version}")
+            digest = service.get("running_package_sha256") or _m("doctor_unknown")
+            print(f"{_m('doctor_running_package_sha256')}: {digest}")
+        for issue in result["issues"]:
+            print("- " + _m("doctor_" + issue["code"].replace("-", "_")))
+        if result["ok"]:
+            print(_m("doctor_ok"))
+    return EXIT_OK if result["ok"] else EXIT_ERROR
+
+
+def _run_about(args: argparse.Namespace) -> int:
+    _print_about_json(args.section) if args.json or args.section else _print_about_text()
+    return EXIT_OK
+
+
+def _run_mcp(args: argparse.Namespace) -> int:
+    from .mcp import main as mcp_main
+    return mcp_main()
+
+
+def _print_diff(payload: Mapping[str, Any], lang: str) -> None:
+    deltas = payload.get("deltas")
+    if not deltas:
+        print(f"{payload.get('schema_version', 'lixity-diff/1')}: no baseline revision available")
+    else:
+        lines = [f"{payload.get('schema_version', 'lixity-diff/1')}"]
+        for key in (
+            "words",
+            "sentences",
+            "asl",
+            "asl_cv",
+            "length_entropy",
+            "sticky_pct",
+            "indirect_speech_per_1000",
+            "dialogue_ratio",
+            "mattr",
+        ):
+            val = deltas.get(key)
+            if val is not None:
+                sign = "+" if isinstance(val, (int, float)) and val > 0 else ""
+                lines.append(f"  {key}: {sign}{val}")
+        from .format import safe_text
+        from .workspace_labels import workspace_labels_for
+        labels = workspace_labels_for(lang)
+        for chapter in payload.get("chapter_deltas", []):
+            if chapter["match_status"] != "matched":
+                lines.append(f"  {safe_text(chapter['title'])} · {chapter['match_status']}")
+                continue
+            state = chapter["text_changed"]
+            text_status = "unknown" if state is None else "changed" if state else "unchanged"
+            metric_status = "changed" if chapter["metrics_changed"] else "unchanged"
+            statuses = [labels["revision_text_" + text_status], labels["revision_metrics_" + metric_status]]
+            if chapter["moved"]:
+                statuses.append(f"{chapter['base_num']} → {chapter['num']}")
+            lines.append("  " + " · ".join([safe_text(chapter["title"]), *statuses]))
+            if chapter.get("word_changes_limited"):
+                lines.append("    " + labels["revision_word_changes_limited"])
+            lines.extend(safe_text(f"    {edit['before']} → {edit['after']}") for edit in chapter.get("word_changes", []))
+        print("\n".join(lines))
+
+
+def _run_diff(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    from pathlib import Path
+
+    from .manuscript_editing import ManuscriptStore, compare_texts
+    from .manuscript_editions import edition_settings
+
+    if args.target is not None:
+        if args.project is not None:
+            parser.error("diff --project requires a single manuscript file or its configured default")
+        if args.base_rev is not None or args.target_rev is not None:
+            parser.error("diff revision options require a single manuscript or its configured default")
+    try:
+        target_path = Path(args.target) if args.target is not None else None
+        history_root = None
+        if args.project is not None or args.base is None:
+            from .workspace import resolve_manuscript_target
+
+            history_workspace = resolve_manuscript_target(args.base, project=args.project)
+            history_root = Path(history_workspace.root)
+            base_path = Path(history_workspace.manuscript)
+            proj_cfg = read_explicit_project_config(history_root)
+        else:
+            base_path = Path(args.base)
+            proj_cfg = load_project_config(target_path or base_path)
+        proj_cfg = edition_settings(target_path or base_path, proj_cfg, root=history_root)
+        lang = str(args.language or proj_cfg.get("language") or "en")
+        if target_path is not None:
+            base_text = FileUtils.read_file(str(base_path))
+            target_text = FileUtils.read_file(str(target_path))
+            payload = compare_texts(
+                base_text, target_text, language=lang, project_config=proj_cfg
             )
-            return _run_text_report(args, lambda: print(_json(result, indent=True)) or EXIT_OK)
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
-    if args.command in ("audio-inspect", "audio-verify"):
-        from .audio_audit import inspect_audio, load_audit_json
-        try:
-            result = inspect_audio(args.audio,
-                expected_plan=load_audit_json(args.plan) if args.plan else None,
-                transcript=load_audit_json(args.transcript) if args.transcript else None,
-                language=args.language)
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
-        print(_json(result, indent=True))
-        return EXIT_OK
-    if args.command == "audio-import-transcript":
-        from .audio_audit import (
-            build_transcript_from_words,
-            load_audit_json,
-            parse_external_transcript,
-        )
-        try:
-            raw_data = load_audit_json(args.transcript)
-            words, model = parse_external_transcript(raw_data)
-            effective_model = args.model or model
-            transcript_obj = build_transcript_from_words(
-                args.audio,
-                words,
-                model=effective_model,
-                language=args.language,
+        else:
+            history_source = base_path if history_root is not None else base_path.resolve(strict=True)
+            store = ManuscriptStore(
+                history_root if history_root is not None else history_source.parent,
+                history_source,
+                language=lang,
+                project_config=proj_cfg,
             )
-            content = _json(transcript_obj, indent=True)
-            if args.output:
-                _run_text_report(args, lambda: print(content) or EXIT_OK)
-            else:
-                print(content)
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
+            payload = store.delta(base_revision=args.base_rev, target_revision=args.target_rev)
+    except (OSError, ValueError) as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    if args.json:
+        print(_json(payload, indent=True))
+    else:
+        _print_diff(payload, lang)
+    return EXIT_OK
+
+
+def _run_completion(args: argparse.Namespace) -> int:
+    shell = (args.shell or "bash").strip().lower()
+    if shell in ("bash", "sh"):
+        sys.stdout.write(_completion_scripts()[0])
         return EXIT_OK
-    if args.command == "audio-microphone":
-        from .speech_record import (
-            DEFAULT_MIXER_CONTROL,
-            get_alsa_gain,
-            get_microphone_status,
-            list_capture_devices,
-            run_calibration,
-            set_alsa_gain,
+    if shell == "zsh":
+        sys.stdout.write(_completion_scripts()[1])
+        return EXIT_OK
+    # argparse choices already rejected unknown shells; keep a defensive path
+    print(f"{_m('err_prefix')} {_m('err_shell', shell=args.shell)}", file=sys.stderr)
+    return EXIT_ERROR
+
+
+def _run_audio_transcribe(args: argparse.Namespace) -> int:
+    from .speech_transcription import transcribe_audio
+    try:
+        result = transcribe_audio(
+            args.audio, base_url=args.base_url, model=args.model, language=args.language,
         )
-        try:
-            if args.action == "set":
-                if args.gain is None:
-                    raise ValueError("audio-microphone set requires --gain")
-                control = DEFAULT_MIXER_CONTROL if args.control is None else args.control
-                ok = set_alsa_gain(args.gain, card=args.card, control=control)
-                if not ok:
-                    raise RuntimeError("Could not set the selected ALSA capture gain")
-                current_gain = get_alsa_gain(card=args.card, control=control)
-                if args.json:
-                    print(_json({
-                        "status": "updated", "gain": args.gain, "current_gain": current_gain,
-                        "card": args.card, "control": control,
-                    }, indent=True))
-                elif current_gain is None:
-                    print("Regler geändert. Der aktuelle Hardware-Gain ist unbekannt.")
-                else:
-                    print(f"Mikrofon-Gain: {current_gain} (angefordert: {args.gain}).")
-                return EXIT_OK
-            if args.action == "devices":
-                devs = list_capture_devices()
-                if args.json:
-                    print(_json({"devices": devs}, indent=True))
-                else:
-                    print("Erkannte Audio-Aufnahmegeräte:")
-                    for d in devs:
-                        print(f"  • {d['label']}  [ALSA: {d['alsa_id']}]")
-                return EXIT_OK
-            if args.action == "calibrate":
-                calib = run_calibration(gain=args.gain, device=args.device)
-                if args.json:
-                    print(_json(calib, indent=True))
-                elif not calib["signal_present"]:
-                    print("Kein Aufnahmesignal erkannt.")
-                else:
-                    print(f"Kalibrierung abgeschlossen: Peak {calib['peak_dbfs']} dBFS -> {calib['verdict_label']}")
-                return EXIT_OK
-            status = get_microphone_status(card=args.card, control=args.control, device=args.device)
+        return _run_text_report(args, lambda: print(_json(result, indent=True)) or EXIT_OK)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+
+
+def _run_audio_inspect(args: argparse.Namespace) -> int:
+    from .audio_audit import inspect_audio, load_audit_json
+    try:
+        result = inspect_audio(args.audio,
+            expected_plan=load_audit_json(args.plan) if args.plan else None,
+            transcript=load_audit_json(args.transcript) if args.transcript else None,
+            language=args.language)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    print(_json(result, indent=True))
+    return EXIT_OK
+
+
+def _run_audio_import_transcript(args: argparse.Namespace) -> int:
+    from .audio_audit import (
+        build_transcript_from_words,
+        load_audit_json,
+        parse_external_transcript,
+    )
+    try:
+        raw_data = load_audit_json(args.transcript)
+        words, model = parse_external_transcript(raw_data)
+        effective_model = args.model or model
+        transcript_obj = build_transcript_from_words(
+            args.audio,
+            words,
+            model=effective_model,
+            language=args.language,
+        )
+        content = _json(transcript_obj, indent=True)
+        if args.output:
+            _run_text_report(args, lambda: print(content) or EXIT_OK)
+        else:
+            print(content)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    return EXIT_OK
+
+
+def _print_microphone_status(status: Mapping[str, Any]) -> None:
+    gain_val = status["current_gain"]
+    gain_str = str(gain_val) if gain_val is not None else "unbekannt"
+    info = status.get("gain_info")
+    db_str = f" ({info['db']:+.1f} dB, {info['percent']}%)" if info and info.get("db") is not None else ""
+    lim_str = f" [Bereich {info['min']}–{info['max']}]" if info else ""
+    print("Mikrofon- und Aufnahme-Status:")
+    print(f"  Hardware-Gain:   {gain_str}{db_str}{lim_str}")
+    print(f"  Standard-Gerät:  {status['default_device']}")
+    print("  Erkannte Geräte:")
+    for d in status["devices"]:
+        print(f"    • {d['label']} (ID: {d['alsa_id']})")
+
+
+def _run_audio_microphone(args: argparse.Namespace) -> int:
+    from .speech_record import (
+        DEFAULT_MIXER_CONTROL,
+        get_alsa_gain,
+        get_microphone_status,
+        list_capture_devices,
+        run_calibration,
+        set_alsa_gain,
+    )
+    try:
+        if args.action == "set":
+            if args.gain is None:
+                raise ValueError("audio-microphone set requires --gain")
+            control = DEFAULT_MIXER_CONTROL if args.control is None else args.control
+            ok = set_alsa_gain(args.gain, card=args.card, control=control)
+            if not ok:
+                raise RuntimeError("Could not set the selected ALSA capture gain")
+            current_gain = get_alsa_gain(card=args.card, control=control)
             if args.json:
-                print(_json(status, indent=True))
+                print(_json({
+                    "status": "updated", "gain": args.gain, "current_gain": current_gain,
+                    "card": args.card, "control": control,
+                }, indent=True))
+            elif current_gain is None:
+                print("Regler geändert. Der aktuelle Hardware-Gain ist unbekannt.")
             else:
-                gain_val = status["current_gain"]
-                gain_str = str(gain_val) if gain_val is not None else "unbekannt"
-                info = status.get("gain_info")
-                db_str = f" ({info['db']:+.1f} dB, {info['percent']}%)" if info and info.get("db") is not None else ""
-                lim_str = f" [Bereich {info['min']}–{info['max']}]" if info else ""
-                print("Mikrofon- und Aufnahme-Status:")
-                print(f"  Hardware-Gain:   {gain_str}{db_str}{lim_str}")
-                print(f"  Standard-Gerät:  {status['default_device']}")
-                print("  Erkannte Geräte:")
-                for d in status["devices"]:
-                    print(f"    • {d['label']} (ID: {d['alsa_id']})")
+                print(f"Mikrofon-Gain: {current_gain} (angefordert: {args.gain}).")
             return EXIT_OK
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
-    if args.command == "audio-calibrate":
-        from .speech_record import run_calibration
-        try:
-            if not args.json:
-                print(f"Bereit machen: {args.countdown:g} Sekunden Vorlauf, danach {args.duration:g} Sekunden Testaufgabe:", file=sys.stderr)
-                print("  3x lautes 'POPP' -> 2x klatschen -> 1x normal 'Eins zwei drei' sprechen.\n", file=sys.stderr)
-            calib = run_calibration(gain=args.gain, duration=args.duration, countdown=args.countdown, device=args.device)
+        if args.action == "devices":
+            devs = list_capture_devices()
+            if args.json:
+                print(_json({"devices": devs}, indent=True))
+            else:
+                print("Erkannte Audio-Aufnahmegeräte:")
+                for d in devs:
+                    print(f"  • {d['label']}  [ALSA: {d['alsa_id']}]")
+            return EXIT_OK
+        if args.action == "calibrate":
+            calib = run_calibration(gain=args.gain, device=args.device)
             if args.json:
                 print(_json(calib, indent=True))
-                return EXIT_OK
-            print("Datei: Testaufnahme")
-            print(f"  Laenge: {calib['duration_seconds']}s | {calib['sample_rate']} Hz mono")
-            print(f"  Peak:      {calib['peak_dbfs']:+7.1f} dBFS")
-            print(f"  Clipping:  {calib['clipping_samples']} Samples >= -0.1 dBFS")
-            print(f"  Rauschuntergrund (min 0.5s): {calib['noise_floor_dbfs']:+7.1f} dBFS")
-            print(f"  Sprachabstand zu Rauschen:   {calib['snr_db']:.1f} dB\n")
-            print("==================== URTEIL ====================")
-            if not calib["signal_present"]:
-                print("  Kein Aufnahmesignal erkannt.")
+            elif not calib["signal_present"]:
+                print("Kein Aufnahmesignal erkannt.")
             else:
-                print(f"  Peak {calib['peak_dbfs']} dBFS -> {calib['verdict_label']}")
-            if calib["recommended_gain"] is not None:
-                print(f"  Empfohlener Gain für den ausgewählten Eingang: {calib['recommended_gain']}")
+                print(f"Kalibrierung abgeschlossen: Peak {calib['peak_dbfs']} dBFS -> {calib['verdict_label']}")
             return EXIT_OK
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
-    if args.command == "audio-import":
-        from .speech_artifacts_cli import run
-        try:
-            print(_json(run(args), indent=True))
-            return EXIT_OK
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
-    if args.command == "audio-reference":
-        from .speech_reference_quality import assess_reference
-        from .speech_references import (
-            SpeechReferenceSet,
-            get_calibration_text,
-            load_voice_reference,
-            read_reference_input,
-            save_reference,
-        )
-        from .speech_worker import MAX_REFERENCE_BYTES
-        reference_language = args.audio_reference_language or "de"
-        try:
-            if args.action == "calibration-text":
-                print(get_calibration_text(reference_language, args.variant))
-                return EXIT_OK
-            if not args.project:
-                raise ValueError(f"audio-reference {args.action} requires --project")
-            if args.action in {"probe-script", "reference-take"}:
-                from .speech_probe import build_voice_probe_script
-                from .workspace import resolve_manuscript_target
-
-                workspace = resolve_manuscript_target(None, project=args.project, allow_discovery=False)
-                text, source_hash = FileUtils.read_source_snapshot(workspace.manuscript)
-                project_settings = read_explicit_project_config(workspace.root)
-                language = (
-                    args.audio_reference_language if args.audio_reference_language is not None
-                    else project_settings.get("language", "en")
-                )
-                if args.action == "reference-take":
-                    from .speech_take import select_reference_take
-
-                    take = select_reference_take(
-                        text, language=language, settings=project_settings,
-                        seconds=args.duration if args.duration is not None else 60,
-                        words_per_minute=args.words_per_minute,
-                    )
-                    take["source_sha256"] = source_hash
-                    print(_json(take, indent=True))
-                    return EXIT_OK
-                probe = build_voice_probe_script(
-                    text, language=language, project_config=project_settings,
-                    target_seconds=args.target_seconds, source_sha256=source_hash,
-                )
-                print(_json(probe.to_dict(), indent=True))
-                return EXIT_OK
-            if args.action == "generate":
-                from .speech_references import generate_reference
-
-                reference = generate_reference(
-                    args.project,
-                    text=args.transcript,
-                    language=reference_language,
-                    voice_description=args.voice_description,
-                )
-                quality = assess_reference(reference.audio)
-                print(_json({"schema_version": "lixity-audio-reference-created/1", "id": reference.id, "quality": quality}, indent=True))
-                return EXIT_OK
-            if args.action == "inspect":
-                if not args.reference_id:
-                    raise ValueError(_m("audio_reference_inspect_input"))
-                inspected_reference = load_voice_reference(args.project, args.reference_id)
-                if isinstance(inspected_reference, SpeechReferenceSet):
-                    from .audio_pcm import read_pcm_wav
-
-                    inspected_parts = []
-                    total_duration = 0.0
-                    for index, part in enumerate(inspected_reference.parts, 1):
-                        (channels, width, rate), frames = read_pcm_wav(part.audio)
-                        duration = len(frames) / (channels * width * rate)
-                        total_duration += duration
-                        inspected_parts.append({
-                            "index": index,
-                            "id": part.id,
-                            "transcript": part.transcript,
-                            "duration_seconds": round(duration, 3),
-                            "quality": assess_reference(part.audio),
-                            "fallback": index == inspected_reference.fallback_part_index,
-                        })
-                    print(_json({
-                        "schema_version": "lixity-audio-reference-set-inspection/1",
-                        "id": inspected_reference.id,
-                        "kind": "set",
-                        "part_count": len(inspected_reference.parts),
-                        "duration_seconds": round(total_duration, 3),
-                        "language": inspected_reference.language,
-                        "source_sha256": inspected_reference.source_sha256,
-                        "settings_sha256": inspected_reference.settings_sha256,
-                        "probe_sha256": inspected_reference.probe_sha256,
-                        "fallback_part_index": inspected_reference.fallback_part_index,
-                        "terms": list(inspected_reference.terms),
-                        "parts": inspected_parts,
-                    }, indent=True))
-                    return EXIT_OK
-                print(_json({**assess_reference(inspected_reference.audio), "reference_id": inspected_reference.id}, indent=True))
-                return EXIT_OK
-            if args.action == "record":
-                from pathlib import Path
-
-                from .speech_record import analyze_signal, record_audio
-                from .speech_recording_settings import resolve_audio_recording_settings
-
-                transcript = args.transcript
-                if not transcript and args.transcript_file:
-                    transcript = read_reference_input(args.transcript_file, 8000).decode("utf-8")
-                using_calibration_text = not transcript and args.calibration_text
-                if using_calibration_text:
-                    transcript = get_calibration_text(reference_language, args.variant)
-
-                duration = args.duration
-                if duration is None:
-                    recording = resolve_audio_recording_settings(read_explicit_project_config(args.project))
-                    duration = recording.duration_seconds(full_phonetic=using_calibration_text and args.variant == "phonetic")
-
-                if args.calibration_text and transcript:
-                    print("\n================== KALIBRIERUNGSTEXT (TELEPROMPTER) ==================", file=sys.stderr)
-                    print(f"Sprache: {reference_language} | Variante: {args.variant} | Dauer: {duration:.0f}s", file=sys.stderr)
-                    print("Bitte nach dem Countdown laut, ruhig und deutlich vorlesen:\n", file=sys.stderr)
-                    print(transcript, file=sys.stderr)
-                    print("=======================================================================\n", file=sys.stderr)
-
-                print(f"Aufnahme ({duration:.0f}s) startet in 2 Sekunden... Sprechen Sie Ihren Referenztext.", file=sys.stderr)
-                audio = record_audio(duration, gain=args.gain, device=args.device, countdown=2.0)
-                if args.output:
-                    Path(args.output).write_bytes(audio)
-                    print(f"Aufnahmedatei gespeichert: {args.output}", file=sys.stderr)
-                if transcript:
-                    reference = save_reference(args.project, audio, transcript)
-                    quality = assess_reference(reference.audio)
-                    print(_json({"schema_version": "lixity-audio-reference-created/1", "id": reference.id, "quality": quality}, indent=True))
-                    return EXIT_OK
-                signal_stats = analyze_signal(audio)
-                print(_json({
-                    "status": "recorded",
-                    "duration_seconds": duration,
-                    "quality": signal_stats,
-                    "action_required": f"Referenz anlegen mit: lixity audio-reference create --project {args.project} --audio {args.output or 'recording.wav'} --transcript-file TEXT.txt",
-                }, indent=True))
-                return EXIT_OK
-            if not args.audio or not args.transcript_file:
-                raise ValueError(_m("audio_reference_create_inputs"))
-            audio = read_reference_input(args.audio, MAX_REFERENCE_BYTES)
-            transcript = read_reference_input(args.transcript_file, 8000).decode("utf-8")
-            reference = save_reference(args.project, audio, transcript)
-            quality = assess_reference(reference.audio)
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
-        print(_json({"schema_version": "lixity-audio-reference-created/1", "id": reference.id, "quality": quality}, indent=True))
-        return EXIT_OK
-    if args.command == "audio-status":
-        from .format import safe_text
-        from .speech_status import audio_status
-        try:
-            status = audio_status(args.project, engine=args.engine)
-        except (OSError, ValueError, RuntimeError, UserWarning) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
+        status = get_microphone_status(card=args.card, control=args.control, device=args.device)
         if args.json:
             print(_json(status, indent=True))
         else:
-            if status['comparison_engine'] is not None:
-                print(f"{_m('audio_status_comparison')}: {status['comparison_engine']}")
-            if status['project'] is not None:
-                print(f"{_m('audio_status_project')}: {safe_text(status['project']['root'])}")
-                print(f"{_m('audio_status_selected')}: {status['project']['selected_profile'] or _m('audio_status_unknown')}")
-                for item in status['project']['profiles']:
-                    print(safe_text(f"  {item['id']}: {item['name']} · {item['engine']} · {item['voice']} · {item['language']}"))
-                if status['project'].get('profile_issue'):
-                    print(f"{_m('audio_status_unavailable')}: {status['project']['profile_issue']}")
-            for target in status['targets']:
-                match = target['model_matches']
-                matching = _m('audio_status_yes' if match is True else 'audio_status_no' if match is False else 'audio_status_unknown')
-                print(f"{target['target']}: {target['state']} · {target.get('model') or _m('audio_status_unknown')} · "
-                      f"{_m('audio_status_match')}: {matching}")
-            if status['comparison_engine'] == 'qwen3-design':
-                print(_m('audio_status_design_hint'))
-            elif status['comparison_engine'] == 'qwen3-base':
-                print(_m('audio_status_base_hint'))
+            _print_microphone_status(status)
         return EXIT_OK
-    if args.command == "audio-direction":
-        from .speech_direction_cli import run
-        try:
-            print(_json(run(args), indent=True))
-            return EXIT_OK
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(_json({"ok": False, "message": str(exc)}, indent=True))
-            return EXIT_ERROR
-    if args.command == "audio-migrate":
-        from .speech_migration import (
-            prepare_audio_migration,
-            prepare_schema3_migration,
-            prepare_schema4_migration,
-            prepare_schema5_migration,
-            prepare_schema6_migration,
-        )
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
 
-        def pairs(values: list[str]) -> dict[str, str]:
-            result: dict[str, str] = {}
-            for value in values:
-                key, separator, item = value.partition("=")
-                if not separator or not key or not item or key in result:
-                    raise ValueError("Supply unique PROFILE=VALUE entries")
-                result[key] = item
-            return result
 
-        if args.apply and (not args.backup or not args.expected_snapshot):
-            parser.error("audio-migrate --apply requires --backup and --expected-snapshot from a reviewed preview")
-        if not args.apply and (args.backup or args.expected_snapshot):
-            parser.error("Omit --backup and --expected-snapshot for a read-only preview")
-        try:
-            if (args.to_schema_3 or args.to_schema_4 or args.to_schema_5 or args.to_schema_6) and (args.replace or args.instructions):
-                raise ValueError("Schema upgrade cannot be combined with profile replacements")
-            prepared = (prepare_schema6_migration(args.project) if args.to_schema_6 else
-                        prepare_schema5_migration(args.project) if args.to_schema_5 else
-                        prepare_schema4_migration(args.project) if args.to_schema_4 else
-                        prepare_schema3_migration(args.project) if args.to_schema_3 else
-                        prepare_audio_migration(args.project, pairs(args.replace), instructions=pairs(args.instructions)))
-            if args.apply and args.expected_snapshot != prepared.snapshot:
-                raise ValueError("Migration snapshot changed; prepare and review the migration again")
-            result = prepared.apply(args.backup) if args.apply else prepared.public_dict()
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
-        print(_json(result, indent=True))
-        return EXIT_OK
-    if args.command == "export-site":
-        from .site_contracts import SiteExportOptions
-        from .site_export import SiteExportLimitError, export_site, prepare_site
-
-        if args.preflight and args.output:
-            parser.error("--preflight does not write an output directory; omit --output")
-        if not args.preflight and not args.output:
-            parser.error("export-site requires --output, or --preflight to check without writing")
-        try:
-            sections = args.analysis or []
-            if "all" in sections:
-                if sections != ["all"]:
-                    raise ValueError("The all-analysis choice cannot be combined with other sections")
-                sections = ["full"]
-            options = SiteExportOptions(include_research=args.include_research,
-                                        include_source_files=args.include_source_files,
-                                        include_audio=args.include_audio,
-                                        mode=args.mode, publication_profile=args.publication_profile,
-                                        max_chapter=args.max_chapter, analysis_sections=sections)
-            if args.preflight:
-                report = prepare_site(args.project, manuscript=args.file, language=args.language, local_image_base=args.local_image_base,
-                                      **options.model_dump(exclude_defaults=True)).preflight()
-                if args.json:
-                    print(_json(report, indent=True))
-                else:
-                    sizes, media = report["sizes"], report["media"]
-                    print(f"HTML: {sizes['html_bytes']:,} bytes; ZIP: {sizes['zip_bytes']:,} bytes; "
-                          f"all files: {sizes['total_bytes']:,} bytes ({sizes['file_count']} files)")
-                    print(f"Media references: {media['references']}; unavailable: {media['unavailable']}; "
-                          f"not packaged: {media['not_packaged']}; attribution incomplete: {media['missing_attribution']}; "
-                          f"ordinary image references: {media['ordinary_image_references']}")
-                    from .format import safe_text
-
-                    if report["full_dossiers"]:
-                        print(f"Through chapter {report['max_chapter']}: {len(report['full_dossiers'])} full dossiers; spoilers not checked.")
-                        for entry in report["full_dossiers"]:
-                            print(safe_text(f"  {entry['title']} · chapter {entry['reveal_after_chapter']}"))
-                    for location in media.get("ordinary_image_locations", []):
-                        print(safe_text(f"{location['dossier_id']} r{location['revision']}  {location['destination']}  "
-                                        f"{location['status']} ({location['occurrences']})"))
-                    print("Mobile layout: not checked. Rights: not verified. No output written.")
-                    if report["warnings"]:
-                        print("Warnings: " + ", ".join(report["warnings"]))
-                return EXIT_OK
-            manifest = export_site(
-                args.project, args.output, manuscript=args.file, language=args.language, local_image_base=args.local_image_base,
-                **options.model_dump(exclude_defaults=True),
-            )
-        except SiteExportLimitError as exc:
-            if args.json:
-                print(_json(exc.diagnostic, indent=True))
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
+def _run_audio_calibrate(args: argparse.Namespace) -> int:
+    from .speech_record import run_calibration
+    try:
+        if not args.json:
+            print(f"Bereit machen: {args.countdown:g} Sekunden Vorlauf, danach {args.duration:g} Sekunden Testaufgabe:", file=sys.stderr)
+            print("  3x lautes 'POPP' -> 2x klatschen -> 1x normal 'Eins zwei drei' sprechen.\n", file=sys.stderr)
+        calib = run_calibration(gain=args.gain, duration=args.duration, countdown=args.countdown, device=args.device)
         if args.json:
-            print(_json(manifest, indent=True))
+            print(_json(calib, indent=True))
+            return EXIT_OK
+        print("Datei: Testaufnahme")
+        print(f"  Laenge: {calib['duration_seconds']}s | {calib['sample_rate']} Hz mono")
+        print(f"  Peak:      {calib['peak_dbfs']:+7.1f} dBFS")
+        print(f"  Clipping:  {calib['clipping_samples']} Samples >= -0.1 dBFS")
+        print(f"  Rauschuntergrund (min 0.5s): {calib['noise_floor_dbfs']:+7.1f} dBFS")
+        print(f"  Sprachabstand zu Rauschen:   {calib['snr_db']:.1f} dB\n")
+        print("==================== URTEIL ====================")
+        if not calib["signal_present"]:
+            print("  Kein Aufnahmesignal erkannt.")
         else:
+            print(f"  Peak {calib['peak_dbfs']} dBFS -> {calib['verdict_label']}")
+        if calib["recommended_gain"] is not None:
+            print(f"  Empfohlener Gain für den ausgewählten Eingang: {calib['recommended_gain']}")
+        return EXIT_OK
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+
+
+def _run_audio_import(args: argparse.Namespace) -> int:
+    from .speech_artifacts_cli import run
+    try:
+        print(_json(run(args), indent=True))
+        return EXIT_OK
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+
+
+def _run_audio_reference(args: argparse.Namespace) -> int:
+    from .speech_reference_quality import assess_reference
+    from .speech_references import (
+        get_calibration_text,
+        read_reference_input,
+        save_reference,
+    )
+    from .speech_worker import MAX_REFERENCE_BYTES
+    reference_language = args.audio_reference_language or "de"
+    try:
+        if args.action == "calibration-text":
+            print(get_calibration_text(reference_language, args.variant))
+            return EXIT_OK
+        if not args.project:
+            raise ValueError(f"audio-reference {args.action} requires --project")
+        if args.action in {"probe-script", "reference-take"}:
+            return _reference_from_manuscript(args)
+        if args.action == "generate":
+            from .speech_references import generate_reference
+
+            reference = generate_reference(
+                args.project,
+                text=args.transcript,
+                language=reference_language,
+                voice_description=args.voice_description,
+            )
+            quality = assess_reference(reference.audio)
+            print(_json({"schema_version": "lixity-audio-reference-created/1", "id": reference.id, "quality": quality}, indent=True))
+            return EXIT_OK
+        if args.action == "inspect":
+            return _inspect_reference(args)
+        if args.action == "record":
             from pathlib import Path
 
-            from .format import safe_text
+            from .speech_record import analyze_signal, record_audio
+            from .speech_recording_settings import resolve_audio_recording_settings
 
-            print(safe_text(str(Path(args.output).expanduser().resolve() / "index.html")))
-            print(_m("site_export_done"))
+            transcript = args.transcript
+            if not transcript and args.transcript_file:
+                transcript = read_reference_input(args.transcript_file, 8000).decode("utf-8")
+            using_calibration_text = not transcript and args.calibration_text
+            if using_calibration_text:
+                transcript = get_calibration_text(reference_language, args.variant)
+
+            duration = args.duration
+            if duration is None:
+                recording = resolve_audio_recording_settings(read_explicit_project_config(args.project))
+                duration = recording.duration_seconds(full_phonetic=using_calibration_text and args.variant == "phonetic")
+
+            if args.calibration_text and transcript:
+                print("\n================== KALIBRIERUNGSTEXT (TELEPROMPTER) ==================", file=sys.stderr)
+                print(f"Sprache: {reference_language} | Variante: {args.variant} | Dauer: {duration:.0f}s", file=sys.stderr)
+                print("Bitte nach dem Countdown laut, ruhig und deutlich vorlesen:\n", file=sys.stderr)
+                print(transcript, file=sys.stderr)
+                print("=======================================================================\n", file=sys.stderr)
+
+            print(f"Aufnahme ({duration:.0f}s) startet in 2 Sekunden... Sprechen Sie Ihren Referenztext.", file=sys.stderr)
+            audio = record_audio(duration, gain=args.gain, device=args.device, countdown=2.0)
+            if args.output:
+                Path(args.output).write_bytes(audio)
+                print(f"Aufnahmedatei gespeichert: {args.output}", file=sys.stderr)
+            if transcript:
+                reference = save_reference(args.project, audio, transcript)
+                quality = assess_reference(reference.audio)
+                print(_json({"schema_version": "lixity-audio-reference-created/1", "id": reference.id, "quality": quality}, indent=True))
+                return EXIT_OK
+            signal_stats = analyze_signal(audio)
+            print(_json({
+                "status": "recorded",
+                "duration_seconds": duration,
+                "quality": signal_stats,
+                "action_required": f"Referenz anlegen mit: lixity audio-reference create --project {args.project} --audio {args.output or 'recording.wav'} --transcript-file TEXT.txt",
+            }, indent=True))
+            return EXIT_OK
+        if not args.audio or not args.transcript_file:
+            raise ValueError(_m("audio_reference_create_inputs"))
+        audio = read_reference_input(args.audio, MAX_REFERENCE_BYTES)
+        transcript = read_reference_input(args.transcript_file, 8000).decode("utf-8")
+        reference = save_reference(args.project, audio, transcript)
+        quality = assess_reference(reference.audio)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    print(_json({"schema_version": "lixity-audio-reference-created/1", "id": reference.id, "quality": quality}, indent=True))
+    return EXIT_OK
+
+
+def _run_audio_status(args: argparse.Namespace) -> int:
+    from .format import safe_text
+    from .speech_status import audio_status
+    try:
+        status = audio_status(args.project, engine=args.engine)
+    except (OSError, ValueError, RuntimeError, UserWarning) as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    if args.json:
+        print(_json(status, indent=True))
+    else:
+        if status['comparison_engine'] is not None:
+            print(f"{_m('audio_status_comparison')}: {status['comparison_engine']}")
+        if status['project'] is not None:
+            print(f"{_m('audio_status_project')}: {safe_text(status['project']['root'])}")
+            print(f"{_m('audio_status_selected')}: {status['project']['selected_profile'] or _m('audio_status_unknown')}")
+            for item in status['project']['profiles']:
+                print(safe_text(f"  {item['id']}: {item['name']} · {item['engine']} · {item['voice']} · {item['language']}"))
+            if status['project'].get('profile_issue'):
+                print(f"{_m('audio_status_unavailable')}: {status['project']['profile_issue']}")
+        for target in status['targets']:
+            match = target['model_matches']
+            matching = _m('audio_status_yes' if match is True else 'audio_status_no' if match is False else 'audio_status_unknown')
+            print(f"{target['target']}: {target['state']} · {target.get('model') or _m('audio_status_unknown')} · "
+                  f"{_m('audio_status_match')}: {matching}")
+        if status['comparison_engine'] == 'qwen3-design':
+            print(_m('audio_status_design_hint'))
+        elif status['comparison_engine'] == 'qwen3-base':
+            print(_m('audio_status_base_hint'))
+    return EXIT_OK
+
+
+def _run_audio_direction(args: argparse.Namespace) -> int:
+    from .speech_direction_cli import run
+    try:
+        print(_json(run(args), indent=True))
         return EXIT_OK
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(_json({"ok": False, "message": str(exc)}, indent=True))
+        return EXIT_ERROR
+
+
+def _run_audio_migrate(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    from .speech_migration import (
+        prepare_audio_migration,
+        prepare_schema3_migration,
+        prepare_schema4_migration,
+        prepare_schema5_migration,
+        prepare_schema6_migration,
+    )
+
+    def pairs(values: list[str]) -> dict[str, str]:
+        result: dict[str, str] = {}
+        for value in values:
+            key, separator, item = value.partition("=")
+            if not separator or not key or not item or key in result:
+                raise ValueError("Supply unique PROFILE=VALUE entries")
+            result[key] = item
+        return result
+
+    if args.apply and (not args.backup or not args.expected_snapshot):
+        parser.error("audio-migrate --apply requires --backup and --expected-snapshot from a reviewed preview")
+    if not args.apply and (args.backup or args.expected_snapshot):
+        parser.error("Omit --backup and --expected-snapshot for a read-only preview")
+    try:
+        if (args.to_schema_3 or args.to_schema_4 or args.to_schema_5 or args.to_schema_6) and (args.replace or args.instructions):
+            raise ValueError("Schema upgrade cannot be combined with profile replacements")
+        prepared = (prepare_schema6_migration(args.project) if args.to_schema_6 else
+                    prepare_schema5_migration(args.project) if args.to_schema_5 else
+                    prepare_schema4_migration(args.project) if args.to_schema_4 else
+                    prepare_schema3_migration(args.project) if args.to_schema_3 else
+                    prepare_audio_migration(args.project, pairs(args.replace), instructions=pairs(args.instructions)))
+        if args.apply and args.expected_snapshot != prepared.snapshot:
+            raise ValueError("Migration snapshot changed; prepare and review the migration again")
+        result = prepared.apply(args.backup) if args.apply else prepared.public_dict()
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    print(_json(result, indent=True))
+    return EXIT_OK
+
+
+def _run_export_site(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    from .site_contracts import SiteExportOptions
+    from .site_export import SiteExportLimitError, export_site, prepare_site
+
+    if args.preflight and args.output:
+        parser.error("--preflight does not write an output directory; omit --output")
+    if not args.preflight and not args.output:
+        parser.error("export-site requires --output, or --preflight to check without writing")
+    try:
+        sections = args.analysis or []
+        if "all" in sections:
+            if sections != ["all"]:
+                raise ValueError("The all-analysis choice cannot be combined with other sections")
+            sections = ["full"]
+        options = SiteExportOptions(include_research=args.include_research,
+                                    include_source_files=args.include_source_files,
+                                    include_audio=args.include_audio,
+                                    mode=args.mode, publication_profile=args.publication_profile,
+                                    max_chapter=args.max_chapter, analysis_sections=sections)
+        if args.preflight:
+            report = prepare_site(args.project, manuscript=args.file, language=args.language, local_image_base=args.local_image_base,
+                                  **options.model_dump(exclude_defaults=True)).preflight()
+            if args.json:
+                print(_json(report, indent=True))
+            else:
+                sizes, media = report["sizes"], report["media"]
+                print(f"HTML: {sizes['html_bytes']:,} bytes; ZIP: {sizes['zip_bytes']:,} bytes; "
+                      f"all files: {sizes['total_bytes']:,} bytes ({sizes['file_count']} files)")
+                print(f"Media references: {media['references']}; unavailable: {media['unavailable']}; "
+                      f"not packaged: {media['not_packaged']}; attribution incomplete: {media['missing_attribution']}; "
+                      f"ordinary image references: {media['ordinary_image_references']}")
+                from .format import safe_text
+
+                if report["full_dossiers"]:
+                    print(f"Through chapter {report['max_chapter']}: {len(report['full_dossiers'])} full dossiers; spoilers not checked.")
+                    for entry in report["full_dossiers"]:
+                        print(safe_text(f"  {entry['title']} · chapter {entry['reveal_after_chapter']}"))
+                for location in media.get("ordinary_image_locations", []):
+                    print(safe_text(f"{location['dossier_id']} r{location['revision']}  {location['destination']}  "
+                                    f"{location['status']} ({location['occurrences']})"))
+                print("Mobile layout: not checked. Rights: not verified. No output written.")
+                if report["warnings"]:
+                    print("Warnings: " + ", ".join(report["warnings"]))
+            return EXIT_OK
+        manifest = export_site(
+            args.project, args.output, manuscript=args.file, language=args.language, local_image_base=args.local_image_base,
+            **options.model_dump(exclude_defaults=True),
+        )
+    except SiteExportLimitError as exc:
+        if args.json:
+            print(_json(exc.diagnostic, indent=True))
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    if args.json:
+        print(_json(manifest, indent=True))
+    else:
+        from pathlib import Path
+
+        from .format import safe_text
+
+        print(safe_text(str(Path(args.output).expanduser().resolve() / "index.html")))
+        print(_m("site_export_done"))
+    return EXIT_OK
+
+
+_DIRECT_COMMANDS = {
+    "about": _run_about,
+    "audio-calibrate": _run_audio_calibrate,
+    "audio-direction": _run_audio_direction,
+    "audio-import": _run_audio_import,
+    "audio-import-transcript": _run_audio_import_transcript,
+    "audio-inspect": _run_audio_inspect,
+    "audio-microphone": _run_audio_microphone,
+    "audio-reference": _run_audio_reference,
+    "audio-status": _run_audio_status,
+    "audio-transcribe": _run_audio_transcribe,
+    "audio-verify": _run_audio_inspect,
+    "completion": _run_completion,
+    "doctor": _run_doctor,
+    "mcp": _run_mcp,
+    "project": _cmd_project,
+    "project-backup": _run_project_backup,
+    "project-restore": _run_project_backup,
+    "research": _run_research,
+    "service": _run_service,
+}
+
+_COMMANDS_WITH_PARSER = {
+    "analysis-review": _run_analysis_review,
+    "audio-migrate": _run_audio_migrate,
+    "diff": _run_diff,
+    "export-site": _run_export_site,
+}
+
+
+def _validate_output_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     if getattr(args, "min_chapters", None) is not None and args.min_chapters < 2:
         parser.error("--min-chapters must be at least 2")
     if args.command == "profile" and args.only_notable and args.layer is None:
@@ -2875,6 +2998,10 @@ def _main(argv: list[str] | None = None) -> int:
         parser.error("--evidence requires --layer")
     if args.command == "pdf" and args.json:
         parser.error("--json is not supported for PDF output; use analyze or style --json for measurements")
+
+
+def _prepare_workspace(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int | None:
+    _validate_output_options(args, parser)
     if args.command == "serve":
         project_config = {} if args.no_project else load_project_config(args.path)
     else:
@@ -2934,126 +3061,69 @@ def _main(argv: list[str] | None = None) -> int:
         args._speech_explicit_language = explicit_language
     if hasattr(args, "language") and args.language is None:
         args.language = project_config.get("language", "en")
+    return None
 
-    if args.command == "serve":
-        from .server import DesktopSession, run_server
-        from .service import ManagedServe
 
-        fp_thresholds = _thresholds_from_args(args, getattr(args, "_project_config", None))
-        project_open_overrides = {
-            key: value
-            for key, value in (
-                ("language", explicit_language),
-                ("title", args.title),
-                ("z_mild", args.z_mild),
-                ("z_strong", args.z_strong),
-                ("fdr_q", args.fdr_q),
-                ("fdr_method", args.fdr_method),
-                ("min_chapters", getattr(args, "min_chapters", None)),
-                ("dim_score_threshold", args.dim_threshold),
-                ("flag_min_severity", args.flag_min_severity),
-                ("tense_model", args.tense_model),
-                ("tense_scope", args.tense_scope),
-            )
-            if value is not None
-        }
-        managed = None
-        desktop_session = None
-        try:
-            if args._desktop_mode and args._service_token is not None:
-                raise ValueError("Desktop mode cannot be combined with managed service launch")
-            if args._desktop_mode:
-                desktop_session = DesktopSession.from_stdin()
-            elif args._service_token is not None:
-                managed = ManagedServe(args._service_token, args.port)
-            run_server(
-                target_path=args.path,
-                host=args.host,
-                port=args.port,
-                language=args.language,
-                title=args.title or project_config.get("title"),
-                no_project=args.no_project or (args._desktop_mode and args.path is None),
-                thresholds=fp_thresholds,
-                open_browser=False if args._desktop_mode else args.open,
-                research_dir=args.research_project,
-                project_open_overrides=project_open_overrides,
-                debug=args.debug,
-                announce=not args._desktop_mode,
-                on_ready=(lambda: managed.ready(startup_project=not args.no_project)) if managed is not None else None,
-                desktop_session=desktop_session,
-            )
-            return EXIT_OK
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
-            return EXIT_ERROR
-        finally:
-            if managed is not None:
-                managed.close()
+def _serve_workspace(args: argparse.Namespace, explicit_language: str | None) -> int:
+    project_config = args._project_config
+    from .server import DesktopSession, run_server
+    from .service import ManagedServe
 
-    if args.command == "pdf":
-        return _cmd_pdf(args)
-
-    if args.command == "read-aloud":
-        return _cmd_read_aloud(args)
-
-    if args.command == "build":
-        return _cmd_build(args)
-
-    if args.command == "dialogue":
-        return _run_text_report(args, lambda: _cmd_dialogue(args))
-
-    if args.command == "characters":
-        return _run_text_report(args, lambda: _cmd_characters(args))
-
-    if args.command == "pacing":
-        return _run_text_report(args, lambda: _cmd_pacing(args))
-
-    if args.command == "motifs":
-        return _run_text_report(args, lambda: _cmd_motifs(args))
-
-    if args.command == "showing":
-        return _run_text_report(args, lambda: _cmd_showing(args))
-
-    try:
-        if args.command == "analyze" and args._edition is not None:
-            text, source_sha = FileUtils.read_source_snapshot(args.file)
-            edition_id, edition = args._edition
-            args._analysis_manuscript = {"edition": edition_id, "path": edition["path"], "sha256": source_sha}
-        elif args.command == "excerpt":
-            text, source_sha = FileUtils.read_source_snapshot(args.file)
-        else:
-            text = FileUtils.read_file(args.file)
-    except OSError as exc:
-        print(f"{_m('err_prefix')} {_m('err_file', file=args.file, exc=exc)}", file=sys.stderr)
-        return EXIT_ERROR
-
-    if args.command == "excerpt":
-        if args.format and args.json:
-            parser.error("--json and --format are mutually exclusive")
-        return _cmd_excerpt(args, text, source_sha)
-
-    try:
-        from .pipeline import resolve_document_config
-
-        config, resolved = resolve_document_config(
-            text, args.language, project_config=args._project_config
+    fp_thresholds = _thresholds_from_args(args, getattr(args, "_project_config", None))
+    project_open_overrides = {
+        key: value
+        for key, value in (
+            ("language", explicit_language),
+            ("title", args.title),
+            ("z_mild", args.z_mild),
+            ("z_strong", args.z_strong),
+            ("fdr_q", args.fdr_q),
+            ("fdr_method", args.fdr_method),
+            ("min_chapters", getattr(args, "min_chapters", None)),
+            ("dim_score_threshold", args.dim_threshold),
+            ("flag_min_severity", args.flag_min_severity),
+            ("tense_model", args.tense_model),
+            ("tense_scope", args.tense_scope),
         )
-    except ValueError as exc:
+        if value is not None
+    }
+    managed = None
+    desktop_session = None
+    try:
+        if args._desktop_mode and args._service_token is not None:
+            raise ValueError("Desktop mode cannot be combined with managed service launch")
+        if args._desktop_mode:
+            desktop_session = DesktopSession.from_stdin()
+        elif args._service_token is not None:
+            managed = ManagedServe(args._service_token, args.port)
+        run_server(
+            target_path=args.path,
+            host=args.host,
+            port=args.port,
+            language=args.language,
+            title=args.title or project_config.get("title"),
+            no_project=args.no_project or (args._desktop_mode and args.path is None),
+            thresholds=fp_thresholds,
+            open_browser=False if args._desktop_mode else args.open,
+            research_dir=args.research_project,
+            project_open_overrides=project_open_overrides,
+            debug=args.debug,
+            announce=not args._desktop_mode,
+            on_ready=(lambda: managed.ready(startup_project=not args.no_project)) if managed is not None else None,
+            desktop_session=desktop_session,
+        )
+        return EXIT_OK
+    except (OSError, ValueError, RuntimeError) as exc:
         print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
         return EXIT_ERROR
+    finally:
+        if managed is not None:
+            managed.close()
 
-    if args.command == "analyze":
-        from .config import UNINTERPRETED_KEYS
 
-        if explicit_language is None and "language" not in project_config:
-            print(_m("analyze_language_default"), file=sys.stderr)
-        unused_keys = sorted(project_config.keys() & UNINTERPRETED_KEYS)
-        if unused_keys:
-            print(_m("analyze_unused_settings", keys=", ".join(unused_keys)), file=sys.stderr)
-
-    if args.command in ("scenes", "canvas", "analyze", "profile", "style"):
-        return _run_text_report(args, lambda: _cmd_analysis_report(args, text, config, resolved))
-
+def _write_dashboard(
+    args: argparse.Namespace, text: str, config: CorpusConfig, resolved: ResolvedLanguage,
+) -> int:
     from .characters import presence_report, resolve_character_settings
     from .pipeline import analyze_document, report_parts
     from .ui import render_analysis
@@ -3107,6 +3177,127 @@ def _main(argv: list[str] | None = None) -> int:
         return EXIT_ERROR
     print(_m("dashboard_written" if changed else "dashboard_unchanged", output=output))
     return EXIT_OK
+
+
+def _run_document(
+    args: argparse.Namespace, parser: argparse.ArgumentParser, explicit_language: str | None,
+) -> int:
+    project_config = args._project_config
+    try:
+        if args.command == "analyze" and args._edition is not None:
+            text, source_sha = FileUtils.read_source_snapshot(args.file)
+            edition_id, edition = args._edition
+            args._analysis_manuscript = {"edition": edition_id, "path": edition["path"], "sha256": source_sha}
+        elif args.command == "excerpt":
+            text, source_sha = FileUtils.read_source_snapshot(args.file)
+        else:
+            text = FileUtils.read_file(args.file)
+    except OSError as exc:
+        print(f"{_m('err_prefix')} {_m('err_file', file=args.file, exc=exc)}", file=sys.stderr)
+        return EXIT_ERROR
+
+    if args.command == "excerpt":
+        if args.format and args.json:
+            parser.error("--json and --format are mutually exclusive")
+        return _cmd_excerpt(args, text, source_sha)
+
+    try:
+        from .pipeline import resolve_document_config
+
+        config, resolved = resolve_document_config(
+            text, args.language, project_config=args._project_config
+        )
+    except ValueError as exc:
+        print(f"{_m('err_prefix')} {exc}", file=sys.stderr)
+        return EXIT_ERROR
+
+    if args.command == "analyze":
+        from .config import UNINTERPRETED_KEYS
+
+        if explicit_language is None and "language" not in project_config:
+            print(_m("analyze_language_default"), file=sys.stderr)
+        unused_keys = sorted(project_config.keys() & UNINTERPRETED_KEYS)
+        if unused_keys:
+            print(_m("analyze_unused_settings", keys=", ".join(unused_keys)), file=sys.stderr)
+
+    if args.command in ("scenes", "canvas", "analyze", "profile", "style"):
+        return _run_text_report(args, lambda: _cmd_analysis_report(args, text, config, resolved))
+
+    return _write_dashboard(args, text, config, resolved)
+
+
+def _parse_command(argv: list[str] | None) -> tuple[argparse.Namespace, argparse.ArgumentParser]:
+    raw_argv = _normalize_service_argv(sys.argv[1:] if argv is None else list(argv))
+    if raw_argv in (["--version"], ["-V"]):
+        print(f"lixity {__version__}")
+        raise SystemExit(EXIT_OK)
+    command_names = {name for name, _help in _COMMANDS}
+    if raw_argv in (["--help"], ["-h"], []):
+        only_command: str | None = "__top__"
+    elif raw_argv and raw_argv[0] in command_names:
+        only_command = raw_argv[0]
+    else:
+        only_command = None
+    # Research accepts no parent options except help. Keep the full grammar for
+    # ambiguous prefixes such as an explicit end-of-options marker.
+    research_command = None
+    if only_command == "research":
+        if len(raw_argv) == 1 or raw_argv[1] in ("-h", "--help"):
+            research_command = ""
+        elif not raw_argv[1].startswith("-"):
+            research_command = raw_argv[1]
+    parser = _build_parser(only_command=only_command, research_command=research_command)
+    args = parser.parse_args(raw_argv)
+    if args.command == "characters" and args._extra_files:
+        parser.error(
+            "characters takes one manuscript per run. Run it separately for each file, "
+            "or use one manuscript with chapter headings. See lixity characters --help."
+        )
+    if args.command == "audio-export-plan":
+        args.command = "read-aloud"
+    return args, parser
+
+
+def _main(argv: list[str] | None = None) -> int:
+    args, parser = _parse_command(argv)
+    direct = _DIRECT_COMMANDS.get(args.command)
+    if direct is not None:
+        return direct(args)
+    validated = _COMMANDS_WITH_PARSER.get(args.command)
+    if validated is not None:
+        return validated(args, parser)
+
+    explicit_language = getattr(args, "language", None)
+    error = _prepare_workspace(args, parser)
+    if error is not None:
+        return error
+    if args.command == "serve":
+        return _serve_workspace(args, explicit_language)
+    if args.command == "pdf":
+        return _cmd_pdf(args)
+
+    if args.command == "read-aloud":
+        return _cmd_read_aloud(args)
+
+    if args.command == "build":
+        return _cmd_build(args)
+
+    if args.command == "dialogue":
+        return _run_text_report(args, lambda: _cmd_dialogue(args))
+
+    if args.command == "characters":
+        return _run_text_report(args, lambda: _cmd_characters(args))
+
+    if args.command == "pacing":
+        return _run_text_report(args, lambda: _cmd_pacing(args))
+
+    if args.command == "motifs":
+        return _run_text_report(args, lambda: _cmd_motifs(args))
+
+    if args.command == "showing":
+        return _run_text_report(args, lambda: _cmd_showing(args))
+
+    return _run_document(args, parser, explicit_language)
 
 
 def main(argv: list[str] | None = None) -> int:
