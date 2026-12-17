@@ -99,6 +99,7 @@ class LixityServerHandler(
         "/api/manuscript-edit": "_handle_editor_open",
         "/api/manuscript-timeline": "_handle_editor_timeline",
         "/api/manuscript-delta": "_handle_editor_delta",
+        "/api/submission-preview": "_handle_submission_preview",
         "/api/manuscript-view": "_handle_editor_view",
         "/api/editor-bootstrap.js": "_handle_editor_asset",
         "/api/editor-bundle.js": "_handle_editor_asset",

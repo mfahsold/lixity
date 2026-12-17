@@ -2645,6 +2645,12 @@ selected destinations, display state and explicit primary save actions. */
 .manuscript-reader-controls > button.ctl:not(.analysis-toggle):not([aria-pressed="true"]):not(#workbench-overview-back):enabled:hover,
 .manuscript-reader-controls .reader-controls > button.ctl:enabled:hover,
 .manuscript-reader-controls .reader-settings > summary:hover { background: var(--surface-hover); border-color: var(--line-strong); color: var(--fg); }
+dialog.submission-preview[open] {
+  display: flex; flex-direction: column; width: min(94vw, 64rem); max-width: none;
+  height: 90dvh; max-height: 90dvh; overflow: auto;
+}
+.submission-preview .manuscript-pdf-actions { padding: var(--space-2); }
+.submission-preview object { flex: 1; width: 100%; min-height: 10rem; border: 0; }
 #submission-form, #submission-history { display: grid; gap: var(--space-3); margin-block: var(--space-3); }
 #submission-provenance[open], .submission-activity form, .submission-activity label {
   display: grid; min-inline-size: 0; gap: var(--space-2);

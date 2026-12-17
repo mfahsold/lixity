@@ -92,7 +92,14 @@ class PdfRoutesMixin(ResponseMixin):
             filename = f"manuscript-sample-{sample}.pdf"
         self._send_pdf(content, filename)
 
-    def _handle_submission(self, payload: dict[str, Any]) -> None:
+    def _handle_submission_preview(self) -> None:
+        query = self._parse_query(
+            required=("id", "part", "project_token"), error_message="Choose one submission document",
+        )
+        if query is not None:
+            self._handle_submission({**query, "action": "download"}, inline=True)
+
+    def _handle_submission(self, payload: dict[str, Any], *, inline: bool = False) -> None:
         token = payload.get("project_token")
         if not isinstance(token, str) or not re.fullmatch(r"[a-f0-9]{64}", token):
             self._error("Select a project before preparing a submission", 400)
@@ -115,7 +122,7 @@ class PdfRoutesMixin(ResponseMixin):
                     raise ValueError("Invalid submission document")
                 data = history.download(key, part)
                 if self._manuscript_context_still_current(ctx):
-                    self._send_pdf(data, f"{part}-{key[:12]}.pdf")
+                    self._send_pdf(data, f"{part}-{key[:12]}.pdf", inline=inline)
             elif payload.get("action") == "prepare" and fields == {"requirements", "source_sha256", "synopsis"}:
                 self._prepare_submission(ctx, history, payload)
             else:
@@ -211,8 +218,10 @@ class PdfRoutesMixin(ResponseMixin):
         title, content = result
         self._send_pdf(content, f"{slugify(title, fallback='dossier')[:120]}-v{ref.revision}.pdf")
 
-    def _send_pdf(self, content: bytes, filename: str) -> None:
-        self._send(
-            200, content, "application/pdf",
-            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-        )
+    def _send_pdf(self, content: bytes, filename: str, *, inline: bool = False) -> None:
+        disposition = "inline" if inline else "attachment"
+        headers = {"Content-Disposition": f'{disposition}; filename="{filename}"'}
+        if inline:
+            headers["Content-Security-Policy"] = "frame-ancestors 'self'"
+            headers["X-Frame-Options"] = "SAMEORIGIN"
+        self._send(200, content, "application/pdf", headers=headers)

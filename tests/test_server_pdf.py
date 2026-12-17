@@ -363,6 +363,37 @@ def test_submission_storage_refuses_directory_links(pdf_server, tmp_path):
     assert request(port, payload, action="submission")[0] == 400
 
 
+def test_preview_is_bound_to_retained_pdf_and_current_project(pdf_server):
+    port, root, handler, token = pdf_server
+    source = Path(handler.source_input)
+    plan = {"recipient": "First", "pages": 1, "instructions": "Private", "synopsis_required": True}
+    payload = {"project_token": token, "action": "prepare", "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+               "requirements": plan, "synopsis": "First synopsis."}
+    key = json.loads(request(port, payload, action="submission")[2])["id"]
+    source.write_text("Later revision", encoding="utf-8")
+    before = file_bytes(root)
+    base = f"/api/submission-preview?id={key}&project_token={token}&part="
+    for part in ("sample", "synopsis"):
+        download = {"action": "download", "project_token": token, "id": key, "part": part}
+        status, headers, body = request(port, download, action="submission")
+        assert status == 200 and headers["content-disposition"].startswith("attachment")
+        assert headers["x-frame-options"] == "DENY"
+        preview = send(port, base + part)
+        assert preview.status == 200 and preview.body == body
+        assert preview.headers["content-disposition"].startswith("inline")
+        assert preview.headers["content-type"] == "application/pdf"
+        assert preview.headers["cache-control"] == "no-store"
+        assert preview.headers["x-frame-options"] == "SAMEORIGIN"
+        assert preview.headers["content-security-policy"] == "frame-ancestors 'self'"
+    assert send(port, base + "receipt").status == 400
+    assert send(port, base + "sample&part=synopsis").status == 400
+    assert send(port, base.replace(token, "0" * 64) + "sample").status == 409
+    assert send(port, base + "sample", headers={"Sec-Fetch-Site": "cross-site"}).status == 403
+    assert file_bytes(root) == before
+    next((root / ".lixity" / "submissions").glob(f"*/{key}/sample.pdf")).write_bytes(b"%PDF-damaged")
+    assert send(port, base + "sample").status == 400
+
+
 def test_manual_submission_activity_preserves_documents(pdf_server):
     port, root, handler, token = pdf_server
     revision = hashlib.sha256(Path(handler.source_input).read_bytes()).hexdigest()

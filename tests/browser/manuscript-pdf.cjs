@@ -55,6 +55,34 @@ print(json.dumps({'fixtures': fixtures, 'gates': gates}))
 const pdfBytes = Buffer.from('%PDF-1.4\n% Synthetic browser download fixture\n%%EOF\n');
 const hostileError = '<img src=x onerror="window.pdfInjected=true"> Synthetic project conflict';
 
+async function checkSubmissionPreview(page, entry) {
+  const view = entry.getByRole('button', {name:'Preview', exact:true});
+  const dialog = page.locator('dialog.submission-preview');
+  const downloads = [];
+  const capture = file => downloads.push(file);
+  page.on('download', capture);
+  try {
+    for (const part of ['sample', 'synopsis']) {
+      const loaded = page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.pathname.endsWith('/submission-preview') && url.searchParams.get('part') === part;
+      }, {timeout:5000});
+      if (part === 'sample') await view.press('Enter');
+      else await dialog.locator('button[value=synopsis]').click();
+      assert.equal((await loaded).status(), 200);
+      assert.equal(await dialog.locator('button[aria-pressed=true]').getAttribute('value'), part);
+      assert.equal(await dialog.locator('object[type="application/pdf"]').count(), 1);
+      assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    }
+    await dialog.locator('.modal-close').press('Enter');
+    await dialog.waitFor({state:'detached'});
+    assert.ok(await view.evaluate(el => document.activeElement === el));
+    assert.equal(downloads.length, 0);
+  } finally {
+    page.off('download', capture);
+  }
+}
+
 async function checkSubmission(page, width, sampleBytes) {
   const panel = page.locator('#submission');
   await panel.locator('summary').first().click({timeout:5000});
@@ -77,9 +105,10 @@ async function checkSubmission(page, width, sampleBytes) {
   await entry.waitFor({timeout:5000});
   assert.equal(await entry.locator('b').count(), 0);
   assert.ok((await entry.innerText()).includes('Agency <b>One</b>'));
+  await checkSubmissionPreview(page, entry);
   for (const [index, document] of ['sample', 'synopsis'].entries()) {
     const download = page.waitForEvent('download', {timeout:5000});
-    await entry.locator('button').nth(index).click();
+    await entry.getByRole('button', {name: index ? 'Synopsis · Download PDF' : 'Sample · Download PDF'}).click();
     const file = path.join(artifacts, 'submission-' + width + '-' + document + '.pdf');
     await (await download).saveAs(file);
     if (!index) assert.equal(fs.readFileSync(file).toString('latin1'), sampleBytes);

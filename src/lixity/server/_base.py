@@ -124,7 +124,7 @@ class ResponseMixin(WorkspaceState):
             self.send_header("Content-Length", str(content_length))
         self.send_header("Cache-Control", extra.pop("Cache-Control", "no-store"))
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Frame-Options", extra.pop("X-Frame-Options", "DENY"))
         self.send_header(
             "Content-Security-Policy",
             extra.pop("Content-Security-Policy", "frame-ancestors 'none'"),
@@ -254,6 +254,11 @@ class ResponseMixin(WorkspaceState):
             if self._desktop_session() is not None
             else "connect-src 'self'"
         )
+        frame_policy = "frame-src 'none'"
+        if has_source and not editor_view:
+            frame_policy = "frame-src 'self'"
+            if self._trusted_host():
+                frame_policy += f"; object-src http://{self.headers['Host']}{self.api_base}/submission-preview"
         policy = "; ".join(
             (
                 "default-src 'none'",
@@ -263,7 +268,7 @@ class ResponseMixin(WorkspaceState):
                 "font-src 'self' data:",
                 "media-src 'self' blob:",
                 connect_src,
-                "frame-src 'self'" if has_source and not editor_view else "frame-src 'none'",
+                frame_policy,
                 "base-uri 'none'",
                 "form-action 'none'",
                 "frame-ancestors 'self'" if editor_view else "frame-ancestors 'none'",

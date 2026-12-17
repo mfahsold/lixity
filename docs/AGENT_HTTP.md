@@ -438,6 +438,13 @@ details. The endpoint never sends mail or infers delivery.
 | `download` | `id` and `part` (`sample` or `synopsis`) | Verified PDF attachment from the retained entry |
 | `activity` | `id` and optionally either `event` or `remove` | `ok` and `events` with an ID per event |
 
+The workspace embeds saved PDFs with `GET /api/submission-preview`.
+Supply the current `project_token`, the receipt `id` and one `part` (`sample`
+or `synopsis`) as query parameters. This read-only route checks the same
+project and file fingerprints as the download and returns the same PDF
+bytes with inline disposition, same-origin framing and no caching.
+The receipt and correspondence are never included in the PDF.
+
 With only an ID, activity is read-only. An event contains `kind` (`sent`,
 `reply` or `follow_up`), `day` (YYYY-MM-DD) and `note` (up to 1,000 characters).
 Only follow-ups allow future dates. Identical events are stored once. Supply

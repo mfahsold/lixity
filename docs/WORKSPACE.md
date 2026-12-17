@@ -1325,9 +1325,12 @@ submission** in an editable local project.
    or interpret free text. Mark **Synopsis required** to prevent saving
    without it. Paste the synopsis to include it as a separate A4 document.
    Leave the text empty to omit it.
-3. Choose **Save a local copy**. Open the saved entry and download each PDF
-   for inspection. Check names, the title and where the sample ends. Only
-   share the intended PDFs. No files are sent or marked as delivered.
+3. Choose **Save a local copy**. Open the saved entry and select **Preview**.
+   Check the names, title and last sentence of the sample. Switch to
+   **Synopsis** if you included one. You see the saved PDFs even if you
+   have since revised the manuscript. Close the preview to return to the
+   entry. If your browser has no built-in PDF viewer, download each file
+   and check it locally. Nothing is sent or marked as delivered.
 4. For a second agency, change the recipient, count and requirements. Clear
    the synopsis if it should stay private. **Use these requirements** copies
    a previous recipient’s settings into the form. It leaves the synopsis

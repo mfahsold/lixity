@@ -62,12 +62,59 @@
   }
 
   function download(entry, part) {
-    return button(part, () => run(async () => {
+    const save = button(part, () => run(async () => {
       const blob = await request({action: "download", id: entry.id, part});
       if (!current()) return;
       const result = await ui.downloadBlob(blob, part + "-" + entry.id.slice(0, 12) + ".pdf");
       if (typeof result === "string") return ui.uiLabel("manuscript_pdf_success");
     }));
+    save.textContent = "↓ " + label(part);
+    save.title = label(part) + " · " + ui.uiLabel("manuscript_pdf_download");
+    save.setAttribute("aria-label", save.title);
+    return save;
+  }
+
+  function preview(entry, opener) {
+    if (!current()) return ui.setStatus(status, label("stale"), "err");
+    const dialog = document.createElement("dialog"), header = document.createElement("div");
+    const heading = document.createElement("h2"), close = document.createElement("button");
+    const parts = document.createElement("div");
+    dialog.className = "lixity-modal submission-preview";
+    header.className = "modal-header";
+    parts.className = "manuscript-pdf-actions";
+    heading.textContent = ui.uiLabel("publication_preview") + " · " + entry.requirements.recipient;
+    dialog.setAttribute("aria-label", heading.textContent);
+    close.className = "modal-close";
+    close.textContent = "×";
+    close.setAttribute("aria-label", ui.uiLabel("modal_close"));
+    close.addEventListener("click", () => dialog.close());
+    header.append(heading, close);
+    function show(part) {
+      if (!current()) return dialog.close();
+      const url = new URL(form.action + "-preview");
+      url.search = new URLSearchParams({id: entry.id, part, project_token: project});
+      const frame = document.createElement("object");
+      frame.type = "application/pdf";
+      frame.title = label(part);
+      frame.data = url.href;
+      frame.textContent = label("error");
+      dialog.querySelector("object")?.remove();
+      dialog.append(frame);
+      for (const control of parts.children) control.setAttribute("aria-pressed", String(control.value === part));
+    }
+    for (const part of entry.synopsis_sha256 ? ["sample", "synopsis"] : ["sample"]) {
+      const control = button(part, () => show(part));
+      control.value = part;
+      parts.append(control);
+    }
+    dialog.append(header, parts);
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      if (current()) opener.focus();
+    }, {once: true});
+    document.body.append(dialog);
+    dialog.showModal();
+    show("sample");
   }
 
   function displayDay(day) {
@@ -173,6 +220,14 @@
       plan.source, plan.checked_on && label("checked_on") + " " + displayDay(plan.checked_on)].filter(Boolean).join(" · ");
     const actions = document.createElement("div");
     actions.className = "manuscript-pdf-actions";
+    if (navigator.pdfViewerEnabled) {
+      const view = document.createElement("button");
+      view.type = "button";
+      view.className = "ctl";
+      view.textContent = ui.uiLabel("publication_preview");
+      view.addEventListener("click", () => preview(entry, view));
+      actions.append(view);
+    }
     actions.append(download(entry, "sample"));
     if (entry.synopsis_sha256) actions.append(download(entry, "synopsis"));
     actions.append(button("reuse", () => {
