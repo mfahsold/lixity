@@ -22137,7 +22137,7 @@ window.LixityManuscriptLinks = {
     container.appendChild(backlinksWrap);
   }
 
-  function sentenceComparison(preview, body) {
+  function sentenceComparison(preview, body, index = 0) {
     var picker = document.createElement("select");
     picker.className = "ctl";
     picker.setAttribute("aria-label", uiLabel("evidence_sentence_scope"));
@@ -22146,6 +22146,7 @@ window.LixityManuscriptLinks = {
       picker.add(new Option((index + 1) + " · " + excerpt.slice(0, 60).join("") +
         (excerpt.length > 60 ? "…" : ""), String(index)));
     });
+    picker.selectedIndex = index;
     var toggle = document.createElement("button");
     toggle.type = "button"; toggle.className = "ctl";
     var passage = document.createElement("p");
@@ -22173,15 +22174,34 @@ window.LixityManuscriptLinks = {
     body.replaceChildren(picker, toggle, passage, question);
     draw(false);
   }
-  function sentenceTrial(panel, context) {
+  function revealSentenceTrial(body) {
+    var toggle = body.querySelector("button"), mark = body.querySelector("mark");
+    if (!mark || document.activeElement.id !== "reader-inspector-close") return;
+    focusInspectorControl(toggle);
+    // Keep the selected occurrence below the sticky action even in a long paragraph.
+    var bounds = dock.getBoundingClientRect(), selected = mark.getClientRects()[0];
+    if (!selected) return;
+    var top = bounds.top + (parseFloat(getComputedStyle(dock).scrollPaddingTop) || 0) + 8;
+    var start = toggle.getBoundingClientRect().top - top;
+    var offset = selected.top - top - toggle.offsetHeight - 16;
+    dock.scrollTop += Math.max(narrowContext.matches ? start : 0, offset);
+  }
+  function sentenceTrial(panel, context, sentence) {
     if (!window.LixityAnalysisEvidence?.sentencePreview || paragraphEvidenceCount(panel.id, "asl") < 2) return;
     var trial = document.createElement("details"), summary = document.createElement("summary");
     summary.textContent = uiLabel("reading_sentence_trial");
     var body = document.createElement("div"); body.className = "reader-sentence-trial";
     trial.append(summary, body); context.appendChild(trial);
+    trial.open = Boolean(sentence);
     trial.addEventListener("toggle", async function() {
       body.replaceChildren();
-      if (!trial.open) return;
+      if (!trial.open || !trial.isConnected || inspectorTarget !== panel) return;
+      if (sentence) {
+        sentenceComparison(sentence.preview, body, sentence.index);
+        sentence = null;
+        revealSentenceTrial(body);
+        return;
+      }
       var preview;
       try {
         preview = await window.LixityAnalysisEvidence.sentencePreview(panel);
@@ -22288,7 +22308,7 @@ window.LixityManuscriptLinks = {
     }
     return tools;
   }
-  function showValues(panel, point) {
+  function showValues(panel, point, sentence) {
     if (!panel) return;
     renderParagraph(panel);
     var values = panel.querySelector(".paragraph-values");
@@ -22305,7 +22325,7 @@ window.LixityManuscriptLinks = {
       });
       context.appendChild(review);
     }
-    sentenceTrial(panel, context);
+    sentenceTrial(panel, context, sentence);
     passageFlags(panel, context, copy);
     context.appendChild(passageTools(panel, point));
     var editionReview = window.LixityEditionReview?.readerPassageDetails(panel);
@@ -22479,10 +22499,10 @@ window.LixityManuscriptLinks = {
     returnTarget.setAttribute("aria-expanded", "true");
     var first = menu.querySelector("button"); if (first) { first.tabIndex = 0; first.focus({preventScroll: true}); }
   }
-  function inspectValues(panel, point, trigger, keepVisible) {
-    showValues(panel, point);
+  function inspectValues(panel, point, trigger, options) {
+    showValues(panel, point, options?.sentence);
     inspectorTrigger = trigger;
-    requestTool("analysis", panel, trigger, keepVisible);
+    requestTool("analysis", panel, trigger, options?.keepVisible);
     if (dock) dock.scrollTop = 0;
     if (trigger) document.getElementById("reader-inspector-close").focus({preventScroll: true});
   }
@@ -22949,7 +22969,7 @@ window.LixityManuscriptLinks = {
       if (!panel) return;
       retain(function() {
         workbench.dispatch({type: "analysis", value: true});
-        inspectValues(panel, point, trigger || null, options?.keepVisible);
+        inspectValues(panel, point, trigger || null, options);
         if (options?.editionReview) {
           var comparison = inspectorBody.querySelector(".edition-reader-passage");
           if (comparison) {
@@ -24268,6 +24288,24 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       }
     }
   }
+  function trialAction(entry, key, span) {
+    if (!entry.pinned || key !== "asl" || !span || !window.LixityReader?.inspectPassage) return null;
+    var preview = verifiedSentences(entry.record);
+    if (!preview) return null;
+    var index = preview.spans.indexOf(span);
+    return html`<div class="analysis-evidence-edit-row">
+      <button type="button" class="ctl" id="analysis-evidence-trial" onClick=${function(event) {
+        if (card !== entry) return;
+        if (!preview.valid()) {
+          event.currentTarget.textContent = message("evidence_mismatch");
+          event.currentTarget.disabled = true;
+          return;
+        }
+        close(false);
+        window.LixityReader.inspectPassage(entry.record.panel, null, entry.trigger, {sentence:{preview, index}});
+      }}>${message("reading_sentence_trial")}</button>
+    </div>`;
+  }
   function paint(keepScroll) {
     if (!card) return;
     var scrollTop = keepScroll ? host.scrollTop : 0;
@@ -24337,6 +24375,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       ${span && card.pinned && ["echo", "passive"].includes(key) &&
         document.getElementById("flags")?.dataset.reviewCapable === "true" && !window.LixitySite.readOnly
         ? passageReview(card, key, layer) : null}
+      ${trialAction(card, key, span)}
       ${canEditPassage ? html`<div class="analysis-evidence-edit-row">
         <button type="button" class="ctl" id="analysis-evidence-edit" onClick=${function() {
           close(true);
@@ -24431,7 +24470,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     return null;
   }
   async function sentencePreview(panel) {
-    var record = await prepare(panel, "asl");
+    return verifiedSentences(await prepare(panel, "asl"));
+  }
+  function verifiedSentences(record) {
+    var panel = record.panel;
     function valid() {
       return currentRecord(record) && panel.dataset.paragraphSha256 === record.evidence.paragraph_sha256;
     }
@@ -24591,6 +24633,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
   function showMatch(match, pinned) {
     candidate = null;
+    // A delayed hover must not cover an open paragraph menu.
+    if (!pinned && document.querySelector("#manuscript-context-menu:not([hidden])")) return;
     if (!enabled() || records.get(match.record.panel) !== match.record || !shown(match.record.panel) ||
         !window.getSelection().isCollapsed || (!pinned && card && card.pinned)) return;
     request++; card = Object.assign(match, {pinned:Boolean(pinned), trigger:match.record.panel.querySelector(".reader-paragraph-actions")});

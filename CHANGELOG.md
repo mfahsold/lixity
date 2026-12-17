@@ -5,6 +5,12 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep hover explanations clear of the paragraph menu. The German welcome
+  screen explains that the example creates an editable local copy.
+
+- Open the sentence preview directly from a pinned sentence length finding.
+  The preview selects the exact occurrence and leaves the manuscript intact.
+
 - Show more manuscript text on small screens and place Write next to Focus
   before the teleprompter in editable projects. Keep the visible paragraph
   in place when chapter measurements appear above it.

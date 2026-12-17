@@ -206,6 +206,41 @@ async function marksEnabled(page, enabled) {
   await setAnalysisOption(page, 'analysis-evidence-enabled', enabled);
   await page.keyboard.press('Escape');
 }
+async function trialFromEvidence(page, panel, index) {
+  const {quote, start} = await panel.evaluate(async (node, index) => {
+    const preview = await LixityAnalysisEvidence.sentencePreview(node);
+    if (!await LixityAnalysisEvidence.inspectSpan(node, 'asl', index)) throw Error('missing sentence');
+    const {quote, start} = preview.spans[index];
+    return {quote, start};
+  }, index);
+  const action = page.locator('#analysis-evidence-trial');
+  assert.equal(await action.innerText(), await page.evaluate(() => uiLabel('reading_sentence_trial')));
+  await action.press('Enter');
+  const trial = page.locator('.reader-sentence-trial'), toggle = trial.locator('button');
+  await toggle.waitFor();
+  await settle(page);
+  assert.equal(await trial.locator('select').inputValue(), String(index));
+  assert.equal(await trial.locator('mark').textContent(), quote);
+  assert.ok(await toggle.evaluate(node => document.activeElement === node), 'Trial has keyboard focus');
+  assert.ok(await trial.evaluate(node => ['button', 'mark'].every(selector => {
+    const target = node.querySelector(selector);
+    const rect = target.getClientRects()[0];
+    return target.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  })), 'Selected sentence and action are visible');
+  const original = await panel.locator('.ptext-inner > p').textContent();
+  const before = await trial.locator('mark').evaluate(mark => mark.previousSibling.textContent);
+  assert.equal(before.length, start, 'The same quote may occur more than once');
+  await toggle.press('Enter');
+  assert.equal(await trial.locator('p[aria-live]').textContent(), (before + original.slice(before.length + quote.length)).trim());
+  await toggle.press('Enter');
+  assert.equal(await trial.locator('p[aria-live]').textContent(), original);
+  assert.equal(await panel.locator('.ptext-inner > p').textContent(), original);
+  await page.keyboard.press('Escape');
+  await trial.waitFor({state:'hidden'});
+  await settle(page);
+  assert.ok(await panel.locator('.reader-paragraph-actions').evaluate(node => document.activeElement === node),
+    'Closing the trial returns to its paragraph');
+}
 async function sentenceTrials(browser) {
   for (const locale of ['de', 'en', 'fr', 'es', 'it', 'pt', 'nl']) for (const width of [320, 1440]) {
     const page = await browser.newPage({viewport:{width,height:800},reducedMotion:'reduce'});
@@ -214,6 +249,7 @@ async function sentenceTrials(browser) {
       await page.route('**/*', route => route.fulfill({contentType:'text/html',body:fixtures['native-' + locale]}));
       await page.goto('http://localhost/');
       const panel = page.locator('.ptext').first();
+      await trialFromEvidence(page, panel, locale === 'de' ? 10 : locale === 'en' ? 2 : 1);
       await panel.locator('.reader-paragraph-actions').press('Enter');
       await page.locator('#manuscript-context-menu [data-reader-action="values"]').press('Enter');
       const original = await panel.locator('.ptext-inner > p').textContent();
@@ -247,6 +283,15 @@ async function sentenceTrials(browser) {
       await panel.evaluate(node => {node.dataset.paragraphSha256 = '0'.repeat(64);});
       await toggle.click();
       assert.equal(await trial.locator('button').count(), 0);
+      if (locale === 'de') {
+        await page.reload();
+        await panel.evaluate(node => LixityAnalysisEvidence.inspectSpan(node, 'asl', 1));
+        await panel.evaluate(node => {node.dataset.paragraphSha256 = '0'.repeat(64);});
+        const shortcut = page.locator('#analysis-evidence-trial');
+        await shortcut.press('Enter');
+        assert.equal(await shortcut.isDisabled(), true);
+        assert.equal(await trial.count(), 0);
+      }
     } finally {await page.close();}
   }
 }
@@ -1190,6 +1235,13 @@ async function metricPreferences(browser) {
         await paragraph.scrollIntoViewIfNeeded();
         const contextAt = await point(page);
         await page.mouse.click(contextAt.x, contextAt.y, {button:'right'});
+        if (locale === 'en') {
+          await page.mouse.move(contextAt.x - 4, contextAt.y);
+          await settle(page);
+          await page.waitForTimeout(170); // Exceed the evidence hover delay.
+          assert.equal(await page.locator('#analysis-evidence-card').isVisible(), false,
+            'Moving along the marked word leaves the paragraph menu unobstructed');
+        }
         await explainFromMenu(page);
         await page.locator('#analysis-evidence-card').waitFor({state:'visible'});
       } else await menuInspect(page, true);

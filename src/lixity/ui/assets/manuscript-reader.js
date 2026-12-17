@@ -1166,7 +1166,7 @@
     container.appendChild(backlinksWrap);
   }
 
-  function sentenceComparison(preview, body) {
+  function sentenceComparison(preview, body, index = 0) {
     var picker = document.createElement("select");
     picker.className = "ctl";
     picker.setAttribute("aria-label", uiLabel("evidence_sentence_scope"));
@@ -1175,6 +1175,7 @@
       picker.add(new Option((index + 1) + " · " + excerpt.slice(0, 60).join("") +
         (excerpt.length > 60 ? "…" : ""), String(index)));
     });
+    picker.selectedIndex = index;
     var toggle = document.createElement("button");
     toggle.type = "button"; toggle.className = "ctl";
     var passage = document.createElement("p");
@@ -1202,15 +1203,34 @@
     body.replaceChildren(picker, toggle, passage, question);
     draw(false);
   }
-  function sentenceTrial(panel, context) {
+  function revealSentenceTrial(body) {
+    var toggle = body.querySelector("button"), mark = body.querySelector("mark");
+    if (!mark || document.activeElement.id !== "reader-inspector-close") return;
+    focusInspectorControl(toggle);
+    // Keep the selected occurrence below the sticky action even in a long paragraph.
+    var bounds = dock.getBoundingClientRect(), selected = mark.getClientRects()[0];
+    if (!selected) return;
+    var top = bounds.top + (parseFloat(getComputedStyle(dock).scrollPaddingTop) || 0) + 8;
+    var start = toggle.getBoundingClientRect().top - top;
+    var offset = selected.top - top - toggle.offsetHeight - 16;
+    dock.scrollTop += Math.max(narrowContext.matches ? start : 0, offset);
+  }
+  function sentenceTrial(panel, context, sentence) {
     if (!window.LixityAnalysisEvidence?.sentencePreview || paragraphEvidenceCount(panel.id, "asl") < 2) return;
     var trial = document.createElement("details"), summary = document.createElement("summary");
     summary.textContent = uiLabel("reading_sentence_trial");
     var body = document.createElement("div"); body.className = "reader-sentence-trial";
     trial.append(summary, body); context.appendChild(trial);
+    trial.open = Boolean(sentence);
     trial.addEventListener("toggle", async function() {
       body.replaceChildren();
-      if (!trial.open) return;
+      if (!trial.open || !trial.isConnected || inspectorTarget !== panel) return;
+      if (sentence) {
+        sentenceComparison(sentence.preview, body, sentence.index);
+        sentence = null;
+        revealSentenceTrial(body);
+        return;
+      }
       var preview;
       try {
         preview = await window.LixityAnalysisEvidence.sentencePreview(panel);
@@ -1317,7 +1337,7 @@
     }
     return tools;
   }
-  function showValues(panel, point) {
+  function showValues(panel, point, sentence) {
     if (!panel) return;
     renderParagraph(panel);
     var values = panel.querySelector(".paragraph-values");
@@ -1334,7 +1354,7 @@
       });
       context.appendChild(review);
     }
-    sentenceTrial(panel, context);
+    sentenceTrial(panel, context, sentence);
     passageFlags(panel, context, copy);
     context.appendChild(passageTools(panel, point));
     var editionReview = window.LixityEditionReview?.readerPassageDetails(panel);
@@ -1508,10 +1528,10 @@
     returnTarget.setAttribute("aria-expanded", "true");
     var first = menu.querySelector("button"); if (first) { first.tabIndex = 0; first.focus({preventScroll: true}); }
   }
-  function inspectValues(panel, point, trigger, keepVisible) {
-    showValues(panel, point);
+  function inspectValues(panel, point, trigger, options) {
+    showValues(panel, point, options?.sentence);
     inspectorTrigger = trigger;
-    requestTool("analysis", panel, trigger, keepVisible);
+    requestTool("analysis", panel, trigger, options?.keepVisible);
     if (dock) dock.scrollTop = 0;
     if (trigger) document.getElementById("reader-inspector-close").focus({preventScroll: true});
   }
@@ -1978,7 +1998,7 @@
       if (!panel) return;
       retain(function() {
         workbench.dispatch({type: "analysis", value: true});
-        inspectValues(panel, point, trigger || null, options?.keepVisible);
+        inspectValues(panel, point, trigger || null, options);
         if (options?.editionReview) {
           var comparison = inspectorBody.querySelector(".edition-reader-passage");
           if (comparison) {

@@ -496,6 +496,24 @@
       }
     }
   }
+  function trialAction(entry, key, span) {
+    if (!entry.pinned || key !== "asl" || !span || !window.LixityReader?.inspectPassage) return null;
+    var preview = verifiedSentences(entry.record);
+    if (!preview) return null;
+    var index = preview.spans.indexOf(span);
+    return html`<div class="analysis-evidence-edit-row">
+      <button type="button" class="ctl" id="analysis-evidence-trial" onClick=${function(event) {
+        if (card !== entry) return;
+        if (!preview.valid()) {
+          event.currentTarget.textContent = message("evidence_mismatch");
+          event.currentTarget.disabled = true;
+          return;
+        }
+        close(false);
+        window.LixityReader.inspectPassage(entry.record.panel, null, entry.trigger, {sentence:{preview, index}});
+      }}>${message("reading_sentence_trial")}</button>
+    </div>`;
+  }
   function paint(keepScroll) {
     if (!card) return;
     var scrollTop = keepScroll ? host.scrollTop : 0;
@@ -565,6 +583,7 @@
       ${span && card.pinned && ["echo", "passive"].includes(key) &&
         document.getElementById("flags")?.dataset.reviewCapable === "true" && !window.LixitySite.readOnly
         ? passageReview(card, key, layer) : null}
+      ${trialAction(card, key, span)}
       ${canEditPassage ? html`<div class="analysis-evidence-edit-row">
         <button type="button" class="ctl" id="analysis-evidence-edit" onClick=${function() {
           close(true);
@@ -659,7 +678,10 @@
     return null;
   }
   async function sentencePreview(panel) {
-    var record = await prepare(panel, "asl");
+    return verifiedSentences(await prepare(panel, "asl"));
+  }
+  function verifiedSentences(record) {
+    var panel = record.panel;
     function valid() {
       return currentRecord(record) && panel.dataset.paragraphSha256 === record.evidence.paragraph_sha256;
     }
@@ -819,6 +841,8 @@
   }
   function showMatch(match, pinned) {
     candidate = null;
+    // A delayed hover must not cover an open paragraph menu.
+    if (!pinned && document.querySelector("#manuscript-context-menu:not([hidden])")) return;
     if (!enabled() || records.get(match.record.panel) !== match.record || !shown(match.record.panel) ||
         !window.getSelection().isCollapsed || (!pinned && card && card.pinned)) return;
     request++; card = Object.assign(match, {pinned:Boolean(pinned), trigger:match.record.panel.querySelector(".reader-paragraph-actions")});

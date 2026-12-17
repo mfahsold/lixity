@@ -18,6 +18,21 @@ async function checkRevisionPreview(page) {
   await toggle.click();
   assert.equal(await preview.textContent(), original);
   await page.locator('#reader-inspector-close').click();
+
+  const analysis = page.locator('#manuscript-analysis-toggle');
+  const wasOff = await analysis.getAttribute('aria-pressed') === 'false';
+  assert.ok(await panel.evaluate(node => LixityAnalysisEvidence.inspectSpan(node, 'asl', 1)));
+  const selected = await page.locator('#analysis-evidence-card blockquote').textContent();
+  await page.locator('#analysis-evidence-trial').click();
+  assert.equal(await trial.locator('mark').textContent(), selected);
+  assert.equal(await trial.locator('select').inputValue(), '1');
+  await toggle.click();
+  assert.equal(await prose.textContent(), original);
+  await toggle.click();
+  assert.equal(await preview.textContent(), original);
+  await page.keyboard.press('Escape');
+  await trial.waitFor({state:'hidden'});
+  if (wasOff) await analysis.click();
 }
 
 module.exports = {checkRevisionPreview};

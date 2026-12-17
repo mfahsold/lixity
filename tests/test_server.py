@@ -1269,20 +1269,29 @@ class TestLixityServer(unittest.TestCase):
                 LixityServerHandler.source_input = orig_ms
 
     def test_project_create_opens_installed_example_and_preserves_existing_copy(self):
+        for language, folder, filename in (
+            ("en", "warehouse-4", "harbour-manuscript.md"),
+            ("de", "warehouse-4-de", "schuppen-4-manuskript.md"),
+        ):
+            with self.subTest(language=language):
+                self._check_example_copy(language, folder, filename)
+
+    def _check_example_copy(self, language, folder, filename):
         original_state = snapshot_handler_state()
         try:
             with tempfile.TemporaryDirectory() as directory:
                 base = Path(directory).resolve()
                 LixityServerHandler.project_create_base = str(base)
+                LixityServerHandler.language = language
                 payload = json.dumps({"template": "warehouse-4"})
                 headers = {"Content-Type": "application/json"}
                 status, body, _ = self.make_request("/api/project-create", "POST", payload, headers)
                 self.assertEqual(status, 200, body)
                 result = json.loads(body)
                 manuscript = Path(result["manuscript"])
-                self.assertEqual(manuscript, base / "warehouse-4" / "harbour-manuscript.md")
+                self.assertEqual(manuscript, base / folder / filename)
                 self.assertTrue((manuscript.parent / "research" / "HEAD.json").is_file())
-                self.assertEqual(result["language"], "en")
+                self.assertEqual(result["language"], language)
                 manuscript.write_text("# Local edit", encoding="utf-8")
 
                 status, body, _ = self.make_request("/api/project-create", "POST", payload, headers)
