@@ -977,7 +977,7 @@ class _DashboardRenderer:
                 ),
                 project_author=self.options.project_author,
                 identity_check=self.options.identity_check,
-                author_setting_enabled=self.options.author_setting_enabled,
+                author_setting_enabled=self.can_edit and self.options.author_setting_enabled,
                 publication=self.options.publication,
                 publication_error=self.options.publication_error,
                 project_token=self.options.project_token,
@@ -1175,6 +1175,15 @@ class _DashboardRenderer:
         if not self.has_reading:
             parts.append("<div hidden>")
 
+    def _motifs_panel(self) -> str:
+        config = self.options.corpus_config
+        editable = self.can_edit and self.options.author_setting_enabled and self.options.project_token
+        return render_motifs_panel(
+            self.data.content.motifs, self.labels,
+            has_hidden_words=bool(editable and config and config.frequent_word_exclusions.get(config.language)),
+            custom_search=self.options.controls and self.allowed_actions is not None and self.action_enabled("motif-search"),
+        )
+
     def _analysis_sections(self) -> None:
         controls = self.options.controls
         chapters = self.data.chapters
@@ -1195,9 +1204,7 @@ class _DashboardRenderer:
         )
         self.scenes_panel = render_scenes_panel(self.data.content.scenes, labels, language_key,
                                           rehearsal_token=self.rehearsal_token if self.has_chapters else "")
-        self.motifs_panel = render_motifs_panel(
-            self.data.content.motifs, labels, custom_search=controls and self.allowed_actions is not None and self.action_enabled("motif-search"),
-        )
+        self.motifs_panel = self._motifs_panel()
         # Use one navigation in the measured reader header when available, with
         # the same registry-backed anchors in static reports without reader controls.
         available = {"flags"} if self.has_chapters else set()

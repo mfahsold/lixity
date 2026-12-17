@@ -284,6 +284,13 @@ def _corpus_detail_settings(
     return "".join(parts)
 
 
+def _word_attributes(enabled: bool, token: str, config: CorpusConfig | None) -> str:
+    if not enabled or not token or config is None:
+        return ""
+    return (f'data-word-exclusions="{attr_json(config.frequent_word_exclusions)}" '
+            f'data-word-language="{esc(config.language)}" ')
+
+
 def settings_form(
     labels: Mapping[str, str] | None,
     title: str,
@@ -314,12 +321,12 @@ def settings_form(
     publication_values.update({field.key: value if isinstance(value, str) else ""
                               for field in PUBLICATION_FIELDS
                               for value in [(publication or {}).get(field.key, "")]})
-    initial_publication = attr_json(publication_values, sort_keys=True)
     project_save_hint = (f'<p class="ctl-note" id="settings-project-save-help">{translated("settings_project_save_hint")}</p>'
                          if author_setting_enabled else "")
     parts = [
         f'<form id="settings-form" class="settings-form ctl-group" aria-labelledby="settings-heading" novalidate '
-        f'data-project-token="{esc(project_token)}" data-publication-initial="{initial_publication}" '
+        f'{_word_attributes(author_setting_enabled, project_token, corpus_config)}'
+        f'data-project-token="{esc(project_token)}" data-publication-initial="{attr_json(publication_values, sort_keys=True)}" '
         f'data-publication-editable="{str(author_setting_enabled).lower()}" '
         f'data-title-initial="{esc(title)}" data-author-initial="{esc(project_author)}" '
         f'data-speech-qwen-guide="{esc(docs_url("USAGE.md#lixity-read-aloud"))}" '

@@ -399,6 +399,42 @@ server.serve_forever()
   }
 }
 
+async function checkWordPreferences(page, directory) {
+  const list = page.locator('#frequent-words');
+  const word = list.locator('details:has([data-motif-label="Brunnen"])');
+  const hide = word.locator('button').last();
+  const restore = list.locator('.motif-word-settings button');
+  const settings = path.join(directory, 'lixity.toml');
+  await hide.click();
+  await restore.waitFor();
+  assert.match(await restore.innerText(), /Brunnen/);
+  assert.equal(await word.count(), 0);
+  assert.equal(await page.locator('[data-motif-label="Water"]').count(), 1);
+  assert.ok(await list.locator(':scope > summary').evaluate(node => {
+    const box = node.getBoundingClientRect();
+    return node === document.activeElement && node.contains(document.elementFromPoint(box.x + 10, box.y + 10));
+  }));
+  await page.reload();
+  await restore.click();
+  await word.waitFor();
+  assert.equal(await restore.count(), 0);
+  await word.locator('summary').click();
+  const form = page.locator('#settings-form');
+  const token = await form.getAttribute('data-project-token');
+  await form.evaluate(node => { node.dataset.projectToken = 'changed'; });
+  const stale = word.locator('[role="status"]:visible').filter({hasText:await page.evaluate(() => uiLabel('settings_stale_context'))});
+  await hide.click();
+  await stale.waitFor();
+  await form.evaluate((node, value) => { node.dataset.projectToken = value; }, token);
+  fs.appendFileSync(settings, '\n# External edit\n');
+  const before = fs.readFileSync(settings, 'utf8');
+  const response = page.waitForResponse(r => r.url().endsWith('/settings'));
+  await hide.click();
+  assert.equal((await response).status(), 409);
+  assert.equal(fs.readFileSync(settings, 'utf8'), before);
+  await stale.waitFor();
+}
+
 async function nativeMotifHighlights(browser) {
   const source = String.raw`
 import json, sys
@@ -526,6 +562,10 @@ server.serve_forever()
           assert.equal(await bar.isVisible(), false);
           assert.equal(await page.locator('mark.motif-hit').count(), 0);
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+          if (width === 320 && locale === 'de') {
+            await openAnalysisSection(page, 'motifs');
+            await checkWordPreferences(page, directory);
+          }
           assert.deepEqual(errors, []);
         } finally { await page.close(); }
       }

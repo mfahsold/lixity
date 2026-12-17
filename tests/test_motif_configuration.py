@@ -257,3 +257,48 @@ def test_project_motif_tables_follow_detected_language_without_crossing_editions
     assert german.motif_regexes == {"Shared": "Mara", "Door": "Tür"}
     assert english.motif_regexes == {"Shared": "Mara", "Door": "door"}
     assert settings["motif_regexes"]["Door"] == "door"
+
+
+def test_word_preferences_filter_only_single_words_before_ranking(tmp_path):
+    text = "## One\n\n" + "Mara opens doors. " * 4 + "Mara waits."
+    settings = {"motif_regexes": {"Name": "Mara"}}
+    original, _ = resolve_document_config(text, "en", project_config=settings)
+    changes = {"frequent_word_exclusions": {"en": ["Mara", "MARA"], "de": ["doors"]}}
+    prepare_project_settings(tmp_path, changes).commit()
+    saved = read_project_config(tmp_path)
+    assert saved["frequent_word_exclusions"] == {"en": ["Mara"], "de": ["doors"]}
+    updated, _ = resolve_document_config(text, "en", project_config=settings | saved)
+    assert updated.measurement_settings() == original.measurement_settings()
+    before = motif_report(text, config=original, top_words=1).to_dict()
+    after = motif_report(text, config=updated, top_words=1).to_dict()
+    assert before.pop("top_words") == [{"word": "mara", "count": 5}]
+    assert after.pop("top_words") == [{"word": "opens", "count": 4}]
+    assert before == after
+    assert after["motifs"][0]["mentions"] == 5
+    assert any("mara" in row["phrase"] for row in after["repeated_phrases"])
+    assert motif_report(text, config=CorpusConfig(language="de", **saved)).top_words[0] == ("mara", 5)
+    assert motif_report(text, config=original).top_words[0] == ("mara", 5)
+
+
+@pytest.mark.parametrize("table", [{"auto": ["Word"]}, {"en": "Word"}, {"de": [""]}, {"fr": ["deux mots"]}])
+def test_invalid_word_preferences_fail_before_save(tmp_path, table):
+    with pytest.raises(ValueError, match="frequent_word_exclusions"):
+        prepare_project_settings(tmp_path, {"frequent_word_exclusions": table})
+    assert not (tmp_path / "lixity.toml").exists()
+
+
+def test_pending_word_and_motif_settings_render_before_project_commit(tmp_path):
+    source = tmp_path / "draft.md"
+    source.write_text("## A\n\nRain. Rain.", encoding="utf-8")
+    settings = {"frequent_word_exclusions": {"en": ["Rain"], "de": ["Privatwort"]},
+                "motif_regexes_by_language": {"en": {"Weather": "Rain"}}}
+    document, _ = build_server_dashboard(str(source), project_root=tmp_path, identity_settings_override=settings)
+    assert 'data-motif-label="Weather"' in document
+    assert 'id="frequent-words"' in document
+    assert 'data-motif-group="word-' not in document
+    assert 'data-word-exclusions=' in document
+    assert not (tmp_path / "lixity.toml").exists()
+    exported = api.dashboard(source.read_text(), project_config=settings)
+    assert 'data-word-exclusions=' not in exported
+    assert 'Privatwort' not in exported
+    assert 'data-motif-group="word-' not in exported

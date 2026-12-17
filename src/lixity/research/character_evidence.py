@@ -264,7 +264,7 @@ def _character_evidence(
 
     analysis_sha256 = sha256(json.dumps({
         "schema": CHARACTER_EVIDENCE_SCHEMA, "source": source_sha256,
-        "config": config.model_dump(mode="json"), "patterns": patterns,
+        "config": config.measurement_settings(), "patterns": patterns,
         "character": character, "declared": declared, "aliases": aliases,
         "context_sentences": context_sentences,
     }, sort_keys=True).encode("utf-8")).hexdigest()

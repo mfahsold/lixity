@@ -88,7 +88,7 @@ class IntentContext:
 def scene_intent_context(source_sha256: str, scenes: Mapping[str, Any], config: CorpusConfig) -> IntentContext:
     """Use the scene rows from the rendered analysis, without reparsing or measuring prose."""
     rows = scenes.get("items", ())
-    context = {"policy": _POLICY, "config": config.model_dump(mode="json"), "scenes": rows,
+    context = {"policy": _POLICY, "config": config.measurement_settings(), "scenes": rows,
                "available": "items" in scenes}
     identity = json.dumps(context, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
     return IntentContext(source_sha256, hashlib.sha256(identity.encode()).hexdigest(),

@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Hide and restore individual frequent words per project and analysis
+  language. Phrases, tracked motifs and prior review decisions stay intact.
+  Saved language-specific motif rules also take effect on the first refresh.
+
 - Open **Frequent words** in the motifs panel to read repeated words in
   context and return to the same entry in the list.
 

@@ -111,6 +111,13 @@ def read_workspace_source(path: str) -> tuple[str, str]:
         raise FileSizeLimitError("Manuscript exceeds the 16 MiB workspace analysis limit") from exc
 
 
+# Settings saves render the next dashboard before committing the project file.
+_DASHBOARD_OVERRIDES = {
+    "preserve_line_breaks", "register_profiles", "chapter_registers", "characters",
+    "frequent_word_exclusions", "motif_regexes_by_language", *CORPUS_DETAIL_KEYS,
+} | ANALYSIS_OVERRIDE_KEYS
+
+
 @_dashboard_build()
 def build_server_dashboard(
     source_input: str | None,
@@ -187,9 +194,8 @@ def build_server_dashboard(
             settings["characters"] = identity_settings["characters"]
     if identity_settings_override is not None:
         identity_settings = {**identity_settings, **identity_settings_override}
-        override_keys = {"preserve_line_breaks", "register_profiles", "chapter_registers", "characters", *CORPUS_DETAIL_KEYS} | ANALYSIS_OVERRIDE_KEYS
         settings = {**settings, **{key: value for key, value in identity_settings_override.items()
-                                  if key in override_keys}}
+                                  if key in _DASHBOARD_OVERRIDES}}
     editions = identity_settings.get("manuscript_editions", {})
     interface_language = settings.get("language", "en") if controls and editions else None
     if interface_language in ("auto", "generic"):

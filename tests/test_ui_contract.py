@@ -593,6 +593,7 @@ class TestJsDomContract(unittest.TestCase):
             for number, length in enumerate((5, 8, 12), 1)
         )
         html += dashboard(scope_text, project_config={
+            "motif_regexes": {"Forest": "moss"},
             "register_profiles": {"Letters": {}}, "chapter_registers": {"2": "Letters"},
             "characters": {"Alex": {"pov_in_chapters": [1, 3]}},
         })

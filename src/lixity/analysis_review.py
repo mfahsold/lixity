@@ -123,7 +123,7 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
         from .grammatical_tense import model_identity
 
         linguistic_identity = model_identity(config.tense_model)
-    analysis_context = {"policy": _ANALYSIS_POLICY, "config": config.model_dump(mode="json"),
+    analysis_context = {"policy": _ANALYSIS_POLICY, "config": config.measurement_settings(),
                         "thresholds": asdict(effective), "linguistics": linguistic_identity}
     if (resolved.key == "de" and config.tense_model is None and _GERMAN_LEXICAL_POLICY is not None
             and (config.praesens_regex is None or config.praeteritum_regex is None)):

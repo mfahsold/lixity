@@ -744,3 +744,13 @@ def test_finite_anchor_policy_invalidates_only_default_lexical_tense_reviews(pro
         previous = review_module.review_analysis(project)
     changed = review_module.review_analysis(project)["analysis_sha256"] != previous["analysis_sha256"]
     assert changed == (not pattern)
+
+
+def test_hiding_a_frequent_word_preserves_reviewed_evidence(project):
+    saved = save(project, review_analysis(project))
+    with (project / "lixity.toml").open("a") as settings:
+        settings.write('[frequent_word_exclusions]\nen = ["walks"]\n')
+    current = review_analysis(project)
+    assert current["analysis_sha256"] == saved["analysis_sha256"]
+    assert current["observations"][0]["status"] == "kept"
+    assert current["completed"] == 1

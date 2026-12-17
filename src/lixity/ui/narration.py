@@ -1570,11 +1570,10 @@ def _frequent_words(
         if row["count"] > 1:
             matches = row.get("occurrences")
             words.append({**row, "spelling": matches[0]["quote"] if matches else row["word"]})
-    groups = _render_motif_occurrences(
+    return _render_motif_occurrences(
         words, group_type="word", preview_limit=_WORD_PREVIEW_LIMIT, label_field="spelling",
         count_field="count", L=L, labels=labels,
     )
-    return details_start(L("mot_frequent_words"), extra_class="motif-words") + groups + "</details>" if groups else ""
 
 
 def render_motifs_panel(
@@ -1582,6 +1581,7 @@ def render_motifs_panel(
     labels: Mapping[str, str] | None = None,
     *,
     custom_search: bool = False,
+    has_hidden_words: bool = False,
 ) -> str:
     """Render motifs, manuscript phrase totals, local echoes and custom search patterns."""
     if not motifs:
@@ -1592,7 +1592,7 @@ def render_motifs_panel(
     echoes_omitted = int(motifs.get("echoes_omitted", 0))
     findings = (motifs.get("motifs"), motifs.get("repeated_phrases"), echoes)
     words = _frequent_words(motifs.get("top_words", ()), labels, L)
-    if not any(findings) and not echoes_omitted and not words:
+    if not any(findings) and not echoes_omitted and not words and not has_hidden_words:
         if None in findings or not motifs.get("chapters"):
             return ""
         return (
@@ -1633,8 +1633,9 @@ def render_motifs_panel(
         parts.append(details_start(L("mot_echo_method"), extra_class="motif-echo-method")
                      + f'<p>{L("mot_echo_limits")}</p></details>')
 
-    if words:
-        parts.append(words)
+    if words or has_hidden_words:
+        parts.append(details_start(L("mot_frequent_words"), element_id="frequent-words", extra_class="motif-words")
+                     + words + "</details>")
     if custom_search:
         parts.append(_render_motif_custom_search(L))
     parts.append("</section>")

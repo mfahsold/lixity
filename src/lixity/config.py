@@ -52,14 +52,14 @@ SIGNAL_KEYWORDS_BY_LANGUAGE = "signal_keywords_by_language"
 SIGNAL_KEYWORDS_ROOT_LANGUAGE = "_signal_keywords_root_language"
 UNINTERPRETED_KEYS = frozenset({"phrases", "capabilities"})
 PROJECT_ONLY_KEYS = (
-    "motif_regexes_by_language", "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
+    "motif_regexes_by_language", "frequent_word_exclusions", "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
     "terms", "register_profiles", "chapter_registers", "characters", "locations",
     DOSSIER_DRAFT_SETTINGS_KEY, "manuscript_editions", "manuscript", "audio", AUDIO_RECORDING_SETTINGS_KEY,
     SIGNAL_KEYWORDS_BY_LANGUAGE, "excerpt",
 )
 PERSISTED_SETTINGS_KEYS = (
     "preserve_line_breaks",
-    "motif_regexes_by_language",
+    "motif_regexes_by_language", "frequent_word_exclusions",
     "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions",
     "terms", "locations", DOSSIER_DRAFT_SETTINGS_KEY, "register_profiles", "chapter_registers", "audio",
     AUDIO_RECORDING_SETTINGS_KEY, "excerpt", "genre_corridor",
@@ -545,6 +545,8 @@ def _project_option(root: Path, key: str, raw: Any) -> Any:
     value: Any
     if key == "motif_regexes_by_language":
         value = project_motif_tables(raw)
+    elif key == "frequent_word_exclusions":
+        value = CorpusConfig.model_validate({key: raw}).frequent_word_exclusions
     elif key == "genre_corridor":
         if raw is None:
             value = None

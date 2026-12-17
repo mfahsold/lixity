@@ -758,6 +758,25 @@ frequent content words that occur at least twice. Capitalization is ignored
 for counting and preserved in the text. The reader reports when it can only
 open some of the counted occurrences.
 
+In an editable project, choose **Hide from word list** beside a frequent
+word. To undo, select **Show again** next to its name above the list.
+The change is saved in this project for the current analysis language.
+The next eligible word moves into the list. This does not edit the text,
+hide phrases, change tracked motifs or remove character mentions.
+Read-only reports show the resulting ranking without the editing controls.
+
+To edit these preferences in the project file, list literal word forms
+under the analysis language. For example, the following hides *Mara*
+in German and *harbour* in English. Capitalization does not matter.
+Use an empty array to clear one language. With automatic language
+selection, the detected language determines which list applies.
+
+```toml
+[frequent_word_exclusions]
+de = ["Mara"]
+en = ["harbour"]
+```
+
 Configured motifs use the root-local `[motif_regexes]` table. The compatible
 legacy `[motifs]` spelling is also accepted. Since v0.7.4, distinct names from
 both tables combine consistently in chapter measurements, the live dashboard,

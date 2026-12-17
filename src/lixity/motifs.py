@@ -5,7 +5,7 @@ Two complementary views for macro editing:
 - **Motifs** (project-specific): where a curated motif appears across the
   chapters — mentions, density, first/last chapter, longest gap. Patterns are
   regular expressions, so a motif can cover a word field ("Wut|wütend").
-- **Repetition** (generic, no configuration): the most frequent content words
+- **Repetition** (optional individual word exclusions): the most frequent content words
   (function words and stop words excluded) and repeated n-grams (default
   3-grams) with their chapter spread. Deterministic, offline, no embeddings.
 
@@ -219,6 +219,15 @@ def _words_with_spans(body: str, pattern: re.Pattern[str]) -> tuple[list[str], l
     return words, spans
 
 
+def _frequent_words(
+    chapters: Mapping[int, list[str]], blacklist: frozenset[str], hidden: Sequence[str], limit: int,
+) -> list[tuple[str, int]]:
+    """Apply project preferences only to single words, before limiting the ranking."""
+    excluded = blacklist.union(word.lower() for word in hidden)
+    counts = Counter(word for words in chapters.values() for word in words if word not in excluded)
+    return counts.most_common(limit)
+
+
 def _word_locations(
     ranked: Sequence[tuple[str, int]],
     tokens: Mapping[int, list[str]],
@@ -360,9 +369,7 @@ def motif_report(
         )
     motif_items.sort(key=lambda item: (-item.mentions, item.name))
 
-    # Generic repetition: content words and n-grams across the whole manuscript,
-    # plus bounded local echo clusters per chapter (computed in one token pass).
-    word_counts: Counter[str] = Counter()
+    # Count n-grams and local echo clusters independently of single-word preferences.
     phrase_chapters: dict[str, set[int]] = {}
     phrase_counts: Counter[str] = Counter()
     echo_items: list[Echo] = []
@@ -371,7 +378,6 @@ def motif_report(
     min_echo_cluster = max(2, echo_min_count)
 
     for number, tokens in chapter_tokens.items():
-        word_counts.update(token for token in tokens if token not in content_blacklist)
         n_tokens = len(tokens)
         if n_tokens < phrase_size:
             continue
@@ -467,7 +473,9 @@ def motif_report(
                 continue
             locations.add(reader_blocks[chapter], phrase_spans[0][0], phrase_spans[-1][1])
 
-    ranked_words = word_counts.most_common(top_words)
+    ranked_words = _frequent_words(
+        chapter_tokens, content_blacklist, config.frequent_word_exclusions.get(resolved.key, ()), top_words,
+    )
     display_locations: dict[str, list[_OccurrenceLocations]] = {}
     if _paragraphs is not None:
         repeated_locations, echo_locations = [], []

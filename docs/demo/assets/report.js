@@ -6330,6 +6330,65 @@ function syncSelectPills(selectId) {
   });
 
   // --- Step 3: Recurring word sequences & custom search patterns ----------
+  function setupWordList(list, settings) {
+    if (!settings || !settings.dataset.wordExclusions) return;
+    var editor = el("div", "motif-word-settings");
+    var summary = list.querySelector("summary");
+    summary.after(editor);
+    var token = settings.dataset.projectToken;
+    var language = settings.dataset.wordLanguage;
+    var tables = JSON.parse(settings.dataset.wordExclusions);
+    var hidden = tables[language] || [];
+    var status = el("p", {className:"ctl-status", attrs:{role:"status"}});
+    var busy = false;
+
+    async function save(button, words) {
+      if (busy) return;
+      button.after(status);
+      if (token !== settings.dataset.projectToken) {
+        C.setStatus(status, L("settings_stale_context"), false);
+        return;
+      }
+      busy = true;
+      C.setStatus(status, L("settings_applying"), "loading");
+      var result = await runAction("settings", {
+        project_token:token, frequent_word_exclusions:{...tables, [language]:words}
+      }, button, function () { return false; });
+      if (!result.ok || token !== settings.dataset.projectToken) {
+        busy = false;
+        C.setStatus(status, result.ok ? L("settings_stale_context") :
+          document.getElementById("settings-save-status").textContent, false);
+        return;
+      }
+      history.replaceState(history.state, "", "#" + list.id);
+      location.reload();
+    }
+
+    var option = settings.querySelector('#set-language option[value="' + language + '"]');
+    editor.append(el("p", "ctl-note", (option ? option.textContent : language) + " · " + L("mot_word_scope")));
+    hidden.forEach(function (word) {
+      var restore = el("button", {type:"button", className:"ctl ctl-sm", text:L("mot_word_restore") + " · " + word});
+      restore.onclick = function () { save(restore, hidden.filter(item => item !== word)); };
+      editor.append(restore);
+    });
+    list.querySelectorAll("[data-motif-group]").forEach(function (group) {
+      var hide = el("button", {type:"button", className:"ctl ctl-sm", text:L("mot_word_hide")});
+      hide.onclick = function () { save(hide, hidden.concat(group.dataset.motifLabel)); };
+      (group.querySelector(".motif-occurrence-actions") || group).append(hide);
+    });
+    if (location.hash === "#" + list.id) {
+      list.open = true;
+      window.addEventListener("pageshow", function () {
+        requestAnimationFrame(function () {
+          scrollAndFlash(summary, {behavior:"instant"});
+          summary.focus({preventScroll:true});
+        });
+      }, {once:true});
+    }
+  }
+  var wordList = document.getElementById("frequent-words");
+  if (wordList) setupWordList(wordList, document.getElementById("settings-form"));
+
   var motifBar = C.ensureJumpBar("motif-selection-bar", "motif-selection-bar", chapters);
   var activeMotif = null;
 

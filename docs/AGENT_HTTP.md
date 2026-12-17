@@ -483,6 +483,12 @@ missing/stale). Unposted project defaults remain unchanged. See
 [settings usage](USAGE.md#configuration-corpusconfig) and discovery's
 `native_settings.optional_persistence` for the supported keys.
 
+**Unreleased.** `POST /api/settings` accepts `frequent_word_exclusions`
+with the current `project_token`. Send the complete mapping of analysis
+languages to arrays of literal words, including any other editions to retain.
+For example, `{"de":["Mara"],"en":[]}` clears English exclusions and hides
+Mara from the German [frequent word list](USAGE.md#lixity-motifs).
+
 **Settings addition since v0.5.0:** `POST /api/settings` accepts optional
 `register_profiles` and `chapter_registers` using the [chapter register
 configuration](USAGE.md#chapter-register-settings). Either field

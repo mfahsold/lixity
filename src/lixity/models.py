@@ -6,11 +6,12 @@ chapter metrics, tense profiles, and synchronization reports.
 
 from itertools import pairwise
 from typing import Any, Literal
+from unicodedata import normalize
 
 from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
 
 from .sentences import LONG_SENTENCE_MAX, MEDIUM_SENTENCE_MAX, SHORT_SENTENCE_MAX
-from .status import SCHEMA_VERSION_ANALYZE
+from .status import LANGUAGE_CODES, SCHEMA_VERSION_ANALYZE
 
 # Version of the machine-readable JSON contracts (analyze/profile).
 # v2: tense values are language-neutral (present/past/mixed/neutral).
@@ -118,6 +119,31 @@ class CorpusConfig(BaseModel):
             "(crime_thriller, literary, romance, speculative) for descriptive comparison only."
         ),
     )
+    frequent_word_exclusions: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description="Literal words to omit only from the frequent word ranking, grouped by analysis language.",
+    )
+
+    @field_validator("frequent_word_exclusions")
+    @classmethod
+    def validate_word_exclusions(cls, value: dict[str, list[str]]) -> dict[str, list[str]]:
+        result = {}
+        for language, words in value.items():
+            if language not in LANGUAGE_CODES:
+                raise ValueError(f"Unsupported language in frequent_word_exclusions: {language}")
+            if any(not word.isprintable() or len(word.split()) != 1 for word in words):
+                raise ValueError(f"Expected individual words in frequent_word_exclusions.{language}")
+            spellings: dict[str, str] = {}
+            for word in words:
+                spelling = normalize("NFC", word.strip())
+                spellings.setdefault(spelling.lower(), spelling)
+            result[language] = list(spellings.values())
+        return result
+
+    def measurement_settings(self) -> dict[str, Any]:
+        """Word list preferences do not change retained evidence or scene judgments."""
+        return self.model_dump(mode="json", exclude={"frequent_word_exclusions"})
+
     motif_regexes: dict[str, str] = Field(
         default_factory=dict,
         description=(
