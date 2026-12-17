@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Export the opening pages of an A4 manuscript as a separate sample in
+  the PDF dialog or with `lixity pdf --layout sheet --sample-pages N`.
+  Samples omit the configured author and draft notice. The dialog checks
+  the saved revision and rejects requests for the entire manuscript.
 - Inset the dropdown arrow in the writing workshop language picker and
   standalone app controls. Keep the system arrow in forced colors.
 

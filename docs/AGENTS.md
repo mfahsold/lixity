@@ -799,6 +799,7 @@ Analysis Off and Focus hide both displays without resetting their preferences.
 | `#dim-threshold-summary` / `#dim-next-threshold` | available in 0.8.0: count of scored chapters at an axis cutoff and, when available with JavaScript, a control cycling through them in manuscript order |
 | `#analysis-sections a[data-section-link]` | section navigation; highlights the panel in view (scrollspy); only rendered panels are offered |
 | `#manuscript-pdf-form` / `data-project-token` | native PDF form and opaque selected-context token; the client submits `layout` and this token explicitly |
+| `#pdf-sample-only` / `#pdf-sample-pages` | Development build, sheet layout only. Opening samples require a page count and the displayed source digest. See [PDF downloads](AGENT_HTTP.md). |
 | `#manuscript-pdf-layout` / `#manuscript-pdf-download` / `#manuscript-pdf-status` | layout selector, download button and live status region; native PDF menu starts collapsed |
 | `[data-dossier-pdf-export]` | native download of the exact displayed saved dossier version |
 | `#workspace-reader-toggle` / `#workspace-reader-panel` | opt-in **Dossier alongside** view; closing it preserves the existing manuscript DOM/state |

@@ -35,6 +35,10 @@ class PdfError(Exception):
     """Raised when a document cannot be composed or rendered."""
 
 
+class SampleLengthError(PdfError):
+    """The requested sample would include the entire manuscript."""
+
+
 @dataclass(frozen=True)
 class Line:
     """One placed line. ``y`` is the baseline in PDF user space."""
@@ -462,7 +466,7 @@ class Document:
         if omit_first:
             self.omit_first.add(position)
 
-    def _compose(self) -> list[Page]:
+    def _compose(self, *, sample_pages: int | None = None) -> list[Page]:
         faces = self.fonts.build()
         pages: list[Page] = []
         page = Page(self.width, self.height)
@@ -679,6 +683,15 @@ class Document:
                     new_page(block.decorated)
             cursor -= block.space_after
         pages.append(page)
+        return self._decorate_pages(pages, sample_pages)
+
+    def _decorate_pages(self, pages: list[Page], sample_pages: int | None) -> list[Page]:
+        if sample_pages is not None:
+            if type(sample_pages) is not int or sample_pages < 1:
+                raise PdfError("Sample length must be a positive integer")
+            if sample_pages >= len(pages):
+                raise SampleLengthError(f"The manuscript has {len(pages)} pages. Choose a shorter sample.")
+            pages = pages[:sample_pages]
         return [self._decorate(page, index, len(pages)) for index, page in enumerate(pages)]
 
     def _origin(self, page_number: int) -> float:
@@ -723,17 +736,25 @@ class Document:
                 page.lines.append(Line(text, x, y, entry.size, entry.role))
         return page
 
-    def render(self) -> bytes:
-        pages = self._compose()
+    def render(self, *, sample_pages: int | None = None) -> bytes:
+        pages = self._compose(sample_pages=sample_pages)
+        fonts = self.fonts
+        if sample_pages is not None:
+            # The layout faces include characters from omitted chapters. Only
+            # embed subsets and Unicode maps for lines in the delivered pages.
+            fonts = FontSet(self.fonts.paths)
+            for page in pages:
+                for line in page.lines:
+                    fonts.collect(line.role, line.text)
         for page in pages:
             for line in page.lines:
-                missing = self.fonts.unmapped(line.role, line.text)
+                missing = fonts.unmapped(line.role, line.text)
                 if missing:
                     characters = ", ".join(
                         f"U+{ord(character):04X}" for character in sorted(missing)
                     )
                     raise PdfError(f"Font for {line.role} cannot draw: {characters}")
-        return _write_pdf(pages, self.fonts.build(), metadata=self.metadata)
+        return _write_pdf(pages, fonts.build(), metadata=self.metadata)
 
 
 def _cid_map(face: EmbeddedFont) -> dict[int, int]:

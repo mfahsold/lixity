@@ -24,17 +24,24 @@ def pdf_title(manuscript: str, text: str, project_config: Mapping[str, Any]) -> 
     return project_title(manuscript, text, project_config)
 
 
+def _validate_layout(layout: str, sample_pages: int | None) -> None:
+    if layout not in PDF_LAYOUTS:
+        raise ValueError("PDF layout must be " + ", ".join(PDF_LAYOUTS))
+    if sample_pages is not None and layout != "sheet":
+        raise ValueError("Opening samples require the sheet layout")
+
+
 def compose_pdf(
     text: str, *, manuscript: str, layout: str, language: str = "en",
     project_config: Mapping[str, Any] | None = None, title: str | None = None,
     author: str | None = None, draft_notice: str | None = None,
     thresholds: FingerprintThresholds | None = None,
     choice: FontChoice | None = None, require_prose: bool = False,
+    sample_pages: int | None = None,
     identity_config: Mapping[str, Any] | None = None,
 ) -> bytes:
     """Compose bytes from explicit inputs without discovering or writing files."""
-    if layout not in PDF_LAYOUTS:
-        raise ValueError("PDF layout must be " + ", ".join(PDF_LAYOUTS))
+    _validate_layout(layout, sample_pages)
     settings = project_config or {}
     identity = identity_config if identity_config is not None else settings
     publication = load_publication(identity) if layout == "book" else None
@@ -80,4 +87,5 @@ def compose_pdf(
         return editor_pdf(title=document_title, author=document_author, draft_notice=document_draft,
                           chapters=sections, metadata=metadata, choice=choice)
     return manuscript_pdf(title=document_title, author=document_author, draft_notice=document_draft,
+                          sample_pages=sample_pages,
                           chapters=sections, metadata=metadata, choice=choice)

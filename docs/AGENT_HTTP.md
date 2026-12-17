@@ -416,6 +416,15 @@ changed selected context returns HTTP 409. Successful downloads use
 `<manuscript-slug>-<layout>.pdf` as the attachment filename. The token binds
 selection metadata; file edits alone do not create a content-version lock.
 
+**Opening samples (development build).** For `sheet` only, add both
+`"sample_pages": 10` and `"source_sha256": "<displayed source digest>"`.
+Read the digest from the same view as the project token. A mismatch at
+read time returns 409. This check applies to samples only. The count must
+be a positive integer below the full sheet count. A request that would
+export the whole manuscript returns 400 with code `sample_too_long`.
+The attachment is `manuscript-sample-10.pdf`. Check the retained title and
+text for identifying details before sharing.
+
 - `GET /api/project-paths?path=<URL-encoded path>`: read-only browsing on the server computer. Omit `path` for the server user's home; a supported manuscript file lists its parent. Returns `{ok, path, parent, project, entries: [{name, path, kind, project?}], truncated}`, where `kind` is `directory` or `manuscript`. `project` on the listed folder is a minimal probe (`detected`, `config`, `research`, `title`, `language`, `manuscript`, `manuscripts`); directories additionally carry a boolean `project` marker so the chooser can badge known project folders. Reading the probe never changes the folder. Listings exclude hidden names, include at most 200 entries, and do not change the workspace. Use a typed path when a large listing is truncated. Host and Origin checks apply.
 - `POST /api/project-create`: `{"title": "...", "language": "de", "author_name": "...", "template": "three_act", "init_research": true}`. **0.8.0 behavior:** a supplied `language` must be a supported concrete code, including `generic`, but excluding `auto`; invalid values return HTTP 400 before any write instead of silently becoming English. If omitted, the server's current concrete language is used; an `auto` session requires an explicit choice. Optional `author_name` is validated with the shared author rules (single line, at most 500 characters, 400 on failure before any write) and is written into a newly created `lixity.toml`; an existing project config is never overwritten.
   Configuration or requested Research setup failures return `{ok:false,message}`

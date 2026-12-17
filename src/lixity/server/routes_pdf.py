@@ -8,7 +8,7 @@ from typing import Any
 
 from .. import pdf_export
 from ..io import FileUtils
-from ..pdf_document import PdfError
+from ..pdf_document import PdfError, SampleLengthError
 from ..research.dossier_pdf import compose_dossier_pdf
 from ..research.models import Reference
 from ..workspace import slugify
@@ -23,7 +23,16 @@ class PdfRoutesMixin(ResponseMixin):
 
     def _handle_manuscript_pdf(self, payload: dict[str, Any]) -> None:
         layout, expected_token = payload.get("layout"), payload.get("project_token")
-        if (set(payload) != {"layout", "project_token"}
+        sample = payload.get("sample_pages")
+        fields = {"layout", "project_token"}
+        if "sample_pages" in payload:
+            fields.update(("sample_pages", "source_sha256"))
+            digest = payload.get("source_sha256")
+            if (type(sample) is not int or sample < 1 or layout != "sheet"
+                    or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+                self._error("A sheet sample requires a positive page count and the displayed source digest", 400)
+                return
+        if (set(payload) != fields
                 or layout not in pdf_export.PDF_LAYOUTS
                 or not isinstance(expected_token, str)
                 or not re.fullmatch(r"[0-9a-f]{64}", expected_token)):
@@ -40,7 +49,13 @@ class PdfRoutesMixin(ResponseMixin):
 
         try:
             with self._workspace_lock:
-                text = FileUtils.read_file(ctx.source)
+                if sample is None:
+                    text = FileUtils.read_file(ctx.source)
+                else:
+                    text, revision = FileUtils.read_source_snapshot(ctx.source)
+                    if revision != payload["source_sha256"]:
+                        self._error("Reload the changed manuscript before sampling", 409)
+                        return
                 if not text.strip():
                     raise ValueError("The selected manuscript is empty")
                 identity = load_selected_project_config(
@@ -53,8 +68,11 @@ class PdfRoutesMixin(ResponseMixin):
             content = pdf_export.compose_pdf(
                 text, manuscript=ctx.source, layout=layout, language=ctx.language,
                 project_config=settings, title=ctx.title, identity_config=identity,
-                thresholds=ctx.thresholds, require_prose=True,
+                thresholds=ctx.thresholds, require_prose=True, sample_pages=sample,
             )
+        except SampleLengthError as exc:
+            self._error(str(exc), 400, error_code="sample_too_long")
+            return
         except (OSError, ValueError, RuntimeError, PdfError, UserWarning) as exc:
             self._error(str(exc), 400)
             return
@@ -64,6 +82,8 @@ class PdfRoutesMixin(ResponseMixin):
         ):
             return
         filename = f"{slugify(Path(ctx.source).stem)}-{layout}.pdf"
+        if sample is not None:
+            filename = f"manuscript-sample-{sample}.pdf"
         self._send_pdf(content, filename)
 
     def _handle_research_dossier_pdf(self) -> None:

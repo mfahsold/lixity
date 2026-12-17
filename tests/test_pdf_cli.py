@@ -129,6 +129,23 @@ class PdfCommandTest(unittest.TestCase):
         self.assertEqual(main(command), 0)
         self.assertTrue(target.is_file())
 
+    def test_sample_contains_only_the_opening_even_in_font_subsets_and_bookmarks(self):
+        directory, manuscript = self._workspace()
+        opening = "# Harbour Story\n\n" + "She crossed the harbour. " * 400
+        command = ["pdf", str(manuscript), "--layout", "sheet", "--sample-pages", "2", *_fonts()]
+        sample = Path(directory.name) / "manuscript-sample-2.pdf"
+        manuscript.write_text(opening + "\n\n## Secret Ω\n\nNever include this.", encoding="utf-8")
+        self.assertEqual(main([*command, "--author", "Private Name", "--draft-notice", "Private draft"]), 0)
+        data = sample.read_bytes()
+        self.assertEqual(len(_composed_pages(data)), 2)
+        manuscript.write_text(opening + "\n\n## Later Ж\n\n" + "Changed. " * 800, encoding="utf-8")
+        self.assertEqual(main(command), 0)
+        self.assertEqual(data, sample.read_bytes())
+        self.assertFalse((Path(directory.name) / "manuscript-sheet.pdf").exists())
+        manuscript.write_text("A single page.", encoding="utf-8")
+        self.assertNotEqual(main(command), 0)
+        self.assertEqual(data, sample.read_bytes())
+
     def test_sheet_layout_keeps_the_grid(self):
         directory, manuscript = self._workspace()
         command = ["pdf", str(manuscript), "--language", "de", "--layout", "sheet", *_fonts()]

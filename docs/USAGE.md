@@ -960,6 +960,16 @@ lixity pdf expose.md --layout document -o expose.pdf
 | `book` | A5 | Continuous reading with serif text, mirrored margins and chapter openings |
 | `sheet` | A4 | Submission grid, at most 30 lines per page and 60 characters per line |
 
+**Opening sample (development build).** Run
+`lixity pdf manuscript.md --layout sheet --sample-pages 10 -o sample.pdf`
+to export the first ten physical sheets. Without `-o`, the filename ends in
+`-sample-10.pdf`. Choose a positive integer smaller than the full page count.
+Lixity lays out the manuscript before selecting pages, then numbers the
+sample on its own. Unsupported markup elsewhere can still prevent export.
+Check the title, headings and text before sending. The sample omits the
+configured author and draft notice, including the PDF author field. Use
+`--title` to replace a filename or identifying title.
+
 Output defaults in the selected workspace root; `-o` selects another path. Unchanged input,
 settings and fonts produce identical output. The manuscript is not modified.
 PDF and dashboard CLI exports reject the source path and its symbolic/hard-link

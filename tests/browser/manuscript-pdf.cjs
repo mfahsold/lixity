@@ -24,7 +24,8 @@ for locale in ('en', 'de', 'fr', 'es', 'it', 'pt', 'nl'):
     labels = {**get_language_profile(locale).labels, **WORKSPACE_LABELS[locale]}
     def native(*args, **kwargs):
         return original(*args, **{**kwargs, 'labels': labels, 'language_key': locale,
-            'enabled_actions': ['manuscript-pdf'], 'manuscript_pdf_token': 'synthetic-token'})
+            'enabled_actions': ['manuscript-pdf'], 'manuscript_pdf_token': 'synthetic-token',
+            'manuscript_source_sha256': 'c' * 64})
     render.__globals__['render_dashboard'] = native
     fixtures[locale] = render()
 gates = {}
@@ -71,7 +72,8 @@ manuscript.write_text(
     + chr(92) + 'textbf{retained weight}.\\n\\n'
     '## Review section\\n\\n'
     '- First retained list item.\\n- Second retained list item.\\n\\n'
-    '> A retained quotation.\\n', encoding='utf-8')
+    '> A retained quotation.\\n\\n' + 'The harbour was quiet. ' * 300
+    + '\\n\\n## Private ending\\n\\nOnly at the end.', encoding='utf-8')
 (project / 'lixity.toml').write_text('title = "Synthetic editorial fixture"\\nlanguage = "en"\\n', encoding='utf-8')
 LixityServerHandler.workspace_root = str(project)
 LixityServerHandler.source_input = str(manuscript)
@@ -162,6 +164,28 @@ server.serve_forever()
           assert.deepEqual(fs.readFileSync(server.fixture.manuscript), invalid, 'The rejected request does not rewrite manuscript text');
         } finally { fs.writeFileSync(server.fixture.manuscript, before); }
       }
+      await page.locator('#manuscript-pdf-layout').selectOption('sheet');
+      await page.locator('#pdf-sample-only').check();
+      const pageCount = page.locator('#pdf-sample-pages');
+      await pageCount.fill('999');
+      const countBefore = downloads;
+      await page.locator('#manuscript-pdf-download').click();
+      await page.waitForFunction(() => document.querySelector('#manuscript-pdf-status').textContent.includes('Choose fewer pages'));
+      assert.equal(downloads, countBefore);
+      await pageCount.fill('2');
+      const sampleDownload = page.waitForEvent('download');
+      await page.locator('#manuscript-pdf-download').click();
+      const samplePath = path.join(artifacts, `native-sample-${width}.pdf`);
+      await (await sampleDownload).saveAs(samplePath);
+      const sampleBytes = fs.readFileSync(samplePath).toString('latin1');
+      assert.equal(sampleBytes.match(/\/Type \/Page\b/g).length, 2);
+      if (textChecked) {
+        const sampleText = spawnSync('pdftotext', [samplePath, '-'], {encoding: 'utf8'});
+        assert.equal(sampleText.status, 0, sampleText.stderr);
+        assert.match(sampleText.stdout, /1\/2[\s\S]*2\/2/);
+        assert.ok(sampleText.stdout.includes('harbour') && !sampleText.stdout.includes('Private ending'));
+      }
+      assert.deepEqual(fs.readFileSync(server.fixture.manuscript), before);
       assert.deepEqual(errors, []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await page.locator('#manuscript-pdf').screenshot({path: path.join(artifacts, `native-editor-${width}.png`)});
@@ -285,6 +309,24 @@ server.serve_forever()
       await button.click();
       assert.equal((await retry).suggestedFilename(), 'manuscript-sheet.pdf', 'The preserved layout can be retried');
       await page.waitForFunction(() => !document.querySelector('#manuscript-pdf-download').disabled);
+      const sample = page.locator('#pdf-sample-only');
+      const pages = page.locator('#pdf-sample-pages');
+      await sample.check();
+      const beforeSample = requests.length;
+      await button.click();
+      assert.equal(requests.length, beforeSample, 'An empty sample never downloads the whole manuscript');
+      await pages.fill('12');
+      await select.selectOption('book');
+      assert.ok(await pages.isDisabled() && await sample.isHidden());
+      await select.selectOption('sheet');
+      assert.ok(await sample.isChecked());
+      const excerpt = page.waitForEvent('download');
+      await button.click();
+      assert.equal((await excerpt).suggestedFilename(), 'manuscript-sample-12.pdf');
+      assert.deepEqual(requests.at(-1).payload, {layout:'sheet', sample_pages:12, source_sha256:'c'.repeat(64), project_token:'synthetic-token'});
+      await page.waitForFunction(() => !document.querySelector('#pdf-sample-pages').disabled);
+      assert.ok(await form.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+      if (locale === 'de') await form.screenshot({path: path.join(artifacts, 'sample-' + width + '.png')});
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
         `${locale} controls fit at ${width}px`);
       assert.deepEqual(errors, []);

@@ -1295,6 +1295,17 @@ and room for comments. Choose **A5 reading copy** for continuous reading,
 **A4 manuscript sheets** for a submission grid, **A4 analysis report** for
 measurements, or **A4 document** for neutral text such as a synopsis.
 
+**Opening sample (development build).** If an agency asks for the first ten
+pages, choose **A4 manuscript sheets**, check **Export an opening sample only**
+and enter **10**. Save your changes first. Lixity checks the saved file against
+the version shown in the workspace. Reload after an external edit. A sample
+must leave at least one page out. For a full submission, clear the checkbox.
+
+Open the downloaded PDF before sharing it. Check the last line, which can
+end mid-sentence. The title stays and may come from the filename. The
+configured author and draft notice are omitted, but names in the title or
+text remain. The download does not send anything to an agency.
+
 The browser returns a download. Use [`lixity pdf`](USAGE.md#lixity-pdf) to write
 a chosen file from the terminal. Both paths use the shared composer and
 project metadata. If the browser reports a stale export context, reload the

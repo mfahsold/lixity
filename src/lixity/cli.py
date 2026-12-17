@@ -764,7 +764,8 @@ def _cmd_pdf(args: argparse.Namespace) -> int:
     from .pdf_layouts import FontChoice
 
     workspace = args._workspace
-    output = args.output or os.path.join(workspace.root, f"{workspace.slug}-{args.layout}.pdf")
+    suffix = args.layout if args.sample_pages is None else f"sample-{args.sample_pages}"
+    output = args.output or os.path.join(workspace.root, f"{workspace.slug}-{suffix}.pdf")
     try:
         FileUtils.require_distinct_output(workspace.manuscript, output)
     except (OSError, ValueError) as exc:
@@ -791,6 +792,7 @@ def _cmd_pdf(args: argparse.Namespace) -> int:
             text,
             manuscript=workspace.manuscript,
             layout=args.layout,
+            sample_pages=args.sample_pages,
             language=args.language,
             project_config=args._project_config,
             title=args.title,
@@ -2141,6 +2143,10 @@ def _add_output_options(p: argparse.ArgumentParser, name: str) -> None:
             help="editor: A4 editorial copy with line numbers and comment margins · "
             "book: A5 reading copy · sheet: 30 lines of 60 characters · report: A4 analysis · "
             "document: neutral A4 text without line numbers or a generated cover",
+        )
+        p.add_argument(
+            "--sample-pages", type=int, metavar="N",
+            help="Export the first N sheets, fewer than the whole manuscript, without the byline or draft notice",
         )
         p.add_argument(
             "--title",

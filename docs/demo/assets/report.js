@@ -5159,12 +5159,24 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
   var components = window.LixityComponents;
   var available = form.dataset.available === "true" && !!form.dataset.projectToken;
   var busy = false;
+  var sample = document.getElementById("pdf-sample-only");
+  var pages = document.getElementById("pdf-sample-pages");
+  function syncSample() {
+    var sheet = layout.value === "sheet";
+    document.getElementById("manuscript-pdf-sample").hidden = !sheet;
+    document.getElementById("pdf-sample-options").hidden = !sample.checked;
+    sample.disabled = busy || !available || !sheet;
+    pages.disabled = sample.disabled || !sample.checked;
+  }
   function syncLayoutDescription() {
+    syncSample();
     if (!layoutDesc || !layout) return;
     var text = uiLabel("manuscript_pdf_desc_" + layout.value);
     layoutDesc.textContent = text === "manuscript_pdf_desc_" + layout.value ? "" : text;
   }
-  if (layout) layout.addEventListener("change", syncLayoutDescription);
+  layout.addEventListener("change", syncLayoutDescription);
+  sample.addEventListener("change", syncSample);
+  form.addEventListener("input", () => components.setStatus(status, "", ""));
   syncLayoutDescription();
   function message(key, failed) {
     status.className = "ctl-status " + (failed ? "err" : "ok");
@@ -5175,6 +5187,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     form.setAttribute("aria-busy", String(value));
     button.setAttribute("aria-busy", String(value));
     layout.disabled = button.disabled = value || !available;
+    syncSample();
   }
   form.addEventListener("submit", async function(event) {
     event.preventDefault();
@@ -5185,8 +5198,15 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     var payload = {layout: selected, project_token: token};
     var path = form.getAttribute("action");
     var filename = "manuscript-" + selected + ".pdf";
+    if (selected === "sheet" && sample.checked) {
+      if (!pages.reportValidity()) return;
+      payload.sample_pages = pages.valueAsNumber;
+      payload.source_sha256 = document.body.dataset.manuscriptSourceSha256;
+      filename = "manuscript-sample-" + payload.sample_pages + ".pdf";
+    }
     function isCurrent() {
-      return form.isConnected && token === form.dataset.projectToken && token === document.body.dataset.manuscriptProjectToken;
+      return form.isConnected && token === form.dataset.projectToken && token === document.body.dataset.manuscriptProjectToken &&
+        (!payload.sample_pages || payload.source_sha256 === document.body.dataset.manuscriptSourceSha256);
     }
     pending(true);
     message("manuscript_pdf_busy", false);
@@ -5208,6 +5228,10 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
       message("manuscript_pdf_success", false);
     } catch (error) {
       if (!isCurrent()) return;
+      if (error?.serverCode === "sample_too_long") {
+        message("manuscript_pdf_sample_too_long", true);
+        return;
+      }
       message("manuscript_pdf_error", true);
       if (error?.serverMessage) status.textContent += " " + error.serverMessage;
     } finally {

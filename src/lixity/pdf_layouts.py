@@ -908,9 +908,13 @@ def manuscript_pdf(
     choice: FontChoice | None = None,
     author: str = "",
     draft_notice: str = "",
+    sample_pages: int | None = None,
     metadata: Mapping[str, str] | None = None,
 ) -> bytes:
     """Render a submission sheet: exactly 30 lines of at most 60 characters."""
+    if sample_pages is not None:
+        author = draft_notice = ""
+        metadata = {**(metadata or {}), "author": ""}
     sections = _book_sections(chapters, body)
     fonts = _manuscript_fonts(choice, sections, sheet=True)
     probe = "0" * NORM_COLUMNS
@@ -928,7 +932,7 @@ def manuscript_pdf(
     _running_header(document, title, author, role="mono", size=8, columns=NORM_COLUMNS,
                     draft_notice=draft_notice)
     document.page_furniture("{folio}/{pages}", role="mono", size=8, position="footer-centre")
-    return document.render()
+    return document.render(sample_pages=sample_pages)
 
 
 def _running_header(document: Document, title: str, author: str, *, role: str,

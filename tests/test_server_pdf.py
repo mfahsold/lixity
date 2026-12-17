@@ -1,5 +1,6 @@
 """Native manuscript PDF downloads bind to the selected workspace without writes."""
 
+import hashlib
 import json
 import re
 import shutil
@@ -73,6 +74,28 @@ def test_each_layout_downloads_a_pdf_without_creating_or_changing_files(pdf_serv
     assert headers["cache-control"] == "no-store"
     assert file_bytes(project) == before
     assert not (project / "exports").exists()
+
+
+def test_opening_sample_is_explicit_and_never_falls_back_to_the_full_manuscript(pdf_server):
+    port, project, _, token = pdf_server
+    before = file_bytes(project)
+    digest = hashlib.sha256((project / "synthetic.md").read_bytes()).hexdigest()
+    payload = {"layout": "sheet", "project_token": token, "sample_pages": 1, "source_sha256": digest}
+    status, headers, body = request(port, payload)
+    assert status == 200 and body.count(b"/Type /Page ") == 1
+    assert headers["content-disposition"] == 'attachment; filename="manuscript-sample-1.pdf"'
+    _, _, full = request(port, {"layout": "sheet", "project_token": token})
+    total = full.count(b"/Type /Page ")
+    assert total > 1
+    for value in (None, True, 0, -1, 1.5, "1", total, total + 1):
+        status, _, error = request(port, {**payload, "sample_pages": value})
+        assert status == 400 and not error.startswith(b"%PDF")
+    assert b"sample_too_long" in error
+    assert request(port, {**payload, "layout": "book"})[0] == 400
+    assert request(port, {**payload, "project_token": "0" * 64})[0] == 409
+    assert request(port, {**payload, "source_sha256": "0" * 64})[0] == 409
+    assert request(port, {**payload, "source_sha256": None})[0] == 400
+    assert file_bytes(project) == before
 
 
 @pytest.mark.parametrize("changes", [
