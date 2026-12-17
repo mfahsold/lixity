@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Preserve existing outputs when comparison reads or text decoding fail.
+  Reject ambiguous raw PDF page counts during native extraction. Keep
+  worker exception details out of OCR fallback warnings.
+
 - Discard audio status results when the project dashboard refreshes during
   a device or worker check. Clients can request the current status again.
   Close truncated speech worker error responses and report the HTTP failure

@@ -281,3 +281,25 @@ def test_unchanged_text_does_not_rewrite_existing_crlf_newlines(tmp_path):
     with patch("lixity.io.tempfile.mkstemp", side_effect=OSError("must not stage")):
         assert FileUtils.atomic_write_if_changed(str(target), "Synthetic text.\n") is False
     assert target.read_bytes() == b"Synthetic text.\r\n"
+
+
+@pytest.mark.parametrize("binary", [False, True])
+def test_comparison_error_preserves_target_until_retry(tmp_path, binary):
+    target = tmp_path / "draft.md"
+    target.write_bytes(b"Draft")
+    with (
+        patch.object(FileUtils, "read_bounded_regular_bytes", side_effect=PermissionError("read denied")),
+        pytest.raises(PermissionError, match="read denied"),
+    ):
+        _write(target, b"Revised draft", binary)
+    assert target.read_bytes() == b"Draft"
+    assert _write(target, b"Revised draft", binary)
+    assert target.read_bytes() == b"Revised draft"
+
+
+def test_invalid_text_target_is_not_replaced(tmp_path):
+    target = tmp_path / "draft.md"
+    target.write_bytes(b"\xff")
+    with pytest.raises(OSError, match="decode"):
+        FileUtils.atomic_write_if_changed(str(target), "Replacement")
+    assert target.read_bytes() == b"\xff"

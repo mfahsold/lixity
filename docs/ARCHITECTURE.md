@@ -536,7 +536,9 @@ same model/field registry used by rendering and validation.
 The text and binary writers share same-directory staging, mode preservation,
 fsync and atomic replacement. An unchanged output skips staging and the optional
 replacement guard. Text comparison preserves equivalent line endings. Binary
-comparison reads at most the new output's length plus one byte.
+comparison reads at most the new output's length plus one byte. A larger
+binary target is already known to differ. If a comparison read fails or
+existing text cannot be decoded, the writer stops before staging.
 Source snapshots still hash the exact bytes used for their normalized text.
 `Workspace.publish` preserves distinct same-minute artifacts, recognizes historical
 archive names and prepares the stable artifact before replacement. Failure stops

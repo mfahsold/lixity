@@ -17,7 +17,7 @@ import re
 import stat
 import sys
 import warnings
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -264,6 +264,131 @@ def _remove_project_setting(content: str, key: str, settings: Mapping[str, Any])
     return updated
 
 
+def _collection_table(name: str, item: dict[str, Any], newline: str) -> str:
+    ids = "".join(f"  {_toml_literal(did)},{newline}" for did in item["dossier_ids"])
+    return (f"[dossier_collections.{json.dumps(name)}]{newline}name = {_toml_literal(item['name'])}{newline}"
+            f"dossier_ids = [{newline}{ids}]{newline}")
+
+
+def _table_body(value: dict[str, Any], newline: str) -> str:
+    return newline.join(
+        f"{json.dumps(name, ensure_ascii=False)} = {_toml_literal(item)}" for name, item in value.items()
+    )
+
+
+def _assignment_edits(content: str, key: str, value: Any, newline: str, *, is_list: bool) -> Iterator[str]:
+    quoted = r'(?:"(?:[^"\\\r\n]|\\.)*"|\'[^\'\r\n]*\')'
+    scalar = (rf'(?:{quoted}|true|false|'
+              r'[+-]?(?:[\d_]+(?:\.[\d_]+)?(?:[eE][+-]?[\d_]+)?|inf|nan))')
+    value_pattern = r"\{[^\r\n]*\}" if isinstance(value, dict) else scalar
+    if is_list:
+        value_pattern = rf"\[(?:{scalar}|#[^\r\n]*|[ \t\r\n,])*\]"
+    assignments = re.compile(
+        rf"^([ \t]*(?:{key}|\"{key}\"|'{key}')[ \t]*=[ \t]*)(?P<value>{value_pattern})"
+        r"([ \t]*(?:#[^\r\n]*)?)(\r?\n|$)", re.MULTILINE)
+    for match in assignments.finditer(content):
+        comments = ""
+        if is_list:
+            comments = "".join(comment + newline for comment in re.findall(rf"{quoted}|(#[^\r\n]*)", match["value"])
+                               if comment)
+        replacement = _toml_literal(value)
+        if key == "dossier_ids" and isinstance(value, list) and "\n" in match["value"]:
+            indent = re.match(r"[ \t]*", match[1])
+            prefix = indent[0] if indent else ""
+            replacement = "[" + newline + "".join(prefix + "  " + _toml_literal(item) + "," + newline
+                                                   for item in value) + prefix + "]"
+        yield (content[:match.start()] + comments + match[1] + replacement + match[3] + match[4]
+                  + content[match.end():])
+
+
+def _edit_collection_tables(
+    content: str, headers: list[re.Match[str]], current: dict[str, Any], value: dict[str, Any], newline: str,
+) -> str | None:
+    """Preserve comments and the order of existing named collections."""
+    updated = content
+    covered = set()
+    for index in reversed(range(len(headers))):
+        header = headers[index]
+        try:
+            section = _parse_project_toml(header[0]).get("dossier_collections", {})
+        except ValueError:
+            continue
+        if not isinstance(section, dict) or len(section) != 1:
+            continue
+        name = next(iter(section))
+        if section[name] != {} or name not in current:
+            continue
+        covered.add(name)
+        if current[name] == value.get(name):
+            continue
+        end = headers[index + 1].start() if index + 1 < len(headers) else len(content)
+        body = content[header.end():end]
+        # Comments between tables can introduce the following table.
+        replacement = "".join(line for line in body.splitlines(keepends=True)
+                              if not line.strip() or line.lstrip().startswith("#"))
+        if name in value:
+            for field, item in value[name].items():
+                body = _edit_project_setting(body, field, item)
+            replacement = header[0] + body
+        updated = updated[:header.start()] + replacement + updated[end:]
+    if covered == set(current):
+        for name, item in value.items():
+            if name not in current:
+                updated += newline + _collection_table(name, item, newline)
+        return updated
+    return None
+
+
+def _table_edits(
+    content: str, headers: list[re.Match[str]], key: str, value: dict[str, Any], newline: str,
+) -> Iterator[str]:
+    block = _table_body(value, newline)
+    for header in headers:
+        if not re.fullmatch(rf"[ \t]*\[(?:{key}|\"{key}\"|'{key}')\][ \t]*(?:#[^\r\n]*)?(?:\r?\n|$)", header[0]):
+            continue
+        # Parsed equality identifies real boundaries even if a multiline
+        # string elsewhere happens to contain something like a header.
+        for end in [match.start() for match in headers if match.start() > header.start()] + [len(content)]:
+            comments = "".join(line for line in content[header.end():end].splitlines(keepends=True)
+                               if line.lstrip().startswith("#"))
+            yield (content[:header.end()] + comments + block + newline + content[end:])
+
+
+def _replace_nested_tables(
+    content: str, headers: list[re.Match[str]], key: str, value: dict[str, Any], newline: str,
+) -> str | None:
+    # Nested project tables may omit the parent header entirely. Replace
+    # only their own sections; parsed equality guards unrelated data and
+    # header-like lines inside multiline strings.
+    spans: list[tuple[int, int]] = []
+    for index, header in enumerate(headers):
+        try:
+            roots = _parse_project_toml(header[0])
+        except ValueError:
+            continue
+        if set(roots) == {key}:
+            spans.append((header.start(), headers[index + 1].start() if index + 1 < len(headers) else len(content)))
+    if not spans:
+        return None
+    block = f"[{key}]" + newline + _table_body(value, newline) + newline
+    updated = content
+    for index in range(len(spans) - 1, -1, -1):
+        start, end = spans[index]
+        comments = "".join(line for line in content[start:end].splitlines(keepends=True)
+                           if line.lstrip().startswith("#"))
+        updated = updated[:start] + (block if index == 0 else "") + comments + updated[end:]
+    return updated
+
+
+def _new_setting(content: str, key: str, value: Any, newline: str) -> str:
+    if key == "dossier_collections" and value:
+        return content + newline + newline.join(_collection_table(name, item, newline) for name, item in value.items())
+    if isinstance(value, dict):
+        separator = newline if content and not content.endswith("\n") else ""
+        return content + separator + f"[{key}]" + newline + _table_body(value, newline) + newline
+    return f"{key} = {_toml_literal(value)}" + newline + content
+
+
 def _edit_project_setting(content: str, key: str, value: Any) -> str:
     settings = _parse_project_toml(content)
     if value is None:
@@ -274,125 +399,36 @@ def _edit_project_setting(content: str, key: str, value: Any) -> str:
     ):
         return content
     newline = "\r\n" if "\r\n" in content else "\n"
-    encoded = _toml_literal(value)
     candidates: list[str] = []
 
-    def candidate(updated: str) -> None:
+    def candidate(updated: str | None) -> None:
+        if updated is None:
+            return
         try:
             parsed = _parse_project_toml(updated)
-            if _same_toml(expected, parsed) and (
-                key != "dossier_collections" or list(parsed.get(key, {}).keys()) == list(value.keys())
-            ):
-                candidates.append(updated)
         except ValueError:
-            pass
-
-    def collection_table(name: str, item: dict[str, Any]) -> str:
-        ids = "".join(f"  {_toml_literal(did)},{newline}" for did in item["dossier_ids"])
-        return (f"[dossier_collections.{json.dumps(name)}]{newline}name = {_toml_literal(item['name'])}{newline}"
-                f"dossier_ids = [{newline}{ids}]{newline}")
+            # Header-like lines inside strings can yield invalid edit boundaries.
+            return
+        if _same_toml(expected, parsed) and (
+            key != "dossier_collections" or list(parsed.get(key, {}).keys()) == list(value.keys())
+        ):
+            candidates.append(updated)
 
     if key not in settings:
-        if key == "dossier_collections" and value:
-            candidate(content + newline + newline.join(collection_table(name, item) for name, item in value.items()))
-        elif isinstance(value, dict):
-            block = newline.join(f"{json.dumps(name, ensure_ascii=False)} = {_toml_literal(item)}" for name, item in value.items())
-            candidate(content + (newline if content and not content.endswith("\n") else "")
-                      + f"[{key}]" + newline + block + newline)
-        else:
-            candidate(f"{key} = {encoded}" + newline + content)
+        candidate(_new_setting(content, key, value, newline))
     else:
-        quoted = r'(?:"(?:[^"\\\r\n]|\\.)*"|\'[^\'\r\n]*\')'
-        scalar = (rf'(?:{quoted}|true|false|'
-                  r'[+-]?(?:[\d_]+(?:\.[\d_]+)?(?:[eE][+-]?[\d_]+)?|inf|nan))')
-        value_pattern = r"\{[^\r\n]*\}" if isinstance(value, dict) else scalar
-        is_list = isinstance(settings[key], list)
-        if is_list:
-            value_pattern = rf"\[(?:{scalar}|#[^\r\n]*|[ \t\r\n,])*\]"
-        assignments = re.compile(
-            rf"^([ \t]*(?:{key}|\"{key}\"|'{key}')[ \t]*=[ \t]*)(?P<value>{value_pattern})"
-            r"([ \t]*(?:#[^\r\n]*)?)(\r?\n|$)", re.MULTILINE)
-        for match in assignments.finditer(content):
-            comments = ""
-            if is_list:
-                comments = "".join(comment + newline for comment in re.findall(rf"{quoted}|(#[^\r\n]*)", match["value"])
-                                   if comment)
-            replacement = encoded
-            if key == "dossier_ids" and isinstance(value, list) and "\n" in match["value"]:
-                indent = re.match(r"[ \t]*", match[1])
-                prefix = indent[0] if indent else ""
-                replacement = "[" + newline + "".join(prefix + "  " + _toml_literal(item) + "," + newline
-                                                       for item in value) + prefix + "]"
-            candidate(content[:match.start()] + comments + match[1] + replacement + match[3] + match[4]
-                      + content[match.end():])
+        for edit in _assignment_edits(content, key, value, newline, is_list=isinstance(settings[key], list)):
+            candidate(edit)
         if isinstance(value, dict):
             headers = list(re.finditer(r"^[ \t]*\[[^\r\n]+\][ \t]*(?:#[^\r\n]*)?(?:\r?\n|$)", content, re.MULTILINE))
             if key == "dossier_collections" and isinstance(settings[key], dict):
-                # Prefer editing individual named tables. Validate the entire
-                # result before accepting a syntactically plausible boundary.
-                updated = content
-                covered = set()
-                for index in reversed(range(len(headers))):
-                    header = headers[index]
-                    try:
-                        section = _parse_project_toml(header[0]).get(key, {})
-                    except ValueError:
-                        continue
-                    if not isinstance(section, dict) or len(section) != 1:
-                        continue
-                    name = next(iter(section))
-                    if section[name] != {} or name not in settings[key]:
-                        continue
-                    covered.add(name)
-                    if settings[key][name] == value.get(name):
-                        continue
-                    end = headers[index + 1].start() if index + 1 < len(headers) else len(content)
-                    body = content[header.end():end]
-                    # Comments between tables can introduce the following table.
-                    replacement = "".join(line for line in body.splitlines(keepends=True)
-                                          if not line.strip() or line.lstrip().startswith("#"))
-                    if name in value:
-                        for field, item in value[name].items():
-                            body = _edit_project_setting(body, field, item)
-                        replacement = header[0] + body
-                    updated = updated[:header.start()] + replacement + updated[end:]
-                if covered == set(settings[key]):
-                    for name in (name for name in value if name not in settings[key]):
-                        updated += newline + collection_table(name, value[name])
-                    candidate(updated)
-                    if candidates:
-                        return candidates[0]
-            for header in headers:
-                if not re.fullmatch(rf"[ \t]*\[(?:{key}|\"{key}\"|'{key}')\][ \t]*(?:#[^\r\n]*)?(?:\r?\n|$)", header[0]):
-                    continue
-                # Parsed equality identifies real boundaries even if a multiline
-                # string elsewhere happens to contain something like a header.
-                for end in [match.start() for match in headers if match.start() > header.start()] + [len(content)]:
-                    block = newline.join(f"{json.dumps(name, ensure_ascii=False)} = {_toml_literal(item)}" for name, item in value.items())
-                    comments = "".join(line for line in content[header.end():end].splitlines(keepends=True)
-                                       if line.lstrip().startswith("#"))
-                    candidate(content[:header.end()] + comments + block + newline + content[end:])
-            # Nested project tables may omit the parent header entirely. Replace
-            # only their own sections; parsed equality guards unrelated data and
-            # header-like lines inside multiline strings.
-            spans: list[tuple[int, int]] = []
-            for index, header in enumerate(headers):
-                try:
-                    roots = _parse_project_toml(header[0])
-                except ValueError:
-                    continue
-                if set(roots) == {key}:
-                    spans.append((header.start(), headers[index + 1].start() if index + 1 < len(headers) else len(content)))
-            if spans and not candidates:
-                block = f"[{key}]" + newline + newline.join(
-                    f"{json.dumps(name, ensure_ascii=False)} = {_toml_literal(item)}" for name, item in value.items()) + newline
-                updated = content
-                for index in range(len(spans) - 1, -1, -1):
-                    start, end = spans[index]
-                    comments = "".join(line for line in content[start:end].splitlines(keepends=True)
-                                       if line.lstrip().startswith("#"))
-                    updated = updated[:start] + (block if index == 0 else "") + comments + updated[end:]
-                candidate(updated)
+                candidate(_edit_collection_tables(content, headers, settings[key], value, newline))
+                if candidates:
+                    return candidates[0]
+            for edit in _table_edits(content, headers, key, value, newline):
+                candidate(edit)
+            if not candidates:
+                candidate(_replace_nested_tables(content, headers, key, value, newline))
     if len(set(candidates)) != 1:
         raise ValueError(f"Project {key} assignment cannot be safely updated; nothing was changed")
     return candidates[0]
@@ -405,6 +441,123 @@ def _toml_literal(value: Any) -> str:
     if isinstance(value, list):
         return "[" + ", ".join(_toml_literal(item) for item in value) + "]"
     return ("true" if value else "false") if isinstance(value, bool) else json.dumps(value, ensure_ascii=False)
+
+
+def _analysis_updates(root: Path, changes: Mapping[str, Any]) -> dict[str, Any]:
+    """Validate related thresholds and corpus options against the same project."""
+    analysis_changes = {key: raw for key, raw in changes.items() if key in ANALYSIS_SETTINGS_KEYS}
+    if "language" in analysis_changes:
+        from .language import LANGUAGE_CHOICES
+
+        if analysis_changes["language"] not in LANGUAGE_CHOICES:
+            raise ValueError(f"Unknown language: {analysis_changes['language']}")
+    candidate_thresholds = (resolve_thresholds(project_config={**load_project_config(root), **analysis_changes})
+                            if any(key in analysis_changes for key in THRESHOLD_KEYS) else None)
+    corpus_changes = {key: changes[key] for key in CORPUS_DETAIL_KEYS if key in changes}
+    corpus_values: dict[str, Any] = {}
+    if corpus_changes:
+        if any(type(value) not in (int, float) for value in corpus_changes.values()):
+            raise ValueError("Corpus detail settings must be numbers")
+        current_corpus = {key: value for key, value in read_explicit_project_config(root).items()
+                          if key in CORPUS_DETAIL_KEYS}
+        corpus_values = CorpusConfig.model_validate(current_corpus | corpus_changes).model_dump(include=set(corpus_changes))
+    if candidate_thresholds is not None:
+        for key in analysis_changes:
+            if key in THRESHOLD_KEYS:
+                analysis_changes[key] = getattr(candidate_thresholds, key)
+    return analysis_changes | corpus_values
+
+
+def _register_update(root: Path, changes: Mapping[str, Any], key: str) -> Any:
+    from .registers import validate_register_settings
+
+    current = load_project_config(root)
+    profiles, assignments = validate_register_settings(
+        changes.get("register_profiles", current.get("register_profiles", {})),
+        changes.get("chapter_registers", current.get("chapter_registers", {})),
+    )
+    return ({name: {feature: {bound: number for bound, number in zip(("lower", "upper"), bounds, strict=True)
+                              if number is not None} for feature, bounds in targets.items()}
+              for name, targets in profiles.items()} if key == "register_profiles" else assignments)
+
+
+def _project_metadata(root: Path, key: str, raw: Any) -> Any:
+    if key == "preserve_line_breaks":
+        if not isinstance(raw, bool):
+            raise ValueError("preserve_line_breaks must be a boolean")
+        value: Any = raw
+    elif key == "author_name":
+        value = validate_author_name(raw)
+    elif key == "title":
+        value = validate_project_title(raw)
+    elif key == "publication":
+        value = PublicationSettings.model_validate(raw).model_dump()
+    elif key == "excerpt":
+        from .excerpt import resolve_excerpt_options
+
+        if not isinstance(raw, dict):
+            raise ValueError("excerpt must be a table")
+        resolved = resolve_excerpt_options(raw)
+        normalized = resolved.model_dump(mode="json", exclude={"language"})
+        value = {name: normalized[name] for name in raw if name in normalized}
+    elif key == "site_publications":
+        from .site_publications import parse_site_publications
+
+        # TOML has no null value: omitted optionals retain their exact
+        # JSON defaults when the owning model reads this table again.
+        value = {name: profile.model_dump(exclude_none=True)
+                 for name, profile in parse_site_publications(raw).items()}
+    elif key == "manuscript_editions":
+        from .manuscript_editions import edition_file, parse_editions
+
+        value = parse_editions(raw)
+        for entry in value.values():
+            edition_file(root.resolve(), entry)
+    elif key == "dossier_collections":
+        from .dossier_collections import parse_dossier_collections
+
+        value = {name: collection.model_dump(exclude_none=True)
+                 for name, collection in parse_dossier_collections(raw).items()}
+    else:
+        raise ValueError(f"Unsupported project metadata: {key}")
+    return value
+
+
+def _project_option(root: Path, key: str, raw: Any) -> Any:
+    value: Any
+    if key == "motif_regexes_by_language":
+        from .motifs import resolve_motif_settings
+        from .status import LANGUAGE_CODES
+
+        if not isinstance(raw, dict) or any(lang not in LANGUAGE_CODES for lang in raw):
+            raise ValueError("Choose supported languages for motif expressions")
+        value = {lang: resolve_motif_settings(None, {"motifs": table}) for lang, table in raw.items()}
+    elif key == "genre_corridor":
+        if raw is None:
+            value = None
+        else:
+            from .corridors import resolve_genre_corridor
+
+            value = resolve_genre_corridor(raw).key
+    elif key == "terms":
+        from .terms import parse_terms
+
+        value = {name: profile.model_dump(exclude_none=True)
+                 for name, profile in parse_terms(raw).items()}
+    elif key == "locations":
+        names = parse_location_names(raw)
+        value = AUTOMATIC_LOCATION_NAMES if names is None else names
+    elif key == DOSSIER_DRAFT_SETTINGS_KEY:
+        value = resolve_dossier_draft_settings({key: raw}).model_dump(exclude_defaults=True)
+    elif key == "audio":
+        from .speech_profiles import AudioSettings
+
+        value = AudioSettings.model_validate(raw).model_dump(by_alias=True)
+    elif key == AUDIO_RECORDING_SETTINGS_KEY:
+        value = AudioRecordingSettings.model_validate(raw).model_dump(exclude_none=True)
+    else:
+        return _project_metadata(root, key, raw)
+    return value
 
 
 def prepare_project_settings(
@@ -428,108 +581,14 @@ def prepare_project_settings(
     except UnicodeError as exc:
         raise ValueError("Project config could not be parsed; nothing was changed") from exc
     _parse_project_toml(content)
-    analysis_changes = {key: raw for key, raw in changes.items() if key in ANALYSIS_SETTINGS_KEYS}
-    if "language" in analysis_changes:
-        from .language import LANGUAGE_CHOICES
-
-        if analysis_changes["language"] not in LANGUAGE_CHOICES:
-            raise ValueError(f"Unknown language: {analysis_changes['language']}")
-    candidate_thresholds = (resolve_thresholds(project_config={**load_project_config(root), **analysis_changes})
-                            if any(key in analysis_changes for key in THRESHOLD_KEYS) else None)
-    corpus_changes = {key: changes[key] for key in CORPUS_DETAIL_KEYS if key in changes}
-    corpus_values: dict[str, Any] = {}
-    if corpus_changes:
-        if any(type(value) not in (int, float) for value in corpus_changes.values()):
-            raise ValueError("Corpus detail settings must be numbers")
-        current_corpus = {key: value for key, value in read_explicit_project_config(root).items()
-                          if key in CORPUS_DETAIL_KEYS}
-        corpus_values = CorpusConfig.model_validate(current_corpus | corpus_changes).model_dump(include=set(corpus_changes))
+    analysis = _analysis_updates(root, changes)
     for key, raw in changes.items():
-        if key == "preserve_line_breaks":
-            if not isinstance(raw, bool):
-                raise ValueError("preserve_line_breaks must be a boolean")
-            value: Any = raw
-        elif key == "author_name":
-            value = validate_author_name(raw)
-        elif key == "title":
-            value = validate_project_title(raw)
-        elif key == "publication":
-            value = PublicationSettings.model_validate(raw).model_dump()
-        elif key == "site_publications":
-            from .site_publications import parse_site_publications
-
-            # TOML has no null value: omitted optionals retain their exact
-            # JSON defaults when the owning model reads this table again.
-            value = {name: profile.model_dump(exclude_none=True)
-                     for name, profile in parse_site_publications(raw).items()}
-        elif key == "motif_regexes_by_language":
-            from .motifs import resolve_motif_settings
-            from .status import LANGUAGE_CODES
-
-            if not isinstance(raw, dict) or any(lang not in LANGUAGE_CODES for lang in raw):
-                raise ValueError("Choose supported languages for motif expressions")
-            value = {lang: resolve_motif_settings(None, {"motifs": table}) for lang, table in raw.items()}
-        elif key == "manuscript_editions":
-            from .manuscript_editions import edition_file, parse_editions
-
-            value = parse_editions(raw)
-            for entry in value.values():
-                edition_file(root.resolve(), entry)
-        elif key == "dossier_collections":
-            from .dossier_collections import parse_dossier_collections
-
-            value = {name: collection.model_dump(exclude_none=True)
-                     for name, collection in parse_dossier_collections(raw).items()}
-        elif key == "excerpt":
-            from .excerpt import resolve_excerpt_options
-
-            if not isinstance(raw, dict):
-                raise ValueError("excerpt must be a table")
-            resolved = resolve_excerpt_options(raw)
-            normalized = resolved.model_dump(mode="json", exclude={"language"})
-            value = {name: normalized[name] for name in raw if name in normalized}
-        elif key == "genre_corridor":
-            if raw is None:
-                value = None
-            else:
-                from .corridors import resolve_genre_corridor
-
-                value = resolve_genre_corridor(raw).key
-        elif key == "terms":
-            from .terms import parse_terms
-
-            value = {name: profile.model_dump(exclude_none=True)
-                     for name, profile in parse_terms(raw).items()}
-        elif key == "locations":
-            names = parse_location_names(raw)
-            value = AUTOMATIC_LOCATION_NAMES if names is None else names
-        elif key == DOSSIER_DRAFT_SETTINGS_KEY:
-            value = resolve_dossier_draft_settings({key: raw}).model_dump(exclude_defaults=True)
-        elif key in corpus_values:
-            value = corpus_values[key]
-        elif key == "audio":
-            from .speech_profiles import AudioSettings
-
-            value = AudioSettings.model_validate(raw).model_dump(by_alias=True)
-        elif key == AUDIO_RECORDING_SETTINGS_KEY:
-            value = AudioRecordingSettings.model_validate(raw).model_dump(exclude_none=True)
-        elif key == "language":
-            value = raw
-        elif key in THRESHOLD_KEYS:
-            value = getattr(candidate_thresholds, key)
+        if key in analysis:
+            value = analysis[key]
         elif key in {"register_profiles", "chapter_registers"}:
-            from .registers import validate_register_settings
-
-            current = load_project_config(root)
-            profiles, assignments = validate_register_settings(
-                changes.get("register_profiles", current.get("register_profiles", {})),
-                changes.get("chapter_registers", current.get("chapter_registers", {})),
-            )
-            value = ({name: {feature: {bound: number for bound, number in zip(("lower", "upper"), bounds, strict=True)
-                                      if number is not None} for feature, bounds in targets.items()}
-                      for name, targets in profiles.items()} if key == "register_profiles" else assignments)
+            value = _register_update(root, changes, key)
         else:
-            raise ValueError(f"Unsupported project metadata: {key}")
+            value = _project_option(root, key, raw)
         content = _edit_project_setting(content, key, value)
     return PreparedProjectSettings(path, original, pyproject_original, content.encode("utf-8"))
 

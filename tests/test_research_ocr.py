@@ -343,6 +343,20 @@ print(json.dumps(resp))
         self.assertEqual(text, "First paragraph\n\nNext paragraph\n\nSecond page")
         self.assertEqual([b.page_number for b in blocks], [1, 1, 2])
 
+    def test_worker_fallback_does_not_expose_private_paths(self):
+        pages = [PageImage(1, b"synthetic", "hash")]
+        native = subprocess.CompletedProcess([], 0, stdout=b"Public text", stderr=b"")
+        with (
+            patch("lixity.research.ocr.shutil.which", return_value="pdftotext"),
+            patch("lixity.research.ocr.subprocess.run", side_effect=[OSError("PRIVATE_PATH"), native]),
+        ):
+            text, _, warnings = extract_pdf_with_worker(
+                self.root / "sample.pdf", pages, worker_cmd="worker", allow_fallback=True
+            )
+        self.assertEqual(text, "Public text")
+        self.assertIn("fallback", warnings[0])
+        self.assertNotIn("PRIVATE_PATH", str(warnings))
+
     def test_worker_invalid_timeout_and_failure_never_fall_back(self):
         from lixity.research.ocr import extract_pdf_with_worker, get_ocr_diagnostics
 
@@ -397,6 +411,21 @@ print(json.dumps(resp))
         unreadable.write_bytes(b"%PDF-1.4\n1 0 obj << /Type /Catalog >>\nendobj\ntrailer\n%%EOF\n")
         with patch("lixity.research.ocr.shutil.which", return_value=None):
             self.assertIsNone(get_pdf_page_count(unreadable))
+
+    def test_raw_page_count_rejects_ambiguous_or_invalid_trees(self):
+        pdf = self.root / "tree.pdf"
+        with patch("lixity.research.ocr.shutil.which", return_value=None):
+            for tree in (
+                b"<< /Type /Pages /Count 1 /Parent 4 0 R >> endobj 4 0 obj << /Type /Pages /Count 2 >>",
+                b"<< /Type /Pages /Count 0 >>",
+                b"<< /Type /Pages >> endobj 3 0 obj << /Count 1 >>",
+                b"<< /Type /Pages /Count 2 0 R >>",
+            ):
+                with self.subTest(tree=tree):
+                    pdf.write_bytes(b"%PDF-1.4\n1 0 obj " + tree + b" endobj\n%%EOF")
+                    self.assertIsNone(get_pdf_page_count(pdf))
+            pdf.write_bytes(make_synthetic_pdf("First page"))
+            self.assertEqual(get_pdf_page_count(pdf), 1)
 
     def test_native_extraction_refuses_to_capture_partial_pdf(self) -> None:
         """Without a determinable page count the capture must fail, not truncate."""

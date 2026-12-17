@@ -121,43 +121,50 @@ def render_pdf_pages(pdf_path: Path, *, dpi: int = 150, timeout: int | None = No
         return pages
 
 
-def get_pdf_page_count(pdf_path: Path, *, timeout: float | None = None) -> int | None:
-    """Determine the physical page count of a PDF, or ``None`` if undeterminable.
-
-    Tries Poppler's ``pdfinfo`` first, then a raw scan for the page-tree
-    ``/Count``. The raw scan cannot see a page tree held in a compressed
-    object stream, which is how most modern producers emit it.
-
-    Returning ``None`` rather than a guess matters: a caller that treats this
-    as a page count will extract only that many pages, so defaulting to 1
-    silently truncates a multi-page document while still succeeding.
-    """
-    pdfinfo = shutil.which("pdfinfo")
-    if pdfinfo:
-        try:
-            res = subprocess.run(  # noqa: S603
-                [pdfinfo, str(pdf_path)], capture_output=True, text=True, check=False,
-                env=_ocr_tool_env(),
-                timeout=timeout if timeout is not None else worker_timeout(),
-            )
-            if res.returncode == 0:
-                for line in res.stdout.splitlines():
-                    if line.startswith("Pages:"):
-                        count_str = line.split(":", 1)[1].strip()
-                        if count_str.isdigit():
-                            return max(1, int(count_str))
-        except (OSError, subprocess.SubprocessError):
-            pass
-
+def _flat_pdf_page_count(pdf_path: Path) -> int | None:
+    """Accept only a single visible page tree with a corroborated direct count."""
     try:
         raw = pdf_path.read_bytes()
-        match = re.search(rb"/Type\s*/Pages.*?/Count\s+(\d+)", raw, re.DOTALL)
-        if match:
-            return max(1, int(match.group(1)))
     except OSError:
-        pass
+        return None
+    trees = re.finditer(rb"/Type\s*/Pages\b", raw)
+    tree = next(trees, None)
+    if tree is None or next(trees, None) is not None:
+        return None
+    start = tree.end()
+    end = raw.find(b">>", start)
+    if end < 0:
+        return None
+    fields = raw[start:end]
+    if b"endobj" in fields or b"<<" in fields or b"/Parent" in fields:
+        return None
+    counts = re.findall(rb"/Count\s+([0-9]+)(?=\s*(?:/|$))", fields)
+    if len(counts) != 1:
+        return None
+    pages = sum(1 for _ in re.finditer(rb"/Type\s*/Page\b", raw))
+    return pages if pages and counts[0].lstrip(b"0") == str(pages).encode() else None
 
-    return None
+
+def get_pdf_page_count(pdf_path: Path, *, timeout: float | None = None) -> int | None:
+    """Prefer pdfinfo. An ambiguous count could silently truncate native extraction."""
+    pdfinfo = shutil.which("pdfinfo")
+    if not pdfinfo:
+        return _flat_pdf_page_count(pdf_path)
+    try:
+        res = subprocess.run(  # noqa: S603
+            [pdfinfo, str(pdf_path)], capture_output=True, text=True, check=False,
+            env=_ocr_tool_env(), timeout=timeout if timeout is not None else worker_timeout(),
+        )
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        return _flat_pdf_page_count(pdf_path)
+    if res.returncode == 0:
+        for line in res.stdout.splitlines():
+            if line.startswith("Pages:"):
+                value = line.partition(":")[2].strip()
+                if value.isascii() and value.isdecimal() and len(value) <= 10:
+                    return int(value) or None
+                return None
+    return _flat_pdf_page_count(pdf_path)
 
 
 def worker_timeout() -> int:
@@ -338,22 +345,11 @@ def _extract_pdf_with_backend(
             if not fallback:
                 raise
             warnings.append(f"Tesseract failed ({error}); fallback to native poppler pdftotext extraction.")
-    if backend == "worker" and not cmd:
-        raise ResearchError("LIXITY_OCR_BACKEND=worker requires LIXITY_OCR_WORKER")
-
-    # 1. External self-hosted worker invocation if configured
-    if backend == "worker" and cmd:
+    if backend == "worker":
+        if not cmd:
+            raise ResearchError("LIXITY_OCR_BACKEND=worker requires LIXITY_OCR_WORKER")
         with tempfile.TemporaryDirectory(prefix="lixity-ocr-worker-") as tmpdir:
-            req_file = Path(tmpdir) / "request.json"
-            req_data = {
-                "model_snapshot": MODEL_SNAPSHOT,
-                "recipe_revision": INTEGRATION_RECIPE_REVISION,
-                "pdf_path": str(pdf_path.resolve()),
-                "pages": [{"page_number": p.page_number, "sha256": p.sha256} for p in pages],
-            }
-            req_file.write_text(json.dumps(req_data), encoding="utf-8")
-
-            worker_error: str | None = None
+            req_file = _write_worker_request(Path(tmpdir), pdf_path, pages)
             try:
                 proc = subprocess.run(  # noqa: S603
                     [cmd, str(req_file)],
@@ -363,23 +359,38 @@ def _extract_pdf_with_backend(
                     env=_ocr_tool_env(),
                     timeout=worker_timeout(),
                 )
-                if proc.returncode == 0:
-                    resp = json.loads(proc.stdout)
-                    blocks, warnings = _worker_blocks(resp, pages)
-                    full_text = "\n\n".join(b.text for b in blocks)
-                    return full_text, blocks, warnings, "baidu-unlimited-ocr/1"
-                worker_error = f"OCR worker exited with code {proc.returncode}"
-            except (OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:
-                worker_error = f"OCR worker failed or timed out: {exc}"
+                if proc.returncode:
+                    raise subprocess.CalledProcessError(proc.returncode, cmd)
+                response = json.loads(proc.stdout)
+            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, UnicodeError) as exc:
+                failure = (f"OCR worker exited with code {exc.returncode}"
+                           if isinstance(exc, subprocess.CalledProcessError) else "OCR worker failed or timed out")
+                if not fallback:
+                    raise ResearchError(f"{failure}; no partial capture was retained") from exc
+                warnings.append(f"{failure}; fallback to native poppler pdftotext extraction.")
+            else:
+                blocks, warnings = _worker_blocks(response, pages)
+                return "\n\n".join(b.text for b in blocks), blocks, warnings, "baidu-unlimited-ocr/1"
 
-            if not fallback:
-                if worker_error and "exited with code" in worker_error:
-                    raise ResearchError(f"{worker_error}; no capture was retained")
-                raise ResearchError("OCR worker failed or timed out; no partial capture was retained")
+    text, blocks = _native_pdf_text(pdf_path, pages, warnings)
+    return text, blocks, warnings, "poppler-native/1"
 
-            warnings.append(f"OCR worker failed ({worker_error}); fallback to native poppler pdftotext extraction.")
 
-    # 2. Local fallback using system pdftotext with per-page tracking
+def _write_worker_request(directory: Path, pdf_path: Path, pages: list[PageImage]) -> Path:
+    req_file = directory / "request.json"
+    req_data = {
+        "model_snapshot": MODEL_SNAPSHOT,
+        "recipe_revision": INTEGRATION_RECIPE_REVISION,
+        "pdf_path": str(pdf_path.resolve()),
+        "pages": [{"page_number": p.page_number, "sha256": p.sha256} for p in pages],
+    }
+    req_file.write_text(json.dumps(req_data), encoding="utf-8")
+    return req_file
+
+
+def _native_pdf_text(
+    pdf_path: Path, pages: list[PageImage], warnings: list[str],
+) -> tuple[str, list[OCRBlock]]:
     timeout = worker_timeout()
     pdftotext = shutil.which("pdftotext")
     if pdftotext:
@@ -389,8 +400,8 @@ def _extract_pdf_with_backend(
         if page_count is None:
             raise ResearchError(
                 "Cannot determine the page count of this PDF, so the native extractor "
-                "would capture only part of it. Poppler's pdfinfo is not available and "
-                "the page tree is not readable in the raw file (it is probably in a "
+                "would capture only part of it. Poppler's pdfinfo did not provide a count and "
+                "the raw page tree is ambiguous or unavailable (for example in a "
                 "compressed object stream). Install Poppler, or configure "
                 "LIXITY_OCR_WORKER with --allow-retention to use an OCR worker instead."
             )
@@ -403,26 +414,26 @@ def _extract_pdf_with_backend(
                 sub = subprocess.run(  # noqa: S603
                     cmd_args, capture_output=True, check=False, env=_ocr_tool_env(), timeout=remaining,
                 )
-                if sub.returncode == 0:
-                    p_text = sub.stdout.decode("utf-8", errors="replace").strip()
-                    if p_text:
-                        # Split by double newline into distinct paragraphs
-                        for para in p_text.split("\n\n"):
-                            cleaned = para.strip()
-                            if cleaned:
-                                blocks.append(OCRBlock(page_number=p_idx, text=cleaned))
+                if sub.returncode:
+                    warnings.append(f"Native text extraction failed on page {p_idx}; check the original PDF.")
+                    continue
+                for para in sub.stdout.decode("utf-8", errors="replace").split("\n\n"):
+                    cleaned = para.strip()
+                    if cleaned:
+                        blocks.append(OCRBlock(page_number=p_idx, text=cleaned))
             except subprocess.TimeoutExpired as error:
                 raise ResearchError("Native PDF extraction timed out; no partial capture was retained") from error
             except OSError:
                 warnings.append(f"Native text extraction failed on page {p_idx}; check the original PDF.")
         extracted_pages = {block.page_number for block in blocks}
-        for page_number in range(1, page_count + 1):
-            if page_number not in extracted_pages:
-                warnings.append(f"No native text extracted from page {page_number}; it may be blank or require OCR. Check the original PDF.")
+        warnings.extend(
+            f"No native text extracted from page {number}; it may be blank or require OCR. Check the original PDF."
+            for number in range(1, page_count + 1) if number not in extracted_pages
+        )
 
         if blocks:
             full_text = "\n\n".join(b.text for b in blocks)
-            return full_text, blocks, warnings, "poppler-native/1"
+            return full_text, blocks
 
     raise ResearchError(
         "PDF text extraction failed: no readable text found. For scans, install local Tesseract and set "

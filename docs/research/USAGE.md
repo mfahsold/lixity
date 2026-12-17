@@ -2513,11 +2513,12 @@ Diagnostics establish executable availability; a probe establishes only that
 request's execution. Neither verifies model weights, GPU resources or recognition
 accuracy. Worker model/recipe identifiers are requested constants, not attestations.
 
-Native extraction refuses an undeterminable page count. If Poppler's `pdfinfo` is
-absent and the page tree is not readable in the raw file -- typically because a
-modern producer stored it in a compressed object stream -- the capture is
-refused with an explicit error rather than silently retaining only the first
-page. Install Poppler or configure `LIXITY_OCR_WORKER` to ingest such a file.
+When rendered pages are unavailable, native extraction needs a reliable page
+count. If Poppler's `pdfinfo` cannot supply it, Lixity checks simple PDF files
+for one visible page tree whose direct count agrees with the visible page
+objects. This limited check can reject valid nested or compressed PDFs.
+If the count remains unknown, extraction stops to avoid saving an incomplete
+document. Install Poppler or configure `LIXITY_OCR_WORKER` for these files.
 
 Pass `--fallback` (or set `LIXITY_OCR_FALLBACK=1`) to permit native `pdftotext`
 extraction if worker execution fails/times out or Tesseract extraction fails.

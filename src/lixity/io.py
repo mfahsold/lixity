@@ -85,13 +85,12 @@ class FileUtils:
             False: File already exists with identical content; no write access.
         """
         filepath = os.path.abspath(filepath)
-        existing = None
         try:
-            existing = FileUtils._read_regular_bytes(filepath)
-            if _decode_text(existing, filepath, encoding) == content:
-                return False
-        except OSError:
-            pass  # Missing, unreadable or incorrectly encoded target -> replace.
+            existing = FileUtils.read_bounded_regular_bytes(filepath, nofollow=False, verify_stable=True)[0]
+        except FileNotFoundError:
+            existing = None
+        if existing is not None and _decode_text(existing, filepath, encoding) == content:
+            return False
         encoded = content.encode(encoding)
         if existing == encoded:
             return False
@@ -125,12 +124,15 @@ class FileUtils:
         """
         filepath = os.path.abspath(filepath)
         try:
-            if FileUtils.read_bounded_regular_bytes(
-                filepath, maximum=len(content), nofollow=False,
-            )[0] == content:
-                return False
-        except OSError:
-            pass  # Missing, larger or unreadable target -> replace.
+            existing, _ = FileUtils.read_bounded_regular_bytes(
+                filepath, maximum=len(content), nofollow=False, verify_stable=True,
+            )
+        except (FileNotFoundError, FileSizeLimitError):
+            # A missing or larger destination cannot match the requested bytes.
+            existing = None
+        if existing == content:
+            return False
+        del existing
         return FileUtils._replace_file_bytes(filepath, content, before_replace=before_replace)
 
     @staticmethod
