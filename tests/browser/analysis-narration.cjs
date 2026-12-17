@@ -468,6 +468,17 @@ server.serve_forever()
           assert.ok(await motifOrigin.evaluate(node => document.activeElement === node), 'Closing the motif list restores its overview control');
 
           await openAnalysisSection(page, 'motifs');
+          const words = panel.locator('details.motif-words');
+          await words.locator(':scope > summary').click();
+          const word = words.locator('details:has([data-motif-label="Brunnen"])');
+          await word.locator('summary').click();
+          const wordOrigin = word.locator('.motif-select-btn');
+          await wordOrigin.click();
+          assert.deepEqual(await page.locator('#chapters mark.motif-hit').allTextContents(),
+            ['Brunnen', 'Brunnen', 'Brunnen']);
+          await bar.locator('button').last().press('Enter');
+          assert.ok(await wordOrigin.evaluate(node => document.activeElement === node));
+          await openAnalysisSection(page, 'motifs');
           const configured = panel.locator('.motif-occurrence-group:has([data-motif-group="motif-0"])');
           await configured.locator('summary').click();
           assert.equal(await configured.locator('[data-motif-jump]').count(), 4);

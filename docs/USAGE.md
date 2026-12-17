@@ -751,6 +751,13 @@ lixity canvas manuscript.md -o storyboard.canvas
 
 ### `lixity motifs`
 
+In the reader overview, expand **Frequent words** in the motifs panel.
+Choose a word to see excerpts, then highlight its occurrences in the manuscript.
+Close the navigation bar to return to that word. The list shows up to 15
+frequent content words that occur at least twice. Capitalization is ignored
+for counting and preserved in the text. The reader reports when it can only
+open some of the counted occurrences.
+
 Configured motifs use the root-local `[motif_regexes]` table. The compatible
 legacy `[motifs]` spelling is also accepted. Since v0.7.4, distinct names from
 both tables combine consistently in chapter measurements, the live dashboard,

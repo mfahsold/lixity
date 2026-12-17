@@ -369,6 +369,7 @@
   "pac_hook": "Indices de clôture (règle)",
   "pac_hook_mean": "Moyenne d’indices de clôture (règle) par fin de chapitre",
   "panel_motifs": "Motifs & répétitions",
+  "mot_frequent_words": "Mots fréquents",
   "mot_phrase": "Phrase répétée",
   "mot_count": "Occurrences",
   "mot_chapters": "Chapitres",

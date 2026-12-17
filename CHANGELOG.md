@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Open **Frequent words** in the motifs panel to read repeated words in
+  context and return to the same entry in the list.
+
 - Report invalid language keys and motif expressions consistently when
   saving or using multilingual project settings, including other editions.
 

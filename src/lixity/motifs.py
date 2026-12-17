@@ -209,6 +209,31 @@ class _OccurrenceLocations:
                 self.items.append(occurrence)
 
 
+def _words_with_spans(body: str, pattern: re.Pattern[str]) -> tuple[list[str], list[tuple[int, int]]]:
+    """Keep lexical counts and reader positions aligned for words and phrases."""
+    group = 1 if pattern.groups == 1 else 0
+    words, spans = [], []
+    for match in pattern.finditer(body):
+        words.append((match.group(group) or "").lower())
+        spans.append(match.span(group))
+    return words, spans
+
+
+def _word_locations(
+    ranked: Sequence[tuple[str, int]],
+    tokens: Mapping[int, list[str]],
+    spans: Mapping[int, list[tuple[int, int]]],
+    blocks: Mapping[int, list[_ReaderBlock]],
+) -> list[_OccurrenceLocations]:
+    """Reuse the counted tokens and their source spans, including the original case."""
+    locations = {word: _OccurrenceLocations() for word, _ in ranked}
+    for number, words in tokens.items():
+        for word, (start, end) in zip(words, spans[number], strict=True):
+            if word in locations:
+                locations[word].add(blocks.get(number, ()), start, end)
+    return list(locations.values())
+
+
 def _counted_chapters_with_locations(
     text: str,
     config: CorpusConfig,
@@ -298,14 +323,8 @@ def motif_report(
             text, config, _paragraphs, _projection or quoted_prose(text, config, language=resolved),
             chapters, _read_chapter_blocks or parse_body,
         )
-        token_group = 1 if word_re.groups == 1 else 0
         for number, body in chapter_bodies.items():
-            words, spans = [], []
-            for match in word_re.finditer(body):
-                words.append((match.group(token_group) or "").lower())
-                spans.append(match.span(token_group))
-            chapter_tokens[number] = words
-            token_spans[number] = spans
+            chapter_tokens[number], token_spans[number] = _words_with_spans(body, word_re)
     total_words = sum(len(tokens) for tokens in chapter_tokens.values())
 
     motif_items: list[MotifPresence] = []
@@ -448,6 +467,7 @@ def motif_report(
                 continue
             locations.add(reader_blocks[chapter], phrase_spans[0][0], phrase_spans[-1][1])
 
+    ranked_words = word_counts.most_common(top_words)
     display_locations: dict[str, list[_OccurrenceLocations]] = {}
     if _paragraphs is not None:
         repeated_locations, echo_locations = [], []
@@ -461,6 +481,7 @@ def motif_report(
             add_ngram_locations(locations, echo.chapter, local_positions[(echo.term, echo.chapter)])
             echo_locations.append(locations)
         display_locations = {
+            "top_words": _word_locations(ranked_words, chapter_tokens, token_spans, reader_blocks),
             "motifs": [motif_locations[item.name] for item in motif_items],
             "repeated_phrases": repeated_locations,
             "echoes": echo_locations,
@@ -469,7 +490,7 @@ def motif_report(
         language=resolved.key,
         chapters=len(chapters),
         motifs=motif_items,
-        top_words=word_counts.most_common(top_words),
+        top_words=ranked_words,
         repeated_phrases=repeated,
         echoes=echo_items,
         _locations=display_locations,

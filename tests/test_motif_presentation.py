@@ -196,6 +196,10 @@ def test_exact_locations_keep_counted_regex_scope_tokens_and_echo_cluster():
     report = motif_report(text, config=config, echo_window=6, _paragraphs=paragraphs)
     assert report.to_dict() == public
     display = report.to_display_dict()
+    words = {row["word"]: row for row in display["top_words"]}
+    assert (words["silver"]["count"], words["silver"]["mapped_occurrence_count"]) == (4, 3)
+    assert [item["quote"] for item in words["silver"]["occurrences"]] == ["Silver", "Silver", "silver"]
+    assert words["café"]["occurrences"][0]["quote"] == "Cafe\u0301"
     motifs = {row["name"]: row for row in display["motifs"]}
     assert motifs["Start of a chapter"]["mentions"] == 0
     assert motifs["Start of a chapter"]["occurrences"] == []
@@ -224,7 +228,28 @@ def test_location_cap_keeps_full_verified_count(monkeypatch):
     text = "## One\n\nRain falls. Rain stops. Rain starts again."
     config = CorpusConfig(language="en", motif_regexes={"Rain": r"\bRain\b"})
     report = motif_report(text, config=config, _paragraphs=document_paragraph_texts(text, config)).to_display_dict()
+    word = report["top_words"][0]
+    assert (word["word"], word["count"], word["mapped_occurrence_count"]) == ("rain", 3, 3)
+    assert [item["quote"] for item in word["occurrences"]] == ["Rain", "Rain"]
     motif = report["motifs"][0]
     assert (motif["mentions"], motif["mapped_occurrence_count"], len(motif["occurrences"])) == (3, 3, 2)
     assert "The reader can open the first 2 of 3 matched locations." in render_motifs_panel(report)
 
+
+
+def test_word_only_panel_limits_excerpts_without_losing_navigation():
+    from lixity.pipeline import document_paragraph_texts
+
+    text = "## One\n\nRain falls. Cold rain. Summer rain. RAIN again."
+    config = CorpusConfig(language="en")
+    report = motif_report(text, config=config, _paragraphs=document_paragraph_texts(text, config))
+    display = report.to_display_dict()
+    assert not any(display[key] for key in ("motifs", "echoes", "repeated_phrases"))
+    panel = ElementTree.fromstring(render_motifs_panel(display))  # noqa: S314
+    group, = panel.findall(".//div[@data-motif-group]")
+    assert group.attrib["data-motif-label"] == "Rain"
+    assert len(group.findall(".//a[@data-motif-jump]")) == 3
+    assert [row["quote"] for row in json.loads(group.attrib["data-motif-occurrences"])] == [
+        "Rain", "rain", "rain", "RAIN",
+    ]
+    assert report.to_dict()["top_words"][0] == {"word": "rain", "count": 4}

@@ -369,6 +369,7 @@
   "pac_hook": "Closing cues (rule)",
   "pac_hook_mean": "Mean closing cues (rule) per chapter ending",
   "panel_motifs": "Motifs & repetition",
+  "mot_frequent_words": "Frequent words",
   "mot_phrase": "Repeated phrase",
   "mot_count": "Count",
   "mot_chapters": "Chapters",

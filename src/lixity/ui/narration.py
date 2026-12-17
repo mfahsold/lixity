@@ -1402,12 +1402,14 @@ def render_pacing_panel(
 
 
 _MOTIF_PREVIEW_LIMIT = 30
+_WORD_PREVIEW_LIMIT = 3
 
 
 def _render_motif_occurrences(
     items: Sequence[Mapping[str, Any]],
     *,
     group_type: str,
+    preview_limit: int = _MOTIF_PREVIEW_LIMIT,
     label_field: str,
     count_field: str,
     L: Callable[[str], str],
@@ -1440,10 +1442,10 @@ def _render_motif_occurrences(
             notes.append(L(coverage).format(mapped=mapped, count=counted))
         if len(occs) < mapped:
             notes.append(L("mot_locations_limit").format(shown=len(occs), mapped=mapped))
-        if len(occs) > _MOTIF_PREVIEW_LIMIT:
-            notes.append(L("mot_locations_preview").format(preview=_MOTIF_PREVIEW_LIMIT))
+        if len(occs) > preview_limit:
+            notes.append(L("mot_locations_preview").format(preview=preview_limit))
         rows = []
-        for idx, occ in enumerate(occs[:_MOTIF_PREVIEW_LIMIT]):
+        for idx, occ in enumerate(occs[:preview_limit]):
             loc = f'{label(labels, "chapter")} {int(occ["chapter"])} · {label(labels, "line")} {int(occ["start_line"])}'
             excerpt = esc(str(occ.get("excerpt", "")))
             context = occ.get("quotation_context")
@@ -1559,6 +1561,22 @@ def _phrase_table(
     return "".join(parts)
 
 
+def _frequent_words(
+    rows: Sequence[Mapping[str, Any]], labels: Mapping[str, str] | None, L: Callable[[str], str],
+) -> str:
+    """Use the first verified spelling for display, keeping the counted form in the report."""
+    words = []
+    for row in rows:
+        if row["count"] > 1:
+            matches = row.get("occurrences")
+            words.append({**row, "spelling": matches[0]["quote"] if matches else row["word"]})
+    groups = _render_motif_occurrences(
+        words, group_type="word", preview_limit=_WORD_PREVIEW_LIMIT, label_field="spelling",
+        count_field="count", L=L, labels=labels,
+    )
+    return details_start(L("mot_frequent_words"), extra_class="motif-words") + groups + "</details>" if groups else ""
+
+
 def render_motifs_panel(
     motifs: Mapping[str, Any] | None,
     labels: Mapping[str, str] | None = None,
@@ -1573,7 +1591,8 @@ def render_motifs_panel(
     echoes = motifs.get("echoes")
     echoes_omitted = int(motifs.get("echoes_omitted", 0))
     findings = (motifs.get("motifs"), motifs.get("repeated_phrases"), echoes)
-    if not any(findings) and not echoes_omitted:
+    words = _frequent_words(motifs.get("top_words", ()), labels, L)
+    if not any(findings) and not echoes_omitted and not words:
         if None in findings or not motifs.get("chapters"):
             return ""
         return (
@@ -1614,6 +1633,8 @@ def render_motifs_panel(
         parts.append(details_start(L("mot_echo_method"), extra_class="motif-echo-method")
                      + f'<p>{L("mot_echo_limits")}</p></details>')
 
+    if words:
+        parts.append(words)
     if custom_search:
         parts.append(_render_motif_custom_search(L))
     parts.append("</section>")
