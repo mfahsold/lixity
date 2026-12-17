@@ -104,7 +104,6 @@ def _demo_entry(document: str) -> str:
         '  .demo-reader-home { display: inline-grid; place-items: center; inline-size: 36px; align-self: stretch; min-block-size: 36px; }\n'
         '}\n'
         '@media (max-width: 30rem) {\n'
-        '  [data-demo-entry] .reader-chapter { min-inline-size: 4rem; flex-basis: 4rem; }\n'
         '  [data-demo-entry] .reader-chapter select { padding-inline-start: .25rem; }\n'
         '  [data-demo-entry] .reader-analysis-controls .reader-outlier-navigation {\n'
         '    inline-size: min(100%, 17rem);\n'

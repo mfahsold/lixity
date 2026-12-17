@@ -67,8 +67,9 @@ aliases it. Local editing has its own limits.
 ## Write a manuscript
 
 In an editable project, choose **Write** (the pen beside the focus control)
-to begin editing. On a small screen, scroll inside the toolbar to reach
-additional tools. The local app opens CodeMirror in the manuscript workspace and
+to begin editing. On narrow phones, look for **Overview** and the dossier
+beside **Analysis**. Scroll inside the toolbar for additional analysis tools.
+The local app opens CodeMirror in the manuscript workspace and
 loads its bundled assets locally. It supports selected `.md`, `.markdown` and
 `.txt` files inside the project, in UTF-8, up to 4 MiB of encoded source.
 UTF-8 BOM and uniform LF/CRLF are preserved. Mixed endings, CR-only text, binary

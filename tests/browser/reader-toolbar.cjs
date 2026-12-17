@@ -71,7 +71,7 @@ async function checkScrolledControls(page, width) {
   const widths = process.argv.includes('--exhaustive') || ['de','en'].includes(language)
     ? [2560,1837,1536,1468,1440,1280,1024,768,390,375,320] : [1468,1024,390,375,320];
   for(const width of widths) {
-   await page.setViewportSize({width,height:900});await page.goto('http://lixity.test');
+   await page.setViewportSize({width,height:width===320 ? 568 : 900});await page.goto('http://lixity.test');
    await page.addScriptTag({url:'http://lixity.test/api/manuscript-editor.js'});
    assert(await page.locator('#manuscript-write').isVisible());
    const toolbar=page.locator('#manuscript-reader-controls');
@@ -83,8 +83,18 @@ async function checkScrolledControls(page, width) {
      await toolbar.evaluate(node => {node.style.width='';});
    }
    const context = `${language}, ${theme}, ${width}px`;
-   if ([375, 390].includes(width)) {
+   if ([320, 375, 390].includes(width)) {
      assert((await toolbar.boundingBox()).height <= 104, `The complete mobile toolbar fits two rows (${context})`);
+     assert(await toolbar.evaluate(bar => {
+       const bounds = bar.getBoundingClientRect();
+       return ['#reader-chapter', '#reader-speech', '#manuscript-analysis-toggle',
+         '#workbench-overview-open', '#workspace-reader-toggle'].every(selector => {
+         const action = bar.querySelector(selector);
+         const box = action.getBoundingClientRect();
+         return box.bottom <= bounds.bottom && action.contains(
+           document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+       });
+     }), `Primary actions accept input without scrolling the toolbar (${context})`);
      const overview = page.locator('#workbench-overview-open');
      const short = await overview.innerText();
      assert(short.trim() && (await overview.getAttribute('aria-label')).toLowerCase().includes(short.trim().toLowerCase()),

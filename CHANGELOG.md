@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep Overview and the dossier within reach on narrow phones. The demo
+  also gives the chapter picker more room beside the home link.
+
 - Compare a dialogue opening with a later start. Follow sensory details to
   the first measured paragraph, try hiding the sentence around a marked
   word and return to the same overview link.
