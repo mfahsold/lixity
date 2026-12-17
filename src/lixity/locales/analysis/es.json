@@ -326,6 +326,8 @@
   "layer_hint_nominal": "Patrones de estilo nominal por 1.000 palabras, como las terminaciones en «-ción».",
   "layer_hint_passive": "Coincidencias de posibles construcciones pasivas por 1.000 palabras.",
   "showing_axis_note": "Las barras van hacia la izquierda cuando predomina la puntuación de los patrones de palabras, y hacia la derecha cuando predomina la de las citas y las frases cortas. La barra más larga indica la mayor diferencia.",
+  "sensory_transition": "Aquí es donde más cambia la cantidad de palabras que evocan sensaciones por cada 1000 palabras.",
+  "sensory_question": "¿Qué ves, oyes o sientes al leer? ¿De qué detalle podrías prescindir?",
   "showing_brief_note": "Lixity compara patrones lingüísticos dentro del manuscrito. Lea un capítulo para ver cómo funcionan en su contexto expresiones como «ella pensó» o las frases cortas. Los capítulos de menos de {min_words} palabras quedan fuera de la comparación.",
   "showing_method": "Qué indicios se comparan",
   "status_manuscript": "Manuscrito",

@@ -326,6 +326,8 @@
   "layer_hint_nominal": "Indices de style nominal pour 1 000 mots, par exemple des terminaisons comme « -tion ».",
   "layer_hint_passive": "Indices de constructions passives possibles pour 1 000 mots.",
   "showing_axis_note": "Les barres vont vers la gauche quand le score des motifs de mots est plus élevé, et vers la droite quand celui des passages entre guillemets et des phrases courtes est plus élevé. La barre la plus longue indique le plus grand écart.",
+  "sensory_transition": "C’est ici que le nombre de mots évoquant des sensations pour 1 000 mots varie le plus.",
+  "sensory_question": "Que vois-tu, entends-tu ou ressens-tu en lisant ? De quel détail pourrais-tu te passer ?",
   "showing_brief_note": "Lixity compare des motifs de langue au sein du manuscrit. Lisez un chapitre pour voir l’effet de tournures comme « elle pensa » ou de phrases courtes dans leur contexte. Les chapitres de moins de {min_words} mots restent sans comparaison.",
   "showing_method": "Quels indices sont comparés",
   "status_manuscript": "Manuscrit",

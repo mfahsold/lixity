@@ -16,6 +16,7 @@ from lixity.showing import showing_report
 from lixity.style_fingerprint import FEATURE_UNITS
 from lixity.ui.narration import (
     render_dialogue_panel,
+    render_motifs_panel,
     render_pacing_panel,
     render_scenes_panel,
     render_sentence_dist_panel,
@@ -729,7 +730,6 @@ def test_pacing_merges_sentence_distribution_with_jump_intervals():
 def test_motifs_panel_forwards_codepoint_unit_and_quotation_context():
     import json
 
-    from lixity.ui.narration import render_motifs_panel
 
     motifs = {
         "chapters": 1,
@@ -820,3 +820,53 @@ def test_character_review_normalizes_names_without_matching_short_or_identical_l
     ]
     assert not _similar_names(["Mara", "Arma"])
     assert not _similar_names(["x" * 1000, "x" * 1001])
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_sensory_transition_links_first_largest_change_in_reading_order(locale):
+    labels = get_language_profile(locale).labels
+    chapters = [
+        {"chapter_num": i, "comparable": True, "sensory_density": value}
+        for i, value in enumerate((2.3, 2.4, 0, 2.4), 1)
+    ]
+    report = {"chapter_list": chapters, "sensory_density_mean": 1.775}
+    panel = ElementTree.fromstring(render_showing_panel(report, labels, locale))  # noqa: S314
+    review = panel.find(".//p[@class='ctl-note sensory-transition']")
+    assert review is not None
+    assert labels["sensory_question"] in "".join(review.itertext())
+    assert [a.get("href") for a in review.findall("a[@data-layer='sensory']")] == ["#ch-2", "#ch-3"]
+
+
+def test_sensory_transition_respects_gaps_missing_layers_and_uniform_chapters():
+    chapters = [
+        {"chapter_num": i, "comparable": i != 2, "sensory_density": value}
+        for i, value in enumerate((9, 0, 1, 1), 1)
+    ]
+    report = {"chapter_list": chapters, "sensory_density_mean": 3.67}
+    assert "sensory-transition" not in render_showing_panel(report)
+    chapters[1]["comparable"] = True
+    assert "sensory-transition" not in render_showing_panel(report, available_layers=frozenset({"filter"}))
+    del chapters[1]["sensory_density"]
+    assert "sensory-transition" not in render_showing_panel(report)
+
+
+def test_pacing_keeps_corpus_scope_period_and_caveats_together():
+    report = {
+        "chapter_list": [{"chapter_num": 1}],
+        "genre_corridor": {
+            "metrics": {"asl": {"observed": 12, "low": 10, "high": 15}},
+            "provenance": {
+                "corpus_scope": " Fiction & memoir ",
+                "period_scope": "1900–1950",
+                "caveats": ["Small sample", "Translations < 5%"],
+            },
+        },
+    }
+    assert "Fiction &amp; memoir · 1900–1950 · Small sample · Translations &lt; 5%" in render_pacing_panel(report)
+
+
+def test_repeated_phrase_without_chapter_locations_has_no_jump():
+    report = {"repeated_phrases": [{"phrase": "Here & there", "count": 3, "chapters": []}]}
+    html = render_motifs_panel(report)
+    assert '<tr><td class="name">Here &amp; there</td><td class="num">3</td>' in html
+    assert "data-jump" not in html

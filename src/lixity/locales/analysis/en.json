@@ -326,6 +326,8 @@
   "layer_hint_nominal": "Word patterns for nominal style per 1,000 words, such as endings like “-tion”.",
   "layer_hint_passive": "Matches for possible passive constructions per 1,000 words.",
   "showing_axis_note": "Bars extend left when the word-pattern score is higher and right when the score for quotes and short sentences is higher. The longest bar shows the largest gap between the two scores.",
+  "sensory_transition": "This is where the number of sensory words per 1,000 words changes most.",
+  "sensory_question": "What can you see, hear or feel as you read? Which detail could you leave out?",
   "showing_brief_note": "Lixity compares language patterns within the manuscript. Read a chapter to see how phrases like “she thought” or short sentences work in context. Chapters under {min_words} words are not compared.",
   "showing_method": "Which signals are compared",
   "status_manuscript": "Manuscript",

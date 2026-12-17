@@ -10,6 +10,10 @@ review, not a prose grade.
 
 ## Scope of linguistic use
 
+A change in sensory word frequency can reflect a change of setting or topic.
+Even the largest change between adjacent chapters can be small. Read both
+passages before deciding whether a detail adds to the scene.
+
 Lixity supports descriptive exploration of supplied prose. Its chapter baseline
 is internal to that text; it is not a population norm. Comparisons across texts
 need compatible preprocessing, segmentation, language resources and settings.

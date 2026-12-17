@@ -326,6 +326,8 @@
   "layer_hint_nominal": "Padrões de estilo nominal por 1.000 palavras, como as terminações em «-ção».",
   "layer_hint_passive": "Indícios de possíveis construções passivas por 1.000 palavras.",
   "showing_axis_note": "As barras vão para a esquerda quando é mais alto o valor dos padrões de palavras, e para a direita quando é mais alto o das citações e frases curtas. A barra mais longa mostra a maior diferença.",
+  "sensory_transition": "É aqui que o número de palavras que evocam sensações por cada 1 000 palavras varia mais.",
+  "sensory_question": "O que vê, ouve ou sente ao ler? Que detalhe poderia retirar?",
   "showing_brief_note": "O Lixity compara padrões linguísticos dentro do manuscrito. Leia um capítulo para ver o efeito de expressões como «ela pensou» ou de frases curtas no contexto. Os capítulos com menos de {min_words} palavras ficam fora da comparação.",
   "showing_method": "Que indícios são comparados",
   "status_manuscript": "Manuscrito",

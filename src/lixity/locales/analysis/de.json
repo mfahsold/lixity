@@ -326,6 +326,8 @@
   "layer_hint_nominal": "Wortmuster für Nominalstil je 1.000 Wörter, etwa Endungen wie „-ung“.",
   "layer_hint_passive": "Treffer für mögliche Passivformen je 1.000 Wörter.",
   "showing_axis_note": "Links ist der Wert für Wortmuster höher, rechts der für Zitate und kurze Sätze. Der längste Balken zeigt den größten Abstand zwischen beiden Werten.",
+  "sensory_transition": "Hier ändert sich die Zahl der Wörter für Sinneseindrücke pro 1.000 Wörter am stärksten.",
+  "sensory_question": "Was siehst, hörst oder spürst du beim Lesen? Welches Detail könntest du weglassen?",
   "showing_brief_note": "Lixity vergleicht Sprachmuster innerhalb des Manuskripts. Schauen Sie im Kapitel nach, wie Wendungen wie „sie dachte“ oder kurze Sätze im Zusammenhang wirken. Kapitel unter {min_words} Wörtern bleiben ohne Vergleich.",
   "showing_method": "Welche Signale verglichen werden",
   "status_manuscript": "Manuskript",

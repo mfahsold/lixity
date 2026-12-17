@@ -326,6 +326,8 @@
   "layer_hint_nominal": "Indizi di stile nominale ogni 1.000 parole, per esempio le terminazioni in «-zione».",
   "layer_hint_passive": "Indizi di possibili costruzioni passive ogni 1.000 parole.",
   "showing_axis_note": "Le barre vanno a sinistra quando è più alto il valore degli schemi di parole, e a destra quando è più alto quello delle citazioni e delle frasi brevi. La barra più lunga indica la differenza maggiore.",
+  "sensory_transition": "Qui varia di più il numero di parole che evocano sensazioni ogni 1.000 parole.",
+  "sensory_question": "Che cosa vedi, senti o percepisci mentre leggi? Quale dettaglio potresti togliere?",
   "showing_brief_note": "Lixity confronta gli schemi linguistici all’interno del manoscritto. Leggi un capitolo per vedere come funzionano nel contesto espressioni come «lei pensò» o le frasi brevi. I capitoli con meno di {min_words} parole rimangono fuori dal confronto.",
   "showing_method": "Quali indizi si confrontano",
   "status_manuscript": "Manoscritto",

@@ -326,6 +326,8 @@
   "layer_hint_nominal": "Patronen van naamwoordstijl per 1.000 woorden, zoals uitgangen op -ing.",
   "layer_hint_passive": "Treffers voor mogelijke passieve constructies per 1.000 woorden.",
   "showing_axis_note": "Balken gaan naar links als de score voor woordpatronen hoger is en naar rechts als die voor citaten en korte zinnen hoger is. De langste balk geeft het grootste verschil aan.",
+  "sensory_transition": "Hier verandert het aantal woorden voor zintuiglijke indrukken per 1.000 woorden het meest.",
+  "sensory_question": "Wat zie, hoor of voel je tijdens het lezen? Welk detail zou je kunnen weglaten?",
   "showing_brief_note": "Lixity vergelijkt taalpatronen binnen het manuscript. Lees een hoofdstuk om te zien hoe uitdrukkingen als “ze dacht” of korte zinnen in de tekst werken. Hoofdstukken met minder dan {min_words} woorden blijven buiten de vergelijking.",
   "showing_method": "Welke signalen worden vergeleken",
   "status_manuscript": "Manuscript",

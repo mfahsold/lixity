@@ -1726,7 +1726,10 @@ they do not estimate literary quality or a reader's experienced immersion.
   auditory, visual, haptic/thermal and olfactory/gustatory cues in seven languages.
   `immersion_ratio = sensory_density / filter_density`; a zero filter density
   returns `null`, not an infinite or ideal score. Showing-report means use the
-  comparable chapters, omitting unavailable ratios.
+  comparable chapters, omitting unavailable ratios. The word pattern panel links
+  the first adjacent pair with the largest nonzero absolute difference in
+  sensory density at two decimal places. Both chapters must be comparable.
+  Missing or ineligible chapters break the sequence.
 - `verb_mattr` and `desc_mattr` apply MATTR to ordered, lowercased token subsets.
   The first uses verb-form patterns. The second uses adjective or nominal
   patterns with the configured exclusions. Each window contains 25 matching

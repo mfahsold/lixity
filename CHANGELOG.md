@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep repeated phrases visible without a jump link when chapter locations are empty.
+
+- Link adjacent chapters with the largest change in sensory word density
+  from the word pattern panel. Open each chapter with sensory words highlighted.
+
 - Check retained manuscript versions against their revision checksum before
   loading them as drafts. Keep older recovery entries with opaque IDs readable.
 - Link the character overview to similar names, groups of first mentions and

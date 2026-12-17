@@ -41,6 +41,207 @@ from .components import (
 from .scene_review import render_rehearsal, render_scene_evidence, scene_claim, scene_track
 
 
+def _scene_hook(hook_type: Any, L: Callable[[str], str]) -> str:
+    if hook_type in {"dialogue", "action", "reflection", "question"}:
+        return L(f"hook_type_{hook_type}")
+    return L("hook_type_unknown")
+
+
+def _scene_methods(
+    scenes: Mapping[str, Any], language_key: str, L: Callable[[str], str], N: Callable[[Any], str],
+) -> str:
+    asl_unit = esc(FEATURE_UNITS.get(language_key, FEATURE_UNITS["en"])["asl"])
+    technical_notes: list[str] = []
+    hook_dist = scenes.get("hook_distribution")
+    if isinstance(hook_dist, Mapping):
+        summary_bits = []
+        for side in ("entry", "exit"):
+            counts = [
+                f"{_scene_hook(key, L)}: {int(value)}"
+                for key, value in (hook_dist.get(side) or {}).items() if value
+            ]
+            if counts:
+                summary_bits.append(f'{L("scene_" + side + "_hook")}: {", ".join(counts)}')
+        if summary_bits:
+            technical_notes.append(f'<p class="ctl-note">{" · ".join(summary_bits)}</p>')
+
+    plateaus = scenes.get("pacing_plateaus") or []
+    if plateaus:
+        plateau_bits = []
+        for plateau in plateaus:
+            reason_raw = str(plateau.get("reason", "flat_pacing"))
+            reason_key = f"scene_plateau_{reason_raw}" if reason_raw in {"low_exit_hooks", "flat_pacing"} else "scene_plateau_flat_pacing"
+            plateau_bits.append(
+                f'{esc(str(plateau.get("start_id", "")))}–{esc(str(plateau.get("end_id", "")))} '
+                f'({int(plateau.get("scene_count", 0))}, {N(plateau.get("mean_asl"))} {asl_unit}, {L(reason_key)})'
+            )
+        technical_notes.append(
+            f'<p class="ctl-note">'
+            f'<strong>{L("scene_pacing_plateaus")}:</strong> {" · ".join(plateau_bits)}</p>'
+        )
+
+    return (
+        details_start(L("scene_methods"))
+        + f'<p>{L("scene_guidance")}</p><p>{L("scene_support")}</p>'
+        + "".join(technical_notes) + '</details>'
+    )
+
+
+def _scene_overview(
+    items: Sequence[Mapping[str, Any]], labels: Mapping[str, str] | None,
+    L: Callable[[str], str], N: Callable[[Any], str], P: Callable[..., str],
+) -> str:
+    parts: list[str] = []
+    asl_limit = max((item["features"].get("asl") or 0.0 for item in items), default=0.0) or 1.0
+    parts.append(
+        table_wrap_start(label(labels, "panel_scenes"), extra_class="scene-overview")
+        + f'<thead><tr><th scope="col">{L("scene_unit")}</th>'
+        f'<th scope="col">{L("scene_quote_share")} {scene_claim(labels, 0)}</th>'
+        f'<th scope="col">{L("scene_mean_words")} {scene_claim(labels, 0)}</th>'
+        '</tr></thead><tbody>'
+    )
+    for item in items:
+        dialog = item["features"].get("dialog_pct")
+        asl = item["features"].get("asl") if item["sentences"] else None
+        target = f'scene-evidence-{item["chapter"]}-{item["scene"]}'
+        parts.append(
+            f'<tr data-scene-row="{esc(item["id"])}"><th scope="row"><a href="#{esc(target)}" data-jump="#{esc(target)}">'
+            f'{esc(item["chapter_title"])} · {L("scene_unit")} {item["scene"]}'
+            f'</a></th><td class="num">{scene_track(dialog, 100, "—" if dialog is None else P(dialog))}</td>'
+            f'<td class="num">{scene_track(asl, asl_limit, N(asl))}</td></tr>'
+        )
+    parts.append('</tbody></table></div>')
+    return "".join(parts)
+
+
+def _scene_cues(
+    item: Mapping[str, Any], L: Callable[[str], str], N: Callable[[Any], str],
+) -> str:
+    metadata = [
+        f'{L("scene_" + side + "_hook")}: {_scene_hook(item[side + "_hook_type"], L)}'
+        for side in ("entry", "exit") if item.get(side + "_hook_type")
+    ]
+    metadata.extend(
+        f'{L("scene_" + key)}: {N(item[key])}'
+        for key in ("filter_per_1000", "sensory_per_1000") if item.get(key) is not None
+    )
+    if item.get("pov_characters"):
+        metadata.append(f'{L("scene_pov")}: {esc(", ".join(item["pov_characters"]))}')
+    if not metadata:
+        return ""
+    return f'<p class="ctl-note">{L("scene_cue_reading")}: {" · ".join(metadata)}</p>'
+
+
+def _scene_measurements(
+    scenes: Mapping[str, Any], labels: Mapping[str, str] | None, language_key: str,
+    L: Callable[[str], str], N: Callable[[Any], str],
+) -> str:
+    items = scenes["items"]
+    parts: list[str] = []
+    parts.append(details_start(f'{L("scene_measurements")} ({len(scenes["items"])})',
+                               extra_class="scene-measurements"))
+    # Comparison columns only appear when the project actually defines targets
+    # or register medians; otherwise every cell would repeat a dash.
+    has_targets = any(
+        item["targets"].get(field)
+        for item in items
+        for field, _label_key, _unit in FEATURES
+    )
+    has_baseline = any(scenes["baselines"].get(item["group"]) for item in items)
+    header = (f'<th>{L("panel_scenes")}</th><th>{L("scene_value")}</th>'
+              f'<th>{L("scene_se")}</th>')
+    if has_targets:
+        header += f'<th>{L("scene_range")}</th>'
+    if has_baseline:
+        header += f'<th>{L("scene_baseline")}</th>'
+    for item in items:
+        group = esc(item["group"]) if item["group"] else L("scene_unassigned")
+        parts.append(f'<details class="scene-detail" data-scene="{esc(item["id"])}"><summary>'
+                     f'{esc(item["chapter_title"])} · {L("scene_unit")} {item["scene"]} · {group}'
+                     f' · {L("words")}: {item["words"]} · {L("sentences")}: {item["sentences"]}'
+                     '</summary>')
+        parts.append(render_scene_evidence(item, scenes, labels, language_key))
+        parts.append(f'<p><a class="ctl-link" href="#ch-{item["chapter"]}" data-jump="#ch-{item["chapter"]}">'
+                     f'{L("scene_containing_chapter")}: {esc(item["chapter_title"])}→</a></p>')
+        parts.append(_scene_cues(item, L, N))
+        target = f'scene-metrics-{item["chapter"]}-{item["scene"]}'
+        parts.append(
+            table_wrap_start(
+                f'{label(labels, "scene_measurements")} · {item["id"]}',
+                wrap_id=target,
+            )
+            + f'<thead><tr>{header}</tr></thead><tbody>'
+        )
+        baseline = scenes["baselines"].get(item["group"], {})
+        for field, label_key, unit in FEATURES:
+            units = FEATURE_UNITS.get(language_key, {}).get(field, unit)
+            row = (f'<tr><th>{L(label_key)} <small>{esc(units)}</small></th>'
+                   f'<td>{N(item["features"][field])}</td>'
+                   f'<td>{N(item["standard_errors"].get(field))}</td>')
+            if has_targets:
+                target = item["targets"].get(field)
+                comparison = "—"
+                if target:
+                    lower = "…" if target["lower"] is None else N(target["lower"])
+                    upper = "…" if target["upper"] is None else N(target["upper"])
+                    comparison = f'{lower} – {upper} · {L("scene_" + target["position"])}'
+                row += f'<td>{comparison}</td>'
+            if has_baseline:
+                reference = baseline.get(field, {})
+                row += f'<td>{N(reference.get("median"))} <small class="text-muted">(n={reference.get("n", 0)})</small></td>'
+            parts.append(row + "</tr>")
+        parts.append('</tbody></table></div></details>')
+    parts.append('</details>')
+    return "".join(parts)
+
+
+def _scene_breaks(
+    implicit_breaks: Sequence[Mapping[str, Any]], L: Callable[[str], str], N: Callable[[Any], str],
+) -> str:
+    parts: list[str] = []
+
+    def _cue_label(cue_raw: Any) -> str:
+        cues = [c.strip() for c in str(cue_raw or "").split("+") if c.strip()]
+        translated = [
+            L(f"scene_cue_{c}") if c in {"time", "place", "character", "cohesion_drop"} else esc(c)
+            for c in cues
+        ]
+        return " + ".join(translated) if translated else "–"
+    parts.append(
+        f'<details class="scene-implicit-breaks"><summary>{L("scene_implicit_breaks")} '
+        f'({len(implicit_breaks)})</summary>'
+        f'<p class="hint">{L("scene_implicit_breaks_hint")}</p><ul>'
+    )
+    by_chapter: dict[int, list[Any]] = {}
+    for candidate in implicit_breaks:
+        by_chapter.setdefault(int(candidate.get("chapter", 0)), []).append(candidate)
+    for chapter_number, candidates in by_chapter.items():
+        parts.append(f'<li><details><summary>{L("chapter")} {chapter_number} · {len(candidates)}</summary><ul>')
+        for brk in candidates[:3]:
+            ch_num = int(brk.get("chapter", 0))
+            scene_num = int(brk.get("scene", 0))
+            para_idx = int(brk.get("paragraph_index", 0))
+            cue_text = _cue_label(brk.get("cue_type"))
+            sim = brk.get("cohesion_similarity")
+            sim_badge = (
+                f' <span class="badge badge-neutral">{L("scene_cohesion_similarity")} {N(float(sim))}</span>'
+                if sim is not None
+                else ""
+            )
+            snippet = esc(str(brk.get("snippet", "")))
+            ch_label = f'{L("chapter")} {ch_num} · {L("scene_unit")} {scene_num}'
+            ch_html = chapter_link(ch_num, ch_label) if ch_num > 0 else esc(ch_label)
+            parts.append(
+                f'<li>{ch_html} '
+                f'<span class="badge badge-neutral">{L("scene_paragraph")} {para_idx} · {cue_text}</span>'
+                f'{sim_badge} '
+                f'<span class="text-muted">{snippet}</span></li>'
+            )
+        parts.append("</ul></details></li>")
+    parts.append("</ul></details>")
+    return "".join(parts)
+
+
 def render_scenes_panel(
     scenes: Mapping[str, Any] | None, labels: Mapping[str, str] | None,
     language_key: str = "en",
@@ -76,136 +277,13 @@ def render_scenes_panel(
         parts.append(f'<p class="ctl-note">{L("pacing_units_note")}</p>')
     # Keep comparisons visible, with one reversible catalogue for the detailed
     # tables rather than a second full list of scene summaries in the overview.
-    asl_unit = esc(FEATURE_UNITS.get(language_key, FEATURE_UNITS["en"])["asl"])
-    asl_limit = max((item["features"].get("asl") or 0.0 for item in items), default=0.0) or 1.0
-
-    def _hook_text(hook_type: Any) -> str:
-        key = f"hook_type_{hook_type}" if hook_type in {"dialogue", "action", "reflection", "question", "unknown"} else "hook_type_unknown"
-        return label(labels, key)
-
-    def _hook_label(hook_type: Any) -> str:
-        return esc(_hook_text(hook_type))
-
-    technical_notes: list[str] = []
-    hook_dist = scenes.get("hook_distribution")
-    if isinstance(hook_dist, Mapping) and (hook_dist.get("entry") or hook_dist.get("exit")):
-        entry_parts = [f"{_hook_label(k)}: {int(v)}" for k, v in (hook_dist.get("entry") or {}).items() if v]
-        exit_parts = [f"{_hook_label(k)}: {int(v)}" for k, v in (hook_dist.get("exit") or {}).items() if v]
-        summary_bits: list[str] = []
-        if entry_parts:
-            summary_bits.append(f'{L("scene_entry_hook")}: {", ".join(entry_parts)}')
-        if exit_parts:
-            summary_bits.append(f'{L("scene_exit_hook")}: {", ".join(exit_parts)}')
-        if summary_bits:
-            technical_notes.append(f'<p class="ctl-note">{" · ".join(summary_bits)}</p>')
-
-    plateaus = scenes.get("pacing_plateaus") or []
-    if plateaus:
-        plateau_bits = []
-        for plateau in plateaus:
-            reason_raw = str(plateau.get("reason", "flat_pacing"))
-            reason_key = f"scene_plateau_{reason_raw}" if reason_raw in {"low_exit_hooks", "flat_pacing"} else "scene_plateau_flat_pacing"
-            plateau_bits.append(
-                f'{esc(str(plateau.get("start_id", "")))}–{esc(str(plateau.get("end_id", "")))} '
-                f'({int(plateau.get("scene_count", 0))}, {N(plateau.get("mean_asl"))} {asl_unit}, {L(reason_key)})'
-            )
-        technical_notes.append(
-            f'<p class="ctl-note">'
-            f'<strong>{L("scene_pacing_plateaus")}:</strong> {" · ".join(plateau_bits)}</p>'
-        )
-
     if items:
-        parts.append(
-            table_wrap_start(label(labels, "panel_scenes"), extra_class="scene-overview")
-            + f'<thead><tr><th scope="col">{L("scene_unit")}</th>'
-            f'<th scope="col">{L("scene_quote_share")} {scene_claim(labels, 0)}</th>'
-            f'<th scope="col">{L("scene_mean_words")} {scene_claim(labels, 0)}</th>'
-            '</tr></thead><tbody>'
-        )
-    for item in items:
-        dialog = item["features"].get("dialog_pct")
-        asl = item["features"].get("asl") if item["sentences"] else None
-        target = f'scene-evidence-{item["chapter"]}-{item["scene"]}'
-        parts.append(
-            f'<tr data-scene-row="{esc(item["id"])}"><th scope="row"><a href="#{esc(target)}" data-jump="#{esc(target)}">'
-            f'{esc(item["chapter_title"])} · {L("scene_unit")} {item["scene"]}'
-            f'</a></th><td class="num">{scene_track(dialog, 100, "—" if dialog is None else _P(dialog))}</td>'
-            f'<td class="num">{scene_track(asl, asl_limit, N(asl))}</td></tr>'
-        )
-    if items:
-        parts.append('</tbody></table></div>')
-        parts.append(details_start(f'{L("scene_measurements")} ({len(scenes["items"])})',
-                                   extra_class="scene-measurements"))
-    # Comparison columns only appear when the project actually defines targets
-    # or register medians; otherwise every cell would repeat a dash.
-    has_targets = any(
-        item["targets"].get(field)
-        for item in scenes["items"]
-        for field, _label_key, _unit in FEATURES
-    )
-    has_baseline = any(scenes["baselines"].get(item["group"]) for item in scenes["items"])
-    for item in items:
-        group = esc(item["group"]) if item["group"] else L("scene_unassigned")
-        parts.append(f'<details class="scene-detail" data-scene="{esc(item["id"])}"><summary>'
-                     f'{esc(item["chapter_title"])} · {L("scene_unit")} {item["scene"]} · {group}'
-                     f' · {L("words")}: {item["words"]} · {L("sentences")}: {item["sentences"]}'
-                     '</summary>')
-        parts.append(render_scene_evidence(item, scenes, labels, language_key))
-        parts.append(f'<p><a class="ctl-link" href="#ch-{item["chapter"]}" data-jump="#ch-{item["chapter"]}">'
-                     f'{L("scene_containing_chapter")}: {esc(item["chapter_title"])}→</a></p>')
-        metadata = [
-            f'{L("scene_" + side + "_hook")}: {_hook_label(item[side + "_hook_type"])}'
-            for side in ("entry", "exit") if item.get(side + "_hook_type")
-        ]
-        metadata.extend(
-            f'{L("scene_" + key)}: {N(item[key])}'
-            for key in ("filter_per_1000", "sensory_per_1000") if item.get(key) is not None
-        )
-        if item.get("pov_characters"):
-            metadata.append(f'{L("scene_pov")}: {esc(", ".join(item["pov_characters"]))}')
-        if metadata:
-            parts.append(f'<p class="ctl-note">{L("scene_cue_reading")}: {" · ".join(metadata)}</p>')
-        header = (f'<th>{L("panel_scenes")}</th><th>{L("scene_value")}</th>'
-                  f'<th>{L("scene_se")}</th>')
-        if has_targets:
-            header += f'<th>{L("scene_range")}</th>'
-        if has_baseline:
-            header += f'<th>{L("scene_baseline")}</th>'
-        target = f'scene-metrics-{item["chapter"]}-{item["scene"]}'
-        parts.append(
-            table_wrap_start(
-                f'{label(labels, "scene_measurements")} · {item["id"]}',
-                wrap_id=target,
-            )
-            + f'<thead><tr>{header}</tr></thead><tbody>'
-        )
-        baseline = scenes["baselines"].get(item["group"], {})
-        for field, label_key, unit in FEATURES:
-            units = FEATURE_UNITS.get(language_key, {}).get(field, unit)
-            row = (f'<tr><th>{L(label_key)} <small>{esc(units)}</small></th>'
-                   f'<td>{N(item["features"][field])}</td>'
-                   f'<td>{N(item["standard_errors"].get(field))}</td>')
-            if has_targets:
-                target = item["targets"].get(field)
-                comparison = "—"
-                if target:
-                    lower = "…" if target["lower"] is None else N(target["lower"])
-                    upper = "…" if target["upper"] is None else N(target["upper"])
-                    comparison = f'{lower} – {upper} · {L("scene_" + target["position"])}'
-                row += f'<td>{comparison}</td>'
-            if has_baseline:
-                reference = baseline.get(field, {})
-                row += f'<td>{N(reference.get("median"))} <small class="text-muted">(n={reference.get("n", 0)})</small></td>'
-            parts.append(row + "</tr>")
-        parts.append('</tbody></table></div></details>')
-    if items:
-        parts.append('</details>')
+        parts.append(_scene_overview(items, labels, L, N, _P))
+        parts.append(_scene_measurements(scenes, labels, language_key, L, N))
     if rehearsal:
         parts.append(rehearsal)
     if items:
-        parts.append(details_start(L("scene_methods"))
-                     + f'<p>{L("scene_guidance")}</p><p>{L("scene_support")}</p>'
-                     + "".join(technical_notes) + '</details>')
+        parts.append(_scene_methods(scenes, language_key, L, N))
     if scenes.get("planned_items"):
         parts.append(f'<details class="scene-planned"><summary>{L("scene_planned")} '
                      f'({len(scenes["planned_items"])})</summary><p>{L("scene_planned_note")}</p><ul>')
@@ -213,46 +291,7 @@ def render_scenes_panel(
         parts.append('</ul></details>')
     implicit_breaks = scenes.get("implicit_breaks") or []
     if implicit_breaks:
-        def _cue_label(cue_raw: Any) -> str:
-            cues = [c.strip() for c in str(cue_raw or "").split("+") if c.strip()]
-            translated = [
-                L(f"scene_cue_{c}") if c in {"time", "place", "character", "cohesion_drop"} else esc(c)
-                for c in cues
-            ]
-            return " + ".join(translated) if translated else "–"
-
-        parts.append(
-            f'<details class="scene-implicit-breaks"><summary>{L("scene_implicit_breaks")} '
-            f'({len(implicit_breaks)})</summary>'
-            f'<p class="hint">{L("scene_implicit_breaks_hint")}</p><ul>'
-        )
-        by_chapter: dict[int, list[Any]] = {}
-        for candidate in implicit_breaks:
-            by_chapter.setdefault(int(candidate.get("chapter", 0)), []).append(candidate)
-        for chapter_number, candidates in by_chapter.items():
-            parts.append(f'<li><details><summary>{L("chapter")} {chapter_number} · {len(candidates)}</summary><ul>')
-            for brk in candidates[:3]:
-                ch_num = int(brk.get("chapter", 0))
-                scene_num = int(brk.get("scene", 0))
-                para_idx = int(brk.get("paragraph_index", 0))
-                cue_text = _cue_label(brk.get("cue_type"))
-                sim = brk.get("cohesion_similarity")
-                sim_badge = (
-                    f' <span class="badge badge-neutral">{L("scene_cohesion_similarity")} {N(float(sim))}</span>'
-                    if sim is not None
-                    else ""
-                )
-                snippet = esc(str(brk.get("snippet", "")))
-                ch_label = f'{L("chapter")} {ch_num} · {L("scene_unit")} {scene_num}'
-                ch_html = chapter_link(ch_num, ch_label) if ch_num > 0 else esc(ch_label)
-                parts.append(
-                    f'<li>{ch_html} '
-                    f'<span class="badge badge-neutral">{L("scene_paragraph")} {para_idx} · {cue_text}</span>'
-                    f'{sim_badge} '
-                    f'<span class="text-muted">{snippet}</span></li>'
-                )
-            parts.append("</ul></details></li>")
-        parts.append("</ul></details>")
+        parts.append(_scene_breaks(implicit_breaks, L, N))
     parts.append('</section>')
     return "".join(parts)
 
@@ -965,6 +1004,300 @@ def _evidence_chapter_select(
     )
 
 
+def _pacing_tiles(
+    pacing: Mapping[str, Any], labels: Mapping[str, str] | None, language_key: str,
+) -> str:
+    L, N, P = panel_formatters(labels, language_key)
+    tiles: list[str] = []
+    tiles.append(kpi(N(pacing.get("scenes", 0), 0), L("pac_scenes")))
+    tiles.append(kpi(N(pacing.get("avg_scene_words", 0.0), 0), L("pac_avg_scene")))
+    hook_words = N(pacing.get("hook_short_sentence", HOOK_SHORT_SENTENCE), 0)
+    tiles.append(kpi(N(pacing.get("hook_score_mean", 0.0), 2),
+                     help_term(labels, "pacing_hook", L("pac_hook_mean"),
+                               fields={"max_words": hook_words})))
+    if "sentence_overlap_pct" in pacing:
+        tiles.append(kpi(P(float(pacing.get("sentence_overlap_pct", 0.0))), L("pac_cohesion")))
+    if "repeated_start_runs" in pacing:
+        tiles.append(kpi(N(int(pacing.get("repeated_start_runs", 0)), 0), L("pac_monotony")))
+    if pacing.get("sticky_available"):
+        sticky_pct_val = float(pacing.get("sticky_sentence_pct", 0.0))
+        sticky_jump = "#pacing-sticky-items" if pacing.get("sticky_items") else None
+        tiles.append(kpi(P(sticky_pct_val), L("pac_sticky_pct"), jump=sticky_jump))
+        tiles.append(kpi(P(float(pacing.get("mean_glue_pct", 0.0))), L("pac_glue_mean")))
+    rhythm = pacing.get("rhythm_profile")
+    if isinstance(rhythm, Mapping) and rhythm.get("available"):
+        if rhythm.get("asl_cv") is not None:
+            tiles.append(kpi(N(float(rhythm["asl_cv"]), 2), L("pac_asl_cv")))
+        if rhythm.get("asl_iqr") is not None:
+            tiles.append(kpi(N(float(rhythm["asl_iqr"]), 1), L("pac_asl_iqr")))
+        if rhythm.get("length_entropy") is not None:
+            tiles.append(kpi(N(float(rhythm["length_entropy"]), 2), L("pac_length_entropy")))
+    return kpi_row(tiles)
+
+
+def _rhythm_profile(
+    pacing: Mapping[str, Any], labels: Mapping[str, str] | None, language_key: str,
+) -> str:
+    L, N, P = panel_formatters(labels, language_key)
+    rhythm = pacing.get("rhythm_profile")
+    if not isinstance(rhythm, Mapping) or not rhythm.get("available"):
+        return ""
+    parts: list[str] = []
+    parts.append(
+        f'<p class="hint pacing-rhythm-profile"><strong>{L("pac_rhythm_profile")}</strong> '
+        f'{L("pac_rhythm_hint")}</p>'
+    )
+    buckets = rhythm.get("bucket_shares")
+    if isinstance(buckets, Mapping):
+        keys = ("short", "medium", "long")
+        bounds = pacing.get("rhythm_word_bounds")
+        if (not isinstance(bounds, (tuple, list)) or len(bounds) != 2
+                or any(type(bound) is not int or bound < 1 for bound in bounds)):
+            bounds = None
+            parts.append(f'<p class="ctl-note">{L("sentence_group_bounds_unavailable")}</p>')
+        groups = _sentence_group_labels(keys, bounds, L, N)
+        intervals = sentence_group_intervals(bounds) or [None] * len(groups)
+        values_by_group = [buckets.get(key) for key in keys]
+        scale = 100.0 if sum(float(value) for value in values_by_group if value is not None) <= 1.5 else 1.0
+        parts.append(f'<p class="ctl-note">{L("pacing_sentence_groups")}</p>')
+        parts.append(kpi_row([
+            kpi(
+                P(float(value) * scale) if value is not None else "–",
+                group,
+                extra_attrs=_sentence_group_attrs(
+                    interval,
+                    label_text=group,
+                    count_positive=value is not None and float(value) > 0.0,
+                    group_key=group_key,
+                ),
+            )
+            for group_key, group, interval, value in zip(keys, groups, intervals, values_by_group, strict=True)
+        ], row_id="pacing-rhythm-buckets"))
+    return "".join(parts)
+
+
+def _pacing_chapter_row(
+    chapter: Mapping[str, Any], labels: Mapping[str, str] | None, language_key: str, has_sticky_ch: bool,
+) -> str:
+    _, N, P = panel_formatters(labels, language_key)
+    num = int(chapter.get("chapter_num", 0))
+    asl = float(chapter.get("asl", 0.0))
+    hook = chapter.get("hook_score")
+    sparkline = chapter.get("pacing_sparkline") or ""
+    overlap = chapter.get("sentence_overlap_pct")
+    monotony = chapter.get("repeated_start_runs")
+    chapter_label = f'{label(labels, "chapter")} {num} · {chapter.get("title", "")}'
+    sticky_cell = (
+        f'<td class="num">{P(float(chapter["sticky_sentence_pct"])) if chapter.get("sticky_sentence_pct") is not None else "–"}</td>'
+        if has_sticky_ch
+        else ""
+    )
+    return (
+        f"<tr>"
+        f'<th scope="row">{chapter_link(num, chapter_label)}</th>'
+        f'<td class="num">{N(asl, 1)}</td>'
+        f'<td class="spark" style="text-align:center"><span class="sparkline" style="font-family:monospace;font-size:var(--text-micro);letter-spacing:.05em;color:var(--accent)">{esc(sparkline)}</span></td>'
+        f'<td class="num">{N(int(hook), 0) if hook is not None else "–"}</td>'
+        f'<td class="num">{P(float(overlap)) if overlap is not None else "–"}</td>'
+        f'<td class="num">{N(int(monotony), 0) if monotony is not None else "–"}</td>'
+        f"{sticky_cell}"
+        f"</tr>"
+    )
+
+
+def _pacing_table(
+    pacing: Mapping[str, Any], labels: Mapping[str, str] | None, language_key: str, units: str,
+) -> str:
+    L, N, _ = panel_formatters(labels, language_key)
+    chapters_pacing = pacing["chapter_list"]
+    if not any(field in ch for ch in chapters_pacing for field in (
+        "hook_score", "sentence_overlap_pct", "repeated_start_runs", "pacing_sparkline", "sticky_sentence_pct",
+    )):
+        return ""
+    parts: list[str] = []
+    has_sticky_ch = pacing.get("sticky_available", True) and any("sticky_sentence_pct" in ch for ch in chapters_pacing)
+    sticky_th = f'<th scope="col" class="num">{L("pac_sticky_pct")}</th>' if has_sticky_ch else ""
+    monotony_min_run = N(pacing.get("monotony_min_run", MONOTONY_MIN_RUN), 0)
+    monotony_help = help_term(labels, "pacing_monotony", L("pac_monotony"), fields={"min_run": monotony_min_run})
+    parts.append(
+        table_wrap_start(label(labels, "pac_chapter_details"))
+        + "<thead><tr>"
+        f'<th scope="col">{L("chapter")}</th>'
+        f'<th scope="col" class="num">{help_term(labels, "asl", units)}</th>'
+        f'<th scope="col" class="spark">{help_term(labels, "pacing_sparkline", L("pac_sparkline"))}</th>'
+        f'<th scope="col" class="num">{L("pac_hook")}</th>'
+        f'<th scope="col" class="num">{help_term(labels, "pacing_cohesion", L("pac_cohesion"))}</th>'
+        f'<th scope="col" class="num">{monotony_help}</th>'
+        f"{sticky_th}"
+        "</tr></thead><tbody>"
+    )
+    parts.extend(_pacing_chapter_row(ch, labels, language_key, has_sticky_ch) for ch in chapters_pacing)
+    parts.append("</tbody></table></div>")
+    return "".join(parts)
+
+
+def _sticky_item(
+    item: Mapping[str, Any], labels: Mapping[str, str] | None, language_key: str,
+) -> str:
+    L, N, P = panel_formatters(labels, language_key)
+    ch_num = int(item.get("chapter_num", 0))
+    glue_pct = P(float(item["glue_pct"]), 2) if item.get("glue_pct") is not None else "–"
+    words = N(int(item["words"]), 0) if item.get("words") is not None else "–"
+    glue_words = item.get("glue_words")
+    if glue_words is None:
+        evidence = f'{glue_pct} {L("function_words")} · {words} {L("words")}'
+    else:
+        evidence = esc(label(labels, "pac_sticky_evidence").format(
+            function_words=N(int(glue_words), 0), words=words, percent=glue_pct,
+        ))
+    preview = esc(str(item.get("preview", "")))
+    ch_label = f'{label(labels, "chapter")} {ch_num}'
+    p_id = item.get("paragraph_id")
+    jump_html = ""
+    if p_id:
+        jump_html = (
+            f' <button type="button" class="ctl ctl-sm sticky-jump-btn" '
+            f'data-sticky-jump="1" data-target="{esc(str(p_id), quote=True)}" '
+            f'data-line="{int(item.get("start_line", 0))}" '
+            f'data-span-index="{int(item.get("span_index", 0))}">'
+            f'{L("rhythm_open_sentence")}</button>'
+        )
+    return (
+        f'<li><p>{preview}</p><p class="ctl-note">{evidence} · '
+        f'{chapter_link(ch_num, ch_label, layer="sticky")}{jump_html}</p></li>'
+    )
+
+
+def _sticky_examples(
+    pacing: Mapping[str, Any], labels: Mapping[str, str] | None, language_key: str,
+) -> str:
+    L, N, _ = panel_formatters(labels, language_key)
+    sticky_items = pacing.get("sticky_items") or []
+    if not pacing.get("sticky_available") and not sticky_items:
+        return ""
+    parts: list[str] = []
+    total = int(pacing.get("sticky_sentences", len(sticky_items)))
+    shown = sticky_items[:20]
+    parts.append(
+        details_start(
+            f'{L("pac_sticky_items")} ({N(total, 0)})',
+            element_id="pacing-sticky-items",
+            extra_class="pacing-sticky-items",
+        )
+    )
+    parts.append(f'<p class="ctl-note">{L("pac_sticky_read")}</p>')
+    reference = metric_reference_link(labels, "sticky")
+    if reference:
+        parts.append(f'<p class="ctl-note">{reference}</p>')
+    rule = pacing.get("sticky_rule")
+    if isinstance(rule, Mapping) and rule.get("min_words") is not None and rule.get("min_pct") is not None:
+        thresholds = label(labels, "pac_sticky_rule").format(
+            min_words=N(int(rule["min_words"]), 0),
+            min_pct=format_pct(float(rule["min_pct"]), language_key, decimals=2, precise=True),
+        )
+        parts.append(f'<p class="ctl-note">{esc(thresholds)}</p>')
+    else:
+        parts.append(f'<p class="ctl-note">{L("pac_sticky_rule_missing")}</p>')
+    if len(shown) < total:
+        count = label(labels, "pac_sticky_shown").format(shown=N(len(shown), 0), total=N(total, 0))
+        parts.append(f'<p class="ctl-note">{esc(count)}</p>')
+    if shown:
+        parts.append("<ul>")
+        parts.extend(_sticky_item(item, labels, language_key) for item in shown)
+        parts.append("</ul>")
+    parts.append("</details>")
+    return "".join(parts)
+
+
+def _corridor_values(
+    m_key: str, m_val: Mapping[str, Any], language_key: str, words_unit: str,
+) -> tuple[str, str]:
+    _, N, P = panel_formatters(None, language_key)
+    obs = m_val.get("observed")
+    low = m_val.get("low")
+    high = m_val.get("high")
+    suffix = f" {words_unit}" if m_key in {"avg_scene_words", "asl"} else ""
+    if m_key in {"dialogue_pct", "staccato_pct"}:
+        display = P
+    else:
+        decimals = 0 if m_key == "avg_scene_words" else 1
+
+        def display(value: float) -> str:
+            return N(value, decimals)
+
+    obs_text = display(float(obs)) + suffix if obs is not None else "–"
+    low_text = display(float(low)) if low is not None else "…"
+    high_text = display(float(high)) if high is not None else "…"
+    range_text = f"{low_text} – {high_text}{suffix}"
+    return obs_text, range_text
+
+
+def _genre_corridor(
+    corridor: Mapping[str, Any], labels: Mapping[str, str] | None, language_key: str,
+) -> str:
+    L, _, _ = panel_formatters(labels, language_key)
+    parts: list[str] = []
+    genre_label = esc(str(corridor.get("label") or corridor.get("genre") or ""))
+    corridor_metric_labels = {
+        "asl": L("feat_asl"),
+        "dialogue_pct": L("dialogue"),
+        "staccato_pct": L("feat_staccato"),
+        "avg_scene_words": L("pac_avg_scene"),
+    }
+    words_unit = L("words")
+    parts.append(
+        f'<details class="genre-corridor" open><summary>{L("genre_corridor_title")}: {genre_label}</summary>'
+        f'<p class="hint">{L("genre_corridor_note")}</p>'
+        + table_wrap_start(label(labels, "genre_corridor_title"))
+        + "<thead><tr>"
+        f'<th scope="col">{L("genre_corridor_metric")}</th>'
+        f'<th scope="col" class="num">{L("genre_corridor_observed")}</th>'
+        f'<th scope="col" class="num">{L("genre_corridor_range")}</th>'
+        f'<th scope="col">{L("genre_corridor_position")}</th>'
+        "</tr></thead><tbody>"
+    )
+    for m_key, m_val in corridor["metrics"].items():
+        if not isinstance(m_val, Mapping):
+            continue
+        m_name = corridor_metric_labels.get(m_key, esc(str(m_key)))
+        obs_text, range_text = _corridor_values(m_key, m_val, language_key, words_unit)
+        pos = str(m_val.get("position") or "")
+        pos_key = f"scene_{pos}" if pos in {"below", "within", "above", "unavailable"} else ""
+        pos_raw = label(labels, pos_key) if pos_key else (pos or "–")
+        parts.append(
+            f"<tr>"
+            f'<th scope="row">{m_name}</th>'
+            f'<td class="num">{obs_text}</td>'
+            f'<td class="num">{range_text}</td>'
+            f'<td>{badge(pos_raw)}</td>'
+            f"</tr>"
+        )
+    parts.append("</tbody></table></div>")
+    parts.append(_corridor_provenance(corridor.get("provenance")))
+    parts.append("</details>")
+    return "".join(parts)
+
+
+def _corridor_provenance(provenance: object) -> str:
+    if not isinstance(provenance, Mapping):
+        return ""
+    prov_bits: list[str] = []
+    corpus_scope = provenance.get("corpus_scope")
+    period_scope = provenance.get("period_scope")
+    if isinstance(corpus_scope, str) and corpus_scope.strip():
+        prov_bits.append(esc(corpus_scope.strip()))
+    if isinstance(period_scope, str) and period_scope.strip():
+        prov_bits.append(esc(period_scope.strip()))
+    caveats = provenance.get("caveats")
+    if isinstance(caveats, Sequence) and not isinstance(caveats, str):
+        prov_bits.extend(
+            esc(caveat.strip())
+            for caveat in caveats[:2]
+            if isinstance(caveat, str) and caveat.strip()
+        )
+    return f'<p class="ctl-note">{" · ".join(prov_bits)}</p>' if prov_bits else ""
+
+
 def render_pacing_panel(
     pacing: Mapping[str, Any] | None,
     labels: Mapping[str, str] | None = None,
@@ -977,7 +1310,7 @@ def render_pacing_panel(
     if not (pacing and pacing.get("chapter_list")):
         return ""
 
-    L, N, P = panel_formatters(labels, language_key)
+    L, N, _ = panel_formatters(labels, language_key)
 
     sg_matches = pacing.get("sentence_group_matches")
     pacing_attrs = (
@@ -1019,245 +1352,14 @@ def render_pacing_panel(
         parts.append(render_sentence_dist_panel(metrics, labels, language_key, embedded=True))
 
     parts.append(details_start(L("pac_chapter_details"), extra_class="pacing-measurements"))
-    tiles: list[str] = []
-    tiles.append(kpi(N(pacing.get("scenes", 0), 0), L("pac_scenes")))
-    tiles.append(kpi(N(pacing.get("avg_scene_words", 0.0), 0), L("pac_avg_scene")))
-    hook_words = N(pacing.get("hook_short_sentence", HOOK_SHORT_SENTENCE), 0)
-    tiles.append(kpi(N(pacing.get("hook_score_mean", 0.0), 2),
-                     help_term(labels, "pacing_hook", L("pac_hook_mean"),
-                               fields={"max_words": hook_words})))
-    if "sentence_overlap_pct" in pacing:
-        tiles.append(kpi(P(float(pacing.get("sentence_overlap_pct", 0.0))), L("pac_cohesion")))
-    if "repeated_start_runs" in pacing:
-        tiles.append(kpi(N(int(pacing.get("repeated_start_runs", 0)), 0), L("pac_monotony")))
-    if pacing.get("sticky_available"):
-        sticky_pct_val = float(pacing.get("sticky_sentence_pct", 0.0))
-        sticky_jump = "#pacing-sticky-items" if pacing.get("sticky_items") else None
-        tiles.append(kpi(P(sticky_pct_val), L("pac_sticky_pct"), jump=sticky_jump))
-        tiles.append(kpi(P(float(pacing.get("mean_glue_pct", 0.0))), L("pac_glue_mean")))
-    rhythm = pacing.get("rhythm_profile")
-    if isinstance(rhythm, Mapping) and rhythm.get("available"):
-        if rhythm.get("asl_cv") is not None:
-            tiles.append(kpi(N(float(rhythm["asl_cv"]), 2), L("pac_asl_cv")))
-        if rhythm.get("asl_iqr") is not None:
-            tiles.append(kpi(N(float(rhythm["asl_iqr"]), 1), L("pac_asl_iqr")))
-        if rhythm.get("length_entropy") is not None:
-            tiles.append(kpi(N(float(rhythm["length_entropy"]), 2), L("pac_length_entropy")))
-    parts.append(kpi_row(tiles))
-    if isinstance(rhythm, Mapping) and rhythm.get("available"):
-        parts.append(
-            f'<p class="hint pacing-rhythm-profile"><strong>{L("pac_rhythm_profile")}</strong> '
-            f'{L("pac_rhythm_hint")}</p>'
-        )
-        buckets = rhythm.get("bucket_shares")
-        if isinstance(buckets, Mapping):
-            keys = ("short", "medium", "long")
-            bounds = pacing.get("rhythm_word_bounds")
-            if (not isinstance(bounds, (tuple, list)) or len(bounds) != 2
-                    or any(type(bound) is not int or bound < 1 for bound in bounds)):
-                bounds = None
-                parts.append(f'<p class="ctl-note">{L("sentence_group_bounds_unavailable")}</p>')
-            groups = _sentence_group_labels(keys, bounds, L, N)
-            intervals = sentence_group_intervals(bounds) or [None] * len(groups)
-            values_by_group = [buckets.get(key) for key in keys]
-            scale = 100.0 if sum(float(value) for value in values_by_group if value is not None) <= 1.5 else 1.0
-            parts.append(f'<p class="ctl-note">{L("pacing_sentence_groups")}</p>')
-            parts.append(kpi_row([
-                kpi(
-                    P(float(value) * scale) if value is not None else "–",
-                    group,
-                    extra_attrs=_sentence_group_attrs(
-                        interval,
-                        label_text=group,
-                        count_positive=value is not None and float(value) > 0.0,
-                        group_key=group_key,
-                    ),
-                )
-                for group_key, group, interval, value in zip(keys, groups, intervals, values_by_group, strict=True)
-            ], row_id="pacing-rhythm-buckets"))
-    if any(field in ch for ch in chapters_pacing for field in (
-        "hook_score", "sentence_overlap_pct", "repeated_start_runs", "pacing_sparkline", "sticky_sentence_pct",
-    )):
-        has_sticky_ch = pacing.get("sticky_available", True) and any("sticky_sentence_pct" in ch for ch in chapters_pacing)
-        sticky_th = f'<th scope="col" class="num">{L("pac_sticky_pct")}</th>' if has_sticky_ch else ""
-        monotony_min_run = N(pacing.get("monotony_min_run", MONOTONY_MIN_RUN), 0)
-        monotony_help = help_term(labels, "pacing_monotony", L("pac_monotony"), fields={"min_run": monotony_min_run})
-        parts.append(
-            table_wrap_start(label(labels, "pac_chapter_details"))
-            + "<thead><tr>"
-            f'<th scope="col">{L("chapter")}</th>'
-            f'<th scope="col" class="num">{help_term(labels, "asl", units)}</th>'
-            f'<th scope="col" class="spark">{help_term(labels, "pacing_sparkline", L("pac_sparkline"))}</th>'
-            f'<th scope="col" class="num">{L("pac_hook")}</th>'
-            f'<th scope="col" class="num">{help_term(labels, "pacing_cohesion", L("pac_cohesion"))}</th>'
-            f'<th scope="col" class="num">{monotony_help}</th>'
-            f"{sticky_th}"
-            "</tr></thead><tbody>"
-        )
-        for chapter in chapters_pacing:
-            num = int(chapter.get("chapter_num", 0))
-            asl = float(chapter.get("asl", 0.0))
-            hook = chapter.get("hook_score")
-            sparkline = chapter.get("pacing_sparkline") or ""
-            overlap = chapter.get("sentence_overlap_pct")
-            monotony = chapter.get("repeated_start_runs")
-            chapter_label = f'{label(labels, "chapter")} {num} · {chapter.get("title", "")}'
-            sticky_cell = (
-                f'<td class="num">{P(float(chapter["sticky_sentence_pct"])) if chapter.get("sticky_sentence_pct") is not None else "–"}</td>'
-                if has_sticky_ch
-                else ""
-            )
-            parts.append(
-                f"<tr>"
-                f'<th scope="row">{chapter_link(num, chapter_label)}</th>'
-                f'<td class="num">{N(asl, 1)}</td>'
-                f'<td class="spark" style="text-align:center"><span class="sparkline" style="font-family:monospace;font-size:var(--text-micro);letter-spacing:.05em;color:var(--accent)">{esc(sparkline)}</span></td>'
-                f'<td class="num">{N(int(hook), 0) if hook is not None else "–"}</td>'
-                f'<td class="num">{P(float(overlap)) if overlap is not None else "–"}</td>'
-                f'<td class="num">{N(int(monotony), 0) if monotony is not None else "–"}</td>'
-                f"{sticky_cell}"
-                f"</tr>"
-            )
-        parts.append("</tbody></table></div>")
+    parts.append(_pacing_tiles(pacing, labels, language_key))
+    parts.append(_rhythm_profile(pacing, labels, language_key))
+    parts.append(_pacing_table(pacing, labels, language_key, units))
     parts.append("</details>")
-    sticky_items = pacing.get("sticky_items") or []
-    if pacing.get("sticky_available") or sticky_items:
-        total = int(pacing.get("sticky_sentences", len(sticky_items)))
-        shown = sticky_items[:20]
-        parts.append(
-            details_start(
-                f'{L("pac_sticky_items")} ({N(total, 0)})',
-                element_id="pacing-sticky-items",
-                extra_class="pacing-sticky-items",
-            )
-        )
-        parts.append(f'<p class="ctl-note">{L("pac_sticky_read")}</p>')
-        reference = metric_reference_link(labels, "sticky")
-        if reference:
-            parts.append(f'<p class="ctl-note">{reference}</p>')
-        rule = pacing.get("sticky_rule")
-        if isinstance(rule, Mapping) and rule.get("min_words") is not None and rule.get("min_pct") is not None:
-            thresholds = label(labels, "pac_sticky_rule").format(
-                min_words=N(int(rule["min_words"]), 0),
-                min_pct=format_pct(float(rule["min_pct"]), language_key, decimals=2, precise=True),
-            )
-            parts.append(f'<p class="ctl-note">{esc(thresholds)}</p>')
-        else:
-            parts.append(f'<p class="ctl-note">{L("pac_sticky_rule_missing")}</p>')
-        if len(shown) < total:
-            count = label(labels, "pac_sticky_shown").format(shown=N(len(shown), 0), total=N(total, 0))
-            parts.append(f'<p class="ctl-note">{esc(count)}</p>')
-        if shown:
-            parts.append("<ul>")
-        for item in shown:
-            ch_num = int(item.get("chapter_num", 0))
-            glue_pct = P(float(item["glue_pct"]), 2) if item.get("glue_pct") is not None else "–"
-            words = N(int(item["words"]), 0) if item.get("words") is not None else "–"
-            glue_words = item.get("glue_words")
-            if glue_words is None:
-                evidence = f'{glue_pct} {L("function_words")} · {words} {L("words")}'
-            else:
-                evidence = esc(label(labels, "pac_sticky_evidence").format(
-                    function_words=N(int(glue_words), 0), words=words, percent=glue_pct,
-                ))
-            preview = esc(str(item.get("preview", "")))
-            ch_label = f'{label(labels, "chapter")} {ch_num}'
-            p_id = item.get("paragraph_id")
-            jump_html = ""
-            if p_id:
-                jump_html = (
-                    f' <button type="button" class="ctl ctl-sm sticky-jump-btn" '
-                    f'data-sticky-jump="1" data-target="{esc(str(p_id), quote=True)}" '
-                    f'data-line="{int(item.get("start_line", 0))}" '
-                    f'data-span-index="{int(item.get("span_index", 0))}">'
-                    f'{L("rhythm_open_sentence")}</button>'
-                )
-            parts.append(
-                f'<li><p>{preview}</p><p class="ctl-note">{evidence} · '
-                f'{chapter_link(ch_num, ch_label, layer="sticky")}{jump_html}</p></li>'
-            )
-        if shown:
-            parts.append("</ul>")
-        parts.append("</details>")
+    parts.append(_sticky_examples(pacing, labels, language_key))
     corridor = genre_corridor if genre_corridor is not None else pacing.get("genre_corridor")
     if isinstance(corridor, Mapping) and corridor.get("metrics"):
-        genre_label = esc(str(corridor.get("label") or corridor.get("genre") or ""))
-        corridor_metric_labels = {
-            "asl": L("feat_asl"),
-            "dialogue_pct": L("dialogue"),
-            "staccato_pct": L("feat_staccato"),
-            "avg_scene_words": L("pac_avg_scene"),
-        }
-        words_unit = L("words")
-        parts.append(
-            f'<details class="genre-corridor" open><summary>{L("genre_corridor_title")}: {genre_label}</summary>'
-            f'<p class="hint">{L("genre_corridor_note")}</p>'
-            + table_wrap_start(label(labels, "genre_corridor_title"))
-            + "<thead><tr>"
-            f'<th scope="col">{L("genre_corridor_metric")}</th>'
-            f'<th scope="col" class="num">{L("genre_corridor_observed")}</th>'
-            f'<th scope="col" class="num">{L("genre_corridor_range")}</th>'
-            f'<th scope="col">{L("genre_corridor_position")}</th>'
-            "</tr></thead><tbody>"
-        )
-        for m_key, m_val in corridor["metrics"].items():
-            if not isinstance(m_val, Mapping):
-                continue
-            m_name = corridor_metric_labels.get(m_key, esc(str(m_key)))
-            obs = m_val.get("observed")
-            low = m_val.get("low")
-            high = m_val.get("high")
-            if m_key in {"dialogue_pct", "staccato_pct"}:
-                obs_text = P(float(obs)) if obs is not None else "–"
-                low_text = P(float(low)) if low is not None else "…"
-                high_text = P(float(high)) if high is not None else "…"
-                range_text = f"{low_text} – {high_text}"
-            elif m_key == "avg_scene_words":
-                obs_text = f"{N(float(obs), 0)} {words_unit}" if obs is not None else "–"
-                low_text = N(float(low), 0) if low is not None else "…"
-                high_text = N(float(high), 0) if high is not None else "…"
-                range_text = f"{low_text} – {high_text} {words_unit}"
-            elif m_key == "asl":
-                obs_text = f"{N(float(obs), 1)} {words_unit}" if obs is not None else "–"
-                low_text = N(float(low), 1) if low is not None else "…"
-                high_text = N(float(high), 1) if high is not None else "…"
-                range_text = f"{low_text} – {high_text} {words_unit}"
-            else:
-                obs_text = N(float(obs), 1) if obs is not None else "–"
-                low_text = N(float(low), 1) if low is not None else "…"
-                high_text = N(float(high), 1) if high is not None else "…"
-                range_text = f"{low_text} – {high_text}"
-            pos = str(m_val.get("position") or "")
-            pos_key = f"scene_{pos}" if pos in {"below", "within", "above", "unavailable"} else ""
-            pos_raw = label(labels, pos_key) if pos_key else (pos or "–")
-            parts.append(
-                f"<tr>"
-                f'<th scope="row">{m_name}</th>'
-                f'<td class="num">{obs_text}</td>'
-                f'<td class="num">{range_text}</td>'
-                f'<td>{badge(pos_raw)}</td>'
-                f"</tr>"
-            )
-        parts.append("</tbody></table></div>")
-        provenance = corridor.get("provenance")
-        if isinstance(provenance, Mapping):
-            prov_bits: list[str] = []
-            corpus_scope = provenance.get("corpus_scope")
-            period_scope = provenance.get("period_scope")
-            if isinstance(corpus_scope, str) and corpus_scope.strip():
-                prov_bits.append(esc(corpus_scope.strip()))
-            if isinstance(period_scope, str) and period_scope.strip():
-                prov_bits.append(esc(period_scope.strip()))
-            caveats = provenance.get("caveats")
-            if isinstance(caveats, Sequence) and not isinstance(caveats, str):
-                prov_bits.extend(
-                    esc(caveat.strip())
-                    for caveat in caveats[:2]
-                    if isinstance(caveat, str) and caveat.strip()
-                )
-            if prov_bits:
-                parts.append(f'<p class="ctl-note">{" · ".join(prov_bits)}</p>')
-        parts.append("</details>")
+        parts.append(_genre_corridor(corridor, labels, language_key))
     parts.append("</section>")
     return "".join(parts)
 
@@ -1358,6 +1460,68 @@ def _render_motif_custom_search(L: Callable[[str], str]) -> str:
     )
 
 
+def _motif_row_start(first: int | None, text: str) -> str:
+    if not first:
+        return f'<tr><td class="name">{esc(text)}</td>'
+    chapter = int(first)
+    return (
+        f'<tr class="row-link" data-jump="#ch-{chapter}">'
+        f'<td class="name">{chapter_link(chapter, text)}</td>'
+    )
+
+
+def _motif_table(
+    rows: Sequence[Mapping[str, Any]], labels: Mapping[str, str] | None, L: Callable[[str], str],
+) -> str:
+    parts: list[str] = []
+    parts.append(table_wrap_start(label(labels, "panel_motifs")) + "<thead><tr>")
+    parts.extend(
+        (f'<th scope="col">{L(key)}</th>' if key == "mot_name" else f'<th scope="col" class="num">{L(key)}</th>')
+        for key in ("mot_name", "mot_count", "mot_chapters", "chr_gap", "mot_custom_label")
+    )
+    parts.append("</tr></thead><tbody>")
+    for motif in rows:
+        first = motif.get("first_chapter")
+        motif_span = f"{first}–{motif.get('last_chapter')}" if first else "–"
+        parts.append(
+            f'{_motif_row_start(first, motif.get("name", ""))}'
+            f'<td class="num">{int(motif.get("mentions", 0))}</td>'
+            f'<td class="num">{esc(motif_span)}</td>'
+            f'<td class="num">{int(motif.get("longest_gap", 0))}</td>'
+            f'<td><code>{esc(motif.get("pattern", ""))}</code></td>'
+            f"</tr>"
+        )
+    parts.append("</tbody></table></div>")
+    parts.append(_render_motif_occurrences(rows, group_type="motif", label_field="name",
+                                           count_field="mentions", L=L, labels=labels))
+    return "".join(parts)
+
+
+def _phrase_table(
+    rows: Sequence[Mapping[str, Any]], labels: Mapping[str, str] | None, L: Callable[[str], str],
+) -> str:
+    parts: list[str] = []
+    parts.append(table_wrap_start(label(labels, "mot_phrase"), extra_class="motif-phrases") + "<thead><tr>")
+    parts.extend(
+        (f'<th scope="col">{L(key)}</th>' if key == "mot_phrase" else f'<th scope="col" class="num">{L(key)}</th>')
+        for key in ("mot_phrase", "mot_global_count", "mot_chapters")
+    )
+    parts.append("</tr></thead><tbody>")
+    for phrase in rows:
+        chapter_list_text = ", ".join(str(c) for c in phrase.get("chapters", []))
+        first = next(iter(phrase.get("chapters", [])), None)
+        parts.append(
+            f'{_motif_row_start(first, phrase.get("phrase", ""))}'
+            f'<td class="num">{int(phrase.get("count", 0))}</td>'
+            f'<td class="num">{esc(chapter_list_text)}</td>'
+            f"</tr>"
+        )
+    parts.append("</tbody></table></div>")
+    parts.append(_render_motif_occurrences(rows, group_type="phrase", label_field="phrase",
+                                           count_field="count", L=L, labels=labels))
+    return "".join(parts)
+
+
 def render_motifs_panel(
     motifs: Mapping[str, Any] | None,
     labels: Mapping[str, str] | None = None,
@@ -1384,57 +1548,9 @@ def render_motifs_panel(
 
     parts: list[str] = [panel_start("motifs", labels, "panel_motifs")]
     if motifs.get("motifs"):
-        parts.append(table_wrap_start(label(labels, "panel_motifs")) + "<thead><tr>")
-        parts.extend(
-            (f'<th scope="col">{L(key)}</th>' if key == "mot_name" else f'<th scope="col" class="num">{L(key)}</th>')
-            for key in ("mot_name", "mot_count", "mot_chapters", "chr_gap", "mot_custom_label")
-        )
-        parts.append("</tr></thead><tbody>")
-        for motif in motifs["motifs"]:
-            first = motif.get("first_chapter")
-            jump = f' data-jump="#ch-{int(first)}"' if first else ""
-            row_class = ' class="row-link"' if first else ""
-            name = motif.get("name", "")
-            name_link = chapter_link(int(first), name) if first else esc(name)
-            motif_span = f"{first}–{motif.get('last_chapter')}" if first else "–"
-            parts.append(
-                f'<tr{row_class}{jump}>'
-                f'<td class="name">{name_link}</td>'
-                f'<td class="num">{int(motif.get("mentions", 0))}</td>'
-                f'<td class="num">{esc(motif_span)}</td>'
-                f'<td class="num">{int(motif.get("longest_gap", 0))}</td>'
-                f'<td><code>{esc(motif.get("pattern", ""))}</code></td>'
-                f"</tr>"
-            )
-        parts.append("</tbody></table></div>")
-        parts.append(_render_motif_occurrences(motifs["motifs"], group_type="motif", label_field="name",
-                                               count_field="mentions", L=L, labels=labels))
-
+        parts.append(_motif_table(motifs["motifs"], labels, L))
     if motifs.get("repeated_phrases"):
-        parts.append(table_wrap_start(label(labels, "mot_phrase"), extra_class="motif-phrases") + "<thead><tr>")
-        parts.extend(
-            (f'<th scope="col">{L(key)}</th>' if key == "mot_phrase" else f'<th scope="col" class="num">{L(key)}</th>')
-            for key in ("mot_phrase", "mot_global_count", "mot_chapters")
-        )
-        parts.append("</tr></thead><tbody>")
-        for phrase in motifs["repeated_phrases"]:
-            chapter_list_text = ", ".join(str(c) for c in phrase.get("chapters", []))
-            first = phrase.get("chapters", [None])[0]
-            jump = f' data-jump="#ch-{int(first)}"' if first else ""
-            row_class = ' class="row-link"' if first else ""
-            text = phrase.get("phrase", "")
-            phrase_link = chapter_link(int(first), text) if first else esc(text)
-            parts.append(
-                f'<tr{row_class}{jump}>'
-                f'<td class="name">{phrase_link}</td>'
-                f'<td class="num">{int(phrase.get("count", 0))}</td>'
-                f'<td class="num">{esc(chapter_list_text)}</td>'
-                f"</tr>"
-            )
-        parts.append("</tbody></table></div>")
-        parts.append(_render_motif_occurrences(motifs["repeated_phrases"], group_type="phrase", label_field="phrase",
-                                               count_field="count", L=L, labels=labels))
-
+        parts.append(_phrase_table(motifs["repeated_phrases"], labels, L))
     if echoes or echoes_omitted:
         parts.extend((f'<h3>{L("mot_echoes")}</h3>', panel_guide(L("mot_echo_note"))))
         if echoes_omitted:
@@ -1465,6 +1581,136 @@ def render_motifs_panel(
         parts.append(_render_motif_custom_search(L))
     parts.append("</section>")
     return "".join(parts)
+
+
+def _showing_actions(
+    showing_chapters: Sequence[Mapping[str, Any]], labels: Mapping[str, str] | None,
+    L: Callable[[str], str], short_sentence_max: int | None, available_layers: frozenset[str] | None,
+) -> str:
+    pattern_layers = (
+        ("filter", "layer_filter"),
+        ("modal", "layer_modal"),
+        ("passive", "layer_passive"),
+        ("nominal", "layer_nominal"),
+        ("sensory", "layer_sensory"),
+        ("dialogue", "layer_dialogue"),
+    )
+    pattern_buttons = "".join(
+        f'<button type="button" class="ctl ctl-sm showing-pattern-jump" '
+        f'data-pattern-jump="1" data-layer="{layer_key}">{L(label_key)}</button>'
+        for layer_key, label_key in pattern_layers
+        if available_layers is None or layer_key in available_layers
+    )
+    if short_sentence_max is not None:
+        short_label = label(labels, "rhythm_open_short_sentences")
+        attrs = _sentence_group_attrs(
+            (1, short_sentence_max), label_text=short_label, count_positive=True, group_key="short",
+        )
+        pattern_buttons += (
+            f'<button type="button" class="ctl ctl-sm rhythm-jump-btn"{attrs} hidden="hidden">{esc(short_label)}</button>'
+        )
+    return action_strip(
+        f'<p class="ctl-note">{L("showing_open_patterns")} {L("evidence_examples_note")}</p>'
+        f'<div class="row">{_evidence_chapter_select(showing_chapters, L)}{pattern_buttons}</div>',
+        css_class="chapter-evidence-actions showing-pattern-actions",
+        hidden=True,
+    )
+
+
+def _showing_summary(
+    showing: Mapping[str, Any], labels: Mapping[str, str] | None,
+    L: Callable[[str], str], N: Callable[..., str],
+) -> str:
+    parts: list[str] = []
+    parts.append(kpi_row([
+        kpi(N(float(showing.get("tell_z_mean") or 0.0), 2, signed=True), L("show_tell")),
+        kpi(N(float(showing.get("show_z_mean") or 0.0), 2, signed=True), L("show_show")),
+        kpi(N(float(showing.get("balance_mean") or 0.0), 2, signed=True), L("show_balance")),
+    ]))
+    if showing.get("sensory_density_mean") is not None or showing.get("immersion_ratio_mean") is not None:
+        pills: list[str] = []
+        if showing.get("sensory_density_mean") is not None:
+            sens_term = help_term(labels, "sensory", L("show_sensory"))
+            pills.append(
+                f'<span class="immersion-pill"><b>{N(float(showing["sensory_density_mean"]), 1)}</b> {sens_term}</span>'
+            )
+        if showing.get("immersion_ratio_mean") is not None:
+            imm_term = help_term(labels, "immersion", L("show_immersion"))
+            pills.append(
+                f'<span class="immersion-pill"><b>{N(float(showing["immersion_ratio_mean"]), 2)}</b> {imm_term}</span>'
+            )
+        parts.append(f'<p class="ctl-note">{" · ".join(pills)}</p>')
+    return "".join(parts)
+
+
+def _showing_distribution(
+    showing_chapters: Sequence[Mapping[str, Any]], comparable_chapters: Sequence[Mapping[str, Any]],
+    labels: Mapping[str, str] | None, N: Callable[..., str],
+) -> str:
+    max_abs = (
+        max((abs(float(c.get("balance") or 0.0)) for c in comparable_chapters), default=0.0) or 1.0
+    )
+    parts = ['<div class="dist scrollable">']
+    for chapter in showing_chapters:
+        num = int(chapter.get("chapter_num", 0))
+        title_raw = chapter.get("title", "")
+        label_text = f'{label(labels, "chapter")} {num} · {title_raw}'
+        if not chapter.get("comparable", True):
+            parts.append(
+                dist_row(
+                    num,
+                    label_text,
+                    0.0,
+                    "–",
+                    bar_class="bar",
+                    title_text=title_raw,
+                    unavailable=True,
+                )
+            )
+            continue
+        balance = float(chapter.get("balance") or 0.0)
+        width = min(50.0, abs(balance) / max_abs * 50.0)
+        sign = "signal-negative" if balance < 0 else "signal-positive"
+        parts.append(
+            dist_row(
+                num,
+                label_text,
+                width,
+                N(balance, 2, signed=True),
+                bar_class="bar signal-bar",
+                bar_inner_class=sign,
+                title_text=title_raw,
+            )
+        )
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def _sensory_transition(
+    chapters: Sequence[Mapping[str, Any]], L: Callable[[str], str], N: Callable[..., str],
+) -> str:
+    """Compare adjacent chapters only. Keep the first largest change at display precision."""
+    best = 0
+    links = ""
+    for left, right in pairwise(chapters):
+        if not all(c.get("comparable") and c.get("sensory_density") is not None for c in (left, right)):
+            continue
+        change = abs(round(left["sensory_density"] * 100) - round(right["sensory_density"] * 100))
+        if change > best:
+            best = change
+            links = " → ".join(
+                chapter_link(
+                    c["chapter_num"], f'{L("chapter")} {c["chapter_num"]} · {N(c["sensory_density"], 2)}',
+                    layer="sensory",
+                )
+                for c in (left, right)
+            )
+    if not links:
+        return ""
+    return (
+        f'<p class="ctl-note sensory-transition">{L("sensory_transition")}<br />'
+        f'{links}<br />{L("sensory_question")}</p>'
+    )
 
 
 def render_showing_panel(
@@ -1498,36 +1744,9 @@ def render_showing_panel(
     parts.append(f'<p class="ctl-note">{brief_note}</p>')
     parts.append(details_start(L("showing_method"), extra_class="signal-method"))
     parts.append(f'<p class="ctl-note">{context_note}</p></details>')
-    pattern_layers = (
-        ("filter", "layer_filter"),
-        ("modal", "layer_modal"),
-        ("passive", "layer_passive"),
-        ("nominal", "layer_nominal"),
-        ("sensory", "layer_sensory"),
-        ("dialogue", "layer_dialogue"),
-    )
-    pattern_buttons = "".join(
-        f'<button type="button" class="ctl ctl-sm showing-pattern-jump" '
-        f'data-pattern-jump="1" data-layer="{layer_key}">{L(label_key)}</button>'
-        for layer_key, label_key in pattern_layers
-        if available_layers is None or layer_key in available_layers
-    )
-    if short_sentence_max is not None:
-        short_label = label(labels, "rhythm_open_short_sentences")
-        attrs = _sentence_group_attrs(
-            (1, short_sentence_max), label_text=short_label, count_positive=True, group_key="short",
-        )
-        pattern_buttons += (
-            f'<button type="button" class="ctl ctl-sm rhythm-jump-btn"{attrs} hidden="hidden">{esc(short_label)}</button>'
-        )
-    parts.append(
-        action_strip(
-            f'<p class="ctl-note">{L("showing_open_patterns")} {L("evidence_examples_note")}</p>'
-            f'<div class="row">{_evidence_chapter_select(showing_chapters, L)}{pattern_buttons}</div>',
-            css_class="chapter-evidence-actions showing-pattern-actions",
-            hidden=True,
-        )
-    )
+    parts.append(_showing_actions(showing_chapters, labels, L, short_sentence_max, available_layers))
+    if showing.get("sensory_density_mean") is not None and (available_layers is None or "sensory" in available_layers):
+        parts.append(_sensory_transition(showing_chapters, L, N))
     if available_layers is not None and not COMPARISON_LAYERS.issubset(available_layers):
         parts.append(f'<p class="ctl-note">{L("layer_language_unavailable")}</p></section>')
         return "".join(parts)
@@ -1535,61 +1754,10 @@ def render_showing_panel(
         note = L("showing_unavailable_note").replace("{min_chapters}", str(MIN_COMPARISON_CHAPTERS))
         parts.append(f'<p class="ctl-note">{note}</p></section>')
         return "".join(parts)
-    parts.append(kpi_row([
-        kpi(N(float(showing.get("tell_z_mean") or 0.0), 2, signed=True), L("show_tell")),
-        kpi(N(float(showing.get("show_z_mean") or 0.0), 2, signed=True), L("show_show")),
-        kpi(N(float(showing.get("balance_mean") or 0.0), 2, signed=True), L("show_balance")),
-    ]))
-    if showing.get("sensory_density_mean") is not None or showing.get("immersion_ratio_mean") is not None:
-        pills: list[str] = []
-        if showing.get("sensory_density_mean") is not None:
-            sens_term = help_term(labels, "sensory", L("show_sensory"))
-            pills.append(
-                f'<span class="immersion-pill"><b>{N(float(showing["sensory_density_mean"]), 1)}</b> {sens_term}</span>'
-            )
-        if showing.get("immersion_ratio_mean") is not None:
-            imm_term = help_term(labels, "immersion", L("show_immersion"))
-            pills.append(
-                f'<span class="immersion-pill"><b>{N(float(showing["immersion_ratio_mean"]), 2)}</b> {imm_term}</span>'
-            )
-        parts.append(f'<p class="ctl-note">{" · ".join(pills)}</p>')
+    parts.append(_showing_summary(showing, labels, L, N))
     parts.append(f'<p class="signal-scale">{L("showing_axis_note")} '
                  '<span class="signal-scale-key" aria-hidden="true"><span>−</span><span>0</span><span>+</span></span></p>')
 
-    max_abs = (
-        max((abs(float(c.get("balance") or 0.0)) for c in comparable_chapters), default=0.0) or 1.0
-    )
-    parts.append('<div class="dist scrollable">')
-    for chapter in showing_chapters:
-        num = int(chapter.get("chapter_num", 0))
-        title_raw = chapter.get("title", "")
-        label_text = f'{label(labels, "chapter")} {num} · {title_raw}'
-        if not chapter.get("comparable", True):
-            parts.append(
-                dist_row(
-                    num,
-                    label_text,
-                    0.0,
-                    "–",
-                    bar_class="bar",
-                    title_text=title_raw,
-                    unavailable=True,
-                )
-            )
-            continue
-        balance = float(chapter.get("balance") or 0.0)
-        width = min(50.0, abs(balance) / max_abs * 50.0)
-        sign = "signal-negative" if balance < 0 else "signal-positive"
-        parts.append(
-            dist_row(
-                num,
-                label_text,
-                width,
-                N(balance, 2, signed=True),
-                bar_class="bar signal-bar",
-                bar_inner_class=sign,
-                title_text=title_raw,
-            )
-        )
-    parts.append("</div></section>")
+    parts.append(_showing_distribution(showing_chapters, comparable_chapters, labels, N))
+    parts.append("</section>")
     return "".join(parts)
