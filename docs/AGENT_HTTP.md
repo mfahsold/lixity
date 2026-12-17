@@ -57,13 +57,25 @@ Availability reflects metadata. Local paths remain private and are omitted from
 static reports and reading websites.
 
 `POST /api/project-backup` (development build) requires explicit permission
-to create an unencrypted sibling directory. Send only `project_token` from
+to create an unencrypted directory. Send `project_token` from
 the manuscript PDF form, the displayed `source_sha256` and four required
 booleans, `settings`, `edition_proofs`, `submissions` and `recovery`. The
 saved manuscript and project research are always included. The server
 chooses a fresh destination and returns the local CLI backup receipt.
 Keep its absolute output path private. Stale project tokens return 409.
 A changed manuscript or invalid selection returns 400.
+
+`POST /api/project-restore` accepts the absolute backup directory as `path`.
+It verifies the backup and returns the CLI restore receipt plus `edition`,
+the registered ID of the restored manuscript or null. Pass that ID to
+`project-open` when switching to the copy. Restoration
+requires explicit permission and does not open the project. Opening a backup
+directly returns 400 with `restore-backup`.
+
+Both requests accept an optional `parent` naming an existing absolute
+destination directory. Omit it or use an empty string to place the new folder
+beside the source. Never pass an output filename. The server generates a
+fresh directory and refuses destinations inside the source.
 
 `GET /api/project-structure?project_token=...` requires the current token from
 `#settings-form` and an explicitly selected project. It rejects absent/duplicate

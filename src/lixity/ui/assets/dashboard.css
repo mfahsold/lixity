@@ -74,10 +74,13 @@ margin: 0;
 display: grid; gap: var(--space-3);
 & > p { margin: 0; }
 }
-.project-backup .settings-grid { margin-block: var(--space-3); }
-.project-backup button { min-width: 0; max-width: 100%; }
-.project-backup p[tabindex] { user-select: all; }
-.project-backup :is(label, p) { overflow-wrap: anywhere; }
+:is(.project-backup, .project-restore) .form-label { display: grid; gap: var(--space-1); min-width: 0; }
+:is(.project-backup, .project-restore) .form-group { margin-block: var(--space-3); }
+:is(.project-backup, .project-restore) input[type=text] { min-width: 0; width: 100%; }
+:is(.project-backup, .project-restore) .settings-grid { margin-block: var(--space-3); }
+:is(.project-backup, .project-restore) button { min-width: 0; max-width: 100%; }
+:is(.project-backup, .project-restore) p[tabindex] { user-select: all; }
+:is(.project-backup, .project-restore) :is(label, p) { overflow-wrap: anywhere; }
 .edition-check section { display: grid; gap: var(--space-3); padding-block: var(--space-3); }
 .edition-check section + section { border-top: 1px solid var(--line); }
 .edition-check :is(h3, p) { margin: 0; overflow-wrap: anywhere; }

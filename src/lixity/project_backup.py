@@ -399,12 +399,7 @@ def _private_inventory(
     return paths
 
 
-def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
-    """Verify the complete bundle before publishing a newly restored project."""
-    source = _plain_path(Path(bundle))
-    target = _destination(output)
-    if source in target.parents:
-        raise ResearchError('Restore output must be outside the backup bundle')
+def _verified_manifest(source: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
     marker = source / 'BACKUP.json'
     _plain_path(marker)
     if not marker.is_file() or marker.stat().st_size > MAX_MANIFEST_BYTES:
@@ -415,14 +410,16 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
         raise ResearchError('Invalid project backup manifest') from exc
     actual = _inventory(source)
     marker_digest = actual.pop('BACKUP.json', None)
-    if (not isinstance(manifest, dict) or manifest.get('schema_version') not in (SCHEMA, RECOVERY_SCHEMA, EDITION_SCHEMA, SUBMISSION_SCHEMA, PROOF_SCHEMA)
+    if (marker_digest is None or not isinstance(manifest, dict) or manifest.get('schema_version') not in (SCHEMA, RECOVERY_SCHEMA, EDITION_SCHEMA, SUBMISSION_SCHEMA, PROOF_SCHEMA)
             or manifest.get('files') != actual):
         raise ResearchError('Project backup checksum or inventory mismatch')
-    schema = manifest['schema_version']
-    proofs, submissions, audio, recover = _restore_options(manifest)
-    recovery = _recovery_inventory(manifest.get('recovery')) if recover else {}
-    manuscript, names = _restore_selection(manifest.get("selected"))
-    has_research = manifest.get('research') is not None
+    return manifest, actual, marker_digest
+
+
+def _check_bundle_inventory(
+    actual: dict[str, dict[str, Any]], manuscript: str, names: list[str], recovery: dict[str, dict[str, Any]],
+    *, has_research: bool, proofs: bool, submissions: bool, audio: bool,
+) -> None:
     expected = {'files/' + n for n in names} | recovery.keys()
     if has_research:
         expected.add('research.tar.gz')
@@ -432,23 +429,50 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
         expected.update(n for n in actual if re.fullmatch(r'audio-editions/[a-f0-9]{64}\.wav', n))
     if set(actual) != expected:
         raise ResearchError('Unexpected project backup file inventory')
+
+
+def _restore_selected_files(
+    source: Path, stage: Path, names: list[str], actual: dict[str, dict[str, Any]], *, has_research: bool,
+) -> None:
+    if has_research:
+        api.restore_archive(source / 'research.tar.gz', stage)
+        if (stage / 'lixity.toml').exists():
+            raise ResearchError('Project bundle research archive must not include root settings')
+    else:
+        stage.mkdir()
+    if os.name != 'nt':
+        stage.chmod(0o700)
+    for name in names:
+        dest = stage / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / 'files' / name, dest)
+        if _digest(dest) != actual['files/' + name]:
+            raise ResearchError('Project restore checksum mismatch')
+
+
+def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
+    """Preserve the CLI receipt while the UI also uses the verified manuscript selection."""
+    return restore_with_manuscript(bundle, output)[0]
+
+
+def restore_with_manuscript(bundle: str | Path, output: str | Path) -> tuple[dict[str, Any], str]:
+    """Verify the complete bundle before publishing a newly restored project."""
+    source = _plain_path(Path(bundle))
+    target = _destination(output)
+    if source in target.parents:
+        raise ResearchError('Restore output must be outside the backup bundle')
+    manifest, actual, marker_digest = _verified_manifest(source)
+    schema = manifest['schema_version']
+    proofs, submissions, audio, recover = _restore_options(manifest)
+    recovery = _recovery_inventory(manifest.get('recovery')) if recover else {}
+    manuscript, names = _restore_selection(manifest.get("selected"))
+    has_research = manifest.get('research') is not None
+    _check_bundle_inventory(actual, manuscript, names, recovery, has_research=has_research,
+                            proofs=proofs, submissions=submissions, audio=audio)
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.lixity-restore-', dir=target.parent) as directory:
         stage = Path(directory) / 'project'
-        if has_research:
-            api.restore_archive(source / 'research.tar.gz', stage)
-            if (stage / 'lixity.toml').exists():
-                raise ResearchError('Project bundle research archive must not include root settings')
-        else:
-            stage.mkdir()
-        if os.name != 'nt':
-            stage.chmod(0o700)
-        for name in names:
-            dest = stage / name
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source / 'files' / name, dest)
-            if _digest(dest) != actual['files/' + name]:
-                raise ResearchError('Project restore checksum mismatch')
+        _restore_selected_files(source, stage, names, actual, has_research=has_research)
         if proofs and _copy_proofs(source / "files", stage, manuscript) != manifest["edition_proof_count"]:
             raise ResearchError("Edition proof count mismatch")
         if submissions and _copy_submissions(source / "files", stage, manuscript) != manifest["submission_count"]:
@@ -478,4 +502,4 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
         result['recovery_count'] = len(recovery)
     if audio:
         result['audio_editions_included'] = True
-    return result
+    return result, manuscript

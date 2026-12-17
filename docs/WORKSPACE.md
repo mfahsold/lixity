@@ -1315,7 +1315,8 @@ project view and select the layout again.
 
 Open **Project → Back up project** after saving. Select any private material
 to include, then choose **Create backup**. The [backup guide](PROJECT_BACKUP.md#back-up-from-the-project-view-development-build)
-explains where the copy goes, what it contains and how to restore it.
+explains where the copy goes and what it contains. To recover a project,
+choose **Open project → Restore a backup** on the welcome screen.
 
 ## Check self-publishing files (development build)
 

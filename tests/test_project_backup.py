@@ -464,3 +464,35 @@ def test_dashboard_backup_is_bound_to_selection_and_never_takes_an_output_path(t
     assert first["schema_version"] == project_backup.SCHEMA
     assert second["selected"]["settings"] == ["lixity.toml"]
     assert second["edition_proof_count"] == second["submission_count"] == second["recovery_count"] == 0
+
+
+def test_dashboard_restore_validates_bundle_before_creating_a_fresh_copy(tmp_path):
+    from tests.support import LoopbackServer, make_handler, send
+
+    root = tmp_path / "synthetic"
+    root.mkdir()
+    (root / "draft.md").write_text("Saved manuscript.")
+    bundle = tmp_path / "backup"
+    project_backup.backup(root, bundle, manuscript="draft.md")
+    parent = tmp_path / "copies"
+    parent.mkdir()
+    handler = make_handler(root)
+    with LoopbackServer(handler) as server:
+        def restore(**fields):
+            return send(server.port, "/api/project-restore", payload={"path": str(bundle), **fields})
+
+        assert restore(output=str(root)).status == 400
+        assert restore(parent="relative").status == 400
+        assert restore(parent=str(bundle)).status == 400
+        assert restore(parent=str(parent / "missing")).status == 400
+        assert not list(parent.iterdir())
+        direct = send(server.port, "/api/project-open", payload={"path": str(bundle)})
+        assert json.loads(direct.body)["code"] == "restore-backup"
+        for _ in range(2):
+            restored = Path(json.loads(restore(parent=str(parent)).body)["output"])
+            assert restored.parent == parent.resolve()
+            assert (restored / "draft.md").read_text() == "Saved manuscript."
+            assert handler.source_input is None
+        (bundle / "files/draft.md").write_text("Damaged.")
+        assert restore(parent=str(parent)).status == 400
+        assert len(list(parent.iterdir())) == 2

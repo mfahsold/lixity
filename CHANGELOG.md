@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Restore a verified backup from Open Project, even on the welcome screen.
+  Choose an existing destination folder for backup or restoration.
+
 - Create a local backup from Project with separate choices for settings,
   print and digital reviews, private submissions and earlier drafts.
 

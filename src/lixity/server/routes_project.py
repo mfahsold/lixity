@@ -79,6 +79,18 @@ def _project_probe(directory: Path) -> dict[str, Any]:
     return probe
 
 
+def _new_copy_folder(source: Path, parent: Any, *, restoring: bool) -> Path:
+    """Accept an existing parent only. Never let a request name a file to replace."""
+    if not isinstance(parent, str):
+        raise ValueError("Expected a directory")
+    folder = Path(parent).expanduser() if parent else source.parent
+    if not folder.is_absolute() or not folder.is_dir():
+        raise ValueError("Choose an existing folder")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%SZ")
+    prefix = "Lixity-Restore" if restoring else "Lixity"
+    return folder / f"{prefix}-{stamp}-{secrets.token_hex(4)}"
+
+
 class ProjectRoutesMixin(ResponseMixin):
     """Handlers for the non-research workspace actions."""
 
@@ -104,12 +116,12 @@ class ProjectRoutesMixin(ResponseMixin):
         self._ok(result)
 
     def _handle_project_backup(self, payload: dict[str, Any]) -> None:
-        """Create a fresh sibling directory for the displayed saved manuscript."""
+        """Create a fresh directory for the displayed saved manuscript."""
         from ..project_backup import backup
 
         options = {"settings", "recovery", "submissions", "edition_proofs"}
         token, revision = payload.get("project_token"), payload.get("source_sha256")
-        if (set(payload) != options | {"project_token", "source_sha256"} or
+        if (set(payload) - {"parent"} != options | {"project_token", "source_sha256"} or
                 any(type(payload[key]) is not bool for key in options) or
                 not all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value)
                         for value in (token, revision))):
@@ -121,8 +133,7 @@ class ProjectRoutesMixin(ResponseMixin):
         try:
             root = Path(ctx.root).resolve(strict=True)
             manuscript = Path(ctx.source).resolve(strict=True).relative_to(root).as_posix()
-            stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%SZ")
-            target = root.parent / f"Lixity-{stamp}-{secrets.token_hex(4)}"
+            target = _new_copy_folder(root, payload.get("parent", ""), restoring=False)
             settings = [name for name in PROJECT_CONFIG_FILENAMES if (root / name).exists()] if payload["settings"] else []
             result = backup(root, target, manuscript=manuscript, settings=settings,
                             include_recovery=payload["recovery"], include_submissions=payload["submissions"],
@@ -130,6 +141,33 @@ class ProjectRoutesMixin(ResponseMixin):
         except (OSError, ValueError, RuntimeError):
             self._error("Check the saved manuscript and project directory before backing up", 400)
             return
+        self._json(result)
+
+    def _handle_project_restore(self, payload: dict[str, Any]) -> None:
+        """Restore without opening the resulting project or modifying the active selection."""
+        from ..project_backup import restore_with_manuscript
+
+        path = payload.get("path")
+        if set(payload) - {"parent"} != {"path"} or not isinstance(path, str) or not path.strip():
+            self._error("Select one backup folder", 400)
+            return
+        try:
+            source = Path(path).expanduser()
+            if not source.is_absolute():
+                raise ValueError("Choose an absolute backup path")
+            target = _new_copy_folder(source, payload.get("parent", ""), restoring=True)
+            result, manuscript = restore_with_manuscript(source, target)
+        except (OSError, ValueError, RuntimeError):
+            self._error("Check the backup and destination folders", 400)
+            return
+        # A saved translation can differ from the configured default manuscript.
+        try:
+            settings = read_explicit_project_config(target)
+            editions = parse_editions(settings.get("manuscript_editions", {}))
+            result["edition"] = next((key for key, entry in editions.items() if entry["path"] == manuscript), None)
+        except (ValueError, OSError):
+            # The verified copy exists even if the settings cannot be opened.
+            result["edition"] = None
         self._json(result)
 
     def _handle_project_structure(self) -> None:
@@ -542,29 +580,37 @@ class ProjectRoutesMixin(ResponseMixin):
             "reload": True,
         })
 
-    def _handle_project_open(self, payload: dict[str, Any]) -> None:
+    def _open_target_path(self, payload: dict[str, Any]) -> Path | None:
         target_raw = str(payload.get("path") or "").strip()
         if not target_raw:
             self._json({"ok": False, "message": "Project or manuscript path is required"}, 400)
-            return
+            return None
 
         try:
             target_path = Path(target_raw).expanduser().resolve()
             if not target_path.exists():
                 self._error(f"Path does not exist: {target_path}", 404, error_code="path-missing")
-                return
+                return None
+            if target_path.is_dir() and (target_path / "BACKUP.json").is_file():
+                self._error("Restore this backup before opening it", 400, error_code="restore-backup")
+                return None
             if (target_path.is_file() and target_path.name != PROJECT_CONFIG_FILENAME
                     and target_path.suffix.lower() not in _MANUSCRIPT_SUFFIXES):
                 self._error("Unsupported manuscript file type (use .md, .markdown, or .txt)",
                             error_code="unsupported-manuscript-type")
-                return
+                return None
+            return target_path
         except PermissionError as exc:
             self._error(str(exc), 403, error_code="path-unreadable")
-            return
+            return None
         except (OSError, RuntimeError, ValueError) as exc:
             self._error(f"Invalid project path: {exc}", error_code="invalid-project-path")
-            return
+            return None
 
+    def _handle_project_open(self, payload: dict[str, Any]) -> None:
+        target_path = self._open_target_path(payload)
+        if target_path is None:
+            return
         try:
             if "edition" in payload:
                 if not target_path.is_dir() or not isinstance(payload["edition"], str):

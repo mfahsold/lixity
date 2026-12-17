@@ -7,6 +7,7 @@ const {assertControlSpacing} = require('./support/control-spacing.cjs');
 const {launchChromium} = require('../../scripts/browser_tools.cjs');
 const {pythonFixture} = require('./support/python-fixture.cjs');
 const {startNativeServer} = require('./support/native-server.cjs');
+const {openProjectActions} = require('./support/project-actions.cjs');
 const {openAnalysisSection} = require('./support/analysis-workflow.cjs');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-project-structure-'));
 const token = 'a'.repeat(64), nextToken = 'b'.repeat(64);
@@ -281,11 +282,28 @@ async function backUpReviewedProject(page) {
   assert.equal(await panel.locator('p[tabindex]').textContent(), receipt.output);
   assert.ok(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
   assert.equal(fs.realpathSync(path.dirname(receipt.output)), fs.realpathSync(artifacts));
-  const result = pythonFixture(`
-import json
-from lixity.project_backup import restore
-print(json.dumps(restore(${JSON.stringify(receipt.output)}, ${JSON.stringify(path.join(fs.realpathSync(artifacts), 'restored'))})))
-`);
+  await openProjectActions(page);
+  await page.locator('#btn-modal-open-project').click();
+  const source = page.locator('#open-proj-path');
+  await source.fill(receipt.output);
+  const restore = page.locator('.project-restore');
+  await restore.locator('summary').click();
+  const parent = path.join(fs.realpathSync(artifacts), 'copies');
+  fs.mkdirSync(parent);
+  await restore.locator('input').fill(parent);
+  const restored = page.waitForResponse(r => r.url().endsWith('/api/project-restore'));
+  await restore.locator('button').click();
+  const result = await (await restored).json();
+  assert.equal(path.dirname(result.output), parent);
+  await page.waitForFunction(value => document.querySelector('#open-proj-path').value === value, result.output);
+  assert.ok(await restore.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+  assert.equal(await page.locator('#modal-project-open').isVisible(), true);
+  const opened = page.waitForResponse(r => r.url().endsWith('/api/project-open'));
+  await page.locator('#btn-submit-open-project').click();
+  const selected = await (await opened).json();
+  assert.equal(selected.workspace_root, result.output);
+  assert.equal(selected.manuscript, path.join(result.output, 'drafts', 'de.md'));
+  assert.equal(selected.language, 'de');
   assert.equal(result.edition_proof_count, 1);
   assert.equal(result.research_included, true);
 }

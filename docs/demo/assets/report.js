@@ -15596,6 +15596,7 @@ if (desktopHistory) window.addEventListener("focus", refreshRecentProjects);
 
 function projectPathMessage(data) {
   switch (data && data.code) {
+    case "restore-backup": return uiLabel("backup_restore_hint");
     case "path-missing": return uiLabel("wizard_path_missing");
     case "path-unreadable": return uiLabel("wizard_path_unreadable");
     case "invalid-project-path": return uiLabel("wizard_path_invalid");
@@ -15622,6 +15623,7 @@ async function submitProjectForm(form, action, payload, button, workspaceFragmen
   if (result && result.code === "unknown-manuscript-edition") rememberManuscriptEdition(payload.path, null);
   if (result && result.ok) {
     var projectFolder = result.workspace_root || result.path;
+    if (payload.edition && projectFolder) rememberManuscriptEdition(projectFolder, payload.edition);
     var openedPath = payload.edition ? projectFolder : result.manuscript || projectFolder || payload.path;
     await recordRecentWorkspace(
       openedPath, projectFolder || openedPath,
@@ -15925,7 +15927,11 @@ if (formOpen) {
     if (!path) return;
 
     var submitBtn = document.getElementById("btn-submit-open-project");
-    await submitProjectForm(formOpen, "project-open", projectOpenPayload(path), submitBtn);
+    var selection = projectOpenPayload(path);
+    if (pathEl.dataset.restoredRoot === path && pathEl.dataset.restoredEdition) {
+      selection.edition = pathEl.dataset.restoredEdition;
+    }
+    await submitProjectForm(formOpen, "project-open", selection, submitBtn);
   });
 }
 

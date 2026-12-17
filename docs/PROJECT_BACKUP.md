@@ -24,13 +24,29 @@ print and e-book reviews, private submissions or recovery copies as needed.
 All four boxes start unchecked. Include settings to preserve review matches.
 Check both settings files for sensitive information before including them.
 
-Choose **Create backup**. The app displays the path of a new, unencrypted
-`Lixity-…` folder next to the project. Copy that entire folder to private
-storage on another device. A second copy on the same drive cannot protect
+Choose an existing destination folder outside the project. In the desktop
+app use the folder picker or enter the full path. In the local browser enter
+the full path on the computer running Lixity. Leave the field blank to save
+beside the project. Choose **Create backup**. The app displays the path of a
+new, unencrypted `Lixity-…` folder. Keep the entire folder in private storage
+on another device. A second copy on the same drive cannot protect
 against drive failure. Check the reported counts before relying on a copy.
 
-Use the command line for a custom destination, additional manuscripts,
-attachments, audio editions or restoration. Keep production files separately.
+Use the command line for additional manuscripts, attachments or audio
+editions. Keep production files separately.
+
+## Restore from Open Project (development build)
+
+1. Choose **Open project** on the welcome screen or in the project menu.
+2. Select the backup folder containing `BACKUP.json` in the top field.
+3. Expand **Restore a backup**. Optionally select an existing destination
+   outside the backup. The default is beside the backup.
+4. Choose **Restore a copy**. Lixity checks the backup and creates a fresh
+   `Lixity-Restore-…` folder. The original and active project stay intact.
+5. Check the displayed path. Choose **Open** to switch to the copy. With
+   settings included, Lixity selects the saved registered edition. If the
+   manuscript is in a subfolder and you omitted settings, select the restored
+   manuscript explicitly. Check its contents before resuming work.
 
 ## Back up and verify a restored copy
 
