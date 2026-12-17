@@ -235,7 +235,8 @@ It does not automatically merge retained sources into the manuscript's analysis.
 
 In the local app, read in **Manuscript** and use **Analysis overview** for
 comparisons. The manuscript toolbar stays visible while analysis is active and
-while you browse the overview. See [analysis navigation](#reading-settings-and-first-analysis-help)
+while you browse the overview. On a small phone, turn on analysis to choose a
+measurement, then scroll within the toolbar for more controls. See [analysis navigation](#reading-settings-and-first-analysis-help)
 for the overview tasks and [Style area](#style-area) for chapter comparisons.
 For a separate offline analysis snapshot, see [`lixity dashboard`](USAGE.md#lixity-dashboard).
 

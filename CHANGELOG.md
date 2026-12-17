@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Show the metric picker when analysis opens on small phone screens.
+
 - Keep local publication checklists for reviewed print and e-book file
   pairs. Include saved task status in opt-in edition review backups.
 

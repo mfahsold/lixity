@@ -5448,7 +5448,7 @@ body.lixity-workspace.reader-focus {
 }
 
 @media screen and (max-width: 360px) and (max-height: 740px) {
-  .manuscript-reader-controls:not(:has(details[open])) { max-height: min(27dvh, 6rem); }
+  body:not(.workbench-analysis) .manuscript-reader-controls:not(:has(details[open])) { max-height: min(27dvh, 6rem); }
   .manuscript-reading .reader-preface:has(> .reader-heading):not(:has(.ptext, .reader-coverage)) { padding-block: 0; }
 }
 

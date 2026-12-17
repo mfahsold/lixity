@@ -106,6 +106,14 @@ async function checkScrolledControls(page, width) {
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    const analysis = page.locator('#manuscript-analysis-toggle');
    await analysis.click();
+   if (width <= 390) {
+     assert(await page.locator('#style-layer').evaluate(field => {
+       const box = field.getBoundingClientRect();
+       const bar = field.closest('#manuscript-reader-controls').getBoundingClientRect();
+       return box.top >= bar.top && box.bottom <= bar.bottom && bar.height <= innerHeight / 2 &&
+         document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === field;
+     }), `Analysis opens with a usable metric picker and room to read (${context})`);
+   }
    await assertSelectGeometry(page.locator('#style-layer'), `Metric picker (${context})`);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await analysis.click();
