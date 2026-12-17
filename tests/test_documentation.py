@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -57,16 +57,38 @@ def _mermaid_blocks(path: Path) -> list[str]:
     return re.findall(r"```mermaid\n(.*?)\n```", path.read_text(encoding="utf-8"), re.DOTALL)
 
 
+class _PublishedPage(HTMLParser):
+    """Read actual HTML targets, ignoring apparent links in scripts and examples."""
+
+    def __init__(self, path: Path):
+        super().__init__()
+        self.targets = []
+        self.anchors = set()
+        self.feed(path.read_text(encoding="utf-8"))
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        for key in ("href", "src"):
+            if values.get(key):
+                self.targets.append(values[key])
+        if values.get("id"):
+            self.anchors.add(values["id"])
+        if tag == "a" and values.get("name"):
+            self.anchors.add(values["name"])
+        # The workshop router resolves fragments from this report's embedded catalog.
+        if tag == "dialog" and values.get("data-workshop"):
+            for exercise in json.loads(values["data-workshop"])["exercises"]:
+                if re.fullmatch("[a-z]+", exercise["id"]):
+                    self.anchors.add("workshop-" + exercise["id"])
+
+
 def _document_anchors(path: Path) -> set[str]:
     """Return explicit IDs and GitHub-style heading anchors for a local document."""
+    if path.suffix == ".html":
+        return _PublishedPage(path).anchors
     text = path.read_text(encoding="utf-8")
     found = set(re.findall(r'''\b(?:id|name)\s*=\s*["']([^"']+)["']''', text))
-    if path.suffix == ".html":
-        # The workshop router resolves fragments from this report's embedded catalog.
-        for catalog in re.findall(r'<dialog [^>]*data-workshop="([^"]+)"', text):
-            for exercise in json.loads(html.unescape(catalog))["exercises"]:
-                if re.fullmatch("[a-z]+", exercise["id"]):
-                    found.add("workshop-" + exercise["id"])
     if path.suffix != ".md":
         return found
 
@@ -304,28 +326,35 @@ class TestDocumentation(unittest.TestCase):
                 self.assertEqual(path.read_text(), "Documentation source version: 0.7.6 (development preview).\n" + observation)
                 self.assertEqual(find_version_drift("0.7.6"), [])
 
+    def test_published_html_fragments_resolve(self):
+        from stage_pages import CUSTOM_PAGES_BASE_URL
+
+        output = _staged_docs_site()
+        pages = {path.relative_to(output).as_posix(): _PublishedPage(path) for path in output.rglob("*.html")}
+        origin = urlsplit(CUSTOM_PAGES_BASE_URL).netloc
+        broken = []
+        for source, page in pages.items():
+            for href in page.targets:
+                if "#" not in href:
+                    continue
+                target = urlsplit(urljoin(CUSTOM_PAGES_BASE_URL + source, href))
+                if target.netloc != origin or not target.fragment:
+                    continue
+                path = unquote(target.path).lstrip("/")
+                if not path or path.endswith("/"):
+                    path += "index.html"
+                if path.endswith(".html") and (path not in pages or unquote(target.fragment) not in pages[path].anchors):
+                    broken.append(f"{source} -> {href}")
+        self.assertFalse(broken, "Broken published fragments\n" + "\n".join(sorted(broken)))
+
     def test_first_look_journey_and_relative_assets_exist_in_published_output(self):
         """The guide/report journey must survive Pages' explicit staging boundary."""
-        from urllib.parse import urlsplit
-
-        class Links(HTMLParser):
-            def __init__(self):
-                super().__init__()
-                self.targets = []
-
-            def handle_starttag(self, tag, attrs):
-                attributes = dict(attrs)
-                for key in ("href", "src"):
-                    if attributes.get(key):
-                        self.targets.append(attributes[key])
-
         output = _staged_docs_site()
         pages = (output / "index.html", output / "guides" / "first-look.html", output / "demo" / "report.html")
         resolved = {}
         for page in pages:
             self.assertTrue(page.is_file(), f"Missing staged journey page: {page.relative_to(output)}")
-            parser = Links()
-            parser.feed(page.read_text(encoding="utf-8"))
+            parser = _PublishedPage(page)
             local = set()
             for target in parser.targets:
                 url = urlsplit(target)
