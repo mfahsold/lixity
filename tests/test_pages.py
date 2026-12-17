@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urldefrag, urljoin
 
 from desktop.scripts.verify_desktop_artifacts import DesktopArtifact, public_installer_inventory
 from scripts import desktop_downloads
@@ -429,13 +429,14 @@ class TestPagesWorkflow(unittest.TestCase):
 
 
 class PageHead(HTMLParser):
-    """Inspect actual head declarations, excluding text in dashboard examples."""
+    """Collect head declarations and static navigation links separately."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.in_head = False
         self.in_json = False
         self.links = []
+        self.anchors = set()
         self.meta = {}
         self.structured = []
         self.json_parts = []
@@ -445,6 +446,8 @@ class PageHead(HTMLParser):
         if tag == "head":
             self.in_head = True
         if not self.in_head:
+            if tag == "a" and values.get("href") and "nofollow" not in values.get("rel", "").lower().split():
+                self.anchors.add(values["href"])
             return
         if tag == "link":
             self.links.append(values)
@@ -800,7 +803,7 @@ class TestPagesStaging(unittest.TestCase):
 
     def test_sitemap_covers_published_html_canonicals(self):
         output = _staged_docs_site()
-        canonical_urls = []
+        navigation = {}
         for page in output.rglob("*.html"):
             if page.relative_to(output).as_posix() in ("demo/research.html", "de/index.html"):
                 continue  # Tested compatibility redirects share their destination's canonical.
@@ -808,12 +811,24 @@ class TestPagesStaging(unittest.TestCase):
             head.feed(page.read_text(encoding="utf-8"))
             directives = {rule.strip().lower() for policy in head.meta.get("robots", []) for rule in policy.split(",")}
             if "noindex" not in directives:
-                canonical_urls.extend(link["href"] for link in head.links if link.get("rel") == "canonical")
+                canonical, = [link["href"] for link in head.links if link.get("rel") == "canonical"]
+                self.assertNotIn(canonical, navigation)
+                navigation[canonical] = {urldefrag(urljoin(canonical, href)).url for href in head.anchors}
         # This XML is maintained repository content, never an imported document.
         listed = [node.text for node in ET.parse(output / "sitemap.xml")  # noqa: S314
                   .findall("{*}url/{*}loc")]
         self.assertEqual(len(listed), len(set(listed)))
-        self.assertCountEqual(listed, canonical_urls)
+        self.assertCountEqual(listed, navigation.keys())
+
+        # A disconnected group can have inbound links on every page.
+        reachable = set()
+        pending = {SITE}
+        while pending:
+            current = pending.pop()
+            reachable.add(current)
+            pending.update((navigation[current] & navigation.keys()) - reachable)
+        self.assertFalse(set(listed) - reachable, f"Unreachable from home: {sorted(set(listed) - reachable)}")
+
         tree = ET.parse(output / "sitemap.xml")  # noqa: S314
         sitemap_text = (output / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn("sitemap-image/1.1", sitemap_text)
