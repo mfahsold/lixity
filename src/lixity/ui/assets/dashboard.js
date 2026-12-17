@@ -745,7 +745,7 @@ function jsonApi(url, options, responseType) {
 }
 
 function markerApi(payload) {
-  return window.LixityComponents.postJson(API + "/marker-" + payload._action, payload);
+  return window.LixityComponents.postJson(window.LixitySite.endpoint("marker-" + payload._action), payload);
 }
 function closeNoteField() {
   var editor = document.querySelector("[data-marker-editor]");
@@ -1256,7 +1256,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         }
         return;
       }
-      var response = await window.LixityComponents.request(API + (checking ? "/site-preflight" : "/site-export"), {
+      var response = await window.LixityComponents.request(window.LixitySite.endpoint(checking ? "site-preflight" : "site-export"), {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(payload),
       });

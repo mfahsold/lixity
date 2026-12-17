@@ -103,7 +103,7 @@ class PublicDemo:
     research: bool = True
     installed_manuscript_name: str | None = None
     publish_sources: bool = False
-    last_reviewed: str = "2026-12-07"
+    last_reviewed: str = "2026-12-17"
     publication_last_reviewed: str | None = None
     sitemap_images: tuple[tuple[str, str], ...] = ()
 
@@ -170,7 +170,6 @@ DEMOS = {
     'en': PublicDemo(
         'en', 'English', 'en_US', ('reader', 'companion'), (1, 2), (*DEMO_LAYOUT_PDFS, DOSSIER_PDF),
         installed_manuscript_name='harbour-manuscript.md', publish_sources=True,
-        publication_last_reviewed='2026-11-29',
         sitemap_images=(
             ('assets/research/hamburg-free-port-1900.jpg',
              'Historical Hamburg free-port plan by Richard Krause, circa 1900'),

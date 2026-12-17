@@ -6,11 +6,16 @@
   var nativeFetch = window.fetch.bind(window);
   var base = new URL(document.baseURI);
 
+  var snapshotRoot = "/api";
+  function endpoint(route, query, root) {
+    var prefix = root === undefined ? (document.body.dataset.api || "") : root;
+    return prefix + "/" + route + (query ? "?" + query : "");
+  }
   function canonical(value) {
     try {
       var url = new URL(value, base);
       if (url.origin !== base.origin || url.protocol !== base.protocol || url.username || url.password || url.hash ||
-          !url.pathname.startsWith("/api/")) return null;
+          !url.pathname.startsWith(snapshotRoot + "/")) return null;
       url.searchParams.sort();
       return url.pathname + url.search;
     } catch (_) { return null; }
@@ -27,6 +32,10 @@
   }
   window.LixitySite = {
     readOnly: readOnly,
+    endpoint: endpoint,
+    snapshotEndpoint: function(route, parameters) {
+      return endpoint(route, new URLSearchParams(parameters), snapshotRoot);
+    },
     publication: null,
     resourceUrl: function(value) {
       var mapped = resources.get(canonical(value));

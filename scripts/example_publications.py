@@ -33,7 +33,7 @@ from lixity.ui.asset_bundle import (
 )
 from lixity.ui.components import FAVICON_DATA_URI, script_json
 from scripts.build_demo_audio import read_reviewed_recording
-from scripts.build_public_site import page_path
+from scripts.build_public_site import home_path
 from scripts.example_project import (
     DEMO_MANUSCRIPT,
     DEMO_MANUSCRIPT_DE,
@@ -74,7 +74,7 @@ def _demo_home(document: str, demo: PublicDemo) -> str:
     translations = json.loads((ROOT / "scripts/sandbox.json").read_text(encoding="utf-8"))["translations"]
     label = html.escape(f'Lixity · {translations[demo.language]["homeLabel"]}')
     prefix = "../" * len(PurePosixPath(demo.directory).parts)
-    attrs = f'data-demo-home href="{prefix}{page_path(demo.language)}" aria-label="{label}" title="{label}"'
+    attrs = f'data-demo-home href="{home_path(demo.language, prefix)}" aria-label="{label}" title="{label}"'
     icon = f'<img src="{FAVICON_DATA_URI}" width="20" height="20" alt=""/>'
     brand = f'{icon}<span aria-hidden="true">Lixity</span>'
     document = _replace_once(

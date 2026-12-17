@@ -693,8 +693,8 @@ document.addEventListener("click", async function (event) {
       var context = detail.context || {};
       var external = context.external_reference;
       var sourceReturn = external ? zoteroOpenLink(external.library, external.item_key) : "";
-      var original = window.LixitySite.readOnly && window.LixitySite.resourceUrl('/api/site-resource?' +
-        new URLSearchParams({source_id: detail.id, version_id: detail.version_id}));
+      var original = window.LixitySite.readOnly && window.LixitySite.resourceUrl(window.LixitySite.snapshotEndpoint("site-resource",
+        {source_id: detail.id, version_id: detail.version_id}));
       var captureContext = compareAction + (!window.LixitySite.readOnly ? '<p class="ctl-note">' + escapeHtml(uiLabel("research_captures_hint")) + '</p>' : '') +
         (original ? '<p><a data-site-original-source href="' + escapeHtml(original) + '" download>' +
           escapeHtml(uiLabel("site_source_original")) + '</a></p>' : '') +

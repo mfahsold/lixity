@@ -772,6 +772,16 @@ class TestPagesStaging(unittest.TestCase):
         self.assertIn('href="../index-de.html"', document)
         self.assertLess(len(document.encode("utf-8")), 8_000, "The short path is a redirect, not a second homepage")
 
+    def test_public_demos_do_not_advertise_workspace_routes(self):
+        # Search Console attributed these apparent document paths to the reader.
+        assets = _staged_docs_site() / "demo/assets"
+        route = re.compile(
+            r"""["']/((?:research-record-prepare|paragraph-evidence|marker-|manuscript-import-preview|"""
+            r"""project-paths|site-preflight|api/|api/site-resource|api/research/media)(?=["'?]))"""
+        )
+        for bundle in ("publication.js", "report.js"):
+            self.assertEqual(route.findall((assets / bundle).read_text(encoding="utf-8")), [], bundle)
+
     def test_sitemap_covers_published_html_canonicals(self):
         output = _staged_docs_site()
         canonical_urls = []
@@ -1506,7 +1516,7 @@ class TestPublicLanguages(unittest.TestCase):
                 links = re.findall(r'data-demo-home href="([^"]+)" aria-label="Lixity · ([^"]+)"', document)
                 self.assertEqual(len(links), 2)
                 self.assertEqual(links[0], links[1])
-                target = "index.html" if language == "en" else f"index-{language}.html"
+                target = "" if language == "en" else f"index-{language}.html"
                 self.assertEqual(urljoin(f"/project/{demo.report_path}", links[0][0]), f"/project/{target}")
                 self.assertNotIn('role="img"', document)
 

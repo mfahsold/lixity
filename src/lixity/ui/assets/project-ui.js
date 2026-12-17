@@ -130,7 +130,7 @@ function processImportedFiles(files) {
       var dataUrl = String(e.target.result || "");
       var base64Content = dataUrl.indexOf(",") !== -1 ? dataUrl.split(",")[1] : dataUrl;
       try {
-        var apiUrl = (typeof API !== "undefined" ? API : (document.body.dataset.api || "")) + "/manuscript-import-preview";
+        var apiUrl = window.LixitySite.endpoint("manuscript-import-preview");
         var res = await window.LixityComponents.request(apiUrl, {
           method: "POST",
           headers: {"Content-Type": "application/json"},
@@ -849,7 +849,7 @@ if (openChooser) {
     chooseList.setAttribute("aria-busy", "true");
     chooseFolder.disabled = true;
     chooseMessage(uiLabel("wizard_choose_loading"), false);
-    var url = API + "/project-paths" + (path ? "?path=" + encodeURIComponent(path) : "");
+    var url = window.LixitySite.endpoint("project-paths", path ? "path=" + encodeURIComponent(path) : "");
     try {
       var response = await window.LixityComponents.request(url);
       var data = await response.json();

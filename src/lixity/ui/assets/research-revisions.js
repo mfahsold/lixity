@@ -843,7 +843,7 @@ if (researchRevisionDialog) {
     var session = revisionState.session;
     var reviewedCurrent = applying && revisionState.merge ? revisionState.merge.preview.current : null;
     var baseRevision = revisionState.merge ? revisionState.merge.baseRevision : revisionState.current.record.revision;
-    var response = await window.LixityComponents.request(API + "/research-record-prepare", {
+    var response = await window.LixityComponents.request(window.LixitySite.endpoint("research-record-prepare"), {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify(researchBoundPayload(Object.assign({kind: revisionState.kind, id: revisionState.id,
         base_revision: baseRevision, changes: changes, resolutions: resolutions || {}},

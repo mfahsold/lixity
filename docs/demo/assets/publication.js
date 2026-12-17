@@ -6,11 +6,16 @@
   var nativeFetch = window.fetch.bind(window);
   var base = new URL(document.baseURI);
 
+  var snapshotRoot = "/api";
+  function endpoint(route, query, root) {
+    var prefix = root === undefined ? (document.body.dataset.api || "") : root;
+    return prefix + "/" + route + (query ? "?" + query : "");
+  }
   function canonical(value) {
     try {
       var url = new URL(value, base);
       if (url.origin !== base.origin || url.protocol !== base.protocol || url.username || url.password || url.hash ||
-          !url.pathname.startsWith("/api/")) return null;
+          !url.pathname.startsWith(snapshotRoot + "/")) return null;
       url.searchParams.sort();
       return url.pathname + url.search;
     } catch (_) { return null; }
@@ -27,6 +32,10 @@
   }
   window.LixitySite = {
     readOnly: readOnly,
+    endpoint: endpoint,
+    snapshotEndpoint: function(route, parameters) {
+      return endpoint(route, new URLSearchParams(parameters), snapshotRoot);
+    },
     publication: null,
     resourceUrl: function(value) {
       var mapped = resources.get(canonical(value));
@@ -2451,7 +2460,7 @@ async function loadParagraphEvidence(id) {
   if (!view || typeof batch !== "string" || entry[3]) return entry?.[3];
   if (!paragraphEvidenceRequests.has(batch)) {
     var query = new URLSearchParams({view:view, batch:batch});
-    var request = LixityComponents.jsonApi(document.body.dataset.api + "/paragraph-evidence?" + query)
+    var request = LixityComponents.jsonApi(window.LixitySite.endpoint("paragraph-evidence", query))
       .then(function(data) {
         if (!data.ok || data.schema_version !== "lixity-paragraph-evidence-batch/1" ||
             document.body.dataset.paragraphEvidenceView !== view ||
@@ -4464,7 +4473,7 @@ function jsonApi(url, options, responseType) {
 }
 
 function markerApi(payload) {
-  return window.LixityComponents.postJson(API + "/marker-" + payload._action, payload);
+  return window.LixityComponents.postJson(window.LixitySite.endpoint("marker-" + payload._action), payload);
 }
 function closeNoteField() {
   var editor = document.querySelector("[data-marker-editor]");
@@ -4975,7 +4984,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         }
         return;
       }
-      var response = await window.LixityComponents.request(API + (checking ? "/site-preflight" : "/site-export"), {
+      var response = await window.LixityComponents.request(window.LixitySite.endpoint(checking ? "site-preflight" : "site-export"), {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(payload),
       });
@@ -9637,8 +9646,8 @@ document.addEventListener("click", async function (event) {
       var context = detail.context || {};
       var external = context.external_reference;
       var sourceReturn = external ? zoteroOpenLink(external.library, external.item_key) : "";
-      var original = window.LixitySite.readOnly && window.LixitySite.resourceUrl('/api/site-resource?' +
-        new URLSearchParams({source_id: detail.id, version_id: detail.version_id}));
+      var original = window.LixitySite.readOnly && window.LixitySite.resourceUrl(window.LixitySite.snapshotEndpoint("site-resource",
+        {source_id: detail.id, version_id: detail.version_id}));
       var captureContext = compareAction + (!window.LixitySite.readOnly ? '<p class="ctl-note">' + escapeHtml(uiLabel("research_captures_hint")) + '</p>' : '') +
         (original ? '<p><a data-site-original-source href="' + escapeHtml(original) + '" download>' +
           escapeHtml(uiLabel("site_source_original")) + '</a></p>' : '') +
@@ -11321,7 +11330,7 @@ if (researchRevisionDialog) {
     var session = revisionState.session;
     var reviewedCurrent = applying && revisionState.merge ? revisionState.merge.preview.current : null;
     var baseRevision = revisionState.merge ? revisionState.merge.baseRevision : revisionState.current.record.revision;
-    var response = await window.LixityComponents.request(API + "/research-record-prepare", {
+    var response = await window.LixityComponents.request(window.LixitySite.endpoint("research-record-prepare"), {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify(researchBoundPayload(Object.assign({kind: revisionState.kind, id: revisionState.id,
         base_revision: baseRevision, changes: changes, resolutions: resolutions || {}},
@@ -12116,7 +12125,7 @@ function processImportedFiles(files) {
       var dataUrl = String(e.target.result || "");
       var base64Content = dataUrl.indexOf(",") !== -1 ? dataUrl.split(",")[1] : dataUrl;
       try {
-        var apiUrl = (typeof API !== "undefined" ? API : (document.body.dataset.api || "")) + "/manuscript-import-preview";
+        var apiUrl = window.LixitySite.endpoint("manuscript-import-preview");
         var res = await window.LixityComponents.request(apiUrl, {
           method: "POST",
           headers: {"Content-Type": "application/json"},
@@ -12835,7 +12844,7 @@ if (openChooser) {
     chooseList.setAttribute("aria-busy", "true");
     chooseFolder.disabled = true;
     chooseMessage(uiLabel("wizard_choose_loading"), false);
-    var url = API + "/project-paths" + (path ? "?path=" + encodeURIComponent(path) : "");
+    var url = window.LixitySite.endpoint("project-paths", path ? "path=" + encodeURIComponent(path) : "");
     try {
       var response = await window.LixityComponents.request(url);
       var data = await response.json();
@@ -13403,8 +13412,9 @@ window.LixityManuscriptLinks = {
         !(media ? mediaTypes : ["image/png", "image/jpeg"]).includes(image.media_type)) return null;
     var pin = target.exec("lixity:image/" + image.source_id + "/" + image.source_version_id);
     if (!pin) return null;
-    var url = (media ? "/api/research/media?project_id=" : "/api/research/image?project_id=") + encodeURIComponent(context.project_id) +
-      "&source_id=" + encodeURIComponent(pin[1]) + "&version_id=" + encodeURIComponent(pin[2]);
+    var url = window.LixitySite.snapshotEndpoint(media ? "research/media" : "research/image", {
+      project_id: context.project_id, source_id: pin[1], version_id: pin[2]
+    });
     return window.LixitySite.readOnly ? window.LixitySite.resourceUrl(url) : (document.body.dataset.api || "/api").replace(/\/api$/, "") + url;
   }
   function sourceContextHtml(image, collapsed) {
@@ -14723,7 +14733,7 @@ window.LixityManuscriptLinks = {
   }
   function sourceLink(citation) {
     if (!citation.source_id || !citation.source_version_id) return "";
-    var href = window.LixitySite.resourceUrl("/api/site-resource?" + new URLSearchParams({
+    var href = window.LixitySite.resourceUrl(window.LixitySite.snapshotEndpoint("site-resource", {
       source_id:citation.source_id, version_id:citation.source_version_id}));
     return href ? '<p><a href="' + escapeHtml(href) + '" download>' + escapeHtml(uiLabel("site_source_original")) + '</a></p>' : '';
   }

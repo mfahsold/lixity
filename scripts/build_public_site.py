@@ -123,7 +123,7 @@ def _read_locales(base: Path) -> dict[str, dict[str, str]]:
             for lang in LANGUAGES}
 
 
-def _home_path(lang: str, prefix: str = '') -> str:
+def home_path(lang: str, prefix: str = '') -> str:
     return (prefix or './') if lang == 'en' else prefix + page_path(lang)
 
 
@@ -132,7 +132,7 @@ def _demo_entry_path(lang: str) -> str:
 
 
 def _navigation(lang: str, content: dict[str, str], prefix: str) -> dict[str, tuple[str, str, str]]:
-    home = _home_path(lang, prefix) if prefix else ''
+    home = home_path(lang, prefix) if prefix else ''
     demo = DEMOS[lang]
     return {
         'nav-demo': (prefix + demo.report_path, demo.language, content['product']),
@@ -159,7 +159,7 @@ def _render_header(
     if path is None:
         brand_attributes = ' aria-current="page"'
         choices = '\n'.join(
-            f'<a href="{page_path(code)}" lang="{code}" hreflang="{code}"'
+            f'<a href="{home_path(code)}" lang="{code}" hreflang="{code}"'
             + (' aria-current="page"' if code == lang else '') + f'>{name}</a>'
             for code, name in LANGUAGES.items()
         )
@@ -176,7 +176,7 @@ def _render_header(
         data = json.dumps(translations, ensure_ascii=False).replace('<', '\\u003c')
         sandbox_navigation = f'\n<script type="application/json" id="sandbox-navigation">{data}</script>'
     return template.substitute(
-        prefix=prefix, home=_home_path(lang, prefix), brand_attributes=brand_attributes,
+        prefix=prefix, home=home_path(lang, prefix), brand_attributes=brand_attributes,
         links='\n'.join(links), language_control=language_control,
     ).strip() + sandbox_navigation
 
@@ -184,7 +184,7 @@ def _render_header(
 def _render_footer(template: Template, locales: dict[str, dict[str, str]], lang: str, path: Path) -> str:
     content = locales[lang]
     prefix = '../' * (len(path.parts) - 1)
-    home = _home_path(lang, prefix)
+    home = home_path(lang, prefix)
     articles = 'index.html' if path.parent == BLOG_INDEX.parent else f'{prefix}blog/index.html'
     links = [
         (f'{home}#guides', content['all_docs_link']),
@@ -552,7 +552,7 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         fields['share_image_alt'] = html.escape(home_share_card_alt(content), quote=True)
         fields['tour_anchor'] = TOUR_ANCHOR
         fields['tour_share_url'] = tour_share_url(lang)
-        fields['home_path'] = _home_path(lang)
+        fields['home_path'] = home_path(lang)
         fields['site_header'] = _render_header(header, dictionaries, lang)
         fields['back_top'] = _render_back_top(back_top, dictionaries, lang)
         edition = WORKSHOP['editions'][lang]
@@ -744,7 +744,7 @@ def _sandbox_config(base: Path) -> dict:
                 raise ValueError(f'Unknown sandbox preset {preset!r}')
             settings['presetLanguages'][preset] = lang
         settings['presetLanguages'][settings['drafts'][lang]] = lang
-        labels['receiptGuide'] = _home_path(lang, '../') + '#scene' if edition['demo_entry'] == '#scene' else '../' + edition['demo_entry']
+        labels['receiptGuide'] = home_path(lang, '../') + '#scene' if edition['demo_entry'] == '#scene' else '../' + edition['demo_entry']
         labels['installLanguage'] = edition['guide_language']
         labels['installGuide'] = '../guides/' + edition['install'] + '#desktop'
         for key in ('s', 'm', 'c', 'stickyGuide', 'echoGuide'):
@@ -831,7 +831,7 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]], *,
         interface = edition['interface']
         fields.update(_png_fields(base, 'share', home_share_card_path(lang)))
         fields.update(
-            lang=lang, home=_home_path(lang, "../"), canonical=BASE + demo.echo_path, alternates=alternates,
+            lang=lang, home=home_path(lang, "../"), canonical=BASE + demo.echo_path, alternates=alternates,
             share_image_url=BASE + fields['share_image'], share_image_alt=html.escape(home_share_card_alt(content)),
             header=_render_header(header, locales, lang, path),
             footer=_render_footer(footer, locales, lang, path),

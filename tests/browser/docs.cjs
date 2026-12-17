@@ -1297,7 +1297,7 @@ async function checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch) 
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
     await expect(page.locator('body')).toHaveAttribute('data-read-only', 'true');
     const brand = page.locator('a.product-name[data-demo-home]');
-    const destination = site + (home || 'index.html');
+    const destination = site + home;
     assert.equal(await brand.evaluate(a => a.href), destination);
     if (!javaScriptEnabled) {
       await expect(page.locator('#chapters .ptext p').first()).toBeVisible();

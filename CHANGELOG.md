@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Link English demo visitors directly to the canonical homepage and build
+  workspace requests and offline resource keys from relative route names.
+
 - Clear outdated excerpt previews as soon as the options change. Copy and
   download require a successful preview for the current selection.
 

@@ -37,7 +37,7 @@
   }
   function sourceLink(citation) {
     if (!citation.source_id || !citation.source_version_id) return "";
-    var href = window.LixitySite.resourceUrl("/api/site-resource?" + new URLSearchParams({
+    var href = window.LixitySite.resourceUrl(window.LixitySite.snapshotEndpoint("site-resource", {
       source_id:citation.source_id, version_id:citation.source_version_id}));
     return href ? '<p><a href="' + escapeHtml(href) + '" download>' + escapeHtml(uiLabel("site_source_original")) + '</a></p>' : '';
   }

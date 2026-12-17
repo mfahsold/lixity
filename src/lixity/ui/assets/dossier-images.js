@@ -61,8 +61,9 @@
         !(media ? mediaTypes : ["image/png", "image/jpeg"]).includes(image.media_type)) return null;
     var pin = target.exec("lixity:image/" + image.source_id + "/" + image.source_version_id);
     if (!pin) return null;
-    var url = (media ? "/api/research/media?project_id=" : "/api/research/image?project_id=") + encodeURIComponent(context.project_id) +
-      "&source_id=" + encodeURIComponent(pin[1]) + "&version_id=" + encodeURIComponent(pin[2]);
+    var url = window.LixitySite.snapshotEndpoint(media ? "research/media" : "research/image", {
+      project_id: context.project_id, source_id: pin[1], version_id: pin[2]
+    });
     return window.LixitySite.readOnly ? window.LixitySite.resourceUrl(url) : (document.body.dataset.api || "/api").replace(/\/api$/, "") + url;
   }
   function sourceContextHtml(image, collapsed) {

@@ -314,7 +314,7 @@ async function loadParagraphEvidence(id) {
   if (!view || typeof batch !== "string" || entry[3]) return entry?.[3];
   if (!paragraphEvidenceRequests.has(batch)) {
     var query = new URLSearchParams({view:view, batch:batch});
-    var request = LixityComponents.jsonApi(document.body.dataset.api + "/paragraph-evidence?" + query)
+    var request = LixityComponents.jsonApi(window.LixitySite.endpoint("paragraph-evidence", query))
       .then(function(data) {
         if (!data.ok || data.schema_version !== "lixity-paragraph-evidence-batch/1" ||
             document.body.dataset.paragraphEvidenceView !== view ||
