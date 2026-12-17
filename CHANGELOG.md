@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Preview a sentence omission in the local manuscript editor. Review
+  the cut in context and save it explicitly, even when the same sentence
+  appears elsewhere. The public trial remains read-only.
+
 - Compare pattern counts and open newly matched wording after editing
   a single paragraph directly from a marked example. Keep the comparison
   visible on narrow screens when a distant chapter finishes loading.

@@ -39,6 +39,13 @@ its details even if the original paragraph appeared twice. Choose **Compare
 paragraph** again to start from the saved wording. You can compare earlier
 revisions in the editor.
 
+To try a cut, open **Paragraph details**, choose **How does the paragraph
+read without one sentence?** and select **Hide sentence**. Read the next
+paragraph alongside it if you like. In an editable project, **Preview in
+manuscript** carries just the shortened paragraph into the comparison.
+The following paragraph stays intact. Use **Show sentence again** to undo
+the trial before opening the comparison.
+
 You can also open a marked example and edit its paragraph directly.
 Save and close the editor to compare the original with the revised
 paragraph. Lixity skips the comparison if the paragraph only moved,

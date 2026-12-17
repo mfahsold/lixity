@@ -1683,12 +1683,17 @@
   document.addEventListener('visibilitychange', () => {if (document.hidden) flush();});
   // Keep shortcuts from the read-only manuscript layer away from the editor.
   host.addEventListener('keydown', event => event.stopPropagation());
+  function canPreviewParagraph(panel, original, draft) {
+    return Boolean(panel?.isConnected && chapters.contains(panel) && document.body.dataset.manuscriptSourceSha256 &&
+      !dirty && !inflight && draft?.trim() && draft !== original);
+  }
   window.LixityManuscriptEditor = {
+    canPreviewParagraph,
     openAtLine: line => open(line),
     openReviewComparison,
     async openParagraphComparison(panel, quote, replacement) {
       const revision = document.body.dataset.manuscriptSourceSha256;
-      if (!revision || !panel.isConnected || !await open(Number(panel.dataset.start), panel)) return;
+      if (!canPreviewParagraph(panel, quote, replacement) || !await open(Number(panel.dataset.start), panel)) return;
       if (section.hidden || dirty || inflight) return;
       versions.open = true;
       await compareVersions({panel, quote, replacement, revision});

@@ -11,11 +11,13 @@ async function checkRevisionPreview(page) {
   await trial.locator('..').locator('summary').click();
   const omitted = await trial.locator('mark').textContent();
   assert.ok(omitted && original.startsWith(omitted));
-  const toggle = trial.locator('button'), preview = trial.locator('p[aria-live]');
+  const toggle = trial.locator('button[data-omitted]'), preview = trial.locator('p[aria-live]');
   const prompt = trial.locator('[role="status"]');
   const label = key => page.evaluate(name => uiLabel(name), key);
   assert.ok(await trial.locator('option').count() >= 3);
   await toggle.click();
+  const editable = await page.evaluate(() => Boolean(window.LixityManuscriptEditor));
+  assert.equal(await trial.locator('[data-reader-action=preview-omission]').isVisible(), editable);
   assert.equal(await prompt.textContent(), await label('reading_without_first'));
   assert.equal(await preview.textContent(), original.slice(omitted.length).trim());
   assert.equal(await prose.textContent(), original);
@@ -65,7 +67,7 @@ async function checkLedgerClue(page) {
   const original = await panel.locator('.ptext-inner > p').textContent();
   await panel.locator('.reader-paragraph-actions').press('Enter');
   await page.locator('#manuscript-context-menu [data-reader-action="values"]').press('Enter');
-  const trial = page.locator('.reader-sentence-trial'), toggle = trial.locator('button');
+  const trial = page.locator('.reader-sentence-trial'), toggle = trial.locator('button[data-omitted]');
   await trial.locator('..').locator('summary').click();
   await trial.locator('select').selectOption('1');
   await toggle.press('Enter');

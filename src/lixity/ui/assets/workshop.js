@@ -48,9 +48,8 @@
   });
   previewDraft.id = 'workshop-preview-draft';
   function canPreview(draft) {
-    return current === passage && draft.selected && draft[draft.selected].trim() &&
-      draft[draft.selected] !== draft.original && passage.panel.isConnected &&
-      window.LixityManuscriptEditor?.openParagraphComparison && !window.LixityManuscriptEditor.isDirty();
+    return current === passage && draft.selected &&
+      window.LixityManuscriptEditor?.canPreviewParagraph(passage.panel, draft.original, draft[draft.selected]);
   }
   const hint = element('p', copy.workshop_hint, 'ctl-note');
   const toggle = element('label', '', 'workshop-marks');

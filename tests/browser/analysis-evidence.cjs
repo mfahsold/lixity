@@ -216,7 +216,7 @@ async function trialFromEvidence(page, panel, index) {
   const action = page.locator('#analysis-evidence-trial');
   assert.equal(await action.innerText(), await page.evaluate(() => uiLabel('reading_sentence_trial')));
   await action.press('Enter');
-  const trial = page.locator('.reader-sentence-trial'), toggle = trial.locator('button');
+  const trial = page.locator('.reader-sentence-trial'), toggle = trial.locator('button[data-omitted]');
   await toggle.waitFor();
   await settle(page);
   assert.equal(await trial.locator('select').inputValue(), String(index));
@@ -231,7 +231,8 @@ async function trialFromEvidence(page, panel, index) {
   const before = await trial.locator('mark').evaluate(mark => mark.previousSibling.textContent);
   assert.equal(before.length, start, 'The same quote may occur more than once');
   await toggle.press('Enter');
-  assert.equal(await trial.locator('p[aria-live]').textContent(), (before + original.slice(before.length + quote.length)).trim());
+  const after = original.slice(before.length + quote.length);
+  assert.equal(await trial.locator('p[aria-live]').textContent(), (before.trimEnd() + ' ' + after.trimStart()).trim());
   await toggle.press('Enter');
   assert.equal(await trial.locator('p[aria-live]').textContent(), original);
   assert.equal(await panel.locator('.ptext-inner > p').textContent(), original);
@@ -275,7 +276,7 @@ async function sentenceTrials(browser) {
       assert.ok(await trial.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
       await trial.locator('select').selectOption('1');
       assert.equal(await trial.locator('mark').textContent(), 'The gate was opened slowly.');
-      const toggle = trial.locator('button'), passage = trial.locator('p[aria-live]');
+      const toggle = trial.locator('button[data-omitted]'), passage = trial.locator('p[aria-live]');
       await toggle.press('Enter');
       assert.equal(await passage.innerText(), original.replace('The gate was opened slowly. ', ''));
       assert.equal(await panel.locator('.ptext-inner > p').textContent(), original);
@@ -1540,7 +1541,7 @@ async function verifyInlineMarkPreferences(browser, url) {
         await page.locator('#analysis-evidence-trial').press('Enter');
         const trial = page.locator('.reader-sentence-trial');
         assert.equal(await trial.locator('mark').textContent(), 'Das Glas klirrte.');
-        await trial.locator('button').press('Enter');
+        await trial.locator('button[data-omitted]').press('Enter');
         assert.equal(await trial.locator('p[aria-live]').innerText(), 'Mara zögerte. Sie blieb stehen.');
         await page.keyboard.press('Escape');
         await trial.waitFor({state:'hidden'});

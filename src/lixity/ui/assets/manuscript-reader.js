@@ -1209,6 +1209,13 @@
     if (index === count - 1) return uiLabel("reading_without_last");
     return uiLabel("reading_without_middle");
   }
+  function joinOmission(before, after) {
+    // Adjust only the edges of the cut, preserving spacing elsewhere.
+    if (!before) return after.trimStart();
+    if (!after) return before.trimEnd();
+    if (before.endsWith(" ") && after.startsWith(" ")) return before + after.slice(1);
+    return before + after;
+  }
   function sentenceComparison(panel, preview, body, index = 0) {
     var picker = document.createElement("select");
     picker.className = "ctl";
@@ -1226,6 +1233,13 @@
     var question = document.createElement("p"); question.className = "ctl-note";
     question.setAttribute("role", "status");
     var includeNext = false;
+    var editor = window.LixityManuscriptEditor, shorter = "";
+    var compare = editor && actionButton("preview-omission", "editor_compare_passage", false);
+    if (compare) compare.addEventListener("click", function() {
+      if (inspectorTarget === panel && compare.isConnected && shorter && preview.valid()) {
+        void editor.openParagraphComparison(panel, preview.text, shorter);
+      }
+    });
     function updateQuestion(omit) {
       if (!preview.valid()) {
         body.textContent = uiLabel("evidence_unavailable");
@@ -1241,8 +1255,10 @@
       var before = preview.text.slice(0, span.start), after = preview.text.slice(span.end);
       toggle.textContent = uiLabel(omit ? "reading_restore_sentence" : "reading_omit_sentence");
       toggle.dataset.omitted = String(omit);
+      shorter = omit ? joinOmission(before, after) : "";
+      if (compare) compare.hidden = !editor.canPreviewParagraph(panel, preview.text, shorter);
       if (omit) {
-        passage.textContent = (before + after).trim();
+        passage.textContent = shorter;
       } else {
         var selected = document.createElement("mark"); selected.textContent = span.quote;
         passage.replaceChildren(before, selected, after);
@@ -1256,6 +1272,7 @@
       if (updateQuestion(toggle.dataset.omitted === "true")) fitContinuation(label, toggle, passage);
     });
     body.appendChild(question);
+    if (compare) body.appendChild(compare);
     draw(false);
   }
   function revealSentenceTrial(body) {

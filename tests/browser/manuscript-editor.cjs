@@ -5,6 +5,52 @@ const {awaitHeld} = require('./support/await-held.cjs');
 const {startEditorProject} = require('./support/editor-project.cjs');
 const {launchChromium, launchFirefox, modShortcut} = require('../../scripts/browser_tools.cjs');
 
+async function checkSentenceOmission(browser) {
+  const opening = '# Chapter\n\nA quiet morning beside the river.\n\n';
+  const paragraph = 'Mara waited. She must go. Jonas knocked.';
+  const ending = '\n\nShe must go.\n';
+  const original = opening + paragraph + ending;
+  const project = await startEditorProject(original, {prefix:'lixity-omission-'});
+  const page = await browser.newPage({viewport:{width:320,height:680}});
+  page.setDefaultTimeout(10000);
+  try {
+    await page.goto(project.base);
+    const panel = page.locator('#chapters .ptext').nth(1);
+    await panel.locator('.reader-paragraph-actions').click();
+    await page.locator('#manuscript-context-menu [data-reader-action=values]').click();
+    const trial = page.locator('#reader-inspector-body .reader-sentence-trial');
+    await trial.locator('..').locator('summary').click();
+    const preview = trial.locator('[data-reader-action=preview-omission]');
+    const toggle = trial.locator('button[data-omitted]');
+    await trial.locator('select').selectOption('1');
+    assert.ok(await preview.isHidden());
+    await toggle.click();
+    await preview.waitFor();
+    await toggle.click();
+    assert.ok(await preview.isHidden());
+    await toggle.click();
+    await trial.locator('input[type=checkbox]').check();
+    const shorter = 'Mara waited. Jonas knocked.';
+    assert.equal(await trial.locator('p[aria-live]').textContent(), shorter);
+    await preview.press('Enter');
+    const draft = page.locator('#manuscript-comparison-draft');
+    await draft.waitFor();
+    const expected = opening + shorter + ending;
+    assert.equal(await draft.inputValue(), expected);
+    await page.locator('#manuscript-comparison-use').click();
+    assert.equal(fs.readFileSync(project.source, 'utf8'), original);
+    await page.locator('#manuscript-save').click();
+    await page.locator('#manuscript-save-status[data-state=saved]').waitFor();
+    assert.equal(fs.readFileSync(project.source, 'utf8'), expected);
+    await Promise.all([page.waitForNavigation(), page.locator('#manuscript-close').click()]);
+    await page.locator('.reader-revision-matches').filter({hasText:'1 → 0'}).waitFor();
+    assert.equal(await page.locator('.reader-inspector-target .ptext-inner > p').textContent(), shorter);
+  } finally {
+    await page.close();
+    await project.close();
+  }
+}
+
 async function checkWorkshopProposal(browser) {
   const line = 'The letter was written. It must go. It might wait. It must arrive.';
   const original = '# Chapter\n\nA quiet morning beside the river.\n\n' + line + '\n\n' + line + '\n';
@@ -155,6 +201,7 @@ async function holdRead(page, urlPattern) {
   let browser;
   try {
     browser = await (process.argv.includes('--firefox') ? launchFirefox() : launchChromium());
+    await checkSentenceOmission(browser);
     await checkWorkshopProposal(browser);
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
     page.setDefaultTimeout(15000);
