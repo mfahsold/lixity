@@ -870,3 +870,38 @@ def test_repeated_phrase_without_chapter_locations_has_no_jump():
     html = render_motifs_panel(report)
     assert '<tr><td class="name">Here &amp; there</td><td class="num">3</td>' in html
     assert "data-jump" not in html
+
+
+def test_character_reader_links_follow_aliases_and_fall_back_for_unaligned_prose():
+    from dataclasses import replace
+
+    from lixity.characters import ResolvedCharacters, presence_report, reader_character_report
+    from lixity.config import resolve_thresholds
+    from lixity.pipeline import analyze_document
+    from lixity.ui.narration import render_characters_panel
+
+    text = (
+        "## Start\n\nMarathon.\n\n**Mai** called Mara.\n\nMara left.\n\n"
+        "## Gap\n\nShe waited.\n\n## Return\n\nRain.\n\n“Where is MAI?”\n\nMara smiled."
+    )
+    config = CorpusConfig(language="en")
+    selection = ResolvedCharacters({"Mara|Mai": "Mara"})
+    paragraphs = list(analyze_document(text, config, resolve_thresholds(project_config={})).paragraphs)
+    report = reader_character_report(text, selection, config, paragraphs)
+    assert report is not None
+    figure, = report["figures"]
+    assert figure["mentions"] == 5
+    assert figure["reader_paragraphs"] == {1: [1, 2], 3: [5, 6]}
+    assert "reader_paragraphs" not in presence_report(text, selection.names, config)["figures"][0]
+    labels = get_language_profile("en").labels
+
+    def links(data):
+        panel = ElementTree.fromstring(render_characters_panel(data, [], labels, "en"))  # noqa: S314
+        return [[a.get("href") for a in group.iter("a")] for group in panel.findall(".//details[@class='character-review']")]
+
+    assert links(report) == [["#p-1", "#p-2"], ["#p-2", "#p-5"]]
+    paragraphs[5] = replace(paragraphs[5], text="A different version.")
+    assert links(reader_character_report(text, selection, config, paragraphs)) == [["#p-2", "#ch-3"]]
+    crossing = reader_character_report(text, ResolvedCharacters({r"Mara\.\s+Mara": "Mai"}), config, paragraphs)
+    assert crossing["figures"][0]["mentions"] == 1
+    assert "reader_paragraphs" not in crossing["figures"][0]

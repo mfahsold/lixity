@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Follow character mentions to specific paragraphs, compare mentions on
+  either side of a gap and return to the same link in the character overview.
+
 - Keep the following paragraph in view while hiding and restoring a sentence.
   A reading question helps check what readers can infer across the two paragraphs.
 

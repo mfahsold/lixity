@@ -53,8 +53,12 @@ function activate(el) {
   if (el.hasAttribute("data-layer")) selectAnalysisMetric(key);
   var jump = el.getAttribute("data-jump");
   var target = jump ? document.querySelector(jump) : null;
-  if (target && key && target.closest("#chapters")) rememberPassageLocation(target);
-  if (target) scrollAndFlash(target, {analysisVisible: el.hasAttribute("data-layer") ? true : undefined});
+  var character = el.closest(".character-review");
+  if (target && (key || character) && target.closest("#chapters")) rememberPassageLocation(target);
+  if (target) scrollAndFlash(target, {
+    analysisVisible: el.hasAttribute("data-layer") ? true : undefined,
+    characterLink: character ? el : null
+  });
 }
 
 function jumpToLine(row) {

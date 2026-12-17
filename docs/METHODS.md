@@ -1966,7 +1966,12 @@ they do not estimate literary quality or a reader's experienced immersion.
   measured name mentions, including configured aliases. It groups first mentions
   by chapter (at least two names), most new names first, and ranks consecutive
   mentions in chapters `a` and `b` by the positive gap `b - a - 1`. Ties use
-  chapter order. Links open the relevant chapters. For similar spellings, it
+  chapter order. The reader maps the same match spans to paragraphs only when
+  their joined text equals the measured chapter prose and each match falls
+  within one paragraph. Gap links use the last and first matching paragraphs
+  on either side, with chapter links as a fallback. The agency question pairs
+  the first two distinct matching paragraphs in manuscript order for figures
+  with fully aligned chapters. No speaker or action is inferred. For similar spellings, it
   compares mentioned display names within the character profile length limit
   (100 code points), keeping distinct forms after case folding and NFC
   normalization. Names of at least three code points may differ by one insertion,

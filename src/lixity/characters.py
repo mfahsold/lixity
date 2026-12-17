@@ -10,10 +10,11 @@ so aliases can be combined ("Matthias|Matze").
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -21,6 +22,9 @@ from .dialogue import character_voice_profiles
 from .markdown_parser import prose_text, split_chapters
 from .models import CorpusConfig
 from .project_metadata import validate_metadata_text
+
+if TYPE_CHECKING:
+    from .style_profile import ParagraphProfile
 
 Names = Mapping[str, str] | Sequence[str]
 MAX_CHARACTER_NAME_CHARS = 100
@@ -165,6 +169,50 @@ def character_presence(
     ``{"Matthias|Matze": "Matthias"}``.
     """
     config = config or CorpusConfig()
+    return _measure_presence(split_chapters(text, config), names, case_sensitive, (), {})
+
+
+def _paragraph_starts(
+    paragraphs: Sequence[ParagraphProfile], chapters: Sequence[tuple[int, str]],
+) -> dict[int, tuple[list[int], list[int]]]:
+    """Only align chapters whose complete measured prose matches the reader."""
+    groups: dict[int, list[int]] = {}
+    for index, paragraph in enumerate(paragraphs):
+        groups.setdefault(paragraph.chapter_num, []).append(index)
+    result = {}
+    for number, prose in chapters:
+        indices = groups.get(number)
+        if not indices or "\n\n".join(paragraphs[i].text for i in indices) != prose:
+            continue
+        starts = []
+        offset = 0
+        for index in indices:
+            starts.append(offset)
+            offset += len(paragraphs[index].text) + 2
+        result[number] = starts, indices
+    return result
+
+
+def _mention_paragraphs(
+    spans: Sequence[tuple[int, int]], starts: list[int], indices: list[int],
+    paragraphs: Sequence[ParagraphProfile],
+) -> list[int]:
+    """Keep distinct paragraphs in reading order. Never guess across a boundary."""
+    hits: list[int] = []
+    for start, end in spans:
+        slot = bisect_right(starts, start) - 1
+        index = indices[slot]
+        if start == end or end > starts[slot] + len(paragraphs[index].text):
+            return []
+        if not hits or index != hits[-1]:
+            hits.append(index)
+    return hits
+
+
+def _measure_presence(
+    chapters: Sequence[tuple[int, str, str]], names: Names, case_sensitive: bool,
+    paragraphs: Sequence[ParagraphProfile], locations: dict[str, dict[int, list[int]]],
+) -> list[CharacterPresence]:
     names = resolve_character_settings(names, {}).names
     patterns: dict[str, list[re.Pattern[str]]] = {}
     entries = names.items() if isinstance(names, Mapping) else ((name, name) for name in names)
@@ -176,16 +224,21 @@ def character_presence(
             "(no NER — the caller supplies the names)"
         )
 
-    chapters = split_chapters(text, config)
-
     results: list[CharacterPresence] = []
     chapter_prose = [(number, prose_text(body, _front_matter=False)) for number, _title, body in chapters]
+    aligned = _paragraph_starts(paragraphs, chapter_prose) if paragraphs else {}
     for label, aliases in patterns.items():
         per_chapter: dict[int, int] = {}
         for number, clean in chapter_prose:
-            hits = len(_mention_spans(clean, aliases))
-            if hits:
-                per_chapter[number] = hits
+            spans = _mention_spans(clean, aliases)
+            if not spans:
+                continue
+            per_chapter[number] = len(spans)
+            if number in aligned:
+                starts, indices = aligned[number]
+                hits = _mention_paragraphs(spans, starts, indices, paragraphs)
+                if hits:
+                    locations.setdefault(label, {})[number] = hits
         present = sorted(per_chapter)
         first = present[0] if present else None
         last = present[-1] if present else None
@@ -238,6 +291,17 @@ def pov_chapters_map(declared_pov: Mapping[str, Sequence[int]]) -> dict[int, lis
     return by_chapter
 
 
+def reader_character_report(
+    text: str, selection: ResolvedCharacters, config: CorpusConfig, paragraphs: Sequence[ParagraphProfile],
+) -> dict[str, Any] | None:
+    """Supply private paragraph positions only to the reader, never to report exports."""
+    if not selection.names:
+        return None
+    return presence_report(
+        text, selection.names, config, declared_pov=selection.declared_pov, _reader_paragraphs=paragraphs,
+    )
+
+
 def presence_report(
     text: str,
     names: Mapping[str, str] | Sequence[str],
@@ -245,6 +309,7 @@ def presence_report(
     declared_pov: Mapping[str, Sequence[int]] | None = None,
     case_sensitive: bool = False,
     _include_narrator_and_interactions: bool = True,
+    _reader_paragraphs: Sequence[ParagraphProfile] = (),
 ) -> dict[str, Any]:
     """Name-mention report preserving legacy presence keys and separate POV metadata.
 
@@ -252,7 +317,8 @@ def presence_report(
     """
     config = config or CorpusConfig()
     chapters = split_chapters(text, config)
-    figures = character_presence(text, names, config, case_sensitive=case_sensitive)
+    locations: dict[str, dict[int, list[int]]] = {}
+    figures = _measure_presence(chapters, names, case_sensitive, _reader_paragraphs, locations)
     declared = declared_pov or {}
     if set(declared) - {figure.name for figure in figures}:
         raise ValueError("Declared POV must identify a selected character")
@@ -263,6 +329,8 @@ def presence_report(
     declared_figures = 0
     for figure in figures:
         item = figure.to_dict(total_chapters)
+        if figure.name in locations:
+            item["reader_paragraphs"] = locations[figure.name]
         if figure.name in declared:
             values = list(declared[figure.name])
             if any(type(number) is not int or number not in numbers for number in values):

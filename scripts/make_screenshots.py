@@ -165,7 +165,7 @@ def render_research_workspace(research_fixture: dict, **options) -> str:
                 text, config, None, premeasured_chapters=analysis.metrics.chapters
             ),
             dialogue=dialogue_report(text, config).to_dict(),
-            characters=presence_report(text, ["Mara", "Ivo", "Hansen"], config),
+            characters=presence_report(text, ["Mara", "Ivo", "Hansen"], config, _reader_paragraphs=analysis.paragraphs),
             pacing=pacing_report(text, config).to_dict(),
             motifs=motif_report(text, None, config).to_dict(),
             showing=showing_report(text, config, metrics=analysis.metrics).to_dict(),
@@ -658,7 +658,8 @@ def _prepare_static_captures(args: argparse.Namespace, parser: argparse.Argument
         paragraph_evidence=analysis.evidence,
         status=status,
         dialogue=dialogue_report(text, config).to_dict(),
-        characters=presence_report(text, char_names, config) if char_names else None,
+        characters=presence_report(text, char_names, config, _reader_paragraphs=analysis.paragraphs)
+        if char_names else None,
         pacing=pacing_report(text, config).to_dict(),
         scenes=scenes,
         motifs=motif_report(text, None, config).to_dict(),

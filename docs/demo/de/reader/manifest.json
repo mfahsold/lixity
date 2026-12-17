@@ -18,7 +18,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-17T12:00:17.375041+00:00",
+  "created_at": "2026-12-17T12:12:07.779799+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -45,8 +45,8 @@
       "sha256": "b4ed28ddd6c0d8e7cb5ea152d0f9b8d4622f71a06009567965ce19116bcd94d8"
     },
     "assets/publication.js": {
-      "byte_length": 826156,
-      "sha256": "a6752e2a8f630f9b2f4e4d6ba9d62259dfa2b39cb615c7db604d38ac4da5c29e"
+      "byte_length": 826845,
+      "sha256": "50091cb624f31fdb420700481593f100278742b9b1c2ae673893e561788f1c9f"
     },
     "assets/sources/993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64.jpg": {
       "byte_length": 2809171,
@@ -61,8 +61,8 @@
       "sha256": "cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8"
     },
     "index.html": {
-      "byte_length": 315037,
-      "sha256": "099556ca56da9bbffb38626817358fe96963219c714d34ea94c11310a60fda49"
+      "byte_length": 315347,
+      "sha256": "7dc62181d6216e5c39de94ea94835ff086b6b8d81bac25063de473159f87ce51"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -111,7 +111,7 @@
   "mode": "reader",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:c872bf72-166a-4aa5-81a6-7c7293b7792b",
+    "id": "urn:uuid:8cce8fb9-4fbe-44c5-857a-5d253d509420",
     "language": "de",
     "title": "Schuppen 4 – Begleitheft für Leserinnen und Leser"
   },
@@ -120,7 +120,7 @@
       "chapters"
     ],
     "entry_count": 6,
-    "identity": "2a318a8338bf404d2f4732cd7c9002019c4f4f8c5f7b813ea7a80617d695f287",
+    "identity": "9970d3165b123dafa1666b43677cb7333e6484d04f6834318d99900eecd0ecc4",
     "max_chapter": 7,
     "profile": "readers"
   },

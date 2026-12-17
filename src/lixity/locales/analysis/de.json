@@ -355,6 +355,8 @@
   "chr_pov": "Deklarierte Perspektivkapitel",
   "chr_similar": "Lassen sich diese ähnlichen Namen beim ersten Lesen unterscheiden?",
   "chr_arrivals": "Welche neuen Namen muss man sich in diesem Kapitel merken?",
+  "chr_agency": "Was will die Figur selbst?",
+  "chr_agency_question": "Lies die ersten beiden Absätze, in denen der Name fällt. Wer trifft hier eine Entscheidung? Was würde die Figur von sich aus tun?",
   "chr_returns": "Woran erkennt man die Figur nach der Pause wieder?",
   "chr_hint": "Zählt Namen im Text, nicht die Anwesenheit in einer Szene. Namensmuster können sich überschneiden; eine Nennung kann bei mehreren Figuren zählen. Perspektivkapitel stammen aus den Projektangaben.",
   "panel_pacing": "Satzrhythmus & Szenen",

@@ -42,7 +42,7 @@ analysis = analyze_document(text, config, FingerprintThresholds(z_mild=100, z_st
 reports = dict(dialogue=dialogue_report(text, config).to_dict(),
                motifs=motif_report(text, {"Gate": r"\\bgate\\b"}, config).to_dict(),
                scenes=scene_report_for_display(text, config, None),
-               characters=presence_report(text, ["Mara", "Maria", "Tomas", "Unmentioned name"], config),
+               characters=presence_report(text, ["Mara", "Maria", "Tomas", "Unmentioned name"], config, _reader_paragraphs=analysis.paragraphs),
                pacing=pacing_report(text, config).to_dict(),
                showing=showing_report(text, config, metrics=analysis.metrics).to_dict())
 def render(language, controls):
@@ -396,13 +396,23 @@ async function pinnedIdentity(page, panel, cellIndex) {
       if (locale === 'en' || locale === 'de') await page.locator('#matrix').screenshot({path: path.join(artifacts, `matrix-${locale}-${width}.png`)});
       await selectSection('characters');
       const questions = page.locator('#characters .character-review');
-      assert.equal(await questions.count(), 3);
+      assert.equal(await questions.count(), 4);
       for (const question of await questions.all()) {
         await question.locator('summary').click();
         assert.ok(await question.locator('li').first().isVisible());
         assert.ok(await question.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
       }
-      assert.deepEqual(await questions.last().locator('a').evaluateAll(nodes => nodes.map(a => a.hash)), ['#ch-1', '#ch-16']);
+      for (const link of await questions.last().locator('a').all()) {
+        const target = await link.getAttribute('href');
+        assert.match(target, /^#p-\d+$/);
+        await link.press('Enter');
+        await page.locator('#workbench-return').waitFor();
+        await page.waitForFunction(id => document.querySelector(id).getBoundingClientRect().top >= readingViewportTop()
+          && document.querySelector(id).getBoundingClientRect().top < innerHeight, target);
+        assert.match(await page.locator(target + ' .ptext-inner > p').textContent(), /Maria took the lamp/);
+        await page.locator('#workbench-return').press('Enter');
+        assert.ok(await link.evaluate(node => document.activeElement === node));
+      }
       await pinnedIdentity(page, 'characters', 0);
       const characterColumnHelp = page.locator('#characters th .help[data-help]');
       assert.equal(await characterColumnHelp.count(), 3);

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from itertools import pairwise
+from itertools import islice, pairwise
 from typing import Any
 from unicodedata import normalize
 
@@ -707,6 +707,31 @@ def _similar_names(names: Sequence[str]) -> list[tuple[str, str]]:
     return list(pairs)
 
 
+def _mention_link(index: int, title: str) -> str:
+    target = f"#p-{int(index)}"
+    return f'<a class="chapter-link" href="{target}" data-jump="{target}">{esc(title)}</a>'
+
+
+def _agency_pairs(figures: Sequence[Mapping[str, Any]], L: Callable[[str], str]) -> str:
+    rows: list[str] = []
+    for figure in figures:
+        if len(rows) == _CHARACTER_REVIEW_LIMIT:
+            break
+        locations = figure.get("reader_paragraphs", {})
+        chapters = figure.get("chapters_present", [])
+        if not chapters or not all(number in locations for number in chapters):
+            continue
+        indices = (index for number in chapters for index in locations[number])
+        pair = list(islice(indices, 2))
+        if len(pair) == 2:
+            links = " → ".join(_mention_link(i, f'{L("paragraphs_one")}\u00a0{i + 1}') for i in pair)
+            rows.append(f'<li>{esc(figure["name"])} · {links}</li>')
+    if not rows:
+        return ""
+    return (f'<details class="character-review"><summary>{L("chr_agency")}</summary>'
+            f'<p class="ctl-note">{L("chr_agency_question")}</p><ul>{"".join(rows)}</ul></details>')
+
+
 def _character_review(figures: Sequence[Mapping[str, Any]], L: Callable[[str], str]) -> str:
     """Link review questions to chapters containing measured mentions."""
     first: dict[str, int] = {}
@@ -723,8 +748,14 @@ def _character_review(figures: Sequence[Mapping[str, Any]], L: Callable[[str], s
             if right > left + 1:
                 gaps.append((right - left - 1, left, right, name))
 
-    def link(number: int) -> str:
-        return chapter_link(number, f"{L('chapter')} {number}")
+    locations = {figure["name"]: figure.get("reader_paragraphs", {}) for figure in figures}
+
+    def link(number: int, name: str = "", *, last: bool = False) -> str:
+        title = f"{L('chapter')} {number}"
+        hits = locations.get(name, {}).get(number)
+        if hits:
+            return _mention_link(hits[-1 if last else 0], title)
+        return chapter_link(number, title)
 
     similar = [
         f"{chapter_link(first[a], a)} · {chapter_link(first[b], b)}"
@@ -737,7 +768,7 @@ def _character_review(figures: Sequence[Mapping[str, Any]], L: Callable[[str], s
     ]
     gaps.sort(key=lambda gap: (-gap[0], gap[1]))
     returns = [
-        f"{esc(name)} · {link(left)} → {link(right)}"
+        f"{esc(name)} · {link(left, name, last=True)} → {link(right, name)}"
         for _, left, right, name in gaps[:_CHARACTER_REVIEW_LIMIT]
     ]
     parts = []
@@ -955,6 +986,7 @@ def render_characters_panel(
 
     parts: list[str] = [panel_start("characters", labels, "panel_characters")]
     parts.append(f'<p class="hint">{L("chr_hint")}</p>')
+    parts.append(_agency_pairs(characters["figures"], L))
     parts.append(_character_review(characters["figures"], L))
     parts.append(_character_pov(characters, L))
     has_pov = any("declared_pov_chapters" in figure for figure in characters["figures"])

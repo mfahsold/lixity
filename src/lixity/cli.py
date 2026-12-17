@@ -3161,7 +3161,7 @@ def _serve_workspace(args: argparse.Namespace, explicit_language: str | None) ->
 def _write_dashboard(
     args: argparse.Namespace, text: str, config: CorpusConfig, resolved: ResolvedLanguage,
 ) -> int:
-    from .characters import presence_report, resolve_character_settings
+    from .characters import reader_character_report, resolve_character_settings
     from .pipeline import analyze_document, report_parts
     from .ui import render_analysis
     from .ui.manuscript_document import reader_blocks
@@ -3176,8 +3176,7 @@ def _write_dashboard(
             [part.strip() for part in raw_names.split(",") if part.strip()] if raw_names is not None else None,
             args._project_config,
         )
-        character_report = (presence_report(text, selection.names, config, declared_pov=selection.declared_pov)
-                            if selection.names else None)
+        character_report = reader_character_report(text, selection, config, analysis.paragraphs)
         title = _document_title(args, args.file, text)
     except ValueError as exc:
         print(f"{_m('err_prefix')} {exc}", file=sys.stderr)

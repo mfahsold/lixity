@@ -2328,6 +2328,22 @@ function rememberPassageLocation(target) {
   } catch (_) { /* Navigation still works when history changes are restricted. */ }
 }
 
+function rememberCharacterLink(link) {
+  if (!link) return;
+  window.LixityReadingThread?.rememberCue({
+    label: "reading_back_characters",
+    valid: function() {
+      var state = window.LixityWorkbench.state();
+      return link.isConnected && state.view === "analysis" && state.surface === "document";
+    },
+    restore: function() {
+      rememberPassageLocation(link.closest("#characters"));
+      scrollAndFlash(link, {behavior: "instant", block: "center"});
+      link.focus({preventScroll: true});
+    }
+  });
+}
+
 function scrollAndFlash(target, options) {
   if (!target) return;
   options = options || {};
@@ -2355,6 +2371,7 @@ function scrollAndFlash(target, options) {
       contextTool: options.contextTool
     });
   }
+  rememberCharacterLink(options.characterLink);
   if (target.closest("#chapters") && typeof revealPassageScope === "function") revealPassageScope(target);
   if (window.LixityReader && window.LixityReader.cancelRestore) window.LixityReader.cancelRestore();
   if (window.LixityAnalysisNavigation) window.LixityAnalysisNavigation.reveal(target);
@@ -4239,8 +4256,12 @@ function activate(el) {
   if (el.hasAttribute("data-layer")) selectAnalysisMetric(key);
   var jump = el.getAttribute("data-jump");
   var target = jump ? document.querySelector(jump) : null;
-  if (target && key && target.closest("#chapters")) rememberPassageLocation(target);
-  if (target) scrollAndFlash(target, {analysisVisible: el.hasAttribute("data-layer") ? true : undefined});
+  var character = el.closest(".character-review");
+  if (target && (key || character) && target.closest("#chapters")) rememberPassageLocation(target);
+  if (target) scrollAndFlash(target, {
+    analysisVisible: el.hasAttribute("data-layer") ? true : undefined,
+    characterLink: character ? el : null
+  });
 }
 
 function jumpToLine(row) {
@@ -21036,11 +21057,11 @@ window.LixityManuscriptLinks = {
     // toggling it while reading would shift the prose.
     var atOrigin = !dossier && passage && sidebar.matches && typeof passage.atOrigin === "function" && passage.atOrigin();
     thread.hidden = button.hidden = !cue && ((!dossier && !passage) || Boolean(atOrigin));
-    if (button.hasAttribute("data-tense-return") !== Boolean(cue)) {
-      button.toggleAttribute("data-tense-return", Boolean(cue));
-      button.dataset.help = uiLabel(cue ? "reading_tense_return" : "reading_help_return");
-    }
-    text(button, uiLabel(cue ? "reading_tense_return" : dossier ? "reading_back_dossier" : "reading_back"));
+    var cueKey = cue && (cue.label || "reading_tense_return");
+    button.toggleAttribute("data-tense-return", cueKey === "reading_tense_return");
+    var help = uiLabel(cueKey || "reading_help_return");
+    if (button.dataset.help !== help) button.dataset.help = help;
+    text(button, uiLabel(cueKey || (dossier ? "reading_back_dossier" : "reading_back")));
     text(originText, cue ? "" : dossier ? uiFormat("reading_dossier_origin", {title: dossier.reading.title, revision: dossier.reading.revision}) : passage ? passage.description : "");
     threadHeight();
   }

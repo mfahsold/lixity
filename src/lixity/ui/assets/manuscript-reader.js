@@ -58,11 +58,11 @@
     // toggling it while reading would shift the prose.
     var atOrigin = !dossier && passage && sidebar.matches && typeof passage.atOrigin === "function" && passage.atOrigin();
     thread.hidden = button.hidden = !cue && ((!dossier && !passage) || Boolean(atOrigin));
-    if (button.hasAttribute("data-tense-return") !== Boolean(cue)) {
-      button.toggleAttribute("data-tense-return", Boolean(cue));
-      button.dataset.help = uiLabel(cue ? "reading_tense_return" : "reading_help_return");
-    }
-    text(button, uiLabel(cue ? "reading_tense_return" : dossier ? "reading_back_dossier" : "reading_back"));
+    var cueKey = cue && (cue.label || "reading_tense_return");
+    button.toggleAttribute("data-tense-return", cueKey === "reading_tense_return");
+    var help = uiLabel(cueKey || "reading_help_return");
+    if (button.dataset.help !== help) button.dataset.help = help;
+    text(button, uiLabel(cueKey || (dossier ? "reading_back_dossier" : "reading_back")));
     text(originText, cue ? "" : dossier ? uiFormat("reading_dossier_origin", {title: dossier.reading.title, revision: dossier.reading.revision}) : passage ? passage.description : "");
     threadHeight();
   }

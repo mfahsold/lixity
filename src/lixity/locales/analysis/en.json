@@ -355,6 +355,8 @@
   "chr_pov": "Declared POV chapters",
   "chr_similar": "Can you tell these similar names apart on first reading?",
   "chr_arrivals": "Which new names do you need to remember in this chapter?",
+  "chr_agency": "What does the character want?",
+  "chr_agency_question": "Read the first two paragraphs that mention the name. Who makes a decision here? What would this character do of their own accord?",
   "chr_returns": "What helps you recognise the character after the gap?",
   "chr_hint": "Counts names in prose, not presence in a scene. Name patterns can overlap, so one mention may count for multiple figures. POV chapters are declared in the project.",
   "panel_pacing": "Sentence rhythm & scenes",

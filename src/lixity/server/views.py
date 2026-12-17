@@ -19,7 +19,7 @@ from typing import Any
 
 from .._json import dumps_bytes
 from ..analysis_intents import has_retained_scene_intents, scene_intent_context
-from ..characters import presence_report, resolve_character_settings
+from ..characters import reader_character_report, resolve_character_settings
 from ..config import (
     load_project_config,
     resolve_thresholds,
@@ -254,8 +254,7 @@ def build_server_dashboard(
         artifact["href"] = api_base.removesuffix("/api") + artifact["href"]
     try:
         selection = resolve_character_settings(None, settings)
-        character_report = (presence_report(text, selection.names, config, declared_pov=selection.declared_pov)
-                            if selection.names else None)
+        character_report = reader_character_report(text, selection, config, analysis.paragraphs)
     except ValueError as exc:
         character_report = {"error": str(exc)}
 

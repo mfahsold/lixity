@@ -278,9 +278,15 @@ labels a version delta with the date of its actual baseline.
 
 In the character overview, expand a review question to compare similar names,
 see which names first appear together or revisit a character after a gap.
-Follow the chapter links to read the passages in context. These prompts use
-mentions of configured names and aliases. A character can still be present
-when the text uses a pronoun instead.
+Open **What does the character want?** to read the first two distinct
+paragraphs that mention a name or one of its aliases. Follow the first link,
+choose **Back to characters**, then follow the second. Who makes the decision
+in each passage? Someone else might be speaking about the character.
+
+For a gap, compare the last paragraph that mentions the name before the gap
+with the first one after it. If Lixity cannot match the chapter text to the
+reader, the chapter link still works. A character can be present throughout
+a gap when the text uses a pronoun instead.
 
 In **Quotes and marked speech**, choose **Read the passage** to revisit the
 longest stretch of consecutive paragraphs with a high share of quoted words

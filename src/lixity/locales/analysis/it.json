@@ -355,6 +355,8 @@
   "chr_pov": "Capitoli di prospettiva dichiarati",
   "chr_similar": "Alla prima lettura si distinguono questi nomi simili?",
   "chr_arrivals": "Quali nuovi nomi bisogna ricordare in questo capitolo?",
+  "chr_agency": "Che cosa vuole il personaggio?",
+  "chr_agency_question": "Leggi i primi due paragrafi in cui compare il nome. Chi prende una decisione? Che cosa farebbe il personaggio di sua iniziativa?",
   "chr_returns": "Da cosa si riconosce il personaggio quando ricompare?",
   "chr_hint": "Si contano i nomi nel testo, senza dedurre la presenza nella scena. I modelli possono sovrapporsi: una menzione può contare per più personaggi. La prospettiva è dichiarata dall’autore.",
   "panel_pacing": "Ritmo delle frasi e scene",

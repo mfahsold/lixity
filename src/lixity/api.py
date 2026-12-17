@@ -362,7 +362,7 @@ def dashboard(
         project_config=project_config,
     )
     analysis = analyze_document(text, config, thresholds)
-    from .characters import presence_report, resolve_character_settings
+    from .characters import reader_character_report, resolve_character_settings
     from .markers import list_markers
 
     marker_items = list_markers(text)
@@ -386,11 +386,7 @@ def dashboard(
             motifs=parts.get("motifs"),
             scenes=parts.get("scenes"),
             markers=marker_items if marker_items else None,
-            characters=presence_report(
-                text, selection.names, config, declared_pov=selection.declared_pov
-            )
-            if selection.names
-            else None,
+            characters=reader_character_report(text, selection, config, analysis.paragraphs),
         ),
     )
 

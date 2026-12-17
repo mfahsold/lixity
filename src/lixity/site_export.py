@@ -27,7 +27,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from ._version import __version__
-from .characters import presence_report, resolve_character_settings
+from .characters import reader_character_report, resolve_character_settings
 from .config import (
     PROJECT_CONFIG_FILENAMES,
     TOOL_KEYS,
@@ -802,11 +802,7 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
             content=DashboardContent(
                 reader_document=reader_blocks(text, config, analysis.paragraphs),
                 markers=list_markers(text),
-                characters=presence_report(
-                    text, selection.names, config, declared_pov=selection.declared_pov
-                )
-                if selection.names
-                else None,
+                characters=reader_character_report(text, selection, config, analysis.paragraphs),
                 dialogue=reports.get("dialogue"),
                 pacing=reports.get("pacing"),
                 genre_corridor=reports.get("genre_corridor"),
