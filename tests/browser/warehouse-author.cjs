@@ -49,6 +49,18 @@ async function checkPassageEvidence(page) {
   await actions.scrollIntoViewIfNeeded();
   await actions.click();
   await page.locator('#manuscript-context-menu [data-reader-action="values"]').click();
+  const compare = page.locator('#reader-inspector-body [data-reader-action="workshop"]');
+  await compare.click();
+  const draftB = page.locator('#workshop-b-text');
+  await expect(draftB).toBeFocused();
+  assert.ok((await draftB.inputValue()).includes(sentence));
+  await draftB.fill('Only in the workshop.');
+  await page.locator('#workshop [data-exercise="own"]').click();
+  await expect(draftB).toHaveValue('');
+  await page.locator('#workshop [data-exercise="passage"]').click();
+  await expect(draftB).toHaveValue('Only in the workshop.');
+  await page.keyboard.press('Escape');
+  await expect(compare).toBeFocused();
   await page.locator('#reader-inspector-body [data-reader-action="evidence"]').click();
   const evidence = page.locator('#analysis-evidence-card');
   await expect(evidence.locator('blockquote')).toHaveText(sentence);

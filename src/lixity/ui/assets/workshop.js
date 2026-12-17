@@ -59,7 +59,7 @@
   }
   function updateChoice() {
     const selected = drafts.get(current.id).selected;
-    compare.hidden = current === own || !selected;
+    compare.hidden = current === own || current === passage || !selected;
     for (const key of ['a','b']) {
       const {keep, panel} = controls[key];
       keep.setAttribute('aria-pressed', String(selected === key));
@@ -116,13 +116,14 @@
     updateChoice();
     main.scrollTop = 0;
   }
-  for (const lesson of lessons) {
+  function addLesson(lesson) {
     const item = button('', () => select(lesson));
     item.append(element('span', lesson.title), element('span', '', 'workshop-choice'));
     item.dataset.exercise = lesson.id;
     sidebar.append(item);
     picker.add(new Option(lesson.title,lesson.id));
   }
+  lessons.forEach(addLesson);
   picker.addEventListener('change', () => select(lessons[picker.selectedIndex]));
   marks.addEventListener('change', () => { highlighted = marks.checked; showMarks(); });
   for (const key of ['a','b']) {
@@ -200,6 +201,29 @@
     else showSide(side);
     (picker.offsetWidth ? picker : sidebar.querySelector('[aria-current=true]')).focus();
   }
+  // The reader owns the panels. Keep one independent draft per live paragraph.
+  const comparisons = new WeakMap();
+  const passage = {id:'passage'};
+  window.LixityWorkshop = {
+    compare(panel, text, location, trigger) {
+      if (!lessons.includes(passage)) {
+        passage.title = trigger.textContent;
+        lessons.push(passage);
+        addLesson(passage);
+      }
+      let draft = comparisons.get(panel);
+      if (!draft || draft.original !== text) {
+        draft = {original:text, a:text, b:text, selected:null};
+        comparisons.set(panel, draft);
+      }
+      drafts.set(passage.id, draft);
+      passage.prompt = location;
+      opener = trigger;
+      open(passage);
+      showSide('b');
+      controls.b.input.focus();
+    }
+  };
   const workshopHash = /^#workshop(?:-([a-z]+))?$/;
   const demoLink = document.querySelector('#demo-routes a[href="#workshop"]');
   let opener = null;

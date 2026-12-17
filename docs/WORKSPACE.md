@@ -23,6 +23,14 @@ then on both versions stay independent, even if you empty B or switch
 exercises. Copy your preferred wording before leaving the workspace.
 The workshop does not save either version to your project.
 
+In the development build, open a paragraph’s actions in the reader and
+choose **Compare paragraph**. The workshop opens two copies with the cursor
+in B. The chapter and line numbers identify the source. Press Escape to return
+to the paragraph. Reopening the same paragraph restores its comparison while
+the document stays open and the source is unchanged. Copy the version you
+want before reloading. The separate **Compare your own paragraph** drafts
+stay available.
+
 On compact screens, open **Project actions** to read the manuscript counts. In a narrow companion pane, choosing a dossier folds its controls into a summary bearing the selected title. Open the summary to switch dossiers. Website preflight reports the export language and any chapter limit alongside the included full dossiers.
 
 Chapter headings and manuscript prose share a serif reading face. The workspace uses the system sans serif for controls and a monospace face for shortcuts and code. In research search and audio editions, record titles use the section heading size, decision status uses the control size, and revision, recording origin and duration use the smaller note size. Audio edition summaries identify a selected take and any chapter-text change before the chapter is expanded.

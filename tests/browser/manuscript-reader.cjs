@@ -259,6 +259,22 @@ async function settleGeometry(page) {
         assert.equal(await page.locator('#reader-inspector-body').textContent(), firstValues,
           'A later context menu does not silently change the inspected passage');
       }
+      const compareParagraph = inspector.locator('[data-reader-action=workshop]');
+      await compareParagraph.click();
+      const workshop = page.locator('#writing-workshop');
+      const draftB = workshop.locator('#workshop-b-text');
+      const prose = await first.evaluate(node => paragraphContent[node.id][0]);
+      assert.equal(await workshop.locator('#workshop-a-text').inputValue(), prose);
+      assert.equal(await draftB.inputValue(), prose);
+      assert.ok(await draftB.evaluate(node => node === document.activeElement));
+      await draftB.fill('Temporary revision.');
+      await page.keyboard.press('Escape');
+      await workshop.waitFor({state:'hidden'});
+      assert.ok(await compareParagraph.evaluate(node => node === document.activeElement));
+      await compareParagraph.click();
+      assert.equal(await draftB.inputValue(), 'Temporary revision.');
+      await page.keyboard.press('Escape');
+      await workshop.waitFor({state:'hidden'});
       await page.locator('#reader-inspector-close').click();
       assert.equal(await inspector.isVisible(), false, 'The inspector has an equally direct close action');
       assert.equal(await actions.evaluate(button => document.activeElement === button), true,

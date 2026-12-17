@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Start a comparison from the reader’s paragraph actions. Each paragraph
+  keeps its own temporary drafts without changing the manuscript.
+
 - Compare your own paragraph in the writing workshop. B follows A until
   you edit B, leaving practice drafts and the manuscript untouched.
 

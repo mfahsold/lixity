@@ -1350,6 +1350,19 @@
       }, {once:true});
     }
   }
+  function passageWorkshop(panel, tools) {
+    var source = paragraphContent[panel.id];
+    if (!window.LixityWorkshop || !source?.[0]?.trim()) return;
+    var compare = actionButton("workshop", "reading_compare_paragraph", false);
+    compare.setAttribute("aria-haspopup", "dialog");
+    compare.setAttribute("aria-controls", "writing-workshop");
+    compare.addEventListener("click", function() {
+      if (panel.isConnected && inspectorTarget === panel && paragraphContent[panel.id] === source) {
+        window.LixityWorkshop.compare(panel, source[0], passageContext(panel), compare);
+      }
+    });
+    tools.appendChild(compare);
+  }
   function passageTools(panel, point) {
     var tools = document.createElement("div"); tools.className = "reader-passage-tools";
     tools.setAttribute("role", "group"); tools.setAttribute("aria-label", uiLabel("reading_actions"));
@@ -1379,6 +1392,7 @@
       });
       tools.appendChild(explain);
     }
+    passageWorkshop(panel, tools);
     if (window.LixityManuscriptLinks && typeof window.LixityManuscriptLinks.review === "function") {
       var related = document.createElement("button"); related.type = "button"; related.className = "ctl";
       related.dataset.manuscriptLinksParagraph = panel.id;

@@ -1154,6 +1154,7 @@
   "reading_overview": "Vue d’ensemble de l’analyse",
   "reading_overview_short": "Vue d’ensemble",
   "reading_passage_context": "Passage",
+  "reading_compare_paragraph": "Comparer le paragraphe",
   "reading_sentence_trial": "Que donne ce paragraphe avec une phrase en moins ?",
   "reading_omit_sentence": "Masquer la phrase",
   "reading_restore_sentence": "Réafficher la phrase",
