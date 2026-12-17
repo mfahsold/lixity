@@ -1199,16 +1199,39 @@
       const previous = before.counts?.[key];
       if (!Number.isSafeInteger(previous) || previous < 0 || !(previous || count)) continue;
       const label = document.querySelector('#style-layer option[value="' + key + '"]').textContent;
-      changes.push(label + ' ' + previous + ' → ' + count);
+      changes.push({key, count, text: label + ' ' + previous + ' → ' + count});
     }
     if (!changes.length) return;
-    const summary = document.createElement('p');
+    const summary = document.createElement('div');
     summary.className = 'reader-revision-matches';
-    summary.setAttribute('role', 'status');
+    summary.setAttribute('aria-live', 'polite');
     const heading = document.createElement('strong');
     heading.textContent = L('editor_review_matches');
+    const tools = document.createElement('div');
+    tools.className = 'reader-passage-tools';
+    const evidence = window.LixityAnalysisEvidence;
+    const source = paragraphContent[panel.id];
     summary.append(heading);
-    for (const change of changes) summary.append(document.createElement('br'), change);
+    for (const {key, count, text} of changes) {
+      if (!count || !evidence?.available()) {
+        const line = document.createElement('p');
+        line.textContent = text;
+        summary.append(line);
+        continue;
+      }
+      const inspect = button(text, 'revision-match-' + key, () => {
+        if (inspect.isConnected && panel.isConnected && panel.classList.contains('reader-inspector-target') &&
+            paragraphContent[panel.id] === source && document.body.dataset.manuscriptProjectToken === after.project) {
+          const layer = document.getElementById('style-layer');
+          if (!layer.value) window.LixityComponents.changeSelectOption(layer, key);
+          void evidence.inspect(panel, inspect, null, null, key);
+        }
+      }, L('evidence_inspect'), {className: 'ctl', accessibleName: text + ' · ' + L('evidence_inspect')});
+      inspect.dataset.readerEvidenceParagraph = panel.id;
+      inspect.setAttribute('aria-haspopup', 'dialog');
+      tools.append(inspect);
+    }
+    if (tools.childElementCount) summary.append(tools);
     document.querySelector('#reader-inspector-body .reader-passage-context > .ctl-note')?.after(summary);
   }
   function captureReviewPassage(panel, metric, selection, position) {

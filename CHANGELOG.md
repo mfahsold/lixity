@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Open current examples directly from a saved paragraph’s pattern counts.
+  Press Escape to return to the count you selected.
+
 - Preview a chosen workshop paragraph in the local manuscript editor.
   Verify the source revision and exact lines before offering the draft,
   even when the same paragraph occurs twice. Saving requires confirmation.

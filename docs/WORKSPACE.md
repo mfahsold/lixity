@@ -47,6 +47,13 @@ changed. Check the marks in context before deciding whether to revise
 again. Patterns with no matches in either version are omitted. Changing
 project settings suppresses this comparison.
 
+Select a count with remaining matches to see the first example in the
+saved paragraph. Use **Next match** to step through the others. Escape
+returns focus to the count. The examples cover all current matches,
+including ones that were already present. A row ending in zero has no
+current example to open. If you had no measure selected, the first count
+you open sets the reader measure. An existing selection stays in place.
+
 Finish any pending editor changes first. If the file changed on disk, copy
 your wording before refreshing the reader. If the paragraph differs from
 its source lines (for example, because of formatting), copy your wording

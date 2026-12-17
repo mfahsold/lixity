@@ -5,9 +5,9 @@ const {startEditorProject} = require('./support/editor-project.cjs');
 const {launchChromium, launchFirefox, modShortcut} = require('../../scripts/browser_tools.cjs');
 
 async function checkWorkshopProposal(browser) {
-  const line = 'The letter was written. It must go.';
+  const line = 'The letter was written. It must go. It can wait.';
   const original = '# Chapter\n\nA quiet morning beside the river.\n\n' + line + '\n\n' + line + '\n';
-  const proposal = 'I noticed the ticket. I must pay $& and $1.';
+  const proposal = 'I noticed the ticket. I must pay $& and $1. I can wait.';
   const project = await startEditorProject(original, {prefix:'lixity-workshop-'});
   const page = await browser.newPage({viewport:{width:390,height:844}});
   page.setDefaultTimeout(10000);
@@ -52,12 +52,30 @@ async function checkWorkshopProposal(browser) {
     await page.locator('#reader-inspector [data-reader-action=workshop]').waitFor();
     const summary = page.locator('#reader-inspector-body .reader-revision-matches');
     const changes = await summary.innerText();
-    for (const [layer, delta] of [['passive', '1 → 0'], ['modal', '1 → 1']]) {
+    for (const [layer, delta] of [['passive', '1 → 0'], ['modal', '2 → 2']]) {
       const label = await page.locator('#style-layer option[value="' + layer + '"]').textContent();
       assert.ok(changes.includes(label + ' ' + delta), changes);
     }
     assert.match(changes, /0 → 1/);
     assert.ok(await summary.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+    assert.equal(await summary.locator('button').count(), 2);
+    const originalLayer = await page.locator('#style-layer').inputValue();
+    for (const [layer, word] of [['filter', 'noticed'], ['modal', 'must']]) {
+      const match = summary.locator('#revision-match-' + layer);
+      if (layer === 'modal') await match.click();
+      else await match.press('Enter');
+      const card = page.locator('#analysis-evidence-card');
+      await card.waitFor();
+      assert.equal(await card.locator('blockquote').innerText(), word);
+      if (layer === 'modal') {
+        await card.getByRole('button', {name:'Next match'}).click();
+        assert.equal(await card.locator('blockquote').innerText(), 'can');
+      }
+      await page.keyboard.press('Escape');
+      await card.waitFor({state:'hidden'});
+      assert.ok(await match.evaluate(node => node === document.activeElement));
+      assert.equal(await page.locator('#style-layer').inputValue(), originalLayer || 'filter');
+    }
     const target = page.locator('#chapters .reader-inspector-target');
     assert.equal(await target.getAttribute('data-start'), '7');
     assert.equal(await target.evaluate(node => paragraphContent[node.id][0]), proposal);
@@ -197,13 +215,16 @@ async function holdVersionRead(page, urlPattern) {
       assert.equal(fs.readFileSync(source, 'utf8'), original, 'Undo restores the exact manuscript');
       await cdp.detach();
     }
-    // Dismiss the pending comparison before returning to reading without edits.
+    // A loaded comparison has a Cancel button. A pending read has no dialog yet.
     await versions.click();
+    await page.locator('#manuscript-compare').click();
+    await page.locator('#manuscript-comparison-cancel').click();
+    await page.locator('#manuscript-comparison').waitFor({state: 'hidden'});
     const compareRead = await holdVersionRead(page, '**/manuscript-edit');
     await page.locator('#manuscript-compare').click();
     await compareRead.requested;
-    await page.locator('#manuscript-comparison-cancel').click();
-    await page.locator('#manuscript-comparison').waitFor({state: 'hidden'});
+    assert.ok(await page.locator('#manuscript-comparison').isHidden());
+    await versions.click();
     await page.locator('#manuscript-close').click();
     await page.waitForFunction(() => !document.body.classList.contains('manuscript-writing'));
     assert.equal(await page.locator('#manuscript-editor').isHidden(), true, 'Close writing hides the editor section');
