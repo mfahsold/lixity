@@ -1972,6 +1972,17 @@ For a line-sensitive dialogue or poem, enable **Keep source line breaks** in pro
 top level of the project's `lixity.toml`. Reader paragraphs and book PDF paragraphs
 then retain ordinary source line breaks. The default folds soft wraps.
 
+For a reading, start with the first line you want the audience to hear.
+Read the selection aloud without the preceding paragraph. If a listener
+would have to guess who “she” is, try starting one sentence earlier.
+Compare that opening with the shorter one before changing the manuscript.
+
+Check the exported copy itself for surrounding paragraphs, marks and evidence
+you meant to keep private. Keep a note of the version you reviewed so you
+can check any later edits before reusing the passage. The
+[excerpt contract](AGENTS.md#37-excerpt-contract-lixity-excerpt1) describes
+how Lixity identifies the source and selected paragraph.
+
 Before sharing a capped website, check the preflight list of complete dossiers.
 A chapter gate determines which dossier entries are included. A complete entry can
 contain material from later chapters. Select a reviewed section or a separate excerpt

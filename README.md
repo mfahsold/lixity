@@ -36,6 +36,17 @@ the workshop. It runs in your browser without an account or installation.
 [Try the dialogue exercise](https://lixity.de/guides/word-echo-en.html#dialogue) ·
 [Zur deutschen Schreibwerkstatt](https://lixity.de/guides/word-echo-de.html)
 
+## Could you read this scene to a stranger?
+
+> Mum set three plates on the table. Then she put one back.
+
+Who did you expect to walk in? A reader six chapters in might already
+know whose plate it was. Someone at a reading has only those two lines.
+When you choose a scene from your own novel, use Lixity to find the last
+mention of the missing person. What will your audience need to know?
+
+[Read the next sentence and decide whether to cut it](https://lixity.de/guides/revise-a-manuscript.html).
+
 ## Bring a question from your manuscript
 
 | What happened in the draft? | Where to start |

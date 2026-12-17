@@ -62,6 +62,30 @@ Research supports that workflow. Dossiers keep notes and exact evidence
 close to the manuscript. A useful suggestion helps the writer locate
 relevant wording and decide what belongs in a dossier.
 
+## Help a scene travel beyond the manuscript
+
+A writer preparing a reading has a new audience. In the
+[breakfast scene](guides/revise-a-manuscript.html), a reader of chapter six
+may know who used to sit at the table. A listener joining at breakfast
+has only the third plate to go on.
+
+Today a writer can search earlier mentions, compare saved wording and
+[review an excerpt](USAGE.md#review-changes-and-prepare-an-excerpt).
+The writer chooses the passage and checks the exact copy others will see.
+
+For future improvements, test whether a writer can prepare a short reading
+and a longer editorial sample from the same scene without retyping either.
+Reuse the existing selection, source version and context settings. If a
+draft changes, show the difference before replacing a chosen passage.
+Keep the source intact. A word match cannot establish what an audience
+knows, whether a passage gives away the ending or whether it may be shared.
+
+A public example should give someone a worthwhile decision on the page.
+Link straight to the matching exercise in their language. Use an invented
+scene or a cleared excerpt. Writing a novel with Lixity never makes that
+novel promotional material. Account planning and publishing stay separate
+from manuscript analysis.
+
 ## First revision
 
 Try a short [repetition exercise](guides/word-echo-en.html) before exploring the project. Compare two readings and choose which pause to keep.
