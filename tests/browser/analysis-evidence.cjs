@@ -270,6 +270,7 @@ async function sentenceTrials(browser) {
       }
       await summary.click();
       assert.equal(await trial.locator('mark').textContent(), '😀 I feel the gate.');
+      assert.equal(await trial.getByRole('checkbox').count(), 0, 'No continuation beyond the last paragraph');
       assert.doesNotMatch(await summary.textContent(), /reading_/);
       assert.ok(await trial.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
       await trial.locator('select').selectOption('1');

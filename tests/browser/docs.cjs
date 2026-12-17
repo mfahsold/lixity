@@ -1,4 +1,4 @@
-const {checkRevisionPreview} = require('./support/revision-preview.cjs');
+const {checkRevisionPreview, checkLedgerClue} = require('./support/revision-preview.cjs');
 const {openAnalysisSettings, selectMetric, setAnalysisOption} = require('./support/analysis-controls.cjs');
 const {launchChromium, playwrightModule, fullMatrix} = require('../../scripts/browser_tools.cjs');
 // Validate the public static site without contacting production or loading private data.
@@ -1354,6 +1354,7 @@ async function checkPublicDemoEntries(page, javaScriptEnabled, width, hasTouch) 
     await expect(page.locator('#chapters .reader-comparison-value:visible')).toHaveCount(0);
 
     if (establishedDemo) await checkRevisionPreview(page);
+    if (establishedDemo && width === 320) await checkLedgerClue(page);
     if (width === 1440 && establishedDemo) {
       await page.goto(site + home);
       await page.goto(`${url}#ch-2`);

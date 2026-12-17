@@ -1052,6 +1052,8 @@
   "reading_sentence_trial": "Hoe leest de alinea met één zin minder?",
   "reading_omit_sentence": "Zin verbergen",
   "reading_restore_sentence": "Zin opnieuw tonen",
+  "reading_include_next": "Volgende alinea meelezen",
+  "reading_without_clue": "Wat verklaart wat er daarna gebeurt? Wat moet je nu zelf afleiden?",
   "reading_without_first": "Wat vertelt de nieuwe openingszin je over de scène?",
   "reading_without_middle": "Wat kun je al opmaken uit de zinnen ervoor en erna? Wat blijft er in het midden?",
   "reading_without_last": "Welk beeld of welke gedachte blijft je bij aan het einde van de alinea?",

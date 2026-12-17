@@ -166,6 +166,12 @@ Do the scratches on the lock tell you enough about what happened at the gate?
 Restore the sentence and read again. Hiding the first or last sentence
 instead gives you a different question. The preview leaves the file untouched.
 
+In chapter six, find “Cart seventeen” in the ledger. Select the second
+sentence and choose **Include the next paragraph**. Hide the sentence.
+What might make Mara suspicious? Restore it. Which two times can you
+compare now? The option appears only when another paragraph follows
+directly in the same chapter.
+
 **Mark differing paragraphs** compares a paragraph's measurement with its
 chapter. The comparison needs enough eligible paragraphs and enough variation.
 When the comparison scale is unavailable, **Matches in this chapter** opens

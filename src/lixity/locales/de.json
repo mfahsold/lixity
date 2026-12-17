@@ -1052,6 +1052,8 @@
   "reading_sentence_trial": "Wie klingt der Absatz ohne einen Satz?",
   "reading_omit_sentence": "Satz ausblenden",
   "reading_restore_sentence": "Satz wieder einblenden",
+  "reading_include_next": "Nächsten Absatz mitlesen",
+  "reading_without_clue": "Was erklärt, wie es weitergeht? Was musst du dir jetzt selbst erschließen?",
   "reading_without_first": "Was weißt du nach dem neuen ersten Satz über die Szene?",
   "reading_without_middle": "Was verraten die Sätze davor und danach schon? Was bleibt offen?",
   "reading_without_last": "Mit welchem Bild oder Gedanken gehst du jetzt aus dem Absatz?",

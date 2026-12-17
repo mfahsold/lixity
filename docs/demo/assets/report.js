@@ -22144,12 +22144,40 @@ window.LixityManuscriptLinks = {
     container.appendChild(backlinksWrap);
   }
 
-  function omissionQuestion(index, count) {
+  function fitContinuation(label, toggle, passage) {
+    // Reveal a short passage without scrolling the focused checkbox out of the dock.
+    var overlap = toggle.getBoundingClientRect().bottom + 8 - passage.getBoundingClientRect().top;
+    var space = dock.getBoundingClientRect().bottom - label.getBoundingClientRect().bottom - 8;
+    if (overlap > 0) dock.scrollTop -= Math.min(overlap, Math.max(0, space));
+  }
+  function continuationControl(panel, body, update) {
+    var next = panel.nextElementSibling;
+    if (!next?.matches(".ptext:not(.text-miss)")) return;
+    if (!paragraphContent[next.id]?.[0]) return;
+    var label = document.createElement("label"), include = document.createElement("input");
+    include.type = "checkbox";
+    label.append(include, uiLabel("reading_include_next"));
+    var continuation = document.createElement("p");
+    continuation.className = "reader-continuation";
+    continuation.hidden = true;
+    include.addEventListener("change", function() {
+      if (panel.nextElementSibling !== next || next.matches(".text-miss") || !paragraphContent[next.id]?.[0]) {
+        body.textContent = uiLabel("evidence_unavailable");
+        return;
+      }
+      continuation.hidden = !include.checked;
+      continuation.textContent = include.checked ? paragraphContent[next.id][0] : "";
+      update(include.checked, label);
+    });
+    body.append(label, continuation);
+  }
+  function omissionQuestion(index, count, includeNext) {
+    if (includeNext) return uiLabel("reading_without_clue");
     if (index === 0) return uiLabel("reading_without_first");
     if (index === count - 1) return uiLabel("reading_without_last");
     return uiLabel("reading_without_middle");
   }
-  function sentenceComparison(preview, body, index = 0) {
+  function sentenceComparison(panel, preview, body, index = 0) {
     var picker = document.createElement("select");
     picker.className = "ctl";
     picker.setAttribute("aria-label", uiLabel("evidence_sentence_scope"));
@@ -22165,17 +22193,22 @@ window.LixityManuscriptLinks = {
     passage.setAttribute("aria-live", "polite");
     var question = document.createElement("p"); question.className = "ctl-note";
     question.setAttribute("role", "status");
-    function draw(omit) {
+    var includeNext = false;
+    function updateQuestion(omit) {
       if (!preview.valid()) {
         body.textContent = uiLabel("evidence_unavailable");
         return;
       }
+      question.textContent = omit ? omissionQuestion(picker.selectedIndex, preview.spans.length, includeNext)
+        : uiLabel("reading_omit_question");
+      return true;
+    }
+    function draw(omit) {
+      if (!updateQuestion(omit)) return;
       var span = preview.spans[picker.selectedIndex];
       var before = preview.text.slice(0, span.start), after = preview.text.slice(span.end);
       toggle.textContent = uiLabel(omit ? "reading_restore_sentence" : "reading_omit_sentence");
       toggle.dataset.omitted = String(omit);
-      question.textContent = omit ? omissionQuestion(picker.selectedIndex, preview.spans.length)
-        : uiLabel("reading_omit_question");
       if (omit) {
         passage.textContent = (before + after).trim();
       } else {
@@ -22185,7 +22218,12 @@ window.LixityManuscriptLinks = {
     }
     picker.addEventListener("change", function() {draw(false);});
     toggle.addEventListener("click", function() {draw(toggle.dataset.omitted !== "true");});
-    body.replaceChildren(picker, toggle, passage, question);
+    body.replaceChildren(picker, toggle, passage);
+    continuationControl(panel, body, function(checked, label) {
+      includeNext = checked;
+      if (updateQuestion(toggle.dataset.omitted === "true")) fitContinuation(label, toggle, passage);
+    });
+    body.appendChild(question);
     draw(false);
   }
   function revealSentenceTrial(body) {
@@ -22211,7 +22249,7 @@ window.LixityManuscriptLinks = {
       body.replaceChildren();
       if (!trial.open || !trial.isConnected || inspectorTarget !== panel) return;
       if (sentence) {
-        sentenceComparison(sentence.preview, body, sentence.index);
+        sentenceComparison(panel, sentence.preview, body, sentence.index);
         sentence = null;
         revealSentenceTrial(body);
         return;
@@ -22224,7 +22262,7 @@ window.LixityManuscriptLinks = {
         return;
       }
       if (!trial.open || !trial.isConnected || inspectorTarget !== panel) return;
-      if (preview) sentenceComparison(preview, body);
+      if (preview) sentenceComparison(panel, preview, body);
       else body.textContent = uiLabel("evidence_unavailable");
     });
   }

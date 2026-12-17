@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep the following paragraph in view while hiding and restoring a sentence.
+  A reading question helps check what readers can infer across the two paragraphs.
+
 - Try reading a paragraph without its opening, middle or closing sentence.
   A question about the remaining text follows each choice in the preview.
 

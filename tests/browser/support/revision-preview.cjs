@@ -39,6 +39,19 @@ async function checkRevisionPreview(page) {
   assert.equal(await trial.locator('select').inputValue(), '1');
   await toggle.click();
   assert.equal(await prompt.textContent(), await label('reading_without_middle'));
+  const include = trial.getByRole('checkbox'), next = trial.locator('.reader-continuation');
+  const following = await page.locator('#chapters .ptext').nth(1).locator('.ptext-inner > p').textContent();
+  await include.press('Space');
+  assert.equal(await next.innerText(), following);
+  assert.equal(await prompt.textContent(), await label('reading_without_clue'));
+  assert.ok(!(await preview.textContent()).includes(selected));
+  await toggle.press('Enter');
+  assert.equal(await preview.textContent(), original);
+  assert.equal(await next.innerText(), following);
+  await toggle.press('Enter');
+  await include.press('Space');
+  assert.equal(await next.isVisible(), false);
+  assert.equal(await prompt.textContent(), await label('reading_without_middle'));
   assert.equal(await prose.textContent(), original);
   await toggle.click();
   assert.equal(await preview.textContent(), original);
@@ -47,4 +60,27 @@ async function checkRevisionPreview(page) {
   if (wasOff) await analysis.click();
 }
 
-module.exports = {checkRevisionPreview};
+async function checkLedgerClue(page) {
+  const panel = page.locator('#chapters .ptext').filter({hasText: /achtzehn Uhr vierzig|six forty in the evening/});
+  const original = await panel.locator('.ptext-inner > p').textContent();
+  await panel.locator('.reader-paragraph-actions').press('Enter');
+  await page.locator('#manuscript-context-menu [data-reader-action="values"]').press('Enter');
+  const trial = page.locator('.reader-sentence-trial'), toggle = trial.locator('button');
+  await trial.locator('..').locator('summary').click();
+  await trial.locator('select').selectOption('1');
+  await toggle.press('Enter');
+  await trial.getByRole('checkbox').check();
+  const remaining = await trial.locator('p[aria-live]').textContent();
+  assert.match(remaining, /achtzehn Uhr vierzig|six forty/);
+  assert.doesNotMatch(remaining, /zwanzig Uhr|at eight/);
+  assert.ok(await trial.evaluate(node => node.querySelector('button').getBoundingClientRect().bottom
+    <= node.querySelector('p[aria-live]').getBoundingClientRect().top), 'Sticky control clears the ledger entry');
+  await toggle.press('Enter');
+  assert.equal(await trial.locator('p[aria-live]').textContent(), original);
+  assert.ok(await trial.locator('.reader-continuation').isVisible());
+  await page.keyboard.press('Escape');
+  await trial.waitFor({state:'hidden'});
+  assert.ok(await panel.locator('.reader-paragraph-actions').evaluate(node => node === document.activeElement));
+}
+
+module.exports = {checkRevisionPreview, checkLedgerClue};

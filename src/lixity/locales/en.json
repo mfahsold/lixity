@@ -1052,6 +1052,8 @@
   "reading_sentence_trial": "How does the paragraph read without one sentence?",
   "reading_omit_sentence": "Hide sentence",
   "reading_restore_sentence": "Show sentence again",
+  "reading_include_next": "Include the next paragraph",
+  "reading_without_clue": "What explains what happens next? What do you have to infer now?",
   "reading_without_first": "What does the new opening tell you about the scene?",
   "reading_without_middle": "What can you tell from the sentences on either side? What’s still open to interpretation?",
   "reading_without_last": "What image or thought stays with you as the paragraph ends?",

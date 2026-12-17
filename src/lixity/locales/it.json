@@ -1052,6 +1052,8 @@
   "reading_sentence_trial": "Come suona il paragrafo con una frase in meno?",
   "reading_omit_sentence": "Nascondi la frase",
   "reading_restore_sentence": "Mostra di nuovo la frase",
+  "reading_include_next": "Leggi anche il paragrafo successivo",
+  "reading_without_clue": "Che cosa spiega quello che succede dopo? Che cosa devi dedurre ora?",
   "reading_without_first": "Che cosa ti dice la nuova frase di apertura sulla scena?",
   "reading_without_middle": "Che cosa puoi dedurre dalla frase precedente e da quella successiva? Che cosa resta in sospeso?",
   "reading_without_last": "Quale immagine o pensiero ti rimane alla fine del paragrafo?",
