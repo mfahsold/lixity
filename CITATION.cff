@@ -2,7 +2,6 @@ cff-version: 1.2.0
 message: "If you use Lixity, please cite it as below."
 title: "Lixity — local manuscript revision and analysis"
 version: "0.9.6"
-date-released: "2026-12-14"
 license: AGPL-3.0-or-later
 repository-code: "https://github.com/mfahsold/lixity"
 url: "https://lixity.de/"
