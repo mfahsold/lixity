@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Speed up dialogue tag lookup in chapters with many quotations by indexing
+  quote boundaries. Use the same turn calculations for chapters and whole manuscripts.
+
 - Keep audio controls usable after a failed audio context close. Record failed
   audio diagnostic delivery locally without the underlying error text.
 - Keep review selections available on the current page when browser storage

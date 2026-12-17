@@ -6,6 +6,7 @@ import pytest
 
 from lixity.dialogue import (
     _count_adverbial_tags,
+    character_voice_profiles,
     dialogue_report,
     dialogue_tag_pattern,
     find_dialogue_tag_spans,
@@ -93,3 +94,27 @@ def test_french_ment_nouns_excluded_from_adverbial_tags() -> None:
     clean_adverb = "« Bonjour », dit-il doucement."
     tag_spans_adv = find_dialogue_tag_spans(clean_adverb, [(0, 11)], tag_re)
     assert _count_adverbial_tags(clean_adverb, tag_spans_adv, [(0, 11)], "fr") == 1
+
+
+def test_tag_windows_respect_unsorted_nested_quotes_and_unclear_ranges() -> None:
+    text = '"A said B" "C" asked'
+    spans = [(11, 14), (3, 7), (0, 10)]
+    tag_re = dialogue_tag_pattern("en")
+    assert find_dialogue_tag_spans(text, spans, tag_re) == [(15, 20)]
+    assert find_dialogue_tag_spans(text, spans, tag_re, unclear_spans=[(17, 18)]) == []
+
+
+def test_corpus_weights_sentences_and_resets_exchanges_between_chapters() -> None:
+    text = '## First\n\n“Wait!” Mara said.\n\n## Second\n\n“Can we leave now?” Jonas asked.\n\n“I am ready.” Mara said.'
+    report = dialogue_report(text)
+    assert [chapter.dialogue_asl for chapter in report.chapters] == [1, 3.5]
+    assert report.dialogue_asl == report.voice_separation.dialogue_asl == 8 / 3
+    assert report.voice_separation.dialogue_question_excl_pct == pytest.approx(200 / 3)
+    profiles = character_voice_profiles(text, ["Mara", "Jonas"], min_turns=2)
+    mara, jonas = profiles["characters"]
+    assert mara["narrator_question_excl_delta"] == 50
+    assert jonas["status"] == "insufficient_turns"
+    assert jonas["dialogue_asl"] is None
+    assert profiles["character_interactions"]["pairs"] == [
+        {"a": "Jonas", "b": "Mara", "turn_exchanges": 1, "co_chapters": 1}
+    ]

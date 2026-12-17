@@ -14,7 +14,7 @@ from __future__ import annotations
 import itertools
 import math
 import re
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -301,20 +301,7 @@ def _dialogue_details(report: DialogueChapter | DialogueReport) -> dict[str, Any
 
 
 @dataclass(frozen=True)
-class DialogueChapter:
-    """Turn structure of one chapter."""
-
-    chapter_num: int
-    title: str
-    turns: int
-    turn_words: int
-    dialogue_words: int
-    words: int
-    dialogue_pct: float
-    avg_turn_words: float
-    longest_turn_words: int
-    dialogue_paragraphs: int
-    paragraphs: int
+class _DialogueDetails:
     short_turns: int = 0
     short_turn_pct: float = 0.0
     long_turns: int = 0
@@ -331,6 +318,28 @@ class DialogueChapter:
     indirect_speech: int = 0
     indirect_speech_per_1000: float = 0.0
     indirect_speech_available: bool = True
+
+
+# Dataclasses collect base fields in reverse MRO. Keep the existing positional
+# constructors by putting each scope's required fields before the shared defaults.
+@dataclass(frozen=True)
+class _ChapterCounts:
+    chapter_num: int
+    title: str
+    turns: int
+    turn_words: int
+    dialogue_words: int
+    words: int
+    dialogue_pct: float
+    avg_turn_words: float
+    longest_turn_words: int
+    dialogue_paragraphs: int
+    paragraphs: int
+
+
+@dataclass(frozen=True)
+class DialogueChapter(_DialogueDetails, _ChapterCounts):
+    """Turn structure of one chapter."""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -350,9 +359,7 @@ class DialogueChapter:
 
 
 @dataclass(frozen=True)
-class DialogueReport:
-    """Corpus-level dialogue structure with per-chapter detail."""
-
+class _CorpusCounts:
     language: str
     turns: int
     turn_words: int
@@ -365,22 +372,12 @@ class DialogueReport:
     turns_per_1000: float
     dialogue_paragraph_pct: float
     chapters: list[DialogueChapter] = field(default_factory=list)
-    short_turns: int = 0
-    short_turn_pct: float = 0.0
-    long_turns: int = 0
-    dialogue_asl: float = 0.0
-    narration_asl: float = 0.0
-    asl_contrast: float | None = None
-    dialogue_tags: int = 0
-    dialogue_tag_pct: float = 0.0
-    dialogue_tags_per_1000: float = 0.0
-    dialogue_tag_available: bool = True
-    adverbial_tags: int = 0
-    adverbial_tag_pct: float = 0.0
-    adverbial_tag_available: bool = True
-    indirect_speech: int = 0
-    indirect_speech_per_1000: float = 0.0
-    indirect_speech_available: bool = True
+
+
+@dataclass(frozen=True)
+class DialogueReport(_DialogueDetails, _CorpusCounts):
+    """Corpus-level dialogue structure with per-chapter detail."""
+
     voice_separation: VoiceSeparation = field(default_factory=_empty_voice_separation)
 
     def to_dict(self) -> dict[str, Any]:
@@ -410,6 +407,34 @@ class DialogueReport:
         }
 
 
+def _tag_window_start(clean: str, start: int, ends: Sequence[int]) -> int:
+    left = max(0, start - 50)
+    boundary = clean.rfind("\n\n", max(0, left - 1), start)
+    if boundary >= 0:
+        left = boundary + 2
+    previous = bisect_right(ends, start) - 1
+    if previous >= 0:
+        left = max(left, ends[previous])
+    for sep in (".", "!", "?"):
+        left = max(left, clean.rfind(sep, left, start) + 1)
+    return left
+
+
+def _tag_window_end(clean: str, end: int, starts: Sequence[int]) -> int:
+    right = min(len(clean), end + 60)
+    boundary = clean.find("\n\n", end, right + 1)
+    if boundary >= 0:
+        right = boundary
+    following = bisect_left(starts, end)
+    if following < len(starts):
+        right = min(right, starts[following])
+    for sep in (".", "!", "?"):
+        pos = clean.find(sep, end, right)
+        if pos >= 0:
+            right = pos
+    return right
+
+
 def find_dialogue_tag_spans(
     clean: str,
     quoted_spans: Sequence[tuple[int, int]],
@@ -420,42 +445,19 @@ def find_dialogue_tag_spans(
     """Find unique speech tags near resolved quotes and outside uncertain ranges."""
     if tag_re is None or not quoted_spans:
         return []
+    # Custom quote patterns can overlap, so ends need their own ordering.
+    starts = sorted(start for start, _ in quoted_spans)
+    ends = sorted(end for _, end in quoted_spans)
     seen_spans: set[tuple[int, int]] = set()
     for start, end in quoted_spans:
-        para_start = clean.rfind("\n\n", 0, start)
-        para_start = 0 if para_start < 0 else para_start + 2
-        para_end = clean.find("\n\n", end)
-        if para_end < 0:
-            para_end = len(clean)
-        after_start = end
-        after_end = min(para_end, end + 60)
-        for q_start, _q_end in quoted_spans:
-            if after_start <= q_start < after_end:
-                after_end = q_start
-        for sep in (".", "!", "?"):
-            pos = clean.find(sep, after_start, after_end)
-            if pos >= 0 and pos < after_end:
-                after_end = pos
-        matched = False
-        if after_start < after_end:
-            match = tag_re.search(clean, after_start, after_end)
-            if match is not None:
-                seen_spans.add(match.span())
-                matched = True
-        if not matched:
-            before_start = max(para_start, start - 50)
-            before_end = start
-            for _q_start, q_end in quoted_spans:
-                if before_start < q_end <= before_end:
-                    before_start = q_end
-            for sep in (".", "!", "?"):
-                pos = clean.rfind(sep, before_start, before_end)
-                if pos >= 0 and pos + 1 > before_start:
-                    before_start = pos + 1
-            if before_start < before_end:
-                match = tag_re.search(clean, before_start, before_end)
-                if match is not None:
-                    seen_spans.add(match.span())
+        after_end = _tag_window_end(clean, end, starts)
+        match = tag_re.search(clean, end, after_end) if end < after_end else None
+        if match is None:
+            before_start = _tag_window_start(clean, start, ends)
+            if before_start < start:
+                match = tag_re.search(clean, before_start, start)
+        if match is not None:
+            seen_spans.add(match.span())
     return sorted((start, end) for start, end in seen_spans if not _overlaps_any(start, end, unclear_spans))
 
 
@@ -522,23 +524,40 @@ def _cosine_similarity(left: Counter[str], right: Counter[str]) -> float | None:
     return dot / (norm_left * norm_right)
 
 
-@dataclass(frozen=True)
-class _ChapterTurnStats:
-    turn_word_counts: list[int]
-    dialogue_words: int
-    words: int
-    dialogue_paragraphs: int
-    paragraphs: int
-    dialogue_sentences: int
-    narration_words: int
-    narration_sentences: int
-    dialogue_tags: int
-    adverbial_tags: int
-    indirect_speech: int
-    dialogue_q_excl: int
-    narration_q_excl: int
-    dialogue_tokens: Counter[str]
-    narration_tokens: Counter[str]
+@dataclass
+class _TurnStats:
+    turn_word_counts: list[int] = field(default_factory=list)
+    dialogue_words: int = 0
+    words: int = 0
+    dialogue_paragraphs: int = 0
+    paragraphs: int = 0
+    dialogue_sentences: int = 0
+    narration_words: int = 0
+    narration_sentences: int = 0
+    dialogue_tags: int = 0
+    adverbial_tags: int = 0
+    indirect_speech: int = 0
+    dialogue_q_excl: int = 0
+    narration_q_excl: int = 0
+    dialogue_tokens: Counter[str] = field(default_factory=Counter)
+    narration_tokens: Counter[str] = field(default_factory=Counter)
+
+    def add(self, chapter: _TurnStats) -> None:
+        self.turn_word_counts.extend(chapter.turn_word_counts)
+        self.dialogue_words += chapter.dialogue_words
+        self.words += chapter.words
+        self.dialogue_paragraphs += chapter.dialogue_paragraphs
+        self.paragraphs += chapter.paragraphs
+        self.dialogue_sentences += chapter.dialogue_sentences
+        self.narration_words += chapter.narration_words
+        self.narration_sentences += chapter.narration_sentences
+        self.dialogue_tags += chapter.dialogue_tags
+        self.adverbial_tags += chapter.adverbial_tags
+        self.indirect_speech += chapter.indirect_speech
+        self.dialogue_q_excl += chapter.dialogue_q_excl
+        self.narration_q_excl += chapter.narration_q_excl
+        self.dialogue_tokens.update(chapter.dialogue_tokens)
+        self.narration_tokens.update(chapter.narration_tokens)
 
 
 def _outside_quotation_text(text: str, spans: Sequence[tuple[int, int]]) -> str:
@@ -578,6 +597,32 @@ def _overlapping_turn_lengths(
     return lengths
 
 
+def _count_dialogue_paragraphs(
+    paragraphs: Sequence[str], quoted_spans: Sequence[tuple[int, int]],
+    word_re: re.Pattern[str], dialogue_paragraph_share: float,
+) -> int:
+    dialogue_paragraphs = 0
+    paragraph_start = 0
+    first_span = 0
+    for paragraph in paragraphs:
+        paragraph_end = paragraph_start + len(paragraph)
+        while first_span < len(quoted_spans) and quoted_spans[first_span][1] <= paragraph_start:
+            first_span += 1
+        paragraph_words = len(word_re.findall(paragraph))
+        if paragraph_words:
+            local_spans: list[tuple[int, int]] = []
+            index = first_span
+            while index < len(quoted_spans) and quoted_spans[index][0] < paragraph_end:
+                start, end = quoted_spans[index]
+                local_spans.append((max(0, start - paragraph_start), min(len(paragraph), end - paragraph_start)))
+                index += 1
+            quoted = count_quoted_words(paragraph, word_re, local_spans)
+            if quoted / paragraph_words >= dialogue_paragraph_share:
+                dialogue_paragraphs += 1
+        paragraph_start = paragraph_end + 2  # separator inserted in clean
+    return dialogue_paragraphs
+
+
 def _turn_stats(
     projection: QuotedProse,
     config: CorpusConfig,
@@ -585,7 +630,7 @@ def _turn_stats(
     language: ResolvedLanguage,
     *,
     dialogue_paragraph_share: float = DIALOGUE_PARAGRAPH_SHARE,
-) -> _ChapterTurnStats:
+) -> _TurnStats:
     paragraphs = projection.parts
     clean = projection.text
     quoted_spans = projection.analysis.quote_ranges
@@ -628,26 +673,6 @@ def _turn_stats(
     narration_sentences = max(1, len(nar_sents)) if narration_words > 0 else 0
     narration_q_excl = sum(1 for s in nar_sents if _is_question_or_excl(s)) if nar_sents else 0
 
-    dialogue_paragraphs = 0
-    paragraph_start = 0
-    first_span = 0
-    for paragraph in paragraphs:
-        paragraph_end = paragraph_start + len(paragraph)
-        while first_span < len(quoted_spans) and quoted_spans[first_span][1] <= paragraph_start:
-            first_span += 1
-        paragraph_words = len(word_re.findall(paragraph))
-        if paragraph_words:
-            local_spans: list[tuple[int, int]] = []
-            index = first_span
-            while index < len(quoted_spans) and quoted_spans[index][0] < paragraph_end:
-                start, end = quoted_spans[index]
-                local_spans.append((max(0, start - paragraph_start), min(len(paragraph), end - paragraph_start)))
-                index += 1
-            quoted = count_quoted_words(paragraph, word_re, local_spans)
-            if quoted / paragraph_words >= dialogue_paragraph_share:
-                dialogue_paragraphs += 1
-        paragraph_start = paragraph_end + 2  # separator inserted in clean
-
     dialogue_tags = adverbial_tags = indirect_speech = 0
     for start, end in projection.regions:
         region = clean[start:end]
@@ -662,11 +687,11 @@ def _turn_stats(
         excluded = merge_quotation_spans((*region_spans, *quotation.unclear))
         indirect_speech += len(find_indirect_speech_spans(region, excluded, language.key))
 
-    return _ChapterTurnStats(
+    return _TurnStats(
         turn_word_counts=turn_word_counts,
         dialogue_words=dialogue_words,
         words=words,
-        dialogue_paragraphs=dialogue_paragraphs,
+        dialogue_paragraphs=_count_dialogue_paragraphs(paragraphs, quoted_spans, word_re, dialogue_paragraph_share),
         paragraphs=len(paragraphs),
         dialogue_sentences=dialogue_sentences,
         narration_words=narration_words,
@@ -681,6 +706,70 @@ def _turn_stats(
     )
 
 
+def _turn_details(stats: _TurnStats, config: CorpusConfig, language: str) -> _DialogueDetails:
+    turns = len(stats.turn_word_counts)
+    short = sum(1 for w in stats.turn_word_counts if 1 <= w <= config.short_turn_max_words)
+    dialogue_asl = stats.dialogue_words / stats.dialogue_sentences if stats.dialogue_sentences else 0.0
+    narration_asl = stats.narration_words / stats.narration_sentences if stats.narration_sentences else 0.0
+    tags = language in _DIALOGUE_TAG_PATTERNS
+    adverbial = tags and language in _MANNER_ADVERB_PATTERNS
+    indirect = indirect_speech_available(language)
+    return _DialogueDetails(
+        short_turns=short,
+        short_turn_pct=short / turns * 100.0 if turns else 0.0,
+        long_turns=sum(1 for w in stats.turn_word_counts if w >= config.long_turn_min_words),
+        dialogue_asl=dialogue_asl,
+        narration_asl=narration_asl,
+        asl_contrast=dialogue_asl - narration_asl if stats.dialogue_sentences and stats.narration_sentences else None,
+        dialogue_tags=stats.dialogue_tags,
+        dialogue_tag_pct=min(100.0, stats.dialogue_tags / turns * 100.0) if turns and tags else 0.0,
+        dialogue_tags_per_1000=stats.dialogue_tags / stats.words * 1000.0 if stats.words and tags else 0.0,
+        dialogue_tag_available=tags,
+        adverbial_tags=stats.adverbial_tags,
+        adverbial_tag_pct=(
+            min(100.0, stats.adverbial_tags / stats.dialogue_tags * 100.0)
+            if stats.dialogue_tags and adverbial else 0.0
+        ),
+        adverbial_tag_available=adverbial,
+        indirect_speech=stats.indirect_speech,
+        indirect_speech_per_1000=stats.indirect_speech / stats.words * 1000.0 if stats.words and indirect else 0.0,
+        indirect_speech_available=indirect,
+    )
+
+
+def _voice_separation(stats: _TurnStats, details: _DialogueDetails) -> VoiceSeparation:
+    vs_available = stats.dialogue_words > 0 and stats.narration_words > 0
+    cosine_sim = _cosine_similarity(stats.dialogue_tokens, stats.narration_tokens) if vs_available else None
+    if not vs_available or cosine_sim is None:
+        sep_label = "unavailable"
+    elif cosine_sim < 0.45 or (details.asl_contrast is not None and abs(details.asl_contrast) >= 6.0 and cosine_sim < 0.65):
+        sep_label = "distinct"
+    elif cosine_sim < 0.72:
+        sep_label = "moderate"
+    else:
+        sep_label = "blended"
+
+    return VoiceSeparation(
+        available=vs_available,
+        dialogue_words=stats.dialogue_words,
+        narrative_words=stats.narration_words,
+        dialogue_asl=details.dialogue_asl,
+        narrative_asl=details.narration_asl,
+        asl_delta=details.asl_contrast if vs_available else None,
+        dialogue_question_excl_pct=(
+            (stats.dialogue_q_excl / stats.dialogue_sentences * 100.0)
+            if stats.dialogue_sentences
+            else 0.0
+        ),
+        narrative_question_excl_pct=(
+            (stats.narration_q_excl / stats.narration_sentences * 100.0)
+            if stats.narration_sentences
+            else 0.0
+        ),
+        cosine_similarity=cosine_sim,
+        separation_label=sep_label,
+    )
+
 def dialogue_report(
     text: str, config: CorpusConfig | None = None, *,
     _read_prose: Callable[[str], QuotedProse] | None = None,
@@ -693,25 +782,7 @@ def dialogue_report(
     read_prose = _read_prose or partial(quoted_prose, config=config, language=resolved, chapter_body=True)
 
     chapters: list[DialogueChapter] = []
-    all_turn_lengths: list[int] = []
-    all_dialogue_words = 0
-    all_words = 0
-    all_paragraphs = 0
-    all_dialogue_paragraphs = 0
-    all_dialogue_sentences = 0
-    all_narration_words = 0
-    all_narration_sentences = 0
-    all_dialogue_tags = 0
-    all_adverbial_tags = 0
-    all_indirect_speech = 0
-    all_dialogue_q_excl = 0
-    all_narration_q_excl = 0
-    all_dialogue_tokens: Counter[str] = Counter()
-    all_narration_tokens: Counter[str] = Counter()
-    tag_available = resolved.key in _DIALOGUE_TAG_PATTERNS
-    adverbial_tag_available = tag_available and (resolved.key in _MANNER_ADVERB_PATTERNS)
-    ind_speech_available = indirect_speech_available(resolved.key)
-
+    total = _TurnStats()
     for number, title, body in (_chapters if _chapters is not None else split_chapters(text, config)):
         stats = _turn_stats(
             read_prose(body),
@@ -724,158 +795,40 @@ def dialogue_report(
             continue
         turns = len(stats.turn_word_counts)
         turn_words = sum(stats.turn_word_counts)
-        short_turns = sum(1 for w in stats.turn_word_counts if 1 <= w <= config.short_turn_max_words)
-        long_turns = sum(1 for w in stats.turn_word_counts if w >= config.long_turn_min_words)
-        dialogue_asl = (stats.dialogue_words / stats.dialogue_sentences) if stats.dialogue_sentences else 0.0
-        narration_asl = (stats.narration_words / stats.narration_sentences) if stats.narration_sentences else 0.0
-        asl_contrast = (
-            (dialogue_asl - narration_asl)
-            if (stats.dialogue_sentences > 0 and stats.narration_sentences > 0)
-            else None
-        )
-        chapters.append(
-            DialogueChapter(
-                chapter_num=number,
-                title=title,
-                turns=turns,
-                turn_words=turn_words,
-                dialogue_words=stats.dialogue_words,
-                words=stats.words,
-                dialogue_pct=(stats.dialogue_words / stats.words * 100.0) if stats.words else 0.0,
-                avg_turn_words=(turn_words / turns) if turns else 0.0,
-                longest_turn_words=max(stats.turn_word_counts, default=0),
-                dialogue_paragraphs=stats.dialogue_paragraphs,
-                paragraphs=stats.paragraphs,
-                short_turns=short_turns,
-                short_turn_pct=(short_turns / turns * 100.0) if turns else 0.0,
-                long_turns=long_turns,
-                dialogue_asl=dialogue_asl,
-                narration_asl=narration_asl,
-                asl_contrast=asl_contrast,
-                dialogue_tags=stats.dialogue_tags,
-                dialogue_tag_pct=(min(100.0, stats.dialogue_tags / turns * 100.0) if (turns and tag_available) else 0.0),
-                dialogue_tags_per_1000=((stats.dialogue_tags / stats.words * 1000.0) if (stats.words and tag_available) else 0.0),
-                dialogue_tag_available=tag_available,
-                adverbial_tags=stats.adverbial_tags,
-                adverbial_tag_pct=(
-                    min(100.0, stats.adverbial_tags / stats.dialogue_tags * 100.0)
-                    if (stats.dialogue_tags and adverbial_tag_available)
-                    else 0.0
-                ),
-                adverbial_tag_available=adverbial_tag_available,
-                indirect_speech=stats.indirect_speech,
-                indirect_speech_per_1000=(
-                    (stats.indirect_speech / stats.words * 1000.0)
-                    if (stats.words and ind_speech_available)
-                    else 0.0
-                ),
-                indirect_speech_available=ind_speech_available,
-            )
-        )
-        all_turn_lengths.extend(stats.turn_word_counts)
-        all_dialogue_words += stats.dialogue_words
-        all_words += stats.words
-        all_paragraphs += stats.paragraphs
-        all_dialogue_paragraphs += stats.dialogue_paragraphs
-        all_dialogue_sentences += stats.dialogue_sentences
-        all_narration_words += stats.narration_words
-        all_narration_sentences += stats.narration_sentences
-        all_dialogue_tags += stats.dialogue_tags
-        all_adverbial_tags += stats.adverbial_tags
-        all_indirect_speech += stats.indirect_speech
-        all_dialogue_q_excl += stats.dialogue_q_excl
-        all_narration_q_excl += stats.narration_q_excl
-        all_dialogue_tokens.update(stats.dialogue_tokens)
-        all_narration_tokens.update(stats.narration_tokens)
+        chapters.append(DialogueChapter(
+            chapter_num=number,
+            title=title,
+            turns=turns,
+            turn_words=turn_words,
+            dialogue_words=stats.dialogue_words,
+            words=stats.words,
+            dialogue_pct=stats.dialogue_words / stats.words * 100.0,
+            avg_turn_words=turn_words / turns if turns else 0.0,
+            longest_turn_words=max(stats.turn_word_counts, default=0),
+            dialogue_paragraphs=stats.dialogue_paragraphs,
+            paragraphs=stats.paragraphs,
+            **vars(_turn_details(stats, config, resolved.key)),
+        ))
+        total.add(stats)
 
-    turns = len(all_turn_lengths)
-    turn_words = sum(all_turn_lengths)
-    short_turns = sum(1 for w in all_turn_lengths if 1 <= w <= config.short_turn_max_words)
-    long_turns = sum(1 for w in all_turn_lengths if w >= config.long_turn_min_words)
-    corpus_dialogue_asl = (
-        (all_dialogue_words / all_dialogue_sentences) if all_dialogue_sentences else 0.0
-    )
-    corpus_narration_asl = (
-        (all_narration_words / all_narration_sentences) if all_narration_sentences else 0.0
-    )
-    corpus_asl_contrast = (
-        (corpus_dialogue_asl - corpus_narration_asl)
-        if (all_dialogue_sentences > 0 and all_narration_sentences > 0)
-        else None
-    )
-
-    vs_available = all_dialogue_words > 0 and all_narration_words > 0
-    cosine_sim = _cosine_similarity(all_dialogue_tokens, all_narration_tokens) if vs_available else None
-    if not vs_available or cosine_sim is None:
-        sep_label = "unavailable"
-    elif cosine_sim < 0.45 or (corpus_asl_contrast is not None and abs(corpus_asl_contrast) >= 6.0 and cosine_sim < 0.65):
-        sep_label = "distinct"
-    elif cosine_sim < 0.72:
-        sep_label = "moderate"
-    else:
-        sep_label = "blended"
-
-    voice_separation = VoiceSeparation(
-        available=vs_available,
-        dialogue_words=all_dialogue_words,
-        narrative_words=all_narration_words,
-        dialogue_asl=corpus_dialogue_asl,
-        narrative_asl=corpus_narration_asl,
-        asl_delta=corpus_asl_contrast if vs_available else None,
-        dialogue_question_excl_pct=(
-            (all_dialogue_q_excl / all_dialogue_sentences * 100.0)
-            if all_dialogue_sentences
-            else 0.0
-        ),
-        narrative_question_excl_pct=(
-            (all_narration_q_excl / all_narration_sentences * 100.0)
-            if all_narration_sentences
-            else 0.0
-        ),
-        cosine_similarity=cosine_sim,
-        separation_label=sep_label,
-    )
-
+    turns = len(total.turn_word_counts)
+    turn_words = sum(total.turn_word_counts)
+    details = _turn_details(total, config, resolved.key)
     return DialogueReport(
         language=resolved.key,
         turns=turns,
         turn_words=turn_words,
-        dialogue_words=all_dialogue_words,
-        words=all_words,
-        dialogue_pct=(all_dialogue_words / all_words * 100.0) if all_words else 0.0,
-        avg_turn_words=(turn_words / turns) if turns else 0.0,
-        median_turn_words=median(all_turn_lengths) if all_turn_lengths else 0.0,
-        longest_turn_words=max(all_turn_lengths, default=0),
-        turns_per_1000=(turns / all_words * 1000.0) if all_words else 0.0,
-        dialogue_paragraph_pct=(
-            all_dialogue_paragraphs / all_paragraphs * 100.0 if all_paragraphs else 0.0
-        ),
+        dialogue_words=total.dialogue_words,
+        words=total.words,
+        dialogue_pct=total.dialogue_words / total.words * 100.0 if total.words else 0.0,
+        avg_turn_words=turn_words / turns if turns else 0.0,
+        median_turn_words=median(total.turn_word_counts) if turns else 0.0,
+        longest_turn_words=max(total.turn_word_counts, default=0),
+        turns_per_1000=turns / total.words * 1000.0 if total.words else 0.0,
+        dialogue_paragraph_pct=total.dialogue_paragraphs / total.paragraphs * 100.0 if total.paragraphs else 0.0,
         chapters=chapters,
-        short_turns=short_turns,
-        short_turn_pct=(short_turns / turns * 100.0) if turns else 0.0,
-        long_turns=long_turns,
-        dialogue_asl=corpus_dialogue_asl,
-        narration_asl=corpus_narration_asl,
-        asl_contrast=corpus_asl_contrast,
-        dialogue_tags=all_dialogue_tags,
-        dialogue_tag_pct=(min(100.0, all_dialogue_tags / turns * 100.0) if (turns and tag_available) else 0.0),
-        dialogue_tags_per_1000=((all_dialogue_tags / all_words * 1000.0) if (all_words and tag_available) else 0.0),
-        dialogue_tag_available=tag_available,
-        adverbial_tags=all_adverbial_tags,
-        adverbial_tag_pct=(
-            min(100.0, all_adverbial_tags / all_dialogue_tags * 100.0)
-            if (all_dialogue_tags and adverbial_tag_available)
-            else 0.0
-        ),
-        adverbial_tag_available=adverbial_tag_available,
-        indirect_speech=all_indirect_speech,
-        indirect_speech_per_1000=(
-            (all_indirect_speech / all_words * 1000.0)
-            if (all_words and ind_speech_available)
-            else 0.0
-        ),
-        indirect_speech_available=ind_speech_available,
-        voice_separation=voice_separation,
+        voice_separation=_voice_separation(total, details),
+        **vars(details),
     )
 
 
@@ -936,6 +889,159 @@ def _attribute_turn_speaker(
     return None
 
 
+@dataclass
+class _VoiceCounts:
+    turns: int = 0
+    words: int = 0
+    sentences: int = 0
+    q_excl: int = 0
+    func_words: int = 0
+
+    def add(
+        self, text: str, tokens: Sequence[str], language: str, word_re: re.Pattern[str],
+        func_words: frozenset[str], *, spoken: bool,
+    ) -> None:
+        if not tokens:
+            return
+        sentences = [s for s in split_prose_sentences(text, language) if word_re.search(s)]
+        if spoken:
+            self.turns += 1
+            # A turn can end in expressive punctuation even without a sentence split.
+            if not sentences:
+                sentences = [text]
+        self.words += len(tokens)
+        self.sentences += max(1, len(sentences))
+        self.q_excl += sum(1 for s in sentences if _is_question_or_excl(s))
+        if func_words:
+            self.func_words += sum(1 for token in tokens if token in func_words)
+
+    def rates(self, func_words: frozenset[str]) -> tuple[float | None, float | None, float | None]:
+        if not self.sentences or not self.words:
+            return None, None, None
+        return (
+            self.words / self.sentences,
+            self.q_excl / self.sentences * 100.0,
+            self.func_words / self.words * 100.0 if func_words else None,
+        )
+
+
+def _record_speakers(
+    projection: QuotedProse,
+    turn_tokens: Sequence[Sequence[str]],
+    patterns: Mapping[str, Sequence[re.Pattern[str]]],
+    word_re: re.Pattern[str],
+    language: str,
+    func_words: frozenset[str],
+    accum: dict[str, _VoiceCounts],
+    exchanges: Counter[tuple[str, str]] | None,
+) -> set[str]:
+    """An ambiguous or empty turn breaks the sequence of attributed exchanges."""
+    clean = projection.text
+    quoted_spans = projection.analysis.quote_ranges
+    speakers_in_chapter: set[str] = set()
+    prev_speaker: str | None = None
+    for idx, (span, raw_tokens) in enumerate(zip(quoted_spans, turn_tokens, strict=True)):
+        prev_end = quoted_spans[idx - 1][1] if idx > 0 else 0
+        next_start = quoted_spans[idx + 1][0] if idx + 1 < len(quoted_spans) else len(clean)
+        speaker = _attribute_turn_speaker(clean, span, prev_end, next_start, patterns)
+        if speaker is None:
+            prev_speaker = None
+            continue
+        turn_text = clean[span[0]:span[1]]
+        tokens = [token.lower() for token in raw_tokens]
+        if not tokens:
+            prev_speaker = None
+            continue
+        if exchanges is not None:
+            speakers_in_chapter.add(speaker)
+            if prev_speaker is not None and prev_speaker != speaker:
+                pair = (prev_speaker, speaker) if prev_speaker < speaker else (speaker, prev_speaker)
+                exchanges[pair] += 1
+            prev_speaker = speaker
+        accum[speaker].add(turn_text, tokens, language, word_re, func_words, spoken=True)
+    return speakers_in_chapter
+
+
+def _character_profile(
+    label: str, stats: _VoiceCounts, min_turns: int, func_words: frozenset[str],
+    nar_asl: float | None, nar_q_rate: float | None, nar_func_share: float | None,
+) -> dict[str, Any]:
+    turns = stats.turns
+    words = stats.words
+    char_asl, char_q_rate, char_func_share = stats.rates(func_words)
+    if turns < min_turns or char_asl is None or char_q_rate is None:
+        return {
+            "name": label,
+            "status": "insufficient_turns",
+            "turns": turns,
+            "min_turns": min_turns,
+            "words": words,
+            "dialogue_asl": None,
+            "question_excl_rate": None,
+            "function_word_share": None,
+            "narrator_asl_delta": None,
+            "narrator_question_excl_delta": None,
+            "narrator_function_word_delta": None,
+        }
+    return {
+        "name": label,
+        "status": "available",
+        "turns": turns,
+        "min_turns": min_turns,
+        "words": words,
+        "dialogue_asl": round(char_asl, 2),
+        "question_excl_rate": round(char_q_rate, 2),
+        "function_word_share": (
+            round(char_func_share, 2) if char_func_share is not None else None
+        ),
+        "narrator_asl_delta": (
+            round(char_asl - nar_asl, 2) if nar_asl is not None else None
+        ),
+        "narrator_question_excl_delta": (
+            round(char_q_rate - nar_q_rate, 2) if nar_q_rate is not None else None
+        ),
+        "narrator_function_word_delta": (
+            round(char_func_share - nar_func_share, 2)
+            if (char_func_share is not None and nar_func_share is not None)
+            else None
+        ),
+    }
+
+
+def _character_interactions(
+    accum: Mapping[str, _VoiceCounts],
+    pair_exchanges: Counter[tuple[str, str]],
+    pair_co_chapters: Counter[tuple[str, str]],
+) -> dict[str, Any]:
+    interaction_pairs: list[dict[str, Any]] = [
+        {
+            "a": a,
+            "b": b,
+            "turn_exchanges": pair_exchanges.get((a, b), 0),
+            "co_chapters": pair_co_chapters.get((a, b), 0),
+        }
+        for a, b in sorted(set(pair_exchanges) | set(pair_co_chapters))
+        if pair_exchanges.get((a, b), 0) > 0 or pair_co_chapters.get((a, b), 0) > 0
+    ]
+    interaction_pairs.sort(
+        key=lambda item: (-int(item["turn_exchanges"]), -int(item["co_chapters"]), str(item["a"]), str(item["b"]))
+    )
+    total_char_turns = sum(stats.turns for stats in accum.values())
+    total_char_words = sum(stats.words for stats in accum.values())
+    turn_dominance: list[dict[str, Any]] = [
+        {
+            "name": label,
+            "turns": stats.turns,
+            "words": stats.words,
+            "word_share": round(stats.words / total_char_words * 100.0, 2) if total_char_words else 0.0,
+            "turn_share": round(stats.turns / total_char_turns * 100.0, 2) if total_char_turns else 0.0,
+        }
+        for label, stats in accum.items()
+    ]
+    turn_dominance.sort(key=lambda item: (-int(item["turns"]), -int(item["words"]), str(item["name"])))
+    return {"pairs": interaction_pairs, "turn_dominance": turn_dominance}
+
+
 def character_voice_profiles(
     text: str,
     names: Mapping[str, str] | Sequence[str],
@@ -958,16 +1064,10 @@ def character_voice_profiles(
     resolved = resolve_language(config, sample_text=text)
     word_re = compile_word_pattern(resolved.word_regex)
     patterns = _compile_character_patterns(names, case_sensitive=case_sensitive)
-    func_words = resolved.function_words if _include_narrator_and_interactions else ()
+    func_words = resolved.function_words if _include_narrator_and_interactions else frozenset()
 
-    accum: dict[str, dict[str, int]] = {
-        label: {"turns": 0, "words": 0, "sentences": 0, "q_excl": 0, "func_words": 0}
-        for label in patterns
-    }
-    narrator_words = 0
-    narrator_sentences = 0
-    narrator_q_excl = 0
-    narrator_func_words = 0
+    accum = {label: _VoiceCounts() for label in patterns}
+    narrator = _VoiceCounts()
     pair_exchanges: Counter[tuple[str, str]] = Counter()
     pair_co_chapters: Counter[tuple[str, str]] = Counter()
 
@@ -976,57 +1076,16 @@ def character_voice_profiles(
         clean = projection.text
         if not clean:
             continue
-        speakers_in_chapter: set[str] = set()
         quoted_spans = projection.analysis.quote_ranges
         turn_tokens, narration_token_list = partition_quoted_words(clean, word_re, quoted_spans)
         if _include_narrator_and_interactions:
             nar_text, nar_tokens = _narration_context(clean, word_re, projection.analysis, narration_token_list)
-            if nar_tokens:
-                narrator_words += len(nar_tokens)
-                if func_words:
-                    narrator_func_words += sum(1 for tok in nar_tokens if tok in func_words)
-                nar_sents = [
-                    s for s in split_prose_sentences(nar_text, resolved.key) if word_re.search(s)
-                ]
-                narrator_sentences += max(1, len(nar_sents))
-                narrator_q_excl += sum(1 for s in nar_sents if _is_question_or_excl(s))
+            narrator.add(nar_text, nar_tokens, resolved.key, word_re, func_words, spoken=False)
 
-        prev_speaker: str | None = None
-        for idx, (span, raw_tokens) in enumerate(zip(quoted_spans, turn_tokens, strict=True)):
-            prev_end = quoted_spans[idx - 1][1] if idx > 0 else 0
-            next_start = quoted_spans[idx + 1][0] if idx + 1 < len(quoted_spans) else len(clean)
-            speaker = _attribute_turn_speaker(clean, span, prev_end, next_start, patterns)
-            if speaker is None:
-                prev_speaker = None
-                continue
-            turn_text = clean[span[0]:span[1]]
-            tokens = [token.lower() for token in raw_tokens]
-            if not tokens:
-                prev_speaker = None
-                continue
-            if _include_narrator_and_interactions:
-                speakers_in_chapter.add(speaker)
-                if prev_speaker is not None and prev_speaker != speaker:
-                    pair = (prev_speaker, speaker) if prev_speaker < speaker else (speaker, prev_speaker)
-                    pair_exchanges[pair] += 1
-                prev_speaker = speaker
-            sents = [
-                s for s in split_prose_sentences(turn_text, resolved.key) if word_re.search(s)
-            ]
-            n_sents = max(1, len(sents))
-            n_q_excl = (
-                sum(1 for s in sents if _is_question_or_excl(s))
-                if sents
-                else (1 if _is_question_or_excl(turn_text) else 0)
-            )
-            bucket = accum[speaker]
-            bucket["turns"] += 1
-            bucket["words"] += len(tokens)
-            bucket["sentences"] += n_sents
-            bucket["q_excl"] += n_q_excl
-            if func_words:
-                bucket["func_words"] += sum(1 for tok in tokens if tok in func_words)
-
+        speakers_in_chapter = _record_speakers(
+            projection, turn_tokens, patterns, word_re, resolved.key, func_words, accum,
+            pair_exchanges if _include_narrator_and_interactions else None,
+        )
         if _include_narrator_and_interactions:
             present_in_chapter = {
                 label for label, pats in patterns.items() if any(pat.search(clean) for pat in pats)
@@ -1034,95 +1093,18 @@ def character_voice_profiles(
             for a, b in itertools.combinations(sorted(present_in_chapter | speakers_in_chapter), 2):
                 pair_co_chapters[(a, b)] += 1
 
-    nar_asl = (narrator_words / narrator_sentences) if narrator_sentences else None
-    nar_q_rate = (
-        (narrator_q_excl / narrator_sentences * 100.0) if narrator_sentences else None
-    )
-    nar_func_share = (
-        (narrator_func_words / narrator_words * 100.0)
-        if (func_words and narrator_words)
-        else None
-    )
-
-    characters: list[dict[str, Any]] = []
-    for label, stats in accum.items():
-        turns = stats["turns"]
-        words = stats["words"]
-        sentences = stats["sentences"]
-        if turns < min_turns or words == 0 or sentences == 0:
-            characters.append({
-                "name": label,
-                "status": "insufficient_turns",
-                "turns": turns,
-                "min_turns": min_turns,
-                "words": words,
-                "dialogue_asl": None,
-                "question_excl_rate": None,
-                "function_word_share": None,
-                "narrator_asl_delta": None,
-                "narrator_question_excl_delta": None,
-                "narrator_function_word_delta": None,
-            })
-            continue
-        char_asl = words / sentences
-        char_q_rate = stats["q_excl"] / sentences * 100.0
-        char_func_share = (stats["func_words"] / words * 100.0) if func_words else None
-        characters.append({
-            "name": label,
-            "status": "available",
-            "turns": turns,
-            "min_turns": min_turns,
-            "words": words,
-            "dialogue_asl": round(char_asl, 2),
-            "question_excl_rate": round(char_q_rate, 2),
-            "function_word_share": (
-                round(char_func_share, 2) if char_func_share is not None else None
-            ),
-            "narrator_asl_delta": (
-                round(char_asl - nar_asl, 2) if nar_asl is not None else None
-            ),
-            "narrator_question_excl_delta": (
-                round(char_q_rate - nar_q_rate, 2) if nar_q_rate is not None else None
-            ),
-            "narrator_function_word_delta": (
-                round(char_func_share - nar_func_share, 2)
-                if (char_func_share is not None and nar_func_share is not None)
-                else None
-            ),
-        })
+    nar_asl, nar_q_rate, nar_func_share = narrator.rates(func_words)
+    characters = [
+        _character_profile(label, stats, min_turns, func_words, nar_asl, nar_q_rate, nar_func_share)
+        for label, stats in accum.items()
+    ]
     characters.sort(key=lambda item: (-item["turns"], item["name"]))
     if not _include_narrator_and_interactions:
         return {"characters": characters}
-    interaction_pairs: list[dict[str, Any]] = [
-        {
-            "a": a,
-            "b": b,
-            "turn_exchanges": pair_exchanges.get((a, b), 0),
-            "co_chapters": pair_co_chapters.get((a, b), 0),
-        }
-        for a, b in sorted(set(pair_exchanges) | set(pair_co_chapters))
-        if pair_exchanges.get((a, b), 0) > 0 or pair_co_chapters.get((a, b), 0) > 0
-    ]
-    interaction_pairs.sort(
-        key=lambda item: (-int(item["turn_exchanges"]), -int(item["co_chapters"]), str(item["a"]), str(item["b"]))
-    )
-    total_char_turns = sum(stats["turns"] for stats in accum.values())
-    total_char_words = sum(stats["words"] for stats in accum.values())
-    turn_dominance: list[dict[str, Any]] = [
-        {
-            "name": label,
-            "turns": stats["turns"],
-            "words": stats["words"],
-            "word_share": round(stats["words"] / total_char_words * 100.0, 2) if total_char_words else 0.0,
-            "turn_share": round(stats["turns"] / total_char_turns * 100.0, 2) if total_char_turns else 0.0,
-        }
-        for label, stats in accum.items()
-    ]
-    turn_dominance.sort(key=lambda item: (-int(item["turns"]), -int(item["words"]), str(item["name"])))
     return {
         "min_turns": min_turns,
         "narrator": {
-            "words": narrator_words,
+            "words": narrator.words,
             "asl": round(nar_asl, 2) if nar_asl is not None else None,
             "question_excl_rate": round(nar_q_rate, 2) if nar_q_rate is not None else None,
             "function_word_share": (
@@ -1130,8 +1112,5 @@ def character_voice_profiles(
             ),
         },
         "characters": characters,
-        "character_interactions": {
-            "pairs": interaction_pairs,
-            "turn_dominance": turn_dominance,
-        },
+        "character_interactions": _character_interactions(accum, pair_exchanges, pair_co_chapters),
     }
