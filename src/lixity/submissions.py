@@ -6,6 +6,7 @@ import hashlib
 import heapq
 import re
 import tempfile
+from collections.abc import Iterator
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Annotated, Literal
@@ -25,6 +26,7 @@ from .io import FileUtils
 Digest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 MAX_PDF_BYTES = 100 * 1024 * 1024
 HISTORY_LIMIT = 50
+MAX_PROOF_RECEIPTS = 10_000
 
 
 def digest(data: bytes) -> str:
@@ -122,6 +124,16 @@ class EditionReceipt(EditionProof):
             raise ValueError("Choose distinct book and cover files")
         return _json.dumps_bytes(self.model_dump(), sort_keys=True)
 
+    @classmethod
+    def read(cls, path: Path) -> EditionReceipt:
+        if not re.fullmatch(r"[a-f0-9]{64}\.json", path.name) or path.is_symlink() or not path.is_file():
+            raise ValueError("Unexpected edition proof entry")
+        data = FileUtils.read_bounded_regular_bytes(path, maximum=1024, nofollow=True)[0]
+        receipt = cls.model_validate_json(data)
+        if receipt.content() != data or digest(data) != path.stem:
+            raise ValueError("Edition proof changed")
+        return receipt
+
 
 class SubmissionHistory:
     """One local history per project-relative manuscript, across content revisions."""
@@ -148,6 +160,45 @@ class SubmissionHistory:
     @property
     def proof_directory(self) -> Path:
         return self._directory(area="edition-proofs")
+
+    def _proofs(self) -> Iterator[EditionReceipt]:
+        folder = self.proof_directory
+        if folder.exists():
+            for index, path in enumerate(folder.iterdir()):
+                if index >= MAX_PROOF_RECEIPTS:
+                    raise ValueError("Too many edition receipts to compare")
+                yield EditionReceipt.read(path)
+
+    def proof_review(
+        self, revision: str, identities: set[str], selection: EditionProof | None,
+    ) -> dict[str, object]:
+        """Match ordered pairs together, even if each file occurs in a different receipt."""
+        pairs: dict[str, set[tuple[str, str]]] = {"print": set(), "digital": set()}
+        older = {"print": False, "digital": False}
+        previous = False
+        for receipt in self._proofs():
+            pair = (receipt.book_sha256, receipt.cover_sha256)
+            if receipt.source_sha256 == revision and receipt.project_token in identities:
+                pairs[receipt.kind].add(pair)
+            else:
+                older[receipt.kind] = True
+                if selection and receipt.kind == selection.kind and pair == (selection.book_sha256, selection.cover_sha256):
+                    previous = True
+        if selection is None:
+            return {kind: {"pairs": len(values), "other_context": older[kind]} for kind, values in pairs.items()}
+        current = pairs[selection.kind]
+        book, cover = selection.book_sha256, selection.cover_sha256
+        if (book, cover) in current:
+            return {"match": "exact"}
+        if previous:
+            return {"match": "other_context"}
+        same_book = any(item[0] == book for item in current)
+        same_cover = any(item[1] == cover for item in current)
+        if same_book and same_cover:
+            return {"match": "mixed"}
+        if same_book:
+            return {"match": "book_only"}
+        return {"match": "cover_only" if same_cover else "none"}
 
     def edition_proof(self, proof: EditionProof, token: str, *, save: bool) -> bool:
         data = EditionReceipt(project_token=token, **proof.model_dump()).content()

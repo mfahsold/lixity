@@ -1332,10 +1332,18 @@ or the e-book preview yourself before ticking its box. Changing either file
 clears that edition’s confirmation. Reloading or changing the saved publication
 details, title, author or manuscript revision clears both selections.
 
+Opening the panel shows how many distinct file pairs you reviewed for
+the current manuscript and settings. Print and digital reviews are counted
+separately. A notice identifies reviews from another revision or settings.
+The count alone cannot identify the files you have ready to upload.
+
 After checking the box, choose **Save review** to remember the exact pair.
 Later, select both files again and choose **Find saved review** with the box
 unchecked. A match reports your previous review. It never checks the box for
-you. Clearing the selection leaves the saved record intact. A different
+you. If the book or cover alone matches, Lixity identifies which file
+differs. If both appeared in different pairs, check the combination together.
+An exact match also shows the next listing details to compare.
+Clearing the selection leaves the saved record intact. A different
 project configuration, manuscript revision or file can prevent a match.
 
 The browser fingerprints each file locally (up to 64 MiB per file for this

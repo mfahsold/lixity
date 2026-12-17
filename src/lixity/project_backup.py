@@ -24,7 +24,7 @@ from .manuscript_editing import (
 from .research import api
 from .research.repository import ResearchError
 from .site_export import _publish_new_directory
-from .submissions import EditionReceipt, SubmissionHistory, digest
+from .submissions import EditionReceipt, SubmissionHistory
 
 SCHEMA = 'lixity-project-backup/1'
 PROOF_SCHEMA = 'lixity-project-backup/5'
@@ -184,12 +184,7 @@ def _copy_proofs(source: Path, destination: Path, manuscript: str) -> int:
         before = _inventory(folder)
         target = SubmissionHistory(destination, destination / manuscript).proof_directory
         for path in folder.iterdir():
-            if not re.fullmatch(r"[a-f0-9]{64}\.json", path.name) or not path.is_file():
-                raise ResearchError("Unexpected edition proof entry")
-            data = FileUtils.read_bounded_regular_bytes(path, maximum=1024, nofollow=True)[0]
-            receipt = EditionReceipt.model_validate_json(data)
-            if receipt.content() != data or digest(data) != path.stem:
-                raise ResearchError("Edition proof changed")
+            data = EditionReceipt.read(path).content()
             target.mkdir(mode=0o700, parents=True, exist_ok=True)
             (target / path.name).write_bytes(data)
         if _inventory(folder) != before or (before and _inventory(target) != before):

@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Show saved review counts by edition. Identify a changed book file, changed
+  cover or unreviewed combination and distinguish earlier revisions.
+
 - Restore a verified backup from Open Project, even on the welcome screen.
   Choose an existing destination folder for backup or restoration.
 

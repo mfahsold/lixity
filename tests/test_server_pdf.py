@@ -511,3 +511,42 @@ def test_edition_proofs_require_exact_project_revision_and_ordered_files(pdf_ser
     receipt, = folder.glob("*/*.json")
     receipt.write_bytes(b"{}")
     assert post()[0] == post("proof_save")[0] == 400
+
+
+def test_proof_summary_and_comparison_keep_pairs_and_revisions_together(pdf_server):
+    port, root, handler, token = pdf_server
+    source = Path(handler.source_input)
+    revision = hashlib.sha256(source.read_bytes()).hexdigest()
+
+    def post(action, book="a", cover="b", kind="print", expected=200):
+        payload = {"project_token": token, "action": action}
+        if action == "proof_summary":
+            payload["source_sha256"] = revision
+        else:
+            payload["proof"] = {"kind": kind, "source_sha256": revision,
+                                "book_sha256": book * 64, "cover_sha256": cover * 64}
+        status, _, body = request(port, payload, action="submission")
+        assert status == expected
+        return json.loads(body)
+
+    empty = {"pairs": 0, "other_context": False}
+    assert post("proof_summary") == {"ok": True, "print": empty, "digital": empty}
+    assert post("proof_compare")["match"] == "none"
+    assert not (root / ".lixity/edition-proofs").exists()
+    post("proof_save")
+    post("proof_save", "c", "d")
+    post("proof_save", "c", "d")
+    assert post("proof_summary") == {"ok": True, "print": {"pairs": 2, "other_context": False}, "digital": empty}
+    assert post("proof_compare")["match"] == "exact"
+    assert post("proof_compare", "a", "d")["match"] == "mixed"
+    assert post("proof_compare", "a", "e")["match"] == "book_only"
+    assert post("proof_compare", "d", "b")["match"] == "cover_only"
+    assert post("proof_compare", kind="digital")["match"] == "none"
+    source.write_text("Another saved revision.")
+    post("proof_summary", expected=409)
+    revision = hashlib.sha256(source.read_bytes()).hexdigest()
+    assert post("proof_summary")["print"] == {"pairs": 0, "other_context": True}
+    assert post("proof_compare")["match"] == "other_context"
+    next((root / ".lixity/edition-proofs").glob("*/*.json")).write_bytes(b"{}")
+    post("proof_summary", expected=400)
+    post("proof_compare", expected=400)

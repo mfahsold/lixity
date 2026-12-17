@@ -313,8 +313,8 @@ async function savedReview(browser, url) {
   page.setDefaultTimeout(7500);
   try {
     for (const [action, expected, interior] of [
-      ['proof_lookup', false, 'first'], ['proof_save', true, 'first'],
-      ['proof_lookup', true, 'first'], ['proof_lookup', false, 'other'],
+      ['proof_compare', 'none', 'first'], ['proof_save', true, 'first'],
+      ['proof_compare', 'exact', 'first'], ['proof_compare', 'cover_only', 'other'],
     ]) {
       await page.goto(url);
       await page.locator('#tab-view-project').click();
@@ -328,14 +328,19 @@ async function savedReview(browser, url) {
       }
       const checkbox = print.locator('input[type=checkbox]');
       if (action === 'proof_save') await checkbox.check();
-      const response = page.waitForResponse(r => r.url().endsWith('/api/submission'));
+      const response = page.waitForResponse(r => r.url().endsWith('/api/submission') && r.request().postDataJSON().action === action);
       await print.locator('button').first().click();
       const result = await response;
       const body = result.request().postDataJSON();
       assert.equal(body.action, action);
       assert.ok(!JSON.stringify(body).includes('private-'));
-      assert.deepEqual(await result.json(), {ok:true,found:expected});
-      await print.getByRole('status').filter({hasText:expected ? /review is on file/i : /no matching review/i}).waitFor();
+      assert.deepEqual(await result.json(), action === 'proof_save' ? {ok:true,found:true} : {ok:true,match:expected});
+      if (expected !== 'none') {
+        await print.locator('[data-reviewed-edition]').filter({hasText:/revision: 1/}).waitFor();
+      }
+      const message = expected === 'none' ? /no matching review/i :
+        expected === 'cover_only' ? /book file differs/i : /review is on file/i;
+      await print.getByRole('status').filter({hasText:message}).waitFor();
       assert.equal(await checkbox.isChecked(), action === 'proof_save');
     }
     await backUpReviewedProject(page);

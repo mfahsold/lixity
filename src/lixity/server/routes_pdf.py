@@ -125,9 +125,8 @@ class PdfRoutesMixin(ResponseMixin):
                 entries, more = history.entries()
                 if self._manuscript_context_still_current(ctx):
                     self._json({"ok": True, "entries": entries, "more": more})
-            elif payload.get("action") in ("proof_lookup", "proof_save") and fields == {"proof"}:
-                proof = EditionProof.model_validate(payload["proof"])
-                self._edition_proof(ctx, history, proof, save=payload["action"] == "proof_save")
+            elif payload.get("action") in ("proof_lookup", "proof_save", "proof_summary", "proof_compare"):
+                self._edition_proof(ctx, history, payload, fields)
             elif payload.get("action") == "activity":
                 self._submission_activity(ctx, history, payload, fields)
             elif payload.get("action") == "download" and fields == {"id", "part"}:
@@ -147,18 +146,29 @@ class PdfRoutesMixin(ResponseMixin):
             self._error("Check the submission details, documents and local project storage", 400)
 
     def _edition_proof(
-        self, ctx: SelectedManuscriptContext, history: SubmissionHistory, proof: EditionProof, *, save: bool,
+        self, ctx: SelectedManuscriptContext, history: SubmissionHistory, payload: dict[str, Any], fields: set[str],
     ) -> None:
+        action = payload["action"]
+        summary = action == "proof_summary"
+        if fields != ({"source_sha256"} if summary else {"proof"}):
+            raise ValueError("Invalid edition proof request")
+        proof = None if summary else EditionProof.model_validate(payload["proof"])
+        revision = proof.source_sha256 if proof else payload["source_sha256"]
         with self._workspace_lock:
             if not self._manuscript_context_still_current(ctx):
                 return
-            if FileUtils.read_source_snapshot(ctx.source, maximum=MAX_DASHBOARD_SOURCE_BYTES)[1] != proof.source_sha256:
+            if FileUtils.read_source_snapshot(ctx.source, maximum=MAX_DASHBOARD_SOURCE_BYTES)[1] != revision:
                 self._error("The manuscript changed during review", 409)
                 return
             identity = manuscript_pdf_token(
                 ctx.source, project_root=ctx.root, language=ctx.language, title=ctx.title,
                 thresholds=ctx.thresholds, portable_receipt=True,
             )
+            if proof is None or action == "proof_compare":
+                review = history.proof_review(revision, {identity, ctx.token}, proof)
+                self._json({"ok": True, **review})
+                return
+            save = action == "proof_save"
             found = history.edition_proof(proof, identity, save=save)
             if not found:
                 # Earlier local receipts used the absolute selection token.

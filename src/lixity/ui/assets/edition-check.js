@@ -52,6 +52,45 @@
     return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
   }
 
+  async function reviewRequest(project, payload) {
+    const response = await ui.request(document.getElementById("submission-form").action, {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({...payload, project_token: project}),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error("Proof request failed");
+    return data;
+  }
+
+  let summaryRequest = 0;
+  async function refreshReviews() {
+    const request = ++summaryRequest;
+    const project = document.body.dataset.manuscriptProjectToken;
+    const source = document.body.dataset.manuscriptSourceSha256;
+    const notes = sections.querySelectorAll("[data-reviewed-edition]");
+    notes.forEach(note => { note.hidden = true; });
+    if (!panel.open || !source || !project) return;
+    const current = () => request === summaryRequest && panel.open &&
+      project === document.body.dataset.manuscriptProjectToken && source === document.body.dataset.manuscriptSourceSha256;
+    try {
+      const result = await reviewRequest(project, {action:"proof_summary", source_sha256:source});
+      if (!current()) return;
+      notes.forEach(note => {
+        const summary = result[note.dataset.reviewedEdition];
+        const text = [];
+        if (summary.pairs) text.push(label("pairs") + " " + summary.pairs + ".");
+        if (summary.other_context) text.push(label("earlier"));
+        note.textContent = text.join(" ");
+        note.hidden = !text.length;
+      });
+    } catch (error) {
+      if (current()) {
+        notes[0].textContent = label("failed");
+        notes[0].hidden = false;
+      }
+    }
+  }
+
   function proofAction(kind, fields, confirm, status) {
     const button = element("button", label("lookup"), "ctl");
     button.type = "button";
@@ -78,14 +117,15 @@
         if (!current()) return;
         const cover_sha256 = await fingerprint(cover);
         if (!current()) return;
-        const response = await ui.request(document.getElementById("submission-form").action, {
-          method: "POST", headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({action: save ? "proof_save" : "proof_lookup", project_token: project,
-            proof: {kind, source_sha256: source, book_sha256, cover_sha256}}),
+        const result = await reviewRequest(project, {
+          action: save ? "proof_save" : "proof_compare",
+          proof: {kind, source_sha256: source, book_sha256, cover_sha256},
         });
-        const result = await response.json();
-        if (!response.ok || !result.ok) throw new Error("Proof request failed");
-        if (current()) status.textContent = label(result.found ? "found" : "absent");
+        if (save && result.found) void refreshReviews();
+        if (!current()) return;
+        const match = result.found ? "exact" : result.match;
+        status.textContent = match === "exact" ? label("found") + " " + label("next_" + kind) :
+          label(match === "none" ? "absent" : match);
       } catch (error) {
         if (current()) status.textContent = label("failed");
       } finally {
@@ -159,7 +199,10 @@
       check();
       fields[0].focus();
     });
-    section.append(heading, grid, proof, status, action, reset);
+    const reviewed = element("p", "", "ctl-note");
+    reviewed.dataset.reviewedEdition = kind;
+    reviewed.hidden = true;
+    section.append(heading, reviewed, grid, proof, status, action, reset);
     return section;
   }
 
@@ -169,13 +212,21 @@
     const publication = JSON.parse(settings?.dataset.publicationInitial || "{}");
     sections.replaceChildren(edition("print", ["interior", "jacket"], publication),
       edition("digital", ["ebook", "cover"], publication));
+    void refreshReviews();
   }
   panel.append(element("summary", label("title")), element("p", label("scope"), "ctl-note"), sections);
+  panel.addEventListener("toggle", refreshReviews);
   overview.after(panel);
   resetEditions();
-  const context = new MutationObserver(resetEditions);
-  context.observe(document.body, {attributeFilter: ["data-manuscript-source-sha256"]});
-  if (settings) context.observe(settings, {attributeFilter: [
+  const context = new MutationObserver(changes => {
+    if (changes.some(change => change.oldValue !== change.target.getAttribute(change.attributeName))) {
+      resetEditions();
+    }
+  });
+  context.observe(document.body, {attributeOldValue: true, attributeFilter: [
+    "data-manuscript-source-sha256", "data-manuscript-project-token",
+  ]});
+  if (settings) context.observe(settings, {attributeOldValue: true, attributeFilter: [
     "data-publication-initial", "data-title-initial", "data-author-initial",
   ]});
 })();

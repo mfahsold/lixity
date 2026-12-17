@@ -458,10 +458,19 @@ details. The endpoint never sends mail or infers delivery.
 | `history` | None | `ok`, `entries` and `more`. Up to 50 entries, each with `id`, `prepared` (UTC), `requirements`, `source_sha256`, `project_token`, `sample_sha256` and nullable `synopsis_sha256`. Included bios add `bio_sha256` |
 | `download` | `id` and `part` (`sample`, `synopsis` or `bio`) | Verified PDF attachment from the retained entry |
 | `activity` | `id` and optionally either `event` or `remove` | `ok` and `events` with an ID per event |
+| `proof_summary` | `source_sha256` | `ok`, `print` and `digital`. Each edition has a distinct current `pairs` count and an `other_context` boolean |
+| `proof_compare` | `proof` | `ok` and `match` with the comparison described below |
 | `proof_lookup` | `proof` | `ok` and `found` for the current project, revision and ordered file pair |
 | `proof_save` | `proof` | Idempotent local author confirmation, returns `ok` and `found` |
 
-For either proof action supply `kind` (`print` or `digital`), `source_sha256`,
+Summary and comparison check up to 10,000 receipts for the selected manuscript
+and fail on corruption or overflow. They never write. Comparison prioritizes
+`exact` for the current ordered pair, then `other_context` for the same pair
+under different settings or revision. Otherwise `mixed` means both files
+occur in separate current pairs. `book_only`, `cover_only` and `none` describe
+the remaining current matches. No file fingerprints are returned.
+
+For actions requiring `proof`, supply `kind` (`print` or `digital`), `source_sha256`,
 `book_sha256` and `cover_sha256` inside `proof`. Use lowercase SHA-256 hex.
 Send only digests for distinct files. A stale revision returns 409. The
 server verifies the manuscript revision and trusts the caller’s file digests.
