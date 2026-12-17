@@ -490,7 +490,10 @@ class TestPagesStaging(unittest.TestCase):
                 self.assertIn(f"<h1>{title}</h1>", article)
                 self.assertRegex(article, r'<p class="article-deck">[^<]*Lixity')
                 if name.startswith("sentence-rhythm"):
-                    self.assertEqual(article.count("<textarea "), 2)
+                    self.assertNotIn("<textarea ", article)
+                    language = "de" if name.endswith("-de.html") else "en"
+                    for side in ("a", "b"):
+                        self.assertIn(f'preset={language}-rhythm-{side}&amp;from=article"', article)
                 else:
                     exercise = article.split('<details class="reading-test">')[1].split("</details>")[0]
                     self.assertIn("<summary>", exercise)

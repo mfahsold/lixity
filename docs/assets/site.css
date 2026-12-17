@@ -429,9 +429,6 @@ footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line
 .guide > .article-deck { max-inline-size: 55ch; margin-block: 0 var(--space-3); font-size: var(--text-subhead); color: var(--fg-secondary); line-height: var(--line-reading); }
 .reading-test { margin-block: var(--space-5); padding: var(--space-4); border-inline-start: 3px solid var(--accent); background: var(--surface-alt); }
 .reading-test summary { min-block-size: var(--control-touch-size); align-content: center; }
-.draft-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-4); }
-.draft-pair label { min-width: 0; font-weight: var(--weight-semibold); }
-.draft-pair textarea { display: block; width: 100%; margin-top: var(--space-2); padding: var(--space-3); color: var(--fg); background: var(--surface-alt); border: 1px solid var(--line-strong); border-radius: var(--radius); font: 400 1.125rem/1.55 var(--font-title); resize: vertical; }
 .blog-index .site-actions a, .blog-index h2, .blog-grid h3 { overflow-wrap: anywhere; }
 .blog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; margin: 2.25rem 0 1rem; }
 .blog-grid article { --site-card-padding: 1.35rem 1.45rem 1.5rem; }

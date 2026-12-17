@@ -145,17 +145,24 @@ async function checkHeroImage(page, theme, language = 'en') {
       const route = 'blog/sentence-rhythm' + (language === 'de' ? '-de' : '') + '.html';
       const {page, context} = await open({route, width: 320});
       try {
-        const drafts = page.locator('.draft-pair textarea');
-        await expect(drafts).toHaveCount(2);
-        const first = await drafts.first().inputValue();
-        const second = await drafts.last().inputValue();
-        await drafts.first().fill(first + ' LOCAL_EDIT');
-        await expect(drafts.last()).toHaveValue(second);
-        await page.locator('a[href*="practice="]').click();
-        await expect(page.locator('#input')).toHaveValue(first);
-        await page.locator('#revision-shorter').click();
-        await expect(page.locator('#input')).toHaveValue(second);
-        assert.ok(!page.url().includes('LOCAL_EDIT'));
+        const choices = page.locator('a[href*="practice="]');
+        await expect(choices).toHaveCount(2);
+        for (const side of [0, 1]) {
+          await choices.nth(side).click();
+          const input = page.locator('#input');
+          const buttons = [page.locator('#revision-original'), page.locator('#revision-shorter')];
+          await expect(buttons[side]).toHaveAttribute('aria-pressed', 'true');
+          const original = await input.inputValue();
+          assert.ok(original.includes((language === 'de' ? 'Kaffee' : 'Sunday') + (side ? '.' : ',')));
+          await input.fill(original + ' LOCAL_EDIT');
+          await buttons[1 - side].click();
+          await expect(input).not.toHaveValue(/LOCAL_EDIT/);
+          await buttons[side].click();
+          await expect(input).toHaveValue(original + ' LOCAL_EDIT');
+          assert.ok(!page.url().includes('LOCAL_EDIT'));
+          await page.locator('#revision-next').click();
+          await expect(page).toHaveURL(origin + '/lixity/' + route + '#compare');
+        }
       } finally { await context.close(); }
     }
     const catalog = require('../../scripts/workshop.json');

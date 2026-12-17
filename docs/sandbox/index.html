@@ -1380,7 +1380,9 @@
       "b": "en-rhythm-b",
       "bLabel": "Load version B",
       "words": "Words · A {a} · B {b}",
-      "sentences": "Sentences · A {a} · B {b}"
+      "sentences": "Sentences · A {a} · B {b}",
+      "articleHref": "../blog/sentence-rhythm.html#compare",
+      "articleLabel": "Back to the article on sentence rhythm"
     },
     "en-dialogue": {
       "language": "en",
@@ -1422,7 +1424,9 @@
       "b": "de-rhythm-b",
       "bLabel": "Fassung B laden",
       "words": "Wörter · A {a} · B {b}",
-      "sentences": "Sätze · A {a} · B {b}"
+      "sentences": "Sätze · A {a} · B {b}",
+      "articleHref": "../blog/sentence-rhythm-de.html#compare",
+      "articleLabel": "Zurück zum Artikel über Satzrhythmus"
     },
     "de-dialogue": {
       "language": "de",
@@ -2015,18 +2019,19 @@
     next.href = receiptLesson ? t.receiptGuide : t.revisionHref;
     next.hreflang = lang;
     if (practice) {
+      const fromArticle = parameters.get('from') === 'article' && practice.articleHref;
       input.lang = practice.language;
       for (const [id, text] of Object.entries({
         'lead': practice.hint, 'revision-title': practice.title, 'revision-note': practice.note,
         'revision-original': practice.aLabel, 'revision-shorter': practice.bLabel,
-        'revision-next': practice.back
+        'revision-next': fromArticle ? practice.articleLabel : practice.back
       })) {
         el(id).textContent = text;
         el(id).lang = practice.language;
       }
       el('revision-original').dataset.preset = practice.a;
       el('revision-shorter').dataset.preset = practice.b;
-      next.href = practice.href;
+      next.href = fromArticle ? practice.articleHref : practice.href;
       next.hreflang = practice.language;
     }
     updateComparisonFeedback();

@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Start either sentence rhythm draft directly in the workshop from the English
+  and German articles. Return to the same exercise from the editor.
+
 - Reduce offline website size by sharing identical research responses across
   prepared queries while preserving each approved lookup.
 

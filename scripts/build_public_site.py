@@ -697,6 +697,9 @@ def _workshop_sections(
                     if pattern.count('{a}') != 1 or pattern.count('{b}') != 1:
                         raise ValueError(f'Invalid workshop comparison for {metric} in {lang}')
                     entry[metric] = pattern
+                if article := exercise.get('articles', {}).get(lang):
+                    entry['articleHref'] = '../blog/' + article['path'] + '#compare'
+                    entry['articleLabel'] = article['label']
                 practices[key] = entry
                 url = '../' + _practice_url(lang, anchor)
                 values['practice'] = f'<p><a href="{url}">{localized("workshop_edit")}</a></p>'

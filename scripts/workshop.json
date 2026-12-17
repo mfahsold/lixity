@@ -110,6 +110,10 @@
     },
     {
       "id": "rhythm",
+      "articles": {
+        "de": {"path": "sentence-rhythm-de.html", "label": "Zurück zum Artikel über Satzrhythmus"},
+        "en": {"path": "sentence-rhythm.html", "label": "Back to the article on sentence rhythm"}
+      },
       "kind": "pair",
       "title": "rhythm_title",
       "first": "rhythm_line",
