@@ -1631,7 +1631,7 @@ prose invalidates the whole book during paragraph enhancement on mobile. */
 .navigation-collapsed .view-nav-tab { white-space: normal; overflow-wrap: anywhere; font-size: var(--text-control); padding: .6rem .3rem; }
 @media screen and (max-width: 1099px) {
 body.lixity-workspace.has-reading { padding-top: var(--space-3); }
-body.lixity-workspace.has-reading > .page { gap: var(--space-3); }
+body.lixity-workspace.has-reading > .page { gap: var(--space-2); }
 .lixity-workspace.has-reading .workspace-shell { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 .workspace-shell .view-navigation { flex: 1 1 calc(100% - 6rem); }
 .workspace-shell .project-header { flex: 1 1 11rem; }
@@ -1653,6 +1653,9 @@ body.lixity-workspace.has-reading { padding: var(--space-2) var(--space-3) 3rem;
 /* Reading controls are adjacent tools; repeated section spacing should not
 turn the short mobile entry into several screens of application chrome. */
 .manuscript-reading #workspace-analysis-body { gap: var(--space-3); }
+@media screen and (max-width: 600px) {
+  .manuscript-reading #workspace-analysis-body { gap: var(--space-2); }
+}
 /* Ordinary counts are available in their views; warnings stay visible at every width. */
 .lixity-workspace .status-strip:not(:has(.warn, .error, .unknown)):not(#dashboard-freshness) { display: none; }
 /* Public demo builders insert reviewed credits at this retained footer hook. */

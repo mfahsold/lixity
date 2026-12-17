@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Show more manuscript text on small screens and place Write next to Focus
+  before the teleprompter in editable projects. Keep the visible paragraph
+  in place when chapter measurements appear above it.
+
 - Return to the localized home page from the public demo via the Lixity link.
   Closing the workshop restores keyboard focus. The installation guides flag
   workshop and sentence preview availability for the reviewed desktop preview.

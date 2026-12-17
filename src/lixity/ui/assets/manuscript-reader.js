@@ -438,10 +438,12 @@
   function visibleParagraph(boundary) {
     return visibleReadingAnchor(boundary, true);
   }
-  function capture() {
+  function capture(preferProse) {
     if (workbench.state().view !== "analysis" || workbench.state().surface !== "document") return null;
     if (pendingDockAnchor && pendingDockAnchor.revision === arrangementRevision) return pendingDockAnchor.anchor;
-    var anchor = visibleReadingAnchor(readingViewportTop() + 10);
+    var boundary = readingViewportTop() + 10;
+    // Chapter measurements can expand between a visible heading and the first sentence.
+    var anchor = (preferProse && visibleParagraph(boundary)) || visibleReadingAnchor(boundary);
     if (!anchor) return null;
     var prose = anchor.panel.querySelector(".ptext-inner > p");
     if (prose) anchor.proseOffset = prose.getBoundingClientRect().top - anchor.top;
@@ -455,7 +457,7 @@
         clampedAnchor.hash === clampedAnchor.anchor.panel.dataset.paragraphSha256 &&
         Math.abs(window.scrollY - clampedAnchor.scrollY) < 1) return clampedAnchor.anchor;
     clampedAnchor = null;
-    return capture();
+    return capture(true);
   }
   function cancelComparisonRestore() {
     pendingComparisonRestore = null;

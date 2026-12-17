@@ -63,9 +63,8 @@
   const closeButton = button(closeWords[0], 'manuscript-close', close, closeWords[1], {icon: 'book-open', className: 'ctl ctl-sm reader-compact-control', labelClass: 'reader-control-label'});
   closeButton.hidden = true;
   const companionControls = controls.querySelector('.reader-controls');
-  const openAnchor = companionControls || controls.querySelector('#reader-teleprompter') || controls.querySelector('#workbench-overview-label') || controls.querySelector('#reader-analysis-settings');
-  if (openAnchor) openAnchor.before(openButton);
-  else controls.append(openButton);
+  const companionNext = companionControls?.nextSibling;
+  controls.insertBefore(openButton, controls.querySelector('#reader-teleprompter') || companionControls);
   const openingError = document.createElement('p');
   openingError.id = 'manuscript-opening-error';
   openingError.className = 'ctl-note warn';
@@ -512,7 +511,7 @@
   function dockCompanionTools(intoEditor) {
     if (!companionControls) return;
     if (intoEditor) contextGroup.prepend(companionControls);
-    else openButton.after(companionControls);
+    else controls.insertBefore(companionControls, companionNext);
   }
   section.append(host);
   function revealWritingTools() {

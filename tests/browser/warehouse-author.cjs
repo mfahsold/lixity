@@ -199,7 +199,27 @@ async function checkWelcomeTasks(browser, directory) {
       const requested = new URL(request.url());
       if (/^https?:$/.test(requested.protocol) && requested.origin !== url) outsideWorkspace.push(requested.origin);
     });
+    await page.setViewportSize({width: 320, height: 568});
     await page.goto(url);
+    await expect(page.locator('#manuscript-write')).toBeInViewport({ratio: 1});
+    await expect(page.locator('#manuscript-analysis-toggle')).toBeInViewport({ratio: 1});
+    await expect(page.locator('#text-search')).toBeInViewport({ratio: 1});
+    const visibleLines = await page.locator('.ptext-inner > p').first().evaluate(paragraph => {
+      const range = document.createRange();
+      range.selectNodeContents(paragraph);
+      return new Set([...range.getClientRects()].filter(rect =>
+        rect.top >= 0 && rect.bottom <= innerHeight).map(rect => Math.round(rect.top))).size;
+    });
+    assert.ok(visibleLines >= 2, `Opening the sample shows ${visibleLines} full lines at 320×568`);
+    const firstSentence = page.locator('.ptext-inner > p').first();
+    const initialTop = (await firstSentence.boundingBox()).y;
+    const analysis = page.locator('#manuscript-analysis-toggle');
+    for (const pressed of ['true', 'false']) {
+      await analysis.click();
+      await expect(analysis).toHaveAttribute('aria-pressed', pressed);
+      await expect.poll(async () => Math.abs((await firstSentence.boundingBox()).y - initialTop)).toBeLessThan(2);
+    }
+    await page.setViewportSize({width: 1440, height: 960});
     const workspace = new URL(page.url());
     assert.match(workspace.pathname, /^\/w\/[a-f0-9]{32}\/$/);
     const api = new URL('api', workspace).href;
