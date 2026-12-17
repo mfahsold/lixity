@@ -43,6 +43,9 @@ mod tests {
     #[test]
     fn unknown_names_are_unavailable_not_defaulted() {
         assert_eq!(value("--does-not-exist"), None);
-        assert_eq!(value("--bg"), Some("light-dark(var(--bg-light), var(--bg-dark))"));
+        assert_eq!(
+            value("--bg"),
+            Some("light-dark(var(--bg-light), var(--bg-dark))")
+        );
     }
 }

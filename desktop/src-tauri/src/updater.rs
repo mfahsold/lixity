@@ -224,12 +224,11 @@ mod tests {
         // Legacy `mfahsold.github.io/lixity` deep links redirect server-side
         // to the same apex path.
         let apex = reqwest::Url::parse(CATALOG_URL).unwrap();
-        assert!(!is_catalog_redirect(
-            &apex,
-            std::slice::from_ref(&apex)
-        ));
+        assert!(!is_catalog_redirect(&apex, std::slice::from_ref(&apex)));
         assert!(!is_catalog_redirect(&apex, &[]));
-        let legacy = reqwest::Url::parse("https://mfahsold.github.io/lixity/desktop-downloads.json").unwrap();
+        let legacy =
+            reqwest::Url::parse("https://mfahsold.github.io/lixity/desktop-downloads.json")
+                .unwrap();
         assert!(!is_catalog_redirect(&apex, std::slice::from_ref(&legacy)));
         for wrong in [
             "http://lixity.de/desktop-downloads.json",

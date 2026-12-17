@@ -306,13 +306,10 @@ impl InteractiveRecorder {
             .take_matching(|active| active.window == window && active.started_at.is_some())?
             .ok_or_else(|| "No active recording session for this window".to_string())?;
         let log = session.log;
-        let (raw, rate) = session
-            .join_handle
-            .join()
-            .map_err(|_| {
-                log.event("failed", "capture_thread", None);
-                "Audio capture thread panicked".to_string()
-            })??;
+        let (raw, rate) = session.join_handle.join().map_err(|_| {
+            log.event("failed", "capture_thread", None);
+            "Audio capture thread panicked".to_string()
+        })??;
         let take = finalize_wav_take(&raw, rate, &session.filename).inspect_err(|_| {
             let reason = if raw.is_empty() {
                 "empty_capture"
@@ -441,7 +438,11 @@ pub fn f32_to_pcm16(samples: &[f32]) -> Vec<i16> {
     samples
         .iter()
         .map(|&s| {
-            let clamped = if s.is_finite() { s.clamp(-1.0, 1.0) } else { 0.0 };
+            let clamped = if s.is_finite() {
+                s.clamp(-1.0, 1.0)
+            } else {
+                0.0
+            };
             if clamped < 0.0 {
                 (clamped * 32768.0).round().clamp(-32768.0, 32767.0) as i16
             } else {

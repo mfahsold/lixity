@@ -3,8 +3,8 @@
 
 pub mod audio_capture;
 pub mod commands;
-mod desktop_state;
 mod design_tokens;
+mod desktop_state;
 pub mod dirty_state;
 pub mod downloads;
 pub mod menu;

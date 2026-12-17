@@ -343,7 +343,11 @@ pub fn stream_loopback_export(
         artifact,
         ExportArtifact::ManuscriptPdf | ExportArtifact::WebsiteZip
     );
-    let method = if posts_json { Method::POST } else { Method::GET };
+    let method = if posts_json {
+        Method::POST
+    } else {
+        Method::GET
+    };
     let mut req = sidecar.loopback_request(method, &spec.path, Duration::from_secs(300))?;
     if posts_json {
         req = if let Some(payload) = &spec.payload {
@@ -353,14 +357,12 @@ pub fn stream_loopback_export(
         };
     }
 
-    let mut response = req
-        .send()
-        .map_err(|e| {
-            format!(
-                "Failed fetching export from local Lixity server: {}",
-                e.without_url()
-            )
-        })?;
+    let mut response = req.send().map_err(|e| {
+        format!(
+            "Failed fetching export from local Lixity server: {}",
+            e.without_url()
+        )
+    })?;
     if response.status() != StatusCode::OK {
         return Err(response_error(response, artifact));
     }

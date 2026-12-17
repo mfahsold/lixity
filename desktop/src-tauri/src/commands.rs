@@ -11,7 +11,9 @@ use crate::downloads::{
 };
 use crate::menu::build_app_menu;
 use crate::preferences::{load_preferences, update_preference, DesktopPreferences, DEFAULT_ZOOM};
-use crate::recent::{clear_recent, import_legacy_recent, record_recent, remove_recent, RecentProject};
+use crate::recent::{
+    clear_recent, import_legacy_recent, record_recent, remove_recent, RecentProject,
+};
 use crate::security::{
     bridge_init_script, handshake_url, is_allowed_external_url, is_valid_workspace_path,
     route_webview_navigation,
@@ -57,8 +59,9 @@ pub struct WindowLaunchSpec<'a> {
 }
 
 fn file_path_to_pathbuf(fp: FilePath) -> Result<PathBuf, String> {
-    fp.into_path()
-        .map_err(|_| "Selected OS path could not be converted to a local filesystem path".to_string())
+    fp.into_path().map_err(|_| {
+        "Selected OS path could not be converted to a local filesystem path".to_string()
+    })
 }
 
 fn refresh_app_menu(app: &AppHandle, locale: &str) {
@@ -91,10 +94,7 @@ pub async fn pick_project_directory(
 }
 
 #[tauri::command]
-pub async fn pick_import_file(
-    app: AppHandle,
-    kind: String,
-) -> Result<Option<PickedPath>, String> {
+pub async fn pick_import_file(app: AppHandle, kind: String) -> Result<Option<PickedPath>, String> {
     let (filter_name, extensions): (&str, &[&str]) = match kind.as_str() {
         "pdf" => ("PDF Document", &["pdf"]),
         "audio" => ("WAV Audio", &["wav"]),
@@ -125,7 +125,11 @@ pub async fn save_blob(
     payload_base64: String,
 ) -> Result<SaveOutcome, String> {
     let suggested = sanitize_suggested_filename(&filename);
-    let chosen = app.dialog().file().set_file_name(&suggested).blocking_save_file();
+    let chosen = app
+        .dialog()
+        .file()
+        .set_file_name(&suggested)
+        .blocking_save_file();
     let Some(fp) = chosen else {
         return Ok(SaveOutcome::cancelled());
     };
@@ -144,7 +148,11 @@ pub async fn save_export_stream(
 ) -> Result<SaveOutcome, ExportError> {
     let artifact = request.artifact()?;
     let suggested = sanitize_suggested_filename(&filename);
-    let chosen = app.dialog().file().set_file_name(&suggested).blocking_save_file();
+    let chosen = app
+        .dialog()
+        .file()
+        .set_file_name(&suggested)
+        .blocking_save_file();
     let Some(fp) = chosen else {
         return Ok(SaveOutcome::cancelled());
     };
@@ -246,7 +254,9 @@ pub fn spawn_desktop_window(
 
 #[tauri::command]
 pub fn set_workspace_title(window: WebviewWindow, project: String) -> Result<(), String> {
-    window.set_title(&workspace_title(&project)).map_err(|error| error.to_string())
+    window
+        .set_title(&workspace_title(&project))
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -417,7 +427,9 @@ pub(crate) fn apply_display_preference(app: &AppHandle, key: &str, updated: &Des
 }
 
 #[tauri::command]
-pub async fn check_for_updates(state: State<'_, DesktopState>) -> Result<UpdateCheckResult, String> {
+pub async fn check_for_updates(
+    state: State<'_, DesktopState>,
+) -> Result<UpdateCheckResult, String> {
     let version = state.app_version.clone();
     tauri::async_runtime::spawn_blocking(move || check_latest_release(&version))
         .await
@@ -473,7 +485,12 @@ pub async fn audio_capture_start_recording(
         if !open() {
             return Err("The recording window has closed".to_string());
         }
-        recorder.start(window.label().to_string(), device_name, filename, max_duration_seconds)?;
+        recorder.start(
+            window.label().to_string(),
+            device_name,
+            filename,
+            max_duration_seconds,
+        )?;
         if !open() {
             recorder.cancel(window.label());
             return Err("The recording window has closed".to_string());

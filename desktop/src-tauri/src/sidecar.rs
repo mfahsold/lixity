@@ -809,10 +809,20 @@ mod tests {
     fn formats_utc_timestamps_for_epoch_leap_years_and_recent_dates() {
         assert_eq!(format_utc_timestamp(0), "1970-01-01 00:00:00 UTC");
         assert_eq!(format_utc_timestamp(951_868_799), "2000-02-29 23:59:59 UTC");
-        assert_eq!(format_utc_timestamp(1_709_210_096), "2024-02-29 12:34:56 UTC");
-        assert_eq!(format_utc_timestamp(4_107_542_400), "2100-03-01 00:00:00 UTC");
         assert_eq!(
-            format_desktop_event(1_709_210_096, "INFO", "event=desktop_engine_ready startup_ms=42"),
+            format_utc_timestamp(1_709_210_096),
+            "2024-02-29 12:34:56 UTC"
+        );
+        assert_eq!(
+            format_utc_timestamp(4_107_542_400),
+            "2100-03-01 00:00:00 UTC"
+        );
+        assert_eq!(
+            format_desktop_event(
+                1_709_210_096,
+                "INFO",
+                "event=desktop_engine_ready startup_ms=42"
+            ),
             "2024-02-29 12:34:56 UTC INFO desktop event=desktop_engine_ready startup_ms=42\n"
         );
     }
@@ -1089,7 +1099,9 @@ mod tests {
         let port = listener.local_addr().unwrap().port();
         let fixture = thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
-            stream.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
             for line in BufReader::new(&mut stream).lines() {
                 if line.unwrap().is_empty() {
                     break;
@@ -1116,7 +1128,12 @@ mod tests {
     #[test]
     fn closing_the_windows_job_reaps_its_child() {
         let mut child = Command::new("powershell.exe")
-            .args(["-NoProfile", "-NonInteractive", "-Command", "Start-Sleep -Seconds 30"])
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "Start-Sleep -Seconds 30",
+            ])
             .spawn()
             .unwrap();
         let job = attach_kill_on_close_job(&child);

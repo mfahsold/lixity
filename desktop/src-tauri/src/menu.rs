@@ -151,7 +151,10 @@ pub fn build_app_menu<R: Runtime>(app: &AppHandle<R>, locale: &str) -> tauri::Re
         )
         .separator();
     #[cfg(target_os = "macos")]
-    let file_menu = file_menu.item(&PredefinedMenuItem::close_window(app, Some(&l.close_guard_title))?);
+    let file_menu = file_menu.item(&PredefinedMenuItem::close_window(
+        app,
+        Some(&l.close_guard_title),
+    )?);
     #[cfg(not(target_os = "macos"))]
     let file_menu = file_menu.item(&PredefinedMenuItem::quit(app, Some(&l.item_quit))?);
     let file_menu = file_menu.build()?;
@@ -163,7 +166,10 @@ pub fn build_app_menu<R: Runtime>(app: &AppHandle<R>, locale: &str) -> tauri::Re
         .item(&PredefinedMenuItem::cut(app, Some(&l.item_cut))?)
         .item(&PredefinedMenuItem::copy(app, Some(&l.item_copy))?)
         .item(&PredefinedMenuItem::paste(app, Some(&l.item_paste))?)
-        .item(&PredefinedMenuItem::select_all(app, Some(&l.item_select_all))?)
+        .item(&PredefinedMenuItem::select_all(
+            app,
+            Some(&l.item_select_all),
+        )?)
         .build()?;
 
     let view_menu = SubmenuBuilder::new(app, &l.menu_view)
@@ -215,9 +221,10 @@ pub fn build_app_menu<R: Runtime>(app: &AppHandle<R>, locale: &str) -> tauri::Re
                 .build(app)?,
         );
     #[cfg(target_os = "macos")]
-    let view_menu = view_menu
-        .separator()
-        .item(&PredefinedMenuItem::fullscreen(app, Some(&l.item_fullscreen))?);
+    let view_menu = view_menu.separator().item(&PredefinedMenuItem::fullscreen(
+        app,
+        Some(&l.item_fullscreen),
+    )?);
     let view_menu = view_menu.build()?;
 
     let tools_menu = SubmenuBuilder::new(app, &l.menu_tools)
@@ -274,9 +281,15 @@ mod tests {
         let id = recent_menu_id("/synthetic/first");
         let other = entry("/synthetic/newer", true);
         let selected = entry("/synthetic/first", true);
-        assert_eq!(recent_menu_path(&id, &[other.clone(), selected]), Some("/synthetic/first"));
+        assert_eq!(
+            recent_menu_path(&id, &[other.clone(), selected]),
+            Some("/synthetic/first")
+        );
         assert_eq!(recent_menu_path(&id, std::slice::from_ref(&other)), None);
-        assert_eq!(recent_menu_path(&id, &[entry("/synthetic/first", false)]), None);
+        assert_eq!(
+            recent_menu_path(&id, &[entry("/synthetic/first", false)]),
+            None
+        );
     }
 
     #[test]
@@ -306,6 +319,9 @@ mod tests {
     #[test]
     fn formats_recent_item_label_with_title_or_basename() {
         assert_eq!(recent_item_label(Some("My Novel"), "/tmp/book"), "My Novel");
-        assert_eq!(recent_item_label(None, "/tmp/manuscripts/draft.md"), "draft.md");
+        assert_eq!(
+            recent_item_label(None, "/tmp/manuscripts/draft.md"),
+            "draft.md"
+        );
     }
 }

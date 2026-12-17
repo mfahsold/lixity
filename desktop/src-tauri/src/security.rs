@@ -57,7 +57,10 @@ pub fn is_valid_workspace_path(path: &str) -> bool {
     let Some(token) = rest.strip_suffix('/') else {
         return false;
     };
-    token.len() == 32 && token.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    token.len() == 32
+        && token
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// Build the initial single-use handshake URL for one desktop window.
@@ -79,7 +82,9 @@ pub fn handshake_url(port: u16, nonce: &str, next_path: &str) -> Result<Url, Str
 /// through the audited Rust commands in `commands.rs`.
 pub fn bridge_init_script(platform_name: &str, app_version: &str) -> String {
     let app_revision = option_env!("LIXITY_DESKTOP_BUILD_REVISION")
-        .filter(|revision| revision.len() == 40 && revision.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        .filter(|revision| {
+            revision.len() == 40 && revision.bytes().all(|byte| byte.is_ascii_hexdigit())
+        })
         .unwrap_or("");
     format!(
         r#"(function () {{
@@ -252,7 +257,12 @@ mod tests {
             url: Url::parse("https://example.org/").unwrap(),
         };
 
-        for command in ["open_external_url", "get_preferences", "save_export_stream", "set_workspace_title"] {
+        for command in [
+            "open_external_url",
+            "get_preferences",
+            "save_export_stream",
+            "set_workspace_title",
+        ] {
             for window in ["main", "project-1"] {
                 assert!(authority
                     .resolve_access(command, window, window, &loopback)
@@ -276,7 +286,9 @@ mod tests {
     #[test]
     fn validates_workspace_paths_strictly() {
         assert!(is_valid_workspace_path("/"));
-        assert!(is_valid_workspace_path("/w/0123456789abcdef0123456789abcdef/"));
+        assert!(is_valid_workspace_path(
+            "/w/0123456789abcdef0123456789abcdef/"
+        ));
         assert!(!is_valid_workspace_path("/w/SHORT/"));
         assert!(!is_valid_workspace_path("https://example.org/"));
         assert!(!is_valid_workspace_path("/api/settings"));
