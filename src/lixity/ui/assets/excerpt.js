@@ -21,6 +21,7 @@
   };
   var dialog = null, selectionNote = null, statusLine = null, previewPre = null, previewHtml = null;
   var dirtyBanner = null, dirtySave = null, dirtyContinue = null;
+  var pendingSave = null, selectionToken = "", selectionSource = "";
   var current = null, serial = 0, preview = "", lastFormat = "text", requestTimer = null;
 
   function L(key, fallback) {
@@ -44,6 +45,23 @@
   }
   function optionChecked(name) {
     return Array.isArray(defaults[name]) ? defaults[name] : [];
+  }
+
+  function exportActions() {
+    var foot = el("div", "excerpt-foot");
+    var copy = el("button", "ctl", L("excerpt_copy", "Copy"));
+    copy.type = "button";
+    copy.dataset.excerptCopy = "1";
+    copy.addEventListener("click", copyPreview);
+    var download = el("button", "ctl", L("excerpt_download", "Save as file"));
+    download.type = "button";
+    download.dataset.excerptDownload = "1";
+    download.addEventListener("click", downloadPreview);
+    var close = el("button", "ctl", L("modal_close", "Close"));
+    close.type = "button";
+    close.addEventListener("click", function () { dialog.close(); });
+    foot.append(copy, download, close);
+    return foot;
   }
 
   function ensureDialog() {
@@ -156,25 +174,14 @@
 
     layout.append(options, previewWrap);
 
-    var foot = el("div", "excerpt-foot");
-    var copy = el("button", "ctl", L("excerpt_copy", "Copy"));
-    copy.type = "button";
-    copy.dataset.excerptCopy = "1";
-    copy.addEventListener("click", copyPreview);
-    var download = el("button", "ctl", L("excerpt_download", "Save as file"));
-    download.type = "button";
-    download.dataset.excerptDownload = "1";
-    download.addEventListener("click", downloadPreview);
-    var close = el("button", "ctl", L("modal_close", "Close"));
-    close.type = "button";
-    close.addEventListener("click", function () { dialog.close(); });
-    foot.append(copy, download, close);
-
-    form.append(head, selectionNote, dirtyBanner, layout, foot);
+    form.append(head, selectionNote, dirtyBanner, layout, exportActions());
     dialog.append(form);
     document.body.append(dialog);
+    dialog.addEventListener("close", function () {
+      if (!dialog.open) resetSelection();
+    });
+    // A number field can emit a second change on blur during the Copy click.
     dialog.addEventListener("input", scheduleRequest);
-    dialog.addEventListener("change", scheduleRequest);
     return dialog;
   }
 
@@ -184,13 +191,29 @@
     statusLine.className = "ctl-note excerpt-status" + (kind ? " " + kind : "");
   }
 
+  function invalidatePreview() {
+    clearTimeout(requestTimer);
+    serial++;
+    setPreview("", "text");
+  }
+
+  function resetSelection() {
+    current = null;
+    selectionToken = selectionSource = "";
+    if (pendingSave) document.removeEventListener("lixity:editor-saved", pendingSave);
+    pendingSave = null;
+    invalidatePreview();
+  }
+
   function setPreview(text, format) {
+    dialog.querySelector("[data-excerpt-copy]").disabled = !text;
+    dialog.querySelector("[data-excerpt-download]").disabled = !text;
     preview = text;
     lastFormat = format;
     previewPre.hidden = format === "html";
     previewHtml.hidden = format !== "html";
-    if (format === "html") previewHtml.innerHTML = text;
-    else previewPre.textContent = text;
+    previewHtml.innerHTML = format === "html" ? text : "";
+    previewPre.textContent = format === "html" ? "" : text;
   }
 
   function options() {
@@ -214,22 +237,29 @@
     return (host && host.dataset.projectToken) || document.body.dataset.manuscriptProjectToken || "";
   }
 
+  function selectionIsCurrent() {
+    if (selectionToken && selectionToken === projectToken() &&
+        selectionSource === (document.body.dataset.manuscriptSourceSha256 || "")) return true;
+    resetSelection();
+    setStatus(L("excerpt_unavailable", "Excerpts are unavailable in this view."), "err");
+    return false;
+  }
+
   function scheduleRequest() {
-    clearTimeout(requestTimer);
+    if (!current) return;
+    invalidatePreview();
+    setStatus(L("excerpt_loading", "Creating excerpt…"));
     requestTimer = setTimeout(requestPreview, 250);
   }
 
   async function requestPreview() {
     if (!current) return;
-    var token = projectToken();
-    if (!token) { setStatus(L("excerpt_unavailable", "Excerpts are unavailable in this view."), "err"); return; }
+    if (!selectionIsCurrent()) return;
     var mine = ++serial;
     var chosen = options();
     setStatus(L("excerpt_loading", "Creating excerpt…"));
-    var payload = {project_token: token, selection: current, options: chosen};
-    if (document.body.dataset.manuscriptSourceSha256) {
-      payload.expected_source_sha256 = document.body.dataset.manuscriptSourceSha256;
-    }
+    var payload = {project_token: selectionToken, selection: current, options: chosen};
+    if (selectionSource) payload.expected_source_sha256 = selectionSource;
     try {
       var response = await window.LixityComponents.request(API + "/excerpt", {
         method: "POST",
@@ -237,7 +267,7 @@
         body: JSON.stringify(payload)
       });
       var body = await response.text();
-      if (mine !== serial) return;
+      if (mine !== serial || !dialog.open || !selectionIsCurrent()) return;
       if (!response.ok) {
         var message = body;
         try { message = JSON.parse(body).message || body; } catch (error) { /* keep raw */ }
@@ -301,28 +331,25 @@
   function proceed(selection, detail) {
     if (!selection) { setStatus(L("excerpt_unavailable", "Excerpts are unavailable in this view."), "err"); return; }
     current = selection;
+    selectionToken = projectToken();
+    selectionSource = document.body.dataset.manuscriptSourceSha256 || "";
     selectionNote.textContent = detail || "";
-    preview = "";
-    previewPre.textContent = "";
-    previewHtml.innerHTML = "";
     requestPreview();
   }
 
   function openWith(prepare) {
     ensureDialog();
     dirtyBanner.hidden = true;
-    current = null;
-    preview = "";
-    previewPre.textContent = "";
-    previewHtml.innerHTML = "";
+    resetSelection();
     setStatus("");
     if (window.LixityManuscriptEditor && window.LixityManuscriptEditor.isDirty()) {
       dirtyBanner.hidden = false;
       dirtySave.onclick = function () {
         dirtyBanner.hidden = true;
         setStatus(L("excerpt_loading", "Creating excerpt…"));
-        var onSaved = function (event) {
-          document.removeEventListener("lixity:editor-saved", onSaved);
+        pendingSave = function (event) {
+          pendingSave = null;
+          if (!dialog.open) return;
           if (event.detail && event.detail.dirty) {
             dirtyBanner.hidden = false;
             setStatus(L("excerpt_unsaved_still", "The manuscript still has unsaved changes."), "err");
@@ -330,7 +357,7 @@
           }
           prepare();
         };
-        document.addEventListener("lixity:editor-saved", onSaved);
+        document.addEventListener("lixity:editor-saved", pendingSave, {once: true});
         window.LixityManuscriptEditor.saveNow();
       };
       dirtyContinue.onclick = function () { dirtyBanner.hidden = true; prepare(); };
@@ -384,7 +411,8 @@
   }
 
   async function copyPreview() {
-    if (!preview) return;
+    if (!preview || !selectionIsCurrent()) return;
+    var mine = serial;
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(preview);
@@ -399,14 +427,14 @@
         document.execCommand("copy");
         area.remove();
       }
-      setStatus(L("excerpt_copied", "Copied."));
+      if (mine === serial) setStatus(L("excerpt_copied", "Copied."));
     } catch (error) {
-      setStatus(L("excerpt_copy_failed", "Copy failed."), "err");
+      if (mine === serial) setStatus(L("excerpt_copy_failed", "Copy failed."), "err");
     }
   }
 
   function downloadPreview() {
-    if (!preview) return;
+    if (!preview || !selectionIsCurrent()) return;
     var extension = {json: "json", text: "txt", markdown: "md", html: "html"}[lastFormat] || "txt";
     var type = lastFormat === "html" ? "text/html;charset=utf-8" : "text/plain;charset=utf-8";
     if (window.LixityComponents && typeof window.LixityComponents.downloadBlob === "function") {

@@ -1981,6 +1981,11 @@ The dedicated excerpt dialog and `lixity excerpt` command are available
 in the development build. In 0.9.5, copy the passage into a separate
 document and review it there.
 
+Changing the context, marks, evidence or format clears the previous preview.
+Wait for the new text before copying or saving. If the preview fails, adjust
+the options and try again. If the project or manuscript version has changed,
+reopen the passage and select it again.
+
 Check the exported copy itself for surrounding paragraphs, marks and evidence
 you meant to keep private. Keep a note of the version you reviewed so you
 can check any later edits before reusing the passage. The

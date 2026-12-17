@@ -43,6 +43,20 @@ async function waitForRequests(requests, count) {
       return preview && preview.textContent.trim().length > 0;
     });
 
+    const context = dialog.locator('[data-excerpt-context]');
+    const preview = dialog.locator('[data-excerpt-text]');
+    const short = JSON.parse(await preview.textContent());
+    assert.equal(short.context.after, '');
+    for (const count of [1, 0]) {
+      await context.fill(String(count));
+      await dialog.locator('[data-excerpt-download]:enabled').waitFor();
+      const result = JSON.parse(await preview.textContent());
+      assert.equal(result.text, short.text);
+      assert.equal(result.source.sha256, short.source.sha256);
+      assert.equal(result.context.after, count ? 'Another paragraph waits here.' : '');
+    }
+    assert.equal(await page.evaluate(() => window.LixityManuscriptEditor.isDirty()), false);
+
     await page.locator('#excerpt-dialog button', {hasText: 'Close'}).first().click();
     await page.locator('.cm-line', {hasText: 'quiet morning'}).click();
     await page.keyboard.type(' changed');
@@ -52,8 +66,9 @@ async function waitForRequests(requests, count) {
     await dialog.waitFor({state: 'visible'});
     const banner = page.locator('.excerpt-dirty');
     assert.equal(await banner.isVisible(), true, 'Unsaved editor changes are disclosed before the excerpt');
+    const next = requests.length + 1;
     await banner.locator('button').nth(1).click();
-    const second = await waitForRequests(requests, 2);
+    const second = await waitForRequests(requests, next);
     assert.equal(second.selection.kind, 'paragraph');
     assert.equal(second.selection.paragraph, 1);
     await page.locator('#excerpt-dialog button', {hasText: 'Close'}).first().click();

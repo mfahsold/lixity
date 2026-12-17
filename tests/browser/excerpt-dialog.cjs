@@ -144,6 +144,60 @@ async function waitForRequests(requests, count) {
     assert.equal(whole.selection.start, 0);
     assert.equal(whole.selection.quote, expected.text);
     assert.equal(whole.selection.end, Array.from(expected.text).length);
+    const copy = page.locator('[data-excerpt-copy]');
+    const download = page.locator('[data-excerpt-download]');
+    const markers = page.locator('[data-excerpt-mark="markers"]');
+    await page.locator('[data-excerpt-html]').getByText('Synthetic HTML preview').waitFor();
+    await markers.uncheck();
+    assert(await copy.isDisabled(), 'Changing marks immediately invalidates the previous copy');
+    assert(await download.isDisabled(), 'An obsolete excerpt cannot be downloaded');
+    assert.equal(await page.locator('[data-excerpt-html]').innerHTML(), '');
+    await waitForRequests(requests, 7);
+    await page.locator('[data-excerpt-copy]:enabled').waitFor();
+    await page.evaluate(() => {
+      const request = window.LixityComponents.request;
+      window.LixityComponents.request = (...args) => {
+        if (!args[0].endsWith('/excerpt')) return request(...args);
+        window.LixityComponents.request = request;
+        return Promise.reject(new Error('Synthetic preview failure'));
+      };
+    });
+    await markers.check();
+    await page.locator('.excerpt-status.err').waitFor({timeout:3000});
+    assert(await copy.isDisabled() && await download.isDisabled(), 'Failed refresh keeps both exports disabled');
+    await markers.uncheck();
+    await waitForRequests(requests, 8);
+    await page.locator('[data-excerpt-download]:enabled').waitFor();
+    // Complete a superseded request before the debounced replacement can start.
+    await page.evaluate(() => {
+      const request = window.LixityComponents.request;
+      window.LixityComponents.request = (...args) => {
+        if (!args[0].endsWith('/excerpt')) return request(...args);
+        window.LixityComponents.request = request;
+        return new Promise(resolve => {
+          window.finishOldPreview = () => resolve(new Response('Private marker'));
+        });
+      };
+    });
+    await markers.check();
+    await page.waitForFunction(() => window.finishOldPreview !== undefined);
+    const stale = await markers.evaluate(async field => {
+      field.click();
+      window.finishOldPreview();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      return document.querySelector('[data-excerpt-copy]').disabled &&
+        !document.querySelector('.excerpt-preview').textContent.includes('Private marker');
+    });
+    assert(stale, 'A late marked preview cannot replace the pending clean selection');
+    await waitForRequests(requests, 9);
+    await page.locator('[data-excerpt-copy]:enabled').waitFor();
+    await page.evaluate(() => {
+      window.__copied = '';
+      document.body.dataset.manuscriptSourceSha256 = 'b'.repeat(64);
+    });
+    await copy.click();
+    assert.equal(await page.evaluate(() => window.__copied), '');
+    assert(await download.isDisabled(), 'Changing the manuscript invalidates the displayed excerpt');
     assert.deepEqual(errors, []);
     await page.close();
   } finally {

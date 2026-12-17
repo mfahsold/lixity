@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-17T17:13:51.488154+00:00",
+  "created_at": "2026-12-17T17:47:46.550701+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -42,8 +42,8 @@
       "sha256": "632da53a893724462e66a09a93a08231ce73f658601333eeeae67f5ace055882"
     },
     "assets/report.js": {
-      "byte_length": 1482398,
-      "sha256": "ca3d504fe2515589b9a8a7acdfd7a7c5f0ca9dc7eb548dcd41415c77554fdfb2"
+      "byte_length": 1483506,
+      "sha256": "bacdcc1811b3cfca6fd2802034157612bcf3e5f0ea9b4d6830db8c17fba72fd0"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -127,7 +127,7 @@
     },
     "report.html": {
       "byte_length": 1861232,
-      "sha256": "33cf8eaac0f0570a6f73b6f45f323ecf385e05b4d8a44439548387b55cb01edd"
+      "sha256": "12edaebb1df5d259ce2a8efc5c5c9adb0ffdf69bcb9b223aac7a07be85cd1677"
     }
   },
   "manuscript": {
@@ -137,14 +137,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:7ad39cb9-bc91-4b73-9d48-dd4b461541de",
+    "id": "urn:uuid:b009c186-13f6-410a-b20b-9e3351f03aaa",
     "language": "de",
     "title": "Die Kiste an Schuppen 4"
   },
   "research": {
     "included": true,
     "revision_count": 89,
-    "snapshot": "b896412a55d4e6eb1f673017e251e714d67dd6c5207ca8ac8a8601d99491a174"
+    "snapshot": "48f60dd67c21a4f7e18f2a88b0c828bab77e219c71fafc50a2f5f23df27afbb9"
   },
   "schema_version": "lixity-read-only-site/1"
 }

@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Clear outdated excerpt previews as soon as the options change. Copy and
+  download require a successful preview for the current selection.
+
 - Keep pending excerpt checkbox changes visible during a settings save.
   Applying again can restore the previous excerpt defaults and genre profile.
 
