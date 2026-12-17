@@ -1600,6 +1600,9 @@
   function inspectValues(panel, point, trigger, options) {
     showValues(panel, point, options?.sentence);
     inspectorTrigger = trigger;
+    // The stacked inspector owns the viewport. A deferred chapter correction
+    // would otherwise scroll its focused controls out of view.
+    if (options?.keepVisible && narrowContext.matches) cancelPassageArrival(true);
     requestTool("analysis", panel, trigger, options?.keepVisible);
     if (dock) dock.scrollTop = 0;
     if (trigger) document.getElementById("reader-inspector-close").focus({preventScroll: true});

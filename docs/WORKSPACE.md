@@ -39,6 +39,11 @@ its details even if the original paragraph appeared twice. Choose **Compare
 paragraph** again to start from the saved wording. You can compare earlier
 revisions in the editor.
 
+You can also open a marked example and edit its paragraph directly.
+Save and close the editor to compare the original with the revised
+paragraph. Lixity skips the comparison if the paragraph only moved,
+was split or deleted, or can no longer be identified reliably.
+
 On return, the paragraph details show how many passages matched each
 available passive, modal, nominal, filter or sensory pattern before and
 after your edit. For example, **1 → 0** means the pattern no longer

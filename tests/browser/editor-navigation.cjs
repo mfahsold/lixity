@@ -23,13 +23,14 @@ async function holdEditResponse(page, method) {
 }
 
 async function checkSplitReturns(browser) {
-  const quote = 'The bell rang.';
+  const quote = 'Bells can ring.';
   const cases = [
     ['Unique', `A boat turned.\n\n${quote}`, quote],
     ['Ambiguous', `A boat turned. ${quote}\n\n${quote}`, null],
     ['Removed quote', 'A boat turned.\n\nThe harbour was silent.', null],
     ['Deleted paragraph', '', null],
-    ['Rewritten', 'The eastern pier was empty.', 'The eastern pier was empty.'],
+    ['Compact', 'The harbour must close.', 'The harbour must close.'],
+    ['Rewritten', 'The eastern pier must close.', 'The eastern pier must close.'],
   ];
   const original = '## Seed\n\nA quiet morning beside the river.\n\n' + cases.map(([heading]) =>
     `## ${heading}\n\nA boat turned in ${heading.toLowerCase()}. ${quote}\n\nA spare line remains. ${quote}`).join('\n\n') +
@@ -39,6 +40,8 @@ async function checkSplitReturns(browser) {
   try {
     await page.goto(project.base);
     for (const [index, [heading, replacement, expected]] of cases.entries()) {
+      if (heading === 'Compact') await page.setViewportSize({width: 320, height: 680});
+      const rewritten = heading === 'Compact' || heading === 'Rewritten';
       if (heading === 'Rewritten') await page.setViewportSize({width: 1440, height: 900});
       const chapter = page.locator(`#ch-${index + 2}`);
       const passage = chapter.locator('.ptext').first();
@@ -70,20 +73,44 @@ async function checkSplitReturns(browser) {
         await returned.waitFor();
         assert.equal(await returned.locator('.ptext-inner > p').textContent(), expected);
         assert.equal(await page.locator('#style-layer').inputValue(), 'asl');
-        if (heading === 'Rewritten') {
-          assert.match(await page.locator('#manuscript-return-status').innerText(), /selected text is missing/);
-          await page.waitForFunction(() => document.querySelector('.reader-inspector-target.flash'));
-          assert.ok(await returned.locator('.ptext-inner > p').evaluate(node => {
-            const rect = node.getBoundingClientRect();
-            return rect.top >= readingViewportTop() && node.contains(
-              document.elementFromPoint(rect.left + 10, rect.top + rect.height / 2));
-          }), 'The revised sentence remains visible below the sticky controls after the inspector opens');
+        if (rewritten) {
+          const status = page.locator('#manuscript-return-status');
+          // Stacked details can leave the chapter outside the rendered viewport.
+          assert.match(heading === 'Compact' ? await status.textContent() : await status.innerText(), /selected text is missing/);
+          const modal = page.locator('#revision-match-modal');
+          await modal.filter({hasText:'1 added · 1 removed'}).waitFor();
+          assert.match(await modal.innerText(), /1 → 1/);
+          if (heading === 'Compact') {
+            await page.waitForFunction(() => !passageArrival);
+            assert.ok(await modal.evaluate(node => {
+              const rect = node.getBoundingClientRect();
+              return rect.top >= 0 && rect.bottom <= innerHeight &&
+                node.contains(document.elementFromPoint(rect.left + 10, rect.top + rect.height / 2));
+            }), 'The stacked inspector keeps the revision control visible');
+          } else {
+            await page.waitForFunction(() => document.querySelector('.reader-inspector-target.flash'));
+            assert.ok(await returned.locator('.ptext-inner > p').evaluate(node => {
+              const rect = node.getBoundingClientRect();
+              return rect.top >= readingViewportTop() && node.contains(
+                document.elementFromPoint(rect.left + 10, rect.top + rect.height / 2));
+            }), 'The revised sentence remains visible below the sticky controls after the inspector opens');
+          }
         } else {
           assert.equal(await returned.evaluate(panel => Number(chipLayers(paragraphChips[panel.id]).asl[3])), 3);
         }
         assert.equal(await returned.evaluate(() =>
           Array.from(CSS.highlights.get('lixity-review-return') || [], range => range.toString()).join('')),
-        heading === 'Rewritten' ? '' : expected);
+        rewritten ? '' : expected);
+        if (rewritten) {
+          await page.locator('#revision-match-modal').click();
+          const example = page.locator('#analysis-evidence-card blockquote');
+          await example.waitFor();
+          assert.equal(await example.innerText(), 'must');
+          await page.keyboard.press('Escape');
+          await example.waitFor({state:'hidden'});
+        } else {
+          assert.equal(await page.locator('.reader-revision-matches').count(), 0);
+        }
         await page.locator('#reader-inspector-close').click();
       } else {
         const status = page.locator('#manuscript-return-status');
@@ -277,6 +304,7 @@ async function checkSplitReturns(browser) {
     await Promise.all([page.waitForNavigation(), close.click()]);
     await page.waitForFunction(() => document.querySelector('.reader-inspector-target')?.dataset.start === '5');
     assert.match(await page.locator('.reader-inspector-target').innerText(), /Near dawn, A quiet morning/);
+    assert.equal(await page.locator('.reader-revision-matches').count(), 0);
 
     // A duplicate paragraph must never be reopened as though it were unique.
     await page.setViewportSize({width: 390, height: 844});

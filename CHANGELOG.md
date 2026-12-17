@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Compare pattern counts and open newly matched wording after editing
+  a single paragraph directly from a marked example. Keep the comparison
+  visible on narrow screens when a distant chapter finishes loading.
+
 - Keep the newly matched wording selected when a revision count is
   opened before its evidence finishes loading.
 

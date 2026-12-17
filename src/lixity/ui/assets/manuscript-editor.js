@@ -495,11 +495,7 @@
     if (current.document !== snapshot.document || recovered && recovered.document !== snapshot.document) throw new Error(comparisonWords[8]);
     const buffer = editor.text();
     const draft = proposal ? proposedText(current, buffer, proposal) : recovered ? recovered.text : buffer;
-    if (proposal && readerPosition.review) {
-      readerPosition.review.preview = draft;
-      const before = readerPosition.review.before = passageMatches(proposal.panel);
-      if (before) void rememberMatches(proposal, before);
-    }
+    if (proposal && readerPosition.review) readerPosition.review.preview = draft;
     comparisonSnapshot = current;
     comparisonBuffer.open = false;
     comparisonBuffer.hidden = !dirty;
@@ -1192,25 +1188,41 @@
     }
     return {project, counts};
   }
-  // Only keep offsets into the proposed paragraph across reload, never deleted wording.
-  async function rememberMatches({panel, replacement}, before) {
+  async function rememberMatches(panel, review) {
     const evidence = window.LixityAnalysisEvidence;
-    if (!evidence || replacement.length > comparisonTextLimit) return;
+    if (!evidence || !review.before) return;
     try {
-      const hash = await evidence.paragraphHash(replacement);
-      const positions = {};
-      for (const [key, count] of Object.entries(before.counts)) {
+      for (const [key, count] of Object.entries(review.before.counts)) {
         // Bound lookup work and the browser's temporary return record.
         if (!count || count > 512) continue;
         const spans = await evidence.verifiedMatches(panel, key);
-        if (!spans) continue;
-        // The first occurrence is a dictionary reference, not a location claim.
-        positions[key] = spans.map(({quote}) => [replacement.indexOf(quote), quote.length]);
+        if (spans) review.quotes[key] = spans.map(span => span.quote);
       }
-      before.matches = {hash, positions};
     } catch (error) {
       window.LixityLog?.debug?.('revision:counts-only', {reason: error.name});
     }
+  }
+  // Serialize only offsets into the saved paragraph, never the original wording.
+  async function savedReview(review, text) {
+    const after = text.split('\n');
+    const result = resolveReview(review, text, after);
+    if (!review.before || result.line === null || (result.exact && text !== review.preview)) return result;
+    result.before = review.before;
+    if (!Object.keys(review.quotes).length) return result;
+    const replacement = after.slice(result.line - 1, result.last).join('\n');
+    if (replacement.length > comparisonTextLimit) return result;
+    try {
+      const hash = await window.LixityAnalysisEvidence.paragraphHash(replacement);
+      const positions = {};
+      for (const [key, quotes] of Object.entries(review.quotes)) {
+        // The first occurrence is a dictionary reference, not a location claim.
+        positions[key] = quotes.map(quote => [replacement.indexOf(quote), quote.length]);
+      }
+      result.before.matches = {hash, positions};
+    } catch (error) {
+      window.LixityLog?.debug?.('revision:counts-only', {reason: error.name});
+    }
+    return result;
   }
   async function compareMatches(panel, key, previous, count, matches, inspect) {
     if (matches?.hash !== panel.dataset.paragraphSha256 || !previous || !count) return;
@@ -1242,7 +1254,9 @@
     }
     return first;
   }
-  function showPassageChanges(panel, before) {
+  function showPassageChanges(panel, {before, line, last}) {
+    // Returning to a quote within a split paragraph does not identify a comparable whole.
+    if (Number(panel.dataset.start) !== line || Number(panel.dataset.end) !== last) return;
     if (!before || !panel.classList.contains('reader-inspector-target')) return;
     const after = passageMatches(panel);
     if (!after || after.project !== before.project) return;
@@ -1298,7 +1312,10 @@
       metric,
       selection,
       source: snapshot.text,
+      before: passageMatches(panel),
+      quotes: {},
     };
+    void rememberMatches(panel, position.review);
   }
   function uniqueLine(lines, text) {
     // Include line boundaries so a substring in a different block is never a match.
@@ -1337,9 +1354,9 @@
     const right = nearestUniqueAnchor(before, after, end, 1);
     return first !== null && right !== null && right >= first ? {start: first, end: right - 1} : null;
   }
-  function resolveReview(review, text) {
+  function resolveReview(review, text, after = text.split('\n')) {
     const {start, end, chapter, source, metric, selection} = review;
-    const before = source.split('\n'), after = text.split('\n');
+    const before = source.split('\n');
     const original = before.slice(start - 1, end).join('\n');
     const chapterLine = chapter > 0 && before[chapter - 1]?.trim()
       ? uniqueLine(after, before[chapter - 1]) : null;
@@ -1347,7 +1364,7 @@
     // A verified paragraph splice identifies the occurrence even if the original
     // repeats. Any further edit requires the usual conservative relocation.
     if (text === review.preview) {
-      return {line: start, last: end + after.length - before.length, chapterLine, metric, exact: true, before: review.before};
+      return {line: start, last: end + after.length - before.length, chapterLine, metric, exact: true};
     }
     const originalIsUnique = original.trim() && uniqueLine(before, original) === start;
     let line = originalIsUnique ? uniqueLine(after, original) : null;
@@ -1437,7 +1454,7 @@
         offset: match.offset,
       } : null;
       window.LixityReader?.inspectPassage(panel, point, panel, {keepVisible: true});
-      showPassageChanges(panel, review.before);
+      showPassageChanges(panel, review);
       if (match) window.LixityAnalysisEvidence?.highlightReturnedText(panel, match.offset, quote);
       return;
     }
@@ -1604,10 +1621,12 @@
       while (current() && !composing && !paused && (inflight || dirty)) await flush();
       if (!current() || composing || paused) return;
       if (snapshot.revision !== document.body.dataset.manuscriptSourceSha256) {
+        const {review, ...position} = readerPosition;
+        const revision = snapshot.revision;
+        const returned = review && await savedReview(review, snapshot.text);
+        if (!current() || composing || paused || dirty || inflight || comparison.open || snapshot.revision !== revision) return;
         try {
-          const {review, ...position} = readerPosition;
-          sessionStorage.setItem(readerReturnKey, JSON.stringify({...position, revision: snapshot.revision,
-            review: review && resolveReview(review, snapshot.text)}));
+          sessionStorage.setItem(readerReturnKey, JSON.stringify({...position, revision, review: returned}));
         } catch (_) { /* Browser storage is optional. */ }
         location.reload();
         return;
