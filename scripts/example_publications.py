@@ -61,6 +61,13 @@ DEMO_DOSSIER_PDF = DOSSIER_PDF
 
 
 def _finalize(report: str) -> str:
+    # Snapshot keys are offline lookups. Keep them out of the public URL space
+    # while preserving the original keys when the reader parses the JSON.
+    before, marker, rest = report.partition('id="lixity-site-data">')
+    if marker:
+        data, end, after = rest.partition("</script>")
+        _require(bool(end), "Unterminated demo snapshot")
+        report = before + marker + data.replace('"/api/', r'"\u002fapi/') + end + after
     return "\n".join(line.rstrip() for line in report.splitlines()) + "\n"
 
 

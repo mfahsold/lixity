@@ -801,6 +801,11 @@ class TestPagesStaging(unittest.TestCase):
         for bundle in ("publication.js", "report.js"):
             self.assertEqual(route.findall((assets / bundle).read_text(encoding="utf-8")), [], bundle)
 
+        for page in assets.parent.rglob("*.html"):
+            markup = page.read_text(encoding="utf-8")
+            self.assertIsNone(route.search(markup), page)
+            self.assertNotIn('"/api/', markup, page)
+
     def test_sitemap_covers_published_html_canonicals(self):
         output = _staged_docs_site()
         navigation = {}
