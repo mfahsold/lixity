@@ -156,6 +156,9 @@ after staging the complete JSON. These files keep their paths and schemas.
 Browser history updates require a readable list or an absent key. An unreadable
 list remains untouched until an explicit clear. After native import, a failed
 cleanup of the browser copy is retried on refresh.
+When a preference write fails, the current page retains the selected edition,
+view and reading or review position in memory. Transferring a review position
+between pages requires session storage.
 Analysis panels and editing behavior continue
 to use the shared UI and require verification in the actual host WebViews.
 [Desktop implementation and verification](https://github.com/mfahsold/lixity/blob/main/desktop/README.md)

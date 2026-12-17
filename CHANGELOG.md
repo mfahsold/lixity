@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep audio controls usable after a failed audio context close. Record failed
+  audio diagnostic delivery locally without the underlying error text.
+- Keep review selections available on the current page when browser storage
+  fails. Ignore unrelated pointer releases while rotating the style plot.
+
 - Preserve recent projects when browser storage fails. Keep a rejected manuscript
   edition out of subsequent opens on the same page even if removal fails.
 

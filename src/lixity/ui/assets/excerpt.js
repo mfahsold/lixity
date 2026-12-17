@@ -4,11 +4,16 @@
 (function () {
   "use strict";
   var API = document.body.dataset.api || "";
-  var defaults = {};
-  try { defaults = JSON.parse(document.body.dataset.excerptDefaults || "{}"); } catch (error) { defaults = {}; }
+  function excerptSettings(raw) {
+    try {
+      var data = JSON.parse(raw || "{}");
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (_) { return {}; }
+  }
+  var defaults = excerptSettings(document.body.dataset.excerptDefaults);
   var contract = {marks: ["markers", "analysis", "research"], formats: ["text", "markdown", "json", "html"],
                   marker_states: ["open", "done"], max_context: 20};
-  try { contract = Object.assign(contract, JSON.parse(document.body.dataset.excerptContract || "{}")); } catch (error) {}
+  Object.assign(contract, excerptSettings(document.body.dataset.excerptContract));
   var MARK_LABELS = {
     markers: ["excerpt_mark_markers", "Work markers"],
     analysis: ["excerpt_mark_analysis", "Style analysis"],

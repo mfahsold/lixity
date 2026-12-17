@@ -1326,15 +1326,17 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
   if (window.LixityLog) return;
 
   var KEY = 'lixity_debug';
+  function debugDefault() {
+    if (window.LIXITY_DEBUG) return true;
+    return document.querySelector('meta[name="lixity-debug"]')?.content === 'true';
+  }
   var isDebug = (function () {
     try {
       var saved = localStorage.getItem(KEY);
       if (saved === '1') return true;
       if (saved === '0') return false;
-    } catch (_) {}
-    if (window.LIXITY_DEBUG) return true;
-    var meta = document.querySelector('meta[name="lixity-debug"]');
-    return Boolean(meta && meta.content === 'true');
+    } catch (_) { return debugDefault(); }
+    return debugDefault();
   })();
 
   var MAX_BUFFER = 100;
@@ -1375,7 +1377,8 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
     isDebug: function () { return isDebug; },
     setDebug: function (enable) {
       isDebug = Boolean(enable);
-      try { localStorage.setItem(KEY, isDebug ? '1' : '0'); } catch (_) {}
+      try { localStorage.setItem(KEY, isDebug ? '1' : '0'); }
+      catch (_) { record('warn', ['Debug setting applies to this page only']); }
     },
     debug: function (...args) { if (isDebug) write('debug', args); },
     info: function (...args) { if (isDebug) write('info', args); },
@@ -1385,7 +1388,7 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
     },
     warn: function (...args) { write('warn', args); },
     error: function (...args) { write('error', args); },
-    audioClient: function (event, correlation) {
+    audioClient: async function (event, correlation) {
       var workspace = document.body?.dataset;
       if (workspace?.readOnly !== 'false' || workspace.speechCapable !== 'true' ||
           !/^\/(?:w\/[a-f0-9]{32}\/)?api$/.test(workspace.api || '') || !/^https?:$/.test(location.protocol)) return;
@@ -1394,10 +1397,15 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
       var endpoint = new URL(workspace.api + '/audio-client-diagnostic', location.origin);
       // WebKit sends Origin: null on a no-referrer POST in same-origin mode.
       // Pin the URL to this origin and use normal CORS mode to preserve Origin.
-      void window.LixityComponents.request(endpoint, {
-        method: 'POST', mode: 'cors', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', keepalive: true, silentLog: true,
-        headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
-      }).catch(function () {});
+      try {
+        var response = await window.LixityComponents.request(endpoint, {
+          method: 'POST', mode: 'cors', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', keepalive: true, silentLog: true,
+          headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+        });
+        if (!response.ok) record('warn', ['Audio diagnostic rejected']);
+      } catch (_) {
+        record('warn', ['Audio diagnostic unavailable']);
+      }
     },
     event: function (name, fields) {
       if (!isDebug) return;
@@ -15748,6 +15756,11 @@ function projectPreference(key) {
   }
 }
 
+function readProjectJson(key) {
+  try { return JSON.parse(projectPreference(key)); }
+  catch (_) { return null; }
+}
+
 function rememberManuscriptEdition(root, id) {
   saveProjectPreference("lixity.manuscript-edition:" + root, id);
 }
@@ -16405,6 +16418,51 @@ window.LixityManuscriptLinks = {
     document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshHints(); });
     refreshHints();
   }
+  function reviewColumn(fields, choices, i, resetPreview) {
+    var label = node("label", "setting-field", text(i ? "edition_review_translation" : "edition_review_source"));
+    var select = node("select", "ctl");
+    choices.forEach(function (c) { select.append(new Option(c.number + " · " + c.title, c.number)); });
+    var passage = node("select", "ctl");
+    var passageLabel = node("label", "setting-field", text("edition_review_paragraph"));
+    var end = node("select", "ctl"), endLabel = node("label", "setting-field", text("edition_review_end"));
+    end.setAttribute("aria-label", label.textContent + " · " + endLabel.textContent);
+    endLabel.append(end);
+    function updateEnd() {
+      end.replaceChildren();
+      endLabel.hidden = !passage.value;
+      if (passage.value) Array.from(passage.options).slice(Number(passage.value)).forEach(function (option) {
+        end.append(new Option(option.textContent, option.value));
+      });
+    }
+    function updateParagraphs() {
+      passage.replaceChildren(new Option(text("edition_review_whole"), ""));
+      var chapter = choices.find(function (c) { return c.number === Number(select.value); });
+      ((chapter && chapter.paragraphs) || []).forEach(function (excerpt, n) {
+        passage.append(new Option("§ " + (n + 1) + " · " + excerpt, n + 1));
+      });
+      updateEnd();
+    }
+    select.onchange = function () { resetPreview(); updateParagraphs(); };
+    passage.onchange = function () { resetPreview(); updateEnd(); };
+    end.onchange = resetPreview;
+    passage.setAttribute("aria-label", label.textContent + " · " + passageLabel.textContent);
+    updateParagraphs(); passageLabel.append(passage);
+    label.append(select); var column = node("div", "ctl-group"); column.append(label, passageLabel, endLabel); fields.append(column);
+    return {chapter: select, start: passage, end: end};
+  }
+
+  function takeReviewHandoff(key) {
+    try {
+      var raw = sessionStorage.getItem(key);
+      if (!raw) return null;
+      sessionStorage.removeItem(key);
+      var data = JSON.parse(raw);
+      return typeof data?.source === "string" ? data : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function chapterReview(editions, target, token, root) {
     var panel = node("details", "panel-disclosure project-edition-panel");
     panel.append(node("summary", "", text("edition_review_compare")));
@@ -16424,19 +16482,14 @@ window.LixityManuscriptLinks = {
     var storageKey = "lixity.review:" + document.body.dataset.editionPosition;
     function reverse() { return Boolean(source.selectedOptions[0]?.dataset.reverse); }
     function pairKey() { return storageKey + JSON.stringify([source.value, reverse()]); }
-    function recall(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; } }
-    function remember(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} }
+    function remember(key, value) { saveProjectPreference(key, JSON.stringify(value)); }
     var selectedHint = readerSelection;
     readerSelection = null;
     var handoffKey = "lixity.review-handoff:" + JSON.stringify([root, target]);
-    var handoff = null;
-    try {
-      handoff = JSON.parse(sessionStorage.getItem(handoffKey));
-      sessionStorage.removeItem(handoffKey);
-    } catch (_) {}
+    var handoff = takeReviewHandoff(handoffKey);
     var direction = selectedHint
       ? [selectedHint.source === target ? selectedHint.target : selectedHint.source, selectedHint.source === target]
-      : handoff ? [handoff.source, false] : recall(storageKey);
+      : handoff ? [handoff.source, false] : readProjectJson(storageKey);
     if (direction) Array.from(source.options).forEach(function (option) {
       if (option.value === direction[0] && Boolean(option.dataset.reverse) === direction[1]) option.selected = true;
     });
@@ -16463,36 +16516,13 @@ window.LixityManuscriptLinks = {
         var fields = node("div", "settings-grid");
         content.append(fields);
         [data.sources, data.targets].forEach(function (choices, i) {
-          var label = node("label", "setting-field", text(i ? "edition_review_translation" : "edition_review_source"));
-          var select = node("select", "ctl");
-          choices.forEach(function (c) { select.append(new Option(c.number + " · " + c.title, c.number)); });
-          var passage = node("select", "ctl");
-          var passageLabel = node("label", "setting-field", text("edition_review_paragraph"));
-          var end = node("select", "ctl"), endLabel = node("label", "setting-field", text("edition_review_end"));
-          end.setAttribute("aria-label", label.textContent + " · " + endLabel.textContent);
-          endLabel.append(end); ends.push(end);
-          function updateEnd() {
-            end.replaceChildren();
-            endLabel.hidden = !passage.value;
-            if (passage.value) Array.from(passage.options).slice(Number(passage.value)).forEach(function (option) {
-              end.append(new Option(option.textContent, option.value));
-            });
-          }
-          function updateParagraphs() {
-            passage.replaceChildren(new Option(text("edition_review_whole"), ""));
-            var chapter = choices.find(function (c) { return c.number === Number(select.value); });
-            ((chapter && chapter.paragraphs) || []).forEach(function (excerpt, n) {
-              passage.append(new Option("§ " + (n + 1) + " · " + excerpt, n + 1));
-            });
-            updateEnd();
-          }
-          function resetPreview() { generation++; comparison.replaceChildren(); }
-          select.onchange = function () { resetPreview(); updateParagraphs(); };
-          passage.onchange = function () { resetPreview(); updateEnd(); };
-          end.onchange = resetPreview;
-          passage.setAttribute("aria-label", label.textContent + " · " + passageLabel.textContent);
-          updateParagraphs(); paragraphs.push(passage); passageLabel.append(passage);
-          label.append(select); var column = node("div", "ctl-group"); column.append(label, passageLabel, endLabel); fields.append(column); pickers.push(select);
+          var controls = reviewColumn(fields, choices, i, function () {
+            generation++;
+            comparison.replaceChildren();
+          });
+          pickers.push(controls.chapter);
+          paragraphs.push(controls.start);
+          ends.push(controls.end);
         });
         function position() {
           return pickers.map(function (p,i) { return [p.value, paragraphs[i].value, ends[i].value]; });
@@ -16508,7 +16538,7 @@ window.LixityManuscriptLinks = {
             }
           });
         }
-        var previousPosition = recall(pairKey());
+        var previousPosition = readProjectJson(pairKey());
         restore(handoff ? handoff.position : previousPosition);
         handoff = null;
         fields.addEventListener("change", function () { remember(pairKey(), position()); });
@@ -16550,7 +16580,9 @@ window.LixityManuscriptLinks = {
           var openTarget = node("button","ctl",text("edition_review_open_target")); openTarget.type = "button";
           openTarget.onclick = function () {
             var key = "lixity.review-handoff:" + JSON.stringify([root, source.value]);
-            try { sessionStorage.setItem(key, JSON.stringify({source:target, position:position()})); } catch (_) {}
+            var transfer = JSON.stringify({source:target, position:position()});
+            try { sessionStorage.setItem(key, transfer); }
+            catch (_) { window.LixityLog?.warn("Review position could not be transferred"); }
             runAction("project-open", {path:root,edition:source.value}, openTarget);
           };
           content.append(openTarget);
@@ -18331,7 +18363,7 @@ window.LixityManuscriptLinks = {
   var showCorridor = true;
   var spin = false;
   var hoveredPoint = null;
-  var isDragging = false;
+  var dragPointer = null;
   var lastX = 0, lastY = 0;
   var spinSpeed = 0.005;
   var animationFrame = null;
@@ -18825,25 +18857,23 @@ window.LixityManuscriptLinks = {
   });
 
   canvas.addEventListener("pointerdown", function(e) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || dragPointer !== null) return;
     dragDistance = 0;
     if (projection !== "3d") return;
-    isDragging = true;
-    dragDistance = 0;
+    canvas.setPointerCapture(e.pointerId);
+    dragPointer = e.pointerId;
     lastX = e.clientX;
     lastY = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
   });
 
   window.addEventListener("pointerup", function(e) {
-    if (isDragging) {
-      isDragging = false;
-      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-    }
+    // The browser releases pointer capture automatically on pointerup.
+    if (dragPointer === e.pointerId) dragPointer = null;
   });
 
   canvas.addEventListener("pointermove", function(e) {
-    if (isDragging) {
+    if (dragPointer !== null) {
+      if (dragPointer !== e.pointerId) return;
       var dx = e.clientX - lastX;
       var dy = e.clientY - lastY;
       lastX = e.clientX;
@@ -18922,19 +18952,20 @@ window.LixityManuscriptLinks = {
     }
   }
 
-  canvas.addEventListener("lostpointercapture", function() {
-    isDragging = false;
+  canvas.addEventListener("lostpointercapture", function(e) {
+    if (dragPointer === e.pointerId) dragPointer = null;
   });
 
-  canvas.addEventListener("pointercancel", function() {
-    isDragging = false;
+  canvas.addEventListener("pointercancel", function(e) {
+    if (dragPointer !== null && dragPointer !== e.pointerId) return;
+    dragPointer = null;
     dragDistance = 5;
     clearHover();
     draw();
   });
 
   canvas.addEventListener("pointerleave", function() {
-    if (!isDragging && hoveredPoint) {
+    if (dragPointer === null && hoveredPoint) {
       hoveredPoint = null;
       if (tooltip) tooltip.style.display = "none";
       draw();
@@ -22880,10 +22911,8 @@ window.LixityManuscriptLinks = {
       var anchor = capture();
       var digest = anchor && anchor.panel.dataset.paragraphSha256;
       if (!digest) return;
-      try {
-        localStorage.setItem(positionKey, JSON.stringify({id: anchor.panel.id, digest: digest,
-          source: document.body.dataset.manuscriptSourceSha256}));
-      } catch (_) {}
+      saveProjectPreference(positionKey, JSON.stringify({id: anchor.panel.id, digest: digest,
+        source: document.body.dataset.manuscriptSourceSha256}));
     }
     var scrollTimer;
     window.addEventListener("scroll", function () {
@@ -22892,22 +22921,20 @@ window.LixityManuscriptLinks = {
     }, {passive:true});
     window.addEventListener("pagehide", saveEditionPosition);
     if (!hashId) {
-      try {
-        var saved = JSON.parse(localStorage.getItem(positionKey) || "null");
-        if (saved && /^[a-f0-9]{64}$/.test(saved.digest)) {
-          var match = saved.source === document.body.dataset.manuscriptSourceSha256 && document.getElementById(saved.id);
-          if (!match) {
-            var candidates = panels.filter(function (p) { return p.dataset.paragraphSha256 === saved.digest; });
-            if (candidates.length === 1) match = candidates[0];
-          }
-          if (match && match.dataset.paragraphSha256 === saved.digest) requestAnimationFrame(function () {
-            if (workbench.state().view === "analysis" && !location.hash) {
-              revealChapter(match);
-              match.scrollIntoView({block:"start"});
-            }
-          });
+      var saved = readProjectJson(positionKey);
+      if (saved && /^[a-f0-9]{64}$/.test(saved.digest)) {
+        var match = saved.source === document.body.dataset.manuscriptSourceSha256 && document.getElementById(saved.id);
+        if (!match) {
+          var candidates = panels.filter(function (p) { return p.dataset.paragraphSha256 === saved.digest; });
+          if (candidates.length === 1) match = candidates[0];
         }
-      } catch (_) {}
+        if (match && match.dataset.paragraphSha256 === saved.digest) requestAnimationFrame(function () {
+          if (workbench.state().view === "analysis" && !location.hash) {
+            revealChapter(match);
+            match.scrollIntoView({block:"start"});
+          }
+        });
+      }
     }
   }
   if (hash && hash.closest("#manuscript-analysis-panels")) openOverview();
@@ -22920,11 +22947,16 @@ window.LixityManuscriptLinks = {
 (function () {
   "use strict";
   var API = document.body.dataset.api || "";
-  var defaults = {};
-  try { defaults = JSON.parse(document.body.dataset.excerptDefaults || "{}"); } catch (error) { defaults = {}; }
+  function excerptSettings(raw) {
+    try {
+      var data = JSON.parse(raw || "{}");
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (_) { return {}; }
+  }
+  var defaults = excerptSettings(document.body.dataset.excerptDefaults);
   var contract = {marks: ["markers", "analysis", "research"], formats: ["text", "markdown", "json", "html"],
                   marker_states: ["open", "done"], max_context: 20};
-  try { contract = Object.assign(contract, JSON.parse(document.body.dataset.excerptContract || "{}")); } catch (error) {}
+  Object.assign(contract, excerptSettings(document.body.dataset.excerptContract));
   var MARK_LABELS = {
     markers: ["excerpt_mark_markers", "Work markers"],
     analysis: ["excerpt_mark_analysis", "Style analysis"],
@@ -25326,6 +25358,25 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }});
     return new Uint8Array(buffer);
   }
+  // Track and node cleanup is synchronous. A failed close must not interrupt it.
+  async function closeCaptureContext(context) {
+    if (!context || context.state === "closed") return;
+    try {
+      await context.close();
+    } catch (_) {
+      if (context.state === "closed") return;
+      if (context.state === "running" && typeof context.suspend === "function") {
+        try {
+          await context.suspend();
+        } catch (_) {
+          window.LixityLog?.warn("Audio capture could not be suspended after close failed");
+          return;
+        }
+      }
+      window.LixityLog?.warn("Audio capture context could not be closed");
+    }
+  }
+
   async function openPcmCapture(context, receive, onFailure) {
     var node, release;
     if (document.body.dataset.readOnly === "true") {
@@ -25359,7 +25410,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   window.LixityAudioTake = Object.freeze({create:create, validate:validate, importFiles:importFiles,
     withTranscript:withTranscript, captureSampleRate:captureSampleRate, matchesReferenceFormat:matchesReferenceFormat,
     referenceEligibility:referenceEligibility, download:download,
-    encodeWav:encodeWav, openPcmCapture:openPcmCapture, maximumBytes:maximumBytes});
+    encodeWav:encodeWav, openPcmCapture:openPcmCapture, closeCaptureContext:closeCaptureContext, maximumBytes:maximumBytes});
 })();
 
 /* Present canonical speech timeline data without reimplementing text matching. */

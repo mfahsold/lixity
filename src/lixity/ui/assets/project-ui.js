@@ -986,6 +986,11 @@ function projectPreference(key) {
   }
 }
 
+function readProjectJson(key) {
+  try { return JSON.parse(projectPreference(key)); }
+  catch (_) { return null; }
+}
+
 function rememberManuscriptEdition(root, id) {
   saveProjectPreference("lixity.manuscript-edition:" + root, id);
 }

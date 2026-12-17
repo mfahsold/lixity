@@ -79,7 +79,20 @@ const path = require('node:path');
       } else { console.log('axe-core unavailable; player accessibility audit not run'); }
       await page.evaluate(() => { audio.hidden = true; });
       await page.waitForFunction(() => document.querySelector('.speech-player').hidden);
-      await page.evaluate(() => { player.destroy(); });
+      await page.evaluate(width => {
+        const original = AudioContext.prototype.close;
+        AudioContext.prototype.close = function() {
+          AudioContext.prototype.close = original;
+          window.releaseTestContext = () => original.call(this);
+          const failure = new Error('PRIVATE_PLAYER_DETAIL');
+          if (width === 320) throw failure;
+          return Promise.reject(failure);
+        };
+        player.destroy();
+      }, width);
+      await page.waitForFunction(() => playerErrors.length === 1);
+      assert.deepEqual(await page.evaluate(() => playerErrors.splice(0)), ['player_error']);
+      await page.evaluate(() => releaseTestContext());
       assert.equal(await page.locator('.speech-player').count(), 0);
       assert.deepEqual(await page.evaluate(() => ({connected:audio.isConnected, source:audio.getAttribute('src'), paused:audio.paused})),
         {connected:false, source:null, paused:true}, 'Disposal releases the media element together with its Web Audio routing');

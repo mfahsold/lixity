@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-17T09:44:11.930678+00:00",
+  "created_at": "2026-12-17T09:50:30.108147+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -42,8 +42,8 @@
       "sha256": "e27a55e78dcb8e1a4e0a38b1049caec0b8bda4c0c6b7bb40e92d3793673aca5b"
     },
     "assets/report.js": {
-      "byte_length": 1463628,
-      "sha256": "9be4cb2629776c471ac176b138563f1196fed5882d5dc36b07aaa36f55f5c92c"
+      "byte_length": 1465170,
+      "sha256": "413f7a116465c1943e60ada9852df639596ad2f68835a1539dc31f37e45cbc55"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -82,8 +82,8 @@
       "sha256": "f564ed9d8d73fafd78ec32018f101d23cdb6607e205368e13a0e3766b2f719f1"
     },
     "assets/teleprompter.js": {
-      "byte_length": 55431,
-      "sha256": "86cca931e2e2bb39d392b396a8261399d99ebc8f820771e4218a62193a5d5d90"
+      "byte_length": 55451,
+      "sha256": "72d9226e68ad3cf971c77c43f633022b747bde04414d60ad96a32b6720a23228"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -127,7 +127,7 @@
     },
     "report.html": {
       "byte_length": 1776484,
-      "sha256": "8f78243d2d8a7ad72003dab9c95d27d2c5f27b40def52a197730bc05cc6cc0a3"
+      "sha256": "9e37eb9ebd27df1b6cd0d74de11d55fd406f5cbbdc5a8ec61f4dac1dda74bcc5"
     }
   },
   "manuscript": {
@@ -137,14 +137,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:e4725be7-e49a-4160-a80e-7aada92cb2a8",
+    "id": "urn:uuid:f84c6d62-29c4-4e1f-93fe-dfb09ccd8da5",
     "language": "de",
     "title": "Die Kiste an Schuppen 4"
   },
   "research": {
     "included": true,
     "revision_count": 89,
-    "snapshot": "abc00065a4faef3c7f132072a69a16a45da1a8f475e28e870055b09e95a9d317"
+    "snapshot": "f7fe0668613e9fee6f705a94d467184bd03eac7694c7c8a65019964347b90f1a"
   },
   "schema_version": "lixity-read-only-site/1"
 }

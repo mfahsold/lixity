@@ -1940,10 +1940,8 @@
       var anchor = capture();
       var digest = anchor && anchor.panel.dataset.paragraphSha256;
       if (!digest) return;
-      try {
-        localStorage.setItem(positionKey, JSON.stringify({id: anchor.panel.id, digest: digest,
-          source: document.body.dataset.manuscriptSourceSha256}));
-      } catch (_) {}
+      saveProjectPreference(positionKey, JSON.stringify({id: anchor.panel.id, digest: digest,
+        source: document.body.dataset.manuscriptSourceSha256}));
     }
     var scrollTimer;
     window.addEventListener("scroll", function () {
@@ -1952,22 +1950,20 @@
     }, {passive:true});
     window.addEventListener("pagehide", saveEditionPosition);
     if (!hashId) {
-      try {
-        var saved = JSON.parse(localStorage.getItem(positionKey) || "null");
-        if (saved && /^[a-f0-9]{64}$/.test(saved.digest)) {
-          var match = saved.source === document.body.dataset.manuscriptSourceSha256 && document.getElementById(saved.id);
-          if (!match) {
-            var candidates = panels.filter(function (p) { return p.dataset.paragraphSha256 === saved.digest; });
-            if (candidates.length === 1) match = candidates[0];
-          }
-          if (match && match.dataset.paragraphSha256 === saved.digest) requestAnimationFrame(function () {
-            if (workbench.state().view === "analysis" && !location.hash) {
-              revealChapter(match);
-              match.scrollIntoView({block:"start"});
-            }
-          });
+      var saved = readProjectJson(positionKey);
+      if (saved && /^[a-f0-9]{64}$/.test(saved.digest)) {
+        var match = saved.source === document.body.dataset.manuscriptSourceSha256 && document.getElementById(saved.id);
+        if (!match) {
+          var candidates = panels.filter(function (p) { return p.dataset.paragraphSha256 === saved.digest; });
+          if (candidates.length === 1) match = candidates[0];
         }
-      } catch (_) {}
+        if (match && match.dataset.paragraphSha256 === saved.digest) requestAnimationFrame(function () {
+          if (workbench.state().view === "analysis" && !location.hash) {
+            revealChapter(match);
+            match.scrollIntoView({block:"start"});
+          }
+        });
+      }
     }
   }
   if (hash && hash.closest("#manuscript-analysis-panels")) openOverview();

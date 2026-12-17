@@ -42,7 +42,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-17T09:44:14.394836+00:00",
+  "created_at": "2026-12-17T09:50:32.307155+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -78,12 +78,12 @@
       "sha256": "4f6217d4c56a379eb49d23b11047a0977472baedd6851935023cf9fbaac41636"
     },
     "assets/publication.js": {
-      "byte_length": 825284,
-      "sha256": "ea38af3629fe90404f417edf2d382c10b97579242136ce12f6b1e0b41e816b49"
+      "byte_length": 825694,
+      "sha256": "9bf35641fc414a95900c49ee0ac73078552c0e67d23761913f856296cd53d4de"
     },
     "assets/reader-audio.js": {
-      "byte_length": 12471,
-      "sha256": "7ddfef2de616116fbc0af5e2e4aadd6658b39555da7bbac8b9739aea3a86cb7f"
+      "byte_length": 12641,
+      "sha256": "6d10a8c1f09e64499aa39d3a7862000a71a4740364acb6d71904a1c0c37fcdfc"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -111,7 +111,7 @@
     },
     "index.html": {
       "byte_length": 300893,
-      "sha256": "f9388aaa7c07911600b9d7962138b002073f2951fa9b9a45b43abcced46058d4"
+      "sha256": "9387e9a0145b7fe7b556b843c2b72d24125d6695eddf8dfd65d84d6b614d5aa7"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -160,7 +160,7 @@
   "mode": "reader",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:7402fe43-8af8-428a-946e-cb35a1039024",
+    "id": "urn:uuid:d23ba131-bf2d-4c1b-9f44-d1b4e160ea28",
     "language": "en",
     "title": "Warehouse 4 — a reader's companion"
   },
@@ -169,7 +169,7 @@
       "chapters"
     ],
     "entry_count": 11,
-    "identity": "d033fa24494d1f3a1bcf221ea699ee1785b06c1fce0f7a22e6dbcf0ed4b5b196",
+    "identity": "85bc4fe28ac79df6ee3929e1431d04079073812343e5d2b3cf6d84d9231711c3",
     "max_chapter": 6,
     "profile": "readers"
   },

@@ -510,6 +510,22 @@ print(json.dumps({"locales": {language: dashboard(text, language=language, title
     assert.notEqual(await canvasDigest(), initial, 'touch zoom');
     await page.locator('#dim-ctl-reset').click();
   });
+  await check('a second pointer cannot end an active rotation', async () => {
+    const canvas = page.locator('#dim-3d-canvas');
+    await canvas.scrollIntoViewIfNeeded();
+    const box = await canvas.boundingBox();
+    const x = box.x + box.width / 3, y = box.y + box.height / 3;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(x + 10, y);
+      const before = await canvasDigest();
+      await canvas.dispatchEvent('pointerup', {pointerId:999, pointerType:'touch'});
+      await page.mouse.move(x + 60, y);
+      assert.notEqual(await canvasDigest(), before);
+    } finally { await page.mouse.up(); }
+    await page.locator('#dim-ctl-reset').click();
+  });
   await check('chapter title is text, not executable markup', async () => {
     await page.locator('#dim-3d-canvas').scrollIntoViewIfNeeded();
     const box = await page.locator('#dim-3d-canvas').boundingBox();

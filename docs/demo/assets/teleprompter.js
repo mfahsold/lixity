@@ -783,7 +783,7 @@
     if (pcmProcessorNode) { pcmProcessorNode.close(); pcmProcessorNode = null; }
     if (pcmSourceNode) { pcmSourceNode.disconnect(); pcmSourceNode = null; }
     if (pcmMediaStream) { pcmMediaStream.getTracks().forEach(function(track) { track.stop(); }); pcmMediaStream = null; }
-    if (pcmAudioContext) { pcmAudioContext.close().catch(function() {}); pcmAudioContext = null; }
+    if (pcmAudioContext) { void window.LixityAudioTake.closeCaptureContext(pcmAudioContext); pcmAudioContext = null; }
     recordBtn.classList.remove("is-active"); recordBtn.removeAttribute("aria-busy");
     var micIcon = window.LixityIcons && typeof window.LixityIcons.svg === "function" ?
       window.LixityIcons.svg("mic", { size: 15 }) : "";

@@ -6,6 +6,13 @@
     var context = null, source = null, analyser = null, liveAnalyser = null;
     var frame = null, destroyed = false, spectrumFailed = false, frequencyData = null;
     var listeners = [];
+    async function closePlayback() {
+      try {
+        await context.close();
+      } catch (_) {
+        if (context.state !== "closed") onError(label("player_error"));
+      }
+    }
     function node(tag, parent, className) {
       var item = document.createElement(tag); item.className = className || "";
       if (parent) parent.appendChild(item); return item;
@@ -154,7 +161,7 @@
         destroyed = true; stopDrawing(); observer.disconnect(); audio.pause();
         listeners.forEach(function(entry) { entry[0].removeEventListener(entry[1], entry[2]); });
         if (source) source.disconnect(); if (analyser) analyser.disconnect();
-        if (context) context.close().catch(function() {});
+        if (context) void closePlayback();
         // A media element cannot detach from its MediaElementAudioSourceNode.
         // Dispose both together rather than restore native controls that are silent.
         audio.removeAttribute("src"); audio.load(); audio.remove(); element.remove();

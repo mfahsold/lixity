@@ -129,6 +129,25 @@
     }});
     return new Uint8Array(buffer);
   }
+  // Track and node cleanup is synchronous. A failed close must not interrupt it.
+  async function closeCaptureContext(context) {
+    if (!context || context.state === "closed") return;
+    try {
+      await context.close();
+    } catch (_) {
+      if (context.state === "closed") return;
+      if (context.state === "running" && typeof context.suspend === "function") {
+        try {
+          await context.suspend();
+        } catch (_) {
+          window.LixityLog?.warn("Audio capture could not be suspended after close failed");
+          return;
+        }
+      }
+      window.LixityLog?.warn("Audio capture context could not be closed");
+    }
+  }
+
   async function openPcmCapture(context, receive, onFailure) {
     var node, release;
     if (document.body.dataset.readOnly === "true") {
@@ -162,5 +181,5 @@
   window.LixityAudioTake = Object.freeze({create:create, validate:validate, importFiles:importFiles,
     withTranscript:withTranscript, captureSampleRate:captureSampleRate, matchesReferenceFormat:matchesReferenceFormat,
     referenceEligibility:referenceEligibility, download:download,
-    encodeWav:encodeWav, openPcmCapture:openPcmCapture, maximumBytes:maximumBytes});
+    encodeWav:encodeWav, openPcmCapture:openPcmCapture, closeCaptureContext:closeCaptureContext, maximumBytes:maximumBytes});
 })();

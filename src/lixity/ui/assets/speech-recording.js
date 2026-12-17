@@ -181,7 +181,7 @@ window.LixitySpeechParts.recording = function(S) {
     if (S.audioSource) { S.audioSource.disconnect(); S.audioSource = null; }
     if (S.audioStream) { S.audioStream.getTracks().forEach(function(t) { t.stop(); }); S.audioStream = null; }
     if (fields.takeWidget) fields.takeWidget.clearLiveAnalyser();
-    if (S.audioCtx) { S.audioCtx.close().catch(function() {}); S.audioCtx = null; }
+    if (S.audioCtx) { void window.LixityAudioTake.closeCaptureContext(S.audioCtx); S.audioCtx = null; }
     fields.recBtn.disabled = !S.canRecordVoice();
     actionLabel(fields.recBtn, "record_start", "mic");
     fields.recBtn.classList.remove("is-recording");

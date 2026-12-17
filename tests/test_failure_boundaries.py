@@ -14,12 +14,11 @@ EMPTY_HANDLER = re.compile(
 
 
 def test_user_actions_do_not_drop_rejections():
-    for name in ("command-palette", "component-layer", "dashboard", "desktop-bridge",
-                 "manuscript-editor", "optional-bundles", "project-ui", "speech-jobs", "speech-dialog-studio"):
-        source = (PACKAGE / "ui" / "assets" / f"{name}.js").read_text(encoding="utf-8")
+    for path in sorted((PACKAGE / "ui" / "assets").glob("*.js")):
+        source = path.read_text(encoding="utf-8")
         for match in EMPTY_HANDLER.finditer(source):
             line = source.count("\n", 0, match.start()) + 1
-            raise AssertionError(f"{name}.js:{line} empty handler. Verify failure and cancellation separately.")
+            raise AssertionError(f"{path.name}:{line} empty handler. Verify failure and cancellation separately.")
 
 
 def test_detector_recognizes_block_and_promise_handlers():

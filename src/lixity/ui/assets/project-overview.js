@@ -305,6 +305,51 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshHints(); });
     refreshHints();
   }
+  function reviewColumn(fields, choices, i, resetPreview) {
+    var label = node("label", "setting-field", text(i ? "edition_review_translation" : "edition_review_source"));
+    var select = node("select", "ctl");
+    choices.forEach(function (c) { select.append(new Option(c.number + " · " + c.title, c.number)); });
+    var passage = node("select", "ctl");
+    var passageLabel = node("label", "setting-field", text("edition_review_paragraph"));
+    var end = node("select", "ctl"), endLabel = node("label", "setting-field", text("edition_review_end"));
+    end.setAttribute("aria-label", label.textContent + " · " + endLabel.textContent);
+    endLabel.append(end);
+    function updateEnd() {
+      end.replaceChildren();
+      endLabel.hidden = !passage.value;
+      if (passage.value) Array.from(passage.options).slice(Number(passage.value)).forEach(function (option) {
+        end.append(new Option(option.textContent, option.value));
+      });
+    }
+    function updateParagraphs() {
+      passage.replaceChildren(new Option(text("edition_review_whole"), ""));
+      var chapter = choices.find(function (c) { return c.number === Number(select.value); });
+      ((chapter && chapter.paragraphs) || []).forEach(function (excerpt, n) {
+        passage.append(new Option("§ " + (n + 1) + " · " + excerpt, n + 1));
+      });
+      updateEnd();
+    }
+    select.onchange = function () { resetPreview(); updateParagraphs(); };
+    passage.onchange = function () { resetPreview(); updateEnd(); };
+    end.onchange = resetPreview;
+    passage.setAttribute("aria-label", label.textContent + " · " + passageLabel.textContent);
+    updateParagraphs(); passageLabel.append(passage);
+    label.append(select); var column = node("div", "ctl-group"); column.append(label, passageLabel, endLabel); fields.append(column);
+    return {chapter: select, start: passage, end: end};
+  }
+
+  function takeReviewHandoff(key) {
+    try {
+      var raw = sessionStorage.getItem(key);
+      if (!raw) return null;
+      sessionStorage.removeItem(key);
+      var data = JSON.parse(raw);
+      return typeof data?.source === "string" ? data : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function chapterReview(editions, target, token, root) {
     var panel = node("details", "panel-disclosure project-edition-panel");
     panel.append(node("summary", "", text("edition_review_compare")));
@@ -324,19 +369,14 @@
     var storageKey = "lixity.review:" + document.body.dataset.editionPosition;
     function reverse() { return Boolean(source.selectedOptions[0]?.dataset.reverse); }
     function pairKey() { return storageKey + JSON.stringify([source.value, reverse()]); }
-    function recall(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; } }
-    function remember(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} }
+    function remember(key, value) { saveProjectPreference(key, JSON.stringify(value)); }
     var selectedHint = readerSelection;
     readerSelection = null;
     var handoffKey = "lixity.review-handoff:" + JSON.stringify([root, target]);
-    var handoff = null;
-    try {
-      handoff = JSON.parse(sessionStorage.getItem(handoffKey));
-      sessionStorage.removeItem(handoffKey);
-    } catch (_) {}
+    var handoff = takeReviewHandoff(handoffKey);
     var direction = selectedHint
       ? [selectedHint.source === target ? selectedHint.target : selectedHint.source, selectedHint.source === target]
-      : handoff ? [handoff.source, false] : recall(storageKey);
+      : handoff ? [handoff.source, false] : readProjectJson(storageKey);
     if (direction) Array.from(source.options).forEach(function (option) {
       if (option.value === direction[0] && Boolean(option.dataset.reverse) === direction[1]) option.selected = true;
     });
@@ -363,36 +403,13 @@
         var fields = node("div", "settings-grid");
         content.append(fields);
         [data.sources, data.targets].forEach(function (choices, i) {
-          var label = node("label", "setting-field", text(i ? "edition_review_translation" : "edition_review_source"));
-          var select = node("select", "ctl");
-          choices.forEach(function (c) { select.append(new Option(c.number + " · " + c.title, c.number)); });
-          var passage = node("select", "ctl");
-          var passageLabel = node("label", "setting-field", text("edition_review_paragraph"));
-          var end = node("select", "ctl"), endLabel = node("label", "setting-field", text("edition_review_end"));
-          end.setAttribute("aria-label", label.textContent + " · " + endLabel.textContent);
-          endLabel.append(end); ends.push(end);
-          function updateEnd() {
-            end.replaceChildren();
-            endLabel.hidden = !passage.value;
-            if (passage.value) Array.from(passage.options).slice(Number(passage.value)).forEach(function (option) {
-              end.append(new Option(option.textContent, option.value));
-            });
-          }
-          function updateParagraphs() {
-            passage.replaceChildren(new Option(text("edition_review_whole"), ""));
-            var chapter = choices.find(function (c) { return c.number === Number(select.value); });
-            ((chapter && chapter.paragraphs) || []).forEach(function (excerpt, n) {
-              passage.append(new Option("§ " + (n + 1) + " · " + excerpt, n + 1));
-            });
-            updateEnd();
-          }
-          function resetPreview() { generation++; comparison.replaceChildren(); }
-          select.onchange = function () { resetPreview(); updateParagraphs(); };
-          passage.onchange = function () { resetPreview(); updateEnd(); };
-          end.onchange = resetPreview;
-          passage.setAttribute("aria-label", label.textContent + " · " + passageLabel.textContent);
-          updateParagraphs(); paragraphs.push(passage); passageLabel.append(passage);
-          label.append(select); var column = node("div", "ctl-group"); column.append(label, passageLabel, endLabel); fields.append(column); pickers.push(select);
+          var controls = reviewColumn(fields, choices, i, function () {
+            generation++;
+            comparison.replaceChildren();
+          });
+          pickers.push(controls.chapter);
+          paragraphs.push(controls.start);
+          ends.push(controls.end);
         });
         function position() {
           return pickers.map(function (p,i) { return [p.value, paragraphs[i].value, ends[i].value]; });
@@ -408,7 +425,7 @@
             }
           });
         }
-        var previousPosition = recall(pairKey());
+        var previousPosition = readProjectJson(pairKey());
         restore(handoff ? handoff.position : previousPosition);
         handoff = null;
         fields.addEventListener("change", function () { remember(pairKey(), position()); });
@@ -450,7 +467,9 @@
           var openTarget = node("button","ctl",text("edition_review_open_target")); openTarget.type = "button";
           openTarget.onclick = function () {
             var key = "lixity.review-handoff:" + JSON.stringify([root, source.value]);
-            try { sessionStorage.setItem(key, JSON.stringify({source:target, position:position()})); } catch (_) {}
+            var transfer = JSON.stringify({source:target, position:position()});
+            try { sessionStorage.setItem(key, transfer); }
+            catch (_) { window.LixityLog?.warn("Review position could not be transferred"); }
             runAction("project-open", {path:root,edition:source.value}, openTarget);
           };
           content.append(openTarget);

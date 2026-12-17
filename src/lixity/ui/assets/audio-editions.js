@@ -307,7 +307,7 @@ window.LixityAudioEditions = function(parent, host) {
       s.stopping = true; clearTimeout(s.timer);
       if (s.capture) s.capture.close();
       if (s.stream) s.stream.getTracks().forEach(function(t) { t.stop(); });
-      if (s.audio) s.audio.close().catch(function() {});
+      if (s.audio) void window.LixityAudioTake.closeCaptureContext(s.audio);
       if (!s.probe) send(s); await s.writes;
       session = null; fields.chapter.disabled = false;
       input.disabled = false; meter.hidden = true; controls();

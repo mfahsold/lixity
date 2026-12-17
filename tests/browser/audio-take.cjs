@@ -15,6 +15,33 @@ const {launchChromium} = require('../../scripts/browser_tools.cjs');
     const helper = path.resolve('src/lixity/ui/assets/audio-take.js');
     if (fs.existsSync(helper)) await page.addScriptTag({path:helper});
     assert.equal(await page.evaluate(() => typeof window.LixityAudioTake), 'object', 'The current portable take API is available');
+    await page.addScriptTag({path:path.resolve('src/lixity/ui/assets/logging.js')});
+    const cleanup = await page.evaluate(async () => {
+      const close = LixityAudioTake.closeCaptureContext;
+      const failure = new Error('PRIVATE_DEVICE_DETAIL');
+      let suspended = 0, closed = 0;
+      const context = {state:'running', suspend() { suspended++; }, close() { throw failure; }};
+      await close(context);
+      context.close = async () => { throw failure; };
+      await close(context);
+      context.suspend = async () => { throw failure; };
+      await close(context);
+      context.close = async () => { closed++; };
+      await close(context);
+      Object.assign(document.body.dataset, {readOnly:'false',speechCapable:'true',api:'/api'});
+      let calls = 0;
+      window.LixityComponents = {request: async () => {
+        if (++calls === 1) throw failure;
+        return {ok:calls === 3};
+      }};
+      for (let i=0; i<3; i++) await LixityLog.audioClient('recording_start_failed');
+      return {suspended, closed, calls, messages:LixityLog.recent().map(entry => entry.message)};
+    });
+    assert.equal(cleanup.suspended, 2);
+    assert.equal(cleanup.closed, 1);
+    assert.equal(cleanup.calls, 3);
+    assert.equal(cleanup.messages.length, 5);
+    assert.doesNotMatch(cleanup.messages.join(' '), /PRIVATE_DEVICE_DETAIL/);
     const result = await page.evaluate(async () => {
       const api = window.LixityAudioTake;
       const reference = {sample_rate_hz:24000,channels:1,sample_width_bits:16,min_seconds:1,max_seconds:60,max_transcript_chars:2000,max_bytes:3*1024*1024};

@@ -1326,15 +1326,17 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
   if (window.LixityLog) return;
 
   var KEY = 'lixity_debug';
+  function debugDefault() {
+    if (window.LIXITY_DEBUG) return true;
+    return document.querySelector('meta[name="lixity-debug"]')?.content === 'true';
+  }
   var isDebug = (function () {
     try {
       var saved = localStorage.getItem(KEY);
       if (saved === '1') return true;
       if (saved === '0') return false;
-    } catch (_) {}
-    if (window.LIXITY_DEBUG) return true;
-    var meta = document.querySelector('meta[name="lixity-debug"]');
-    return Boolean(meta && meta.content === 'true');
+    } catch (_) { return debugDefault(); }
+    return debugDefault();
   })();
 
   var MAX_BUFFER = 100;
@@ -1375,7 +1377,8 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
     isDebug: function () { return isDebug; },
     setDebug: function (enable) {
       isDebug = Boolean(enable);
-      try { localStorage.setItem(KEY, isDebug ? '1' : '0'); } catch (_) {}
+      try { localStorage.setItem(KEY, isDebug ? '1' : '0'); }
+      catch (_) { record('warn', ['Debug setting applies to this page only']); }
     },
     debug: function (...args) { if (isDebug) write('debug', args); },
     info: function (...args) { if (isDebug) write('info', args); },
@@ -1385,7 +1388,7 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
     },
     warn: function (...args) { write('warn', args); },
     error: function (...args) { write('error', args); },
-    audioClient: function (event, correlation) {
+    audioClient: async function (event, correlation) {
       var workspace = document.body?.dataset;
       if (workspace?.readOnly !== 'false' || workspace.speechCapable !== 'true' ||
           !/^\/(?:w\/[a-f0-9]{32}\/)?api$/.test(workspace.api || '') || !/^https?:$/.test(location.protocol)) return;
@@ -1394,10 +1397,15 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
       var endpoint = new URL(workspace.api + '/audio-client-diagnostic', location.origin);
       // WebKit sends Origin: null on a no-referrer POST in same-origin mode.
       // Pin the URL to this origin and use normal CORS mode to preserve Origin.
-      void window.LixityComponents.request(endpoint, {
-        method: 'POST', mode: 'cors', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', keepalive: true, silentLog: true,
-        headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
-      }).catch(function () {});
+      try {
+        var response = await window.LixityComponents.request(endpoint, {
+          method: 'POST', mode: 'cors', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', keepalive: true, silentLog: true,
+          headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+        });
+        if (!response.ok) record('warn', ['Audio diagnostic rejected']);
+      } catch (_) {
+        record('warn', ['Audio diagnostic unavailable']);
+      }
     },
     event: function (name, fields) {
       if (!isDebug) return;
@@ -12881,6 +12889,11 @@ function projectPreference(key) {
   } catch (_) {
     return null;
   }
+}
+
+function readProjectJson(key) {
+  try { return JSON.parse(projectPreference(key)); }
+  catch (_) { return null; }
 }
 
 function rememberManuscriptEdition(root, id) {

@@ -81,7 +81,7 @@
   var showCorridor = true;
   var spin = false;
   var hoveredPoint = null;
-  var isDragging = false;
+  var dragPointer = null;
   var lastX = 0, lastY = 0;
   var spinSpeed = 0.005;
   var animationFrame = null;
@@ -575,25 +575,23 @@
   });
 
   canvas.addEventListener("pointerdown", function(e) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || dragPointer !== null) return;
     dragDistance = 0;
     if (projection !== "3d") return;
-    isDragging = true;
-    dragDistance = 0;
+    canvas.setPointerCapture(e.pointerId);
+    dragPointer = e.pointerId;
     lastX = e.clientX;
     lastY = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
   });
 
   window.addEventListener("pointerup", function(e) {
-    if (isDragging) {
-      isDragging = false;
-      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-    }
+    // The browser releases pointer capture automatically on pointerup.
+    if (dragPointer === e.pointerId) dragPointer = null;
   });
 
   canvas.addEventListener("pointermove", function(e) {
-    if (isDragging) {
+    if (dragPointer !== null) {
+      if (dragPointer !== e.pointerId) return;
       var dx = e.clientX - lastX;
       var dy = e.clientY - lastY;
       lastX = e.clientX;
@@ -672,19 +670,20 @@
     }
   }
 
-  canvas.addEventListener("lostpointercapture", function() {
-    isDragging = false;
+  canvas.addEventListener("lostpointercapture", function(e) {
+    if (dragPointer === e.pointerId) dragPointer = null;
   });
 
-  canvas.addEventListener("pointercancel", function() {
-    isDragging = false;
+  canvas.addEventListener("pointercancel", function(e) {
+    if (dragPointer !== null && dragPointer !== e.pointerId) return;
+    dragPointer = null;
     dragDistance = 5;
     clearHover();
     draw();
   });
 
   canvas.addEventListener("pointerleave", function() {
-    if (!isDragging && hoveredPoint) {
+    if (dragPointer === null && hoveredPoint) {
       hoveredPoint = null;
       if (tooltip) tooltip.style.display = "none";
       draw();
