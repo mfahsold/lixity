@@ -8,7 +8,7 @@ of saved files during copying.
 | --- | --- |
 | Selected manuscript, explicitly selected settings and assets, and any accepted research | `lixity project-backup` and `lixity project-restore` |
 | Listening editions, selections and alternative takes for the selected manuscript | Add `--include-audio-editions` to `project-backup` |
-| Saved print and e-book review fingerprints for one manuscript (development build) | Add `--include-edition-proofs` to `project-backup` |
+| Saved print and e-book reviews and task status for one manuscript (development build) | Add `--include-edition-proofs` to `project-backup` |
 | Private submission PDFs, requirements and correspondence for one manuscript (development build) | Add `--include-submissions` to `project-backup` |
 | Prior saved text and unresolved editor drafts for the selected manuscript | Add `--include-recovery` to `project-backup` |
 | Accepted research history and retained sources, with root `lixity.toml` when present | [Research archive export and restoration](research/USAGE.md#export-and-restoration) |
@@ -176,7 +176,11 @@ prevent a match. Reviews saved before portable receipts were introduced
 remain bound to their original location. Save those reviews again in the
 original project before moving it.
 
-This option selects `lixity-project-backup/5`. Both commands report
+With saved task records, this option selects `lixity-project-backup/6`.
+Both commands report `edition_task_count`, the number of checklists,
+including those with all boxes reopened. Each checklist must belong to a
+verified review. Without task records the bundle still uses schema 5.
+Both commands report
 `edition_proof_count`, including zero. You can combine it with recovery,
 audio, registered manuscripts and private submissions. Only
 `--include-submissions` includes recipient records and submission PDFs.

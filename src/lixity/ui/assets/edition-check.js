@@ -62,13 +62,74 @@
     return data;
   }
 
+  async function loadTasks(section, kind, proof) {
+    const group = section.querySelector(".edition-tasks");
+    const project = document.body.dataset.manuscriptProjectToken;
+    const review = {kind, source_sha256: document.body.dataset.manuscriptSourceSha256, proof};
+    const notice = element("p", ui.uiLabel("editor_loading"), "ctl-note");
+    notice.setAttribute("role", "status");
+    group.replaceChildren(notice);
+    group.hidden = false;
+    try {
+      const result = await reviewRequest(project, {action:"proof_tasks", review});
+      if (!notice.isConnected) return;
+      const boxes = new Map();
+      const heading = element("legend");
+      group.prepend(heading);
+      function display(tasks) {
+        let done = 0;
+        boxes.forEach((box, task) => {
+          box.checked = tasks[task];
+          if (box.checked) done++;
+        });
+        heading.textContent = label("tasks") + " · " + done + "/" + boxes.size;
+        notice.textContent = done === boxes.size ? label("complete") : label("local");
+      }
+      for (const task of Object.keys(result.tasks)) {
+        const row = element("label", "", "form-checkbox");
+        const box = element("input");
+        box.type = "checkbox";
+        box.dataset.editionTask = task;
+        boxes.set(task, box);
+        row.append(box, " " + label("task_" + task));
+        notice.before(row);
+        box.addEventListener("change", async () => {
+          const change = {receipt_id:result.receipt_id, task, done:box.checked};
+          group.disabled = true;
+          notice.textContent = ui.uiLabel("editor_loading");
+          try {
+            const updated = await reviewRequest(project, {action:"proof_tasks", review:{...review, change}});
+            if (notice.isConnected) display(updated.tasks);
+          } catch (error) {
+            box.checked = !change.done;
+            notice.textContent = label("task_failed");
+          } finally {
+            group.disabled = false;
+            if (notice.isConnected && document.activeElement === document.body) box.focus({preventScroll:true});
+          }
+        });
+      }
+      display(result.tasks);
+    } catch (error) {
+      notice.textContent = label("failed");
+    }
+  }
+
   let summaryRequest = 0;
   async function refreshReviews() {
     const request = ++summaryRequest;
     const project = document.body.dataset.manuscriptProjectToken;
     const source = document.body.dataset.manuscriptSourceSha256;
     const notes = sections.querySelectorAll("[data-reviewed-edition]");
-    notes.forEach(note => { note.hidden = true; });
+    notes.forEach(note => {
+      note.hidden = true;
+      const section = note.closest("section");
+      if (!Array.from(section.querySelectorAll("input[type=file]")).some(input => input.files.length)) {
+        const tasks = section.querySelector(".edition-tasks");
+        tasks.replaceChildren();
+        tasks.hidden = true;
+      }
+    });
     if (!panel.open || !source || !project) return;
     const current = () => request === summaryRequest && panel.open &&
       project === document.body.dataset.manuscriptProjectToken && source === document.body.dataset.manuscriptSourceSha256;
@@ -79,6 +140,12 @@
         const summary = result[note.dataset.reviewedEdition];
         const text = [];
         if (summary.pairs) text.push(label("pairs") + " " + summary.pairs + ".");
+        const section = note.closest("section");
+        if (summary.pairs === 1 &&
+            !Array.from(section.querySelectorAll("input[type=file]")).some(input => input.files.length)) {
+          void loadTasks(section, note.dataset.reviewedEdition);
+        }
+        if (summary.pairs > 1) text.push(label("select_pair"));
         if (summary.other_context) text.push(label("earlier"));
         note.textContent = text.join(" ");
         note.hidden = !text.length;
@@ -117,13 +184,15 @@
         if (!current()) return;
         const cover_sha256 = await fingerprint(cover);
         if (!current()) return;
+        const proof = {kind, source_sha256: source, book_sha256, cover_sha256};
         const result = await reviewRequest(project, {
           action: save ? "proof_save" : "proof_compare",
-          proof: {kind, source_sha256: source, book_sha256, cover_sha256},
+          proof,
         });
         if (save && result.found) void refreshReviews();
         if (!current()) return;
         const match = result.found ? "exact" : result.match;
+        if (match === "exact") void loadTasks(button.closest("section"), kind, proof);
         status.textContent = match === "exact" ? label("found") + " " + label("next_" + kind) :
           label(match === "none" ? "absent" : match);
       } catch (error) {
@@ -161,11 +230,15 @@
       grid.append(field);
       return input;
     });
+    const tasks = element("fieldset", "", "edition-tasks");
+    tasks.hidden = true;
     const action = proofAction(kind, fields, confirm, status);
     async function check() {
       const token = ++revision;
       const current = () => token === revision && section.isConnected;
       const files = fields.map(field => field.files[0]);
+      tasks.hidden = true;
+      tasks.replaceChildren();
       confirm.checked = false;
       action.hidden = true;
       action.textContent = label("lookup");
@@ -197,12 +270,13 @@
     reset.addEventListener("click", () => {
       fields.forEach(field => { field.value = ""; });
       check();
+      void refreshReviews();
       fields[0].focus();
     });
     const reviewed = element("p", "", "ctl-note");
     reviewed.dataset.reviewedEdition = kind;
     reviewed.hidden = true;
-    section.append(heading, reviewed, grid, proof, status, action, reset);
+    section.append(heading, reviewed, grid, proof, status, action, reset, tasks);
     return section;
   }
 

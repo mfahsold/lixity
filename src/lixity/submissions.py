@@ -135,6 +135,46 @@ class EditionReceipt(EditionProof):
         return receipt
 
 
+EDITION_TASKS = {
+    "print": ("listing", "availability", "promotion"),
+    "digital": ("listing", "sample", "promotion"),
+}
+
+
+class TaskChange(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    receipt_id: Digest
+    task: str
+    done: bool
+
+
+class ReviewTasks(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    kind: Literal["print", "digital"]
+    source_sha256: Digest
+    proof: EditionProof | None = None
+    change: TaskChange | None = None
+
+
+def read_review_tasks(path: Path, receipt: EditionReceipt) -> tuple[dict[str, bool], bytes]:
+    """Accept only the canonical task flags bound to this immutable proof."""
+    key = digest(receipt.content())
+    if path.name != f"tasks-{key}.json" or path.is_symlink() or not path.is_file():
+        raise ValueError("Invalid review task path")
+    data = FileUtils.read_bounded_regular_bytes(path, maximum=1024, nofollow=True)[0]
+    state = _json.loads(data)
+    if not isinstance(state, dict) or set(state) != {"receipt_id", "tasks"} or state["receipt_id"] != key:
+        raise ValueError("Invalid review task record")
+    tasks = state["tasks"]
+    if (not isinstance(tasks, dict) or set(tasks) != set(EDITION_TASKS[receipt.kind])
+            or not all(type(value) is bool for value in tasks.values())
+            or data != _json.dumps_bytes(state, sort_keys=True)):
+        raise ValueError("Invalid review tasks")
+    return tasks, data
+
+
 class SubmissionHistory:
     """One local history per project-relative manuscript, across content revisions."""
 
@@ -167,7 +207,46 @@ class SubmissionHistory:
             for index, path in enumerate(folder.iterdir()):
                 if index >= MAX_PROOF_RECEIPTS:
                     raise ValueError("Too many edition receipts to compare")
-                yield EditionReceipt.read(path)
+                if not re.fullmatch(r"tasks-[a-f0-9]{64}\.json", path.name):
+                    yield EditionReceipt.read(path)
+
+    def _task_receipt(self, request: ReviewTasks, identity: str, legacy: str) -> EditionReceipt:
+        if request.proof:
+            proof = request.proof
+            if (proof.kind, proof.source_sha256) != (request.kind, request.source_sha256):
+                raise ValueError("Wrong edition or revision")
+            for token in (identity, legacy):
+                if self.edition_proof(proof, token, save=False):
+                    return EditionReceipt(project_token=token, **proof.model_dump())
+            raise ValueError("Review this pair first")
+        selected = None
+        for receipt in self._proofs():
+            if (receipt.kind != request.kind or receipt.source_sha256 != request.source_sha256
+                    or receipt.project_token not in (identity, legacy)):
+                continue
+            if selected and (selected.book_sha256, selected.cover_sha256) != (receipt.book_sha256, receipt.cover_sha256):
+                raise ValueError("Choose one reviewed pair")
+            if not selected or receipt.project_token == identity:
+                selected = receipt
+        if not selected:
+            raise ValueError("No current review")
+        return selected
+
+    def review_tasks(self, request: ReviewTasks, identity: str, legacy: str) -> dict[str, object]:
+        receipt = self._task_receipt(request, identity, legacy)
+        key = digest(receipt.content())
+        path = self.proof_directory / f"tasks-{key}.json"
+        tasks = dict.fromkeys(EDITION_TASKS[request.kind], False)
+        if path.exists() or path.is_symlink():
+            tasks.update(read_review_tasks(path, receipt)[0])
+        change = request.change
+        if change:
+            if change.receipt_id != key or change.task not in tasks:
+                raise ValueError("Unknown task or stale proof")
+            tasks[change.task] = change.done
+            data = _json.dumps_bytes({"receipt_id": key, "tasks": tasks}, sort_keys=True)
+            FileUtils.atomic_write_bytes_if_changed(str(path), data)
+        return {"receipt_id": key, "tasks": tasks}
 
     def proof_review(
         self, revision: str, identities: set[str], selection: EditionProof | None,

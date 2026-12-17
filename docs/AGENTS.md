@@ -177,9 +177,10 @@ In development builds, `--include-submissions` selects schema 4, including
 when combined with recovery or audio. Both receipts report `submission_count`.
 Request this only with explicit permission to retain private PDFs and notes.
 Add `--include-edition-proofs` for local print and digital review fingerprints
-with explicit permission. It selects schema 5 in all combinations and adds
+with explicit permission. It selects schema 5 or, with publication task records, schema 6. The latter
+adds `edition_task_count` for saved checklists. Both add
 `edition_proof_count` to both receipts. Select all active settings files to
-preserve matches after moving a project. Restore accepts all five schemas. Version 2 carries the selected
+preserve matches after moving a project. Restore accepts all six schemas. Version 2 carries the selected
 manuscript's retained prior versions and unresolved drafts. Always stop
 project writers before capture. Consult [backup and restore](PROJECT_BACKUP.md)
 for selection, limits, checksums and the required fresh destination.

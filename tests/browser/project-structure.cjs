@@ -277,6 +277,7 @@ async function backUpReviewedProject(page) {
   await panel.locator('button').click();
   const receipt = await (await response).json();
   assert.equal(receipt.edition_proof_count, 1);
+  assert.equal(receipt.edition_task_count, 1);
   assert.equal(Object.hasOwn(receipt, 'submission_count'), false);
   await panel.locator('p[tabindex]').waitFor();
   assert.equal(await panel.locator('p[tabindex]').textContent(), receipt.output);
@@ -305,6 +306,7 @@ async function backUpReviewedProject(page) {
   assert.equal(selected.manuscript, path.join(result.output, 'drafts', 'de.md'));
   assert.equal(selected.language, 'de');
   assert.equal(result.edition_proof_count, 1);
+  assert.equal(result.edition_task_count, 1);
   assert.equal(result.research_included, true);
 }
 
@@ -321,12 +323,18 @@ async function savedReview(browser, url) {
       const panel = page.locator('.edition-check');
       if (!await panel.evaluate(node => node.open)) await panel.locator('summary').click();
       const print = panel.locator('section').first();
+      const listing = print.locator('[data-edition-task=listing]');
+      if (expected === 'exact' || expected === 'cover_only') {
+        await listing.waitFor();
+        assert.equal(await listing.isChecked(), true, 'Saved task returns without selecting files');
+      }
       for (const [role, content] of [['interior', interior], ['jacket', 'cover']]) {
         await print.locator('[data-edition-file=' + role + ']').setInputFiles({
           name:'private-' + role + '.pdf', mimeType:'application/pdf', buffer:Buffer.from('%PDF-1.7 ' + content),
         });
       }
-      const checkbox = print.locator('input[type=checkbox]');
+      assert.equal(await listing.count(), 0);
+      const checkbox = print.locator('input[type=checkbox]:not([data-edition-task])');
       if (action === 'proof_save') await checkbox.check();
       const response = page.waitForResponse(r => r.url().endsWith('/api/submission') && r.request().postDataJSON().action === action);
       await print.locator('button').first().click();
@@ -342,6 +350,13 @@ async function savedReview(browser, url) {
         expected === 'cover_only' ? /book file differs/i : /review is on file/i;
       await print.getByRole('status').filter({hasText:message}).waitFor();
       assert.equal(await checkbox.isChecked(), action === 'proof_save');
+      if (action === 'proof_save') {
+        await listing.check();
+        await print.locator('legend').filter({hasText:'1/3'}).waitFor();
+      } else if (expected === 'exact') {
+        await listing.waitFor();
+        assert.equal(await listing.isChecked(), true);
+      } else assert.equal(await listing.count(), 0);
     }
     await backUpReviewedProject(page);
   } finally { await page.close(); }

@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep local publication checklists for reviewed print and e-book file
+  pairs. Include saved task status in opt-in edition review backups.
+
 - Show saved review counts by edition. Identify a changed book file, changed
   cover or unreviewed combination and distinguish earlier revisions.
 

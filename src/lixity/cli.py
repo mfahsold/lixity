@@ -1657,7 +1657,7 @@ def _add_backup_options(p: argparse.ArgumentParser, name: str) -> bool:
         p.add_argument("--include-manuscript-editions", action="store_true", help="Include registered manuscripts, project settings and chapter review baselines")
         p.add_argument("--include-audio-editions", action="store_true", help="Include listening editions and their recordings for this manuscript")
         p.add_argument("--include-edition-proofs", action="store_true",
-                       help="Include saved print and e-book review fingerprints for this manuscript")
+                       help="Include print and e-book review fingerprints and publication tasks for this manuscript")
         p.add_argument("--include-submissions", action="store_true",
                        help="Include private submission PDFs, requirements and notes for this manuscript")
         p.add_argument("--include-recovery", action="store_true", help="Include private recovery copies for this manuscript")

@@ -550,3 +550,47 @@ def test_proof_summary_and_comparison_keep_pairs_and_revisions_together(pdf_serv
     next((root / ".lixity/edition-proofs").glob("*/*.json")).write_bytes(b"{}")
     post("proof_summary", expected=400)
     post("proof_compare", expected=400)
+
+
+def test_publication_tasks_belong_to_one_verified_pair(pdf_server):
+    port, root, handler, token = pdf_server
+    source = Path(handler.source_input)
+    revision = hashlib.sha256(source.read_bytes()).hexdigest()
+    proof = {"kind": "print", "source_sha256": revision, "book_sha256": "a" * 64, "cover_sha256": "b" * 64}
+
+    def post(action, expected=200, **fields):
+        payload = {"project_token": token, "action": action, **fields}
+        status, _, body = request(port, payload, action="submission")
+        assert status == expected
+        return json.loads(body)
+
+    review = {"kind": "print", "source_sha256": revision}
+    post("proof_tasks", 400, review=review)
+    post("proof_save", proof=proof)
+    folder = root / ".lixity/edition-proofs"
+    receipt, = folder.glob("*/*.json")
+    original = receipt.read_bytes()
+    empty = post("proof_tasks", review=review)
+    assert empty["tasks"] == {"listing": False, "availability": False, "promotion": False}
+    assert not list(folder.glob("*/tasks-*.json"))
+    change = {"receipt_id": empty["receipt_id"], "task": "listing", "done": True}
+    for invalid in ({"task": "sample"}, {"done": 1}, {"receipt_id": "c" * 64}):
+        post("proof_tasks", 400, review={**review, "change": {**change, **invalid}})
+    for task in ("listing", "promotion", "promotion"):
+        post("proof_tasks", review={**review, "change": {**change, "task": task}})
+    assert receipt.read_bytes() == original
+    assert post("proof_tasks", review=review)["tasks"] == {"listing": True, "availability": False, "promotion": True}
+    second = {**proof, "cover_sha256": "c" * 64}
+    post("proof_save", proof=second)
+    post("proof_tasks", 400, review=review)
+    post("proof_tasks", 400, review={**review, "proof": second, "change": change})
+    assert post("proof_tasks", review={**review, "proof": second})["tasks"] == empty["tasks"]
+    first = {**review, "proof": proof}
+    updated = post("proof_tasks", review={**first, "change": {**change, "done": False}})
+    assert updated["tasks"] == {"listing": False, "availability": False, "promotion": True}
+    post("proof_save", proof={**proof, "kind": "digital"})
+    assert post("proof_tasks", review={**review, "kind": "digital"})["tasks"] == {
+        "listing": False, "sample": False, "promotion": False,
+    }
+    source.write_text("Another revision.")
+    post("proof_tasks", 409, review={**first, "change": change})

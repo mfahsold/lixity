@@ -1346,8 +1346,20 @@ An exact match also shows the next listing details to compare.
 Clearing the selection leaves the saved record intact. A different
 project configuration, manuscript revision or file can prevent a match.
 
+### Keep track of publication tasks
+
+After saving a review, mark each step under **Prepare for publication** as
+you complete it. Check the listing details, verify print availability or
+the e-book sample, and prepare an announcement. Untick a step to reopen it.
+Each change is saved locally. Lixity does not check shops or publish anything.
+
+With one reviewed pair for the current edition and revision, the panel
+shows its progress when reopened. With several pairs, select the two files
+and use **Find saved review**. Changing files hides the previous checklist.
+A different pair starts with its own progress after review.
+
 The browser fingerprints each file locally (up to 64 MiB per file for this
-step). The project stores the edition type and fingerprints under
+step). The project stores the edition type, fingerprints and task status under
 `.lixity/edition-proofs/`. No file names or book files are sent or copied.
 Keep that directory private. To move saved reviews, [include edition proofs](PROJECT_BACKUP.md#move-saved-print-and-e-book-reviews-development-build)
 and the active settings files in your project backup. A match cannot verify the book contents,

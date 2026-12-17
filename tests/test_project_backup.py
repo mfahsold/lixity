@@ -496,3 +496,34 @@ def test_dashboard_restore_validates_bundle_before_creating_a_fresh_copy(tmp_pat
         (bundle / "files/draft.md").write_text("Damaged.")
         assert restore(parent=str(parent)).status == 400
         assert len(list(parent.iterdir())) == 2
+
+
+def test_edition_tasks_roundtrip_and_reject_orphans(tmp_path):
+    from lixity.submissions import EditionProof, ReviewTasks, SubmissionHistory, TaskChange
+
+    project = tmp_path / "book"
+    project.mkdir()
+    source = project / "story.md"
+    source.write_text("Synthetic manuscript.")
+    history = SubmissionHistory(project, source)
+    proof = EditionProof(kind="digital", source_sha256="a" * 64, book_sha256="b" * 64, cover_sha256="c" * 64)
+    identity = "d" * 64
+    history.edition_proof(proof, identity, save=True)
+    review = ReviewTasks(kind="digital", source_sha256=proof.source_sha256)
+    key = history.review_tasks(review, identity, identity)["receipt_id"]
+    review.change = TaskChange(receipt_id=key, task="sample", done=True)
+    saved = history.review_tasks(review, identity, identity)
+    assert saved["tasks"]["sample"]
+    bundle = tmp_path / "backup"
+    report = project_backup.backup(project, bundle, manuscript=source.name, include_edition_proofs=True)
+    assert report["schema_version"] == "lixity-project-backup/6"
+    assert report["edition_proof_count"] == report["edition_task_count"] == 1
+    restored = tmp_path / "restored"
+    assert project_backup.restore(bundle, restored)["edition_task_count"] == 1
+    review.change = None
+    copy = SubmissionHistory(restored, restored / source.name)
+    assert copy.review_tasks(review, identity, identity) == saved
+    (history.proof_directory / f"{key}.json").unlink()
+    with pytest.raises(ResearchError):
+        project_backup.backup(project, tmp_path / "bad", manuscript=source.name, include_edition_proofs=True)
+    assert not (tmp_path / "bad").exists()

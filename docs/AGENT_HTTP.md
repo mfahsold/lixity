@@ -458,10 +458,19 @@ details. The endpoint never sends mail or infers delivery.
 | `history` | None | `ok`, `entries` and `more`. Up to 50 entries, each with `id`, `prepared` (UTC), `requirements`, `source_sha256`, `project_token`, `sample_sha256` and nullable `synopsis_sha256`. Included bios add `bio_sha256` |
 | `download` | `id` and `part` (`sample`, `synopsis` or `bio`) | Verified PDF attachment from the retained entry |
 | `activity` | `id` and optionally either `event` or `remove` | `ok` and `events` with an ID per event |
+| `proof_tasks` | `review` | `ok`, `receipt_id` and a `tasks` object of boolean values |
 | `proof_summary` | `source_sha256` | `ok`, `print` and `digital`. Each edition has a distinct current `pairs` count and an `other_context` boolean |
 | `proof_compare` | `proof` | `ok` and `match` with the comparison described below |
 | `proof_lookup` | `proof` | `ok` and `found` for the current project, revision and ordered file pair |
 | `proof_save` | `proof` | Idempotent local author confirmation, returns `ok` and `found` |
+
+For `proof_tasks`, send `review.kind` and `review.source_sha256`. Include
+`review.proof` for an exact pair when several pairs match that context.
+Reading requires a saved review. Only with explicit author intent, include
+`review.change` with the returned `receipt_id`, a `task` key and boolean
+`done` to change one flag. The keys are `listing`, `promotion` and either
+`availability` for print or `sample` for digital. Flags are local reminders
+and convey no authority to send, publish or contact a shop.
 
 Summary and comparison check up to 10,000 receipts for the selected manuscript
 and fail on corruption or overflow. They never write. Comparison prioritizes

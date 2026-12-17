@@ -11,7 +11,7 @@ from ..io import FileUtils
 from ..pdf_document import PdfError, SampleLengthError
 from ..research.dossier_pdf import compose_dossier_pdf
 from ..research.models import Reference
-from ..submissions import Activity, EditionProof, Requirements, SubmissionHistory
+from ..submissions import Activity, EditionProof, Requirements, ReviewTasks, SubmissionHistory
 from ..workspace import slugify
 from ..workspace_labels import workspace_labels_for
 from ._base import ResponseMixin
@@ -125,7 +125,7 @@ class PdfRoutesMixin(ResponseMixin):
                 entries, more = history.entries()
                 if self._manuscript_context_still_current(ctx):
                     self._json({"ok": True, "entries": entries, "more": more})
-            elif payload.get("action") in ("proof_lookup", "proof_save", "proof_summary", "proof_compare"):
+            elif payload.get("action") in ("proof_lookup", "proof_save", "proof_summary", "proof_compare", "proof_tasks"):
                 self._edition_proof(ctx, history, payload, fields)
             elif payload.get("action") == "activity":
                 self._submission_activity(ctx, history, payload, fields)
@@ -149,11 +149,12 @@ class PdfRoutesMixin(ResponseMixin):
         self, ctx: SelectedManuscriptContext, history: SubmissionHistory, payload: dict[str, Any], fields: set[str],
     ) -> None:
         action = payload["action"]
-        summary = action == "proof_summary"
-        if fields != ({"source_sha256"} if summary else {"proof"}):
+        key = {"proof_summary": "source_sha256", "proof_tasks": "review"}.get(action, "proof")
+        if fields != {key}:
             raise ValueError("Invalid edition proof request")
-        proof = None if summary else EditionProof.model_validate(payload["proof"])
-        revision = proof.source_sha256 if proof else payload["source_sha256"]
+        tasks = ReviewTasks.model_validate(payload[key]) if key == "review" else None
+        proof = EditionProof.model_validate(payload[key]) if key == "proof" else None
+        revision = tasks.source_sha256 if tasks else proof.source_sha256 if proof else payload[key]
         with self._workspace_lock:
             if not self._manuscript_context_still_current(ctx):
                 return
@@ -164,6 +165,9 @@ class PdfRoutesMixin(ResponseMixin):
                 ctx.source, project_root=ctx.root, language=ctx.language, title=ctx.title,
                 thresholds=ctx.thresholds, portable_receipt=True,
             )
+            if tasks:
+                self._json({"ok": True, **history.review_tasks(tasks, identity, ctx.token)})
+                return
             if proof is None or action == "proof_compare":
                 review = history.proof_review(revision, {identity, ctx.token}, proof)
                 self._json({"ok": True, **review})
