@@ -266,6 +266,9 @@
 
   const comparisonTextLimit = 240_000;
   let passageChanges = null;
+  let draftCaret = null;
+  // Each change holds [starts, ends] for [current, draft].
+  const draftEnd = ([, ends]) => ends[1];
   function changeRanges(before, after, offset = 0) {
     if (before.length + after.length > comparisonTextLimit) return null;
     const parts = window.Diff.diffWordsWithSpace(before, after, {maxEditLength: 512, timeout: 40});
@@ -358,6 +361,7 @@
           button.addEventListener('click', () => {
             if (button.getAttribute('aria-disabled') === 'true') return;
             index += direction;
+            if (right === 2) draftCaret = draftEnd(changes[index]);
             showChange();
           });
           return button;
@@ -435,6 +439,8 @@
     if (dirty && editor.text() !== proposed && !confirm(L('editor_compare_replace_unsaved'))) return;
     paused = true; pending = null; snapshot = comparisonSnapshot; comparisonSnapshot = null;
     editor.replace(proposed); dirty = true;
+    // Collapse the preview highlight so typing continues after the change.
+    if (draftCaret !== null) editor.selectRange(draftCaret, draftCaret);
     comparison.close(); versions.open = false; show('unsaved', L('editor_pending_changes')); editor.focus();
   }, L('editor_review_draft_help'), {icon: 'check', className: 'ctl primary'});
   const comparisonCancel = button(comparisonWords[6], 'manuscript-comparison-cancel', closeComparison, comparisonWords[6], {icon: 'x', shortcut: 'Escape', className: 'ctl'});
@@ -508,7 +514,7 @@
     for (let i = 0; i < start - 1; i++) offset += lines[i].length + 1;
     const changes = changeRanges(quote, replacement, offset);
     lines.splice(start - 1, end - start + 1, replacement);
-    return {text: lines.join('\n'), changes};
+    return {text: lines.join('\n'), changes, offset};
   }
   const compareVersions = (proposal) => readVersion(async ({signal, revision, selected, isCurrent}) => {
     const current = await request('/manuscript-edit', null, {signal});
@@ -520,6 +526,7 @@
     const passage = proposal ? proposedText(current, buffer, proposal) : null;
     const draft = passage?.text ?? recovered?.text ?? buffer;
     passageChanges = passage?.changes ?? null;
+    draftCaret = passageChanges?.length ? draftEnd(passageChanges[0]) : passage?.offset ?? null;
     if (proposal && readerPosition.review) readerPosition.review.preview = draft;
     comparisonSnapshot = current;
     comparisonBuffer.open = false;
@@ -1008,6 +1015,9 @@
   }
   comparisonText.addEventListener('toggle', () => {
     if (comparisonText.open) renderTextComparison();
+  });
+  comparisonFields[2].field.addEventListener('blur', event => {
+    draftCaret = event.target.selectionEnd;
   });
   comparisonFields[2].field.addEventListener('input', () => {
     if (!comparison.open || !comparisonSnapshot) return;

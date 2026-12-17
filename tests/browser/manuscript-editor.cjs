@@ -38,6 +38,7 @@ async function checkSentenceOmission(browser) {
     const expected = opening + shorter + ending;
     assert.equal(await draft.inputValue(), expected);
     await page.locator('#manuscript-comparison-use').click();
+    assert.equal(await page.evaluate(() => window.LixityManuscriptEditor.currentLine()), 5);
     assert.equal(fs.readFileSync(project.source, 'utf8'), original);
     await page.locator('#manuscript-save').click();
     await page.locator('#manuscript-save-status[data-state=saved]').waitFor();
@@ -82,8 +83,13 @@ async function checkLongPassagePreview(browser) {
     const start = prefix.length + line.indexOf('waited');
     assert.deepEqual(await draft.evaluate(el => [el.selectionStart, el.selectionEnd]), [start, start + 5]);
     assert.ok(await draft.evaluate(el => el.scrollTop + el.clientHeight >= el.scrollHeight - 2));
-    await draft.fill('Another draft.');
+    await draft.press('ArrowRight');
+    await page.keyboard.type(' soundly');
     assert.equal(await text.locator('mark').count(), 0, 'Manual edits invalidate the passage preview');
+    await page.locator('#manuscript-comparison-use').click();
+    assert.equal(await page.evaluate(() => window.LixityManuscriptEditor.currentLine()), prefix.split('\n').length);
+    await page.keyboard.type(' again');
+    await page.locator('.cm-focused .cm-line').filter({hasText:'Mara slept soundly again.'}).waitFor();
     assert.equal(fs.readFileSync(project.source, 'utf8'), original);
   } finally {
     await page.close();
@@ -127,6 +133,7 @@ async function checkWorkshopProposal(browser) {
     assert.equal(await page.locator('#manuscript-comparison-draft').inputValue(), expected);
     assert.equal(file(), original);
     await page.locator('#manuscript-comparison-use').click();
+    assert.equal(await page.evaluate(() => window.LixityManuscriptEditor.currentLine()), 7);
     assert.equal(file(), original);
     await page.locator('#manuscript-save').click();
     await page.locator('#manuscript-save-status[data-state=saved]').waitFor();

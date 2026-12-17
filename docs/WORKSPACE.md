@@ -37,8 +37,10 @@ Select **Preview in manuscript** to read it in context. **Text changes**
 opens at the first difference when Lixity can compare the verified paragraph.
 Select **Draft to review** beside an excerpt to jump to the change in the
 full draft. Editing the full draft switches back to the whole manuscript
-comparison and its size limits. Check the surrounding
-paragraphs, then choose **Use as draft**. The editor pauses automatic saving
+comparison and its size limits. Check the surrounding paragraphs, then choose
+**Use as draft**. The cursor lands after the change you were reviewing. If
+you edited the draft in the preview, you can continue where you left off.
+The editor pauses automatic saving
 until you choose **Save this draft**. Close the editor to refresh the analysis.
 If you saved the preview unchanged as a single paragraph, the reader reopens
 its details even if the original paragraph appeared twice. Choose **Compare

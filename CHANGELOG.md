@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Continue writing at the reviewed change after adopting a draft. If you edit
+  the draft in the preview, the editor follows your cursor.
+
 - Show the changes in a verified paragraph when previewing a workshop edit
   or a sentence cut, even in a long novel. Jump to the wording in the full draft.
 
