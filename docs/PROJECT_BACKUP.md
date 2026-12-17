@@ -8,6 +8,7 @@ of saved files during copying.
 | --- | --- |
 | Selected manuscript, explicitly selected settings and assets, and any accepted research | `lixity project-backup` and `lixity project-restore` |
 | Listening editions, selections and alternative takes for the selected manuscript | Add `--include-audio-editions` to `project-backup` |
+| Private submission PDFs, requirements and correspondence for one manuscript (development build) | Add `--include-submissions` to `project-backup` |
 | Prior saved text and unresolved editor drafts for the selected manuscript | Add `--include-recovery` to `project-backup` |
 | Accepted research history and retained sources, with root `lixity.toml` when present | [Research archive export and restoration](research/USAGE.md#export-and-restoration) |
 | Accepted research plus a Zotero data directory and its stored attachments | [Paired Zotero/research backup and restore](research/USAGE.md#paired-zoteroresearch-backup-and-restore) |
@@ -119,14 +120,29 @@ outside the bundle. If a copy matters, verify it appears in a restored test
 project. To move a project with recovery copies to a different path, restore
 the bundle directly at that path.
 
-## Back up prepared submissions separately (development build)
+## Include private submissions (development build)
 
-This directory also holds private sources, review dates and correspondence notes.
-Copy the complete private `.lixity/submissions/` directory separately after
-the app finishes saving. The standard backup omits it. Keep the same
-project-relative manuscript path when restoring. Open the local submission
-history and verify the retained documents. These files contain unpublished
-text and recipient details and should stay out of public reading copies.
+The default backup leaves out submissions. To move your history to a new
+computer, stop project writers and include it explicitly.
+
+```bash
+lixity project-backup --project ./novel --manuscript manuscript.md \
+  --settings lixity.toml --include-submissions --output ./private-backup
+lixity project-restore --from ./private-backup --to ./restored-novel
+```
+
+This creates a `lixity-project-backup/4` bundle. Both commands report
+`submission_count`. Zero means the selected manuscript path has no saved
+submissions. The bundle includes all saved entries for this path, even those
+beyond the 50 displayed in the workspace. Other manuscripts retain separate
+histories. You can combine this option with recovery and listening editions.
+
+Keep the bundle private. It contains unpublished PDFs, recipient names,
+requirements, sources and dated correspondence notes. It is not encrypted.
+Both commands check receipts, PDF fingerprints and activity files before
+publishing the destination. An unexpected file or a damaged record stops the
+operation. After restoring, open the same relative manuscript path, preview
+a saved sample and check its correspondence.
 
 ## Back up private audio separately
 

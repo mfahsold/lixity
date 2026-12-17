@@ -1874,6 +1874,8 @@ Commercial licensing on request: mfahsold@googlemail.com.
 For a multilingual project, add `--include-manuscript-editions` to include
 registered manuscript files, root project settings and saved chapter reviews.
 Audio and recovery options still apply to the explicitly selected manuscript.
+In development builds, add `--include-submissions` to retain that manuscript’s
+private submission documents and correspondence in the backup.
 
 Use `lixity project-backup --project ./book --manuscript manuscript.md --output ./book-backup`
 and `lixity project-restore --from ./book-backup --to ./restored-book` for an

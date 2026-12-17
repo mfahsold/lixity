@@ -271,3 +271,91 @@ def test_recovery_roundtrip_rebinds_selected_document(tmp_path: Path, capsys: py
     with pytest.raises(ResearchError, match='valid manuscript recovery'):
         project_backup.restore(bundle, rejected)
     assert not rejected.exists()
+
+
+def test_private_submissions_require_explicit_selection(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from lixity.submissions import Activity, Requirements, SubmissionHistory
+
+    project = tmp_path / "book"
+    (project / "drafts").mkdir(parents=True)
+    name = "drafts/novel.md"
+    plan = Requirements(recipient="Private recipient", pages=2, synopsis_required=True, instructions="By mail")
+    for path in (project / "other.md", project / name):
+        path.write_text("# Draft\n\nSynthetic prose.", encoding="utf-8")
+        history = SubmissionHistory(project, path)
+        key = history.retain(plan, "a" * 64, "b" * 64, b"%PDF-sample", b"%PDF-summary", b"%PDF-bio")
+        history.record(key, Activity(kind="reply", day="2025-01-01", note="Private correspondence"))
+    default = tmp_path / "standard"
+    project_backup.backup(project, default, manuscript=name)
+    assert not (default / "files/.lixity").exists()
+    bundle, restored = tmp_path / "private", tmp_path / "restored"
+    assert main(["project-backup", "--project", str(project), "--manuscript", name,
+                 "--include-submissions", "--include-recovery", "--output", str(bundle)]) == 0
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt["schema_version"] == "lixity-project-backup/4"
+    assert receipt["submission_count"] == 1
+    assert receipt["recovery_count"] == 0
+    assert "Private recipient" not in json.dumps(receipt)
+    assert len(list(bundle.rglob("receipt.json"))) == 1
+    assert main(["project-restore", "--from", str(bundle), "--to", str(restored)]) == 0
+    assert json.loads(capsys.readouterr().out)["submission_count"] == 1
+    copy = SubmissionHistory(restored, restored / name)
+    assert copy.entries() == history.entries()
+    assert copy.activity(key) == history.activity(key)
+    for part in ("sample", "synopsis", "bio"):
+        assert copy.download(key, part) == history.download(key, part)
+    assert not (restored / "other.md").exists()
+    (copy.directory / key / "bio.pdf").write_bytes(b"%PDF-wrong")
+    with pytest.raises(ResearchError):
+        project_backup.backup(restored, tmp_path / "bad", manuscript=name, include_submissions=True)
+    assert not (tmp_path / "bad").exists()
+    # Even a recomputed outer inventory cannot authorize undeclared private files.
+    next(bundle.rglob("receipt.json")).with_name("notes.txt").write_text("extra", encoding="utf-8")
+    marker = bundle / "BACKUP.json"
+    manifest = json.loads(marker.read_bytes())
+    marker.unlink()
+    manifest["files"] = project_backup._inventory(bundle)
+    marker.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ResearchError):
+        project_backup.restore(bundle, tmp_path / "unexpected")
+    assert not (tmp_path / "unexpected").exists()
+
+
+def test_empty_submissions_with_audio_backup(tmp_path: Path) -> None:
+    project = tmp_path / "book"
+    project.mkdir()
+    (project / "book.md").write_text("# Novel\n\nA story.", encoding="utf-8")
+    bundle = tmp_path / "backup"
+    project_backup.backup(project, bundle, manuscript="book.md", include_audio_editions=True, include_submissions=True)
+    result = project_backup.restore(bundle, tmp_path / "restored")
+    assert result["submission_count"] == 0
+    assert result["audio_editions_included"]
+    assert not (project / ".lixity/submissions").exists()
+
+
+def test_submission_backup_covers_older_history_and_rejects_bad_count(tmp_path: Path) -> None:
+    from lixity.submissions import HISTORY_LIMIT, Requirements, SubmissionHistory
+
+    project = tmp_path / "book"
+    project.mkdir()
+    source = project / "story.md"
+    source.write_text("A synthetic manuscript.", encoding="utf-8")
+    history = SubmissionHistory(project, source)
+    for index in range(HISTORY_LIMIT + 1):
+        plan = Requirements(recipient=str(index), pages=2, synopsis_required=False, instructions="")
+        history.retain(plan, "a" * 64, "b" * 64, b"%PDF-sample", None)
+    assert history.entries()[1]
+    bundle = tmp_path / "backup"
+    result = project_backup.backup(project, bundle, manuscript=source.name, include_submissions=True)
+    assert result["submission_count"] == HISTORY_LIMIT + 1
+    restored = tmp_path / "restored"
+    project_backup.restore(bundle, restored)
+    copy = SubmissionHistory(restored, restored / source.name)
+    assert copy.entries() == history.entries()
+    marker = bundle / "BACKUP.json"
+    manifest = json.loads(marker.read_bytes())
+    manifest["submission_count"] = HISTORY_LIMIT
+    marker.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ResearchError, match="count"):
+        project_backup.restore(bundle, tmp_path / "incomplete")
+    assert not (tmp_path / "incomplete").exists()

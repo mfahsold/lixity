@@ -173,7 +173,10 @@ Checkout builds support `--include-audio-editions` for a selected manuscript, us
 The default `project-backup` bundle and its restore receipt use
 `lixity-project-backup/1`. The `--include-recovery` flag produces
 `lixity-project-backup/2` and adds `recovery_count` to both command receipts.
-The restore command accepts either schema. Version 2 carries the selected
+In development builds, `--include-submissions` selects schema 4, including
+when combined with recovery or audio. Both receipts report `submission_count`.
+Request this only with explicit permission to retain private PDFs and notes.
+Restore accepts all four schemas. Version 2 carries the selected
 manuscript's retained prior versions and unresolved drafts. Always stop
 project writers before capture. Consult [backup and restore](PROJECT_BACKUP.md)
 for selection, limits, checksums and the required fresh destination.

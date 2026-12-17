@@ -24,8 +24,10 @@ from .manuscript_editing import (
 from .research import api
 from .research.repository import ResearchError
 from .site_export import _publish_new_directory
+from .submissions import SubmissionHistory
 
 SCHEMA = 'lixity-project-backup/1'
+SUBMISSION_SCHEMA = 'lixity-project-backup/4'
 EDITION_SCHEMA = 'lixity-project-backup/3'
 RECOVERY_SCHEMA = 'lixity-project-backup/2'
 MAX_BYTES = 10 * 1024 * 1024 * 1024
@@ -44,10 +46,12 @@ RECOVERY_EXCLUSIONS = [
 ]
 
 
-def _exclusions(recovery: bool, editions: bool) -> list[str]:
+def _exclusions(recovery: bool, editions: bool, submissions: bool = False) -> list[str]:
     if editions:
         return [EXCLUSIONS[0], 'Other hidden files, credentials, microphone drafts and live editor history',
                 'Application profiles, caches, exports outside the selected chapter recordings and Zotero databases']
+    if submissions and not recovery:
+        return [EXCLUSIONS[0], 'Other hidden data, credentials, browser drafts, recovery and undo history', EXCLUSIONS[2]]
     return RECOVERY_EXCLUSIONS if recovery else EXCLUSIONS
 
 
@@ -170,10 +174,64 @@ def _restore_recovery(source: Path, stage: Path, target: Path, manuscript: str,
         raise ResearchError('Could not restore valid manuscript recovery copies') from exc
 
 
+def _copy_submissions(source: Path, destination: Path, manuscript: str) -> int:
+    """Copy only verified submissions for the selected relative manuscript path."""
+    try:
+        history = SubmissionHistory(source, source / manuscript)
+        folder = history.directory
+        if not folder.exists():
+            return 0
+        before = _inventory(folder)
+        target = SubmissionHistory(destination, destination / manuscript).directory
+        keys = {path.name for path in folder.iterdir()}
+        for key in keys:
+            files = history.verify_documents(key)
+            if files != {path.name for path in (folder / key).iterdir()}:
+                raise ResearchError("Unexpected submission files")
+            saved = target / key
+            saved.mkdir(mode=0o700, parents=True)
+            for name in files:
+                shutil.copyfile(folder / key / name, saved / name, follow_symlinks=False)
+            # History order depends on the date of the last manual activity.
+            modified = (folder / key).stat().st_mtime_ns
+            os.utime(saved, ns=(modified, modified))
+        if _inventory(folder) != before or (keys and _inventory(target) != before):
+            raise ResearchError("Submission files changed during copying")
+        return len(keys)
+    except ResearchError:
+        raise
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise ResearchError("Could not verify private submissions") from exc
+
+
+def _select_editions(root: Path, manuscript: str, selected: dict[str, list[str]]) -> None:
+    from .config import read_explicit_project_config
+    from .manuscript_editions import edition_file, parse_editions
+
+    try:
+        editions = parse_editions(read_explicit_project_config(root).get("manuscript_editions", {}))
+        if not editions:
+            raise ValueError("No manuscript editions registered")
+        edition_files = [edition_file(root, entry).relative_to(root).as_posix() for entry in editions.values()]
+    except ValueError as exc:
+        raise ResearchError(str(exc)) from exc
+    for config in reversed(PROJECT_CONFIG_FILENAMES):
+        if (root / config).is_file() and config not in selected["settings"]:
+            selected["settings"].append(config)
+    reviews = _plain_path(root / "edition-reviews")
+    if reviews.exists():
+        edition_files.extend(path.relative_to(root).as_posix() for path in sorted(reviews.iterdir())
+                     if re.fullmatch(r"[a-f0-9]{64}\.json", path.name))
+    for name in edition_files:
+        if name != manuscript and name not in selected["attachments"]:
+            selected["attachments"].append(_selection(name))
+
+
 def backup(project: str | Path, output: str | Path, *, manuscript: str,
            settings: list[str] | None = None,
            attachments: list[str] | None = None, include_recovery: bool = False,
-           include_audio_editions: bool = False, include_manuscript_editions: bool = False) -> dict[str, Any]:
+           include_audio_editions: bool = False, include_manuscript_editions: bool = False,
+           include_submissions: bool = False) -> dict[str, Any]:
     """Capture selected files and research; require writers to be stopped by caller."""
     root = _plain_path(Path(project))
     target = _destination(output)
@@ -183,33 +241,16 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
                 'settings': [_selection(n) for n in settings or []],
                 'attachments': [_selection(n) for n in attachments or []]}
     if include_manuscript_editions:
-        from .config import read_explicit_project_config
-        from .manuscript_editions import edition_file, parse_editions
-
-        try:
-            editions = parse_editions(read_explicit_project_config(root).get("manuscript_editions", {}))
-            if not editions:
-                raise ValueError("No manuscript editions registered")
-            edition_files = [edition_file(root, entry).relative_to(root).as_posix() for entry in editions.values()]
-        except ValueError as exc:
-            raise ResearchError(str(exc)) from exc
-        for config in reversed(PROJECT_CONFIG_FILENAMES):
-            if (root / config).is_file() and config not in selected["settings"]:
-                selected["settings"].append(config)
-        reviews = _plain_path(root / "edition-reviews")
-        if reviews.exists():
-            edition_files.extend(path.relative_to(root).as_posix() for path in sorted(reviews.iterdir())
-                         if re.fullmatch(r"[a-f0-9]{64}\.json", path.name))
-        for name in edition_files:
-            if name != manuscript and name not in selected["attachments"]:
-                selected["attachments"].append(_selection(name))
+        _select_editions(root, manuscript, selected)
     if any(n not in set(PROJECT_CONFIG_FILENAMES) for n in selected['settings']):
         raise ResearchError('Settings must be root-local lixity.toml or pyproject.toml')
     names = [n for group in selected.values() for n in group]
     if len(set(names)) != len(names) or len(names) >= MAX_FILES:
         raise ResearchError('Duplicate selections or file limit exceeded')
     schema = EDITION_SCHEMA if include_audio_editions else RECOVERY_SCHEMA if include_recovery else SCHEMA
-    exclusions = _exclusions(include_recovery, include_audio_editions)
+    if include_submissions:
+        schema = SUBMISSION_SCHEMA
+    exclusions = _exclusions(include_recovery, include_audio_editions, include_submissions)
     before = {n: _digest(root / n) for n in names}
     if sum(item['bytes'] for item in before.values()) > MAX_BYTES:
         raise ResearchError('Project backup exceeds size limit')
@@ -237,6 +278,8 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
                 backup_editions(root, manuscript, stage / "audio-editions")
             except (ValueError, sqlite3.Error) as exc:
                 raise ResearchError("Could not back up the listening edition catalog") from exc
+        if include_submissions:
+            submission_count = _copy_submissions(root, stage / "files", manuscript)
         recovery = _capture_recovery(root, manuscript, stage) if include_recovery else []
         if {n: _digest(root / n) for n in names} != before:
             raise ResearchError('Selected files changed during backup')
@@ -244,6 +287,9 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
         manifest: dict[str, Any] = {'schema_version': schema, 'selected': selected,
                     'research': research_info, 'exclusions': exclusions,
                     'files': files}
+        if include_submissions:
+            manifest["submission_count"] = submission_count
+            manifest["audio_editions"] = include_audio_editions
         if include_recovery:
             manifest['recovery'] = recovery
         content = json.dumps(manifest, indent=2).encode('utf-8')
@@ -257,11 +303,27 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
     result: dict[str, Any] = {'schema_version': schema, 'ok': True, 'output': str(target),
               'selected': selected, 'research_included': research_info is not None,
               'exclusions': exclusions}
+    if include_submissions:
+        result["submission_count"] = submission_count
     if include_audio_editions:
         result['audio_editions_included'] = True
     if include_recovery:
         result['recovery_count'] = len(recovery)
     return result
+
+
+def _restore_selection(selected: Any) -> tuple[str, list[str]]:
+    if not isinstance(selected, dict) or set(selected) != {'manuscript', 'settings', 'attachments'}:
+        raise ResearchError('Invalid project backup selection')
+    names: list[str] = []
+    for group in selected.values():
+        if not isinstance(group, list) or any(not isinstance(n, str) for n in group):
+            raise ResearchError('Invalid project backup selection')
+        names.extend(_selection(n) for n in group)
+    if (len(selected['manuscript']) != 1 or len(set(names)) != len(names)
+            or any(n not in {'lixity.toml', 'pyproject.toml'} for n in selected['settings'])):
+        raise ResearchError('Invalid manuscript or settings selection')
+    return selected["manuscript"][0], names
 
 
 def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
@@ -280,27 +342,25 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
         raise ResearchError('Invalid project backup manifest') from exc
     actual = _inventory(source)
     marker_digest = actual.pop('BACKUP.json', None)
-    if (not isinstance(manifest, dict) or manifest.get('schema_version') not in (SCHEMA, RECOVERY_SCHEMA, EDITION_SCHEMA)
+    if (not isinstance(manifest, dict) or manifest.get('schema_version') not in (SCHEMA, RECOVERY_SCHEMA, EDITION_SCHEMA, SUBMISSION_SCHEMA)
             or manifest.get('files') != actual):
         raise ResearchError('Project backup checksum or inventory mismatch')
     schema = manifest['schema_version']
-    recovery = _recovery_inventory(manifest.get('recovery')) if schema == RECOVERY_SCHEMA or (schema == EDITION_SCHEMA and 'recovery' in manifest) else {}
-    selected = manifest.get('selected')
-    if not isinstance(selected, dict) or set(selected) != {'manuscript', 'settings', 'attachments'}:
-        raise ResearchError('Invalid project backup selection')
-    names: list[str] = []
-    for group in selected.values():
-        if not isinstance(group, list) or any(not isinstance(n, str) for n in group):
-            raise ResearchError('Invalid project backup selection')
-        names.extend(_selection(n) for n in group)
-    if (len(selected['manuscript']) != 1 or len(set(names)) != len(names)
-            or any(n not in {'lixity.toml', 'pyproject.toml'} for n in selected['settings'])):
-        raise ResearchError('Invalid manuscript or settings selection')
+    submissions = schema == SUBMISSION_SCHEMA
+    if submissions and (type(manifest.get("submission_count")) is not int or type(manifest.get("audio_editions")) is not bool):
+        raise ResearchError("Invalid submission backup manifest")
+    audio = schema == EDITION_SCHEMA or (submissions and manifest["audio_editions"])
+    recover = schema == RECOVERY_SCHEMA or ((audio or submissions) and "recovery" in manifest)
+    recovery = _recovery_inventory(manifest.get('recovery')) if recover else {}
+    manuscript, names = _restore_selection(manifest.get("selected"))
     has_research = manifest.get('research') is not None
     expected = {'files/' + n for n in names} | recovery.keys()
     if has_research:
         expected.add('research.tar.gz')
-    if schema == EDITION_SCHEMA:
+    if submissions:
+        prefix = f"files/.lixity/submissions/{SubmissionHistory.document_id(manuscript)}/"
+        expected.update(name for name in actual if name.startswith(prefix))
+    if audio:
         expected.add('audio-editions/catalog.json')
         expected.update(n for n in actual if re.fullmatch(r'audio-editions/[a-f0-9]{64}\.wav', n))
     if set(actual) != expected:
@@ -322,15 +382,17 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
             shutil.copyfile(source / 'files' / name, dest)
             if _digest(dest) != actual['files/' + name]:
                 raise ResearchError('Project restore checksum mismatch')
-        if schema == EDITION_SCHEMA:
+        if submissions and _copy_submissions(source / "files", stage, manuscript) != manifest["submission_count"]:
+            raise ResearchError("Submission count mismatch")
+        if audio:
             from .audio_editions import restore_editions
 
             try:
-                restore_editions(stage, selected["manuscript"][0], source / "audio-editions")
+                restore_editions(stage, manuscript, source / "audio-editions")
             except (ValueError, TypeError, KeyError, sqlite3.Error) as exc:
                 raise ResearchError("Invalid listening edition backup") from exc
         if recovery:
-            _restore_recovery(source, stage, target, selected['manuscript'][0], recovery, actual)
+            _restore_recovery(source, stage, target, manuscript, recovery, actual)
         if _inventory(source) != {**actual, 'BACKUP.json': marker_digest}:
             raise ResearchError('Project bundle changed during restoration')
         if has_research and not api.audit(stage)['ok']:
@@ -338,11 +400,11 @@ def restore(bundle: str | Path, output: str | Path) -> dict[str, Any]:
         _destination(target)
         _publish_new_directory(stage, target)
     result: dict[str, Any] = {'schema_version': schema, 'ok': True, 'output': str(target),
-              'research_included': has_research, 'exclusions': EXCLUSIONS}
-    if schema == RECOVERY_SCHEMA or (schema == EDITION_SCHEMA and "recovery" in manifest):
+              'research_included': has_research, 'exclusions': _exclusions(recover, audio, submissions)}
+    if submissions:
+        result["submission_count"] = manifest["submission_count"]
+    if recover:
         result['recovery_count'] = len(recovery)
-        result['exclusions'] = RECOVERY_EXCLUSIONS
-    if schema == EDITION_SCHEMA:
+    if audio:
         result['audio_editions_included'] = True
-        result['exclusions'] = _exclusions('recovery' in manifest, True)
     return result

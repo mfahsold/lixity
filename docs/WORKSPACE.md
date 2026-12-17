@@ -1366,8 +1366,8 @@ Keep `.lixity/submissions/` private. It contains the PDFs and receipts with
 recipient names, notes, preparation times and fingerprints. The editable
 synopsis and bio are not retained separately. Keep their originals elsewhere.
 The standard [project backup](PROJECT_BACKUP.md) does not include this
-directory automatically. Copy it separately with the project when moving
-computers. The read-only demo cannot prepare or retrieve submissions.
+directory automatically. Add `--include-submissions` to the backup command
+to move the selected manuscript’s saved history to a new computer. The read-only demo cannot prepare or retrieve submissions.
 
 ## Download a dossier PDF
 

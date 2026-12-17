@@ -93,6 +93,9 @@ class Submission(BaseModel):
     synopsis_sha256: Digest | None
     bio_sha256: Digest | None = None
 
+    def documents(self) -> dict[str, str | None]:
+        return {"sample": self.sample_sha256, "synopsis": self.synopsis_sha256, "bio": self.bio_sha256}
+
     def key(self) -> str:
         # Preparing identical materials reuses their original timestamp.
         # Absent optional provenance must preserve existing receipt identifiers.
@@ -106,7 +109,11 @@ class SubmissionHistory:
     def __init__(self, root: Path, source: Path):
         self.root = root.resolve(strict=True)
         relative = source.resolve(strict=True).relative_to(self.root)
-        self.document = digest(relative.as_posix().encode("utf-8"))
+        self.document = self.document_id(relative.as_posix())
+
+    @staticmethod
+    def document_id(relative: str) -> str:
+        return digest(relative.encode("utf-8"))
 
     def _directory(self, *, create: bool = False) -> Path:
         path = self.root
@@ -129,6 +136,22 @@ class SubmissionHistory:
         if item.key() != key:
             raise ValueError("Submission receipt changed")
         return folder, item
+
+    @property
+    def directory(self) -> Path:
+        """Return the private path for this manuscript without creating it."""
+        return self._directory()
+
+    def verify_documents(self, key: str) -> set[str]:
+        """Verify and enumerate one receipt with all its attachments and notes."""
+        _, item = self._read(key)
+        names = {"receipt.json"}
+        for part, checksum in item.documents().items():
+            if checksum:
+                self.download(key, part)
+                names.add(f"{part}.pdf")
+        names.update(f"activity-{event['id']}.json" for event in self.activity(key))
+        return names
 
     def entries(self) -> tuple[list[dict[str, object]], bool]:
         directory = self._directory()
@@ -189,7 +212,7 @@ class SubmissionHistory:
 
     def download(self, key: str, part: str) -> bytes:
         folder, item = self._read(key)
-        expected = {"sample": item.sample_sha256, "synopsis": item.synopsis_sha256, "bio": item.bio_sha256}.get(part)
+        expected = item.documents().get(part)
         if not expected:
             raise ValueError("Unknown submission document")
         data = FileUtils.read_bounded_regular_bytes(folder / f"{part}.pdf", maximum=MAX_PDF_BYTES, nofollow=True)[0]
