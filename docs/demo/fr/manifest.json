@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-17T13:26:51.815957+00:00",
+  "created_at": "2026-12-17T13:33:23.821766+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,8 +38,8 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 344144,
-      "sha256": "b03a9ca892f13a9908f213114fc85aabe2441da3423ba69d9d2b6963ab4e625c"
+      "byte_length": 345021,
+      "sha256": "2e629b56f8c16b1d219a3c465dce0455116733c4bd754bfc9d0edc876a1ed6c2"
     },
     "assets/report.js": {
       "byte_length": 1480383,
@@ -99,7 +99,7 @@
     },
     "report.html": {
       "byte_length": 993748,
-      "sha256": "4c3f4b593283829430b1e7d807983dafafcf5088b4cc744601111b161b9837f8"
+      "sha256": "1f0b229904e4a2a2542b6e826e3a98af5c2f2b5c61706ea12ebb9c650a961687"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:b381fbc4-f8a0-4d73-9865-59a4f82946c3",
+    "id": "urn:uuid:23426541-884e-452d-a775-c6f7ed11629a",
     "language": "fr",
     "title": "La caisse de l’entrepôt 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "4d8d7352f4a0295fd6025151518729e1aa4a987048d597bf6d730231aa16e777"
+    "snapshot": "be85191990c669294645d0f86ecd06dd62c770b3d476e7fe7a61bb7199f51762"
   },
   "schema_version": "lixity-read-only-site/1"
 }

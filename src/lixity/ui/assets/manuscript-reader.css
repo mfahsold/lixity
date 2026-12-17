@@ -71,7 +71,7 @@
   .reader-compact-control { padding: .35rem .5rem; min-width: 2.25rem; justify-content: center; }
 }
 .reader-chapter { min-inline-size: clamp(5.5rem, 8cqi, 8rem); max-inline-size: 14rem; }
-.reader-chapter > select.ctl:not(:hover, :focus) { border-color: var(--line); background: var(--surface-alt); }
+.reader-chapter > select.ctl:not(:hover, :focus) { border-color: var(--line); background-color: var(--surface-alt); }
 .reader-size-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .reader-size-controls .reader-setting-label { margin-inline-end: auto; }
 .reader-size-controls button.ctl { font-size: var(--text-body); }

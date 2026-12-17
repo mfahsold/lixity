@@ -439,7 +439,21 @@ async function checkHeroImage(page, theme, language = 'en') {
             await expect(page.locator('#revision-status')).not.toBeEmpty();
             await expect(page.locator('html')).toHaveAttribute('lang', sandboxLanguage);
             await expect(page.locator('#nav-demo')).toHaveAttribute('hreflang', sandboxLanguage);
-            await expect(page.locator('#lang-toggle')).toHaveValue(language);
+            const switcher = page.locator('#lang-toggle');
+            await expect(switcher).toHaveValue(language);
+            const spacing = await switcher.evaluate(field => {
+              const style = getComputedStyle(field);
+              const inset = parseFloat(style.paddingInlineStart);
+              const reserve = parseFloat(style.paddingInlineEnd);
+              const context = document.createElement('canvas').getContext('2d');
+              context.font = style.fontSize + ' ' + style.fontFamily;
+              return {
+                arrow: style.appearance === 'none' && style.backgroundImage !== 'none',
+                room: reserve > inset && field.clientWidth >=
+                  Math.floor(context.measureText(field.selectedOptions[0].textContent).width + inset + reserve),
+              };
+            });
+            assert.ok(spacing.arrow && spacing.room, language + ' has an inset arrow and a readable name');
             await expect(page.locator('#sandbox-install')).toHaveAttribute('hreflang', catalog.editions[language].guide_language);
             await page.locator('#input').fill('Mara. Mara.');
             await page.locator('#lang-toggle').selectOption(language === 'fr' ? 'nl' : 'fr');

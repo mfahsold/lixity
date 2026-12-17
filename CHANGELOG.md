@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Inset the dropdown arrow in the writing workshop language picker and
+  standalone app controls. Keep the system arrow in forced colors.
+
 - Explain how Lixity finds repeated wording and compares drafts across
   the seven homepages, documentation and package descriptions. Distinguish
   the scope of Lean proofs from linguistic and editorial judgment.

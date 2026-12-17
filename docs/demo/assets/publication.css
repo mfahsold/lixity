@@ -558,17 +558,29 @@ button.ctl.primary, a.ctl.primary { background: var(--action-bg); border-color: 
 :is(button, a).ctl.primary:where(:not(:disabled, [aria-disabled="true"])):active { box-shadow: none; }
 .ctl-select { position: relative; display: grid; min-inline-size: 0; }
 /* Reserve the chevron space after the control-size variants set block padding. */
-.ctl-select > select.ctl {
-  appearance: none; inline-size: 100%; text-overflow: ellipsis;
+.ctl-select > select.ctl { inline-size: 100%; }
+select.ctl:not([multiple], [size]:not([size="1"])) {
+  appearance: none; text-overflow: ellipsis;
   padding-inline: var(--space-3) calc(var(--space-3) + var(--space-4) + var(--space-1));
+  /* Standalone selects keep their grid position and use the same inset as the SVG. */
+  --arrow-center: calc(var(--space-3) + var(--space-4) / 2);
+  background-image: linear-gradient(45deg, transparent 40%, currentColor 40% 60%, transparent 60%),
+                    linear-gradient(-45deg, transparent 40%, currentColor 40% 60%, transparent 60%);
+  background-repeat: no-repeat;
+  background-size: .3125rem .3125rem;
+  background-position: right var(--arrow-center) center, right calc(var(--arrow-center) - .3125rem) center;
 }
+select.ctl:dir(rtl):not([multiple], [size]:not([size="1"])) {
+  background-position: left calc(var(--arrow-center) - .3125rem) center, left var(--arrow-center) center;
+}
+.ctl-select > select.ctl:not([multiple]) { background-image: none; }
 .ctl-select > .lixity-icon {
   position: absolute; inset-block: 0; inset-inline-end: var(--space-3); margin-block: auto;
   inline-size: var(--space-4); block-size: var(--space-4); pointer-events: none;
 }
 .ctl-select > select:disabled + .lixity-icon { color: var(--muted); }
 @media (forced-colors: active) {
-  .ctl-select > select.ctl { appearance: auto; padding-inline-end: var(--space-3); }
+  select.ctl:not([multiple], [size]:not([size="1"])) { appearance: auto; background-image: none; padding-inline-end: var(--space-3); }
   .ctl-select > .lixity-icon { display: none; }
 }
 details.nda { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: .6rem 1rem; margin-top: .6rem; }
@@ -4620,7 +4632,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .reader-compact-control { padding: .35rem .5rem; min-width: 2.25rem; justify-content: center; }
 }
 .reader-chapter { min-inline-size: clamp(5.5rem, 8cqi, 8rem); max-inline-size: 14rem; }
-.reader-chapter > select.ctl:not(:hover, :focus) { border-color: var(--line); background: var(--surface-alt); }
+.reader-chapter > select.ctl:not(:hover, :focus) { border-color: var(--line); background-color: var(--surface-alt); }
 .reader-size-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .reader-size-controls .reader-setting-label { margin-inline-end: auto; }
 .reader-size-controls button.ctl { font-size: var(--text-body); }
