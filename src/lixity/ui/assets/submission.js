@@ -31,6 +31,8 @@
     if (!current()) return ui.setStatus(status, label("stale"), "err");
     busy = true;
     const controls = panel.querySelectorAll("button, input, textarea, select");
+    const focused = document.activeElement || document.body;
+    const activity = focused.closest(".submission-activity");
     controls.forEach(control => { control.disabled = true; });
     ui.setStatus(status, ui.uiLabel("editor_loading"), "");
     try {
@@ -43,6 +45,10 @@
     } finally {
       controls.forEach(control => { control.disabled = false; });
       busy = false;
+      if (current() && document.activeElement === document.body && activity?.isConnected) {
+        if (focused.isConnected) focused.focus({preventScroll: true});
+        else activity.querySelector("summary").focus();
+      }
     }
   }
 

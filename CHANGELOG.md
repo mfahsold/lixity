@@ -5,6 +5,7 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep keyboard focus in submission history after recording or removing a note.
 - Stack submission fields and wrap long recipient notes on narrow screens.
 - Keep the source and review date of submission requirements. Record sent
   dates, replies and follow-ups privately alongside each saved submission.

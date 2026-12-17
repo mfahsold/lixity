@@ -94,7 +94,12 @@ async function checkSubmission(page, width, sampleBytes) {
   assert.ok(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
   await panel.screenshot({path: path.join(artifacts, 'submission-' + width + '.png')});
   const activity = entry.locator('.submission-activity');
-  await activity.locator('summary').click();
+  const heading = activity.locator(':scope > summary');
+  await heading.press(width === 320 ? 'Space' : 'Enter');
+  await activity.locator('select').waitFor();
+  assert.ok(await heading.evaluate(node => node === document.activeElement));
+  await page.keyboard.press('Tab');
+  assert.ok(await activity.locator('select').evaluate(node => node === document.activeElement));
   await activity.locator('select').selectOption('follow_up');
   assert.ok(await activity.locator('form > label').evaluateAll(labels => {
     const boxes = labels.map(label => label.getBoundingClientRect());
@@ -102,13 +107,17 @@ async function checkSubmission(page, width, sampleBytes) {
   }), 'Each activity field occupies its own row with space above it');
   await activity.locator('input').fill('2099-01-01');
   await activity.locator('textarea').fill('Check <b>reply</b>');
-  await activity.locator('button[type=submit]').click();
+  const record = activity.locator('button[type=submit]');
+  await record.press('Enter');
   const row = activity.locator('details');
-  await row.locator('summary').click();
+  await row.waitFor();
+  assert.ok(await record.evaluate(node => node === document.activeElement), 'Keep focus after recording a note');
+  await row.locator('summary').press('Enter');
   assert.ok((await row.innerText()).includes('Check <b>reply</b>'));
   assert.ok(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
-  await row.locator('button').click();
+  await row.locator('button').press('Space');
   await row.waitFor({state:'detached'});
+  assert.ok(await heading.evaluate(node => node === document.activeElement), 'Return to history after removal');
   await sourceField.clear();
   await checked.clear();
   await entry.locator('.manuscript-pdf-actions button').last().click();

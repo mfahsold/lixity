@@ -509,7 +509,9 @@ samples, check an empty count, layout switching, the displayed source digest,
 refusal to export the entire file and two numbered sheets without the ending.
 The same native fixture prepares an explicit recipient, requires a synopsis,
 compares the retained sample with the direct download, checks the separate
-synopsis and exercises reuse in the project menu.
+synopsis and exercises reuse in the project menu. At both widths the keyboard
+test opens submission history, tabs to the event type, adds a follow-up and
+removes it. Check focus after both operations and a separate row for each field.
 Screenshots
 and downloaded fixtures stay under `/tmp/lixity-manuscript-pdf-*`.
 
