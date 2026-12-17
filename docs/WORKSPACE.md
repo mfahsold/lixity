@@ -14,8 +14,9 @@ opened it. Direct workshop links return focus to the demo navigation.
 In the current development build, try [the ticket scene](demo/report.html#workshop-ticket).
 Does Jan sound more convincing if he shows you his ticket before he speaks?
 Edit either draft in the workshop. If you narrow the window while editing,
-the active draft stays visible with your selection intact. Switching exercises keeps your changes
-until you leave or reload the page. Copy any lines you want to keep. Your
+the active draft stays visible with your selection intact. When you return
+to an exercise, the workshop restores the last active draft and its text
+selection. These edits last until you leave or reload the page. Copy any lines you want to keep. Your
 project manuscript stays untouched.
 
 Choose **Compare your own paragraph** in the workshop or after picking a

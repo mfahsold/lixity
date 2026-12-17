@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Resume the last active draft and its selection when returning to a workshop exercise or reader paragraph.
+
 - Keep the active workshop draft and text selection in view when the window narrows.
 
 - Link directly to the software license in exported readers and companions.

@@ -10,7 +10,7 @@
   const drafts = new Map();
   const compact = matchMedia('(max-width: 48rem)');
   let current = lessons[0];
-  let side = 'a';
+  let activeDraft;
   let highlighted = false;
 
   function element(tag, text, cls) {
@@ -38,10 +38,10 @@
   result.setAttribute('role', 'status');
   const compare = button(own.title, () => {
     select(own);
-    controls.a.input.focus();
+    controls[activeDraft.side].input.focus();
   });
   const previewDraft = button('', () => {
-    const draft = drafts.get(current.id);
+    const draft = activeDraft;
     if (!canPreview(draft)) return;
     dialog.close();
     void window.LixityManuscriptEditor.openParagraphComparison(passage.panel, draft.original, draft[draft.selected]);
@@ -62,14 +62,14 @@
   const sentences = text => text.split(/[.!?…]+/u).filter(part => words(part)).length;
 
   function updateCounts() {
-    const draft = drafts.get(current.id);
+    const draft = activeDraft;
     for (const [key, {counts}] of Object.entries(controls)) {
       counts.textContent = dialog.dataset.words + ' ' + number.format(words(draft[key])) +
         '  ·  ' + dialog.dataset.sentences + ' ' + number.format(sentences(draft[key]));
     }
   }
   function updateChoice() {
-    const draft = drafts.get(current.id);
+    const draft = activeDraft;
     const selected = draft.selected;
     previewDraft.hidden = !canPreview(draft);
     if (!previewDraft.hidden) previewDraft.textContent = uiLabel('editor_compare_passage') + ' · ' + selected.toUpperCase();
@@ -87,7 +87,7 @@
     result.textContent = selected ? copy.echo_saved + ' · ' + selected.toUpperCase() : '';
   }
   function showSide(key) {
-    side = key;
+    activeDraft.side = key;
     for (const [id, control] of Object.entries(controls)) {
       control.panel.hidden = compact.matches && key !== id;
       control.tab.setAttribute('aria-pressed', String(key === id));
@@ -111,21 +111,33 @@
     }
   }
   function select(lesson) {
+    // Capture the outgoing draft even if a different paragraph now owns the passage slot.
+    if (activeDraft) {
+      const {input, preview} = controls[activeDraft.side];
+      activeDraft.scrollTop = (input.hidden ? preview : input).scrollTop;
+      activeDraft.range = [input.selectionStart, input.selectionEnd, input.selectionDirection];
+    }
     current = lesson;
     picker.value = lesson.id;
     for (const item of sidebar.children) item.setAttribute('aria-current', String(item.dataset.exercise === lesson.id));
     if (!drafts.has(lesson.id)) drafts.set(lesson.id, {a:lesson.a, b:lesson.b, selected:null});
+    activeDraft = drafts.get(lesson.id);
     title.textContent = lesson.title;
-    prompt.textContent = drafts.get(lesson.id).independent ? copy.workshop_independent : lesson.prompt;
+    prompt.textContent = activeDraft.independent ? copy.workshop_independent : lesson.prompt;
     toggle.hidden = lesson.id !== 'repetition';
     main.classList.toggle('workshop-passage', !toggle.hidden);
     highlighted = marks.checked = false;
     for (const [key,control] of Object.entries(controls)) {
-      control.input.value = drafts.get(lesson.id)[key];
+      control.input.value = activeDraft[key];
       control.input.scrollTop = control.preview.scrollTop = 0;
     }
-    showSide('a');
+    showSide(activeDraft.side || 'a');
     showMarks();
+    if (activeDraft.range) {
+      const {input} = controls[activeDraft.side];
+      input.setSelectionRange(...activeDraft.range);
+      input.scrollTop = activeDraft.scrollTop;
+    }
     updateCounts();
     updateChoice();
     main.scrollTop = 0;
@@ -147,7 +159,7 @@
     const input = element('textarea');
     label.htmlFor = input.id = panel.id + '-text';
     input.addEventListener('input', () => {
-      const draft = drafts.get(current.id);
+      const draft = activeDraft;
       draft[key] = input.value;
       if (current === own && !draft.independent) {
         if (key === 'a') {
@@ -164,14 +176,14 @@
     preview.tabIndex = 0;
     panel.addEventListener('focusin', () => {
       // Preserve the active editor when the two columns collapse into tabs.
-      side = key;
+      activeDraft.side = key;
       if (key === 'b' && current.id === 'repetition') dialog.dataset.compared = 'true';
     });
     const tab = button(key.toUpperCase(), () => showSide(key));
     tab.setAttribute('aria-controls',panel.id);
     switcher.append(tab);
     const keep = button(copy.echo_choose, () => {
-      const draft = drafts.get(current.id);
+      const draft = activeDraft;
       draft.selected = draft.selected === key ? null : key;
       if (current.id === 'repetition' && draft.selected) dialog.dataset.decided = 'true';
       updateChoice();
@@ -206,7 +218,7 @@
   }
   main.append(title,prompt,toggle,switcher,columns,result,previewDraft,compare,hint);
   body.append(sidebar,picker,main);
-  compact.addEventListener('change', () => { if (dialog.open) showSide(side); });
+  compact.addEventListener('change', () => { if (dialog.open) showSide(activeDraft.side); });
   function open(lesson) {
     if (!dialog.open) {
       // WebKit can leave focus on the surrounding section after a pointer click.
@@ -214,7 +226,7 @@
       dialog.showModal();
     }
     if (lesson || !drafts.size) select(lesson || current);
-    else showSide(side);
+    else showSide(activeDraft.side);
     (picker.offsetWidth ? picker : sidebar.querySelector('[aria-current=true]')).focus();
   }
   // The reader owns the panels. Keep one independent draft per live paragraph.
@@ -229,7 +241,7 @@
       }
       let draft = comparisons.get(panel);
       if (!draft || draft.original !== text) {
-        draft = {original:text, a:text, b:text, selected:null};
+        draft = {original:text, a:text, b:text, selected:null, side:'b'};
         comparisons.set(panel, draft);
       }
       drafts.set(passage.id, draft);
@@ -237,8 +249,7 @@
       passage.prompt = location;
       opener = trigger;
       open(passage);
-      showSide('b');
-      controls.b.input.focus();
+      controls[activeDraft.side].input.focus();
     }
   };
   const workshopHash = /^#workshop(?:-([a-z]+))?$/;

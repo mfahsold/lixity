@@ -55,10 +55,12 @@ async function checkPassageEvidence(page) {
   await expect(draftB).toBeFocused();
   assert.ok((await draftB.inputValue()).includes(sentence));
   await draftB.fill('Only in the workshop.');
+  await draftB.evaluate(el => el.setSelectionRange(5, 7));
   await page.locator('#workshop [data-exercise="own"]').click();
   await expect(draftB).toHaveValue('');
   await page.locator('#workshop [data-exercise="passage"]').click();
   await expect(draftB).toHaveValue('Only in the workshop.');
+  assert.deepEqual(await draftB.evaluate(el => [el.selectionStart, el.selectionEnd]), [5, 7]);
   await page.keyboard.press('Escape');
   await expect(compare).toBeFocused();
   await page.locator('#reader-inspector-body [data-reader-action="evidence"]').click();

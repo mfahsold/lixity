@@ -225,14 +225,25 @@ async function checkHeroImage(page, theme, language = 'en') {
           await a.fill('Revised original.');
           await expect(b).toHaveValue('Revised original.');
           if (!await b.isVisible()) await dialog.locator('.workshop-switch button').last().click();
-          await b.fill('Independent text.');
+          const independent = 'Independent text.\n'.repeat(60);
+          await b.fill(independent);
+          await b.evaluate(el => {
+            el.setSelectionRange(182, 187, 'backward');
+            el.scrollTop = 150;
+          });
           await select('conflict');
+          await expect(a).toBeVisible();
           await select('own');
+          await expect(b).toBeVisible();
+          assert.deepEqual(await b.evaluate(el => [el.selectionStart, el.selectionEnd, el.selectionDirection, el.scrollTop]),
+            [182, 187, 'backward', 150]);
+          if (!await a.isVisible()) await dialog.locator('.workshop-switch button').first().click();
           await a.fill('Another change.');
-          await expect(b).toHaveValue('Independent text.');
+          await expect(b).toHaveValue(independent);
           if (!await b.isVisible()) await dialog.locator('.workshop-switch button').last().click();
           await b.fill('');
           await select('own');
+          if (!await a.isVisible()) await dialog.locator('.workshop-switch button').first().click();
           await a.fill('Leave B empty.');
           await expect(b).toHaveValue('');
           await expect(compare).toBeHidden();
