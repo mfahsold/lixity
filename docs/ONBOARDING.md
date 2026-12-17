@@ -160,6 +160,12 @@ can show older labels. [Check your installed version](INSTALLATION.md#cli-curren
    count. Ask whether the sentence's connections are clear when you read it
    within its paragraph. Use **How it’s measured** for the full method.
 
+In the first paragraph of Warehouse 4, open the second sentence under
+**Sentence length** and try **Hide sentence** in the paragraph preview.
+Do the scratches on the lock tell you enough about what happened at the gate?
+Restore the sentence and read again. Hiding the first or last sentence
+instead gives you a different question. The preview leaves the file untouched.
+
 **Mark differing paragraphs** compares a paragraph's measurement with its
 chapter. The comparison needs enough eligible paragraphs and enough variation.
 When the comparison scale is unavailable, **Matches in this chapter** opens

@@ -1166,6 +1166,11 @@
     container.appendChild(backlinksWrap);
   }
 
+  function omissionQuestion(index, count) {
+    if (index === 0) return uiLabel("reading_without_first");
+    if (index === count - 1) return uiLabel("reading_without_last");
+    return uiLabel("reading_without_middle");
+  }
   function sentenceComparison(preview, body, index = 0) {
     var picker = document.createElement("select");
     picker.className = "ctl";
@@ -1181,7 +1186,7 @@
     var passage = document.createElement("p");
     passage.setAttribute("aria-live", "polite");
     var question = document.createElement("p"); question.className = "ctl-note";
-    question.textContent = uiLabel("reading_omit_question");
+    question.setAttribute("role", "status");
     function draw(omit) {
       if (!preview.valid()) {
         body.textContent = uiLabel("evidence_unavailable");
@@ -1191,6 +1196,8 @@
       var before = preview.text.slice(0, span.start), after = preview.text.slice(span.end);
       toggle.textContent = uiLabel(omit ? "reading_restore_sentence" : "reading_omit_sentence");
       toggle.dataset.omitted = String(omit);
+      question.textContent = omit ? omissionQuestion(picker.selectedIndex, preview.spans.length)
+        : uiLabel("reading_omit_question");
       if (omit) {
         passage.textContent = (before + after).trim();
       } else {

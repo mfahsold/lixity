@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Try reading a paragraph without its opening, middle or closing sentence.
+  A question about the remaining text follows each choice in the preview.
+
 - Start with recent projects and writing actions on the welcome screen.
   Practice stays separate from editable example copies. The German sample
   opens its own comparison and source passages. Online examples follow
