@@ -217,6 +217,7 @@
   "editor_link": "Link",
   "editor_load_draft": "Load as draft",
   "editor_loading": "Loading…",
+  "editor_review_changes": "{added} added · {removed} removed",
   "editor_review_matches": "Pattern matches before and after editing",
   "editor_review_return_chapter": "The reviewed passage could not be identified in the saved draft. Returned to its chapter.",
   "editor_review_return_unavailable": "The reviewed passage and chapter could not be identified in the saved draft.",

@@ -264,8 +264,9 @@
   const comparisonTextPairs = document.createElement('div');
   comparisonText.append(comparisonTextHeading, comparisonTextPairs);
 
+  const comparisonTextLimit = 240_000;
   function changeRanges(before, after) {
-    if (before.length + after.length > 240_000) return null;
+    if (before.length + after.length > comparisonTextLimit) return null;
     const parts = window.Diff.diffWordsWithSpace(before, after, {maxEditLength: 512, timeout: 40});
     if (!parts) return null;
     const changes = [];
@@ -496,7 +497,8 @@
     const draft = proposal ? proposedText(current, buffer, proposal) : recovered ? recovered.text : buffer;
     if (proposal && readerPosition.review) {
       readerPosition.review.preview = draft;
-      readerPosition.review.before = passageMatches(proposal.panel);
+      const before = readerPosition.review.before = passageMatches(proposal.panel);
+      if (before) void rememberMatches(proposal, before);
     }
     comparisonSnapshot = current;
     comparisonBuffer.open = false;
@@ -1190,6 +1192,56 @@
     }
     return {project, counts};
   }
+  // Only keep offsets into the proposed paragraph across reload, never deleted wording.
+  async function rememberMatches({panel, replacement}, before) {
+    const evidence = window.LixityAnalysisEvidence;
+    if (!evidence || replacement.length > comparisonTextLimit) return;
+    try {
+      const hash = await evidence.paragraphHash(replacement);
+      const positions = {};
+      for (const [key, count] of Object.entries(before.counts)) {
+        // Bound lookup work and the browser's temporary return record.
+        if (!count || count > 512) continue;
+        const spans = await evidence.verifiedMatches(panel, key);
+        if (!spans) continue;
+        // The first occurrence is a dictionary reference, not a location claim.
+        positions[key] = spans.map(({quote}) => [replacement.indexOf(quote), quote.length]);
+      }
+      before.matches = {hash, positions};
+    } catch (error) {
+      window.LixityLog?.debug?.('revision:counts-only', {reason: error.name});
+    }
+  }
+  async function compareMatches(panel, key, previous, count, matches, inspect) {
+    if (matches?.hash !== panel.dataset.paragraphSha256 || !previous || !count) return;
+    const positions = matches?.positions?.[key];
+    if (!Array.isArray(positions) || positions.length !== previous) return;
+    const spans = await window.LixityAnalysisEvidence.verifiedMatches(panel, key);
+    if (!spans || spans.length !== count || !inspect.isConnected) return;
+    const text = paragraphContent[panel.id][0];
+    const remaining = new Map();
+    for (const [start, length] of positions) {
+      if (start === -1) continue;
+      const quote = text.slice(start, start + length);
+      remaining.set(quote, (remaining.get(quote) || 0) + 1);
+    }
+    let kept = 0, first;
+    for (const {quote, start} of spans) {
+      const left = remaining.get(quote);
+      if (left) {
+        remaining.set(quote, left - 1);
+        kept++;
+      } else if (!remaining.has(quote) && !first) {
+        first = {hash: matches.hash, offset: start};
+      }
+    }
+    if (kept < Math.min(previous, count)) {
+      const change = L('editor_review_changes').replace('{added}', count - kept).replace('{removed}', previous - kept);
+      setButtonLabel(inspect, inspect.textContent + ' · ' + change, L('evidence_inspect'));
+      inspect.setAttribute('aria-label', inspect.textContent + ' · ' + L('evidence_inspect'));
+    }
+    return first;
+  }
   function showPassageChanges(panel, before) {
     if (!before || !panel.classList.contains('reader-inspector-target')) return;
     const after = passageMatches(panel);
@@ -1199,7 +1251,7 @@
       const previous = before.counts?.[key];
       if (!Number.isSafeInteger(previous) || previous < 0 || !(previous || count)) continue;
       const label = document.querySelector('#style-layer option[value="' + key + '"]').textContent;
-      changes.push({key, count, text: label + ' ' + previous + ' → ' + count});
+      changes.push({key, count, previous, text: label + ' ' + previous + ' → ' + count});
     }
     if (!changes.length) return;
     const summary = document.createElement('div');
@@ -1212,24 +1264,30 @@
     const evidence = window.LixityAnalysisEvidence;
     const source = paragraphContent[panel.id];
     summary.append(heading);
-    for (const {key, count, text} of changes) {
+    for (const {key, count, previous, text} of changes) {
       if (!count || !evidence?.available()) {
         const line = document.createElement('p');
         line.textContent = text;
         summary.append(line);
         continue;
       }
+      let point;
       const inspect = button(text, 'revision-match-' + key, () => {
         if (inspect.isConnected && panel.isConnected && panel.classList.contains('reader-inspector-target') &&
             paragraphContent[panel.id] === source && document.body.dataset.manuscriptProjectToken === after.project) {
           const layer = document.getElementById('style-layer');
           if (!layer.value) window.LixityComponents.changeSelectOption(layer, key);
-          void evidence.inspect(panel, inspect, null, null, key);
+          void evidence.inspect(panel, inspect, point, null, key);
         }
       }, L('evidence_inspect'), {className: 'ctl', accessibleName: text + ' · ' + L('evidence_inspect')});
       inspect.dataset.readerEvidenceParagraph = panel.id;
       inspect.setAttribute('aria-haspopup', 'dialog');
       tools.append(inspect);
+      compareMatches(panel, key, previous, count, before.matches, inspect).then(first => {
+        point = first;
+      }).catch(error => {
+        window.LixityLog?.debug?.('revision:counts-only', {reason: error.name});
+      });
     }
     if (tools.childElementCount) summary.append(tools);
     document.querySelector('#reader-inspector-body .reader-passage-context > .ctl-note')?.after(summary);

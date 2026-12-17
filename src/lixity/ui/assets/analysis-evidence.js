@@ -136,6 +136,10 @@
     }
     return record;
   }
+  async function paragraphHash(text) {
+    var digest = await crypto.subtle.digest("SHA-256", (textEncoder || (textEncoder = new TextEncoder())).encode(text));
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
   async function verify(record) {
     var prose = record.prose, evidence = record.evidence, panel = record.panel;
     if (!prose || typeof record.text !== "string" || !evidence) return;
@@ -144,10 +148,9 @@
     if (evidence.schema_version !== "paragraph-evidence/1" || evidence.offset_unit !== "unicode_codepoint" ||
         !/^[a-f0-9]{64}$/.test(evidence.paragraph_sha256 || "") || prose.textContent !== record.text ||
         !evidence.layers || typeof evidence.layers !== "object") return;
-    var digest;
-    try { digest = await crypto.subtle.digest("SHA-256", (textEncoder || (textEncoder = new TextEncoder())).encode(record.text)); }
+    var hash;
+    try { hash = await paragraphHash(record.text); }
     catch (_) { record.error = "evidence_verification_unavailable"; return; }
-    var hash = Array.from(new Uint8Array(digest), function(byte) { return byte.toString(16).padStart(2, "0"); }).join("");
     if (hash !== evidence.paragraph_sha256 || records.get(panel) !== record || prose.textContent !== record.text) return;
     // Build one codepoint→UTF-16 table and text-node map per actual prose generation.
     var offsets = LixityComponents.cpOffsets(record.text);
@@ -683,6 +686,12 @@
     if (span.quotation_context === "outside_quotation") return "outside";
     return null;
   }
+  async function verifiedMatches(panel, key) {
+    var record = await prepare(panel, key), layer = record.layers[key];
+    if (!currentRecord(record) || panel.dataset.paragraphSha256 !== record.evidence.paragraph_sha256 ||
+        layer?.value.status !== "available" || layer.spans.length !== paragraphEvidenceCount(panel.id, key)) return null;
+    return layer.spans.map(({quote, start}) => ({quote, start}));
+  }
   async function sentencePreview(panel) {
     return verifiedSentences(await prepare(panel, "asl"));
   }
@@ -758,8 +767,7 @@
     if (!current() || !record || !currentRecord(record) || typeof entry?.[0] !== "string" ||
         !window.crypto?.subtle || !/^[a-f0-9]{64}$/.test(anchor.paragraph_sha256)) return false;
     renderParagraph(target, true);
-    var text = entry[0], digest = await crypto.subtle.digest("SHA-256", textEncoder.encode(text));
-    var hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    var text = entry[0], hash = await paragraphHash(text);
     if (!current() || !currentRecord(record) || !target.isConnected || paragraphContent[target.id]?.[0] !== text ||
         anchor.paragraph_sha256 !== hash || target.dataset.paragraphSha256 !== hash ||
         Number(target.dataset.start) !== anchor.start_line || Number(target.dataset.end) !== anchor.end_line) return false;
@@ -1079,7 +1087,7 @@
     var state = LixityWorkbench.state();
     return !document.hidden && state.view === "analysis" && state.surface === "document";
   }
-  window.LixityAnalysisEvidence = {sentencePreview:sentencePreview, inspect:inspect, inspectSpan:inspectSpan, available:available, highlightReturnedText:highlightReturnedText, tense:tenseEvidence, revealTense:revealTense, revealTenseAnchor:revealTenseAnchor,
+  window.LixityAnalysisEvidence = {verifiedMatches, paragraphHash, sentencePreview:sentencePreview, inspect:inspect, inspectSpan:inspectSpan, available:available, highlightReturnedText:highlightReturnedText, tense:tenseEvidence, revealTense:revealTense, revealTenseAnchor:revealTenseAnchor,
     clearFilteredTense:clearFilteredTense, closeGuided:function() {spanRequest++; if (card?.guided) close(false);}};
   schedule();
 })();

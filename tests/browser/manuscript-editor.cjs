@@ -5,9 +5,9 @@ const {startEditorProject} = require('./support/editor-project.cjs');
 const {launchChromium, launchFirefox, modShortcut} = require('../../scripts/browser_tools.cjs');
 
 async function checkWorkshopProposal(browser) {
-  const line = 'The letter was written. It must go. It can wait.';
+  const line = 'The letter was written. It must go. It might wait. It must arrive.';
   const original = '# Chapter\n\nA quiet morning beside the river.\n\n' + line + '\n\n' + line + '\n';
-  const proposal = 'I noticed the ticket. I must pay $& and $1. I can wait.';
+  const proposal = '😀 I noticed the ticket. I must pay $& and $1. I can wait. I must arrive.';
   const project = await startEditorProject(original, {prefix:'lixity-workshop-'});
   const page = await browser.newPage({viewport:{width:390,height:844}});
   page.setDefaultTimeout(10000);
@@ -51,8 +51,10 @@ async function checkWorkshopProposal(browser) {
     await Promise.all([page.waitForNavigation(), page.locator('#manuscript-close').click()]);
     await page.locator('#reader-inspector [data-reader-action=workshop]').waitFor();
     const summary = page.locator('#reader-inspector-body .reader-revision-matches');
+    await summary.getByText(/1 added · 1 removed/).waitFor();
+    assert.ok(!JSON.stringify(await page.evaluate(() => window.savedReturn)).includes('might'));
     const changes = await summary.innerText();
-    for (const [layer, delta] of [['passive', '1 → 0'], ['modal', '2 → 2']]) {
+    for (const [layer, delta] of [['passive', '1 → 0'], ['modal', '3 → 3']]) {
       const label = await page.locator('#style-layer option[value="' + layer + '"]').textContent();
       assert.ok(changes.includes(label + ' ' + delta), changes);
     }
@@ -60,7 +62,7 @@ async function checkWorkshopProposal(browser) {
     assert.ok(await summary.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
     assert.equal(await summary.locator('button').count(), 2);
     const originalLayer = await page.locator('#style-layer').inputValue();
-    for (const [layer, word] of [['filter', 'noticed'], ['modal', 'must']]) {
+    for (const [layer, word] of [['filter', 'noticed'], ['modal', 'can']]) {
       const match = summary.locator('#revision-match-' + layer);
       if (layer === 'modal') await match.click();
       else await match.press('Enter');
@@ -68,8 +70,9 @@ async function checkWorkshopProposal(browser) {
       await card.waitFor();
       assert.equal(await card.locator('blockquote').innerText(), word);
       if (layer === 'modal') {
-        await card.getByRole('button', {name:'Next match'}).click();
-        assert.equal(await card.locator('blockquote').innerText(), 'can');
+        assert.match(await match.innerText(), /1 added · 1 removed/);
+        await card.getByRole('button', {name:'Previous match'}).click();
+        assert.equal(await card.locator('blockquote').innerText(), 'must');
       }
       await page.keyboard.press('Escape');
       await card.waitFor({state:'hidden'});

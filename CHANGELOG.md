@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Show additions and removals together when a revised paragraph swaps
+  matched wording. Open a newly matched phrase first when identifiable.
+
 - Open current examples directly from a saved paragraph’s pattern counts.
   Press Escape to return to the count you selected.
 

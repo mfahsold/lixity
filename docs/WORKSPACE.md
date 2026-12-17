@@ -47,12 +47,26 @@ changed. Check the marks in context before deciding whether to revise
 again. Patterns with no matches in either version are omitted. Changing
 project settings suppresses this comparison.
 
-Select a count with remaining matches to see the first example in the
-saved paragraph. Use **Next match** to step through the others. Escape
+Replacing “might” with “can” leaves the number of modal verbs unchanged.
+When a pattern gains and loses matches in the same edit, the count also
+shows how many were added and removed. Lixity compares the exact marked
+wording, including case, and counts repeated wording separately. Moving
+the same wording within the paragraph preserves the count.
+
+Select a count to open an example. Lixity starts with a newly matched
+wording when it can identify one. If another copy of an existing match
+appears, the count can change without identifying which copy was added.
+Use **Next match** to step through the examples. Escape
 returns focus to the count. The examples cover all current matches,
 including ones that were already present. A row ending in zero has no
 current example to open. If you had no measure selected, the first count
 you open sets the reader measure. An existing selection stays in place.
+
+If exact evidence is unavailable, incomplete or still loading, you may
+see only the totals. The detailed comparison skips replacements longer
+than 240,000 UTF-16 code units and categories with more than 512 original
+matches. The temporary return record references the saved paragraph by
+checksum and offsets without retaining the deleted wording.
 
 Finish any pending editor changes first. If the file changed on disk, copy
 your wording before refreshing the reader. If the paragraph differs from
