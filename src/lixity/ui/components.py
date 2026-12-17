@@ -34,7 +34,7 @@ from ..status import (
     Status,
 )
 from ..workspace_labels import analysis_labels_for, workspace_labels_for
-from .metric_reference import METRIC_REFERENCE_PATH
+from .metric_reference import METRIC_REFERENCE_PATH, PANEL_REFERENCES
 
 _DEFAULT_LABELS = {
     **analysis_labels_for("en"),
@@ -308,11 +308,15 @@ def contrast_text(background: str) -> str:
     return "#000000" if black_ratio >= white_ratio else "#ffffff"
 
 
-def product_details(labels: Mapping[str, str] | None = None) -> str:
+LICENSE_URL = "https://github.com/mfahsold/lixity/blob/main/LICENSE"
+
+
+def product_details(labels: Mapping[str, str] | None = None, *, inline_license: bool = True) -> str:
     """Keep version and licensing links separate from workspace navigation."""
+    link = 'href="#license-terms"' if inline_license else f'href="{LICENSE_URL}" target="_blank" rel="noopener noreferrer"'
     return (
         f'<span class="version-badge">{esc(label(labels, "version"))} {esc(__version__)}</span>'
-        f'<a class="license-badge" href="#license-terms">{esc(label(labels, "license_notice"))}</a>'
+        f'<a class="license-badge" {link}>{esc(label(labels, "license_notice"))}</a>'
     )
 
 
@@ -357,7 +361,7 @@ def license_terms(labels: Mapping[str, str] | None) -> str:
         f'<strong id="license-heading">{esc(label(labels, "license_terms"))}</strong>'
         f'<p>{esc(label(labels, "license_sales_notice"))}</p>'
         '<div class="license-links">'
-        '<a href="https://github.com/mfahsold/lixity/blob/main/LICENSE" '
+        f'<a href="{LICENSE_URL}" '
         f'target="_blank" rel="noopener noreferrer">{esc(label(labels, "license_text"))}</a>'
         f'<a href="{esc(FUNDING_DETAILS_URL)}" hreflang="en" '
         f'target="_blank" rel="noopener noreferrer">{esc(label(labels, "license_funding"))}</a>'
@@ -365,14 +369,6 @@ def license_terms(labels: Mapping[str, str] | None) -> str:
         f'target="_blank" rel="noopener noreferrer">{esc(label(labels, "license_contact"))}</a>'
         '</div></aside>'
     )
-
-
-_PANEL_REFERENCES = {
-    "flags": "flags", "pacing": "pacing", "dist": "dist", "dialogue": "dialogue",
-    "characters": "characters", "showing": "showing", "motifs": "motifs", "scenes": "scenes",
-    "matrix": "matrix", "heatmap": "matrix", "style": "style", "bands": "style",
-    "dimensions": "dimensions", "structural": "structural", "register-targets": "register-targets",
-}
 
 
 def metric_reference_base(language: str, *, local: bool = False) -> str:
@@ -416,7 +412,7 @@ def panel_start(
     if badge_html:
         heading_inner = f"{heading_inner} {badge_html}"
     h_id = f' id="{esc(heading_id, quote=True)}"' if heading_id else ""
-    section = _PANEL_REFERENCES.get(panel_id)
+    section = PANEL_REFERENCES.get(panel_id)
     reference = metric_reference_link(labels, section) if section else ""
     return (
         f'<section class="{esc(classes, quote=True)}" id="{esc(panel_id, quote=True)}"{attrs}>'

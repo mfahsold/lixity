@@ -8,7 +8,11 @@ import pytest
 from lixity.language import get_language_profile
 from lixity.models import CorpusConfig
 from lixity.ui.components import ANALYSIS_SECTIONS, analysis_outline_nav, section_nav
-from lixity.ui.metric_reference import METRIC_REFERENCE_SECTIONS, metric_reference_document
+from lixity.ui.metric_reference import (
+    METRIC_REFERENCE_SECTIONS,
+    PANEL_REFERENCES,
+    metric_reference_document,
+)
 from lixity.workspace_labels import WORKSPACE_LABELS
 
 
@@ -77,6 +81,10 @@ def test_reference_explains_tense_evidence_and_links_back_to_all_topics(language
     rendered = metric_reference_document(language, config)
     body = rendered.split("<body>", 1)[1].split("</body>", 1)[0]
     root = ElementTree.fromstring(body)  # noqa: S314
+    ids = {node.get("id") for node in root.iter()}
+    assert set(PANEL_REFERENCES.values()) <= ids
+    for target in ("dimensions", "structural"):
+        assert root.find(f".//div[@id='measure-{target}']/dt[@id='{target}']") is not None
     nav = root.find("./header/nav[@id='topics']")
     assert {link.attrib["href"][1:] for link in nav.iter("a")} == METRIC_REFERENCE_SECTIONS
     for section in root.findall("section"):

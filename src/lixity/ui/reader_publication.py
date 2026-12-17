@@ -232,7 +232,7 @@ def render_publication(
         f'<nav id="publication-contents" aria-label="{L("research_sections")}"></nav>',
         '<div id="publication-entries"></div>',
         f'<noscript><p>{L("publication_javascript")}</p></noscript></{context_tag}></div>',
-        '<footer>' + product_details(labels) + '</footer></div>',
+        '<footer>' + product_details(labels, inline_license=False) + '</footer></div>',
         *_publication_scripts(publication, audio),
     ])
     return '\n'.join(parts) + '\n'

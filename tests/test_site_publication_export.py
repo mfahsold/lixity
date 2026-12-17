@@ -57,6 +57,7 @@ def test_standalone_companion_contains_only_curated_content_and_no_manuscript_or
     bundle = prepare_site(root, mode='companion', publication_profile='readers', max_chapter=1)
     assert file_bytes(root) == before
     data = site_data(bundle)
+    assert b'href="https://github.com/mfahsold/lixity/blob/main/LICENSE"' in bundle.files['index.html']
     assert data['responses'] == {} and data['resources'] == {}
     publication = data['publication']
     assert publication['profile'] == 'readers'
@@ -125,6 +126,7 @@ def test_reader_cap_removes_later_prose_and_diagnostics_before_rendering(publica
     root, *_ = publication_project
     bundle = prepare_site(root, mode='reader', publication_profile='readers', max_chapter=1)
     page = bundle.files['index.html'].decode()
+    assert 'href="https://github.com/mfahsold/lixity/blob/main/LICENSE"' in page
     assert 'EARLY_NOVEL_PROSE' in page and 'EARLY_CHAPTER_TITLE' in page
     for sentinel in ('MIDDLE_NOVEL_PROSE', 'LATE_NOVEL_SENTINEL', 'PRIVATE_MARKER_NOTE', 'PRIVATE_APPENDIX_NOTE', 'LATE_ENTRY_BODY'):
         assert sentinel not in page

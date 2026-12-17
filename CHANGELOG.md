@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Link directly to the software license in exported readers and companions.
+
+- Open the exact explanation from the style projection and chapter comparison
+  panels in all seven languages, including links in existing reports.
+
 - Preview a sentence omission in the local manuscript editor. Review
   the cut in context and save it explicitly, even when the same sentence
   appears elsewhere. The public trial remains read-only.

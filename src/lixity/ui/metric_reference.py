@@ -143,12 +143,23 @@ _ENTRY_ALIASES = {
     "maas_a2": ("maas",),
 }
 
+PANEL_REFERENCES = {
+    "flags": "flags", "pacing": "pacing", "dist": "dist", "dialogue": "dialogue",
+    "characters": "characters", "showing": "showing", "motifs": "motifs", "scenes": "scenes",
+    "matrix": "matrix", "heatmap": "matrix", "style": "style", "bands": "style",
+    "dimensions": "dimensions", "structural": "structural", "register-targets": "register-targets",
+}
+
 METRIC_REFERENCE_SECTIONS = frozenset(section.key for section in _SECTIONS)
 METRIC_REFERENCE_ENTRIES = frozenset(
     f"measure-{key}"
     for section in _SECTIONS for entry in section.entries
     for key in (entry.key, *_ENTRY_ALIASES.get(entry.key, ()))
 )
+
+# Some panel links name an entry inside a wider topic. Keep both the
+# panel fragment and the reader's measure-prefixed fragment addressable.
+_PANEL_ENTRIES = frozenset(PANEL_REFERENCES.values()) - METRIC_REFERENCE_SECTIONS
 
 _INVARIANT_TITLES = frozenset({"Flesch", "LIX", "TTR", "Yule’s K"})
 
@@ -437,11 +448,12 @@ def _metric_section(section: Section, labels: Mapping[str, str]) -> str:
     paragraphs = [f"<p>{labels[key]}</p>" for key in section.notes]
     entries = []
     for entry in section.entries:
+        panel_id = f' id="{entry.key}"' if entry.key in _PANEL_ENTRIES else ""
         aliases = "".join(f'<span id="measure-{alias}"></span>' for alias in _ENTRY_ALIASES.get(entry.key, ()))
         review = f"<p>{labels[entry.review]}</p>" if entry.review else ""
         title = entry.title if entry.title in _INVARIANT_TITLES else labels[entry.title]
         entries.append(
-            f'<div id="measure-{entry.key}"><dt>{aliases}{title}</dt>'
+            f'<div id="measure-{entry.key}"><dt{panel_id}>{aliases}{title}</dt>'
             f"<dd><p>{labels[entry.explanation]}</p>{review}</dd></div>"
         )
     if entries:
