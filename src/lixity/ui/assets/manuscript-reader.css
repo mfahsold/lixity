@@ -345,6 +345,7 @@ body.manuscript-reading.only-flags:not(.text-search-active) .chip.sev-1 { displa
 .manuscript-reading .ptext.flash { background: transparent; box-shadow: none; }
 .manuscript-reading .ptext-inner,
 .manuscript-reading .ptext.open .ptext-inner { min-width: 0; overflow: visible; padding: 0; background: transparent; position: relative; transition: none; }
+.reader-sentence-trial p[aria-live],
 .manuscript-reading .ptext-inner > p,
 .reader-structural {
   font-family: var(--font-title);
@@ -515,6 +516,9 @@ button.ctl.analysis-toggle[aria-pressed="true"] { color: var(--accent); border-c
   .manuscript-reader-controls { top: var(--workbench-return-height, 0px); }
 }
 .reader-passage-context { display: grid; gap: var(--space-2); padding-block-end: var(--separator-space); border-block-end: 1px solid var(--line); margin-block-end: var(--separator-space); }
+.reader-sentence-trial { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding-block: var(--space-2); }
+.reader-sentence-trial .ctl { min-width: 0; width: 100%; min-height: 44px; text-overflow: ellipsis; }
+.reader-sentence-trial mark { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--fg); }
 .reader-passage-context p { margin: 0; }
 .reader-passage-flag { margin-block: var(--space-1) var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--flag) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--flag) 28%, transparent); border-inline-start: 3px solid var(--flag); }
 .reader-passage-flag.sev-3 { background: color-mix(in srgb, var(--flag-strong, #dc2626) 8%, var(--surface)); border-color: color-mix(in srgb, var(--flag-strong, #dc2626) 30%, transparent); border-inline-start-color: var(--flag-strong, #dc2626); }

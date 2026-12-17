@@ -103,15 +103,10 @@ def reading_metric_control(
     )
 
 
-def reading_controls(
+def _reader_chapter_picker(
     chapters: Sequence[ChapterProfile], labels: Mapping[str, str] | None,
     reader_document: Sequence[ReaderBlock] | None = None,
-    *,
-    companion_controls: str = "",
-    analysis_controls: str = "",
-    overview_navigation: str = "",
 ) -> str:
-    """Render progressive-enhancement controls; no second manuscript copy."""
     text = panel_label(labels)
 
     def chapter_option(target: str, title: str, number: int | None) -> str:
@@ -139,41 +134,20 @@ def reading_controls(
             number = chapters[0].num if chapters and chapters[0].start_line < source_chapters[0].start_line else None
             target = f"ch-{number}" if number is not None else "reader-preface"
             options = chapter_option(target, label(labels, "reading_view"), number) + options
-    chapter_picker = select_control(
+    return select_control(
         "reader-chapter", f'<option value="">{text("reading_chapter")}…</option>{options}',
         accessible_name=label(labels, "reading_chapter"), css_class="reader-chapter",
     )
+
+
+def _reader_appearance(labels: Mapping[str, str] | None) -> str:
+    text = panel_label(labels)
     width_choices = _appearance_choices(text, "width", "--reader-measure", _READER_WIDTHS)
     spacing_choices = _appearance_choices(text, "spacing", "--reader-leading", _READER_SPACING)
-    help_icon = ui_icon("help-circle")
     appearance_summary = compact_control(
         label(labels, "reading_appearance"), "type", tag="summary",
     )
-    focus_btn = compact_control(
-        label(labels, "reading_focus"), "maximize-2", control_id="reader-focus",
-        help_text=label(labels, "reading_help_focus"), pressed=False,
-        keyshortcuts="F Control+Shift+F Meta+Shift+F",
-    )
-    teleprompter_btn = compact_control(
-        label(labels, "reading_teleprompter"), "teleprompter", control_id="reader-teleprompter",
-        help_text=label(labels, "reading_help_teleprompter"), pressed=False, keyshortcuts="P",
-    )
-    direct_speech_btn = compact_control(
-        label(labels, "reading_direct_speech"), "message-square", control_id="reader-direct-speech",
-        help_text=label(labels, "reading_help_direct_speech"), pressed=False, keyshortcuts="D",
-    )
-    overview_btn = compact_control(
-        label(labels, "reading_overview"), "layout-grid", control_id="workbench-overview-open",
-        css_class="ctl reader-compact-control reader-overview-control",
-        short_label=label(labels, "reading_overview_short"),
-        help_text=label(labels, "reading_help_overview"),
-    )
-    inspector_close_btn = close_button(
-        label(labels, "modal_close"), control_id="reader-inspector-close",
-    )
     return (
-        '<div class="manuscript-reader-controls" id="manuscript-reader-controls" hidden>'
-        f'{chapter_picker}'
         '<details class="reader-settings" id="reader-settings" name="reader-settings">'
         f'{appearance_summary}<div class="reader-settings-body">'
         '<div class="reader-size-controls" role="group" aria-labelledby="reader-size-label">'
@@ -194,7 +168,13 @@ def reading_controls(
         '</dl>'
         f'<button type="button" class="ctl reader-command-palette" data-open-command-palette hidden>{text("cmd_aria_label")}</button>'
         '</div></div></details>'
-        f'{focus_btn}{teleprompter_btn}{direct_speech_btn}'
+    )
+
+
+def _reader_analysis_toggle(labels: Mapping[str, str] | None) -> str:
+    text = panel_label(labels)
+    help_icon = ui_icon("help-circle")
+    return (
         '<div class="reader-analysis-toggle-controls">'
         f'<button class="ctl analysis-toggle" type="button" id="manuscript-analysis-toggle" '
         f'aria-label="{text("reading_analysis")}" title="{text("reading_analysis")}" aria-pressed="false" data-help="{text("reading_help_analysis")}">'
@@ -219,6 +199,47 @@ def reading_controls(
         f'<p class="ctl-note" id="reader-guide-comparison" hidden>{text("analysis_guide_compare")}</p>'
         f'<p class="ctl-note">{metric_reference_link(labels, "measurements", element_id="reader-metric-reference")}</p>'
         '</div></details></div>'
+    )
+
+
+def reading_controls(
+    chapters: Sequence[ChapterProfile], labels: Mapping[str, str] | None,
+    reader_document: Sequence[ReaderBlock] | None = None,
+    *,
+    companion_controls: str = "",
+    analysis_controls: str = "",
+    overview_navigation: str = "",
+) -> str:
+    """Render progressive-enhancement controls; no second manuscript copy."""
+    text = panel_label(labels)
+    focus_btn = compact_control(
+        label(labels, "reading_focus"), "maximize-2", control_id="reader-focus",
+        help_text=label(labels, "reading_help_focus"), pressed=False,
+        keyshortcuts="F Control+Shift+F Meta+Shift+F",
+    )
+    teleprompter_btn = compact_control(
+        label(labels, "reading_teleprompter"), "teleprompter", control_id="reader-teleprompter",
+        help_text=label(labels, "reading_help_teleprompter"), pressed=False, keyshortcuts="P",
+    )
+    direct_speech_btn = compact_control(
+        label(labels, "reading_direct_speech"), "message-square", control_id="reader-direct-speech",
+        help_text=label(labels, "reading_help_direct_speech"), pressed=False, keyshortcuts="D",
+    )
+    overview_btn = compact_control(
+        label(labels, "reading_overview"), "layout-grid", control_id="workbench-overview-open",
+        css_class="ctl reader-compact-control reader-overview-control",
+        short_label=label(labels, "reading_overview_short"),
+        help_text=label(labels, "reading_help_overview"),
+    )
+    inspector_close_btn = close_button(
+        label(labels, "modal_close"), control_id="reader-inspector-close",
+    )
+    return (
+        '<div class="manuscript-reader-controls" id="manuscript-reader-controls" hidden>'
+        f'{_reader_chapter_picker(chapters, labels, reader_document)}'
+        f'{_reader_appearance(labels)}'
+        f'{focus_btn}{teleprompter_btn}{direct_speech_btn}'
+        f'{_reader_analysis_toggle(labels)}'
         f'{overview_btn}'
         f'{companion_controls}'
         '<div class="workbench-overview-toolbar" id="workbench-overview-toolbar" hidden>'

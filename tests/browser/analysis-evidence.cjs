@@ -206,6 +206,50 @@ async function marksEnabled(page, enabled) {
   await setAnalysisOption(page, 'analysis-evidence-enabled', enabled);
   await page.keyboard.press('Escape');
 }
+async function sentenceTrials(browser) {
+  for (const locale of ['de', 'en', 'fr', 'es', 'it', 'pt', 'nl']) for (const width of [320, 1440]) {
+    const page = await browser.newPage({viewport:{width,height:800},reducedMotion:'reduce'});
+    try {
+      page.setDefaultTimeout(5000);
+      await page.route('**/*', route => route.fulfill({contentType:'text/html',body:fixtures['native-' + locale]}));
+      await page.goto('http://localhost/');
+      const panel = page.locator('.ptext').first();
+      await panel.locator('.reader-paragraph-actions').press('Enter');
+      await page.locator('#manuscript-context-menu [data-reader-action="values"]').press('Enter');
+      const original = await panel.locator('.ptext-inner > p').textContent();
+      const trial = page.locator('.reader-sentence-trial');
+      const summary = trial.locator('..').locator('summary');
+      if (locale === 'de') {
+        await page.evaluate(() => {
+          const preview = LixityAnalysisEvidence.sentencePreview;
+          LixityAnalysisEvidence.sentencePreview = async () => {
+            LixityAnalysisEvidence.sentencePreview = preview;
+            throw new Error('injected evidence load failure');
+          };
+        });
+        await summary.click();
+        await trial.getByText('Hier sind keine überprüfbaren Textbelege verfügbar.').waitFor();
+        await summary.click();
+        await trial.waitFor({state:'hidden'});
+      }
+      await summary.click();
+      assert.equal(await trial.locator('mark').textContent(), '😀 I feel the gate.');
+      assert.doesNotMatch(await summary.textContent(), /reading_/);
+      assert.ok(await trial.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+      await trial.locator('select').selectOption('1');
+      assert.equal(await trial.locator('mark').textContent(), 'The gate was opened slowly.');
+      const toggle = trial.locator('button'), passage = trial.locator('p[aria-live]');
+      await toggle.press('Enter');
+      assert.equal(await passage.innerText(), original.replace('The gate was opened slowly. ', ''));
+      assert.equal(await panel.locator('.ptext-inner > p').textContent(), original);
+      await toggle.click();
+      assert.equal(await passage.textContent(), original);
+      await panel.evaluate(node => {node.dataset.paragraphSha256 = '0'.repeat(64);});
+      await toggle.click();
+      assert.equal(await trial.locator('button').count(), 0);
+    } finally {await page.close();}
+  }
+}
 async function localizedSentenceCards(browser) {
   const units = {de:['Wort','Wörter'], en:['word','words'], fr:['mot','mots'], es:['palabra','palabras'], it:['parola','parole'], pt:['palavra','palavras'], nl:['woord','woorden']};
   for (const [locale, words] of Object.entries(units)) for (const width of [1440, 320]) {
@@ -845,6 +889,7 @@ async function metricPreferences(browser) {
 (async () => {
   const browser = await launchChromium();
   try {
+    await sentenceTrials(browser);
     await nativeQuotationEvidence(browser);
     if (process.env.LIXITY_QUOTATION_ONLY) return;
     await touchArrivalAndCancellation(browser);

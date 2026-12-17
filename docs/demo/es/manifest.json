@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-17T10:29:41.395011+00:00",
+  "created_at": "2026-12-17T10:42:36.822691+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,12 +38,12 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 341437,
-      "sha256": "e27a55e78dcb8e1a4e0a38b1049caec0b8bda4c0c6b7bb40e92d3793673aca5b"
+      "byte_length": 341826,
+      "sha256": "849b20d4406ea6d57d19e51a50aee20abdbc364941aacfd523aafbb06c35fe99"
     },
     "assets/report.js": {
-      "byte_length": 1465170,
-      "sha256": "413f7a116465c1943e60ada9852df639596ad2f68835a1539dc31f37e45cbc55"
+      "byte_length": 1469722,
+      "sha256": "61f92c84dfcf840355961414d799795260b10dce72a06898ced3df182ed1a5a0"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 955032,
-      "sha256": "7602f576ea2093b5f39731f018ccf62c2b279c4cd140e1bd2ad67e8647e650f0"
+      "byte_length": 955399,
+      "sha256": "4b7f689c87a657fdcba83d845aae13736d51f76dc3b1686c6bb3b51d000ac9ad"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:719991de-4bd6-4587-a452-15b3e28ea858",
+    "id": "urn:uuid:f94c22c3-e65f-47a8-9a22-65594fa8660f",
     "language": "es",
     "title": "La caja del almacén 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "b35c68b1ed4cf88ca7acd54e807cdef2f4bf8a779d5b24c3441a9e9be4d776c4"
+    "snapshot": "3dfe298dbe78c113a38ce0a1d313bc8d9fbce9afc93b405d88fb5f1da0b50a6b"
   },
   "schema_version": "lixity-read-only-site/1"
 }

@@ -22132,23 +22132,64 @@ window.LixityManuscriptLinks = {
     container.appendChild(backlinksWrap);
   }
 
-  function showValues(panel, point) {
-    if (!panel) return;
-    renderParagraph(panel);
-    var values = panel.querySelector(".paragraph-values");
-    if (!values) return;
-    var copy = values.cloneNode(true); copy.open = false;
-    if (inspectorTarget) inspectorTarget.classList.remove("reader-inspector-target");
-    var context = document.createElement("div"); context.className = "reader-passage-context";
-    var location = document.createElement("p"); location.className = "ctl-note";
-    location.textContent = passageContext(panel); context.appendChild(location);
-    if (window.LixityAnalysisReview && window.LixityAnalysisReview.available(panel)) {
-      var review = actionButton("review", "triage_open", false);
-      review.addEventListener("click", function() {
-        if (window.LixityAnalysisReview.open(panel)) reviewReturn = review;
-      });
-      context.appendChild(review);
+  function sentenceComparison(preview, body) {
+    var picker = document.createElement("select");
+    picker.className = "ctl";
+    picker.setAttribute("aria-label", uiLabel("evidence_sentence_scope"));
+    preview.spans.forEach(function(span, index) {
+      var excerpt = Array.from(span.quote);
+      picker.add(new Option((index + 1) + " · " + excerpt.slice(0, 60).join("") +
+        (excerpt.length > 60 ? "…" : ""), String(index)));
+    });
+    var toggle = document.createElement("button");
+    toggle.type = "button"; toggle.className = "ctl";
+    var passage = document.createElement("p");
+    passage.setAttribute("aria-live", "polite");
+    var question = document.createElement("p"); question.className = "ctl-note";
+    question.textContent = uiLabel("reading_omit_question");
+    function draw(omit) {
+      if (!preview.valid()) {
+        body.textContent = uiLabel("evidence_unavailable");
+        return;
+      }
+      var span = preview.spans[picker.selectedIndex];
+      var before = preview.text.slice(0, span.start), after = preview.text.slice(span.end);
+      toggle.textContent = uiLabel(omit ? "reading_restore_sentence" : "reading_omit_sentence");
+      toggle.dataset.omitted = String(omit);
+      if (omit) {
+        passage.textContent = (before + after).trim();
+      } else {
+        var selected = document.createElement("mark"); selected.textContent = span.quote;
+        passage.replaceChildren(before, selected, after);
+      }
     }
+    picker.addEventListener("change", function() {draw(false);});
+    toggle.addEventListener("click", function() {draw(toggle.dataset.omitted !== "true");});
+    body.replaceChildren(picker, toggle, passage, question);
+    draw(false);
+  }
+  function sentenceTrial(panel, context) {
+    if (!window.LixityAnalysisEvidence?.sentencePreview || paragraphEvidenceCount(panel.id, "asl") < 2) return;
+    var trial = document.createElement("details"), summary = document.createElement("summary");
+    summary.textContent = uiLabel("reading_sentence_trial");
+    var body = document.createElement("div"); body.className = "reader-sentence-trial";
+    trial.append(summary, body); context.appendChild(trial);
+    trial.addEventListener("toggle", async function() {
+      body.replaceChildren();
+      if (!trial.open) return;
+      var preview;
+      try {
+        preview = await window.LixityAnalysisEvidence.sentencePreview(panel);
+      } catch (error) {
+        body.textContent = uiLabel("evidence_unavailable");
+        return;
+      }
+      if (!trial.open || !trial.isConnected || inspectorTarget !== panel) return;
+      if (preview) sentenceComparison(preview, body);
+      else body.textContent = uiLabel("evidence_unavailable");
+    });
+  }
+  function passageFlags(panel, context, copy) {
     if (panel.classList.contains("flagged")) {
       var flagCard = document.createElement("div"); flagCard.className = "reader-passage-flag sev-" + panel.dataset.severity;
       var flagHeader = document.createElement("div"); flagHeader.className = "reader-passage-flag-header";
@@ -22199,6 +22240,8 @@ window.LixityManuscriptLinks = {
         renderTenseCues(panel, lexicalHost);
       }, {once:true});
     }
+  }
+  function passageTools(panel, point) {
     var tools = document.createElement("div"); tools.className = "reader-passage-tools";
     tools.setAttribute("role", "group"); tools.setAttribute("aria-label", uiLabel("reading_actions"));
     if (window.LixityAnalysisEvidence && window.LixityAnalysisEvidence.available()) {
@@ -22238,7 +22281,28 @@ window.LixityManuscriptLinks = {
       suggest.addEventListener("click", function() { window.LixityPassageSuggestions.open(panel); });
       tools.appendChild(suggest);
     }
-    context.appendChild(tools);
+    return tools;
+  }
+  function showValues(panel, point) {
+    if (!panel) return;
+    renderParagraph(panel);
+    var values = panel.querySelector(".paragraph-values");
+    if (!values) return;
+    var copy = values.cloneNode(true); copy.open = false;
+    if (inspectorTarget) inspectorTarget.classList.remove("reader-inspector-target");
+    var context = document.createElement("div"); context.className = "reader-passage-context";
+    var location = document.createElement("p"); location.className = "ctl-note";
+    location.textContent = passageContext(panel); context.appendChild(location);
+    if (window.LixityAnalysisReview && window.LixityAnalysisReview.available(panel)) {
+      var review = actionButton("review", "triage_open", false);
+      review.addEventListener("click", function() {
+        if (window.LixityAnalysisReview.open(panel)) reviewReturn = review;
+      });
+      context.appendChild(review);
+    }
+    sentenceTrial(panel, context);
+    passageFlags(panel, context, copy);
+    context.appendChild(passageTools(panel, point));
     var editionReview = window.LixityEditionReview?.readerPassageDetails(panel);
     if (editionReview) context.appendChild(editionReview);
     renderPassageBacklinks(panel, context);
@@ -23982,6 +24046,25 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     parts.push(span.quote.slice(cursor - span.start));
     return parts;
   }
+  function focusControl(selector) {
+    var control = host.querySelector(".analysis-evidence-decision " + selector);
+    if (!control) return;
+    control.focus({preventScroll:true});
+    var bounds = host.getBoundingClientRect(), rect = control.getBoundingClientRect();
+    var headingBottom = host.querySelector(".analysis-evidence-heading").getBoundingClientRect().bottom;
+    if (rect.bottom > bounds.bottom) host.scrollTop += rect.bottom - bounds.bottom + 8;
+    if (rect.top < headingBottom) host.scrollTop -= headingBottom - rect.top + 8;
+  }
+  function reviewItem(result, source, scope, span, labels) {
+    if (!result.ok || result.schema_version !== "lixity-passage-review/1" || result.source_sha256 !== source ||
+        !["analysis_sha256", "review_sha256"].every(function(key) {return /^[0-9a-f]{64}$/.test(result[key] || "");}) ||
+        !Array.isArray(result.observations)) return null;
+    return result.observations.find(function(item) {
+      return item?.layer === scope.layer && item.start_line === scope.start_line &&
+        item.paragraph_sha256 === scope.paragraph_sha256 && item.start === span.start && item.end === span.end &&
+        /^[0-9a-f]{64}$/.test(item.id || "") && [...labels, "stale", "unreviewed"].includes(item.status);
+    });
+  }
   function passageReview(reviewCard, key, layer) {
     var scope = {
       layer:key, start_line:Number(reviewCard.record.panel.dataset.start),
@@ -23997,24 +24080,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       return card === reviewCard && card.review === state && token === document.body.dataset.manuscriptProjectToken &&
         source === document.body.dataset.manuscriptSourceSha256 && currentRecord(reviewCard.record);
     };
-    function focusControl(selector) {
-      var control = host.querySelector(".analysis-evidence-decision " + selector);
-      if (!control) return;
-      control.focus({preventScroll:true});
-      var bounds = host.getBoundingClientRect(), rect = control.getBoundingClientRect();
-      var headingBottom = host.querySelector(".analysis-evidence-heading").getBoundingClientRect().bottom;
-      if (rect.bottom > bounds.bottom) host.scrollTop += rect.bottom - bounds.bottom + 8;
-      if (rect.top < headingBottom) host.scrollTop -= headingBottom - rect.top + 8;
-    }
     function accept(result) {
-      if (!result.ok || result.schema_version !== "lixity-passage-review/1" || result.source_sha256 !== source ||
-          !["analysis_sha256", "review_sha256"].every(function(key) {return /^[0-9a-f]{64}$/.test(result[key] || "");}) ||
-          !Array.isArray(result.observations)) return false;
-      var item = result.observations.find(function(item) {
-        return item?.layer === scope.layer && item.start_line === scope.start_line &&
-          item.paragraph_sha256 === scope.paragraph_sha256 && item.start === span.start && item.end === span.end &&
-          /^[0-9a-f]{64}$/.test(item.id || "") && [...labels, "stale", "unreviewed"].includes(item.status);
-      });
+      var item = reviewItem(result, source, scope, span, labels);
       if (!item) return false;
       state.result = result;
       state.item = item;
@@ -24097,31 +24164,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         state?.notice ? message(state.notice) : ""}</p>
     </section>`;
   }
-  function paint(keepScroll) {
-    if (!card) return;
-    var scrollTop = keepScroll ? host.scrollTop : 0;
-    var record = card.record, key = card.key || select.value, layer = record.layers[key];
-    var option = Array.from(select.options).find(function(item) { return item.value === key; });
-    if (!option) return;
-    var warning = evidenceIssue(record, layer, option);
-    var stale = warning === "evidence_mismatch";
-    var valueAllowed = !stale && warning !== "layer_language_unavailable";
-    var spans = valueAllowed && layer ? layer.spans : [], span = spans[card.index];
-    var navigation = card.guided || {count:spans.length, index:card.index, step:step};
-    var chip = paragraphChips[record.panel.id], info = chip && chipLayers(chip)[key];
-    var content = paragraphContent[record.panel.id];
-    var metricGuide = document.body.dataset.metricGuide;
-    var sticky = span && span.sticky;
-    var quoteCtx = span && (span.quotation_context || "unknown");
-    var echo = key === "echo" && span && Number.isSafeInteger(layer.value.count);
-    var sameWordSpans = echo && span.echoGroup !== null
-      ? spans.filter(function(item) { return item.echoGroup === span.echoGroup; }) : [];
-    var summary = valueAllowed && info ? layerValueText(info, option) : "";
-    var allParagraphValues = !stale && content[2] && content[2] !== summary ? content[2] : "";
-    var canEditPassage = Boolean(!stale && window.LixityManuscriptEditor && typeof window.LixityManuscriptEditor.openPassage === "function" &&
-      record.panel.dataset.start && Number(record.panel.dataset.start) > 0);
-    host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "false");
-    host.setAttribute("aria-labelledby", "analysis-evidence-title");
+  function evidenceMeasure(record, layer, key, span, valueAllowed) {
     var sentenceWords = span && layer.value.kind === "sentence" && span.words !== null;
     var wideQuote = sentenceWords && span.quote.length > 120;
     var countKnown = valueAllowed && !record.error && layer && layer.value.count !== null && layer.value.denominator !== 0;
@@ -24132,6 +24175,13 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     var unitKey = sentenceWords || layer && layer.value.kind === "dialogue" ? "words" :
       layer && layer.value.kind === "sentence" ? "evidence_sentence_unit" : "evidence_match_unit";
     var unit = counted === 1 ? message(unitKey === "words" ? "words_one" : unitKey + "_one") : message(unitKey);
+    return {sentenceWords, wideQuote, countKnown, share, counted, unit};
+  }
+  function paragraphComparison(record, key, option, valueAllowed, stale, share) {
+    var chip = paragraphChips[record.panel.id], info = chip && chipLayers(chip)[key];
+    var content = paragraphContent[record.panel.id];
+    var summary = valueAllowed && info ? layerValueText(info, option) : "";
+    var allParagraphValues = !stale && content[2] && content[2] !== summary ? content[2] : "";
     var comparison = valueAllowed && info && Number.isFinite(info[2]) ? info : null;
     var comparisonGap = valueAllowed && info && info[1];
     var nearZeroMajority = comparison && chip.closest(".strip")?.dataset.nearZeroMajority === key;
@@ -24146,6 +24196,68 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }));
     var z = comparison && zFmt.format(comparison[2]);
     var marker = comparison && Number.isFinite(comparison[5]) ? comparison[5] : null;
+    var section = summary || share || comparison || comparisonGap || allParagraphValues ? html`<section class="analysis-evidence-paragraph">
+      ${summary && !comparisonValues ? html`<strong class="analysis-evidence-scope">${message("evidence_paragraph_scope")}</strong>
+        <p class="analysis-evidence-value">${summary}</p>` : null}
+        ${share ? html`<p class="ctl-note">${share}</p>` : null}
+        ${comparison ? html`<div class="analysis-evidence-comparison" style=${{"--evidence-comparison-color":comparison[0]}}>
+          <strong class="analysis-evidence-scope">${message("legend_paragraph_comparison")}</strong>
+          <div class="analysis-evidence-comparison-label">
+            <b aria-hidden="true">${comparison[2] < 0 ? "↓" : comparison[2] > 0 ? "↑" : "="}</b>
+            ${layerDirection(comparison[2])}
+          </div>
+          ${valuePair}
+          ${marker !== null ? html`<div class="analysis-evidence-scale" role="img" aria-label=${layerChipDescription(record.panel, comparison, option)}
+            style=${{"--evidence-comparison-position":marker + "%"}}><span></span></div>` : null}
+        </div>` : valuePair}
+        ${comparisonGap ? html`<p class="analysis-evidence-unavailable">${message("paragraph_comparison_" + comparisonGap)}</p>` : null}
+        ${nearZeroMajority ? html`<p class="ctl-note">${message("paragraph_comparison_near_zero_majority")}</p>` : null}
+        ${allParagraphValues ? html`<details class="analysis-evidence-all-values" onToggle=${function() {if (card) position(card.rect);}}><summary>${message("evidence_all_values")}</summary>
+          <p class="analysis-evidence-value">${allParagraphValues}</p></details>` : null}
+      </section>` : null;
+    return {section, comparison, comparisonGap, z};
+  }
+  function highlightSelection(record, span, sticky, sameWordSpans) {
+    clearSelectionHighlights();
+    if (supported && span && (enabled() || card.guided)) {
+      CSS.highlights.set("lixity-analysis-current", new Highlight(span.range));
+      var relatedRanges = sameWordSpans.filter(function(item) { return item !== span && item.range; }).map(function(item) { return item.range; });
+      if (relatedRanges.length) {
+        var related = new Highlight();
+        relatedRanges.forEach(function(range) {related.add(range);});
+        CSS.highlights.set("lixity-analysis-related", related);
+      }
+      if (sticky && sticky.ranges.length) {
+        var contributions = new Highlight();
+        sticky.ranges.forEach(function(hit) {contributions.add(record.rangeAt(hit[0], hit[1]));});
+        contributions.priority = 1;
+        CSS.highlights.set("lixity-analysis-contribution", contributions);
+      }
+    }
+  }
+  function paint(keepScroll) {
+    if (!card) return;
+    var scrollTop = keepScroll ? host.scrollTop : 0;
+    var record = card.record, key = card.key || select.value, layer = record.layers[key];
+    var option = Array.from(select.options).find(function(item) { return item.value === key; });
+    if (!option) return;
+    var warning = evidenceIssue(record, layer, option);
+    var stale = warning === "evidence_mismatch";
+    var valueAllowed = !stale && warning !== "layer_language_unavailable";
+    var spans = valueAllowed && layer ? layer.spans : [], span = spans[card.index];
+    var navigation = card.guided || {count:spans.length, index:card.index, step:step};
+    var metricGuide = document.body.dataset.metricGuide;
+    var sticky = span && span.sticky;
+    var quoteCtx = span && (span.quotation_context || "unknown");
+    var echo = key === "echo" && span && Number.isSafeInteger(layer.value.count);
+    var sameWordSpans = echo && span.echoGroup !== null
+      ? spans.filter(function(item) { return item.echoGroup === span.echoGroup; }) : [];
+    var canEditPassage = Boolean(!stale && window.LixityManuscriptEditor && typeof window.LixityManuscriptEditor.openPassage === "function" &&
+      record.panel.dataset.start && Number(record.panel.dataset.start) > 0);
+    host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "false");
+    host.setAttribute("aria-labelledby", "analysis-evidence-title");
+    var {sentenceWords, wideQuote, countKnown, share, counted, unit} = evidenceMeasure(record, layer, key, span, valueAllowed);
+    var {section, comparison, comparisonGap, z} = paragraphComparison(record, key, option, valueAllowed, stale, share);
     var reason = sticky
       ? uiCountFormat("evidence_sticky_rule", sticky.minWords, {
           words:sticky.minWords, percent:percentFormat.format(sticky.minPct / 100)
@@ -24181,25 +24293,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         ${span ? html`<p class="ctl-guidance analysis-evidence-review"><strong>${message("evidence_review_heading")}</strong>
           ${message("evidence_review_" + key)}</p>` : null}
       </section>` : null}
-      ${summary || share || comparison || comparisonGap || allParagraphValues ? html`<section class="analysis-evidence-paragraph">
-        ${summary && !comparisonValues ? html`<strong class="analysis-evidence-scope">${message("evidence_paragraph_scope")}</strong>
-        <p class="analysis-evidence-value">${summary}</p>` : null}
-        ${share ? html`<p class="ctl-note">${share}</p>` : null}
-        ${comparison ? html`<div class="analysis-evidence-comparison" style=${{"--evidence-comparison-color":comparison[0]}}>
-          <strong class="analysis-evidence-scope">${message("legend_paragraph_comparison")}</strong>
-          <div class="analysis-evidence-comparison-label">
-            <b aria-hidden="true">${comparison[2] < 0 ? "↓" : comparison[2] > 0 ? "↑" : "="}</b>
-            ${layerDirection(comparison[2])}
-          </div>
-          ${valuePair}
-          ${marker !== null ? html`<div class="analysis-evidence-scale" role="img" aria-label=${layerChipDescription(record.panel, comparison, option)}
-            style=${{"--evidence-comparison-position":marker + "%"}}><span></span></div>` : null}
-        </div>` : valuePair}
-        ${comparisonGap ? html`<p class="analysis-evidence-unavailable">${message("paragraph_comparison_" + comparisonGap)}</p>` : null}
-        ${nearZeroMajority ? html`<p class="ctl-note">${message("paragraph_comparison_near_zero_majority")}</p>` : null}
-        ${allParagraphValues ? html`<details class="analysis-evidence-all-values" onToggle=${function() {if (card) position(card.rect);}}><summary>${message("evidence_all_values")}</summary>
-          <p class="analysis-evidence-value">${allParagraphValues}</p></details>` : null}
-      </section>` : null}
+      ${section}
       ${warning ? html`<p class="analysis-evidence-warning" role="status">${message(warning)}</p>` : null}
       ${!supported ? html`<p class="analysis-evidence-warning">${message("evidence_unsupported")}</p>` : null}
       ${navigation.count > 1 ? html`<div class="analysis-evidence-actions">
@@ -24225,22 +24319,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         <p>${option.dataset.hint || ""}</p><p>${message("evidence_limit")}</p></details>
       </div>`);
     host.hidden = false;
-    clearSelectionHighlights();
-    if (supported && span && (enabled() || card.guided)) {
-      CSS.highlights.set("lixity-analysis-current", new Highlight(span.range));
-      var relatedRanges = sameWordSpans.filter(function(item) { return item !== span && item.range; }).map(function(item) { return item.range; });
-      if (relatedRanges.length) {
-        var related = new Highlight();
-        relatedRanges.forEach(function(range) {related.add(range);});
-        CSS.highlights.set("lixity-analysis-related", related);
-      }
-      if (sticky && sticky.ranges.length) {
-        var contributions = new Highlight();
-        sticky.ranges.forEach(function(hit) {contributions.add(record.rangeAt(hit[0], hit[1]));});
-        contributions.priority = 1;
-        CSS.highlights.set("lixity-analysis-contribution", contributions);
-      }
-    }
+    highlightSelection(record, span, sticky, sameWordSpans);
     position(card.rect);
     host.scrollTop = scrollTop;
   }
@@ -24317,6 +24396,18 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     if (span.quotation_context === "in_quotation") return "inside";
     if (span.quotation_context === "outside_quotation") return "outside";
     return null;
+  }
+  async function sentencePreview(panel) {
+    var record = await prepare(panel, "asl");
+    function valid() {
+      return currentRecord(record) && panel.dataset.paragraphSha256 === record.evidence.paragraph_sha256;
+    }
+    var layer = record.layers.asl;
+    if (!valid() || layer?.value.status !== "available" || layer.value.kind !== "sentence" ||
+        layer.spans.length < 2 || layer.spans.some(function(span, index, spans) {
+          return span.count !== 1 || (index > 0 && span.start < spans[index - 1].end);
+        })) return null;
+    return {text:record.text, spans:layer.spans, valid:valid};
   }
   async function tenseEvidence(panel) {
     var record = await prepare(panel, null);
@@ -24462,6 +24553,29 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }
     return null;
   }
+  function sameMatch(previous, match) {
+    return previous && previous.record === match.record && previous.index === match.index;
+  }
+  function showMatch(match, pinned) {
+    candidate = null;
+    if (!enabled() || records.get(match.record.panel) !== match.record || !shown(match.record.panel) ||
+        !window.getSelection().isCollapsed || (!pinned && card && card.pinned)) return;
+    request++; card = Object.assign(match, {pinned:Boolean(pinned), trigger:match.record.panel.querySelector(".reader-paragraph-actions")});
+    paint();
+  }
+  function scheduleMatch(match, pinned) {
+    if (pinned) {
+      clearTimeout(hoverTimer);
+      showMatch(match, true);
+    } else if (!sameMatch(candidate, match)) {
+      clearTimeout(hoverTimer);
+      candidate = match;
+      hoverTimer = setTimeout(function() {showMatch(match, false);}, 100);
+    } else {
+      // The dwell may finish on a later line of the same sentence.
+      candidate.rect = match.rect; candidate.pointerX = match.pointerX;
+    }
+  }
   function hover(event, pinned) {
     if (!enabled() || (card && card.pinned && !pinned) || !window.getSelection().isCollapsed) return;
     var match = hit(event);
@@ -24471,27 +24585,14 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       return;
     }
     clearTimeout(dismissTimer);
-    if (card && card.record === match.record && card.index === match.index && !pinned) {
+    if (!pinned && sameMatch(card, match)) {
       clearTimeout(hoverTimer); candidate = null;
       if (card.rect.top !== match.rect.top || card.rect.left !== match.rect.left) {
         card.rect = match.rect; card.pointerX = match.pointerX; position(card.rect);
       }
       return;
     }
-    function show() {
-      candidate = null;
-      if (!enabled() || records.get(match.record.panel) !== match.record || !shown(match.record.panel) ||
-          !window.getSelection().isCollapsed || (!pinned && card && card.pinned)) return;
-      request++; card = Object.assign(match, {pinned:Boolean(pinned), trigger:match.record.panel.querySelector(".reader-paragraph-actions")});
-      paint();
-    }
-    if (pinned) {clearTimeout(hoverTimer); show();}
-    else if (!candidate || candidate.record !== match.record || candidate.index !== match.index) {
-      clearTimeout(hoverTimer); candidate = match; hoverTimer = setTimeout(show, 100);
-    } else {
-      // The dwell may finish on a later line of the same sentence.
-      candidate.rect = match.rect; candidate.pointerX = match.pointerX;
-    }
+    scheduleMatch(match, pinned);
   }
   chapters.addEventListener("pointermove", function(event) {
     if (event.pointerType !== "mouse" || event.buttons) return;
@@ -24687,7 +24788,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     var state = LixityWorkbench.state();
     return !document.hidden && state.view === "analysis" && state.surface === "document";
   }
-  window.LixityAnalysisEvidence = {inspect:inspect, inspectSpan:inspectSpan, available:available, highlightReturnedText:highlightReturnedText, tense:tenseEvidence, revealTense:revealTense, revealTenseAnchor:revealTenseAnchor,
+  window.LixityAnalysisEvidence = {sentencePreview:sentencePreview, inspect:inspect, inspectSpan:inspectSpan, available:available, highlightReturnedText:highlightReturnedText, tense:tenseEvidence, revealTense:revealTense, revealTenseAnchor:revealTenseAnchor,
     clearFilteredTense:clearFilteredTense, closeGuided:function() {spanRequest++; if (card?.guided) close(false);}};
   schedule();
 })();

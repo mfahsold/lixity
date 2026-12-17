@@ -1161,23 +1161,64 @@
     container.appendChild(backlinksWrap);
   }
 
-  function showValues(panel, point) {
-    if (!panel) return;
-    renderParagraph(panel);
-    var values = panel.querySelector(".paragraph-values");
-    if (!values) return;
-    var copy = values.cloneNode(true); copy.open = false;
-    if (inspectorTarget) inspectorTarget.classList.remove("reader-inspector-target");
-    var context = document.createElement("div"); context.className = "reader-passage-context";
-    var location = document.createElement("p"); location.className = "ctl-note";
-    location.textContent = passageContext(panel); context.appendChild(location);
-    if (window.LixityAnalysisReview && window.LixityAnalysisReview.available(panel)) {
-      var review = actionButton("review", "triage_open", false);
-      review.addEventListener("click", function() {
-        if (window.LixityAnalysisReview.open(panel)) reviewReturn = review;
-      });
-      context.appendChild(review);
+  function sentenceComparison(preview, body) {
+    var picker = document.createElement("select");
+    picker.className = "ctl";
+    picker.setAttribute("aria-label", uiLabel("evidence_sentence_scope"));
+    preview.spans.forEach(function(span, index) {
+      var excerpt = Array.from(span.quote);
+      picker.add(new Option((index + 1) + " · " + excerpt.slice(0, 60).join("") +
+        (excerpt.length > 60 ? "…" : ""), String(index)));
+    });
+    var toggle = document.createElement("button");
+    toggle.type = "button"; toggle.className = "ctl";
+    var passage = document.createElement("p");
+    passage.setAttribute("aria-live", "polite");
+    var question = document.createElement("p"); question.className = "ctl-note";
+    question.textContent = uiLabel("reading_omit_question");
+    function draw(omit) {
+      if (!preview.valid()) {
+        body.textContent = uiLabel("evidence_unavailable");
+        return;
+      }
+      var span = preview.spans[picker.selectedIndex];
+      var before = preview.text.slice(0, span.start), after = preview.text.slice(span.end);
+      toggle.textContent = uiLabel(omit ? "reading_restore_sentence" : "reading_omit_sentence");
+      toggle.dataset.omitted = String(omit);
+      if (omit) {
+        passage.textContent = (before + after).trim();
+      } else {
+        var selected = document.createElement("mark"); selected.textContent = span.quote;
+        passage.replaceChildren(before, selected, after);
+      }
     }
+    picker.addEventListener("change", function() {draw(false);});
+    toggle.addEventListener("click", function() {draw(toggle.dataset.omitted !== "true");});
+    body.replaceChildren(picker, toggle, passage, question);
+    draw(false);
+  }
+  function sentenceTrial(panel, context) {
+    if (!window.LixityAnalysisEvidence?.sentencePreview || paragraphEvidenceCount(panel.id, "asl") < 2) return;
+    var trial = document.createElement("details"), summary = document.createElement("summary");
+    summary.textContent = uiLabel("reading_sentence_trial");
+    var body = document.createElement("div"); body.className = "reader-sentence-trial";
+    trial.append(summary, body); context.appendChild(trial);
+    trial.addEventListener("toggle", async function() {
+      body.replaceChildren();
+      if (!trial.open) return;
+      var preview;
+      try {
+        preview = await window.LixityAnalysisEvidence.sentencePreview(panel);
+      } catch (error) {
+        body.textContent = uiLabel("evidence_unavailable");
+        return;
+      }
+      if (!trial.open || !trial.isConnected || inspectorTarget !== panel) return;
+      if (preview) sentenceComparison(preview, body);
+      else body.textContent = uiLabel("evidence_unavailable");
+    });
+  }
+  function passageFlags(panel, context, copy) {
     if (panel.classList.contains("flagged")) {
       var flagCard = document.createElement("div"); flagCard.className = "reader-passage-flag sev-" + panel.dataset.severity;
       var flagHeader = document.createElement("div"); flagHeader.className = "reader-passage-flag-header";
@@ -1228,6 +1269,8 @@
         renderTenseCues(panel, lexicalHost);
       }, {once:true});
     }
+  }
+  function passageTools(panel, point) {
     var tools = document.createElement("div"); tools.className = "reader-passage-tools";
     tools.setAttribute("role", "group"); tools.setAttribute("aria-label", uiLabel("reading_actions"));
     if (window.LixityAnalysisEvidence && window.LixityAnalysisEvidence.available()) {
@@ -1267,7 +1310,28 @@
       suggest.addEventListener("click", function() { window.LixityPassageSuggestions.open(panel); });
       tools.appendChild(suggest);
     }
-    context.appendChild(tools);
+    return tools;
+  }
+  function showValues(panel, point) {
+    if (!panel) return;
+    renderParagraph(panel);
+    var values = panel.querySelector(".paragraph-values");
+    if (!values) return;
+    var copy = values.cloneNode(true); copy.open = false;
+    if (inspectorTarget) inspectorTarget.classList.remove("reader-inspector-target");
+    var context = document.createElement("div"); context.className = "reader-passage-context";
+    var location = document.createElement("p"); location.className = "ctl-note";
+    location.textContent = passageContext(panel); context.appendChild(location);
+    if (window.LixityAnalysisReview && window.LixityAnalysisReview.available(panel)) {
+      var review = actionButton("review", "triage_open", false);
+      review.addEventListener("click", function() {
+        if (window.LixityAnalysisReview.open(panel)) reviewReturn = review;
+      });
+      context.appendChild(review);
+    }
+    sentenceTrial(panel, context);
+    passageFlags(panel, context, copy);
+    context.appendChild(passageTools(panel, point));
     var editionReview = window.LixityEditionReview?.readerPassageDetails(panel);
     if (editionReview) context.appendChild(editionReview);
     renderPassageBacklinks(panel, context);
