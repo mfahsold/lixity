@@ -77,12 +77,13 @@ audit: ## Dependency audit baseline (needs Python 3.11+ with pip-audit)
 	"$(AUDIT_PYTHON)" -m pip_audit . --progress-spinner off --strict
 
 debt-report: ## Compare product debt with HEAD, its parent or DEBT_BASE
-	$(VPY) scripts/technical_debt.py $(if $(DEBT_BASE),--base "$(DEBT_BASE)") $(DEBT_ARGS)
+	$(VPY) scripts/technical_debt.py $(DEBT_POLICY) $(if $(DEBT_BASE),--base "$(DEBT_BASE)") $(DEBT_ARGS)
 
 debt-verify: ## Record nine critical browser journeys with the debt report
 	$(VPY) scripts/technical_debt.py --verify --jobs "$(BROWSER_JOBS)" $(if $(DEBT_BASE),--base "$(DEBT_BASE)") $(DEBT_ARGS)
 
-check: lint typecheck test debt-report ## Canonical local source checks: Ruff, strict mypy and the full test suite
+check: DEBT_POLICY = --fail-on=handling
+check: lint typecheck test debt-report ## Ruff, strict mypy, full tests and new failure handling signals
 
 fast-check: lint typecheck docs-generated-check ## Quick pre-commit check without full pytest (~5s)
 

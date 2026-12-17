@@ -44,7 +44,10 @@ The following checks are specific to Lixity.
    and diagnostics. Run the relevant browser journeys and `make check`, which
    includes `tests/test_failure_boundaries.py`. Its pattern checks cover selected
    handlers only. Review each new finding before changing any exception.
-5. Run `make debt-report` or read the report from `make check`. Compare
+5. Read the report from `make check`. It fails by default on new suppression
+   or ignored results. For a series, set `DEBT_BASE` to the starting commit.
+   Keep the regression test on the observable outcome. Avoid splitting a
+   function solely to clear a threshold. Compare
    new warnings and growth with the actual diff, including moved code.
    For an added silent handler, exercise failure and retry. For critical
    workflows use `make debt-verify` and review the current suite receipts.

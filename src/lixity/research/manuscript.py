@@ -759,6 +759,98 @@ def resolve_manuscript_anchor(
     }
 
 
+def _advance_link_claim(
+    record: ManuscriptClaimLink, claim: Claim, actor: str, reason: str | None,
+) -> ManuscriptClaimLink:
+    revision_reason = (
+        reason.strip()
+        if isinstance(reason, str) and reason.strip()
+        else "Accept current claim revision"
+    )
+    return record.model_copy(
+        update={
+            "revision": record.revision + 1,
+            "created_by": actor,
+            "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+            "claim_ref": Reference(id=claim.id, revision=claim.revision),
+            "change": RevisionChange(
+                change_kind="correction",
+                reason=revision_reason,
+                previous_revision=record.revision,
+            ),
+        }
+    )
+
+
+def _resolve_anchor_quote(
+    paragraphs: Sequence[ParagraphText], anchor: ManuscriptAnchor, new_quote: str | None,
+    line: int | None, *, line_option: str,
+) -> tuple[ParagraphProfile | ParagraphText, int, str]:
+    if new_quote is not None:
+        if not isinstance(new_quote, str) or not new_quote.strip():
+            raise ResearchError("Provide a nonempty replacement quote to re-pin")
+        if line is not None and (type(line) is not int or line < 1):
+            raise ResearchError("Line must be a positive integer")
+        scoped = (
+            [p for p in paragraphs if p.start_line <= line <= p.end_line]
+            if line is not None
+            else paragraphs
+        )
+        occurrences = _quote_occurrences(scoped, new_quote)
+        if len(occurrences) == 0:
+            raise ResearchError("Replacement quote was not found in the displayed paragraphs")
+        if len(occurrences) > 1:
+            raise ResearchError(f"Replacement quote is ambiguous; add {line_option} to choose one")
+        quote_to_pin = new_quote
+    else:
+        occurrences = _quote_occurrences(paragraphs, anchor.quote)
+        if len(occurrences) != 1:
+            raise ResearchError(
+                "Only a uniquely resolvable anchor can be re-pinned; review the manuscript first"
+            )
+        quote_to_pin = anchor.quote
+    target, start = occurrences[0]
+    return target, start, quote_to_pin
+
+
+def _validated_anchor(
+    anchor: ManuscriptAnchor, relative: str, source_sha256: str,
+    target: ParagraphProfile | ParagraphText, start: int, quote_to_pin: str,
+) -> ManuscriptAnchor:
+    end = start + len(quote_to_pin)
+    identity = paragraph_identity(target)
+    try:
+        return ManuscriptAnchor.model_validate(
+            {
+                **anchor.model_dump(),
+                "source_path": relative,
+                "source_sha256": source_sha256,
+                "start_line": target.start_line,
+                "end_line": target.end_line,
+                "paragraph_sha256": identity["paragraph_sha256"],
+                "start": start,
+                "end": end,
+                "quote": quote_to_pin,
+            }
+        )
+    except ValidationError:
+        raise ResearchError("Invalid replacement quote or anchor bounds") from None
+
+
+def _anchor_change_reason(
+    anchor_unchanged: bool, source_bytes_changed: bool, quote_changed: bool, unchanged_identity: bool,
+) -> str:
+    if anchor_unchanged:
+        if source_bytes_changed:
+            return "Re-anchor to current manuscript version (quote and lines confirmed)"
+        return "Accept current claim revision"
+    if quote_changed:
+        return "Update quote to the revised manuscript text"
+    if unchanged_identity:
+        return "Re-anchor to the uniquely moved paragraph"
+    return "Re-anchor to the adjusted paragraph (quote unchanged)"
+
+
 def _prepare_reanchored_link(
     snapshot: Snapshot,
     link_id: str,
@@ -793,55 +885,15 @@ def _prepare_reanchored_link(
     if not accept_moved and new_quote is None:
         if claim is None:
             raise ResearchError("No accepted changes for this association")
-        revision_reason = (
-            reason.strip()
-            if isinstance(reason, str) and reason.strip()
-            else "Accept current claim revision"
-        )
-        revised = record.model_copy(
-            update={
-                "revision": record.revision + 1,
-                "created_by": actor,
-                "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
-                "claim_ref": Reference(id=claim.id, revision=claim.revision),
-                "change": RevisionChange(
-                    change_kind="correction",
-                    reason=revision_reason,
-                    previous_revision=record.revision,
-                ),
-            }
-        )
-        return revised, claim
+        return _advance_link_claim(record, claim, actor, reason), claim
 
     if paragraphs is None:
         raise ResearchError("Manuscript paragraphs are required to re-pin an anchor")
-    if new_quote is not None:
-        if not isinstance(new_quote, str) or not new_quote.strip():
-            raise ResearchError("Provide a nonempty replacement quote to re-pin")
-        if line is not None and (type(line) is not int or line < 1):
-            raise ResearchError("Line must be a positive integer")
-        scoped = (
-            [p for p in paragraphs if p.start_line <= line <= p.end_line]
-            if line is not None
-            else paragraphs
-        )
-        occurrences = _quote_occurrences(scoped, new_quote)
-        if len(occurrences) == 0:
-            raise ResearchError("Replacement quote was not found in the displayed paragraphs")
-        if len(occurrences) > 1:
-            raise ResearchError("Replacement quote is ambiguous; add --line to choose one")
-        quote_to_pin = new_quote
-    else:
-        occurrences = _quote_occurrences(paragraphs, record.anchor.quote)
-        if len(occurrences) != 1:
-            raise ResearchError(
-                "Only a uniquely resolvable anchor can be re-pinned; review the manuscript first"
-            )
-        quote_to_pin = record.anchor.quote
-    target, start = occurrences[0]
-    end = start + len(quote_to_pin)
-    identity = paragraph_identity(target)
-    unchanged_identity = identity["paragraph_sha256"] == record.anchor.paragraph_sha256
+    target, start, quote_to_pin = _resolve_anchor_quote(
+        paragraphs, record.anchor, new_quote, line, line_option="--line",
+    )
+    updated_anchor = _validated_anchor(record.anchor, relative, source_sha256, target, start, quote_to_pin)
+    unchanged_identity = updated_anchor.paragraph_sha256 == record.anchor.paragraph_sha256
     quote_changed = quote_to_pin != record.anchor.quote
     anchor_unchanged = (
         not quote_changed
@@ -849,7 +901,7 @@ def _prepare_reanchored_link(
         and target.start_line == record.anchor.start_line
         and target.end_line == record.anchor.end_line
         and start == record.anchor.start
-        and end == record.anchor.end
+        and updated_anchor.end == record.anchor.end
     )
     source_bytes_changed = record.anchor.source_sha256 != source_sha256
     if anchor_unchanged and claim is None and not (source_bytes_changed and accept_moved):
@@ -857,42 +909,12 @@ def _prepare_reanchored_link(
     change_kind: Literal["correction", "supersession"] = (
         "supersession" if quote_changed else "correction"
     )
-    default_reason = (
-        "Accept current claim revision"
-        if (anchor_unchanged and not source_bytes_changed)
-        else (
-            "Re-anchor to current manuscript version (quote and lines confirmed)"
-            if anchor_unchanged
-            else (
-                "Update quote to the revised manuscript text"
-                if quote_changed
-                else (
-                    "Re-anchor to the uniquely moved paragraph"
-                    if unchanged_identity
-                    else "Re-anchor to the adjusted paragraph (quote unchanged)"
-                )
-            )
-        )
+    default_reason = _anchor_change_reason(
+        anchor_unchanged, source_bytes_changed, quote_changed, unchanged_identity,
     )
     revision_reason = (
         reason.strip() if isinstance(reason, str) and reason.strip() else default_reason
     )
-    try:
-        updated_anchor = ManuscriptAnchor.model_validate(
-            {
-                **record.anchor.model_dump(),
-                "source_path": relative,
-                "source_sha256": source_sha256,
-                "start_line": target.start_line,
-                "end_line": target.end_line,
-                "paragraph_sha256": identity["paragraph_sha256"],
-                "start": start,
-                "end": end,
-                "quote": quote_to_pin,
-            }
-        )
-    except ValidationError:
-        raise ResearchError("Invalid replacement quote or anchor bounds") from None
     revised = record.model_copy(
         update={
             "revision": record.revision + 1,
@@ -1218,24 +1240,7 @@ def reanchor_manuscript_claim_revision(
             "Manuscript source bytes changed; review the current text before saving"
         )
     claim = _reviewed_claim_revision(snapshot, record, new_claim_revision)
-    revision_reason = (
-        reason.strip()
-        if isinstance(reason, str) and reason.strip()
-        else "Accept current claim revision"
-    )
-    revised = record.model_copy(
-        update={
-            "revision": record.revision + 1,
-            "created_by": actor,
-            "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
-            "claim_ref": Reference(id=claim.id, revision=claim.revision),
-            "change": RevisionChange(
-                change_kind="correction",
-                reason=revision_reason,
-                previous_revision=record.revision,
-            ),
-        }
-    )
+    revised = _advance_link_claim(record, claim, actor, reason)
     if FileUtils.read_source_snapshot(str(path))[1] != source_sha256:
         raise ResearchConflictError("Manuscript source bytes changed before saving")
     accepted = repository.commit([revised], {}, snapshot)

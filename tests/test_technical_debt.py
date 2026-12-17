@@ -56,7 +56,7 @@ def test_history_stops_at_gap_and_preserves_duplicate_occurrences():
     assert debt.compare({}, single, [])[0]["change"] == "removed"
 
 
-def test_worktree_against_git_includes_new_files_and_excludes_private_vendor(tmp_path):
+def test_worktree_against_git_includes_new_files_and_excludes_private_vendor(tmp_path, monkeypatch):
     root = tmp_path
     debt.git(root, "init", "-q")
     folder = root / "src/lixity"
@@ -91,6 +91,12 @@ def test_worktree_against_git_includes_new_files_and_excludes_private_vendor(tmp
     assert [r["change"] for r in report["findings"]] == ["added", "removed"]
     assert json.loads((directory / "debt.json").read_text()) == report
     assert "empty rejection" in (directory / "debt.md").read_text()
+    # Removing a broad suppression must not offset a new silent rejection.
+    monkeypatch.setattr(debt, "ROOT", root)
+    monkeypatch.setattr("sys.argv", ["technical_debt.py", "--fail-on=handling"])
+    assert debt.main() == 1
+    (folder / "test.js").write_text("write().catch(report);")
+    assert debt.main() == 0
     file.write_text("run_again()\n")
     with pytest.raises(ValueError, match="Source changed"):
         debt.generate(root, directory, source)

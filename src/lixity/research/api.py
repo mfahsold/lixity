@@ -200,6 +200,7 @@ from .repository import (
 )
 from .revisions import (
     EvidenceCitationReader,
+    _acknowledgement_records,
     claim_relation_view,
     dossier_withdrawal,
     require_active_dossier_association,
@@ -2364,28 +2365,9 @@ def acknowledge_decision(
     snapshot = repository.snapshot()
     if snapshot.digest != expected_snapshot:
         raise ResearchConflictError("Research snapshot changed; reload before acknowledging")
-    if (
-        type(expected_decision_revision) is not int
-        or expected_decision_revision < 1
-        or type(expected_dossier_revision) is not int
-        or expected_dossier_revision < 1
-    ):
-        raise ResearchError("Exact positive decision and dossier revisions are required")
-    try:
-        Reference(id=decision_id)
-        Reference(id=dossier_id)
-        decision = snapshot.latest(decision_id, Decision)
-        dossier = snapshot.latest(dossier_id, Dossier)
-    except ValidationError:
-        raise ResearchError("Invalid decision or dossier identifier") from None
-    if (
-        decision.revision != expected_decision_revision
-        or dossier.revision != expected_dossier_revision
-    ):
-        raise ResearchConflictError(
-            "Decision or dossier revision changed; reload before acknowledging"
-        )
-    require_active_dossier_association(snapshot, reference(dossier))
+    decision, dossier = _acknowledgement_records(
+        snapshot, decision_id, dossier_id, expected_decision_revision, expected_dossier_revision,
+    )
     impact = editorial.decision_graph(snapshot, decision_id=decision_id).get(decision_id)
     if impact is None or dossier_id not in {entry["id"] for entry in impact["dossiers"]}:
         raise ResearchError("Acknowledge only a dossier explicitly associated with this decision")

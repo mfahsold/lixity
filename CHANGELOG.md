@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Make local source checks flag newly suppressed errors and ignored results
+  as failures by default. Share quote and revision checks across individual
+  and batch research edits.
+
 - Organize research panel and project dialog rendering by task and separate CLI command handlers
   from option registration, project resolution and document analysis. Share
   term settings checks and dossier metadata across research views.

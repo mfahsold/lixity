@@ -230,7 +230,13 @@ assertions, follow [Investigating performance](#investigating-performance).
 
 #### Review technical debt
 
-Run `make debt-report` for the same advisory scan as `make check`. Review
+By default, `make check` fails on new error suppression or ignored results
+detected by the scanner. Inspect the caller and test the failure before
+changing the handler. Use `make check DEBT_BASE=<commit>` to cover a series
+of commits. Use `make check DEBT_ARGS=--fail-on=all` for structural
+warnings as well.
+
+Run `make debt-report` for an advisory scan. Review
 `.artifacts/technical-debt/debt.md` and use the adjacent `debt.json` for
 comparisons. The scan requires a Git checkout. It compares a dirty tree
 (including new unignored files) with HEAD, or a clean HEAD with its first

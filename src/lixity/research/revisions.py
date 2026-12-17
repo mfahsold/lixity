@@ -8,6 +8,7 @@ from typing import Any, cast
 
 from pydantic import ValidationError
 
+from ..style_profile import ParagraphText
 from .acknowledgements import latest_acknowledgements
 from .dossier_analysis import dossier_display_body, dossier_origin
 from .geography import summarize_geography
@@ -706,12 +707,11 @@ def _prepare_batch_anchor(
     changes: Mapping[str, Any],
     *,
     source_cache: dict[Path, tuple[str, str]],
-    paragraph_cache: dict[tuple[str, str, str | None], Any],
+    paragraph_cache: dict[tuple[str, str, str | None], list[ParagraphText]],
 ) -> tuple[ManuscriptAnchor, tuple[Path, str]]:
     """Verify and resolve a source-bound manuscript anchor update inside a revision batch."""
     from ..io import FileUtils
-    from ..pipeline import paragraph_identity
-    from .manuscript import _paragraphs, _quote_occurrences, _source_path
+    from .manuscript import _paragraphs, _source_path
 
     if previous.state != "active" or changes.get("state", previous.state) != "active":
         raise ResearchError("Retracted associations cannot be re-pinned")
@@ -741,6 +741,17 @@ def _prepare_batch_anchor(
     if cache_key not in paragraph_cache:
         paragraph_cache[cache_key] = _paragraphs(text, repository, language, None)
     paragraphs = paragraph_cache[cache_key]
+
+    anchor = _batch_anchor_from_text(previous, changes, paragraphs, relative, source_sha256)
+    return anchor, (path, source_sha256)
+
+
+def _batch_anchor_from_text(
+    previous: ManuscriptClaimLink, changes: Mapping[str, Any], paragraphs: list[ParagraphText],
+    relative: str, source_sha256: str,
+) -> ManuscriptAnchor:
+    from ..pipeline import paragraph_identity
+    from .manuscript import _resolve_anchor_quote, _validated_anchor
 
     selection = changes.get("selection")
     has_quote = "new_quote" in changes or "quote" in changes
@@ -772,110 +783,27 @@ def _prepare_batch_anchor(
             raise ResearchError(
                 "Selection does not match one current displayed manuscript paragraph"
             )
-        return updated_anchor, (path, source_sha256)
+        return updated_anchor
 
     if "new_quote" in changes and "quote" in changes and changes["new_quote"] != changes["quote"]:
         raise ResearchError("Conflicting quote and new_quote values")
     new_quote = changes["new_quote"] if "new_quote" in changes else changes.get("quote")
     line = changes.get("line")
-    if new_quote is not None:
-        if not isinstance(new_quote, str) or not new_quote.strip():
-            raise ResearchError("Provide a nonempty replacement quote to re-pin")
-        if line is not None and (type(line) is not int or line < 1):
-            raise ResearchError("Line must be a positive integer")
-        scoped = (
-            [p for p in paragraphs if p.start_line <= line <= p.end_line]
-            if line is not None
-            else paragraphs
-        )
-        occurrences = _quote_occurrences(scoped, new_quote)
-        if len(occurrences) == 0:
-            raise ResearchError("Replacement quote was not found in the displayed paragraphs")
-        if len(occurrences) > 1:
-            raise ResearchError("Replacement quote is ambiguous; add line to choose one")
-        quote_to_pin = new_quote
-    elif accept_moved is True:
+    if new_quote is None:
+        if not accept_moved:
+            raise ResearchError("Anchor updates require accept_moved, new_quote or selection")
         if line is not None:
             raise ResearchError("line applies only to replacement quotes")
-        occurrences = _quote_occurrences(paragraphs, previous.anchor.quote)
-        if len(occurrences) != 1:
-            raise ResearchError(
-                "Only a uniquely resolvable anchor can be re-pinned; review the manuscript first"
-            )
-        quote_to_pin = previous.anchor.quote
-    else:
-        raise ResearchError("Anchor updates require accept_moved, new_quote or selection")
-
-    target, start = occurrences[0]
-    end = start + len(quote_to_pin)
-    identity = paragraph_identity(target)
-    try:
-        updated_anchor = ManuscriptAnchor.model_validate(
-            {
-                **previous.anchor.model_dump(),
-                "source_path": relative,
-                "source_sha256": source_sha256,
-                "start_line": target.start_line,
-                "end_line": target.end_line,
-                "paragraph_sha256": identity["paragraph_sha256"],
-                "start": start,
-                "end": end,
-                "quote": quote_to_pin,
-            }
-        )
-    except ValidationError:
-        raise ResearchError("Invalid replacement quote or anchor bounds") from None
-    return updated_anchor, (path, source_sha256)
+    target, start, quote_to_pin = _resolve_anchor_quote(
+        paragraphs, previous.anchor, new_quote, line, line_option="line",
+    )
+    return _validated_anchor(previous.anchor, relative, source_sha256, target, start, quote_to_pin)
 
 
-def _prepare_batch_acknowledgement(
-    snapshot: Snapshot,
-    operation: Mapping[str, Any],
-    *,
-    actor: str,
-    identifiers: set[str],
-    ack_pairs: set[tuple[str, str]],
-    current_acknowledgements: Mapping[tuple[str, str], DecisionAcknowledgement],
-) -> tuple[DecisionAcknowledgement, dict[str, Any]]:
-    """Validate an explicit decision acknowledgement event inside a revision batch."""
-    from . import editorial
-    from .api import envelope
-
-    allowed = {
-        "kind",
-        "id",
-        "decision_id",
-        "dossier_id",
-        "expected_decision_revision",
-        "expected_dossier_revision",
-        "status",
-        "note",
-        "changes",
-        "expected_revision",
-        "change_kind",
-        "reason",
-    }
-    if set(operation) - allowed:
-        raise ResearchError("Invalid decision acknowledgement operation fields")
-    nested = operation.get("changes")
-    if nested is not None and (not isinstance(nested, Mapping) or set(nested) - {
-        "decision_id",
-        "dossier_id",
-        "expected_decision_revision",
-        "expected_dossier_revision",
-        "status",
-        "note",
-    }):
-        raise ResearchError("Invalid decision acknowledgement changes")
-    source = {**(nested or {}), **{k: v for k, v in operation.items() if k != "changes"}}
-    decision_id = source.get("decision_id")
-    dossier_id = source.get("dossier_id")
-    expected_decision_revision = source.get("expected_decision_revision")
-    expected_dossier_revision = source.get("expected_dossier_revision")
-    status = source.get("status")
-    note = source.get("note")
-    if not isinstance(decision_id, str) or not isinstance(dossier_id, str):
-        raise ResearchError("Decision acknowledgement requires decision_id and dossier_id")
+def _acknowledgement_records(
+    snapshot: Snapshot, decision_id: str, dossier_id: str,
+    expected_decision_revision: object, expected_dossier_revision: object,
+) -> tuple[Decision, Dossier]:
     if (
         type(expected_decision_revision) is not int
         or expected_decision_revision < 1
@@ -893,6 +821,48 @@ def _prepare_batch_acknowledgement(
     if decision.revision != expected_decision_revision or dossier.revision != expected_dossier_revision:
         raise ResearchConflictError("Decision or dossier revision changed; reload before acknowledging")
     require_active_dossier_association(snapshot, reference(dossier))
+    return decision, dossier
+
+
+def _acknowledgement_fields(operation: Mapping[str, Any]) -> dict[str, Any]:
+    fields = {
+        "decision_id", "dossier_id", "expected_decision_revision", "expected_dossier_revision",
+        "status", "note",
+    }
+    allowed = fields | {"kind", "id", "changes", "expected_revision", "change_kind", "reason"}
+    if set(operation) - allowed:
+        raise ResearchError("Invalid decision acknowledgement operation fields")
+    nested = operation.get("changes")
+    if nested is not None and (not isinstance(nested, Mapping) or set(nested) - fields):
+        raise ResearchError("Invalid decision acknowledgement changes")
+    return {**(nested or {}), **{k: v for k, v in operation.items() if k != "changes"}}
+
+
+def _prepare_batch_acknowledgement(
+    snapshot: Snapshot,
+    operation: Mapping[str, Any],
+    *,
+    actor: str,
+    identifiers: set[str],
+    ack_pairs: set[tuple[str, str]],
+    current_acknowledgements: Mapping[tuple[str, str], DecisionAcknowledgement],
+) -> tuple[DecisionAcknowledgement, dict[str, Any]]:
+    """Validate an explicit decision acknowledgement event inside a revision batch."""
+    from . import editorial
+    from .api import envelope
+
+    source = _acknowledgement_fields(operation)
+    decision_id = source.get("decision_id")
+    dossier_id = source.get("dossier_id")
+    expected_decision_revision = source.get("expected_decision_revision")
+    expected_dossier_revision = source.get("expected_dossier_revision")
+    status = source.get("status")
+    note = source.get("note")
+    if not isinstance(decision_id, str) or not isinstance(dossier_id, str):
+        raise ResearchError("Decision acknowledgement requires decision_id and dossier_id")
+    decision, dossier = _acknowledgement_records(
+        snapshot, decision_id, dossier_id, expected_decision_revision, expected_dossier_revision,
+    )
     pair = (decision.id, dossier.id)
     if pair in ack_pairs:
         raise ResearchError("A decision/dossier acknowledgement pair may appear only once in a revision batch")
@@ -959,7 +929,7 @@ def _revision_batch(
     prepared: list[dict[str, Any]] = []
     verified_sources: list[tuple[Path, str]] = []
     source_cache: dict[Path, tuple[str, str]] = {}
-    paragraph_cache: dict[tuple[str, str, str | None], Any] = {}
+    paragraph_cache: dict[tuple[str, str, str | None], list[ParagraphText]] = {}
     identifiers: set[str] = set()
     ack_pairs: set[tuple[str, str]] = set()
     current_acknowledgements: dict[tuple[str, str], DecisionAcknowledgement] | None = None

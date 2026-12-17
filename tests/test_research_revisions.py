@@ -486,6 +486,9 @@ class TestResearchRevisions(unittest.TestCase):
             {"accept_moved": True},
             {"expected_source_sha256": "0" * 64, "accept_moved": True},
             {"expected_source_sha256": source_sha, "new_quote": "Missing quote"},
+            {"expected_source_sha256": source_sha, "new_quote": "reading room", "line": True},
+            {"expected_source_sha256": source_sha, "new_quote": "reading room", "line": 3},
+            {"expected_source_sha256": source_sha, "accept_moved": True, "line": 5},
         ):
             with self.subTest(bad_changes=bad_changes), self.assertRaises((ResearchError, ResearchConflictError)):
                 api.prepare_record_revisions(self.project, [{
@@ -506,9 +509,11 @@ class TestResearchRevisions(unittest.TestCase):
         }]
         preview = api.prepare_record_revisions(self.project, operations)
         self.assertTrue(preview["ready"])
+        before = Repository(self.project).snapshot().digest
         manuscript.write_bytes(manuscript.read_bytes() + b"\nLate concurrent edit.\n")
         with self.assertRaises(ResearchConflictError):
             api.apply_record_revisions(self.project, preview, expected_snapshot=preview["snapshot"])
+        self.assertEqual(Repository(self.project).snapshot().digest, before)
         manuscript.write_bytes(
             "## Chapter One\n\nAn introductory note.\n\nThe **reading room** opened in autumn 1924. 🦉 A visitor arrived.\n".encode()
         )
