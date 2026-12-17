@@ -251,9 +251,10 @@ def pane_ribbon(
 
 def chapter_link(
     chapter: int, text: object, *, flags: bool = False, css_class: str = "", layer: str = "",
+    paragraph: int | None = None,
 ) -> str:
-    """Link to a chapter with optional reader flag or measurement context."""
-    target = f"#ch-{int(chapter)}"
+    """Link to a chapter or a measured paragraph within it."""
+    target = f"#ch-{int(chapter)}" if paragraph is None else f"#p-{int(paragraph)}"
     classes = f' class="chapter-link{(" " + esc(css_class)) if css_class else ""}"'
     context = ' data-flags="1"' if flags else ""
     if layer:

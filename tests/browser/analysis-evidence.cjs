@@ -1536,6 +1536,15 @@ async function verifyInlineMarkPreferences(browser, url) {
         await passage.scrollIntoViewIfNeeded();
         await page.waitForFunction(() => [...(CSS.highlights.get('lixity-analysis-evidence') || [])]
           .some(range => range.toString() === 'klirrte'));
+        assert.ok(await passage.evaluate(node => LixityAnalysisEvidence.inspectSpan(node, 'sensory', 0)));
+        await page.locator('#analysis-evidence-trial').press('Enter');
+        const trial = page.locator('.reader-sentence-trial');
+        assert.equal(await trial.locator('mark').textContent(), 'Das Glas klirrte.');
+        await trial.locator('button').press('Enter');
+        assert.equal(await trial.locator('p[aria-live]').innerText(), 'Mara zögerte. Sie blieb stehen.');
+        await page.keyboard.press('Escape');
+        await trial.waitFor({state:'hidden'});
+        assert.equal(await page.locator('#style-layer').inputValue(), 'sensory');
         assert.equal(await page.locator('#analysis-comparison-enabled').isChecked(), true);
       }
       await marksEnabled(page, false);
@@ -1733,7 +1742,7 @@ language = LOCALE
 manuscript = project / 'legend.md'
 prose = '## Synthetic legend chapter\n\nI feel the rain.\n\nThe gate was opened slowly beside the quiet garden.\n\nWait. The keeper watches the courtyard and listens.\n'
 if language == 'de':
-    prose += '\nDas Glas klirrte.\n'
+    prose += '\nMara zögerte. Das Glas klirrte. Sie blieb stehen.\n'
 if language == 'generic':
     prose += '\n'.join('\nThe keeper tends the garden, opens the gate, and walks away.' for _ in range(28))
 manuscript.write_text(prose, encoding='utf-8')

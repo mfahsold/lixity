@@ -191,16 +191,16 @@ function rememberPassageLocation(target) {
   } catch (_) { /* Navigation still works when history changes are restricted. */ }
 }
 
-function rememberCharacterLink(link) {
+function rememberReviewLink(link) {
   if (!link) return;
   window.LixityReadingThread?.rememberCue({
-    label: "reading_back_characters",
+    label: "reading_back_" + link.closest("section.panel").id,
     valid: function() {
       var state = window.LixityWorkbench.state();
       return link.isConnected && state.view === "analysis" && state.surface === "document";
     },
     restore: function() {
-      rememberPassageLocation(link.closest("#characters"));
+      rememberPassageLocation(link.closest("section.panel"));
       scrollAndFlash(link, {behavior: "instant", block: "center"});
       link.focus({preventScroll: true});
     }
@@ -234,7 +234,7 @@ function scrollAndFlash(target, options) {
       contextTool: options.contextTool
     });
   }
-  rememberCharacterLink(options.characterLink);
+  rememberReviewLink(options.reviewLink);
   if (target.closest("#chapters") && typeof revealPassageScope === "function") revealPassageScope(target);
   if (window.LixityReader && window.LixityReader.cancelRestore) window.LixityReader.cancelRestore();
   if (window.LixityAnalysisNavigation) window.LixityAnalysisNavigation.reveal(target);

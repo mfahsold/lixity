@@ -589,6 +589,11 @@ def _dialogue_run(
     return (
         '<div class="ctl-guidance dialogue-run">'
         f'<p class="ctl-note">{esc(summary)}</p>'
+        f'<details class="dialogue-preview" hidden="" data-count="{min(length, 3)}">'
+        f'<summary>{esc(label(labels, "dlg_run_compare"))}</summary>'
+        f'<label><input type="checkbox" aria-controls="dialogue-opening" />{esc(label(labels, "dlg_run_later"))}</label>'
+        '<div id="dialogue-opening"></div>'
+        f'<p class="ctl-note">{esc(label(labels, "dlg_run_question"))}</p></details>'
         f'<a class="ctl" href="#p-{best}" data-jump="#p-{best}" data-layer="dialogue">'
         f'{esc(label(labels, "dlg_run_read"))}</a></div>'
     )
@@ -1720,25 +1725,31 @@ def _showing_distribution(
 
 def _sensory_transition(
     chapters: Sequence[Mapping[str, Any]], L: Callable[[str], str], N: Callable[..., str],
+    paragraphs: Sequence[ParagraphProfile],
 ) -> str:
     """Compare adjacent chapters only. Keep the first largest change at display precision."""
     best = 0
-    links = ""
+    selected = None
     for left, right in pairwise(chapters):
         if not all(c.get("comparable") and c.get("sensory_density") is not None for c in (left, right)):
             continue
         change = abs(round(left["sensory_density"] * 100) - round(right["sensory_density"] * 100))
         if change > best:
             best = change
-            links = " → ".join(
-                chapter_link(
-                    c["chapter_num"], f'{L("chapter")} {c["chapter_num"]} · {N(c["sensory_density"], 2)}',
-                    layer="sensory",
-                )
-                for c in (left, right)
-            )
-    if not links:
+            selected = left, right
+    if not selected:
         return ""
+    first: dict[int, int] = {}
+    for index, paragraph in enumerate(paragraphs):
+        if paragraph.sensory_density > 0:
+            first.setdefault(paragraph.chapter_num, index)
+    links = " → ".join(
+        chapter_link(
+            c["chapter_num"], f'{L("chapter")} {c["chapter_num"]} · {N(c["sensory_density"], 2)}',
+            layer="sensory", paragraph=first.get(c["chapter_num"]) if c["sensory_density"] else None,
+        )
+        for c in selected
+    )
     return (
         f'<p class="ctl-note sensory-transition">{L("sensory_transition")}<br />'
         f'{links}<br />{L("sensory_question")}</p>'
@@ -1752,6 +1763,7 @@ def render_showing_panel(
     *,
     short_sentence_max: int | None = None,
     available_layers: frozenset[str] | None = None,
+    paragraphs: Sequence[ParagraphProfile] = (),
 ) -> str:
     """Render the manuscript-relative signal groups without a narrative verdict."""
     if not (showing and showing.get("chapter_list")):
@@ -1778,7 +1790,7 @@ def render_showing_panel(
     parts.append(f'<p class="ctl-note">{context_note}</p></details>')
     parts.append(_showing_actions(showing_chapters, labels, L, short_sentence_max, available_layers))
     if showing.get("sensory_density_mean") is not None and (available_layers is None or "sensory" in available_layers):
-        parts.append(_sensory_transition(showing_chapters, L, N))
+        parts.append(_sensory_transition(showing_chapters, L, N, paragraphs))
     if available_layers is not None and not COMPARISON_LAYERS.issubset(available_layers):
         parts.append(f'<p class="ctl-note">{L("layer_language_unavailable")}</p></section>')
         return "".join(parts)

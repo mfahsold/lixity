@@ -65,12 +65,26 @@ print(json.dumps(documents))
         assert.equal(await read.getAttribute('href'), '#p-15');
         assert.ok((await run.innerText()).includes('16'));
         assert.equal(await run.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+        const trial = run.locator('.dialogue-preview');
+        await trial.locator('summary').press('Enter');
+        const later = trial.getByRole('checkbox');
+        const lines = trial.locator('#dialogue-opening p:visible');
+        const original = await lines.allTextContents();
+        assert.equal(original.length, 3);
+        assert.equal(original[0], await page.locator('#p-15 .ptext-inner > p').textContent());
+        await later.press('Space');
+        assert.deepEqual(await lines.allTextContents(), original.slice(1));
+        assert.ok(await trial.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
         await read.focus();
         await page.keyboard.press('Enter');
         await page.waitForFunction(() => document.getElementById('p-15').getBoundingClientRect().top < innerHeight);
         assert.equal(await page.locator('#style-layer').inputValue(), 'dialogue');
-        await page.locator('#workbench-overview-open').click();
-        await openAnalysisSection(page, 'dialogue');
+        await page.locator('#workbench-return').press('Enter');
+        assert.ok(await read.evaluate(node => node === document.activeElement));
+        assert.equal(await later.isChecked(), true);
+        await later.press('Space');
+        assert.deepEqual(await lines.allTextContents(), original);
+        await trial.locator('summary').press('Enter');
         const chart = page.locator('#dialogue .dist.scrollable');
         const rows = chart.locator('.row');
         assert.deepEqual(await rows.evaluateAll(items => items.map(item => item.dataset.jump)),

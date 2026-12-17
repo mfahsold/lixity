@@ -53,11 +53,11 @@ function activate(el) {
   if (el.hasAttribute("data-layer")) selectAnalysisMetric(key);
   var jump = el.getAttribute("data-jump");
   var target = jump ? document.querySelector(jump) : null;
-  var character = el.closest(".character-review");
-  if (target && (key || character) && target.closest("#chapters")) rememberPassageLocation(target);
+  var review = el.closest(".character-review, .dialogue-run, .sensory-transition");
+  if (target && (key || review) && target.closest("#chapters")) rememberPassageLocation(target);
   if (target) scrollAndFlash(target, {
     analysisVisible: el.hasAttribute("data-layer") ? true : undefined,
-    characterLink: character ? el : null
+    reviewLink: review ? el : null
   });
 }
 
@@ -1757,4 +1757,26 @@ function syncSelectPills(selectId) {
     }).observe(scopeStatus, { childList: true, characterData: true, subtree: true });
   }
 
+})();
+
+// Use the reader's own text, stopping at a structural break or a missing paragraph.
+(function setupDialoguePreview() {
+  var preview = document.querySelector(".dialogue-preview");
+  if (!preview) return;
+  var panel = document.querySelector(preview.parentElement.querySelector("a[data-jump]").dataset.jump);
+  var lines = [];
+  while (panel?.matches(".ptext") && lines.length < Number(preview.dataset.count)) {
+    var text = paragraphContent[panel.id]?.[0];
+    if (!text) break;
+    var line = document.createElement("p");
+    line.textContent = text;
+    lines.push(line);
+    panel = panel.nextElementSibling;
+  }
+  if (lines.length < 2) return;
+  var later = preview.querySelector("input");
+  preview.querySelector("#dialogue-opening").append(...lines);
+  lines[0].hidden = later.checked;
+  later.addEventListener("change", function() { lines[0].hidden = later.checked; });
+  preview.hidden = false;
 })();

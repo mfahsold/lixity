@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Compare a dialogue opening with a later start. Follow sensory details to
+  the first measured paragraph, try hiding the sentence around a marked
+  word and return to the same overview link.
+
 - Follow character mentions to specific paragraphs, compare mentions on
   either side of a gap and return to the same link in the character overview.
 

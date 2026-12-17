@@ -497,10 +497,16 @@
     }
   }
   function trialAction(entry, key, span) {
-    if (!entry.pinned || key !== "asl" || !span || !window.LixityReader?.inspectPassage) return null;
-    var preview = verifiedSentences(entry.record);
+    if (!entry.pinned || !span || !window.LixityReader?.inspectPassage) return null;
+    if (key !== "asl" && key !== "sensory") return null;
+    var record = entry.record;
+    if (key === "sensory") record.prepareLayer(record.evidence.layers, record.layers, "asl");
+    var preview = verifiedSentences(record);
     if (!preview) return null;
-    var index = preview.spans.indexOf(span);
+    var index = preview.spans.findIndex(function(sentence) {
+      return sentence.start <= span.start && span.end <= sentence.end;
+    });
+    if (index < 0) return null;
     return html`<div class="analysis-evidence-edit-row">
       <button type="button" class="ctl" id="analysis-evidence-trial" onClick=${function(event) {
         if (card !== entry) return;

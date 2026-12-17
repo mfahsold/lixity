@@ -292,7 +292,17 @@ In **Quotes and marked speech**, choose **Read the passage** to revisit the
 longest stretch of consecutive paragraphs with a high share of quoted words
 within a chapter. The link appears when at least two such paragraphs occur
 together. The short count covers whole paragraphs, including narration.
-Try reading past one line. Does the silence change who controls the exchange?
+Choose **Compare two openings** and read the first two or three paragraphs.
+Select **Start one paragraph later**. Who sets the course of the conversation
+now? Clear the box to read the original opening. **Read the passage** takes
+you to the complete passage. **Back to dialogue** returns to the comparison
+with your choice intact. A paragraph can include narration or several voices.
+
+In the word pattern panel, follow either chapter link under sensory details.
+When a counted example is available, the link opens its paragraph. Pin a
+marked word and try reading without the sentence that contains it. What can
+you still hear or see? The preview needs at least two sentences in the
+paragraph. **Back to sensory details** returns to the chapter comparison.
 
 Use Zotero to manage your source library and Lixity to retain selected evidence,
 record claims and decisions, and link them to manuscript passages. The

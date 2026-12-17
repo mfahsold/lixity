@@ -36,6 +36,7 @@ def test_dialogue_review_respects_chapter_boundaries_and_project_thresholds():
     labels = get_language_profile("en").labels
     html = render_dialogue_panel(report, labels, "en", paragraphs=analysis.paragraphs, paragraph_share=0.5)
     assert 'href="#p-1"' in html
+    assert 'data-count="2"' in html
     assert labels["dlg_run_summary"].format(chapter=2, paragraphs=2, short=1, count=2) in html
     one = render_dialogue_panel({**report, "short_turn_max_words": 1}, labels, "en", paragraphs=analysis.paragraphs)
     assert "up to 1 word)" in one
@@ -905,3 +906,27 @@ def test_character_reader_links_follow_aliases_and_fall_back_for_unaligned_prose
     crossing = reader_character_report(text, ResolvedCharacters({r"Mara\.\s+Mara": "Mai"}), config, paragraphs)
     assert crossing["figures"][0]["mentions"] == 1
     assert "reader_paragraphs" not in crossing["figures"][0]
+
+
+def test_sensory_links_use_first_measured_paragraph_or_keep_the_chapter():
+    from dataclasses import replace
+
+    from lixity.config import resolve_thresholds
+    from lixity.pipeline import analyze_document
+
+    analysis = analyze_document(
+        "## A\n\nOne.\n\nTwo.\n\nThree.\n\n## B\n\nFour.",
+        CorpusConfig(language="en"), resolve_thresholds(project_config={}),
+    )
+    paragraphs = [replace(p, sensory_density=value) for p, value in zip(
+        analysis.paragraphs, [0, 1, 2, 0], strict=True,
+    )]
+    report = {"chapter_list": [
+        {"chapter_num": 1, "comparable": True, "sensory_density": 1},
+        {"chapter_num": 2, "comparable": True, "sensory_density": 0},
+    ], "sensory_density_mean": 0.5}
+    html = render_showing_panel(report, get_language_profile("en").labels, "en", paragraphs=paragraphs)
+    panel = ElementTree.fromstring(html)  # noqa: S314
+    links = panel.findall(".//p[@class='ctl-note sensory-transition']/a")
+    assert [a.get("href") for a in links] == ["#p-1", "#ch-2"]
+    assert all(a.get("data-layer") == "sensory" for a in links)

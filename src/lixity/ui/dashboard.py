@@ -2081,7 +2081,7 @@ class _DashboardRenderer:
         sentence_bounds = metrics.sentence_dist._word_bounds if metrics is not None else None
         parts.append(render_showing_panel(
             self.data.content.showing, labels, language_key, short_sentence_max=sentence_bounds[0] if sentence_bounds else None,
-            available_layers=self.data.paragraph_available_layers,
+            available_layers=self.data.paragraph_available_layers, paragraphs=paragraphs if self.has_reading else (),
         ))
         parts.append(render_characters_panel(self.data.content.characters, chapters, labels, language_key))
         parts.append(self.motifs_panel)
