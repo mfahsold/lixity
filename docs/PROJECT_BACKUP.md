@@ -8,6 +8,7 @@ of saved files during copying.
 | --- | --- |
 | Selected manuscript, explicitly selected settings and assets, and any accepted research | `lixity project-backup` and `lixity project-restore` |
 | Listening editions, selections and alternative takes for the selected manuscript | Add `--include-audio-editions` to `project-backup` |
+| Saved print and e-book review fingerprints for one manuscript (development build) | Add `--include-edition-proofs` to `project-backup` |
 | Private submission PDFs, requirements and correspondence for one manuscript (development build) | Add `--include-submissions` to `project-backup` |
 | Prior saved text and unresolved editor drafts for the selected manuscript | Add `--include-recovery` to `project-backup` |
 | Accepted research history and retained sources, with root `lixity.toml` when present | [Research archive export and restoration](research/USAGE.md#export-and-restoration) |
@@ -119,6 +120,35 @@ undo history, historical analysis measurements and save retry receipts remain
 outside the bundle. If a copy matters, verify it appears in a restored test
 project. To move a project with recovery copies to a different path, restore
 the bundle directly at that path.
+
+## Move saved print and e-book reviews (development build)
+
+Stop project writers first. To keep review matches after a move, select the
+same manuscript path and all root settings files in use. For example, if
+the only settings file is `lixity.toml`, run
+
+```sh
+lixity project-backup --project ./novel --manuscript manuscript.md \
+  --settings lixity.toml --include-edition-proofs --output ./review-backup
+lixity project-restore --from ./review-backup --to ./restored-novel
+```
+
+Open the restored project and select the original files under **Project →
+Self-publishing · Check editions**. Choose **Find saved review**. The option
+includes the selected manuscript’s local review fingerprints across revisions.
+Copy the book and cover files separately. The backup is unencrypted.
+
+A changed manuscript, file, title, language or project configuration can
+prevent a match. Reviews saved before portable receipts were introduced
+remain bound to their original location. Save those reviews again in the
+original project before moving it.
+
+This option selects `lixity-project-backup/5`. Both commands report
+`edition_proof_count`, including zero. You can combine it with recovery,
+audio, registered manuscripts and private submissions. Only
+`--include-submissions` includes recipient records and submission PDFs.
+The restore command checks receipt contents, names, inventory and count
+before creating the destination. These checks do not authenticate the author.
 
 ## Include private submissions (development build)
 

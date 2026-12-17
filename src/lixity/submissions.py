@@ -114,6 +114,15 @@ class EditionProof(BaseModel):
     cover_sha256: Digest
 
 
+class EditionReceipt(EditionProof):
+    project_token: Digest
+
+    def content(self) -> bytes:
+        if self.book_sha256 == self.cover_sha256:
+            raise ValueError("Choose distinct book and cover files")
+        return _json.dumps_bytes(self.model_dump(), sort_keys=True)
+
+
 class SubmissionHistory:
     """One local history per project-relative manuscript, across content revisions."""
 
@@ -136,10 +145,12 @@ class SubmissionHistory:
                 path.mkdir(mode=0o700, exist_ok=True)
         return path
 
+    @property
+    def proof_directory(self) -> Path:
+        return self._directory(area="edition-proofs")
+
     def edition_proof(self, proof: EditionProof, token: str, *, save: bool) -> bool:
-        if proof.book_sha256 == proof.cover_sha256:
-            raise ValueError("Choose distinct book and cover files")
-        data = _json.dumps_bytes({"project_token": token, **proof.model_dump()}, sort_keys=True)
+        data = EditionReceipt(project_token=token, **proof.model_dump()).content()
         path = self._directory(create=save, area="edition-proofs") / f"{digest(data)}.json"
         if path.is_symlink():
             raise ValueError("Unsafe edition proof")

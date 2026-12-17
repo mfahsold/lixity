@@ -359,3 +359,72 @@ def test_submission_backup_covers_older_history_and_rejects_bad_count(tmp_path: 
     with pytest.raises(ResearchError, match="count"):
         project_backup.restore(bundle, tmp_path / "incomplete")
     assert not (tmp_path / "incomplete").exists()
+
+
+def test_portable_edition_reviews_are_separate_from_private_submissions(tmp_path, capsys):
+    from lixity.server.pdf_context import manuscript_pdf_token
+    from lixity.style_fingerprint import FingerprintThresholds
+    from lixity.submissions import EditionProof, SubmissionHistory
+
+    def identity(root, portable=True):
+        return manuscript_pdf_token(str(root / "book.md"), project_root=root, language="en",
+                                    title="Book", thresholds=FingerprintThresholds(), portable_receipt=portable)
+
+    project = tmp_path / "original"
+    project.mkdir()
+    (project / "lixity.toml").write_text('language = "en"\n')
+    proof = EditionProof(kind="print", source_sha256="a" * 64, book_sha256="b" * 64, cover_sha256="c" * 64)
+    for name in ("other.md", "book.md"):
+        (project / name).write_text("Synthetic prose.")
+        history = SubmissionHistory(project, project / name)
+        history.edition_proof(proof, identity(project), save=True)
+    history.edition_proof(proof.model_copy(update={"kind": "digital"}), identity(project), save=True)
+    default = tmp_path / "default"
+    project_backup.backup(project, default, manuscript="book.md", include_submissions=True)
+    assert not (default / "files/.lixity/edition-proofs").exists()
+    bundle, restored = tmp_path / "private", tmp_path / "restored"
+    assert main(["project-backup", "--project", str(project), "--manuscript", "book.md",
+                 "--settings", "lixity.toml", "--include-edition-proofs", "--output", str(bundle)]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["schema_version"] == "lixity-project-backup/5"
+    assert result["edition_proof_count"] == 2 and "submission_count" not in result
+    assert project_backup.restore(bundle, restored)["edition_proof_count"] == 2
+    assert identity(project, False) != identity(restored, False)
+    copy = SubmissionHistory(restored, restored / "book.md")
+    assert copy.edition_proof(proof, identity(restored), save=False)
+    (restored / "lixity.toml").write_text('language = "de"\n')
+    assert not copy.edition_proof(proof, identity(restored), save=False)
+    marker = bundle / "BACKUP.json"
+    manifest = json.loads(marker.read_bytes())
+    manifest["edition_proof_count"] = True
+    marker.write_text(json.dumps(manifest))
+    with pytest.raises(ResearchError, match="count"):
+        project_backup.restore(bundle, tmp_path / "incomplete")
+    assert not (tmp_path / "incomplete").exists()
+
+
+def test_edition_backup_validates_receipts_even_with_updated_checksums(tmp_path):
+    from lixity.submissions import EditionProof, SubmissionHistory
+
+    project = tmp_path / "original"
+    project.mkdir()
+    source = project / "story.md"
+    source.write_text("Synthetic manuscript.")
+    history = SubmissionHistory(project, source)
+    proof = EditionProof(kind="digital", source_sha256="a" * 64, book_sha256="b" * 64, cover_sha256="c" * 64)
+    history.edition_proof(proof, "d" * 64, save=True)
+    bundle = tmp_path / "bundle"
+    project_backup.backup(project, bundle, manuscript=source.name, include_edition_proofs=True,
+                          include_submissions=True, include_audio_editions=True, include_recovery=True)
+    result = project_backup.restore(bundle, tmp_path / "restored")
+    assert result["edition_proof_count"] == 1 and result["submission_count"] == 0
+    assert result["audio_editions_included"] and result["recovery_count"] == 0
+    receipt, = (bundle / "files/.lixity/edition-proofs").glob("*/*.json")
+    receipt.write_bytes(receipt.read_bytes().replace(b"b" * 64, b"a" * 64))
+    marker = bundle / "BACKUP.json"
+    manifest = json.loads(marker.read_bytes())
+    manifest["files"][receipt.relative_to(bundle).as_posix()] = project_backup._digest(receipt)
+    marker.write_text(json.dumps(manifest))
+    with pytest.raises(ResearchError, match="proof"):
+        project_backup.restore(bundle, tmp_path / "bad")
+    assert not (tmp_path / "bad").exists()

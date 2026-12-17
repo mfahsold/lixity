@@ -1329,13 +1329,13 @@ After checking the box, choose **Save review** to remember the exact pair.
 Later, select both files again and choose **Find saved review** with the box
 unchecked. A match reports your previous review. It never checks the box for
 you. Clearing the selection leaves the saved record intact. A different
-project location, settings, manuscript revision or file can prevent a match.
+project configuration, manuscript revision or file can prevent a match.
 
 The browser fingerprints each file locally (up to 64 MiB per file for this
 step). The project stores the edition type and fingerprints under
 `.lixity/edition-proofs/`. No file names or book files are sent or copied.
-Keep that directory private. Project backups including `--include-submissions`
-currently omit these records. A match cannot verify the book contents,
+Keep that directory private. To move saved reviews, [include edition proofs](PROJECT_BACKUP.md#move-saved-print-and-e-book-reviews-development-build)
+and the active settings files in your project backup. A match cannot verify the book contents,
 certify compliance with a distributor’s requirements or publish your book.
 
 ## Prepare a submission (development build)

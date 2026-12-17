@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Move saved print and digital review fingerprints with
+  `project-backup --include-edition-proofs`. Schema 5 keeps this choice
+  independent of private submission history.
+
 - Save a local review for a specific print or digital file pair and find it
   again after reopening the same project and manuscript revision.
 

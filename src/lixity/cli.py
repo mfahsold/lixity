@@ -1656,6 +1656,8 @@ def _add_backup_options(p: argparse.ArgumentParser, name: str) -> bool:
         p.add_argument("--attachment", action="append", default=[], help="Selected project-relative file; repeatable")
         p.add_argument("--include-manuscript-editions", action="store_true", help="Include registered manuscripts, project settings and chapter review baselines")
         p.add_argument("--include-audio-editions", action="store_true", help="Include listening editions and their recordings for this manuscript")
+        p.add_argument("--include-edition-proofs", action="store_true",
+                       help="Include saved print and e-book review fingerprints for this manuscript")
         p.add_argument("--include-submissions", action="store_true",
                        help="Include private submission PDFs, requirements and notes for this manuscript")
         p.add_argument("--include-recovery", action="store_true", help="Include private recovery copies for this manuscript")
@@ -2389,7 +2391,7 @@ def _run_project_backup(args: argparse.Namespace) -> int:
         if args.command == "project-backup":
             backup_result = project_backup.backup(args.project, args.output,
                 manuscript=args.manuscript, settings=args.settings, attachments=args.attachment,
-                include_submissions=args.include_submissions,
+                include_submissions=args.include_submissions, include_edition_proofs=args.include_edition_proofs,
                 include_recovery=args.include_recovery, include_audio_editions=args.include_audio_editions,
                 include_manuscript_editions=args.include_manuscript_editions)
         else:

@@ -64,7 +64,7 @@ def research_context_token(project_root: str | Path | None) -> str:
 def manuscript_pdf_token(
     source_input: str | None, *, project_root: str | Path | None,
     language: str, title: str | None, thresholds: FingerprintThresholds,
-    config_bytes: bytes | None = None,
+    config_bytes: bytes | None = None, portable_receipt: bool = False,
 ) -> str:
     """Bind a download to selected server metadata without exposing local paths.
 
@@ -80,5 +80,8 @@ def manuscript_pdf_token(
         "title": title, "thresholds": asdict(thresholds),
         "configuration": _project_config_context(root, config_bytes),
     }
+    if portable_receipt:
+        context["root"] = "."
+        context["source"] = source.relative_to(root).as_posix()
     encoded = json.dumps(context, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()

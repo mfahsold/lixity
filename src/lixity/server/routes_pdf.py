@@ -17,6 +17,7 @@ from ..workspace_labels import workspace_labels_for
 from ._base import ResponseMixin
 from .constants import MAX_DASHBOARD_SOURCE_BYTES
 from .middleware import SelectedManuscriptContext, load_selected_project_config
+from .pdf_context import manuscript_pdf_token
 
 DOSSIER_PDF_PATH = "/api/research/dossier-pdf"
 
@@ -154,7 +155,14 @@ class PdfRoutesMixin(ResponseMixin):
             if FileUtils.read_source_snapshot(ctx.source, maximum=MAX_DASHBOARD_SOURCE_BYTES)[1] != proof.source_sha256:
                 self._error("The manuscript changed during review", 409)
                 return
-            found = history.edition_proof(proof, ctx.token, save=save)
+            identity = manuscript_pdf_token(
+                ctx.source, project_root=ctx.root, language=ctx.language, title=ctx.title,
+                thresholds=ctx.thresholds, portable_receipt=True,
+            )
+            found = history.edition_proof(proof, identity, save=save)
+            if not found:
+                # Earlier local receipts used the absolute selection token.
+                found = history.edition_proof(proof, ctx.token, save=False)
         self._json({"ok": True, "found": found})
 
     def _submission_activity(
