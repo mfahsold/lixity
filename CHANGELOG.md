@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Show the changes in a verified paragraph when previewing a workshop edit
+  or a sentence cut, even in a long novel. Jump to the wording in the full draft.
+
 - Resume the last active draft and its selection when returning to a workshop exercise or reader paragraph.
 
 - Keep the active workshop draft and text selection in view when the window narrows.

@@ -33,7 +33,11 @@ the document stays open and the source is unchanged. In the public demo, copy
 your version before reloading.
 
 In an editable project, change A or B and choose the version to keep.
-Select **Preview in manuscript** to read it in context. Check the surrounding
+Select **Preview in manuscript** to read it in context. **Text changes**
+opens at the first difference when Lixity can compare the verified paragraph.
+Select **Draft to review** beside an excerpt to jump to the change in the
+full draft. Editing the full draft switches back to the whole manuscript
+comparison and its size limits. Check the surrounding
 paragraphs, then choose **Use as draft**. The editor pauses automatic saving
 until you choose **Save this draft**. Close the editor to refresh the analysis.
 If you saved the preview unchanged as a single paragraph, the reader reopens

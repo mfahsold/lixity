@@ -265,12 +265,13 @@
   comparisonText.append(comparisonTextHeading, comparisonTextPairs);
 
   const comparisonTextLimit = 240_000;
-  function changeRanges(before, after) {
+  let passageChanges = null;
+  function changeRanges(before, after, offset = 0) {
     if (before.length + after.length > comparisonTextLimit) return null;
     const parts = window.Diff.diffWordsWithSpace(before, after, {maxEditLength: 512, timeout: 40});
     if (!parts) return null;
     const changes = [];
-    const end = [0, 0];
+    const end = [offset, offset];
     let start = null;
     for (const part of parts) {
       if (!part.added && !part.removed) {
@@ -302,6 +303,24 @@
     return excerpt;
   }
 
+  function revealComparisonRange(field, start, end) {
+    field.focus({preventScroll: true});
+    field.setSelectionRange(start, end);
+    if (field.scrollHeight <= field.clientHeight) return;
+    // Selection alone does not scroll a textarea. Measure the wrapped prefix
+    // at its actual text width without modifying the draft or its undo stack.
+    const probe = document.createElement('textarea');
+    const style = getComputedStyle(field);
+    const width = field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    probe.style.cssText = 'position:absolute;visibility:hidden;box-sizing:content-box;height:0;min-height:0;overflow:hidden';
+    probe.style.width = width + 'px';
+    probe.value = field.value.slice(0, start + 1);
+    field.after(probe);
+    const height = probe.scrollHeight;
+    probe.remove();
+    field.scrollTop = Math.max(0, height - field.clientHeight / 2);
+  }
+
   function renderTextComparison() {
     comparisonTextPairs.replaceChildren();
     const [base, current, draft] = comparisonFields.map(({field}) => field.value);
@@ -311,7 +330,7 @@
       const fields = [comparisonFields[left].field, comparisonFields[right].field];
       const [before, after] = fields.map(field => field.value);
       if (before === after) continue;
-      const changes = changeRanges(before, after);
+      const changes = right === 2 && passageChanges ? passageChanges : changeRanges(before, after);
       const pair = document.createElement('div');
       pair.className = 'manuscript-comparison-pair';
       pair.setAttribute('role', 'group');
@@ -358,8 +377,7 @@
             jump.className = 'ctl';
             jump.textContent = comparisonFields[side ? right : left].nameLabel.textContent;
             jump.addEventListener('click', () => {
-              field.focus({preventScroll: true});
-              field.setSelectionRange(start, end);
+              revealComparisonRange(field, start, end);
               const padding = parseFloat(getComputedStyle(comparisonBody).scrollPaddingBlockStart) || 0;
               comparisonBody.scrollBy({
                 top: field.getBoundingClientRect().top - comparisonBody.getBoundingClientRect().top - padding,
@@ -373,7 +391,8 @@
           }));
         }
         navigation.append(previous, counter, next);
-        pair.append(navigation, excerpts);
+        if (changes.length > 1) pair.append(navigation);
+        pair.append(excerpts);
         showChange();
       }
       comparisonTextPairs.append(pair);
@@ -467,8 +486,7 @@
     renderTextComparison();
     comparison.showModal();
     const field = comparisonFields[0].field;
-    field.focus({preventScroll: true});
-    field.setSelectionRange(start, end);
+    revealComparisonRange(field, start, end);
     field.scrollIntoView({block:'nearest', behavior:'instant'});
     return '';
   }
@@ -484,8 +502,13 @@
         !quote || lines.slice(start - 1, end).join('\n') !== quote) {
       throw new Error(L('editor_compare_passage_mismatch'));
     }
+    // Only this verified span can differ. Keep textarea offsets absolute even
+    // when the same paragraph occurs elsewhere in a book-length manuscript.
+    let offset = 0;
+    for (let i = 0; i < start - 1; i++) offset += lines[i].length + 1;
+    const changes = changeRanges(quote, replacement, offset);
     lines.splice(start - 1, end - start + 1, replacement);
-    return lines.join('\n');
+    return {text: lines.join('\n'), changes};
   }
   const compareVersions = (proposal) => readVersion(async ({signal, revision, selected, isCurrent}) => {
     const current = await request('/manuscript-edit', null, {signal});
@@ -494,7 +517,9 @@
     if (!isCurrent()) return;
     if (current.document !== snapshot.document || recovered && recovered.document !== snapshot.document) throw new Error(comparisonWords[8]);
     const buffer = editor.text();
-    const draft = proposal ? proposedText(current, buffer, proposal) : recovered ? recovered.text : buffer;
+    const passage = proposal ? proposedText(current, buffer, proposal) : null;
+    const draft = passage?.text ?? recovered?.text ?? buffer;
+    passageChanges = passage?.changes ?? null;
     if (proposal && readerPosition.review) readerPosition.review.preview = draft;
     comparisonSnapshot = current;
     comparisonBuffer.open = false;
@@ -509,12 +534,15 @@
     comparisonSettings = null;
     comparisonFields.forEach(({summary}) => {summary.textContent = L('editor_compare_metrics_loading');});
     comparisonChapters.hidden = true;
-    comparisonText.open = false;
+    comparisonText.open = Boolean(passageChanges?.length);
     renderTextComparison();
     comparison.showModal();
     refreshComparisonMeasurements();
     if (window.LixityMotion && window.LixityMotion.surface) window.LixityMotion.surface(comparisonGrid);
-    comparisonCancel.focus();
+    if (comparisonText.open) {
+      comparisonTextHeading.focus({preventScroll: true});
+      comparisonTextHeading.scrollIntoView({block:'start', behavior:'instant'});
+    } else comparisonCancel.focus();
   });
   const compareBtn = button(comparisonWords[1], 'manuscript-compare', () => compareVersions(),
     L('editor_compare_versions_help'), {icon: 'git-compare'});
@@ -983,6 +1011,7 @@
   });
   comparisonFields[2].field.addEventListener('input', () => {
     if (!comparison.open || !comparisonSnapshot) return;
+    passageChanges = null;
     notifyDesktopDirty();
     renderTextComparison();
     cancelComparisonMeasurements();

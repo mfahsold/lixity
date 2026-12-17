@@ -51,6 +51,46 @@ async function checkSentenceOmission(browser) {
   }
 }
 
+async function checkLongPassagePreview(browser) {
+  const line = 'Mara waited. She must go. Jonas knocked.';
+  const prefix = '# Chapter\n\nA quiet morning beside the river.\n\n' + line + '\n\n' +
+    ('A very long morning beside the river. '.repeat(30) + '\n\n').repeat(110) + '😀 Another day.\n\n';
+  const original = prefix + line + '\n';
+  const project = await startEditorProject(original, {prefix:'lixity-long-preview-'});
+  const page = await browser.newPage({viewport:{width:320,height:568}});
+  page.setDefaultTimeout(15000);
+  try {
+    await page.goto(project.base);
+    await page.locator('#chapters .ptext').last().locator('.reader-paragraph-actions').click();
+    await page.locator('#manuscript-context-menu [data-reader-action=values]').click();
+    await page.locator('#reader-inspector [data-reader-action=workshop]').click();
+    await page.locator('#workshop-b-text').fill(line.replace('waited', 'slept'));
+    await page.locator('#workshop-b button').first().click();
+    await page.locator('#workshop-preview-draft').click();
+    const text = page.locator('#manuscript-comparison-text');
+    await text.locator('mark').first().waitFor();
+    assert.deepEqual(await text.locator('mark').allTextContents(), ['waited', 'slept']);
+    assert.ok(await text.evaluate(el => {
+      const body = el.closest('.modal-body').getBoundingClientRect();
+      return [...el.querySelectorAll('mark')].every(mark => {
+        const rect = mark.getBoundingClientRect();
+        return rect.top >= body.top && rect.bottom <= body.bottom;
+      });
+    }), 'Both changed words are in view on opening');
+    await text.locator('.manuscript-comparison-excerpt button').last().click();
+    const draft = page.locator('#manuscript-comparison-draft');
+    const start = prefix.length + line.indexOf('waited');
+    assert.deepEqual(await draft.evaluate(el => [el.selectionStart, el.selectionEnd]), [start, start + 5]);
+    assert.ok(await draft.evaluate(el => el.scrollTop + el.clientHeight >= el.scrollHeight - 2));
+    await draft.fill('Another draft.');
+    assert.equal(await text.locator('mark').count(), 0, 'Manual edits invalidate the passage preview');
+    assert.equal(fs.readFileSync(project.source, 'utf8'), original);
+  } finally {
+    await page.close();
+    await project.close();
+  }
+}
+
 async function checkWorkshopProposal(browser) {
   const line = 'The letter was written. It must go. It might wait. It must arrive.';
   const original = '# Chapter\n\nA quiet morning beside the river.\n\n' + line + '\n\n' + line + '\n';
@@ -203,6 +243,7 @@ async function holdRead(page, urlPattern) {
     browser = await (process.argv.includes('--firefox') ? launchFirefox() : launchChromium());
     await checkSentenceOmission(browser);
     await checkWorkshopProposal(browser);
+    await checkLongPassagePreview(browser);
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
     page.setDefaultTimeout(15000);
     await page.goto(base);
