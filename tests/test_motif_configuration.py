@@ -297,8 +297,11 @@ def test_pending_word_and_motif_settings_render_before_project_commit(tmp_path):
     assert 'id="frequent-words"' in document
     assert 'data-motif-group="word-' not in document
     assert 'data-word-exclusions=' in document
+    assert 'id="set-hidden-words"' in document
+    assert document.split('id="set-hidden-words"', 1)[1].split('</textarea>', 1)[0].endswith('>Rain')
     assert not (tmp_path / "lixity.toml").exists()
     exported = api.dashboard(source.read_text(), project_config=settings)
     assert 'data-word-exclusions=' not in exported
+    assert 'id="set-hidden-words"' not in exported
     assert 'Privatwort' not in exported
     assert 'data-motif-group="word-' not in exported

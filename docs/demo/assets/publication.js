@@ -5340,13 +5340,17 @@ function collectProjectDefaults(settings, payload) {
   return submitted;
 }
 
+function wordListValues(field) {
+  return field.value.split(/\s+/u).filter(Boolean);
+}
+
 function collectStarterChanges(settings, choice, payload, submitted) {
   var field = settings.querySelector("#set-starter-words");
   var custom = choice.value === "custom";
   if (choice.value === choice.dataset.initial && (!custom || field.value === (field.dataset.initial ?? field.defaultValue))) return;
   var value = choice.value === "1";
   if (custom) {
-    value = field.value.split(/\s+/u).filter(Boolean);
+    value = wordListValues(field);
     submitted.set(field, field.value);
   } else if (choice.dataset.initial === "custom") {
     value = JSON.parse(choice.dataset.presets)[choice.value];
@@ -5368,6 +5372,13 @@ function collectCorpusChanges(settings, payload) {
   });
   var starters = settings.querySelector("#set-starters");
   if (starters) collectStarterChanges(settings, starters, payload, submittedCorpusFields);
+  var hidden = settings.querySelector("#set-hidden-words");
+  if (hidden && hidden.value !== (hidden.dataset.initial ?? hidden.defaultValue)) {
+    payload.frequent_word_exclusions = {
+      ...JSON.parse(settings.dataset.wordExclusions), [settings.dataset.wordLanguage]: wordListValues(hidden)
+    };
+    submittedCorpusFields.set(hidden, hidden.value);
+  }
   return submittedCorpusFields;
 }
 

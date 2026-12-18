@@ -236,6 +236,15 @@ def _corpus_input_number(value: int | float, decimal_shift: int) -> str:
             if decimal_shift else str(value))
 
 
+def _word_list_field(control_id: str, title: str, hint: str, words: Sequence[str]) -> str:
+    value = esc("\n".join(words))
+    return form_field(
+        control_id, title,
+        f'<textarea class="ctl" id="{control_id}" rows="3" aria-describedby="{control_id}-help">{value}</textarea>',
+        note_html=f'<p class="ctl-note" id="{control_id}-help">{hint}</p>',
+    )
+
+
 def _starter_settings(labels: Mapping[str, str] | None, config: CorpusConfig, metrics: CorpusMetrics | None) -> str:
     if metrics is None or metrics._starter_hits is None or not metrics.total_sentences:
         return ""
@@ -260,12 +269,10 @@ def _starter_settings(labels: Mapping[str, str] | None, config: CorpusConfig, me
         "data-language": config.language, "data-initial": initial, "aria-describedby": "starter-help",
         "data-presets": json.dumps(presets, ensure_ascii=False),
     })
-    value = esc("\n".join(presets[0] if words is None else words))
     hidden = "" if inclusive is None else " hidden"
-    editor = form_field(
-        "set-starter-words", translated("settings_starters_words"),
-        f'<textarea class="ctl" id="set-starter-words" rows="3" aria-describedby="starter-note">{value}</textarea>',
-        note_html=f'<p class="ctl-note" id="starter-note">{translated("settings_starters_off")}</p>',
+    editor = _word_list_field(
+        "set-starter-words", translated("settings_starters_words"), translated("settings_starters_off"),
+        presets[0] if words is None else words,
     )
     return form_field(
         "set-starters", translated("settings_starters"), control,
@@ -275,15 +282,16 @@ def _starter_settings(labels: Mapping[str, str] | None, config: CorpusConfig, me
 
 
 def _corpus_detail_settings(
-    labels: Mapping[str, str] | None, config: CorpusConfig, language: str, metrics: CorpusMetrics | None,
+    labels: Mapping[str, str] | None, config: CorpusConfig | None, language: str, metrics: CorpusMetrics | None,
 ) -> str:
     translated = panel_label(labels)
+    defaults = config or CorpusConfig()
     fields = CorpusConfig.model_json_schema()["properties"]
     parts = [
         '<details class="settings-advanced" id="settings-corpus-details">',
         f'<summary>{translated("settings_corpus_details")}</summary>',
         f'<p class="ctl-note">{translated("settings_corpus_details_hint")}</p>',
-        _starter_settings(labels, config, metrics),
+        _starter_settings(labels, defaults, metrics),
     ]
     for group, keys in CORPUS_DETAIL_GROUPS.items():
         ordered = CORPUS_LIMIT_ORDERS.get(group, ())
@@ -297,7 +305,7 @@ def _corpus_detail_settings(
             field = fields[key]
             control_id = "set-corpus-" + key.replace("_", "-")
             decimal_shift = 2 if key == "dialogue_paragraph_share" else 0
-            value = _corpus_input_number(getattr(config, key), decimal_shift)
+            value = _corpus_input_number(getattr(defaults, key), decimal_shift)
             step = "1" if field["type"] == "integer" else "any"
             bounds = [f'{attribute}="{_corpus_input_number(field[bound], decimal_shift)}"' for bound, attribute in (
                 ("minimum", "min"), ("maximum", "max"), ("exclusiveMinimum", "min"),
@@ -320,6 +328,11 @@ def _corpus_detail_settings(
                 note_html=f'<p class="ctl-note" id="{control_id}-help">{hint} {default_note}</p>',
             ))
         parts.append("</div></fieldset>")
+    if config is not None and config.language != "auto":
+        parts.append(_word_list_field(
+            "set-hidden-words", translated("settings_hidden_words"), translated("settings_hidden_words_hint"),
+            config.frequent_word_exclusions.get(config.language, []),
+        ))
     parts.append("</details>")
     return "".join(parts)
 
@@ -365,7 +378,7 @@ def settings_form(
 ) -> str:
     translated = panel_label(labels)
     number_language = language_key or current_language
-    details = (_corpus_detail_settings(labels, corpus_config or CorpusConfig(), number_language, metrics)
+    details = (_corpus_detail_settings(labels, corpus_config, number_language, metrics)
                if author_setting_enabled and project_token else "")
 
     defaults = FingerprintThresholds()

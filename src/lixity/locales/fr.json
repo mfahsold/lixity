@@ -2053,6 +2053,8 @@
   "settings_dossier_inferred_character_limit_hint": "À 0, seuls les personnages configurés sont proposés. La limite ne s’applique pas aux noms configurés.",
   "settings_dossier_inferred_location_limit": "Nombre maximal de lieux déduits",
   "settings_dossier_inferred_location_limit_hint": "À 0, seuls les lieux de votre liste sont recherchés. La limite s’applique aux suggestions automatiques.",
+  "settings_hidden_words": "Mots à masquer dans la liste des mots fréquents",
+  "settings_hidden_words_hint": "Séparez les mots ou les noms par des espaces ou des sauts de ligne. Ce choix vaut pour cette langue du projet. Videz le champ pour réintégrer tous les mots.",
   "settings_starters": "Quels débuts de phrase compter à la première personne ?",
   "settings_starters_custom": "Liste personnalisée",
   "settings_starters_words": "Mots en début de phrase pour cette langue",

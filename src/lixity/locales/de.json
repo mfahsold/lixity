@@ -2053,6 +2053,8 @@
   "settings_dossier_inferred_character_limit_hint": "Bei 0 erscheinen nur hinterlegte Figuren. Für hinterlegte Namen gilt diese Grenze nicht.",
   "settings_dossier_inferred_location_limit": "Höchstzahl abgeleiteter Orte",
   "settings_dossier_inferred_location_limit_hint": "Bei 0 erscheinen nur hinterlegte Orte. Für die eigene Ortsliste gilt diese Grenze nicht.",
+  "settings_hidden_words": "Aus der Liste häufiger Wörter ausblenden",
+  "settings_hidden_words_hint": "Trenne Wörter oder Namen durch Leerzeichen oder Zeilenumbrüche. Die Liste gilt nur für diese Sprache im Projekt. Lösche alle Einträge, um wieder alle Wörter zu berücksichtigen.",
   "settings_starters": "Welche Satzanfänge zählen zur ersten Person?",
   "settings_starters_custom": "Eigene Liste",
   "settings_starters_words": "Satzanfänge für diese Sprache",

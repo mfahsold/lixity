@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Hide or restore multiple words in the frequent word list in one step
+  from project settings. Other languages and manuscript text stay intact.
+
 - Edit first-person opening words directly in the project settings for each
   analysis language. Apply an empty list to stop counting or choose a preset
   to restore its words.

@@ -762,6 +762,10 @@ open some of the counted occurrences.
 
 In an editable project, choose **Hide from word list** beside a frequent
 word. To undo, select **Show again** next to its name above the list.
+To hide several words together, open **Project → Analysis** and expand the
+sentence rhythm and dialogue thresholds. Under **Hide from the frequent
+word list**, enter words separated by spaces or line breaks and choose
+**Apply**. Remove individual entries or clear the field to restore them.
 The change is saved in this project for the current analysis language.
 The next eligible word moves into the list. This does not edit the text,
 hide phrases, change tracked motifs or remove character mentions.
