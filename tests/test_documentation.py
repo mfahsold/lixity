@@ -218,6 +218,26 @@ class TestDocumentation(unittest.TestCase):
             self.assertNotIn((assets / _PASSAGE_NAVIGATION_SCRIPT).read_text(encoding="utf-8").strip(), report,
                              "Classic reports without phrase or sentence locations omit their navigation")
 
+    def test_demo_check_detects_stale_evidence_even_when_prose_and_values_match(self):
+        from scripts.build_examples import DEMOS, check_demo_evidence
+
+        demo = DEMOS["nl"]
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            sample = root / demo.manuscript
+            sample.parent.mkdir(parents=True)
+            sample.write_bytes((ROOT / demo.manuscript).read_bytes())
+            report = root / "docs" / demo.report_path
+            report.parent.mkdir(parents=True)
+            document = (ROOT / "docs" / demo.report_path).read_text(encoding="utf-8")
+            match = re.search(r'id="paragraph-content">(.*?)</script>', document, re.DOTALL)
+            rows = json.loads(match[1])
+            rows["p-0"][3]["layers"]["passive"]["count"] += 1
+            report.write_text(document[:match.start(1)] + json.dumps(rows) + document[match.end(1):],
+                              encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, r"demo/nl/report.html: .*p-0"):
+                check_demo_evidence(root, demo)
+
     def test_public_demo_can_read_exact_passage_research_versions(self):
         """The read-only adapter must serve native context-bound pinned reads."""
         import json

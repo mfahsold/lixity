@@ -138,6 +138,7 @@ mcp-check: ## Verify the local stdio MCP handshake and read-only tools (optional
 
 docs-generated-check: ## Check generated version pins, public pages, blog feed and metric references
 	PYTHONPATH=src $(SCRIPT_PYTHON) scripts/sync_docs.py --all --check
+	PYTHONPATH=src $(SCRIPT_PYTHON) scripts/build_examples.py --check-evidence
 
 docs-check: docs-generated-check ## Standalone documentation checks, including staged-site links and generated content
 	PYTHONPATH=src "$(VPY)" -m pytest $(PYTEST_FLAGS) tests/test_pages.py tests/test_guide_markdown.py tests/test_documentation.py $(PYTEST_ARGS)

@@ -760,6 +760,13 @@ Inspect affected routes on desktop and mobile. Use absolute GitHub links for
 repository-root files such as the changelog and contributor guide when linking
 from Pages.
 
+`make docs-generated-check` also compares each Warehouse 4 report with a fresh
+analysis of its sample in the corresponding language. It checks paragraph
+text, displayed values and evidence, including highlighted spans. If a
+language rule changes those results, run `make examples` and review the
+affected passages. To check one edition without rebuilding, run
+`PYTHONPATH=src .venv/bin/python scripts/build_examples.py --check-evidence --only nl`.
+
 The Warehouse 4 project is generated through `scripts/example_project.py`.
 After changing the manuscript or research fixtures, generate both backups and
 pack them in the development environment. The commands require fresh output

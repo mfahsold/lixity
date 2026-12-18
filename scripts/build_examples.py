@@ -22,6 +22,7 @@ inputs and enforces the size limits for each HTML output.
 from __future__ import annotations
 
 import html
+import json
 import os
 import re
 import sys
@@ -333,6 +334,35 @@ def _task_build_layout(
     return [(target, f"{target.stat().st_size:,} bytes")]
 
 
+def check_demo_evidence(root: Path, demo: PublicDemo) -> int:
+    """Compare the published paragraph rows with the current reader, ignoring export IDs."""
+    from lixity.config import resolve_thresholds
+    from lixity.pipeline import analyze_document, resolve_document_config
+    from lixity.ui import render_analysis
+    from lixity.ui.render_contracts import DashboardOptions
+
+    def rows(document: str) -> dict:
+        match = re.search(r'<script[^>]+id="paragraph-content">(.*?)</script>', document, re.DOTALL)
+        if not match:
+            raise SystemExit(f"{demo.report_path}: missing paragraph content")
+        return json.loads(match[1])
+
+    text = (root / demo.manuscript).read_text(encoding="utf-8")
+    config, language = resolve_document_config(text, demo.language, project_config={})
+    thresholds = resolve_thresholds(project_config={})
+    analysis = analyze_document(text, config, thresholds, include_evidence=True)
+    expected = rows(render_analysis(
+        analysis, language, title="", flag_min_severity=thresholds.flag_min_severity,
+        options=DashboardOptions(controls=True),
+    ))
+    published = rows((root / "docs" / demo.report_path).read_text(encoding="utf-8"))
+    hint = f"{demo.report_path}: run make examples"
+    _require(bool(expected) and published.keys() == expected.keys(), f"{hint} (paragraph set differs)")
+    for key, row in expected.items():
+        _require(published[key] == row, f"{hint} (stale text, values or evidence at {key})")
+    return len(expected)
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
@@ -343,9 +373,16 @@ def main(argv: list[str] | None = None) -> int:
         choices=tuple(DEMOS),
         help="Rebuild only the selected demo locale slug(s) (skips classics/PDF layouts).",
     )
+    parser.add_argument("--check-evidence", action="store_true",
+                        help="Check demo passage text, displayed values and evidence without writing files.")
     args = parser.parse_args(argv)
 
     selected_demos = tuple(args.only) if args.only else tuple(DEMOS)
+    if args.check_evidence:
+        for slug in selected_demos:
+            count = check_demo_evidence(ROOT, DEMOS[slug])
+            print(f"{slug}: verified {count} demo paragraphs")
+        return 0
     futures = []
     workers = min(
         len(selected_demos) + (0 if args.only else len(EXAMPLES) + 3),
