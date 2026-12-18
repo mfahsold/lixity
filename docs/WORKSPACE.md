@@ -583,7 +583,10 @@ Notable paragraphs have a raw-value marker with a
 down/up arrow and a blue/orange edge for below/above the chapter median; the prose
 background receives only a subtle edge wash. Click the marker to see the paragraph
 value and the typical measured value in that chapter in the same units. The evidence
-card shows what was marked, why, and what you can review in context. The chapter
+card shows what was marked, why, and what you can review in context. Move the
+pointer from an underlined passage onto its card to keep reading. Focusing a
+control on the card keeps it open when the pointer leaves. Press **Escape**
+to close it. The chapter
 matrix uses the manuscript as its reference. **Read these
 marks** keeps the comparison method and counting guidance collapsed until opened.
 A marked sentence's word count and its paragraph's average are different

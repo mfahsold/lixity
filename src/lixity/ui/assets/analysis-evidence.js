@@ -9,6 +9,7 @@
   var visible = new Set(), records = new Map(), epoch = 0, frame = 0, request = 0;
   var spanRequest = 0;
   var card = null, opening = null, dismissTimer = 0, down = null, hoverFrame = 0, pointer = null, hoverTimer = 0, candidate = null;
+  var hoverDelayMs = 100, dismissDelayMs = 180;
   var touchTap = null, touchFallback = 0, lateTouchClick = null;
   var host = document.createElement("div");
   host.id = "analysis-evidence-card"; host.className = "analysis-evidence-card"; host.hidden = true;
@@ -77,9 +78,25 @@
   function cancelTouchTap() {
     clearTimeout(touchFallback); touchFallback = 0; touchTap = null;
   }
+  function cancelHover() {
+    cancelAnimationFrame(hoverFrame); hoverFrame = 0; pointer = null;
+    clearTimeout(hoverTimer); candidate = null;
+  }
+  function cancelDismiss() {
+    clearTimeout(dismissTimer); dismissTimer = 0;
+  }
+  function scheduleDismiss() {
+    cancelDismiss();
+    if (!card || card.pinned) return;
+    var leaving = card;
+    dismissTimer = setTimeout(function() {
+      dismissTimer = 0;
+      if (card === leaving && !card.pinned) close(false);
+    }, dismissDelayMs);
+  }
   function close(restore, scrolling) {
     cancelTouchTap();
-    request++; clearTimeout(dismissTimer); clearTimeout(hoverTimer); candidate = null;
+    request++; cancelDismiss(); cancelHover();
     var previous = card || opening; card = null; host.hidden = true;
     if (!scrolling) opening = null;
     clearSelectionHighlights();
@@ -872,7 +889,7 @@
     } else if (!sameMatch(candidate, match)) {
       clearTimeout(hoverTimer);
       candidate = match;
-      hoverTimer = setTimeout(function() {showMatch(match, false);}, 100);
+      hoverTimer = setTimeout(function() {showMatch(match, false);}, hoverDelayMs);
     } else {
       // The dwell may finish on a later line of the same sentence.
       candidate.rect = match.rect; candidate.pointerX = match.pointerX;
@@ -883,10 +900,10 @@
     var match = hit(event);
     if (!match) {
       clearTimeout(hoverTimer); candidate = null;
-      if (card && !card.pinned) { clearTimeout(dismissTimer); dismissTimer = setTimeout(function() {close(false);}, 180); }
+      scheduleDismiss();
       return;
     }
-    clearTimeout(dismissTimer);
+    cancelDismiss();
     if (!pinned && sameMatch(card, match)) {
       clearTimeout(hoverTimer); candidate = null;
       if (card.rect.top !== match.rect.top || card.rect.left !== match.rect.left) {
@@ -906,8 +923,8 @@
         event.target.closest(".ptext-inner > p") && !event.target.closest("a, button, .manuscript-claim-hit")) hover(event, true);
   });
   chapters.addEventListener("pointerleave", function(event) {
-    clearTimeout(hoverTimer); candidate = null;
-    if (card && !card.pinned && !host.contains(event.relatedTarget)) dismissTimer = setTimeout(function() {close(false);}, 180);
+    cancelHover();
+    if (!host.contains(event.relatedTarget)) scheduleDismiss();
   });
   chapters.addEventListener("pointerdown", function(event) {
     if (event.pointerType !== "touch") return;
@@ -949,9 +966,12 @@
     requestAnimationFrame(function() {finishTouchTap(tap, false);});
   }, true);
   chapters.addEventListener("pointercancel", function() {down = null; cancelTouchTap();}, {passive:true});
-  host.addEventListener("pointerenter", function() {clearTimeout(dismissTimer);});
-  host.addEventListener("pointerleave", function() {if (card && !card.pinned) dismissTimer = setTimeout(function() {close(false);}, 180);});
-  host.addEventListener("focusin", function() {if (card) card.pinned = true;});
+  host.addEventListener("pointerenter", cancelDismiss);
+  host.addEventListener("pointerleave", scheduleDismiss);
+  host.addEventListener("focusin", function() {
+    cancelDismiss();
+    if (card) card.pinned = true;
+  });
   function insideReviewComparison(target) {
     return target instanceof Element && target.closest("#manuscript-comparison.comparison-history[open]");
   }

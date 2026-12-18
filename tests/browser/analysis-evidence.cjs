@@ -959,6 +959,24 @@ async function metricPreferences(browser) {
     assert.ok(Math.abs(floatingBox.x - Math.max(8, Math.min(cursor.x + 12, 1440 - floatingBox.width - 8))) <= 1,
       'Sentence evidence opens beside the hovered words, rather than at the start of the line');
     await proximity.screenshot({path:path.join(artifacts, 'sentence-pointer-distance-1440.png')});
+    await proximity.mouse.move(1, 1);
+    await floating.waitFor({state:'hidden', timeout:2000});
+    await proximity.mouse.move(cursor.x, cursor.y);
+    await floating.waitFor({state:'visible'});
+    // Two exits before the next paint must not leave an orphaned dismissal.
+    await proximity.locator('#chapters').evaluate(chapters => {
+      for (let i = 0; i < 2; i++) chapters.dispatchEvent(new PointerEvent('pointerleave'));
+    });
+    await floating.dispatchEvent('pointerenter');
+    await proximity.waitForTimeout(250); // Past the dismissal window.
+    assert.ok(await floating.isVisible(), 'entering the card cancels every pending dismissal');
+    await floating.dispatchEvent('pointerleave');
+    const control = floating.getByRole('button', {name:'Next match', exact:true});
+    await control.focus();
+    await proximity.waitForTimeout(250);
+    assert.ok(await floating.isVisible(), 'keyboard focus pins the card during a pending dismissal');
+    await proximity.keyboard.press('Escape');
+    await floating.waitFor({state:'hidden'});
     await proximity.close();
     for (const width of [1440, 320]) {
       const page = await browser.newPage({viewport:{width,height:950}, reducedMotion:'reduce'});

@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep passage explanations open when you move quickly onto the card or
+  focus one of its controls with the keyboard.
+
 - Dutch passive hints now show the auxiliary and participle together. A change
   of state such as *Het wordt koud* no longer triggers a hint on *wordt* alone.
 
