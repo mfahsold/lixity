@@ -798,6 +798,13 @@ class ManuscriptStore:
                 return str(item["revision"])
         return str(history[index - 1]["revision"]) if index > 0 else None
 
+    def review_positions(self) -> list[dict[str, Any]]:
+        """List saved snapshot identifiers without creating or migrating a journal."""
+        if not self._database_exists():
+            return []
+        with self._lock(), closing(self._database(readonly=True, migrate=False)) as db:
+            return [dict(row) for row in self._timeline_rows(db, 200, positions_only=True)]
+
     def timeline(self, limit: int = 30) -> list[dict[str, Any]]:
         """Return unique content snapshots by first recording time (oldest to newest)."""
         bounded = max(1, min(int(limit), 200))

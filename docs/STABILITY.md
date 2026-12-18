@@ -1402,3 +1402,17 @@ confuse unrelated works. Reference cues, artist names and earlier decisions
 are heuristic evidence. Only simple Markdown italics with title evidence
 enter review outside marked quotations. Formatting alone cannot identify
 lyrics. German leading elisions such as ’ne can resemble single quotes.
+
+## Literary traces
+
+Repeated language can be incidental. Short chapters, dialogue, point of
+view and explicit scene boundaries affect comparisons. Lexical echoes cannot
+establish a character's motivation, narrative resolution or literary merit.
+Quoted text can include titles and thoughts. A marker can also be a homograph.
+Literal variant searches may match inside longer words. Automatic lists and
+sample excerpts are bounded. Open the full passage to check context.
+
+The latest 200 local snapshot positions are eligible, excluding the current
+digest. Missing retained text leaves a gap. External Git history and unsaved
+drafts are outside the comparison. Repeated saves of identical bytes share
+a revision identity. Personal readings of markers disappear on page reload.

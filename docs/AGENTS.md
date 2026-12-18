@@ -1706,3 +1706,15 @@ The 1-based `line` locates the passage start, while offsets refer to the
 display paragraph. See [CLI choices](USAGE.md#review-quotations-from-the-command-line).
 Local `quotation-reviews/` files hold digest keys and decisions including
 one undo step. Keep them private with the project.
+
+## Literary traces
+
+For a selected local manuscript, POST `project_token` and
+`literary_traces: "read"` to `/api/analysis-review`. The read-only
+`lixity-literary-traces/1` response includes the displayed source digest,
+revision positions, current metrics, chapter and scene rows, and recurrence
+groups. Each hit is a zero-based paragraph index and half-open Unicode
+offsets in displayed text. Supply an earlier listed digest as `base` for
+a metrics-only comparison response. Missing retained text yields
+`previous: null`. A stale manuscript or unknown revision returns 409.
+Treat responses as private manuscript data.

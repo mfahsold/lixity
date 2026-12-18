@@ -5893,6 +5893,96 @@ body.lixity-workspace.reader-focus {
   font: .8rem var(--font);
 }
 
+/* A chapter strip and paired, source-bound excerpts in the reader palette. */
+#literary-traces {
+  box-sizing: border-box;
+  width: min(58rem, 96vw);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: clamp(.7rem, 2.5vw, 1.6rem);
+  border-radius: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+#literary-traces::backdrop { background: rgb(10 20 24 / 52%); }
+#literary-traces *, #literary-traces *::before { box-sizing: border-box; min-width: 0; }
+#literary-traces .lt-row, #literary-traces .lt-nav:not([hidden]) {
+  display:flex; flex-wrap:wrap; gap:.45rem; align-items:center;
+  justify-content:space-between; margin-block:.45rem;
+}
+#literary-traces > .lt-row:first-child strong { font: bold 1.45rem/1.2 Georgia, serif; }
+#literary-traces button, #literary-traces input, #literary-traces select, button.lt-open {
+  padding:.48rem .7rem; border:1px solid var(--line); background:var(--bg); color:var(--fg);
+  font:inherit; font-size:.92rem; max-width:100%; min-height:2.55rem; border-radius:.5rem;
+}
+#literary-traces button, button.lt-open { cursor:pointer; white-space:normal; overflow-wrap:anywhere; }
+button.lt-open { margin-block:.4rem; border-color:var(--accent); color:var(--accent); font-weight:600; }
+#literary-traces .lt-nav button { flex:1 1 7rem; }
+#literary-traces .lt-nav button[aria-pressed=true], #literary-traces button:hover, button.lt-open:hover {
+  background:var(--accent); color:var(--bg);
+}
+#literary-traces select, #literary-traces input { flex:1 1 12rem; width:100%; margin-block:.3rem; }
+#literary-traces .lt-chart {
+  display:flex; gap:.18rem; align-items:stretch; overflow-x:auto;
+  padding:.4rem .3rem; margin-block:.5rem;
+  background:repeating-linear-gradient(0deg,transparent 0 calc(25% - 1px),var(--line) calc(25% - 1px) 25%);
+}
+#literary-traces .lt-chart button {
+  flex:1 0 2.35rem; padding:.3rem; height:10rem; display:flex; flex-direction:column;
+  justify-content:flex-end; align-items:center; gap:.35rem; border:0; background:transparent; color:var(--fg);
+}
+#literary-traces .lt-chart i { width:80%; background:var(--accent); opacity:.5; border-radius:.4rem .4rem 0 0; }
+#literary-traces .lt-chart button[aria-pressed=true], #literary-traces .lt-chart button:hover {
+  outline:2px solid var(--accent); outline-offset:-2px;
+}
+#literary-traces .lt-chart button[aria-pressed=true] i { opacity:1; }
+#literary-traces .lt-rail { display:flex; align-items:end; height:3.8rem; gap:2px; margin-block:.6rem; }
+#literary-traces .lt-rail i { flex:1; height:2px; background:var(--line); }
+#literary-traces .lt-rail i[style] { background:var(--accent); border-radius:3px; }
+#literary-traces .lt-pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:.8rem; margin-block:.8rem; }
+#literary-traces article, #literary-traces .lt-detail {
+  padding:1rem; border:1px solid var(--line); border-radius:.6rem;
+}
+#literary-traces blockquote {
+  border:0; padding:0 0 0 .85rem; margin:.9rem 0;
+  border-inline-start:3px solid var(--accent); font:1.04rem/1.65 Georgia,serif;
+}
+#literary-traces mark { background:var(--accent-light); color:var(--fg); font-weight:700; }
+#literary-traces .lt-metric {
+  display:grid; grid-template-columns:1fr auto minmax(4rem,auto); gap:.5rem; padding-block:.7rem;
+  border-top:1px solid var(--line);
+}
+#literary-traces .lt-metric span:last-of-type { text-align:end; }
+#literary-traces .lt-track { grid-column:1/-1; display:grid; gap:.2rem; }
+#literary-traces .lt-track i { height:.38rem; width:0; background:var(--accent); border-radius:1rem; }
+#literary-traces .lt-track i:first-child { opacity:.45; }
+#literary-traces .lt-note { display:block; margin-top:1rem; }
+@media (max-width: 36rem) {
+  #literary-traces .lt-metric { grid-template-columns:1fr auto; }
+  #literary-traces .lt-metric span:first-child { grid-column:1/-1; }
+  #literary-traces .lt-nav button { flex-basis:40%; }
+}
+#literary-traces .lt-chart i { max-width:3rem; }
+#literary-traces .lt-chart small { font-size:.76rem; flex-shrink:0; }
+#literary-traces .lt-rail { position:relative; height:7rem; gap:0; }
+#literary-traces .lt-rail svg {
+  position:absolute; inset:0 0 auto; width:100%; height:58%; fill:none; stroke:var(--accent);
+  pointer-events:none; opacity:.75;
+}
+#literary-traces .lt-rail path { vector-effect:non-scaling-stroke; stroke-width:2; }
+#literary-traces .lt-rail i {
+  position:relative; background:transparent; display:flex; justify-content:center;
+}
+#literary-traces .lt-rail i[style] { background:transparent; }
+#literary-traces .lt-rail i::before { content:""; width:90%; max-width:1.75rem; background:var(--line); }
+#literary-traces .lt-rail i[style]::before { background:var(--accent); border-radius:4px; }
+#literary-traces .lt-links { display:flex; flex-wrap:wrap; gap:.3rem; justify-content:space-between; }
+#literary-traces article:focus { outline:2px solid var(--accent); }
+
 /* Exact saved decision and dossier records in the existing Review surface. */
 .research-decision-review { margin-block: var(--space-3); border-block-start: 1px solid var(--line); padding-block-start: var(--separator-space); }
 .research-decision-review > summary,

@@ -2089,3 +2089,30 @@ can resolve competing references. Only the selected manuscript is scanned.
 Confirming a work title can suggest the same category for other quoted
 occurrences without a local cue. Check each context before saving.
 Use `lyrics` for quoted lines of a song and `music` for its title.
+
+## Literary traces in the local workspace
+
+Open **Analysis → Trend → Literary traces** in the manuscript reader or use
+the analysis overview. The tool reads the saved edition on demand. Save edits
+and refresh the analysis first. No upload or language model is required.
+
+- **Revisions** compares the current full text with an earlier editor snapshot.
+  Choose a date and digest. Each pair of bars shares a scale within its row.
+  The lighter bar is the earlier version. A dash means no measurement.
+- **Rhythm** switches between chapters and explicit scenes. Choose a bar to
+  read the opening and closing sentences, then follow the link for context.
+- **Phrase patterns** gathers repeated word pairs and two words separated
+  by one variable word. Compare the first and last examples side by side.
+- **Language cues** separates quotations from surrounding prose. Try a reading
+  for each example. These choices live in memory until the page reloads.
+- **Motifs** includes configured terms, aliases and motif patterns. A term with
+  a dossier link can open that dossier beside the manuscript in a research
+  workspace. Type literal variants separated by `|` to explore a connection,
+  for example `brass key | spare key`.
+- **Ending echoes** finds phrases and words that return in the final chapter.
+  Use the chapter buttons to focus examples. Read both contexts before
+  deciding whether a detail has changed meaning or a question is resolved.
+
+The arcs connect chapters represented in the examples. The bars show their
+occurrence counts. A selection of examples can omit intermediate chapters.
+See [methods](METHODS.md#literary-traces) and [limits](STABILITY.md#literary-traces).

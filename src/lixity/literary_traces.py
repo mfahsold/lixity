@@ -1,0 +1,166 @@
+"""Read-only chapter, revision and recurrence evidence for the local reader."""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from typing import Any
+
+from .analyzer import CorpusAnalyzer
+from .io import FileUtils
+from .language import ResolvedLanguage, compile_pattern, compile_word_pattern
+from .manuscript_editing import ManuscriptStore
+from .models import CorpusConfig
+from .pipeline import profile_document, resolve_document_config
+from .research.repository import ResearchConflictError
+from .scenes import scene_report
+from .style_fingerprint import FingerprintThresholds
+from .style_profile import ParagraphProfile
+from .terms import derive_manuscript_term_occurrences, parse_terms
+
+# Presentation bounds, independent of the language profile's counting rules.
+MAX_GROUPS = 100
+MAX_EXAMPLES = 12
+METRICS = ("tokens", "asl", "staccato_pct", "filter_density", "sensory_density", "mattr", "start_entropy")
+Hit = tuple[int, int, int]
+Index = dict[str, list[Hit]]
+
+
+def _metrics(text: str, config: CorpusConfig) -> dict[str, Any]:
+    metrics = CorpusAnalyzer(config, sample_text=text).analyze_text(text)
+    return {key: getattr(metrics, key) for key in METRICS}
+
+
+def _sample(hits: list[Hit]) -> list[Hit]:
+    if len(hits) <= MAX_EXAMPLES:
+        return hits
+    return [hits[round(i * (len(hits) - 1) / (MAX_EXAMPLES - 1))] for i in range(MAX_EXAMPLES)]
+
+
+def _group(name: str, hits: list[Hit], paragraphs: list[ParagraphProfile]) -> dict[str, Any]:
+    counts = Counter(paragraphs[i].chapter_num for i, _, _ in hits)
+    return {"name": name, "count": len(hits), "chapters": counts, "hits": _sample(hits)}
+
+
+def _lexical(paragraphs: list[ParagraphProfile], language: ResolvedLanguage) -> tuple[Index, Index]:
+    """Collect content words and repeated frames without crossing punctuation."""
+    word = compile_word_pattern(language.word_regex)
+    stop = language.function_words | language.stopwords
+    motifs: Index = defaultdict(list)
+    frames: Index = defaultdict(list)
+    for i, paragraph in enumerate(paragraphs):
+        text = paragraph.text
+        tokens = list(word.finditer(text))
+        for j, token in enumerate(tokens):
+            key = token[0].lower()
+            if key not in stop and key.isalpha():
+                motifs[key].append((i, token.start(), token.end()))
+            if j < 1 or not text[tokens[j-1].end():token.start()].isspace():
+                continue
+            first = tokens[j-1][0].lower()
+            if first not in stop or key not in stop:
+                frames[first + " " + key].append((i, tokens[j-1].start(), token.end()))
+            if j >= 2 and text[tokens[j-2].end():tokens[j-1].start()].isspace():
+                left = tokens[j-2][0].lower()
+                if left not in stop and key not in stop:
+                    frames[left + " … " + key].append((i, tokens[j-2].start(), token.end()))
+    return frames, motifs
+
+
+def _returns(index: Index, paragraphs: list[ParagraphProfile], *, ending: bool = False) -> list[dict[str, Any]]:
+    if not paragraphs:
+        return []
+    last = paragraphs[-1].chapter_num
+    ranked = []
+    for name, hits in index.items():
+        first_ch = paragraphs[hits[0][0]].chapter_num
+        last_ch = paragraphs[hits[-1][0]].chapter_num
+        if first_ch == last_ch or (ending and last_ch != last):
+            continue
+        if " … " in name and len({paragraphs[i].text[a:b].lower() for i, a, b in hits}) < 2:
+            continue
+        # Prefer specific echoes at the end and widely distributed frames elsewhere.
+        breadth = len({paragraphs[i].chapter_num for i, _, _ in hits})
+        rank = (hits[-1][0], -breadth, -first_ch) if ending else (breadth, len(hits), -first_ch)
+        ranked.append((rank, name))
+    ranked.sort(key=lambda pair: pair[0], reverse=True)
+    return [_group(name, index[name], paragraphs) for _, name in ranked[:MAX_GROUPS]]
+
+
+def _configured(store: ManuscriptStore, config: CorpusConfig, paragraphs: list[ParagraphProfile],
+                digest: str) -> list[dict[str, Any]]:
+    terms = parse_terms(store.project_config.get("terms"))
+    term_hits: Index = defaultdict(list)
+    if terms:
+        report = derive_manuscript_term_occurrences(
+            paragraphs, terms, source_path=store.source.relative_to(store.root).as_posix(), source_sha256=digest)
+        for hit in report["occurrences"]:
+            term_hits[hit["term"]].append((hit["paragraph_index"], hit["start"], hit["end"]))
+    groups = [dict(_group(name, hits, paragraphs), dossier=terms[name].dossier_id, configured=True)
+              for name, hits in term_hits.items()]
+    for name, expression in config.motif_regexes.items():
+        pattern = compile_pattern(expression)
+        hits = [(i, m.start(), m.end()) for i, p in enumerate(paragraphs)
+                for m in pattern.finditer(p.text) if m.end() > m.start()]
+        if hits:
+            groups.append(dict(_group(name, hits, paragraphs), configured=True))
+    return groups
+
+
+def _markers(paragraphs: list[ParagraphProfile], evidence: dict[int, Any]) -> list[dict[str, Any]]:
+    groups: dict[tuple[str, str, str], list[Hit]] = defaultdict(list)
+    for i, p in enumerate(paragraphs):
+        layers = evidence[i]["layers"]
+        dialogue = layers["dialogue"]
+        for kind in ("filter", "sensory", "modal"):
+            for span in layers[kind]["spans"]:
+                a, b = span["start"], span["end"]
+                context = "unknown" if dialogue["count"] is None else "outside"
+                if any(q["start"] <= a and q["end"] >= b for q in dialogue["spans"]):
+                    context = "inside"
+                groups[kind, context, p.text[a:b].lower()].append((i, a, b))
+    return [dict(_group(name, hits, paragraphs), context=context, kind=kind)
+            for (kind, context, name), hits in sorted(groups.items(), key=lambda pair: -len(pair[1]))]
+
+
+def literary_traces(store: ManuscriptStore, expected: str, base: str | None = None) -> dict[str, Any]:
+    text, digest = FileUtils.read_source_snapshot(str(store.source))
+    if digest != expected:
+        raise ResearchConflictError("Refresh the manuscript before comparing revisions")
+    config, language = resolve_document_config(text, store.language, project_config=store.project_config)
+    result: dict[str, Any] = {"schema_version": "lixity-literary-traces/1", "source_sha256": digest}
+    revisions = store.review_positions()
+    if base:
+        if base == digest or not any(row["revision"] == base for row in revisions):
+            raise ResearchConflictError("Unavailable manuscript revision")
+        current, _, prior = store.read_review_texts(base)
+        if current != digest:
+            raise ResearchConflictError("Refresh the selected manuscript")
+        result.update(base=base, previous=_metrics(prior, config) if prior is not None else None)
+        return result
+    evidence: dict[int, Any] = {}
+    trends: list[dict[str, int]] = []
+    paragraphs, chapters = profile_document(
+        text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True, _reader_trends=trends)
+    totals: dict[int, Counter[str]] = defaultdict(Counter)
+    for paragraph, row in zip(paragraphs, trends, strict=True):
+        totals[paragraph.chapter_num].update(row)
+    scenes = scene_report(text, config, store.project_config.get("scene_analysis"), _include_draft_evidence=True)
+    frames, words = _lexical(paragraphs, language)
+    configured = _configured(store, config, paragraphs, digest)
+    last = chapters[-1].num if chapters else None
+    final = [g for g in configured if last in g["chapters"] and len(g["chapters"]) > 1]
+    result.update(
+        metrics=_metrics(text, config),
+        revisions=[row for row in reversed(revisions) if row["revision"] != digest],
+        chapters=[{"n": ch.num, "title": ch.title, "words": ch.words, "asl": ch.asl if totals[ch.num]["asl"] else None,
+                   "short": (100 * totals[ch.num]["short"] / totals[ch.num]["asl"]
+                             if totals[ch.num]["asl"] else None)} for ch in chapters],
+        positions=[p.chapter_num for p in paragraphs],
+        scenes=[{"id": s["id"], "name": s["scene_title"], "words": s["words"], "asl": s["features"]["asl"],
+                 "short": s["features"]["staccato_pct"], "opening": s["opening"][:210],
+                 "closing": s["closing"][-210:]} for s in scenes["items"]],
+        patterns=_returns(frames, paragraphs), markers=_markers(paragraphs, evidence),
+        motifs=configured + _returns(words, paragraphs),
+        ending=final + _returns(frames, paragraphs, ending=True) + _returns(words, paragraphs, ending=True),
+    )
+    return result

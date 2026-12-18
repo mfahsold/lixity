@@ -2213,3 +2213,35 @@ The original quotation share includes only scanner matches. Its overview
 denominator covers all counted prose. Review and reader trends both use
 profiled chapter paragraphs. A bare title before chapter one can therefore
 affect the overview alone.
+
+## Literary traces
+
+The revision view recomputes both full texts with the current language and
+project settings. Differences are current minus earlier, before display
+rounding. Each bar width is its value divided by the greater value in its
+pair, with zero width for two zeros. The measures reuse corpus word count,
+mean sentence length, short-sentence percentage, filter and sensory hits per
+thousand words, MATTR and sentence-start entropy in bits.
+
+Chapter short share is 100 times the sum of reader short-sentence counts
+divided by the sum of reader sentence counts. Scene bars use the scene report.
+Zero denominators leave gaps. Mean length bars use the highest displayed mean
+as their scale. Short shares use 100 percent.
+
+Automatic traces use the language word pattern and lowercase forms. Words
+outside stop and function lists are motif candidates. Adjacent pairs need
+at least one such word. A frame needs two such endpoints and at least two
+distinct intervening forms. Only whitespace may separate its tokens. Count
+overlapping matches within each displayed paragraph. Keep cross-chapter
+candidates, preferring chapter coverage, then frequency, then earlier onset.
+Ending candidates require a final-chapter occurrence and prefer later last
+paragraphs, fewer matching chapters and earlier onset. Each automatic list
+retains up to 100 groups per kind. Project terms use the term matcher, and
+configured motif expressions use non-empty matches in reader text.
+
+Marker groups combine layer, lowercase form and containment within a marked
+quotation span. Up to 12 occurrences per group are sampled at evenly spaced
+indices including both ends. Literal variant searches match case-insensitive
+substrings, longer alternatives first, with one example per matching paragraph
+before sampling. Heights on the recurrence strip indicate relative frequency
+within a group. Arcs join successive sampled chapters in reading order.

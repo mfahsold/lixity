@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from sqlite3 import DatabaseError
 from typing import Any, Literal
 
 from pydantic import TypeAdapter
@@ -13,6 +14,8 @@ from ..analysis_review import (
     record_analysis_review,
     review_analysis,
 )
+from ..io import FileUtils
+from ..literary_traces import literary_traces
 from ..quotation_review import review_quotes
 from ..research.models import Digest, StrictModel
 from ..research.repository import ResearchConflictError
@@ -29,6 +32,12 @@ class ReviewRequest(StrictModel):
     scope: PassageReviewScope | None = None
 
 
+class TracesRequest(StrictModel):
+    project_token: Digest
+    literary_traces: Literal["read"]
+    base: Digest | None = None
+
+
 class QuoteRequest(StrictModel):
     project_token: Digest
     quote_review: Literal["list", "save"]
@@ -38,6 +47,27 @@ class QuoteRequest(StrictModel):
 
 
 class AnalysisReviewRoutesMixin(ResponseMixin):
+    def _literary_traces(self, payload: dict[str, Any]) -> None:
+        request = self._validate_model(TracesRequest, payload, error_message="Invalid traces request")
+        if request is None:
+            return
+        try:
+            with self._workspace_lock:
+                ctx = self._capture_manuscript_context(request.project_token)
+                if ctx is None:
+                    return
+                store = self._editor_store()
+                expected = ctx.info.get("manuscript_source_sha256") or ""
+            result = literary_traces(store, expected, request.base)
+            with self._workspace_lock:
+                if not self._manuscript_context_still_current(ctx, stale_message="Reload the selected manuscript"):
+                    return
+                if FileUtils.read_source_snapshot(str(store.source))[1] != expected:
+                    raise ResearchConflictError("Refresh the manuscript before comparing revisions")
+                self._ok(result)
+        except (OSError, RuntimeError, ValueError, DatabaseError) as error:
+            self._research_error(error, message="Literary analysis unavailable for the selected manuscript")
+
     def _quotation_review(self, payload: dict[str, Any]) -> None:
         request = self._validate_model(QuoteRequest, payload, error_message="Invalid quote review parameters")
         if request is None:
@@ -123,6 +153,9 @@ class AnalysisReviewRoutesMixin(ResponseMixin):
             self._research_error(error)
 
     def _handle_analysis_review_save(self, payload: dict[str, Any]) -> None:
+        if "literary_traces" in payload:
+            self._literary_traces(payload)
+            return
         if "quote_review" in payload:
             self._quotation_review(payload)
             return

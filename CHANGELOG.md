@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Explore literary traces in the local analysis reader. Compare saved
+  revisions, inspect chapter and scene rhythms, review recurring phrases
+  and language cues, and follow motifs and ending echoes to passages
+  and linked term dossiers.
+
 - Locate quotations on their physical lines and recognize German elisions.
   Show full-text and chapter denominators, review song lyrics and italic
   titles, and suggest works from references and earlier author choices.
