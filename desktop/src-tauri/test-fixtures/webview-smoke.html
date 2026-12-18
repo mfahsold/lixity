@@ -51,6 +51,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       throw new Error("Configured recording limit was not passed through the bridge");
     }
     await bridge.setWorkspaceTitle(" A synthetic project ");
+    await bridge.setDirtyState({ unsavedEditor: true });
+    await bridge.setDirtyState({ source: "research", dirty: true });
+    await bridge.setDirtyState({ source: "unsaved_take", dirty: true });
+    await bridge.setDirtyState({ unsavedEditor: false });
+    const rejectedSource = await bridge.setDirtyState({ source: "unknown", dirty: true }).then(
+      () => false,
+      error => String(error).includes("Unknown dirty state source")
+    );
+    if (!rejectedSource) throw new Error("Unsupported dirty state source was accepted");
     await bridge.openExternalUrl("https://example.org/");
     const rejected = await bridge.openExternalUrl("file:///synthetic").then(
       () => false,

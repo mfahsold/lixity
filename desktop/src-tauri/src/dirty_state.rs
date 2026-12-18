@@ -1,4 +1,4 @@
-//! Per-window editor and close-request state for the native close guard.
+//! Per-window dirty sources, window-close guard, and app-quit guard state.
 
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
@@ -7,6 +7,38 @@ use std::sync::{Arc, Mutex};
 /// Identity of one close attempt, independent of a reusable window label.
 #[derive(Clone)]
 pub(crate) struct CloseAttempt(Arc<()>);
+
+/// Identity of one app-wide quit attempt.
+#[derive(Clone)]
+pub(crate) struct QuitAttempt(Arc<()>);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DirtySource {
+    Editor,
+    Research,
+    UnsavedTake,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WindowDirtyFlags {
+    pub editor: bool,
+    pub research: bool,
+    pub unsaved_take: bool,
+}
+
+impl WindowDirtyFlags {
+    pub fn any(self) -> bool {
+        self.editor || self.research || self.unsaved_take
+    }
+
+    fn set(&mut self, source: DirtySource, dirty: bool) {
+        match source {
+            DirtySource::Editor => self.editor = dirty,
+            DirtySource::Research => self.research = dirty,
+            DirtySource::UnsavedTake => self.unsaved_take = dirty,
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AudioJobStatus {
@@ -19,6 +51,11 @@ pub(crate) enum CloseRequest {
     Evaluate(CloseAttempt, Option<AudioJobStatus>),
     Authorized,
     KeepOpen,
+}
+
+pub(crate) enum QuitRequest {
+    Start(QuitAttempt),
+    Busy,
 }
 
 #[derive(Clone, Copy)]
@@ -34,24 +71,54 @@ struct WindowCloseRequest {
     decision: CloseDecision,
 }
 
+enum QuitPhase {
+    Pending(QuitAttempt),
+    Quitting,
+}
+
+#[derive(Default)]
+struct GuardState {
+    close_requests: HashMap<String, WindowCloseRequest>,
+    quit: Option<QuitPhase>,
+}
+
 #[derive(Default)]
 pub struct DirtyRegistry {
-    windows: Mutex<HashMap<String, bool>>,
-    close_requests: Mutex<HashMap<String, WindowCloseRequest>>,
+    windows: Mutex<HashMap<String, WindowDirtyFlags>>,
+    guards: Mutex<GuardState>,
 }
 
 impl DirtyRegistry {
-    pub fn set_editor_dirty(&self, window_label: &str, dirty: bool) {
+    pub fn set_dirty(&self, window_label: &str, source: DirtySource, dirty: bool) {
         if let Ok(mut map) = self.windows.lock() {
-            map.insert(window_label.to_string(), dirty);
+            let entry = map.entry(window_label.to_string()).or_default();
+            entry.set(source, dirty);
+            if !entry.any() {
+                map.remove(window_label);
+            }
+        }
+    }
+
+    pub fn set_editor_dirty(&self, window_label: &str, dirty: bool) {
+        self.set_dirty(window_label, DirtySource::Editor, dirty);
+    }
+
+    pub fn clear_window_dirty(&self, window_label: &str) {
+        if let Ok(mut map) = self.windows.lock() {
+            map.remove(window_label);
         }
     }
 
     pub(crate) fn request_close(&self, window_label: &str) -> CloseRequest {
-        let Ok(mut requests) = self.close_requests.lock() else {
+        let Ok(mut state) = self.guards.lock() else {
             return CloseRequest::KeepOpen;
         };
-        match requests.entry(window_label.to_string()) {
+        match state.quit {
+            Some(QuitPhase::Pending(_)) => return CloseRequest::KeepOpen,
+            Some(QuitPhase::Quitting) => return CloseRequest::Authorized,
+            None => {}
+        }
+        match state.close_requests.entry(window_label.to_string()) {
             Entry::Vacant(entry) => {
                 let attempt = CloseAttempt(Arc::new(()));
                 entry.insert(WindowCloseRequest {
@@ -100,10 +167,10 @@ impl DirtyRegistry {
         attempt: &CloseAttempt,
         decision: CloseDecision,
     ) -> bool {
-        let Ok(mut requests) = self.close_requests.lock() else {
+        let Ok(mut state) = self.guards.lock() else {
             return false;
         };
-        let Some(request) = requests.get_mut(window_label) else {
+        let Some(request) = state.close_requests.get_mut(window_label) else {
             return false;
         };
         if !Arc::ptr_eq(&request.attempt.0, &attempt.0)
@@ -116,49 +183,107 @@ impl DirtyRegistry {
     }
 
     pub(crate) fn cancel_close(&self, window_label: &str, attempt: &CloseAttempt) {
-        if let Ok(mut requests) = self.close_requests.lock() {
-            if requests.get(window_label).is_some_and(|request| {
-                Arc::ptr_eq(&request.attempt.0, &attempt.0)
-                    && !matches!(request.decision, CloseDecision::Closing)
-            }) {
-                requests.remove(window_label);
+        if let Ok(mut state) = self.guards.lock() {
+            if state
+                .close_requests
+                .get(window_label)
+                .is_some_and(|request| {
+                    Arc::ptr_eq(&request.attempt.0, &attempt.0)
+                        && !matches!(request.decision, CloseDecision::Closing)
+                })
+            {
+                state.close_requests.remove(window_label);
             }
         }
     }
 
     pub(crate) fn is_closing(&self, window_label: &str) -> bool {
-        self.close_requests.lock().is_ok_and(|requests| {
-            requests.get(window_label).is_some_and(|request| {
-                matches!(
-                    request.decision,
-                    CloseDecision::Confirmed | CloseDecision::Closing
-                )
-            })
+        self.guards.lock().is_ok_and(|state| {
+            state
+                .close_requests
+                .get(window_label)
+                .is_some_and(|request| {
+                    matches!(
+                        request.decision,
+                        CloseDecision::Confirmed | CloseDecision::Closing
+                    )
+                })
         })
     }
 
-    pub fn remove_window(&self, window_label: &str) {
-        if let Ok(mut map) = self.windows.lock() {
-            map.remove(window_label);
+    pub(crate) fn begin_quit(&self) -> QuitRequest {
+        let Ok(mut state) = self.guards.lock() else {
+            return QuitRequest::Busy;
+        };
+        let pending_window_close = state
+            .close_requests
+            .values()
+            .any(|request| !matches!(request.decision, CloseDecision::Closing));
+        if state.quit.is_some() || pending_window_close {
+            return QuitRequest::Busy;
         }
-        if let Ok(mut requests) = self.close_requests.lock() {
-            requests.remove(window_label);
+        let attempt = QuitAttempt(Arc::new(()));
+        state.quit = Some(QuitPhase::Pending(attempt.clone()));
+        QuitRequest::Start(attempt)
+    }
+
+    pub(crate) fn is_quit_pending(&self, attempt: &QuitAttempt) -> bool {
+        self.guards.lock().is_ok_and(|state| {
+            matches!(&state.quit, Some(QuitPhase::Pending(current)) if Arc::ptr_eq(&current.0, &attempt.0))
+        })
+    }
+
+    pub(crate) fn commit_quit(&self, attempt: &QuitAttempt) -> bool {
+        let Ok(mut state) = self.guards.lock() else {
+            return false;
+        };
+        if matches!(&state.quit, Some(QuitPhase::Pending(current)) if Arc::ptr_eq(&current.0, &attempt.0))
+        {
+            state.quit = Some(QuitPhase::Quitting);
+            return true;
+        }
+        false
+    }
+
+    pub(crate) fn cancel_quit(&self, attempt: &QuitAttempt) {
+        if let Ok(mut state) = self.guards.lock() {
+            if matches!(&state.quit, Some(QuitPhase::Pending(current)) if Arc::ptr_eq(&current.0, &attempt.0))
+            {
+                state.quit = None;
+            }
         }
     }
 
-    pub fn is_window_dirty(&self, window_label: &str) -> bool {
+    pub(crate) fn is_quitting(&self) -> bool {
+        self.guards
+            .lock()
+            .is_ok_and(|state| matches!(state.quit, Some(QuitPhase::Quitting)))
+    }
+
+    pub fn remove_window(&self, window_label: &str) {
+        self.clear_window_dirty(window_label);
+        if let Ok(mut state) = self.guards.lock() {
+            state.close_requests.remove(window_label);
+        }
+    }
+
+    pub fn window_dirty_flags(&self, window_label: &str) -> WindowDirtyFlags {
         self.windows
             .lock()
             .ok()
             .and_then(|map| map.get(window_label).copied())
-            .unwrap_or(false)
+            .unwrap_or_default()
+    }
+
+    pub fn is_window_dirty(&self, window_label: &str) -> bool {
+        self.window_dirty_flags(window_label).any()
     }
 
     pub fn any_dirty(&self) -> bool {
         self.windows
             .lock()
             .ok()
-            .map(|map| map.values().any(|&dirty| dirty))
+            .map(|map| map.values().any(|flags| flags.any()))
             .unwrap_or(false)
     }
 }
@@ -199,6 +324,82 @@ mod tests {
         reg.remove_window("main");
         assert!(!reg.is_window_dirty("main"));
         assert!(!reg.any_dirty());
+    }
+
+    #[test]
+    fn dirty_sources_stay_independent_and_clear_on_navigation() {
+        let reg = DirtyRegistry::default();
+        reg.set_dirty("main", DirtySource::Editor, true);
+        reg.set_dirty("main", DirtySource::Research, true);
+        reg.set_dirty("main", DirtySource::UnsavedTake, true);
+        assert_eq!(
+            reg.window_dirty_flags("main"),
+            WindowDirtyFlags {
+                editor: true,
+                research: true,
+                unsaved_take: true,
+            }
+        );
+
+        reg.set_editor_dirty("main", false);
+        assert!(reg.is_window_dirty("main"));
+        assert_eq!(
+            reg.window_dirty_flags("main"),
+            WindowDirtyFlags {
+                editor: false,
+                research: true,
+                unsaved_take: true,
+            }
+        );
+
+        reg.set_dirty("main", DirtySource::Research, false);
+        assert!(reg.is_window_dirty("main"));
+        assert!(reg.any_dirty());
+
+        reg.clear_window_dirty("main");
+        assert!(!reg.is_window_dirty("main"));
+        assert!(!reg.any_dirty());
+    }
+
+    #[test]
+    fn quit_guard_blocks_reentrancy_and_preserves_state_on_cancel() {
+        let reg = DirtyRegistry::default();
+        reg.set_dirty("main", DirtySource::Research, true);
+
+        let QuitRequest::Start(first) = reg.begin_quit() else {
+            panic!("expected quit attempt");
+        };
+        assert!(reg.is_quit_pending(&first));
+        assert!(matches!(reg.begin_quit(), QuitRequest::Busy));
+        assert!(matches!(reg.request_close("main"), CloseRequest::KeepOpen));
+        assert!(!reg.is_quitting());
+
+        reg.cancel_quit(&first);
+        assert!(!reg.is_quit_pending(&first));
+        assert!(reg.any_dirty());
+
+        let QuitRequest::Start(retry) = reg.begin_quit() else {
+            panic!("expected quit retry after cancel");
+        };
+        assert!(!reg.commit_quit(&first));
+        assert!(reg.commit_quit(&retry));
+        assert!(reg.is_quitting());
+        reg.cancel_quit(&retry);
+        assert!(reg.is_quitting());
+        assert!(matches!(reg.begin_quit(), QuitRequest::Busy));
+        assert!(matches!(
+            reg.request_close("main"),
+            CloseRequest::Authorized
+        ));
+    }
+
+    #[test]
+    fn pending_window_close_defers_quit_until_resolved() {
+        let reg = DirtyRegistry::default();
+        let attempt = request(&reg, "main");
+        assert!(matches!(reg.begin_quit(), QuitRequest::Busy));
+        reg.cancel_close("main", &attempt);
+        assert!(matches!(reg.begin_quit(), QuitRequest::Start(_)));
     }
 
     #[test]

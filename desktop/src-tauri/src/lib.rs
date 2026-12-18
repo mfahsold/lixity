@@ -7,6 +7,8 @@ mod design_tokens;
 mod desktop_state;
 pub mod dirty_state;
 pub mod downloads;
+#[cfg(target_os = "macos")]
+mod macos_quit;
 pub mod menu;
 pub mod preferences;
 pub mod recent;
@@ -18,7 +20,9 @@ pub mod window_state;
 
 use audio_capture::InteractiveRecorder;
 use commands::{spawn_desktop_window, DesktopState, WindowLaunchSpec};
-use dirty_state::{AudioJobStatus, CloseAttempt, CloseRequest, DirtyRegistry};
+use dirty_state::{
+    AudioJobStatus, CloseAttempt, CloseRequest, DirtyRegistry, QuitAttempt, QuitRequest,
+};
 use downloads::RevealAllowlist;
 use menu::{build_app_menu, labels_for_locale, recent_menu_path, MenuLabels, RECENT_MENU_PREFIX};
 use preferences::{load_preferences, MenuZoom, ZOOM_STEP};
@@ -298,6 +302,9 @@ fn handle_menu_event(app: &AppHandle, id: &str) {
                     .show(|_| {});
             }
         }
+        "app-quit" => {
+            request_app_quit(app);
+        }
         "file-new-window" => {
             open_fresh_window_async(app.clone(), None);
         }
@@ -373,7 +380,10 @@ fn confirm_window_close(
         .message(message)
         .title(labels.close_guard_title)
         .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancel)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            labels.close_guard_confirm,
+            labels.close_guard_cancel,
+        ))
         .parent(window)
         .show(move |confirmed| {
             let label = closing_window.label();
@@ -385,6 +395,145 @@ fn confirm_window_close(
                 dirty.cancel_close(label, &attempt);
             }
         });
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum QuitAction {
+    Quit,
+    CheckAudio,
+    ConfirmWork,
+    ConfirmUnavailableAudio,
+}
+
+fn quit_action(app_has_work: bool, audio_status: Option<AudioJobStatus>) -> QuitAction {
+    if app_has_work {
+        return QuitAction::ConfirmWork;
+    }
+    match audio_status {
+        None => QuitAction::CheckAudio,
+        Some(AudioJobStatus::Idle) => QuitAction::Quit,
+        Some(AudioJobStatus::Active) => QuitAction::ConfirmWork,
+        Some(AudioJobStatus::Unavailable) => QuitAction::ConfirmUnavailableAudio,
+    }
+}
+
+fn persist_open_main_geometry(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        persist_main_window_geometry(&window.as_ref().window());
+    }
+}
+
+fn finish_app_quit(app: &AppHandle, state: &DesktopState, attempt: &QuitAttempt) {
+    if !state.dirty.commit_quit(attempt) {
+        return;
+    }
+    let handle = app.clone();
+    let scheduled = app.run_on_main_thread(move || {
+        persist_open_main_geometry(&handle);
+        handle.exit(0);
+    });
+    if scheduled.is_err() {
+        app.exit(0);
+    }
+}
+
+fn check_audio_for_quit(app: AppHandle, state: &DesktopState, attempt: QuitAttempt) {
+    let sidecar = Arc::clone(&state.sidecar);
+    let dirty = Arc::clone(&state.dirty);
+    tauri::async_runtime::spawn(async move {
+        let check = tauri::async_runtime::spawn_blocking(move || sidecar.has_active_audio_jobs());
+        let status = match check.await {
+            Ok(Some(false)) => AudioJobStatus::Idle,
+            Ok(Some(true)) => AudioJobStatus::Active,
+            Ok(None) | Err(_) => AudioJobStatus::Unavailable,
+        };
+        let handle = app.clone();
+        let resume_attempt = attempt.clone();
+        let scheduled = app.run_on_main_thread(move || {
+            if let Some(state) = handle.try_state::<DesktopState>() {
+                if state.dirty.is_quit_pending(&resume_attempt) {
+                    evaluate_app_quit(&handle, &state, resume_attempt, Some(status));
+                }
+            }
+        });
+        if scheduled.is_err() {
+            dirty.cancel_quit(&attempt);
+        }
+    });
+}
+
+fn confirm_app_quit(
+    app: &AppHandle,
+    state: &DesktopState,
+    attempt: QuitAttempt,
+    audio_unavailable: bool,
+) {
+    let labels = labels_for_locale(&state.locale);
+    let message = if audio_unavailable {
+        labels.quit_guard_audio_unavailable
+    } else {
+        labels.quit_guard_body
+    };
+    let dialog = app
+        .dialog()
+        .message(message)
+        .title(labels.quit_guard_title)
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            labels.quit_guard_confirm,
+            labels.quit_guard_cancel,
+        ));
+    let dialog = match find_target_workspace_window(app, None) {
+        Some(parent) => dialog.parent(&parent),
+        None => dialog,
+    };
+    let handle = app.clone();
+    let dirty = Arc::clone(&state.dirty);
+    dialog.show(move |confirmed| {
+        if confirmed {
+            if let Some(state) = handle.try_state::<DesktopState>() {
+                finish_app_quit(&handle, &state, &attempt);
+            } else {
+                handle.exit(0);
+            }
+        } else {
+            dirty.cancel_quit(&attempt);
+        }
+    });
+}
+
+fn evaluate_app_quit(
+    app: &AppHandle,
+    state: &DesktopState,
+    attempt: QuitAttempt,
+    audio_status: Option<AudioJobStatus>,
+) {
+    let app_has_work = state.dirty.any_dirty() || state.recorder.has_active_capture();
+    match quit_action(app_has_work, audio_status) {
+        QuitAction::Quit => finish_app_quit(app, state, &attempt),
+        QuitAction::CheckAudio => check_audio_for_quit(app.clone(), state, attempt),
+        QuitAction::ConfirmWork => confirm_app_quit(app, state, attempt, false),
+        QuitAction::ConfirmUnavailableAudio => confirm_app_quit(app, state, attempt, true),
+    }
+}
+
+pub(crate) fn request_app_quit(app: &AppHandle) {
+    let Some(state) = app.try_state::<DesktopState>() else {
+        app.exit(0);
+        return;
+    };
+    let QuitRequest::Start(attempt) = state.dirty.begin_quit() else {
+        return;
+    };
+    evaluate_app_quit(app, &state, attempt, None);
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn should_allow_immediate_macos_terminate(app: &AppHandle) -> bool {
+    match app.try_state::<DesktopState>() {
+        Some(state) => state.dirty.is_quitting(),
+        None => true,
+    }
 }
 
 fn handle_close_request(window: &tauri::Window, api: &CloseRequestApi) {
@@ -715,6 +864,10 @@ pub fn run() {
             window_chrome::set_app_theme(app.handle(), load_preferences().theme.as_deref());
             let app_menu = build_app_menu(app.handle(), &locale)?;
             app.set_menu(app_menu)?;
+            #[cfg(target_os = "macos")]
+            if !macos_quit::install(app.handle()) {
+                log_desktop_event("WARN", "event=desktop_macos_quit_hook_unavailable");
+            }
 
             // Show an instant, zero-IPC frameless splash screen while the local
             // Python 3.12 engine boots on a background thread.
@@ -892,5 +1045,27 @@ mod tests {
             CloseAction::Close
         );
         assert_eq!(close_action(true, true, None), CloseAction::ConfirmWork);
+    }
+
+    #[test]
+    fn app_quit_checks_audio_when_clean_and_guards_local_or_unavailable_work() {
+        assert_eq!(quit_action(false, None), QuitAction::CheckAudio);
+        assert_eq!(
+            quit_action(false, Some(AudioJobStatus::Idle)),
+            QuitAction::Quit
+        );
+        assert_eq!(quit_action(true, None), QuitAction::ConfirmWork);
+        assert_eq!(
+            quit_action(true, Some(AudioJobStatus::Idle)),
+            QuitAction::ConfirmWork
+        );
+        assert_eq!(
+            quit_action(false, Some(AudioJobStatus::Active)),
+            QuitAction::ConfirmWork
+        );
+        assert_eq!(
+            quit_action(false, Some(AudioJobStatus::Unavailable)),
+            QuitAction::ConfirmUnavailableAudio
+        );
     }
 }

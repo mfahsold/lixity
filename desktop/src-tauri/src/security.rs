@@ -145,9 +145,9 @@ pub fn bridge_init_script(platform_name: &str, app_version: &str) -> String {
       return invoke("reveal_in_file_manager", {{ path: String(path || "") }});
     }},
     setDirtyState: function (state) {{
-      return invoke("set_dirty_state", {{
-        unsavedEditor: Boolean(state && state.unsavedEditor)
-      }});
+      return invoke("set_dirty_state", state && typeof state === "object" && "source" in state
+        ? {{ source: String(state.source || ""), dirty: Boolean(state.dirty) }}
+        : {{ unsavedEditor: Boolean(state && state.unsavedEditor) }});
     }},
     setWorkspaceTitle: function (project) {{
       return invoke("set_workspace_title", {{ project: project }});

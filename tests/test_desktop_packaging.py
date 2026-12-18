@@ -104,7 +104,17 @@ def test_desktop_menu_locales_are_synchronized_across_all_seven_languages():
     )
     assert set(generated.keys()) == {"de", "en", "fr", "es", "it", "pt", "nl"}
     expected_keys = set(generated["en"].keys())
-    assert {"item_recent_projects", "item_recent_empty"}.issubset(expected_keys)
+    assert {
+        "item_recent_projects",
+        "item_recent_empty",
+        "close_guard_confirm",
+        "close_guard_cancel",
+        "quit_guard_title",
+        "quit_guard_body",
+        "quit_guard_audio_unavailable",
+        "quit_guard_confirm",
+        "quit_guard_cancel",
+    }.issubset(expected_keys)
     for lang, catalog in generated.items():
         assert set(catalog.keys()) == expected_keys, f"Key mismatch in {lang}"
         assert all(isinstance(v, str) and v.strip() for v in catalog.values())

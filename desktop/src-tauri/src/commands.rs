@@ -4,7 +4,7 @@ use crate::audio_capture::{
     calibrate_microphone, list_input_devices, record_wav_take, CalibrationReport,
     CaptureDeviceInfo, InteractiveRecorder, RecordedTakeResult, RecordingLiveStatus,
 };
-use crate::dirty_state::DirtyRegistry;
+use crate::dirty_state::{DirtyRegistry, DirtySource};
 use crate::downloads::{
     sanitize_suggested_filename, stream_loopback_export, write_base64_blob, ExportError,
     ExportRequestSpec, RevealAllowlist, SaveOutcome,
@@ -28,7 +28,7 @@ use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
-use tauri::webview::NewWindowResponse;
+use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, State, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 use tauri_plugin_opener::OpenerExt;
@@ -190,6 +190,13 @@ pub fn spawn_desktop_window(
         .min_inner_size(MIN_WIDTH, MIN_HEIGHT)
         .initialization_script(&init_script)
         .on_navigation(move |url| keep_in_webview(&navigation_app, url, port))
+        .on_page_load(|window, payload| {
+            if matches!(payload.event(), PageLoadEvent::Started) {
+                if let Some(state) = window.try_state::<DesktopState>() {
+                    state.dirty.clear_window_dirty(window.label());
+                }
+            }
+        })
         .on_new_window(move |url, _| {
             if keep_in_webview(&popup_app, &url, port) {
                 NewWindowResponse::Allow
@@ -341,9 +348,26 @@ pub fn reveal_in_file_manager(
 pub fn set_dirty_state(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
-    unsaved_editor: bool,
-) {
-    state.dirty.set_editor_dirty(window.label(), unsaved_editor);
+    unsaved_editor: Option<bool>,
+    source: Option<String>,
+    dirty: Option<bool>,
+) -> Result<(), String> {
+    let label = window.label();
+    if let Some(source_name) = source {
+        let target = match source_name.as_str() {
+            "editor" => DirtySource::Editor,
+            "research" => DirtySource::Research,
+            "unsaved_take" => DirtySource::UnsavedTake,
+            _ => return Err("Unknown dirty state source".to_string()),
+        };
+        let flag = dirty.ok_or("Missing dirty state flag")?;
+        state.dirty.set_dirty(label, target, flag);
+    } else if let Some(flag) = unsaved_editor {
+        state.dirty.set_editor_dirty(label, flag);
+    } else {
+        return Err("Missing dirty state source".to_string());
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -443,10 +467,18 @@ pub fn audio_capture_list_devices() -> Result<Vec<CaptureDeviceInfo>, String> {
 
 #[tauri::command]
 pub async fn audio_capture_calibrate(
+    window: WebviewWindow,
+    state: State<'_, DesktopState>,
     device_name: Option<String>,
     duration_seconds: f32,
 ) -> Result<CalibrationReport, String> {
+    let label = window.label().to_string();
+    if state.dirty.is_closing(&label) || state.dirty.is_quitting() {
+        return Err("The recording window is closing".to_string());
+    }
+    let guard = state.recorder.begin_blocking_capture(label);
     tauri::async_runtime::spawn_blocking(move || {
+        let _guard = guard;
         calibrate_microphone(device_name.as_deref(), duration_seconds)
     })
     .await
@@ -455,11 +487,19 @@ pub async fn audio_capture_calibrate(
 
 #[tauri::command]
 pub async fn audio_capture_record_take(
+    window: WebviewWindow,
+    state: State<'_, DesktopState>,
     device_name: Option<String>,
     duration_seconds: f32,
     filename: String,
 ) -> Result<RecordedTakeResult, String> {
+    let label = window.label().to_string();
+    if state.dirty.is_closing(&label) || state.dirty.is_quitting() {
+        return Err("The recording window is closing".to_string());
+    }
+    let guard = state.recorder.begin_blocking_capture(label);
     tauri::async_runtime::spawn_blocking(move || {
+        let _guard = guard;
         record_wav_take(device_name.as_deref(), duration_seconds, &filename)
     })
     .await
@@ -475,27 +515,28 @@ pub async fn audio_capture_start_recording(
     max_duration_seconds: Option<u32>,
 ) -> Result<RecordingLiveStatus, String> {
     let recorder = Arc::clone(&state.recorder);
+    let dirty = Arc::clone(&state.dirty);
     tauri::async_runtime::spawn_blocking(move || {
-        let open = || {
-            window
-                .app_handle()
-                .get_webview_window(window.label())
-                .is_some()
+        let label = window.label();
+        let active_window = || {
+            !dirty.is_closing(label)
+                && !dirty.is_quitting()
+                && window.app_handle().get_webview_window(label).is_some()
         };
-        if !open() {
+        if !active_window() {
             return Err("The recording window has closed".to_string());
         }
         recorder.start(
-            window.label().to_string(),
+            label.to_string(),
             device_name,
             filename,
             max_duration_seconds,
         )?;
-        if !open() {
-            recorder.cancel(window.label());
+        if !active_window() {
+            recorder.cancel(label);
             return Err("The recording window has closed".to_string());
         }
-        Ok(recorder.status(window.label()))
+        Ok(recorder.status(label))
     })
     .await
     .map_err(|e| format!("Failed starting recording task: {e}"))?

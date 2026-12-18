@@ -58,6 +58,13 @@ pub struct MenuLabels {
     pub close_guard_title: String,
     pub close_guard_body: String,
     pub close_guard_audio_unavailable: String,
+    pub close_guard_confirm: String,
+    pub close_guard_cancel: String,
+    pub quit_guard_title: String,
+    pub quit_guard_body: String,
+    pub quit_guard_audio_unavailable: String,
+    pub quit_guard_confirm: String,
+    pub quit_guard_cancel: String,
     pub startup_runtime_missing: String,
     pub startup_runtime_failed: String,
     pub startup_window_failed: String,
@@ -103,6 +110,15 @@ pub(crate) fn recent_menu_path<'a>(id: &str, entries: &'a [RecentProject]) -> Op
         .iter()
         .find(|entry| entry.exists && recent_menu_id(&entry.path) == id)
         .map(|entry| entry.path.as_str())
+}
+
+fn quit_menu_item<R: Runtime>(
+    app: &AppHandle<R>,
+    label: &str,
+) -> tauri::Result<tauri::menu::MenuItem<R>> {
+    MenuItemBuilder::with_id("app-quit", label)
+        .accelerator("CmdOrCtrl+Q")
+        .build(app)
 }
 
 pub fn build_app_menu<R: Runtime>(app: &AppHandle<R>, locale: &str) -> tauri::Result<Menu<R>> {
@@ -156,7 +172,7 @@ pub fn build_app_menu<R: Runtime>(app: &AppHandle<R>, locale: &str) -> tauri::Re
         Some(&l.close_guard_title),
     )?);
     #[cfg(not(target_os = "macos"))]
-    let file_menu = file_menu.item(&PredefinedMenuItem::quit(app, Some(&l.item_quit))?);
+    let file_menu = file_menu.item(&quit_menu_item(app, &l.item_quit)?);
     let file_menu = file_menu.build()?;
 
     let edit_menu = SubmenuBuilder::new(app, &l.menu_edit)
@@ -246,7 +262,7 @@ pub fn build_app_menu<R: Runtime>(app: &AppHandle<R>, locale: &str) -> tauri::Re
             .separator()
             .item(&PredefinedMenuItem::hide(app, Some(&l.item_hide))?)
             .separator()
-            .item(&PredefinedMenuItem::quit(app, Some(&l.item_quit))?)
+            .item(&quit_menu_item(app, &l.item_quit)?)
             .build()?;
         let window_menu = SubmenuBuilder::new(app, &l.menu_window)
             .item(&PredefinedMenuItem::minimize(app, Some(&l.item_minimize))?)
@@ -309,10 +325,30 @@ mod tests {
         assert_eq!(labels_for_locale("pt_BR").menu_file, "Arquivo");
         assert_eq!(labels_for_locale("nl_NL").menu_file, "Bestand");
         assert_eq!(labels_for_locale("ja_JP").menu_file, "File");
+        let english = labels_for_locale("en");
         for loc in ["de", "en", "fr", "es", "it", "pt", "nl"] {
             let labels = labels_for_locale(loc);
             assert!(!labels.item_view_analysis_overview.trim().is_empty());
             assert!(!labels.item_toggle_theme.trim().is_empty());
+            for text in [
+                &labels.close_guard_body,
+                &labels.close_guard_confirm,
+                &labels.close_guard_cancel,
+                &labels.quit_guard_title,
+                &labels.quit_guard_body,
+                &labels.quit_guard_audio_unavailable,
+                &labels.quit_guard_confirm,
+                &labels.quit_guard_cancel,
+            ] {
+                assert!(!text.trim().is_empty());
+            }
+            if loc != "en" {
+                assert_ne!(labels.close_guard_body, english.close_guard_body);
+                assert_ne!(labels.close_guard_confirm, english.close_guard_confirm);
+                assert_ne!(labels.quit_guard_title, english.quit_guard_title);
+                assert_ne!(labels.quit_guard_body, english.quit_guard_body);
+                assert_ne!(labels.quit_guard_confirm, english.quit_guard_confirm);
+            }
         }
     }
 

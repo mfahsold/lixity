@@ -10,6 +10,7 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::Sample;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc;
@@ -150,13 +151,33 @@ impl ActiveCapture {
 /// Tauri commands stay `Send + Sync` on CoreAudio, WASAPI and ALSA/PipeWire.
 pub struct InteractiveRecorder {
     active: Mutex<Option<ActiveCapture>>,
+    blocking: Mutex<HashMap<String, usize>>,
     log: fn(&str, &str),
+}
+
+pub struct BlockingCaptureGuard {
+    recorder: Arc<InteractiveRecorder>,
+    window: String,
+}
+
+impl Drop for BlockingCaptureGuard {
+    fn drop(&mut self) {
+        if let Ok(mut map) = self.recorder.blocking.lock() {
+            if let Some(count) = map.get_mut(&self.window) {
+                *count = count.saturating_sub(1);
+                if *count == 0 {
+                    map.remove(&self.window);
+                }
+            }
+        }
+    }
 }
 
 impl Default for InteractiveRecorder {
     fn default() -> Self {
         Self {
             active: Mutex::new(None),
+            blocking: Mutex::new(HashMap::new()),
             log: crate::sidecar::log_desktop_event,
         }
     }
@@ -260,10 +281,35 @@ impl InteractiveRecorder {
         }
     }
 
+    pub fn begin_blocking_capture(self: &Arc<Self>, window: String) -> BlockingCaptureGuard {
+        if let Ok(mut map) = self.blocking.lock() {
+            *map.entry(window.clone()).or_insert(0) += 1;
+        }
+        BlockingCaptureGuard {
+            recorder: Arc::clone(self),
+            window,
+        }
+    }
+
     pub fn owns_capture(&self, window: &str) -> bool {
-        self.active
+        let interactive = self
+            .active
             .lock()
-            .is_ok_and(|guard| guard.as_ref().is_some_and(|active| active.window == window))
+            .is_ok_and(|guard| guard.as_ref().is_some_and(|active| active.window == window));
+        interactive
+            || self
+                .blocking
+                .lock()
+                .is_ok_and(|map| map.get(window).copied().unwrap_or(0) > 0)
+    }
+
+    pub fn has_active_capture(&self) -> bool {
+        let interactive = self.active.lock().is_ok_and(|guard| guard.is_some());
+        interactive
+            || self
+                .blocking
+                .lock()
+                .is_ok_and(|map| map.values().any(|&count| count > 0))
     }
 
     pub fn status(&self, window: &str) -> RecordingLiveStatus {
@@ -1074,6 +1120,7 @@ mod tests {
         let stopped = Arc::clone(&capture.stop_flag);
         let recorder = InteractiveRecorder {
             active: Mutex::new(Some(capture)),
+            blocking: Mutex::new(HashMap::new()),
             log: record_capture_event,
         };
         assert_eq!(recorder.status("other"), RecordingLiveStatus::default());
@@ -1136,6 +1183,7 @@ mod tests {
         let stopped = Arc::clone(&capture.stop_flag);
         let recorder = InteractiveRecorder {
             active: Mutex::new(Some(capture)),
+            blocking: Mutex::new(HashMap::new()),
             log: record_capture_event,
         };
         assert!(recorder.owns_capture("recording-window"));
@@ -1153,5 +1201,27 @@ mod tests {
         );
         assert!(stopped.load(Ordering::SeqCst));
         assert!(!recorder.owns_capture("recording-window"));
+        assert!(!recorder.has_active_capture());
+    }
+
+    #[test]
+    fn blocking_capture_guards_track_owner_window_and_release_on_drop() {
+        let recorder = Arc::new(InteractiveRecorder::default());
+        assert!(!recorder.has_active_capture());
+        assert!(!recorder.owns_capture("main"));
+
+        let first = recorder.begin_blocking_capture("main".to_string());
+        assert!(recorder.has_active_capture());
+        assert!(recorder.owns_capture("main"));
+        assert!(!recorder.owns_capture("project-1"));
+
+        let second = recorder.begin_blocking_capture("main".to_string());
+        drop(first);
+        assert!(recorder.has_active_capture());
+        assert!(recorder.owns_capture("main"));
+
+        drop(second);
+        assert!(!recorder.has_active_capture());
+        assert!(!recorder.owns_capture("main"));
     }
 }
