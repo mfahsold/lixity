@@ -230,3 +230,31 @@ def test_local_model_and_unexpected_errors_do_not_echo_internal_details(tmp_path
         corpus.check_corpus(tmp_path / "unused", "en", "test", limit=1, provenance={})
     assert "secret-marker" not in corpus.corpus_cli_error(exc.value)
     assert "secret-marker" not in corpus.corpus_cli_error(ValueError("secret-marker"))
+
+
+def test_filter_audit_separates_lost_verbs_from_removed_nouns(tmp_path, monkeypatch, capsys):
+    # A deliberately conflicting annotation exercises the lost-verb bucket.
+    path = _file(tmp_path, *[
+        "\n".join([_row(1, "du", "ADP"), _row(2, "sens", pos)])
+        for pos in ("NOUN", "VERB")
+    ], _row(1, "sens", "VERB"), _row(1, "sens", "X"),
+        "# text = sens\n" + _row(1, "secret-marker", "NOUN"),
+        "\n".join([_row("1-2", "sens"), _row(1, "a", "VERB"), _row(2, "b", "NOUN")]))
+    monkeypatch.setattr(sys, "argv", [
+        "audit", "--conllu", str(path), "--language", "fr", "--filter-verbs",
+        "--corpus", "synthetic", "--release", "test", "--license", "test", "--source", "fixture",
+    ])
+    audit.main()
+    output = capsys.readouterr().out
+    result = json.loads(output)
+    assert result["schema_version"] == "filter-cue-audit/1"
+    assert result["candidates"] == result["sentences"] == 6
+    assert result["unaligned_sentences"] == 1
+    assert result["decisions"] == {
+        "kept": {"verb": 1, "nonverb": 0, "unknown_pos": 1, "ambiguous_span": 1, "unaligned": 1},
+        "removed": {"verb": 1, "nonverb": 1, "unknown_pos": 0, "ambiguous_span": 0, "unaligned": 0},
+    }
+    assert result["corpus_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    assert all(value not in output for value in (path.name, "secret-marker", "sens"))
+    with pytest.raises(corpus.CorpusInputError, match="No CoNLL-U sentences"):
+        audit.evaluate_filters(_file(tmp_path, ""), "fr", {})

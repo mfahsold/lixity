@@ -1,9 +1,10 @@
-"""Audit default tense cues against UD finiteness on explicitly supplied CoNLL-U.
+"""Audit default tense or filter cues against UD annotations on explicitly supplied CoNLL-U.
 
 Use python -m scripts.evaluate_lexical_anchors. No models, network or retained
-corpus text. A cue can span several words, even a whole inverted question.
+corpus text. A tense cue can span several words, even a whole inverted question.
 Its support is the unique finite carrier, not the tense of an event. Report
 duplicates, uncertain alignments and other unsupported cues in the denominator.
+Filter mode checks word classes before and after the default context rules.
 """
 
 from __future__ import annotations
@@ -15,7 +16,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from lixity.language import resolve_language
+from lixity.filter_cues import FilterMatcher
+from lixity.language import compile_pattern, resolve_language
 from lixity.models import CorpusConfig
 from lixity.tense import TenseMatcher
 
@@ -125,16 +127,63 @@ def evaluate(path: Path, language: str, provenance: dict[str, str]) -> dict[str,
     }
 
 
+def _filter_role(sentence: GoldSentence, start: int, end: int) -> str:
+    """Only one exactly aligned word can supply a part of speech."""
+    if sentence.source_error:
+        return "unaligned"
+    words = [w for w in sentence.words if w.start < end and start < w.end]
+    if len(words) != 1 or (words[0].start, words[0].end) != (start, end):
+        return "ambiguous_span"
+    pos = words[0].pos
+    if pos in {"_", "X"}:
+        return "unknown_pos"
+    return "verb" if pos in _VERBS else "nonverb"
+
+
+def evaluate_filters(path: Path, language: str, provenance: dict[str, str]) -> dict[str, Any]:
+    """Partition the default word list by the production matcher's decision."""
+    config = CorpusConfig(language=language)
+    profile = resolve_language(config)
+    candidates = compile_pattern(profile.filter_verbs_regex)
+    matcher = FilterMatcher(config, profile)
+    data = path.read_bytes()
+    roles = ("verb", "nonverb", "unknown_pos", "ambiguous_span", "unaligned")
+    decisions = {key: Counter(dict.fromkeys(roles, 0)) for key in ("kept", "removed")}
+    sentences = unaligned = 0
+    for sentence in read_conllu(data.decode("utf-8-sig")):
+        sentences += 1
+        unaligned += bool(sentence.source_error)
+        kept = {match.span() for match in matcher.finditer(sentence.text)}
+        for match in candidates.finditer(sentence.text):
+            decision = "kept" if match.span() in kept else "removed"
+            decisions[decision][_filter_role(sentence, *match.span())] += 1
+    if not sentences:
+        raise CorpusInputError("No CoNLL-U sentences")
+    return {
+        "schema_version": "filter-cue-audit/1", "language": language,
+        "corpus_sha256": hashlib.sha256(data).hexdigest(),
+        "caller_supplied_provenance": provenance,
+        "sentences": sentences, "unaligned_sentences": unaligned,
+        "candidates": sum(sum(bucket.values()) for bucket in decisions.values()),
+        "decisions": decisions,
+        "scope": "Default filter candidates only. VERB and AUX include nonfinite forms. "
+                 "Part of speech cannot establish narrative function or detect missing vocabulary.",
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--conllu", type=Path, required=True)
     parser.add_argument("--language", choices=("de", "en", "es", "fr", "it", "nl", "pt"), required=True)
+    parser.add_argument("--filter-verbs", action="store_true",
+                        help="Compare default filter candidates with retained matches by word class.")
     labels = ("corpus", "release", "source", "license")
     for key in labels:
         parser.add_argument("--" + key, required=True)
     args = parser.parse_args()
     try:
-        result = evaluate(args.conllu, args.language, {key: getattr(args, key) for key in labels})
+        evaluator = evaluate_filters if args.filter_verbs else evaluate
+        result = evaluator(args.conllu, args.language, {key: getattr(args, key) for key in labels})
     except (OSError, ValueError) as exc:
         parser.error(corpus_cli_error(exc))
     print(json.dumps(result, indent=2, sort_keys=True))

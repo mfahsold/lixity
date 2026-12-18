@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Default filter counts skip selected German, French and Portuguese noun
+  uses such as *der Hörtest*, *du sens* and *por via postal*. The offline
+  lexical audit can now compare retained and removed filter matches with
+  annotated word classes using `--filter-verbs`.
 - English sensory counts no longer treat *humour* as humming or *source* as
   a sour taste. Dutch *natuur* no longer counts as wetness.
 - German analysis now skips noun uses such as *sein Glaube* and *beim Hören*

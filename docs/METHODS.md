@@ -159,6 +159,13 @@ For example, *sein Glaube* and *beim Hören* contribute zero, while *ich glaube*
 and *wir hören* each contribute one. An intervening adjective can defeat this
 local check. Project expressions bypass it.
 
+The German noun check also covers *der Hörtest* and *dem zweiten Hörtest*.
+French distinguishes selected noun phrases such as *du sens* from *je le sens*
+and skips the label *Remarque :*. Portuguese skips selected uses of *via*
+such as *por via postal*. An isolated *a* is insufficient to exclude it
+because *eu a via* can refer to seeing someone. These local checks can miss
+other constructions. An explicit project pattern replaces the default checks.
+
 Since v0.7.2 the German cue list includes the indicative present and simple-past
 forms of **hören** and **riechen**, alongside the existing listed forms. Their
 spellings follow Duden's [hören](https://www.duden.de/konjugation/hoeren) and

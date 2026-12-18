@@ -115,6 +115,23 @@ PYTHONPATH=src python -m scripts.evaluate_lexical_anchors \
   --source https://github.com/UniversalDependencies/UD_English-EWT/tree/r2.19
 ```
 
+For a separate word-class check, add `--filter-verbs` to the same command.
+The `filter-cue-audit/1` report partitions all default filter candidates
+into retained and removed matches. Only an exact, unique word alignment
+supports a part-of-speech comparison. VERB and AUX include nonfinite forms.
+Unknown tags, ambiguous spans and unaligned sentences remain visible.
+No corpus sentences or individual matches are written to the report.
+
+On the eight test files above and their six development files (all except
+MarkIT and PUD), the default patterns found 1,087 candidates in 51,231
+sentences. Compared with `e74cee96`, retained matches tagged as nonverbs
+fell from 33 to 19. German HDT accounted for one change, French GSD for
+nine and Portuguese Bosque for four. The 1,040 verb matches and three
+ambiguous spans were unchanged. Eleven of the fourteen changes occurred
+in development files. These files informed the rules. This check cannot
+measure missing vocabulary or decide whether a verb distances a reader
+from a scene.
+
 Relative to `e779da15`, the additional English object and degree-modifier
 guards removed seven unsupported EWT test spans and three PUD test spans.
 On the 12,544 sentences in the EWT training file, spans without a verb

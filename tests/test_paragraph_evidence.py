@@ -406,3 +406,41 @@ def test_sensory_cues_exclude_unrelated_prefixes(language, prose, expected):
     layer = result.evidence[0]["layers"]["sensory"]
     assert slices(result.paragraphs[0], layer) == [(word, 1) for word in expected]
     assert result.metrics.sensory_count == result.metrics.chapters[0].sensory_count == len(expected)
+
+
+@pytest.mark.parametrize(("language", "prose", "phrases"), [
+    ("de", "Der Hörtest war kurz. Hörtest du den Regen? Nach dem zweiten Hörtest ging er.", ["Hörtest du"]),
+    ("fr", "Remarque : cela a du sens. Je le sens ici. Tu les sens aussi.", ["sens ici", "sens aussi"]),
+    ("fr", "Elle court dans tous les sens. Je remarque : il manque un mot.", ["remarque :"]),
+    ("pt", "Eu a via da janela. A única via estava fechada. Ela via o mar.", ["via da", "via o"]),
+    ("pt", "A carta chegou por via postal. Eu via a estrada.", ["via a"]),
+])
+def test_filter_guards_preserve_verb_occurrences(language, prose, phrases):
+    config = CorpusConfig(language=language)
+    result = analyze_document("## One\n\n" + prose, config, FingerprintThresholds(), include_evidence=True)
+    assert result.evidence is not None
+    layer = result.evidence[0]["layers"]["filter"]
+    assert [s["start"] for s in layer["spans"]] == [prose.index(phrase) for phrase in phrases]
+    assert slices(result.paragraphs[0], layer) == [(phrase.split()[0], 1) for phrase in phrases]
+    assert result.metrics.filter_count == result.metrics.chapters[0].filter_verbs == len(phrases)
+
+
+@pytest.mark.parametrize(("language", "prose", "word"), [
+    ("de", "Der Hörtest war kurz. Hörtest du ihn?", "Hörtest"),
+    ("fr", "Cela a du sens. Je le sens.", "sens"),
+    ("pt", "A carta chegou por via postal. Eu a via.", "via"),
+])
+def test_filter_overrides_reach_scene_hooks_and_showing(language, prose, word):
+    from lixity.scenes import scene_report
+    from lixity.showing import showing_report
+
+    text = "## One\n\n" + prose
+    for pattern, count, entry in [(None, 1, "action"), (word, 2, "reflection"), ("", 0, "action")]:
+        config = CorpusConfig(language=language, filter_verbs_regex=pattern)
+        result = analyze_document(text, config, FingerprintThresholds(), include_evidence=True)
+        assert result.evidence is not None
+        assert result.metrics.filter_count == result.evidence[0]["layers"]["filter"]["mapped_count"] == count
+        scene = scene_report(text, config)["items"][0]
+        assert scene["entry_hook_type"] == entry
+        assert scene["features"]["filter_density"] == result.metrics.filter_density
+        assert showing_report(text, config).chapter_list[0].filter_density == result.metrics.filter_density

@@ -12,8 +12,17 @@ from .models import CorpusConfig
 # words in the same phrase, without normalizing or copying the whole text.
 _LEFT = re.compile(r"\b(?:(\w+(?:['’]\w+)*)[^\S\n]+)?(\w+(?:['’]\w+)*)[^\S\n]+\Z")
 _RIGHT = re.compile(r"[^\S\n]+(\w+)")
+_LABEL_COLON = re.compile(r"[^\S\n]*:")
 _LOOKBACK_CHARS = 72
 _BARE_FORMS = frozenset({"think", "see", "hear", "feel", "notice", "sense"})
+
+
+def _left_words(match: re.Match[str]) -> tuple[str, str]:
+    start = match.start()
+    left = _LEFT.search(match.string, max(0, start - _LOOKBACK_CHARS), start)
+    if not left:
+        return "", ""
+    return (left[1] or "").lower().replace("’", "'"), left[2].lower().replace("’", "'")
 
 
 def _english_filter_use(match: re.Match[str]) -> bool:
@@ -21,10 +30,8 @@ def _english_filter_use(match: re.Match[str]) -> bool:
     start, end = match.span()
     if (start and text[start - 1] == "-") or text[end:end + 1] == "-":
         return False
-    left = _LEFT.search(text, max(0, start - _LOOKBACK_CHARS), start)
+    before_previous, previous = _left_words(match)
     right = _RIGHT.match(text, end)
-    previous = left[2].lower().replace("’", "'") if left else ""
-    before_previous = (left[1] or "").lower().replace("’", "'") if left else ""
     following = right[1].lower() if right else ""
     word = match.group().lower()
     # "Her" can be an object before a bare infinitive. Likewise a name's
@@ -39,14 +46,39 @@ def _english_filter_use(match: re.Match[str]) -> bool:
 def _german_filter_use(match: re.Match[str]) -> bool:
     """Exclude marked nouns such as sein Glaube and beim Hören."""
     word = match.group()
-    if not word.istitle() or not (word == "Glaube" or word.endswith("en")):
+    if not word.istitle() or not (word in {"Glaube", "Hörtest"} or word.endswith("en")):
         return True
-    start = match.start()
-    left = _LEFT.search(match.string, max(0, start - _LOOKBACK_CHARS), start)
-    return left is None or left[2].lower() not in GERMAN_FILTER_NOUN_MARKERS
+    before, previous = _left_words(match)
+    if word == "Hörtest" and before in GERMAN_FILTER_NOUN_MARKERS and previous.endswith(("en", "er")):
+        return False
+    return previous not in GERMAN_FILTER_NOUN_MARKERS
 
 
-_DEFAULT_GUARDS = {"en": _english_filter_use, "de": _german_filter_use}
+def _french_filter_use(match: re.Match[str]) -> bool:
+    word = match.group().lower()
+    if word == "remarque" and match.group()[0].isupper():
+        return _LABEL_COLON.match(match.string, match.end()) is None
+    if word != "sens":
+        return True
+    before, previous = _left_words(match)
+    # Object pronouns also precede verbs in “je le sens” and “tu les sens”.
+    if previous in {"du", "un", "au", "aux", "ce", "mon", "ton", "son"}:
+        return False
+    return (before, previous) not in {("tous", "les"), ("dans", "le"), ("sur", "le")}
+
+
+def _portuguese_filter_use(match: re.Match[str]) -> bool:
+    if match.group().lower() != "via":
+        return True
+    _, previous = _left_words(match)
+    # “Eu a via” can mean “I saw her”. An isolated “a” is inconclusive.
+    return previous not in {"uma", "da", "na", "pela", "por", "única", "esta", "essa"}
+
+
+_DEFAULT_GUARDS = {
+    "en": _english_filter_use, "de": _german_filter_use,
+    "fr": _french_filter_use, "pt": _portuguese_filter_use,
+}
 
 
 class FilterMatcher:
