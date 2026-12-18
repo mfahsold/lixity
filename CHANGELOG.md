@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Set sentence starters and word patterns once per analysis language in
+  `[cue_patterns_by_language.en]` and related project tables. Switching
+  editions selects the applicable rules.
+
 - Keep passage explanations open when you move quickly onto the card or
   focus one of its controls with the keyboard.
 

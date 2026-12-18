@@ -86,3 +86,22 @@ def test_opt_in_profile_includes_group_positions_and_original_ordinal(tmp_path, 
     html, _ = build_server_dashboard(str(path), project_root=tmp_path, controls=False)
     content = re.search(r'<script[^>]+id="paragraph-content">(.*?)</script>', html)
     assert content and json.loads(content[1])["p-0"][3]["tense"] == tense
+
+
+def test_language_specific_passive_rule_matches_reader_and_cli(tmp_path, capsys):
+    path = tmp_path / "draft.md"
+    path.write_text("## One\n\nThe gate got locked. The door was opened.\n")
+    (tmp_path / "lixity.toml").write_text(
+        'language = "en"\n[cue_patterns_by_language.en]\npassive_regex = "got locked"\n'
+        '[cue_patterns_by_language.de]\npassive_regex = ""\n'
+    )
+    status, output, errors = run(capsys, path, "--project", tmp_path, "--layer", "passive", "--evidence", "--json")
+    assert status == 0, errors
+    row, = json.loads(output)["paragraphs"]
+    layer = row["evidence"]["layers"]["passive"]
+    html, _ = build_server_dashboard(str(path), project_root=tmp_path, controls=False)
+    content = re.search(r'<script[^>]+id="paragraph-content">(.*?)</script>', html)
+    paragraph = json.loads(content[1])["p-0"]
+    assert paragraph[3]["layers"]["passive"] == layer
+    span, = layer["spans"]
+    assert paragraph[0][span["start"]:span["end"]] == "got locked"

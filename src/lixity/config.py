@@ -34,7 +34,7 @@ from .dossier_draft_settings import (
     resolve_dossier_draft_settings,
 )
 from .io import FileUtils
-from .models import CORPUS_DETAIL_KEYS, CorpusConfig
+from .models import CORPUS_DETAIL_KEYS, CUE_REGEX_FIELDS, CorpusConfig
 from .project_metadata import validate_metadata_text
 from .publication_metadata import PublicationSettings, publication_configuration_schema
 from .speech_recording_settings import AUDIO_RECORDING_SETTINGS_KEY, AudioRecordingSettings
@@ -47,6 +47,7 @@ if TYPE_CHECKING:
 PROJECT_CONFIG_FILENAME = "lixity.toml"
 # Root-local settings files in discovery order: the later file overrides.
 PROJECT_CONFIG_FILENAMES = ("pyproject.toml", PROJECT_CONFIG_FILENAME)
+CUE_PATTERNS_BY_LANGUAGE = "cue_patterns_by_language"
 SIGNAL_KEYWORDS_BY_LANGUAGE = "signal_keywords_by_language"
 # Edition overlays carry the original language of the unscoped project rules.
 SIGNAL_KEYWORDS_ROOT_LANGUAGE = "_signal_keywords_root_language"
@@ -55,7 +56,7 @@ PROJECT_ONLY_KEYS = (
     "motif_regexes_by_language", "frequent_word_exclusions", "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
     "terms", "register_profiles", "chapter_registers", "characters", "locations",
     DOSSIER_DRAFT_SETTINGS_KEY, "manuscript_editions", "manuscript", "audio", AUDIO_RECORDING_SETTINGS_KEY,
-    SIGNAL_KEYWORDS_BY_LANGUAGE, "excerpt",
+    CUE_PATTERNS_BY_LANGUAGE, SIGNAL_KEYWORDS_BY_LANGUAGE, "excerpt",
 )
 PERSISTED_SETTINGS_KEYS = (
     "preserve_line_breaks",
@@ -73,6 +74,7 @@ TOOL_KEYS = frozenset(
         "author_name",
         "draft_notice",
         "motif_regexes_by_language",
+        CUE_PATTERNS_BY_LANGUAGE,
         SIGNAL_KEYWORDS_BY_LANGUAGE,
         "publication",
         "site_publications",
@@ -117,6 +119,29 @@ def project_motif_tables(raw: Any) -> dict[str, dict[str, str]]:
         except ValueError as exc:
             raise ValueError(f"Invalid motif_regexes_by_language.{language}: {exc}") from exc
     return tables
+
+
+def project_language_cues(raw: Any, language: str) -> dict[str, Any]:
+    """Validate all editions but apply only explicitly configured fields for this language."""
+    from .status import LANGUAGE_CODES
+
+    if not isinstance(raw, Mapping):
+        raise ValueError(f"{CUE_PATTERNS_BY_LANGUAGE} must be a table keyed by language")
+    selected = {}
+    for key, fields in raw.items():
+        path = f"{CUE_PATTERNS_BY_LANGUAGE}.{key}"
+        if key not in LANGUAGE_CODES or not isinstance(fields, Mapping):
+            raise ValueError(f"{path} must be a pattern table for a supported language")
+        for field in fields:
+            if field not in CUE_REGEX_FIELDS and field != "first_person_starters":
+                raise ValueError(f"Unknown cue setting {path}.{field}")
+        try:
+            cues = CorpusConfig.model_validate(fields)
+        except ValueError as exc:
+            raise ValueError(f"Invalid {path}: {exc}") from exc
+        if key == language:
+            selected = cues.model_dump(exclude_unset=True)
+    return selected
 
 
 def project_signal_keywords(

@@ -125,3 +125,34 @@ def test_sensory_cues_multilingual_coverage(language: str, text: str):
     assert result["chapters"][0]["sensory_count"] == result["sensory_count"]
     assert result["chapters"][0]["sensory_density"] == result["sensory_density"]
 
+
+
+def test_language_cues_follow_detection_and_explicit_overrides():
+    text = "## One\n\nThe door is open and there is a window in the house."
+    project = {
+        "passive_regex": "house",
+        "cue_patterns_by_language": {
+            "en": {"passive_regex": "door|window", "first_person_starters": ["The"]},
+            "de": {"passive_regex": ""},
+        },
+    }
+
+    def metrics(language, **kwargs):
+        return api.analyze(text, language=language, project_config=project, **kwargs)["metrics"]
+
+    assert metrics("auto")["passive_density"] == 2 * metrics("fr")["passive_density"] > 0
+    assert metrics("auto")["first_person_start_rate"] == 100
+    assert metrics("de")["passive_density"] == 0
+    assert metrics("en", passive_regex="")["passive_density"] == 0
+
+
+@pytest.mark.parametrize("table", [
+    {"nl": {"passive_regex": "("}},
+    {"de": {"pasive_regex": "wird"}},
+    {"auto": {"sensory_regex": "cold"}},
+    {"en": {"first_person_starters": "I"}},
+    {"it": None},
+])
+def test_bad_language_cues_identify_the_table_even_in_another_edition(table):
+    with pytest.raises(ValueError, match=f"cue_patterns_by_language[.]{next(iter(table))}"):
+        api.analyze("## One\n\nThe door was opened.", project_config={"cue_patterns_by_language": table})

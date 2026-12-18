@@ -1913,6 +1913,38 @@ the input file bytes under `meta.manuscript`. `meta.language` records the
 effective analysis language. The `--edition` flag requires a build that lists
 it in `lixity analyze --help`.
 
+#### Different reading rules for each edition
+
+Suppose you want to count sentences that start with
+“We” or “Wir” alongside “I” or “Ich”. Add these tables to the project's
+`lixity.toml` and reopen the manuscript.
+
+```toml
+[cue_patterns_by_language.en]
+first_person_starters = ["I", "We"]
+
+[cue_patterns_by_language.de]
+first_person_starters = ["Ich", "Wir"]
+```
+
+The first-person opening rate now includes the plural in those editions.
+Other languages keep their existing settings. Compare drafts using the same
+lists. The default lists count singular forms.
+
+For advanced use, each table also accepts `dialogue_regex`,
+`filter_verbs_regex`, `passive_regex`, `nominal_regex`, `adjective_regex`,
+`sensory_regex`, `praesens_regex` and `praeteritum_regex`. Each expression
+replaces that field completely. An empty expression disables its matches.
+Leave a field out to inherit its project setting or language default.
+Avoid combining either tense expression with a grammatical tense model.
+
+Lixity selects the table by analysis language, including after explicit
+automatic detection. Use `generic` for inconclusive detection. An explicit
+Python keyword argument takes precedence over that table. Lixity validates
+all language tables so a typo in a translation can be fixed before switching
+editions. The tables belong to the selected project root and can also live
+under `[tool.lixity.cue_patterns_by_language.en]` in its `pyproject.toml`.
+
 #### Signal keywords by language
 
 Define project-specific thematic patterns for each analysis language. The

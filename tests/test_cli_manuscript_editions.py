@@ -110,3 +110,15 @@ def test_edition_analysis_selects_signal_patterns_for_effective_language(edition
     assert analyze("--edition", "en", "--language", "de")["metrics"]["signal_counts"] == {"Hafensignal": 0}
     settings.write_text(settings.read_text().replace('language = "de"', 'language = "auto"', 1))
     assert analyze("--edition", "en", "--language", "de")["metrics"]["signal_counts"] == {}
+
+
+def test_edition_selects_only_its_language_cues(edition_project, capsys):
+    settings = edition_project / "lixity.toml"
+    settings.write_text(settings.read_text() + 'appendix_marker = "## Notes and Bibliography"\n'
+                        '[cue_patterns_by_language.en]\npassive_regex = "harbour"\n'
+                        '[cue_patterns_by_language.de]\npassive_regex = "Hafen"\n')
+    args = ["analyze", "--project", str(edition_project), "--json"]
+    for selector in ([], ["--edition", "en"], ["translations/en.md"]):
+        assert main([*args, *selector]) == 0
+        result = json.loads(capsys.readouterr().out)
+        assert result["metrics"]["passive_density"] > 0

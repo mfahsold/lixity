@@ -29,6 +29,11 @@ DEFAULT_MONOTONY_MIN_RUN = 3
 DEFAULT_STICKY_GLUE_PCT = 45.0
 DEFAULT_STICKY_MIN_WORDS = 8
 
+CUE_REGEX_FIELDS = (
+    "dialogue_regex", "filter_verbs_regex", "praesens_regex", "praeteritum_regex",
+    "passive_regex", "nominal_regex", "adjective_regex", "sensory_regex",
+)
+
 # The author-facing groups use the same field bounds and values as analysis.
 CORPUS_LIMIT_ORDERS = {
     "rhythm": ("short_sentence_max", "medium_sentence_max", "long_sentence_max"),
@@ -270,10 +275,7 @@ class CorpusConfig(BaseModel):
         description="Regex for sensory perception cues (Show vs. Tell; None = language profile default).",
     )
 
-    @field_validator(
-        "dialogue_regex", "filter_verbs_regex", "praesens_regex", "praeteritum_regex",
-        "passive_regex", "nominal_regex", "adjective_regex", "sensory_regex",
-    )
+    @field_validator(*CUE_REGEX_FIELDS)
     @classmethod
     def validate_cue_regex(cls, value: str | None) -> str | None:
         """Reject malformed cues without changing their captures or matching flags."""

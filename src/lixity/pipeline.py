@@ -11,7 +11,12 @@ from typing import Any
 from unicodedata import normalize
 
 from .analyzer import CorpusAnalyzer
-from .config import project_motif_tables, project_signal_keywords
+from .config import (
+    CUE_PATTERNS_BY_LANGUAGE,
+    project_language_cues,
+    project_motif_tables,
+    project_signal_keywords,
+)
 from .corridors import evaluate_genre_corridor, pacing_corridor_observation
 from .dialogue import dialogue_report
 from .language import ResolvedLanguage, resolve_language
@@ -103,6 +108,9 @@ def resolve_document_config(
     """Resolve known corpus settings once; explicit language/overrides win."""
     settings = {key: value for key, value in (project_config or {}).items()
                 if key in CorpusConfig.model_fields and key != "language"}
+    if project_config and CUE_PATTERNS_BY_LANGUAGE in project_config:
+        language = resolve_language(CorpusConfig(language=language), sample_text=text).key
+        settings.update(project_language_cues(project_config[CUE_PATTERNS_BY_LANGUAGE], language))
     motif_settings = ({"motif_regexes": overrides["motif_regexes"]} if "motif_regexes" in overrides
                       else project_config or {})
     settings["motif_regexes"] = resolve_motif_settings(None, motif_settings)
