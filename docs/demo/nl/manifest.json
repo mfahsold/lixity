@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-18T16:19:43.310173+00:00",
+  "created_at": "2026-12-18T16:35:29.597720+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,8 +38,8 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 347392,
-      "sha256": "0ab95e1a1986f054d31367e5647fe743afbd61e428e8a8a5108d03b7148f958a"
+      "byte_length": 347567,
+      "sha256": "14dcbafdeb1bee58553697b6328b606eba294df05b6b1e1e67a3fd52c0a4113f"
     },
     "assets/report.js": {
       "byte_length": 1497302,
@@ -99,7 +99,7 @@
     },
     "report.html": {
       "byte_length": 991196,
-      "sha256": "43ba522db2cb8c83329fd795216ef5d279a41babc4f5967f546fd98aea68aa62"
+      "sha256": "703f739822bb765bdffa32f862812c1a46c38edb7a1a43f4680a60249cc2867d"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:941cfcfc-4cbb-4208-8671-617f952be1f7",
+    "id": "urn:uuid:afb0644d-cd6d-4299-8636-7aad838c3b76",
     "language": "nl",
     "title": "De kist bij loods 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "605e6b5ad5f85ad5d46bf059117a3caeeb1768232e29e7ae2e1d091c581b5f69"
+    "snapshot": "ad520e80690907c97c3fa17f656513480263a527626de5544c9cbb0caf1de88c"
   },
   "schema_version": "lixity-read-only-site/1"
 }

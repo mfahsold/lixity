@@ -866,6 +866,13 @@ body.lixity-workspace.reader-focus {
   }
   .manuscript-reader-controls .reader-compact-control { width: 2.5rem; }
   .manuscript-reader-controls #reader-analysis-guide > summary { min-width: 2.5rem; }
-  .manuscript-reader-controls .analysis-toggle { padding-inline: .125rem; gap: .125rem; }
+  .reader-chapter { flex-basis: 5rem; min-inline-size: min(5rem, 100%); }
+  .manuscript-reader-controls #manuscript-analysis-toggle {
+    flex-direction: column;
+    justify-content: center;
+    gap: .125rem;
+    padding: .125rem .25rem;
+    line-height: 1.15;
+  }
   .manuscript-reader-controls #workbench-overview-open { flex-basis: 4.5rem; line-height: 1.15; padding-inline: 0; }
 }

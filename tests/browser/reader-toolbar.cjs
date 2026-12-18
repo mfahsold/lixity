@@ -89,15 +89,24 @@ async function checkScrolledControls(page, width) {
    const context = [language, theme, width, page === phone ? "touch" : "mouse"].join(", ");
    if ([320, 375, 390].includes(width)) {
      // A translated label may wrap within one button. Count control rows directly.
-     assert(await toolbar.evaluate(bar => {
-       const centers = [...bar.querySelectorAll('button, select, summary')]
+     const checkRows = async () => {
+       const controls = await toolbar.evaluate(bar => [...bar.querySelectorAll('button, select, summary')]
          .filter(control => control.offsetWidth)
          .map(control => {
            const box = control.getBoundingClientRect();
-           return box.top + box.height / 2;
-         });
-       return centers.every(y => Math.min(y - Math.min(...centers), Math.max(...centers) - y) < 4);
-     }), `The complete mobile toolbar fits two rows (${context})`);
+           return [control.id || control.parentElement.id, box.width, box.top + box.height / 2];
+         }));
+       const centers = controls.map(([, , center]) => center);
+       assert(centers.every(y => Math.min(y - Math.min(...centers), Math.max(...centers) - y) < 4),
+         `The complete mobile toolbar fits two rows (${context}): ${JSON.stringify(controls)}`);
+     };
+     await checkRows();
+     if (language === 'de' && width === 320) {
+       const wider = await page.addStyleTag({content:
+         '.manuscript-reader-controls * {font-family: Verdana, sans-serif !important; letter-spacing: 1.5px !important;}'});
+       await checkRows();
+       await wider.evaluate(node => node.remove());
+     }
      assert(await toolbar.evaluate(bar => {
        const bounds = bar.getBoundingClientRect();
        return ['#reader-chapter', '#reader-speech', '#manuscript-analysis-toggle',
