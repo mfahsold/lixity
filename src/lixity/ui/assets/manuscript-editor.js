@@ -557,6 +557,8 @@
   versionActions.append(recoverBtn, discardBtn, compareBtn, downloadBtn);
   versionsGroup.append(recovery, recoveryNote, recoverySummary, versionActions, pulse);
   document.addEventListener('click', event => {
+    // Save opens Versions for a conflict. Let its comparison request finish.
+    if (saveConflict && retry.contains(event.target)) return;
     if (versions.open && !versions.contains(event.target) && !comparison.contains(event.target)) versions.open = false;
   });
   contextGroup.append(reload);
@@ -1140,7 +1142,7 @@
       cancelVersionRead();
       recovery.value = '';
       syncRecoveryActions();
-      versions.open = true;
+      if (!versions.open) versions.open = true;
       return compareVersions();
     }
     paused = false;

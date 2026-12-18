@@ -22,6 +22,33 @@ async function holdEditResponse(page, method) {
   return {received, async deliver() { release(); await delivered; }};
 }
 
+async function checkFrequentWordReturn(browser) {
+  const target = 'A dried rose lay between the pages.';
+  const original = [
+    '## Seed', 'A quiet morning beside the river.', 'The first rose was red.',
+    'The letter was folded twice.', target, '## Evening', 'The last rose was white.',
+  ].join('\n\n') + '\n';
+  const project = await startEditorProject(original, {prefix: 'lixity-word-return-'});
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
+  try {
+    await page.goto(project.base + '/#frequent-words');
+    const group = page.locator('details.motif-words details:has([data-motif-label="rose" i])').last();
+    await group.locator('summary').first().click();
+    await group.locator('[data-motif-jump]').nth(1).click();
+    await page.locator('mark.motif-hit-current').waitFor();
+    assert.notEqual(new URL(page.url()).hash, '#frequent-words');
+    await page.locator('#manuscript-write').click();
+    await page.locator('.cm-focused').waitFor();
+    assert.equal(await page.evaluate(() => getSelection().anchorNode.parentElement.closest('.cm-line').textContent), target);
+    await page.locator('#manuscript-close').click();
+    await page.locator('mark.motif-hit-current').waitFor();
+    assert.equal(fs.readFileSync(project.source, 'utf8'), original);
+  } finally {
+    await page.close();
+    await project.close();
+  }
+}
+
 async function checkSplitReturns(browser) {
   const quote = 'Bells can ring.';
   const cases = [
@@ -433,6 +460,7 @@ async function checkDesktopDirtySync(browser, base) {
     await page.waitForFunction(() => document.querySelector('#manuscript-save-status').dataset.state === 'conflict');
     assert.equal(fs.readFileSync(source, 'utf8'), '# Changed externally\n');
     await checkDesktopDirtySync(browser, base);
+    await checkFrequentWordReturn(browser);
     await checkSplitReturns(browser);
     console.log('Editor navigation, comparison dirty state, caret, save shortcut, and close flow passed.');
   } finally {

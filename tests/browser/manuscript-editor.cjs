@@ -407,12 +407,14 @@ async function holdRead(page, urlPattern) {
     await delayedRecovery.requested();
     await page.locator('.cm-content').click();
     await page.keyboard.press(modShortcut('End'));
-    await page.keyboard.type('Concurrent typing.');
+    // One undo must reverse this entire edit even on a slow browser connection.
+    await page.keyboard.insertText('Concurrent typing.');
     await delayedRecovery.deliver();
     assert.match(await page.locator('.cm-content').innerText(), /Concurrent typing/, 'Delayed recovery must not replace newer typing');
     assert.doesNotMatch(await page.locator('.cm-content').innerText(), /My retained draft/);
     await page.keyboard.press(modShortcut('z'));
     await page.waitForFunction(() => document.querySelector('#manuscript-save-status').dataset.state === 'saved');
+    assert.equal(fs.readFileSync(source, 'utf8'), '# External\n\nChanged elsewhere.\n', 'Undo restores the file before recovery');
     await versions.click();
     await page.locator('#manuscript-recover').click();
     await page.waitForFunction(() => document.querySelector('.cm-content').innerText.includes('My retained draft'));
