@@ -53,6 +53,16 @@ from lixity.style_profile import ParagraphProfiler
     ("fr", "Les lettres furent usées.", 4, "furent usées"),
     ("fr", "Les lettres furent brisées.", 4, "furent brisées"),
     ("fr", "Les lettres furent lues.", 4, "furent lues"),
+    ("en", "She has been waiting.", 4, None),
+    ("en", "He has been here.", 4, None),
+    ("en", "A human being laughed.", 4, None),
+    ("en", "The room was indeed quiet.", 5, None),
+    ("en", "The letter has been sent.", 5, "been sent"),
+    ("en", "The gate is being closed.", 5, "being closed"),
+    ("en", "It was not yet known.", 5, "was not yet known"),
+    ("en", "The keys were stolen.", 4, "were stolen"),
+    ("en", "The news was read.", 4, "was read"),
+    ("en", "His name was said.", 4, "was said"),
     ("en", "The tools were used.", 4, "were used"),
     ("en", "The letter was written.", 4, "was written"),
     ("de", "Die Tür wird geöffnet.", 4, "wird geöffnet"),
@@ -129,6 +139,7 @@ def test_passive_agreement_cues_across_scopes(language, text, words, cue):
 
 @pytest.mark.parametrize("pattern", ["", r"\bMARK\b"])
 @pytest.mark.parametrize(("language", "text"), [
+    ("en", "The keys have been stolen."),
     ("es", "Las cartas fueron enviadas."),
     ("nl", "De brief wordt gelezen."),
 ])

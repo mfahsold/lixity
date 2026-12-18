@@ -15,8 +15,8 @@ PRESENT = "Mood=Ind|Tense=Pres|VerbForm=Fin"
 PAST = "Mood=Ind|Tense=Past|VerbForm=Fin"
 
 
-def _row(identifier, form, pos="_", features="_", misc="_"):
-    return f"{identifier}\t{form}\t_\t{pos}\t_\t{features}\t_\t_\t_\t{misc}"
+def _row(identifier, form, pos="_", features="_", misc="_", *, head="_", relation="_"):
+    return f"{identifier}\t{form}\t_\t{pos}\t_\t{features}\t{head}\t{relation}\t_\t{misc}"
 
 
 def _file(tmp_path, *sentences):
@@ -258,3 +258,30 @@ def test_filter_audit_separates_lost_verbs_from_removed_nouns(tmp_path, monkeypa
     assert all(value not in output for value in (path.name, "secret-marker", "sens"))
     with pytest.raises(corpus.CorpusInputError, match="No CoNLL-U sentences"):
         audit.evaluate_filters(_file(tmp_path, ""), "fr", {})
+
+
+def test_passive_audit_requires_the_linked_head_in_the_same_span(tmp_path, monkeypatch, capsys):
+    def pair(head):
+        return "\n".join([
+            _row(1, "was", "AUX", head=head, relation="aux:pass"),
+            _row(2, "heard", "VERB"), _row(3, "elsewhere", "ADV"),
+        ])
+
+    path = _file(tmp_path, pair(2), pair(3), pair(99), "# text = private-marker\n" + pair(2),
+                 "\n".join([_row(1, "was", "AUX", relation="cop"), _row(2, "tired", "ADJ")]),
+                 "\n".join([_row(1, "Taken", "VERB"), _row(2, "was", "AUX", head=1, relation="aux:pass")]))
+    monkeypatch.setattr(sys, "argv", [
+        "audit", "--conllu", str(path), "--language", "en", "--passive",
+        "--corpus", "synthetic", "--release", "test", "--license", "test", "--source", "fixture",
+    ])
+    audit.main()
+    output = capsys.readouterr().out
+    report = json.loads(output)
+    assert report["schema_version"] == "passive-cue-audit/1"
+    assert report["counts"] == {
+        "sentences": 6, "unaligned_sentences": 1, "links": 5, "unresolved_links": 2, "covered_links": 1,
+        "cues": 4, "paired": 1, "auxiliary_only": 2, "no_link": 1, "unaligned_cues": 0,
+    }
+    assert all(value not in output for value in (path.name, "private-marker", "heard"))
+    with pytest.raises(corpus.CorpusInputError, match="No CoNLL-U sentences"):
+        audit.evaluate_passives(_file(tmp_path, ""), "en", {})

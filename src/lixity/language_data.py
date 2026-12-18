@@ -2,7 +2,14 @@
 
 from typing import Any, TypedDict
 
-from .lexical_context import DUTCH_BE_PERFECT, DUTCH_NON_PARTICIPLES, GERMAN_EXTRA_PARTICIPLES
+from .lexical_context import (
+    DUTCH_BE_PERFECT,
+    DUTCH_NON_PARTICIPLES,
+    ENGLISH_NOT_PAST,
+    ENGLISH_PARTICIPLES,
+    ENGLISH_UNCHANGED,
+    GERMAN_EXTRA_PARTICIPLES,
+)
 
 # Language-dependent UI labels (missing keys fall back to English)
 PROFILE_DATA: dict[str, dict[str, Any]] = {
@@ -1104,6 +1111,18 @@ GERMAN_PERFECT_PARTICIPLES: dict[str, frozenset[str]] = {
 GERMAN_PRODUCTIVE_PARTICIPLE = (
     r"(?:(?:ab|an|auf|aus|bei|ein|fort|her|hin|los|mit|nach|vor|weg|weiter|wieder|zu|zurück|zusammen)?"
     r"ge(?:[^\W\d_]{2,}t|[^\W\d_]{3,}en)|[^\W\d_]{3,}iert)"
+)
+
+# Share irregular spellings with tense analysis, excluding common intransitive forms.
+_EN_PASSIVE_HEADS = "|".join(sorted(
+    (ENGLISH_PARTICIPLES | ENGLISH_UNCHANGED | {"made", "said"})
+    - {"been", "gone", "risen", "fallen", "come", "become", "lain", "slept", "stood", "swum", "stunk", "cost"}
+))
+_EN_NOT_PAST = "|".join(sorted(ENGLISH_NOT_PAST))
+ENGLISH_PASSIVE_PATTERN = (
+    r"\b(?:is|are|was|were|am|be|been|(?<!human[ \t])being)[ \t]+"
+    r"(?:(?:not|never|just|already|still|often|always|also|yet|\w+ly)[ \t]+){0,2}"
+    rf"(?!(?:{_EN_NOT_PAST})\b)(?:\w{{2,}}ed|{_EN_PASSIVE_HEADS})\b"
 )
 
 # Dutch worden can also mean "become". Require a nearby participle and
@@ -2544,10 +2563,7 @@ STYLE_DATA: dict[str, dict[str, Any]] = {
     },
     "en": {
         "first_person_starters": ["i"],
-        "passive_regex": (
-            r"\b(?:been|being)\b|\b(?:is|are|was|were|am|be)\s+"
-            r"(?:\w+ly\s+)?(?:\w{2,}ed|written|seen|done|taken|broken|found|built|given|known|made|sent|lost|kept)\b"
-        ),
+        "passive_regex": ENGLISH_PASSIVE_PATTERN,
         "nominal_suffixes": [
             "tion",
             "sion",

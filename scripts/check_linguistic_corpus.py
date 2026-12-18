@@ -46,6 +46,8 @@ class GoldWord:
     features: dict[str, str]
     start: int
     end: int
+    head: str = "_"
+    relation: str = "_"
 
 
 @dataclass(frozen=True)
@@ -126,7 +128,7 @@ def _sentence(lines: list[str], number: int) -> GoldSentence:
     if text[cursor:].strip():
         source_error = "surface_text_mismatch"
     gold = tuple(GoldWord(int(row[0]), row[1], row[2], row[3], _features(row[5]),
-                          *spans.get(int(row[0]), (-1, -1))) for row in words)
+                          *spans.get(int(row[0]), (-1, -1)), row[6], row[7]) for row in words)
     return GoldSentence(metadata.get("sent_id", f"generated-{number}"), text, gold, source_error)
 
 

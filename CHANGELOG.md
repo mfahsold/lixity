@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- English passive cues now highlight the auxiliary and candidate participle
+  together. Standalone *been* and *being* no longer count. Use `--passive`
+  in the offline lexical audit to check annotated auxiliary links.
+
 - Default filter counts skip selected German, French and Portuguese noun
   uses such as *der Hörtest*, *du sens* and *por via postal*. The offline
   lexical audit can now compare retained and removed filter matches with

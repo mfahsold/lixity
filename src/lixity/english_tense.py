@@ -12,6 +12,8 @@ from collections.abc import Callable, Iterator
 from itertools import pairwise
 from typing import NamedTuple
 
+from .lexical_context import ENGLISH_NOT_PAST, ENGLISH_PARTICIPLES, ENGLISH_UNCHANGED
+
 _WORD = re.compile(r"\w+(?:['’-]\w+)*")
 _BLANK_LINE = re.compile(r"\n\s*\n")
 _DETERMINERS = frozenset({
@@ -49,26 +51,6 @@ _PAST_ONLY = frozenset({
     "was", "were", "did", "went", "saw", "drank", "spoke", "wrote", "ate", "ran", "drove", "took",
     "gave", "knew", "fell", "grew", "forgot", "chose", "wore", "rode", "rang", "sang", "swam",
     "threw", "began", "became", "rose", "shook", "broke", "flew",
-})
-_PARTICIPLES = frozenset({
-    "been", "done", "gone", "seen", "written", "spoken", "taken", "given", "known", "eaten",
-    "driven", "ridden", "risen", "chosen", "broken", "stolen", "frozen", "woken", "fallen",
-    "forgotten", "hidden", "bitten", "beaten", "blown", "drawn", "flown", "grown", "shown",
-    "thrown", "worn", "torn", "sworn", "born", "borne", "begun", "drunk", "rung", "sung", "sunk",
-    "sprung", "stunk", "swum", "run", "come", "become", "laid", "lain", "shaken", "mistaken",
-    "undertaken", "forgiven", "forbidden", "proven", "gotten", "built", "sold", "bought", "told",
-    "paid", "held", "won", "lost", "slept", "kept", "left", "sent", "heard", "found", "taught",
-    "caught", "thought", "felt", "fought", "led", "met", "got", "hung", "meant", "brought",
-    "sought", "stood", "understood",
-})
-# An isolated string such as "I read" gives no evidence for choosing either bucket.
-_UNCHANGED = frozenset({
-    "read", "put", "hit", "cut", "set", "split", "shut", "let", "hurt", "spread", "cost", "burst",
-    "cast",
-})
-_NOT_PAST = frozenset({
-    "hundred", "indeed", "speed", "seed", "need", "breed", "feed", "wicked", "crooked", "sacred",
-    "naked", "rugged", "beloved", "gifted", "talented",
 })
 _CONTRACTED = {"m": "am", "re": "are", "ve": "have", "ll": "will"}
 _NEGATED = {"wo": "will", "ca": "can", "sha": "shall"}
@@ -258,7 +240,7 @@ def english_spans(
     past: list[tuple[int, int]] = []
 
     def bare(word: str) -> bool:
-        return word in _UNCHANGED or word == "be" or (
+        return word in ENGLISH_UNCHANGED or word == "be" or (
             word in present_words and (not word.endswith("s") or word in {"pass", "cross"})
         )
 
@@ -271,8 +253,8 @@ def english_spans(
         question = text.startswith("?", segment[-1].end)
         continued = list_end >= 0 and text[list_end:segment[0].start].strip() == ","
         parts = [
-            word in _PARTICIPLES or word in _UNCHANGED or (
-                word not in _PAST_ONLY and word not in _NOT_PAST
+            word in ENGLISH_PARTICIPLES or word in ENGLISH_UNCHANGED or (
+                word not in _PAST_ONLY and word not in ENGLISH_NOT_PAST
                 and (word in past_words or productive_past(word))
             )
             for word in words
@@ -368,13 +350,13 @@ def english_spans(
             if start == 1 and previous == "please" and (bare(raw) or word == "do"):
                 last_nonfinite = max(start, i - 1)
                 continue
-            if raw in _UNCHANGED:
+            if raw in ENGLISH_UNCHANGED:
                 tense = _unchanged_tense(words, start, last_past)
             elif word in _HAVE and end > start:
                 tense = "past"
             elif word in present_words:
                 tense = "present"
-            elif word in past_words or (word not in _NOT_PAST and productive_past(word)):
+            elif word in past_words or (word not in ENGLISH_NOT_PAST and productive_past(word)):
                 # Only a preceding participle licenses an immediately shared
                 # passive. A progressive can introduce an independent past.
                 if coordinated and start - last_passive == 2 and parts[start] and following in {

@@ -115,6 +115,22 @@ PYTHONPATH=src python -m scripts.evaluate_lexical_anchors \
   --source https://github.com/UniversalDependencies/UD_English-EWT/tree/r2.19
 ```
 
+Add `--passive` to check auxiliary constructions. The `passive-cue-audit/1`
+report counts a UD `aux:pass` link as covered when a single match contains
+both the auxiliary and its annotated head. It reports links and matches
+separately. Missing heads, endpoints sharing one surface and alignment
+failures remain in the link denominator. A match with no such link can
+still express passive voice. Treebanks differ in annotation practice.
+
+On the EWT and PUD English test files, the previous default (`c2a00a09`)
+covered 70 of 123 and 168 of 277 links respectively. Requiring a participle
+and sharing irregular forms raised these counts to 102 and 246. All previously
+covered links remained covered. Matches containing the auxiliary alone fell
+from 62 to zero. Matches without a passive auxiliary fell from 81 to 31.
+These checks informed development. They do not measure editorial usefulness
+or coverage of every passive construction. Reanalyse both drafts before
+comparing English passive densities across versions.
+
 For a separate word-class check, add `--filter-verbs` to the same command.
 The `filter-cue-audit/1` report partitions all default filter candidates
 into retained and removed matches. Only an exact, unique word alignment
@@ -1062,7 +1078,7 @@ It can miss *sein fester Glaube* or a noun written in all capitals.
 
 Passive, tense, adjective, nominalization and modality fields count lexical
 markers or suffixes. For example, German `werden` also marks future tense or
-becoming; English `been` also appears in active perfect constructions. These
+becoming. English *was tired* can describe a state. These
 counts do not identify syntactic voice or distinguish epistemic uncertainty
 from obligation. Sentence segmentation and syllables are also heuristic;
 utterance abbreviations (`no.`, `co.`) split sentences and tokenless

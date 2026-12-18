@@ -1062,6 +1062,14 @@ explicitly distinguishes passive auxiliaries from copular uses of participles.
 The lightweight passive measurement therefore remains a cue count; a match does
 not resolve whether an ambiguous participle is adjectival or verbal.
 
+The English default pairs a form of *be* with a candidate participle,
+including irregular forms shared with the tense rules. Up to two listed
+modifiers or words ending in *-ly* may intervene on the same line.
+*Has been waiting* contributes no match. *Has been sent* highlights
+*been sent*, and *is being painted* highlights *being painted*. An isolated
+*been* or *being* supplies no evidence. A project `passive_regex` replaces
+this default.
+
 The Dutch default pairs a form of *worden* or *zijn* with a candidate
 participle. It allows up to five intervening words on the same line, stopping
 at punctuation, selected conjunctions or another listed auxiliary. In reverse

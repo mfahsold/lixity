@@ -7,6 +7,27 @@ and change-of-state lists extend verb_grammar's lemma policy.
 
 import re
 
+ENGLISH_PARTICIPLES = frozenset({
+    "been", "done", "gone", "seen", "written", "spoken", "taken", "given", "known", "eaten",
+    "driven", "ridden", "risen", "chosen", "broken", "stolen", "frozen", "woken", "fallen",
+    "forgotten", "hidden", "bitten", "beaten", "blown", "drawn", "flown", "grown", "shown",
+    "thrown", "worn", "torn", "sworn", "born", "borne", "begun", "drunk", "rung", "sung", "sunk",
+    "sprung", "stunk", "swum", "run", "come", "become", "laid", "lain", "shaken", "mistaken",
+    "undertaken", "forgiven", "forbidden", "proven", "gotten", "built", "sold", "bought", "told",
+    "paid", "held", "won", "lost", "slept", "kept", "left", "sent", "heard", "found", "taught",
+    "caught", "thought", "felt", "fought", "led", "met", "got", "hung", "meant", "brought",
+    "sought", "stood", "understood",
+})
+# An isolated string such as "I read" gives no evidence for choosing either bucket.
+ENGLISH_UNCHANGED = frozenset({
+    "read", "put", "hit", "cut", "set", "split", "shut", "let", "hurt", "spread", "cost", "burst",
+    "cast",
+})
+ENGLISH_NOT_PAST = frozenset({
+    "hundred", "indeed", "speed", "seed", "need", "breed", "feed", "wicked", "crooked", "sacred",
+    "naked", "rugged", "beloved", "gifted", "talented",
+})
+
 DUTCH_BE_PERFECT = frozenset({
     "gekomen", "gegaan", "gestorven", "ontstaan", "geweest", "geworden", "vertrokken",
     "begonnen", "thuisgekomen", "gebeurd", "gebleven", "verdwenen",

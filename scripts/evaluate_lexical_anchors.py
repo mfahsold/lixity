@@ -1,4 +1,4 @@
-"""Audit default tense or filter cues against UD annotations on explicitly supplied CoNLL-U.
+"""Audit default tense, passive or filter cues against UD annotations on explicitly supplied CoNLL-U.
 
 Use python -m scripts.evaluate_lexical_anchors. No models, network or retained
 corpus text. A tense cue can span several words, even a whole inverted question.
@@ -171,18 +171,71 @@ def evaluate_filters(path: Path, language: str, provenance: dict[str, str]) -> d
     }
 
 
+def evaluate_passives(path: Path, language: str, provenance: dict[str, str]) -> dict[str, Any]:
+    """Check whether one match contains both endpoints of an aux:pass link."""
+    profile = resolve_language(CorpusConfig(language=language))
+    pattern = compile_pattern(profile.passive_regex)
+    data = path.read_bytes()
+    counts = Counter(dict.fromkeys((
+        "sentences", "unaligned_sentences", "links", "unresolved_links", "covered_links",
+        "cues", "paired", "auxiliary_only", "no_link", "unaligned_cues",
+    ), 0))
+    for sentence in read_conllu(data.decode("utf-8-sig")):
+        counts["sentences"] += 1
+        matches = list(pattern.finditer(sentence.text))
+        counts["cues"] += len(matches)
+        auxiliaries = [w for w in sentence.words if w.relation == "aux:pass"]
+        counts["links"] += len(auxiliaries)
+        if sentence.source_error:
+            counts["unaligned_sentences"] += 1
+            counts["unaligned_cues"] += len(matches)
+            counts["unresolved_links"] += len(auxiliaries)
+            continue
+        words = {str(w.identifier): w for w in sentence.words}
+        links = {}
+        for auxiliary in auxiliaries:
+            head = words.get(auxiliary.head)
+            if head is None or head.start == auxiliary.start:
+                counts["unresolved_links"] += 1
+            else:
+                links[auxiliary.identifier] = head.identifier
+        covered: set[int] = set()
+        for match in matches:
+            inside = {w.identifier for w in sentence.words if match.start() <= w.start and w.end <= match.end()}
+            pairs = {aux for aux, head in links.items() if aux in inside and head in inside}
+            covered.update(pairs)
+            if pairs:
+                counts["paired"] += 1
+            elif any(w.identifier in inside for w in auxiliaries):
+                counts["auxiliary_only"] += 1
+            else:
+                counts["no_link"] += 1
+        counts["covered_links"] += len(covered)
+    if not counts["sentences"]:
+        raise CorpusInputError("No CoNLL-U sentences")
+    return {
+        "schema_version": "passive-cue-audit/1", "language": language,
+        "corpus_sha256": hashlib.sha256(data).hexdigest(),
+        "caller_supplied_provenance": provenance, "counts": dict(counts),
+        "scope": "One sentence at a time. Missing aux:pass links do not establish active voice.",
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--conllu", type=Path, required=True)
     parser.add_argument("--language", choices=("de", "en", "es", "fr", "it", "nl", "pt"), required=True)
-    parser.add_argument("--filter-verbs", action="store_true",
-                        help="Compare default filter candidates with retained matches by word class.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--passive", action="store_const", dest="evaluator", const=evaluate_passives,
+                      help="Check passive cue spans against annotated auxiliary and head pairs.")
+    mode.add_argument("--filter-verbs", action="store_const", dest="evaluator", const=evaluate_filters,
+                      help="Compare default filter candidates with retained matches by word class.")
     labels = ("corpus", "release", "source", "license")
     for key in labels:
         parser.add_argument("--" + key, required=True)
     args = parser.parse_args()
     try:
-        evaluator = evaluate_filters if args.filter_verbs else evaluate
+        evaluator = args.evaluator or evaluate
         result = evaluator(args.conllu, args.language, {key: getattr(args, key) for key in labels})
     except (OSError, ValueError) as exc:
         parser.error(corpus_cli_error(exc))
