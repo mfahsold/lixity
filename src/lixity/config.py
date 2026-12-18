@@ -145,22 +145,28 @@ def project_language_cues(raw: Any, language: str) -> dict[str, Any]:
 
 
 def apply_starter_preset(settings: Mapping[str, Any], choice: Any) -> dict[str, Any]:
-    """Merge a dashboard choice without exposing editable patterns or replacing custom lists."""
+    """Merge one explicit word list or a preset without changing other language rules."""
     from .language import starter_preset_index, starter_presets
     from .language_data import FIRST_PERSON_PLURAL
 
     if not isinstance(choice, dict) or len(choice) != 1:
         raise ValueError("Expected one starter preset")
     language, inclusive = next(iter(choice.items()))
-    if language not in FIRST_PERSON_PLURAL or not isinstance(inclusive, bool):
+    if language not in FIRST_PERSON_PLURAL or not isinstance(inclusive, (bool, list)):
         raise ValueError("Invalid starter preset")
     tables = settings.get(CUE_PATTERNS_BY_LANGUAGE, {})
     fields = project_language_cues(tables, language)
     presets = starter_presets(language)
     current = fields.get("first_person_starters", settings.get("first_person_starters"))
-    if starter_preset_index(presets, current) is None:
-        raise ValueError("Custom sentence starters cannot be replaced with a preset")
-    return {**tables, language: {**fields, "first_person_starters": list(presets[inclusive])}}
+    if isinstance(inclusive, list):
+        if any(not isinstance(word, str) or not word or any(c.isspace() for c in word) for word in inclusive):
+            raise ValueError("Expected one sentence starter per entry")
+        words = list(dict.fromkeys(inclusive))
+    else:
+        if starter_preset_index(presets, current) is None:
+            raise ValueError("Custom sentence starters cannot be replaced with a preset")
+        words = list(presets[inclusive])
+    return {**tables, language: {**fields, "first_person_starters": words}}
 
 
 def project_signal_keywords(

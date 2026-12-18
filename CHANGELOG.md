@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Edit first-person opening words directly in the project settings for each
+  analysis language. Apply an empty list to stop counting or choose a preset
+  to restore its words.
+
 - Project settings show custom first-person sentence openings and the number
   of matching sentences. An empty list explains why the count stays at zero.
 

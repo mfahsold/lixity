@@ -207,7 +207,7 @@ def test_starter_preset_preserves_other_project_rules(tmp_path):
 
 
 @pytest.mark.parametrize("words", [[], ["Mara", "<Jonas>"]])
-def test_custom_starters_are_visible_but_never_replaced(words):
+def test_custom_starters_require_explicit_replacement(words):
     from lixity.analyzer import CorpusAnalyzer
     from lixity.config import apply_starter_preset
     from lixity.ui.settings import _starter_settings
@@ -215,10 +215,29 @@ def test_custom_starters_are_visible_but_never_replaced(words):
     config = CorpusConfig(language="de", first_person_starters=words)
     metrics = CorpusAnalyzer(config).analyze_text("Mara wartet. Ich gehe.")
     html = _starter_settings(None, config, metrics)
-    assert "set-starters" not in html
+    assert 'value="custom" selected' in html and 'id="starter-editor" hidden' not in html
     if words:
-        assert "1 / 2" in html and "Mara, &lt;Jonas&gt;" in html
+        assert "1 / 2" in html and "Mara\n&lt;Jonas&gt;" in html
     else:
         assert "empty" in html
     with pytest.raises(ValueError, match="Custom sentence starters"):
         apply_starter_preset({"first_person_starters": words}, {"de": True})
+
+
+@pytest.mark.parametrize("invalid", [[1], [""], ["a b"], [{}], [None]])
+def test_custom_starters_reject_malformed_entries(invalid):
+    from lixity.config import apply_starter_preset
+
+    with pytest.raises(ValueError):
+        apply_starter_preset({}, {"en": invalid})
+
+
+def test_explicit_starter_edits_preserve_sibling_rules():
+    from lixity.config import CUE_PATTERNS_BY_LANGUAGE, apply_starter_preset
+
+    original = {"de": {"passive_regex": "war", "first_person_starters": ["ich"]},
+                "en": {"first_person_starters": ["I"]}}
+    for words in ([], ["Ich", "Wir", "Ich"]):
+        saved = apply_starter_preset({CUE_PATTERNS_BY_LANGUAGE: original}, {"de": words})
+        assert saved["de"] == {"passive_regex": "war", "first_person_starters": list(dict.fromkeys(words))}
+        assert saved["en"] == original["en"]

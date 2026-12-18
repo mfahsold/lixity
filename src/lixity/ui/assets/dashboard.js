@@ -1473,6 +1473,10 @@ if (settingsForm) {
     field.addEventListener("input", syncThresholdPreset);
     field.addEventListener("change", syncThresholdPreset);
   });
+  var starterChoice = settingsForm.querySelector("#set-starters");
+  if (starterChoice) starterChoice.addEventListener("change", function() {
+    settingsForm.querySelector("#starter-editor").hidden = starterChoice.value !== "custom";
+  });
   settingsForm.addEventListener("input", function() {
     settingsForm.querySelectorAll("input").forEach(function(input) { input.setCustomValidity(""); });
   });
@@ -1604,6 +1608,21 @@ function collectProjectDefaults(settings, payload) {
   return submitted;
 }
 
+function collectStarterChanges(settings, choice, payload, submitted) {
+  var field = settings.querySelector("#set-starter-words");
+  var custom = choice.value === "custom";
+  if (choice.value === choice.dataset.initial && (!custom || field.value === (field.dataset.initial ?? field.defaultValue))) return;
+  var value = choice.value === "1";
+  if (custom) {
+    value = field.value.split(/\s+/u).filter(Boolean);
+    submitted.set(field, field.value);
+  } else if (choice.dataset.initial === "custom") {
+    value = JSON.parse(choice.dataset.presets)[choice.value];
+  }
+  submitted.set(choice, choice.value);
+  payload.starter_preset = {[choice.dataset.language]: value};
+}
+
 function collectCorpusChanges(settings, payload) {
   var submittedCorpusFields = new Map();
   settings.querySelectorAll("[data-corpus-field]").forEach(function(field) {
@@ -1616,10 +1635,7 @@ function collectCorpusChanges(settings, payload) {
     }
   });
   var starters = settings.querySelector("#set-starters");
-  if (starters && starters.value !== starters.dataset.initial) {
-    submittedCorpusFields.set(starters, starters.value);
-    payload.starter_preset = {[starters.dataset.language]: starters.value === "1"};
-  }
+  if (starters) collectStarterChanges(settings, starters, payload, submittedCorpusFields);
   return submittedCorpusFields;
 }
 

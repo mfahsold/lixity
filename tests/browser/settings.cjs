@@ -213,10 +213,15 @@ server.serve_forever()
       await limits.locator('summary').focus();
       await page.keyboard.press('Enter');
       const starters=limits.locator('#set-starters');
-      assert.deepEqual(await starters.locator('option').allTextContents(),['I · 1 / 4','I, We · 3 / 4']);
+      assert.deepEqual(await starters.locator('option').allTextContents(),['I · 1 / 4','I, We · 3 / 4','Custom list']);
       await starters.evaluate(field=>field.scrollIntoView({block:"center"}));
       await starters.click({trial:true});
+      await starters.selectOption('custom');
+      const words=limits.locator('#set-starter-words');
+      assert.equal(await words.inputValue(),'i');
+      await words.fill('We');
       await starters.selectOption('1');
+      assert.equal(await words.isVisible(),false);
       assert.deepEqual(fs.readFileSync(project.config),originals.config);
       const dialogueShare=limits.locator('#set-corpus-dialogue-paragraph-share');
       assert.equal(await dialogueShare.inputValue(),'29');
@@ -303,6 +308,21 @@ server.serve_forever()
       await dialogueShare.fill('0.07000000000000001');
       assert.equal(Number(await dialogueShare.inputValue()),0.07);
       assert.equal((await apply()).dialogue_paragraph_share,0.0007000000000000001);
+      await limits.locator('summary').click();
+      await starters.selectOption('custom');
+      await words.fill('We A');
+      assert.deepEqual((await apply()).starter_preset,{en:['We','A']});
+      await limits.locator('summary').click();
+      assert.equal(await starters.inputValue(),'custom');
+      assert.equal(await words.inputValue(),'We\nA');
+      assert.ok((await limits.locator('#starter-help').textContent()).includes('3 / 4'));
+      await words.fill('');
+      assert.deepEqual((await apply()).starter_preset,{en:[]});
+      await limits.locator('summary').click();
+      assert.equal(await words.inputValue(),'');
+      await starters.selectOption('0');
+      assert.deepEqual((await apply()).starter_preset,{en:['i']});
+      assert.deepEqual(fs.readFileSync(project.source), originals.source);
       assert.deepEqual(errors,[]);
       await page.close();
     }

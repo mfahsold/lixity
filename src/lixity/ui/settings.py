@@ -244,30 +244,34 @@ def _starter_settings(labels: Mapping[str, str] | None, config: CorpusConfig, me
     inclusive = starter_preset_index(presets, words)
     hits, plural = metrics._starter_hits
     translated = panel_label(labels)
-    if inclusive is None:
-        if not words:
-            return f'<p class="ctl-note">{translated("settings_starters_off")}</p>'
-        return (
-            f'<details class="settings-advanced"><summary>{translated("settings_starters_custom")} '
-            f'· {hits} / {metrics.total_sentences}</summary>'
-            f'<p class="ctl-note">{esc(", ".join(words))}</p></details>'
-        )
     if not presets[0]:
         return ""
+    initial = "custom" if inclusive is None else str(inclusive)
     singular = hits - plural if inclusive else hits
     options = []
     for index, preset_words in enumerate(presets):
         selected = " selected" if index == inclusive else ""
         names = ", ".join(word.capitalize() for word in preset_words)
-        count = singular + index * plural
-        options.append(f'<option value="{index}"{selected}>{esc(names)} · {count} / {metrics.total_sentences}</option>')
+        count = f" · {singular + index * plural} / {metrics.total_sentences}" if inclusive is not None else ""
+        options.append(f'<option value="{index}"{selected}>{esc(names)}{count}</option>')
+    chosen = " selected" if inclusive is None else ""
+    options.append(f'<option value="custom"{chosen}>{translated("settings_starters_custom")}</option>')
     control = select_control("set-starters", "".join(options), attributes={
-        "data-language": config.language, "data-initial": str(int(inclusive)), "aria-describedby": "starter-help",
+        "data-language": config.language, "data-initial": initial, "aria-describedby": "starter-help",
+        "data-presets": json.dumps(presets, ensure_ascii=False),
     })
+    value = esc("\n".join(presets[0] if words is None else words))
+    hidden = "" if inclusive is None else " hidden"
+    editor = form_field(
+        "set-starter-words", translated("settings_starters_words"),
+        f'<textarea class="ctl" id="set-starter-words" rows="3" aria-describedby="starter-note">{value}</textarea>',
+        note_html=f'<p class="ctl-note" id="starter-note">{translated("settings_starters_off")}</p>',
+    )
     return form_field(
         "set-starters", translated("settings_starters"), control,
-        note_html=f'<p class="ctl-note" id="starter-help">{translated("settings_starters_hint")}</p>',
-    )
+        note_html=f'<p class="ctl-note" id="starter-help">{translated("settings_starters_hint")} '
+                  f'{hits} / {metrics.total_sentences}</p>',
+    ) + f'<div id="starter-editor"{hidden}>{editor}</div>'
 
 
 def _corpus_detail_settings(
