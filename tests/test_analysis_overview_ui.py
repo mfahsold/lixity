@@ -107,9 +107,11 @@ class TestAnalysisOverview(unittest.TestCase):
         empty = analyze_document("", config, thresholds)
         for controls in (True, False):
             for case, analysis, has_fingerprint, expected in (
-                ("calibrated", self.analysis, True, {"heatmap", "bands", "matrix", "chapters"}),
-                ("short", short, True, {"style", "matrix", "chapters"}),
-                ("without fingerprint", self.analysis, False, {"matrix", "chapters"}),
+                ("calibrated", self.analysis, True, {
+                    "heatmap", "bands", "matrix", "dist", "feat-function_word_pct", "feat-first_person_start_rate",
+                }),
+                ("short", short, True, {"matrix", "dist"}),
+                ("without fingerprint", self.analysis, False, {"matrix", "dist"}),
                 ("empty", empty, True, set()),
             ):
                 with self.subTest(controls=controls, case=case):
@@ -119,6 +121,7 @@ class TestAnalysisOverview(unittest.TestCase):
                     )
                     measurements = html.split('id="analysis-measurements"', 1)[1].split('id="flags"', 1)[0]
                     targets = set(re.findall(r'data-jump="#([^"]+)"', measurements))
+                    self.assertNotIn("chapters", targets)
                     self.assertTrue(expected <= targets)
                     self.assertTrue(targets <= HtmlControls(html).elements.keys())
                     if case != "calibrated":

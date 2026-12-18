@@ -26,7 +26,7 @@ def test_global_words_and_sentence_tiles_share_the_corpus_scope(text):
 ])
 def test_function_word_tile_uses_global_token_counts_including_quotes_and_preamble(text):
     document = dashboard(text, language="en", project_config={})
-    tile = re.search(r'<div[^>]*data-layer="function"[^>]*><b>([^<]*)</b>', document)
+    tile = re.search(r'<div[^>]*data-jump="#matrix"[^>]*><b>([^<]*)</b><span><span class="help"[^>]*>function words</span>', document)
     assert tile is not None
     assert tile.group(1) == "1.0%"
 
