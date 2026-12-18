@@ -2053,6 +2053,8 @@
   "settings_dossier_inferred_character_limit_hint": "Set to 0 to use configured characters only. Configured names are exempt from this limit.",
   "settings_dossier_inferred_location_limit": "Maximum inferred places",
   "settings_dossier_inferred_location_limit_hint": "Set to 0 to use listed places only. The limit applies to automatic suggestions.",
+  "settings_name_matches": "These frequent words also appear in your character profiles. Hiding a word covers all its meanings.",
+  "settings_add_names": "Add names to the list",
   "settings_hidden_words": "Hide from the frequent word list",
   "settings_hidden_words_hint": "Separate words or names with spaces or line breaks. This applies only to this language in this project. Clear the field to include all words again.",
   "settings_starters": "Which openings count as first person?",

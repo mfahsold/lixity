@@ -305,3 +305,24 @@ def test_pending_word_and_motif_settings_render_before_project_commit(tmp_path):
     assert 'id="set-hidden-words"' not in exported
     assert 'Privatwort' not in exported
     assert 'data-motif-group="word-' not in exported
+
+
+def test_frequent_names_are_optional_literal_profile_matches(tmp_path):
+    from lixity.characters import resolve_character_settings
+
+    source = tmp_path / "draft.md"
+    text = "## Garden\n\nRose greets Rosie. Rose greets Rosie. Berg waits. Berg waits. Mara leaves."
+    source.write_text(text, encoding="utf-8")
+    settings = {"characters": {"Rose": {"aliases": ["Rosie", "Rose Berg"]}, "Mara": {}},
+                "frequent_word_exclusions": {"de": ["Rose"]}}
+    document, _ = build_server_dashboard(str(source), project_root=tmp_path, identity_settings_override=settings)
+    assert 'data-word-names="[&quot;Rose&quot;,&quot;Rosie&quot;]"' in document
+    assert 'id="set-hidden-words"' in document
+    assert not (tmp_path / "lixity.toml").exists()
+    assert "data-word-names=" not in api.dashboard(text, project_config=settings)
+    settings["frequent_word_exclusions"]["en"] = ["Rose", "Rosie"]
+    hidden, _ = build_server_dashboard(str(source), project_root=tmp_path, identity_settings_override=settings)
+    assert "data-word-names=" not in hidden
+    assert source.read_text(encoding="utf-8") == text
+    legacy = resolve_character_settings({"R.*": "Rose"}, {})
+    assert legacy.frequent_names({"top_words": [{"word": "rose", "count": 3}]}) == ()

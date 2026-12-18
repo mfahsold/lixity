@@ -20,6 +20,20 @@ and language. That choice should be reversible and leave character evidence
 and phrase counts intact. The [word list](USAGE.md#lixity-motifs) illustrates
 this in the development version.
 
+### A review decision in the development checkout
+
+Consider *Rose*. It may be a character, a flower or a past-tense verb.
+Lixity compares the current frequent words with whole names and aliases
+from the project’s character profiles. The writer can add those suggestions
+to an editable list, remove an ambiguous entry and apply the rest together.
+A name in a profile is never enough to hide a word automatically.
+
+For a first-person narrator, the writer can compare singular and plural
+openings or supply a personal list. The last analysis remains visible while
+editing. A new analysis uses the saved choices for that language. A custom
+or disabled passage rule should be identifiable wherever its count is
+explained. To compare drafts, analyse both with the same settings.
+
 ## How we decide what to automate
 
 Start with a task observed during revision. Name the repeated step, the
@@ -128,6 +142,16 @@ Try a short [repetition exercise](guides/word-echo-en.html) before exploring the
   text needed for rendering. [Audio setup](AUDIO.md#choose-a-synthesis-route)
 
 <a id="implementation-and-release-status"></a>
+
+### From a revised draft to a reviewed edition
+
+The development checkout keeps a local record of which book and cover
+files were reviewed together for print or digital publication. The author
+can resume a checklist and see when a file or the manuscript has changed.
+Edition reviews, earlier drafts and private submission history are separate
+backup choices. A saved review records the author's work. It cannot certify
+a printer's requirements or confirm a submission, publication or sale.
+[Publication tasks](WORKSPACE.md#keep-track-of-publication-tasks)
 
 ## Installation and availability
 

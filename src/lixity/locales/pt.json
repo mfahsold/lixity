@@ -2053,6 +2053,8 @@
   "settings_dossier_inferred_character_limit_hint": "Use 0 para sugerir apenas personagens configurados. O limite não se aplica aos nomes configurados.",
   "settings_dossier_inferred_location_limit": "Número máximo de lugares inferidos",
   "settings_dossier_inferred_location_limit_hint": "Use 0 para procurar apenas os lugares da sua lista. O limite aplica-se às sugestões automáticas.",
+  "settings_name_matches": "Estas palavras frequentes também aparecem nas fichas das personagens. Ocultar uma palavra exclui todos os seus usos.",
+  "settings_add_names": "Adicionar nomes à lista",
   "settings_hidden_words": "Ocultar na lista de palavras frequentes",
   "settings_hidden_words_hint": "Separe as palavras ou os nomes com espaços ou quebras de linha. A seleção só se aplica a este idioma do projeto. Limpe o campo para voltar a incluir todas as palavras.",
   "settings_starters": "Que inícios de frase contam como primeira pessoa?",

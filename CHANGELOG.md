@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Frequent words that match names or aliases in character profiles can be
+  added to the exclusion list for review before saving.
+
 - Hide or restore multiple words in the frequent word list in one step
   from project settings. Other languages and manuscript text stay intact.
 

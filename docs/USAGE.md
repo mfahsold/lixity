@@ -766,6 +766,10 @@ To hide several words together, open **Project → Analysis** and expand the
 sentence rhythm and dialogue thresholds. Under **Hide from the frequent
 word list**, enter words separated by spaces or line breaks and choose
 **Apply**. Remove individual entries or clear the field to restore them.
+When a repeated word in the current ranking matches a full character name
+or alias, **Add names to the list** copies the suggestions into the field.
+Check them before applying. Hiding *Rose* also hides *rose* as a flower.
+No part of a longer name is inferred. An alias must match a whole word.
 The change is saved in this project for the current analysis language.
 The next eligible word moves into the list. This does not edit the text,
 hide phrases, change tracked motifs or remove character mentions.

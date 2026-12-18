@@ -33,8 +33,9 @@ from ..log import get_logger, log_event
 from ..manuscript_editions import edition_settings, parse_editions
 from ..markdown_parser import reuse_chapter_spans
 from ..markers import list_markers
-from ..models import CORPUS_DETAIL_KEYS
+from ..models import CORPUS_DETAIL_KEYS, CorpusConfig
 from ..pipeline import (
+    DocumentAnalysis,
     analyze_document,
     resolve_document_config,
     supplementary_reports,
@@ -117,6 +118,18 @@ _DASHBOARD_OVERRIDES = {
     "preserve_line_breaks", "register_profiles", "chapter_registers", "characters", "excerpt", "genre_corridor",
     CUE_PATTERNS_BY_LANGUAGE, "frequent_word_exclusions", "motif_regexes_by_language", *CORPUS_DETAIL_KEYS,
 } | ANALYSIS_OVERRIDE_KEYS
+
+
+def _reader_characters(
+    text: str, settings: Mapping[str, Any], config: CorpusConfig, analysis: DocumentAnalysis,
+    motifs: Mapping[str, Any] | None,
+) -> tuple[dict[str, Any] | None, tuple[str, ...]]:
+    try:
+        selection = resolve_character_settings(None, settings)
+        report = reader_character_report(text, selection, config, analysis.paragraphs)
+    except ValueError as exc:
+        return {"error": str(exc)}, ()
+    return report, selection.frequent_names(motifs)
 
 
 @_dashboard_build()
@@ -259,12 +272,6 @@ def build_server_dashboard(
     artifacts = collect_artifacts(exports_dir) if exports_dir else []
     for artifact in artifacts:
         artifact["href"] = api_base.removesuffix("/api") + artifact["href"]
-    try:
-        selection = resolve_character_settings(None, settings)
-        character_report = reader_character_report(text, selection, config, analysis.paragraphs)
-    except ValueError as exc:
-        character_report = {"error": str(exc)}
-
     # The header already carries the project's identity and scale (chapters,
     # words, file). The strip is reserved for real problems and operations, so
     # normal metadata is not reported twice.
@@ -291,6 +298,7 @@ def build_server_dashboard(
     reports = supplementary_reports(text, config, analysis, scene_settings=settings.get("scene_analysis"))
     if check_current is not None:
         check_current()
+    character_report, frequent_names = _reader_characters(text, settings, config, analysis, reports.get("motifs"))
     scenes = reports.get("scenes") or {}
     intent_context = scene_intent_context(manuscript_source_sha256, scenes, config) if manuscript_readable else None
     enabled_actions: tuple[str, ...] = NATIVE_UI_ACTIONS
@@ -366,6 +374,7 @@ def build_server_dashboard(
             dossier_drafts=identity_settings.get(DOSSIER_DRAFT_SETTINGS_KEY),
             excerpt=settings.get("excerpt"),
             corpus_config=config,
+            frequent_names=frequent_names,
             site_publication_context_token=research_context_token(
                 project_root or (Path(source_input).parent if source_input else None)
             ),

@@ -101,6 +101,27 @@ Measurements such as sentence length and repetition point to passages worth
 rereading. Use the surrounding text to make the editorial decision.
 [Validation and limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
 
+## Try the development version
+
+The [published package](https://github.com/mfahsold/lixity/releases/latest)
+is **0.9.5**. The following workflows are in the **0.9.6 development
+checkout**. Use the [checkout instructions](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#development-setup)
+and a copy of a project to try them.
+
+- **Is “Rose” crowding out other words?** Open Project → Analysis and expand
+  the sentence rhythm and dialogue settings. Lixity suggests frequent words
+  that also appear in character profiles. Review the list before applying it.
+  Hiding *Rose* also hides the flower. The manuscript and the character’s
+  appearances stay intact. [Word lists](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md#lixity-motifs)
+- **Should “we” count alongside “I”?** Compare the opening counts, choose
+  a preset or enter your own words. Each language keeps its own choices.
+  Passage explanations also indicate when a project rule replaces or
+  disables a built-in pattern.
+- **Did I check this cover with this draft?** Reopen the saved print or
+  e-book review. A changed file calls for a fresh check. You choose whether
+  to include reviews in a backup.
+  [Publication tasks](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#keep-track-of-publication-tasks)
+
 ## Use the analysis engine
 
 Use the CLI for repeatable file analysis. Choose `--language auto` to opt

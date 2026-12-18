@@ -90,6 +90,9 @@ def test_ignore_rules_distinguish_local_outputs_from_source(tmp_path: Path) -> N
         "dist-desktop/Lixity.dmg", "dist-verified/SHA256SUMS",
         ".release-candidate/release.cdx.json", ".pytest_cache_py310/v/cache/lastfailed",
         "logs/workspace.jsonl", "outreach/calendar.json", "samples/.lixity/cache.sqlite3",
+        "venv3.12/bin/python", "venv/bin/python", "venv-dev/bin/python", "venv_test/bin/python",
+        "blob-report/report.zip", "playwright/.cache/session", "scripts/editor/npm-debug.log.1",
+        "cache.sqlite3-mj1234", "cache.db-mj1234", "cache.sqlite-mj1234",
         "cache.sqlite-journal", "cache.sqlite3-journal", "cache.db-journal",
         "scripts/editor/node_modules/package/index.js",
         "private/application.md", "docs/guides/private/notes.html",
@@ -103,7 +106,7 @@ def test_ignore_rules_distinguish_local_outputs_from_source(tmp_path: Path) -> N
         "docs/._guide.md", "docs/#draft.md#", ".agents/skills/local-test/SKILL.md",
     )
     source = (
-        "docs/research/USAGE.md", "docs/examples/build/guide.md", "docs/examples/dist/guide.md",
+        "docs/guides/venvsetup/index.md", "docs/research/USAGE.md", "docs/examples/build/guide.md", "docs/examples/dist/guide.md",
         "desktop/Cargo.lock", "scripts/editor/package-lock.json", ".env.example", ".env.template",
         "samples/example/lixity.toml", "samples/example/manuscript.md",
         "src/lixity/research/models.py", "docs/guides/private-writing.html",

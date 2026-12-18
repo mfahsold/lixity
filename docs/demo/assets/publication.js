@@ -5205,6 +5205,10 @@ if (settingsForm) {
     field.addEventListener("input", syncThresholdPreset);
     field.addEventListener("change", syncThresholdPreset);
   });
+  var nameButton = settingsForm.querySelector("[data-word-names]");
+  if (nameButton) nameButton.addEventListener("click", function() {
+    addFrequentNames(settingsForm.querySelector("#set-hidden-words"), JSON.parse(nameButton.dataset.wordNames));
+  });
   var starterChoice = settingsForm.querySelector("#set-starters");
   if (starterChoice) starterChoice.addEventListener("change", function() {
     settingsForm.querySelector("#starter-editor").hidden = starterChoice.value !== "custom";
@@ -5338,6 +5342,17 @@ function collectProjectDefaults(settings, payload) {
     submitted.set(genreCorridor, genreCorridor.value);
   }
   return submitted;
+}
+
+function addFrequentNames(field, names) {
+  function key(word) { return word.normalize("NFC").toLowerCase(); }
+  var existing = new Set(wordListValues(field).map(key));
+  var additions = names.filter(function(name) { return !existing.has(key(name)); });
+  if (additions.length) {
+    field.value = [field.value.trimEnd(), ...additions].filter(Boolean).join("\n");
+    field.dispatchEvent(new Event("input", {bubbles:true}));
+  }
+  field.focus();
 }
 
 function wordListValues(field) {

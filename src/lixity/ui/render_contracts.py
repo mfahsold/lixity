@@ -100,6 +100,7 @@ class DashboardOptions:
     dossier_drafts: object = None
     excerpt: Mapping[str, Any] | None = None
     corpus_config: CorpusConfig | None = None
+    frequent_names: tuple[str, ...] = ()
     project_overview_enabled: bool = False
     project_create_base: str = ""
     paragraph_evidence_view: str = ""

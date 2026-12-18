@@ -15,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import TYPE_CHECKING, Annotated, Any
+from unicodedata import normalize
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -67,6 +68,15 @@ class ResolvedCharacters:
 
     names: Names
     declared_pov: Mapping[str, tuple[int, ...]] = field(default_factory=dict)
+    literal_names: tuple[str, ...] = ()
+
+    def frequent_names(self, motifs: Mapping[str, Any] | None) -> tuple[str, ...]:
+        """Match whole profile names in ranking order without interpreting legacy patterns."""
+        if not self.literal_names or not motifs:
+            return ()
+        names = {normalize("NFC", name).lower(): name for name in self.literal_names}
+        return tuple(names[word] for row in motifs.get("top_words", ())
+                     if row["count"] > 1 and (word := normalize("NFC", row["word"]).lower()) in names)
 
 
 def character_configuration_schema() -> dict[str, Any]:
@@ -82,6 +92,7 @@ def resolve_character_settings(explicit: Names | None, settings: Mapping[str, An
         profiles = settings["characters"]
         if not isinstance(profiles, Mapping):
             raise ValueError("characters must be a table of named profiles")
+        literals: list[str] = []
         patterns: dict[str, str] = {}
         declared: dict[str, tuple[int, ...]] = {}
         for label, values in profiles.items():
@@ -93,9 +104,10 @@ def resolve_character_settings(explicit: Names | None, settings: Mapping[str, An
             pattern = "|".join(re.escape(alias) for alias in aliases)
             if pattern in patterns:
                 raise ValueError("Character profiles have indistinguishable alias groups")
+            literals.extend(aliases)
             patterns[pattern] = name
             declared[name] = tuple(profile.pov_in_chapters)
-        return ResolvedCharacters(patterns, declared)
+        return ResolvedCharacters(patterns, declared, tuple(literals))
     names = explicit if explicit is not None else settings.get("names", [])
     if not isinstance(names, Mapping | Sequence) or isinstance(names, str | bytes):
         raise ValueError("Character names must be a list or a pattern-to-label mapping")

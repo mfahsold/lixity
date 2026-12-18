@@ -1009,6 +1009,7 @@ class _DashboardRenderer:
                 dossier_drafts=self.options.dossier_drafts,
                 excerpt_settings=self.options.excerpt,
                 corpus_config=self.options.corpus_config,
+                frequent_names=self.options.frequent_names,
                 metrics=self.data.metrics,
                 language_key=language_key,
             )

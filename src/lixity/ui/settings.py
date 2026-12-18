@@ -283,6 +283,7 @@ def _starter_settings(labels: Mapping[str, str] | None, config: CorpusConfig, me
 
 def _corpus_detail_settings(
     labels: Mapping[str, str] | None, config: CorpusConfig | None, language: str, metrics: CorpusMetrics | None,
+    frequent_names: Sequence[str],
 ) -> str:
     translated = panel_label(labels)
     defaults = config or CorpusConfig()
@@ -333,6 +334,13 @@ def _corpus_detail_settings(
             "set-hidden-words", translated("settings_hidden_words"), translated("settings_hidden_words_hint"),
             config.frequent_word_exclusions.get(config.language, []),
         ))
+        if frequent_names:
+            parts.append(
+                f'<p class="ctl-note" id="word-name-hint">{translated("settings_name_matches")} '
+                f'{esc(", ".join(frequent_names))}</p>'
+                f'<button type="button" class="ctl ctl-sm" data-word-names="{attr_json(frequent_names)}" '
+                f'aria-describedby="word-name-hint">{translated("settings_add_names")}</button>'
+            )
     parts.append("</details>")
     return "".join(parts)
 
@@ -351,6 +359,33 @@ def _publication_values(publication: Mapping[str, Any] | None) -> dict[str, str 
         value = source.get(field.key)
         values[field.key] = value if isinstance(value, str) else ""
     return values
+
+
+def _identity_fields(
+    labels: Mapping[str, str] | None, title: str, project_author: str, author_setting_enabled: bool,
+) -> tuple[str, str]:
+    translated = panel_label(labels)
+    return (
+        form_field(
+            "set-title",
+            translated("title"),
+            f'<input class="ctl" id="set-title" maxlength="{MAX_PROJECT_TITLE_CHARS}" value="{esc(title)}" '
+            f'data-help="{translated("settings_title_hint")}" aria-describedby="set-title-help"/>',
+            label_class="",
+            note_html=f'<p id="set-title-help">{translated("settings_title_hint")}</p>',
+        ),
+        form_field(
+            "set-author-name",
+            translated("project_author_name"),
+            f'<input class="ctl" id="set-author-name" value="{esc(project_author)}" '
+            f'maxlength="{MAX_AUTHOR_NAME_CHARS}" aria-describedby="set-author-name-help" '
+            f'data-help="{translated("project_author_hint" if author_setting_enabled else "project_author_unavailable")}" '
+            f'data-author-setting-enabled="{str(author_setting_enabled).lower()}"'
+            f'{" disabled" if not author_setting_enabled else ""}/>',
+            label_class="",
+            note_html=f'<p id="set-author-name-help">{translated("project_author_hint" if author_setting_enabled else "project_author_unavailable")}</p>',
+        ),
+    )
 
 
 def settings_form(
@@ -373,12 +408,13 @@ def settings_form(
     dossier_drafts: object = None,
     excerpt_settings: object = None,
     corpus_config: CorpusConfig | None = None,
+    frequent_names: Sequence[str] = (),
     metrics: CorpusMetrics | None = None,
     language_key: str | None = None,
 ) -> str:
     translated = panel_label(labels)
     number_language = language_key or current_language
-    details = (_corpus_detail_settings(labels, corpus_config, number_language, metrics)
+    details = (_corpus_detail_settings(labels, corpus_config, number_language, metrics, frequent_names)
                if author_setting_enabled and project_token else "")
 
     defaults = FingerprintThresholds()
@@ -399,25 +435,7 @@ def settings_form(
         f'<legend>{translated("settings_project_details")}</legend>',
         project_save_hint,
         '<div class="settings-grid">',
-        form_field(
-            "set-title",
-            translated("title"),
-            f'<input class="ctl" id="set-title" maxlength="{MAX_PROJECT_TITLE_CHARS}" value="{esc(title)}" '
-            f'data-help="{translated("settings_title_hint")}" aria-describedby="set-title-help"/>',
-            label_class="",
-            note_html=f'<p id="set-title-help">{translated("settings_title_hint")}</p>',
-        ),
-        form_field(
-            "set-author-name",
-            translated("project_author_name"),
-            f'<input class="ctl" id="set-author-name" value="{esc(project_author)}" '
-            f'maxlength="{MAX_AUTHOR_NAME_CHARS}" aria-describedby="set-author-name-help" '
-            f'data-help="{translated("project_author_hint" if author_setting_enabled else "project_author_unavailable")}" '
-            f'data-author-setting-enabled="{str(author_setting_enabled).lower()}"'
-            f'{" disabled" if not author_setting_enabled else ""}/>',
-            label_class="",
-            note_html=f'<p id="set-author-name-help">{translated("project_author_hint" if author_setting_enabled else "project_author_unavailable")}</p>',
-        ),
+        *_identity_fields(labels, title, project_author, author_setting_enabled),
         '</div>',
     ]
     if author_setting_enabled:

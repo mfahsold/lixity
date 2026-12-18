@@ -2053,6 +2053,8 @@
   "settings_dossier_inferred_character_limit_hint": "Kies 0 om alleen ingestelde personages te gebruiken. De limiet geldt niet voor ingestelde namen.",
   "settings_dossier_inferred_location_limit": "Maximumaantal afgeleide locaties",
   "settings_dossier_inferred_location_limit_hint": "Kies 0 om alleen locaties uit je lijst te zoeken. De limiet geldt voor automatische suggesties.",
+  "settings_name_matches": "Deze veelgebruikte woorden staan ook in je personageprofielen. Als je een woord verbergt, geldt dat voor alle betekenissen.",
+  "settings_add_names": "Namen aan de lijst toevoegen",
   "settings_hidden_words": "Verbergen in de lijst met veelgebruikte woorden",
   "settings_hidden_words_hint": "Scheid woorden of namen met spaties of regeleinden. Dit geldt alleen voor deze taal in dit project. Maak het veld leeg om alle woorden weer mee te tellen.",
   "settings_starters": "Welke zinsopeningen tellen mee voor de eerste persoon?",

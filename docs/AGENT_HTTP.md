@@ -582,6 +582,12 @@ missing/stale). Unposted project defaults remain unchanged. See
 [settings usage](USAGE.md#configuration-corpusconfig) and discovery's
 `native_settings.optional_persistence` for the supported keys.
 
+**Unreleased.** With the current `project_token`, `POST /api/settings`
+accepts `starter_preset` for one language. For example,
+`{"starter_preset":{"de":["Ich","Wir"]}}` sets literal opening words.
+An empty list disables matching. A boolean chooses singular only (false)
+or includes plural (true) and cannot overwrite a custom list.
+
 **Unreleased.** `POST /api/settings` accepts `frequent_word_exclusions`
 with the current `project_token`. Send the complete mapping of analysis
 languages to arrays of literal words, including any other editions to retain.
