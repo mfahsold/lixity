@@ -39,20 +39,17 @@ runner before diagnosing a Lixity regression.
 ### Optional Firefox on macOS
 
 Install Firefox with the same Playwright package used for the Chromium checks.
-On macOS 27.2.1, the pinned Firefox timed out before tests started.
-The reader toolbar suite passed with the two temporary Firefox data directories
-in the setup below. [Playwright startup issue](https://github.com/microsoft/playwright/issues/42768)
+`scripts/browser_tools.cjs` discovers cached Firefox builds under
+`$BROWSER_TOOLS_DIR/browsers` (and standard Playwright caches) and provisions
+isolated temporary `MOZ_APP_DATA` and `MOZ_LOCAL_APP_DATA` directories on macOS
+automatically when unset to avoid
+[Playwright startup issue #42768](https://github.com/microsoft/playwright/issues/42768).
 
 ```sh
 firefox_tools_dir="${BROWSER_TOOLS_DIR:-$HOME/.local/share/lixity/browser-tools}"
-firefox_run_dir="$(mktemp -d "${TMPDIR:-/tmp}/lixity-firefox.XXXXXX")"
 PLAYWRIGHT_BROWSERS_PATH="$firefox_tools_dir/browsers" \
   "$firefox_tools_dir/node_modules/.bin/playwright" install firefox
-mkdir "$firefox_run_dir/app-data" "$firefox_run_dir/local-data"
-MOZ_APP_DATA="$firefox_run_dir/app-data" MOZ_LOCAL_APP_DATA="$firefox_run_dir/local-data" \
-  PLAYWRIGHT_MODULE="$firefox_tools_dir/node_modules/playwright" \
-  PLAYWRIGHT_BROWSERS_PATH="$firefox_tools_dir/browsers" \
-  node tests/browser/reader-toolbar.cjs --firefox
+node tests/browser/reader-toolbar.cjs --firefox
 ```
 
 `manuscript-search.cjs --firefox` reports Firefox's scroll-linked rendering
@@ -433,9 +430,10 @@ installation navigation and the read-only controls. The PDF click test cancels
 the browser download and asserts the pixel for the link activation.
 [Measurement architecture](../../docs/ARCHITECTURE.md#public-website-measurement)
 
-`scripts/browser_tools.cjs` probes common local Playwright and Chromium
-locations automatically; `PLAYWRIGHT_MODULE` and
-`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` remain optional overrides.
+`scripts/browser_tools.cjs` probes common local Playwright, Chromium and
+Firefox locations automatically; `PLAYWRIGHT_MODULE`,
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` and `PLAYWRIGHT_FIREFOX_EXECUTABLE_PATH`
+remain optional overrides.
 `PYTHON_BIN` optionally overrides `.venv/bin/python`, and all browser suites honor
 `PYTHON_BIN` before falling back to `.venv/bin/python` (checked by
 `tests/browser/support/python-entrypoints.test.cjs`).
