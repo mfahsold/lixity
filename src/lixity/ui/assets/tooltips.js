@@ -430,7 +430,11 @@
     if (activatingAction && dismissAction(e.target)) return;
     // Opening a panel can transfer focus after the click has completed.
     // Leave its first line clear until the user actually points at Close.
-    if (e.target.matches(".ctl-dismiss:not(:focus-visible)") && dismissAction(e.target)) return;
+    if (e.target.matches(".ctl-dismiss")) {
+      var dialog = e.target.closest('dialog, [role="dialog"]');
+      var entering = dialog && !dialog.contains(e.relatedTarget);
+      if ((entering || !e.target.matches(":focus-visible")) && dismissAction(e.target)) return;
+    }
     var el = e.target.closest(HELP_TRIGGER_SELECTOR);
     if (Date.now() >= touchUntil) touchFocusEl = null;
     // Touch can restore button focus without requesting another explanation.

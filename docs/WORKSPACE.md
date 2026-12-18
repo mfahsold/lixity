@@ -340,6 +340,14 @@ metric's help links directly to its method. The reader separates a measured
 zero, missing language rules and a measured count without exact text ranges.
 Reports without paragraph evidence omit the evidence-only options.
 
+For example, “The door was locked” might describe what Mara found when
+she arrived. Try “Jonas locked the door.” Which version tells the reader
+more than Mara knows? Open the marked words to see what Lixity counted
+and a question to try while rereading. When you [set your own search
+rules](USAGE.md#different-reading-rules-for-each-edition) for passive,
+perception, sensory or nominal patterns, the explanation identifies the
+custom rule. An empty pattern turns that rule off and explains the zero.
+
 In the installed workspace, all matching passages count toward navigation
 before their detailed highlights load. Opening a finding loads its exact
 text ranges for the current analysis. If the view has been replaced, reopen

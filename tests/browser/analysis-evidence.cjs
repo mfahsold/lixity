@@ -1197,6 +1197,21 @@ async function metricPreferences(browser) {
         await selected(page, key);
         assert.deepEqual(await ranges(page), [quote], `${locale}/${width}/${key}: exact evidence, including Unicode offsets`);
       }
+      await selected(page, 'passive');
+      await menuInspect(page, true);
+      const passiveCard = page.locator('#analysis-evidence-card');
+      assert.equal(await passiveCard.locator('blockquote').textContent(), 'was opened');
+      assert.equal(await page.locator('#lixity-tooltip').getAttribute('aria-hidden'), 'true',
+        'Initial keyboard focus on Close leaves the quotation unobscured');
+      const passiveCopy = await page.evaluate(() => [uiLabel('evidence_reason_passive'), uiLabel('evidence_review_passive')]);
+      assert.equal(await passiveCard.locator('.analysis-evidence-explanation p').first().textContent(), passiveCopy[0]);
+      assert.ok((await passiveCard.locator('.analysis-evidence-review').textContent()).includes(passiveCopy[1]));
+      assert.ok(await passiveCard.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(await page.locator('#lixity-tooltip').getAttribute('aria-hidden'), 'false',
+        'Returning to Close explicitly still reveals its shortcut');
+      await page.keyboard.press('Escape');
       await selected(page, 'filter');
       assert.equal(await paragraph.evaluate(node => node === originalEvidenceProse.node && node.textContent === originalEvidenceProse.text &&
         originalEvidenceProse.children.every((child, index) => node.childNodes[index] === child)), true, 'highlight never replaces prose nodes');

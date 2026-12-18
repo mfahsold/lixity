@@ -74,6 +74,28 @@ class TestLocalization(unittest.TestCase):
                     self.assertEqual(main(arguments), 0)
                 self.assertIn("<h1>My project</h1>", dashboard.read_text(encoding="utf-8"))
 
+    def test_evidence_explains_active_rules_without_sharing_patterns(self):
+        for language in LOCALES:
+            with self.subTest(language=language):
+                labels = WORKSPACE_LABELS[language]
+                page = api.dashboard("## One\n\nMara.", language=language, project_config={
+                    "cue_patterns_by_language": {language: {
+                        "passive_regex": "private-pattern", "sensory_regex": "",
+                        "filter_verbs_regex": LANGUAGE_PROFILES[language].filter_verbs_regex,
+                    }},
+                })
+                parser = _DashboardBodyParser()
+                parser.feed(page)
+                self.assertNotIn("private-pattern", page)
+                self.assertEqual(parser.labels["evidence_reason_passive"], labels["evidence_reason_custom"])
+                self.assertEqual(parser.labels["evidence_reason_filter"], labels["evidence_reason_custom"])
+                self.assertEqual(parser.labels["evidence_reason_sensory"], labels["evidence_reason_disabled"])
+                self.assertEqual(parser.labels["evidence_reason_nominal"], labels["evidence_reason_nominal"])
+                self.assertIn(f'data-hint="{labels["evidence_hint_custom"]}"', page)
+                self.assertIn(f'data-hint="{labels["evidence_hint_disabled"]}"', page)
+                self.assertEqual(LANGUAGE_PROFILES[language].labels["evidence_reason_passive"],
+                                 labels["evidence_reason_passive"])
+
     def test_english_defaults_and_explicit_detection(self):
         text = "## Chapter\n\nIch gehe und ich sehe das Haus. Die Tür ist offen.\n"
         self.assertEqual(CorpusConfig().language, "en")

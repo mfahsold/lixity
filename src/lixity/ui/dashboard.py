@@ -227,6 +227,22 @@ def render_analysis_utf8(
     return b"\n".join(part.encode("utf-8") for part in parts)
 
 
+def _evidence_labels(labels: Mapping[str, str], resolved: ResolvedLanguage) -> Mapping[str, str]:
+    """Explain the active rule in the interface language without exporting its expression."""
+    if not resolved.custom_cues:
+        return labels
+    result = dict(labels)
+    for layer, field in (
+        ("passive", "passive_regex"), ("filter", "filter_verbs_regex"),
+        ("sensory", "sensory_regex"), ("nominal", "nominal_regex"),
+    ):
+        if field in resolved.custom_cues:
+            enabled = bool(getattr(resolved, field))
+            result["evidence_reason_" + layer] = labels["evidence_reason_custom" if enabled else "evidence_reason_disabled"]
+            result["layer_hint_" + layer] = labels["evidence_hint_custom" if enabled else "evidence_hint_disabled"]
+    return result
+
+
 def _analysis_dashboard_parts(
     analysis: DocumentAnalysis,
     resolved: ResolvedLanguage,
@@ -241,7 +257,7 @@ def _analysis_dashboard_parts(
 
     interface = get_language_profile(options.interface_language) if options and options.interface_language else resolved
     presentation = replace(
-        options or DashboardOptions(), title=title, labels=interface.labels,
+        options or DashboardOptions(), title=title, labels=_evidence_labels(interface.labels, resolved),
         language_name=resolved.name, language_key=interface.key,
         flag_min_severity=flag_min_severity,
     )

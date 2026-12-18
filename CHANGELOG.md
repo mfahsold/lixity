@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Passage explanations distinguish custom and disabled rules for passive,
+  perception, sensory and nominal patterns. Keyboard users can read the
+  opening line of a dialog without a shortcut hint covering it.
+
 - German passive cues include *verschlossen war* in subordinate clauses
   and additional participles such as *behoben*. Selected active perfects
   such as *ist zurückgekommen* no longer count. Reanalyse both drafts

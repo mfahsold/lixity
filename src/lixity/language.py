@@ -11,7 +11,7 @@ from functools import lru_cache
 from unicodedata import normalize
 
 from .language_data import FIRST_PERSON_PLURAL, LANGUAGE_PATTERNS, LEXICON, PROFILE_DATA, STYLE_DATA
-from .models import CorpusConfig
+from .models import CUE_REGEX_FIELDS, CorpusConfig
 from .status import LANGUAGE_CHOICES as LANGUAGE_CHOICES
 from .status import LANGUAGE_CODES as LANGUAGE_CODES
 from .workspace_labels import analysis_labels_for, workspace_labels_for
@@ -50,6 +50,7 @@ class LanguageProfile:
     nominal_regex: str
     adjective_regex: str
     sensory_regex: str = ""
+    custom_cues: frozenset[str] = frozenset()
 
 
 # The effective profile after config overrides is structurally the same object.
@@ -226,22 +227,14 @@ def resolve_language(
     profile = get_language_profile(key)
 
     # Overrides: only fields the config actually sets replace profile defaults.
-    resolved = profile
-    for field_name in (
-        "word_regex",
-        "dialogue_regex",
-        "praesens_regex",
-        "praeteritum_regex",
-        "filter_verbs_regex",
-        "passive_regex",
-        "nominal_regex",
-        "adjective_regex",
-        "sensory_regex",
-        "first_person_starters",
-    ):
-        value = getattr(config, field_name, None)
-        if value is not None:
-            resolved = replace(resolved, **{field_name: value})
+    overrides = {
+        field: getattr(config, field)
+        for field in ("word_regex", *CUE_REGEX_FIELDS, "first_person_starters")
+        if getattr(config, field, None) is not None
+    }
+    resolved = replace(
+        profile, **overrides, custom_cues=frozenset(overrides).intersection(CUE_REGEX_FIELDS),
+    ) if overrides else profile
     configured_signals = getattr(config, "signal_keywords", None)
     if configured_signals is not None:
         resolved = replace(resolved, signal_keywords=configured_signals)
