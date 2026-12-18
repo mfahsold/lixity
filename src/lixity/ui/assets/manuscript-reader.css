@@ -866,5 +866,6 @@ body.lixity-workspace.reader-focus {
   }
   .manuscript-reader-controls .reader-compact-control { width: 2.5rem; }
   .manuscript-reader-controls #reader-analysis-guide > summary { min-width: 2.5rem; }
-  .manuscript-reader-controls #workbench-overview-open { flex-basis: 4.75rem; line-height: 1.15; padding-inline: 0; }
+  .manuscript-reader-controls .analysis-toggle { padding-inline: .125rem; gap: .125rem; }
+  .manuscript-reader-controls #workbench-overview-open { flex-basis: 4.5rem; line-height: 1.15; padding-inline: 0; }
 }

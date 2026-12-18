@@ -134,14 +134,14 @@ async function dossierContext(browser, width, artifacts) {
   try {
     await page.goto('http://localhost:41739/');
     await page.evaluate(()=>{
-      window.API='/view/synthetic/api';window.LixitySite={readOnly:false};
+      window.API='/view/synthetic/api';
       window.uiLabel=key=>({teleprompter_images_loading:'Loading dossier images',teleprompter_images_failed:'Dossier images unavailable',
         teleprompter_images_suggested:'Suggested by title or tags',image_withdrawn:'Withdrawn image',image_retained:'Retained'}[key]||key);
       window.jsonApi=async url=>(await fetch(url)).json();
     });
     for(const file of ['design-tokens.css','components.css','dashboard.css','dossier-images.css','teleprompter.css']) await page.addStyleTag({content:fs.readFileSync(path.join(__dirname,'../../src/lixity/ui/assets',file),'utf8')});
     const scripts = ['vendor/preact-11.3.0.min.js', 'vendor/htm-3.1.1.umd.js', 'component-layer.js',
-      'research-core.js', 'dossier-images.js', 'interactions.js','teleprompter.js'];
+      'read-only-site.js', 'research-core.js', 'dossier-images.js', 'interactions.js','teleprompter.js'];
     for(const file of scripts) await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../../src/lixity/ui/assets',file),'utf8')});
     assert.deepEqual(errors, [], 'The standalone fixture loads the same shared component dependencies');
     assert.equal(requests.length,0,'Research context is lazy');

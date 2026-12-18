@@ -7,6 +7,7 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [0.9.6] - 2026-12-18
 
+- Keep the German reader toolbar on two rows at 320 pixels with wider system fonts.
 - Reserve the correct space for WebP screenshots before they load in
   guides and articles. The screenshot generator now reads the encoded
   image dimensions for both PNG and WebP files.
