@@ -524,6 +524,59 @@
     }
   });
 
+  var dirtySync = new Map();
+  var unsavedTakeOwners = { speech: false, teleprompter: false };
+
+  function flushDirtySource(source, entry) {
+    var bridge = window.lixityDesktop;
+    if (!bridge || typeof bridge.setDirtyState !== "function" || entry.inflight || entry.synced === entry.desired) return;
+    var sent = entry.desired;
+    entry.inflight = true;
+    Promise.resolve().then(function () {
+      return bridge.setDirtyState({ source: source, dirty: sent });
+    }).then(function () {
+      entry.inflight = false;
+      entry.synced = sent;
+      entry.retries = 0;
+      if (entry.synced !== entry.desired) flushDirtySource(source, entry);
+    }, function () {
+      entry.inflight = false;
+      // The host may have applied the change before its reply was lost.
+      entry.synced = undefined;
+      if (entry.retries < 3) {
+        entry.retries += 1;
+        entry.timer = setTimeout(function () {
+          entry.timer = 0;
+          flushDirtySource(source, entry);
+        }, 250 * entry.retries);
+      } else {
+        window.LixityLog?.warn("Desktop dirty state sync failed for " + source);
+      }
+    });
+  }
+
+  function setDirtySource(source, dirty) {
+    var bridge = window.lixityDesktop;
+    if (!bridge || typeof bridge.setDirtyState !== "function") return;
+    var entry = dirtySync.get(source);
+    if (!entry) {
+      entry = { desired: false, synced: false, inflight: false, retries: 0, timer: 0 };
+      dirtySync.set(source, entry);
+    }
+    entry.desired = Boolean(dirty);
+    entry.retries = 0;
+    if (entry.timer) {
+      clearTimeout(entry.timer);
+      entry.timer = 0;
+    }
+    flushDirtySource(source, entry);
+  }
+
+  function setUnsavedTakeDirty(owner, dirty) {
+    unsavedTakeOwners[owner] = Boolean(dirty);
+    setDirtySource("unsaved_take", Boolean(unsavedTakeOwners.speech || unsavedTakeOwners.teleprompter));
+  }
+
   window.LixityDesktopBridge = Object.freeze({
     openSystemStatus: openSystemStatus,
     checkForUpdates: checkForUpdates,
@@ -532,7 +585,9 @@
     notifySavedExport: notifySavedExport,
     notifyFailure: notifyFailure,
     decodeBase64Wav: decodeBase64Wav,
-    recordWavTake: recordWavTake
+    recordWavTake: recordWavTake,
+    setDirtySource: setDirtySource,
+    setUnsavedTakeDirty: setUnsavedTakeDirty
   });
 
   // Carry requests received before this document was able to listen, including cold OS launches.

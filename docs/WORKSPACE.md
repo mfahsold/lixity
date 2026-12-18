@@ -218,6 +218,10 @@ conflicting save, retains the submitted draft and pauses autosave. The text in
 the editor stays available. With a network error or interrupted save, use
 **Versions → Download draft** to keep a copy of the current buffer.
 
+After a conflict, **Save** opens the comparison with the latest editor text,
+including edits made after the rejected save. Cancelling leaves the file and
+the editor unchanged. The retained copy remains available in **Versions**.
+
 1. Open **Versions → Compare versions**. The dialog shows **Last acknowledged
    text**, **Current file** and **Draft to review**. The last acknowledged text
    is the editor's last confirmed revision. To compare a recovery copy, choose
@@ -258,7 +262,10 @@ A mismatch leaves the manuscript and recovery copy untouched.
 
 Recovery lives in `.lixity/editing/recovery.sqlite3`, with up to 20 previous source
 versions and eight unresolved drafts per document. Unresolved drafts are not
-silently evicted; remove a reviewed copy explicitly to free a slot. The
+silently evicted. When all slots are occupied, **Versions** opens and the
+current text stays unsaved. Download it first, then compare and explicitly
+remove a reviewed draft to free a slot. Save again to submit your latest
+edits. The
 **Versions** panel shows the retained counts and the size of the project-wide
 recovery store. This directory contains manuscript text and must remain private
 and excluded from version control.
@@ -1435,6 +1442,8 @@ Opening the panel shows how many distinct file pairs you reviewed for
 the current manuscript and settings. Print and digital reviews are counted
 separately. A notice identifies reviews from another revision or settings.
 The count alone cannot identify the files you have ready to upload.
+For new reviews, changing the frequent-word display list does not invalidate
+a pair. Older reviews still require the configuration used to create them.
 
 After checking the box, choose **Save review** to remember the exact pair.
 Later, select both files again and choose **Find saved review** with the box

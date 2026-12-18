@@ -210,19 +210,19 @@ class SubmissionHistory:
                 if not re.fullmatch(r"tasks-[a-f0-9]{64}\.json", path.name):
                     yield EditionReceipt.read(path)
 
-    def _task_receipt(self, request: ReviewTasks, identity: str, legacy: str) -> EditionReceipt:
+    def _task_receipt(self, request: ReviewTasks, identity: str, *legacy: str) -> EditionReceipt:
         if request.proof:
             proof = request.proof
             if (proof.kind, proof.source_sha256) != (request.kind, request.source_sha256):
                 raise ValueError("Wrong edition or revision")
-            for token in (identity, legacy):
+            for token in (identity, *legacy):
                 if self.edition_proof(proof, token, save=False):
                     return EditionReceipt(project_token=token, **proof.model_dump())
             raise ValueError("Review this pair first")
         selected = None
         for receipt in self._proofs():
             if (receipt.kind != request.kind or receipt.source_sha256 != request.source_sha256
-                    or receipt.project_token not in (identity, legacy)):
+                    or receipt.project_token not in (identity, *legacy)):
                 continue
             if selected and (selected.book_sha256, selected.cover_sha256) != (receipt.book_sha256, receipt.cover_sha256):
                 raise ValueError("Choose one reviewed pair")
@@ -232,8 +232,8 @@ class SubmissionHistory:
             raise ValueError("No current review")
         return selected
 
-    def review_tasks(self, request: ReviewTasks, identity: str, legacy: str) -> dict[str, object]:
-        receipt = self._task_receipt(request, identity, legacy)
+    def review_tasks(self, request: ReviewTasks, identity: str, *legacy: str) -> dict[str, object]:
+        receipt = self._task_receipt(request, identity, *legacy)
         key = digest(receipt.content())
         path = self.proof_directory / f"tasks-{key}.json"
         tasks = dict.fromkeys(EDITION_TASKS[request.kind], False)

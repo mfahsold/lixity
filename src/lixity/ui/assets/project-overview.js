@@ -470,7 +470,7 @@
             var transfer = JSON.stringify({source:target, position:position()});
             try { sessionStorage.setItem(key, transfer); }
             catch (_) { window.LixityLog?.warn("Review position could not be transferred"); }
-            runAction("project-open", {path:root,edition:source.value}, openTarget);
+            openEdition({path:root,edition:source.value}, editions[source.value].path, openTarget, false);
           };
           content.append(openTarget);
         }
@@ -592,6 +592,48 @@
     if (selectedHint || handoff) panel.open = true;
     return panel;
   }
+  // Only reuse views visited in this tab. The server rechecks the project and
+  // source binding before navigation and refreshes the manuscript on page load.
+  function editionKey(root, path) {
+    return "lixity.edition-view:" + JSON.stringify([root, path]);
+  }
+  function rememberEditionView(root, path, token) {
+    if (!path || !/^\/w\/[a-f0-9]{32}\/api$/.test(API)) return;
+    try { sessionStorage.setItem(editionKey(root, path), JSON.stringify({api: API, token: token})); }
+    catch (_) { /* Storage is optional. */ }
+  }
+  async function openEdition(selection, path, button, separate) {
+    var saved;
+    if (!separate && path && /^\/w\/[a-f0-9]{32}\/api$/.test(API)) {
+      try { saved = JSON.parse(sessionStorage.getItem(editionKey(selection.path, path))); }
+      catch (_) { /* Fall back to a fresh selection. */ }
+    }
+    if (saved && /^\/w\/[a-f0-9]{32}\/api$/.test(saved.api) && /^[a-f0-9]{64}$/.test(saved.token)) {
+      var before = ++projectSelectionRevision;
+      button.disabled = true;
+      try {
+        var response = await window.LixityComponents.request(saved.api + "/project-structure?project_token=" + saved.token,
+          {method:"GET", cache:"no-store"});
+        if (response.ok) {
+          var report = await response.json();
+          if (before !== projectSelectionRevision || !button.isConnected) return {ok:false};
+          if (valid(report) && report.root === selection.path &&
+              report.roles.some(role => role.role === "manuscript" && role.path === path)) {
+            location.assign(saved.api.slice(0, -3));
+            return {ok:true};
+          }
+        }
+      } catch (_) { /* An expired view can be reopened through project-open. */ }
+      finally { button.disabled = false; }
+      if (before !== projectSelectionRevision || !button.isConnected) return {ok:false};
+    }
+    var result = await runAction("project-open", selection, button, function () { return !separate; });
+    if (!result.ok && button.isConnected) {
+      var error = document.getElementById("ctl-status");
+      if (error) error.scrollIntoView({block:"center"});
+    }
+    return result;
+  }
   function render(data, token) {
     var folder = node("p", "project-overview-root");
     folder.append(node("span", "", text("project_structure_folder")), node("code", "", data.root));
@@ -603,6 +645,7 @@
     ["manuscript", "research"].forEach(function (key) { actions.append(roleAction(roles[key])); });
     workflow.append(actions);
     var editions = data.manuscript_editions || {};
+    rememberEditionView(data.root, roles.manuscript.path, token);
     var panel = node("details", "panel-disclosure project-edition-panel");
     panel.append(node("summary", "", text("project_edition_list")));
     var layout = node("div", "ctl-group");
@@ -627,9 +670,17 @@
         var selection = {path: data.root, edition: id};
         var nativeWindow = window.lixityDesktop && window.lixityDesktop.openProjectWindow;
         var popup = separate.checked && !nativeWindow ? window.open("about:blank", "_blank") : null;
-        if (popup) popup.opener = null;
+        if (popup) {
+          popup.opener = null;
+          // about:blank inherits a copy of the opener's session storage.
+          try {
+            var storage = popup.sessionStorage;
+            Object.keys(storage).filter(key => key.startsWith("lixity.edition-view:"))
+              .forEach(key => storage.removeItem(key));
+          } catch (_) { /* Storage is optional. */ }
+        }
         var openSeparately = separate.checked && (nativeWindow || popup);
-        var opened = await runAction("project-open", selection, button, function () { return !openSeparately; });
+        var opened = await openEdition(selection, entry.path, button, openSeparately);
         if (!opened.ok) { if (popup) popup.close(); return; }
         rememberManuscriptEdition(data.root, id);
         if (!openSeparately) return;
@@ -646,7 +697,7 @@
       var original = node("button", "ctl", roles.manuscript.configured_path);
       original.type = "button";
       original.addEventListener("click", async function () {
-        var opened = await runAction("project-open", {path: data.root}, original);
+        var opened = await openEdition({path: data.root}, roles.manuscript.configured_path, original, false);
         if (opened.ok) rememberManuscriptEdition(data.root, null);
       });
       choices.append(original);

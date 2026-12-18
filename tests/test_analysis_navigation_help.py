@@ -104,3 +104,23 @@ def test_reference_explains_tense_evidence_and_links_back_to_all_topics(language
     assert labels["reading_tense_filter_help"] in entries["measure-tense_position"]
     for key in ("triage_kept", "triage_changed", "triage_later"):
         assert labels[key] in entries["measure-tense_decision"]
+
+
+@pytest.mark.parametrize("language", ["en", "de", "fr", "es", "it", "pt", "nl"])
+@pytest.mark.parametrize("enabled", [True, False])
+def test_rule_help_matches_project_cues_without_disclosing_patterns(language, enabled):
+    from lixity.language import resolve_language
+    from lixity.ui.metric_reference import rule_labels
+
+    config = CorpusConfig(language="de", passive_regex="privateRule" if enabled else "",
+                          first_person_starters=["privateName"] if enabled else [])
+    labels = get_language_profile(language).labels
+    active = rule_labels(labels, resolve_language(config))
+    assert active["help_passive"] == labels["evidence_reason_custom" if enabled else "evidence_reason_disabled"]
+    assert active["help_first_start"] == labels["starter_custom_help" if enabled else "evidence_reason_disabled"]
+    rendered = metric_reference_document(language, config)
+    assert "privateName" not in rendered and "privateRule" not in rendered
+    body = ElementTree.fromstring(rendered.split("<body>", 1)[1].split("</body>", 1)[0])  # noqa: S314
+    for name, key in (("passive", "help_passive"), ("first_person_start_rate", "help_first_start")):
+        assert body.findtext(f".//div[@id='measure-{name}']/dd/p") == active[key]
+    assert labels["help_first_start"] != active["help_first_start"]

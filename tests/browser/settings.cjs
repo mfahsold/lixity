@@ -190,16 +190,19 @@ server.serve_forever()
       await page.locator('#set-save-analysis-defaults').uncheck();
       await page.locator('#set-fdr-q').fill('0.02');
       async function apply() {
-        const response=page.waitForResponse(response=>response.url().endsWith('/api/settings'));
-        const reloaded=page.waitForEvent('load');
-        await page.locator('[data-action=settings]').click();
-        const result=await response;
+        // Observe the transient success message before the click. On a slow
+        // connection the next document can load before the response is read.
+        const [{result,body}]=await Promise.all([
+          page.waitForResponse(response=>response.url().endsWith('/api/settings'))
+            .then(async result=>({result,body:await result.text()})),
+          page.waitForEvent('load'),
+          page.waitForFunction(label=>document.querySelector('#settings-save-status')?.textContent===label,
+            data.fixtures.en.labels.settings_applied),
+          page.locator('[data-action=settings]').click(),
+        ]);
         const submitted=result.request().postDataJSON();
-        assert.equal(result.status(),200,await result.text());
-        assert.equal((await result.json()).ok,true);
-        await page.waitForFunction(label=>document.querySelector('#settings-save-status').textContent===label,
-          data.fixtures.en.labels.settings_applied);
-        await reloaded;
+        assert.equal(result.status(),200,body);
+        assert.equal(JSON.parse(body).ok,true);
         await page.locator('#tab-view-project').click();
         return submitted;
       }
@@ -232,7 +235,13 @@ server.serve_forever()
       assert.ok(labels.every(field=>field.name&&field.help));
       await dialogueShare.fill('7.2');
       await limits.locator('#set-corpus-short-sentence-max').fill('7');
-      await page.locator('#set-language').selectOption('auto');
+      const languageField=page.locator('#set-language');
+      await languageField.selectOption('de');
+      await page.locator('[data-action=settings]').click();
+      assert.ok(await languageField.evaluate(field=>field.validity.customError));
+      assert.deepEqual(fs.readFileSync(project.config),originals.config);
+      await languageField.selectOption('auto');
+      assert.ok(await languageField.evaluate(field=>field.validity.valid));
       assert.equal(await page.locator('#set-language').inputValue(),'auto');
       const submitted=await apply();
       assert.deepEqual(submitted.starter_preset,{en:true});
@@ -311,8 +320,12 @@ server.serve_forever()
       await limits.locator('summary').click();
       await starters.selectOption('custom');
       const hiddenWords=limits.locator('#set-hidden-words');
-      await hiddenWords.fill('Garden bird\ngarden');
-      await words.fill('We A');
+      await hiddenWords.fill('Garden, bird\ngarden');
+      await hiddenWords.press('Escape');
+      assert.ok(await hiddenWords.isVisible());
+      await words.fill('We,A');
+      await words.press('Escape');
+      assert.ok(await words.isVisible());
       assert.deepEqual((await apply()).starter_preset,{en:['We','A']});
       await limits.locator('summary').click();
       assert.equal(await starters.inputValue(),'custom');

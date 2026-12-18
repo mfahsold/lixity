@@ -122,3 +122,14 @@ def test_edition_selects_only_its_language_cues(edition_project, capsys):
         assert main([*args, *selector]) == 0
         result = json.loads(capsys.readouterr().out)
         assert result["metrics"]["passive_density"] > 0
+
+
+def test_named_translation_does_not_inherit_root_language_cues(edition_project, capsys):
+    settings = edition_project / "lixity.toml"
+    settings.write_text('passive_regex = "harbour|Hafen"\nfirst_person_starters = ["The", "Der"]\n'
+                        + settings.read_text())
+    for selector in ([], ["--edition", "en"], ["translations/en.md"]):
+        assert main(["analyze", "--project", str(edition_project), "--json", *selector]) == 0
+        metrics = json.loads(capsys.readouterr().out)["metrics"]
+        assert (metrics["passive_density"] > 0) == (not selector)
+        assert (metrics["first_person_start_rate"] > 0) == (not selector)

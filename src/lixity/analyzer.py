@@ -9,6 +9,7 @@ with standard errors.
 import math
 import os
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -134,7 +135,7 @@ class CorpusAnalyzer:
         self._praeteritum_re = compile_pattern(self.lang.praeteritum_regex)
         self._sensory_re = compile_pattern(self.lang.sensory_regex)
         self._modals = frozenset(w.lower() for w in self.lang.lexicon.get("modals", ()))
-        self._starters = frozenset(w.lower() for w in self.lang.first_person_starters)
+        self._starters = frozenset(unicodedata.normalize("NFC", w).lower() for w in self.lang.first_person_starters)
         self._content_blacklist = self.lang.function_words | self.lang.stopwords
         self._compiled_signals = {
             name: compile_pattern(pat)

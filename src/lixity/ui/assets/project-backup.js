@@ -12,6 +12,15 @@
     return item;
   }
 
+  function receiptDetails(result) {
+    const details = [
+      ["proof_count", result.edition_proof_count], ["task_count", result.edition_task_count],
+      ["submissions", result.submission_count], ["recovery", result.recovery_count],
+    ].flatMap(([key, count]) => Number.isInteger(count) ? [label(key) + " (" + count + ")"] : []);
+    if (!Object.hasOwn(result, "submission_count")) details.push(label("submissions_excluded"));
+    return details;
+  }
+
   function destination() {
     const group = node("div", "", "form-group");
     const field = node("label", label("parent"), "form-label");
@@ -89,7 +98,7 @@
         const result = await response.json();
         if (generation !== request) return;
         if (!response.ok || !result.ok || !result.output) throw new Error("Restore failed");
-        ui.setStatus(status, label("restored") + " " + result.output, "ok");
+        ui.setStatus(status, [...receiptDetails(result), label("restored") + " " + result.output].join(" · "), "ok");
         if (source.value.trim() === path) {
           source.value = result.output;
           source.dataset.restoredRoot = result.output;
@@ -158,11 +167,7 @@
       if (!response.ok || !result.ok || !result.output) throw new Error("Backup failed");
       output.textContent = result.output;
       output.hidden = false;
-      const counts = [
-        ["edition_proofs", result.edition_proof_count], ["submissions", result.submission_count],
-        ["recovery", result.recovery_count],
-      ].flatMap(([key, count]) => Number.isInteger(count) ? [label(key) + " (" + count + ")"] : []);
-      ui.setStatus(status, [...counts, label("location")].join(" · "), "ok");
+      ui.setStatus(status, [...receiptDetails(result), label("location")].join(" · "), "ok");
     } catch (error) {
       ui.setStatus(status, label("failed"), "err");
     } finally {

@@ -76,7 +76,7 @@ async function checkSplitReturns(browser) {
         if (rewritten) {
           const status = page.locator('#manuscript-return-status');
           // Stacked details can leave the chapter outside the rendered viewport.
-          assert.match(heading === 'Compact' ? await status.textContent() : await status.innerText(), /selected text is missing/);
+          assert.match(heading === 'Compact' ? await status.textContent() : await status.innerText(), /The wording has changed/);
           const modal = page.locator('#revision-match-modal');
           await modal.filter({hasText:'1 added · 1 removed'}).waitFor();
           assert.match(await modal.innerText(), /1 → 1/);
@@ -128,6 +128,93 @@ async function checkSplitReturns(browser) {
   }
 }
 
+async function checkDesktopDirtySync(browser, base) {
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}});
+  try {
+    await page.addInitScript(() => {
+      window.dirtyEvents = [];
+      let failEditorOnce = true;
+      let failResearchOnce = true;
+      window.lixityDesktop = {
+        setDirtyState: async state => {
+          if (state.unsavedEditor === true && failEditorOnce) {
+            failEditorOnce = false;
+            throw new Error('Transient editor IPC failure');
+          }
+          if (state.source === 'research' && state.dirty === true && failResearchOnce) {
+            failResearchOnce = false;
+            throw new Error('Transient research IPC failure');
+          }
+          window.dirtyEvents.push(state);
+        },
+      };
+    });
+    await page.goto(base);
+    await page.waitForFunction(() => window.dirtyEvents.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.dirtyEvents), [{unsavedEditor: false}]);
+
+    // A transient IPC failure retries and delivers editor dirty=true.
+    await page.locator('#manuscript-write').click();
+    await page.locator('.cm-content').waitFor();
+    await page.locator('#manuscript-versions > summary').click();
+    await page.locator('#manuscript-compare').click();
+    const candidate = page.locator('#manuscript-comparison-draft');
+    await candidate.waitFor();
+    await candidate.fill('Dirty retry candidate.');
+    await page.waitForFunction(() => window.dirtyEvents.some(item => item.unsavedEditor === true));
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('#manuscript-comparison-cancel').click();
+    await page.waitForFunction(() => window.dirtyEvents.at(-1)?.unsavedEditor === false);
+
+    // Source-keyed research dirty sync retries on transient failure and clears cleanly.
+    await page.evaluate(() => {
+      window.LixityDesktopBridge.setDirtySource('research', true);
+    });
+    await page.waitForFunction(() => window.dirtyEvents.some(item => item.source === 'research' && item.dirty === true));
+    await page.evaluate(() => {
+      window.LixityDesktopBridge.setDirtySource('research', false);
+    });
+    await page.waitForFunction(() => window.dirtyEvents.some(item => item.source === 'research' && item.dirty === false));
+
+    // A clear may reach the host just as the author starts another edit.
+    await page.evaluate(() => {
+      const original = window.lixityDesktop.setDirtyState;
+      window.lixityDesktop.setDirtyState = async state => {
+        await original(state);
+        if (state.source === 'research' && !state.dirty) {
+          window.lixityDesktop.setDirtyState = original;
+          window.LixityDesktopBridge.setDirtySource('research', true);
+          throw new Error('Lost acknowledgement');
+        }
+      };
+      window.dirtyEvents.length = 0;
+      window.LixityDesktopBridge.setDirtySource('research', true);
+    });
+    await page.waitForFunction(() => window.dirtyEvents.at(-1)?.dirty === true);
+    await page.evaluate(() => window.LixityDesktopBridge.setDirtySource('research', false));
+    await page.waitForFunction(() => window.dirtyEvents.length === 3);
+    assert.deepEqual(await page.evaluate(() => window.dirtyEvents.map(item => item.dirty)), [true, false, true]);
+    await page.evaluate(() => window.LixityDesktopBridge.setDirtySource('research', false));
+
+    // Unsaved takes from teleprompter and speech do not clobber each other.
+    await page.evaluate(() => {
+      window.LixityDesktopBridge.setUnsavedTakeDirty('teleprompter', true);
+      window.LixityDesktopBridge.setUnsavedTakeDirty('speech', false);
+    });
+    await page.waitForFunction(() => window.dirtyEvents.some(item => item.source === 'unsaved_take' && item.dirty === true));
+    assert.equal(
+      await page.evaluate(() => window.dirtyEvents.some(item => item.source === 'unsaved_take' && item.dirty === false)),
+      false,
+    );
+    await page.evaluate(() => {
+      window.LixityDesktopBridge.setUnsavedTakeDirty('teleprompter', false);
+    });
+    await page.waitForFunction(() => window.dirtyEvents.some(item => item.source === 'unsaved_take' && item.dirty === false));
+  } finally {
+    await page.close();
+  }
+}
+
 (async () => {
   const original = '# Synthetic chapter\r\n\r\nA quiet morning beside the river.\r\n\r\nGrüße 🌊 café repeated café.\r\n\r\nGrüße 🌊 café repeated café.\r\n' +
     Array.from({length: 40}, (_, index) => '\r\nSynthetic paragraph ' + (index + 1) + ' from the walking notes.\r\n').join('');
@@ -142,6 +229,9 @@ async function checkSplitReturns(browser) {
       window.lixityDesktop = {setDirtyState: async state => { window.reportedDirty.push(state.unsavedEditor); }};
     });
     await page.goto(base);
+    // Page boot immediately clears stale desktop editor dirty state before Write opens.
+    await page.waitForFunction(() => window.reportedDirty.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.reportedDirty), [false]);
     const initialRevision = await page.evaluate(() => document.body.dataset.manuscriptSourceSha256);
     const write = page.locator('#manuscript-write');
     const close = page.locator('#manuscript-close');
@@ -342,6 +432,7 @@ async function checkSplitReturns(browser) {
     await page.keyboard.type(' Local draft.');
     await page.waitForFunction(() => document.querySelector('#manuscript-save-status').dataset.state === 'conflict');
     assert.equal(fs.readFileSync(source, 'utf8'), '# Changed externally\n');
+    await checkDesktopDirtySync(browser, base);
     await checkSplitReturns(browser);
     console.log('Editor navigation, comparison dirty state, caret, save shortcut, and close flow passed.');
   } finally {

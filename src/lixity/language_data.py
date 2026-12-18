@@ -1147,7 +1147,7 @@ DUTCH_PASSIVE_PATTERN = (
 _DE_WERDEN = r"(?:werde|wirst|wird|werden|werdet|wurde|wurdest|wurden|wurdet)"
 _DE_SEIN = r"(?:bin|bist|ist|sind|seid|war|warst|waren|wart)"
 _DE_PASSIVE_GAP = (
-    rf"(?:(?!(?:{_DE_WERDEN}|{_DE_SEIN}|aber|ha(?:be|st|t|ben|tte|tten))\b)[^\W_]+[ \t]+){{0,14}}?"
+    rf"(?:(?!(?:{_DE_WERDEN}|{_DE_SEIN}|aber|hätte(?:n|st|t)?|ha(?:be|st|t|ben|tte|tten))\b)[^\W_]+[ \t]+){{0,14}}?"
 )
 _DE_LISTED_PARTICIPLES = "|".join(sorted(
     GERMAN_PERFECT_PARTICIPLES["haben"] | GERMAN_EXTRA_PARTICIPLES["haben"] | {
@@ -1161,8 +1161,9 @@ _DE_LISTED_PARTICIPLES = "|".join(sorted(
     }
 ))
 _DE_PARTICIPLE = (
-    r"(?!(?:gerecht|geistigen|gestatten|geschehen|gewesen|geworden)\b)"
-    rf"(?:{GERMAN_PRODUCTIVE_PARTICIPLE}|{_DE_LISTED_PARTICIPLES}|"
+    r"(?!(?:gerecht|geistigen|gestatten|geschehen|gewesen|geworden|gewinnen|bekommen)\b)"
+    r"(?:(?:übergeben|zerrissen|empfangen)(?=[ \t]+worden\b)|"
+    rf"{GERMAN_PRODUCTIVE_PARTICIPLE}|{_DE_LISTED_PARTICIPLES}|"
     r"(?:be|ent|er|ver|zer|über|unter)[^\W\d_]{3,}(?:et|igt|ert|cht|llt|uft|agt|hlt|ckt|sst)|"
     r"festge[^\W\d_]{2,}(?:t|en))"
 )
@@ -1178,11 +1179,12 @@ _DE_LOWER_PARTICIPLE = rf"(?-i:(?=[a-zäöüß])){_DE_PARTICIPLE}"
 # Keep motion and change-of-state perfects out in either word order.
 _DE_STATE_HEAD = (
     rf"(?!(?:{_DE_ACTIVE_PERFECT}|{_DE_PREVERB}ge(?:gangen|kommen|laufen|fahren|flogen|fallen|"
-    r"stiegen|treten|schritten|zogen)|ge\w+sten|gewillt|gesinnt|gewohnt|gescheit|kompliziert|gewinnen|genant)\b)"
+    r"stiegen|treten|schritten|zogen)|ge\w+sten|gewillt|gesinnt|gewohnt|gescheit|kompliziert|genant)\b)"
+    r"(?!geschmolzen\b(?![ \t]+worden\b))"
     rf"{_DE_LOWER_PARTICIPLE}"
 )
 GERMAN_PASSIVE_PATTERN = (
-    rf"\b(?:{_DE_WERDEN}[ \t]+{_DE_PASSIVE_GAP}{_DE_LOWER_PARTICIPLE}"
+    rf"\b(?:{_DE_WERDEN}[ \t]+{_DE_PASSIVE_GAP}{_DE_LOWER_PARTICIPLE}(?![ \t]+haben\b)"
     rf"|{_DE_SEIN}[ \t]+{_DE_PASSIVE_GAP}{_DE_STATE_HEAD}(?:[ \t]+worden)?"
     rf"|(?:^|(?<=[.!?] )|(?<=\n)|(?-i:(?=[a-zäöüß]))){_DE_PARTICIPLE}[ \t]+"
     rf"(?:{_DE_WERDEN}|worden(?:[ \t]+(?:{_DE_SEIN}|sei|seien))?)"

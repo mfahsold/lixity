@@ -241,3 +241,11 @@ def test_explicit_starter_edits_preserve_sibling_rules():
         saved = apply_starter_preset({CUE_PATTERNS_BY_LANGUAGE: original}, {"de": words})
         assert saved["de"] == {"passive_regex": "war", "first_person_starters": list(dict.fromkeys(words))}
         assert saved["en"] == original["en"]
+
+
+def test_decomposed_custom_starter_matches_composed_manuscript():
+    from lixity.analyzer import CorpusAnalyzer
+
+    config = CorpusConfig(language="de", first_person_starters=["A\u0308nne"])
+    metrics = CorpusAnalyzer(config).analyze_text("Änne wartet. Anna geht.")
+    assert metrics.first_person_start_rate == 50

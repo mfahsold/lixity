@@ -1334,3 +1334,15 @@ def test_recover_rejects_changed_utf8_version_and_allows_retry(tmp_path):
         db.execute("UPDATE recovery SET content=? WHERE document=? AND id=?",
                    (original, editor.document, revision))
     assert editor.recover(revision)["text"] == opened["text"]
+
+
+def test_snapshot_digest_tracks_selected_cues_and_ignores_display_exclusions():
+    from lixity.manuscript_editing import snapshot_settings_digest
+
+    rules = {"passive_regex": "harbour", "first_person_starters": ["The"]}
+    tables = {"cue_patterns_by_language": {"en": rules}}
+    assert snapshot_settings_digest("en", tables) != snapshot_settings_digest("en")
+    assert snapshot_settings_digest("en", tables) == snapshot_settings_digest("en", rules)
+    assert snapshot_settings_digest("de", tables) == snapshot_settings_digest("de")
+    display = {"frequent_word_exclusions": {"en": ["Rose"]}}
+    assert snapshot_settings_digest("en", display) == snapshot_settings_digest("en")

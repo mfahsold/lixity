@@ -370,6 +370,8 @@ async function holdRead(page, urlPattern) {
     assert.match(await page.locator('#chapters').innerText(), /New sentence\./);
     assert.match(fs.readFileSync(source, 'utf8'), /New sentence/, 'Close writing flushes dirty text before returning');
     await page.waitForFunction(() => document.activeElement?.id === 'manuscript-write');
+    assert.equal(await page.locator('#lixity-tooltip').getAttribute('aria-hidden'), 'true',
+      'Restoring Write focus after reload does not open its tooltip');
     await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); window.LixityChrome.hide(); });
     assert.equal(await page.evaluate(() => document.body.classList.contains('chrome-autohidden')), true, 'Auto-hidden chrome hides reader controls');
     await page.locator('#chapters .ptext').first().click();
@@ -455,6 +457,18 @@ async function holdRead(page, urlPattern) {
     assert.match(await page.locator('.cm-content').innerText(), /My retained draft/);
     assert.equal(fs.readFileSync(source, 'utf8'), '# Externally revised while reading\n');
     await page.setViewportSize({width:1440, height:900});
+    await page.keyboard.type(' Later edits.');
+    await page.keyboard.press(modShortcut('s'));
+    const conflictDraft = page.locator('#manuscript-comparison-draft');
+    await conflictDraft.waitFor({timeout: 5000});
+    assert.match(await conflictDraft.inputValue(), /Later edits/);
+    await page.locator('#manuscript-comparison-cancel').click();
+    assert.equal(fs.readFileSync(source, 'utf8'), '# Externally revised while reading\n');
+    await page.locator('#manuscript-save').click();
+    await page.locator('#manuscript-comparison-use').click();
+    await page.locator('#manuscript-save').click();
+    await page.waitForFunction(() => document.querySelector('#manuscript-save-status').dataset.state === 'saved');
+    assert.match(fs.readFileSync(source, 'utf8'), /Later edits/);
     // Check the real nested scroller, including a second gesture after its initial scroll event.
     const scrollPage = await browser.newPage({viewport: {width: 1440, height: 900}});
     try {

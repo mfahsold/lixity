@@ -1482,7 +1482,7 @@ if (settingsForm) {
     settingsForm.querySelector("#starter-editor").hidden = starterChoice.value !== "custom";
   });
   settingsForm.addEventListener("input", function() {
-    settingsForm.querySelectorAll("input").forEach(function(input) { input.setCustomValidity(""); });
+    settingsForm.querySelectorAll("input, #set-language").forEach(function(input) { input.setCustomValidity(""); });
   });
   settingsForm.addEventListener("submit", function(event) {
     event.preventDefault();
@@ -1620,11 +1620,12 @@ function addFrequentNames(field, names) {
     field.value = [field.value.trimEnd(), ...additions].filter(Boolean).join("\n");
     field.dispatchEvent(new Event("input", {bubbles:true}));
   }
-  field.focus();
+  field.focus({preventScroll:true});
+  field.scrollIntoView({block:"center", behavior:"instant"});
 }
 
 function wordListValues(field) {
-  return field.value.split(/\s+/u).filter(Boolean);
+  return field.value.normalize("NFC").split(/[,\s]+/u).filter(Boolean);
 }
 
 function collectStarterChanges(settings, choice, payload, submitted) {
@@ -1692,6 +1693,10 @@ async function submitSettings() {
   if (window.LixityRegisterSettings) Object.assign(payload, window.LixityRegisterSettings.readChanges());
   if (window.LixityPublicationSettings) Object.assign(payload, window.LixityPublicationSettings.readChanges());
   var submittedCorpusFields = collectCorpusChanges(settings, payload);
+  var language = settings.querySelector("#set-language");
+  var changingLists = payload.starter_preset || payload.frequent_word_exclusions;
+  language.setCustomValidity(changingLists && language.value !== "auto" && language.value !== settings.dataset.wordLanguage
+    ? uiLabel("settings_language_lists_separate") : "");
   var submittedGroups = collectProjectDefaults(settings, payload);
   if (locationMode && locationMode.value) {
     var configured = locationNames.value.split("\n").map(function(name) { return name.trim(); }).filter(Boolean);

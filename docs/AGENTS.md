@@ -114,7 +114,9 @@ byte `revision`, normalized editable `text`, `recovery` metadata and a bounded
 workspace URLs prefix these routes with `/w/<id>`. `POST /api/manuscript-edit`
 requires exactly `document`, `revision`, `operation` and `text` strings. Use a
 unique hexadecimal operation identifier (UUID without hyphens); reuse it only
-for an identical retry. A stale base returns 409 and retains the draft. Other
+for an identical retry. A stale base returns 409 and retains the draft when space
+is available. A full recovery store returns 400 with code `recovery-full`
+before a new operation writes the manuscript or journals the draft. Other
 validation/storage failures return non-success JSON; do not infer persistence.
 No request accepts an arbitrary file destination. Mutation requires explicit
 author intent, never merely an analysis result.

@@ -297,6 +297,11 @@ async function backUpReviewedProject(page) {
   const result = await (await restored).json();
   assert.equal(path.dirname(result.output), parent);
   await page.waitForFunction(value => document.querySelector('#open-proj-path').value === value, result.output);
+  for (const key of ['backup_proof_count', 'backup_task_count', 'backup_submissions_excluded']) {
+    const label = await page.evaluate(key => window.LixityComponents.uiLabel(key), key);
+    assert.ok(label && label !== key);
+    assert.ok((await restore.locator('[role=status]').innerText()).includes(label + (key.endsWith('_count') ? ' (1)' : '')));
+  }
   assert.ok(await restore.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
   assert.equal(await page.locator('#modal-project-open').isVisible(), true);
   const opened = page.waitForResponse(r => r.url().endsWith('/api/project-open'));
@@ -623,15 +628,32 @@ server.serve_forever()
       } finally { fs.renameSync(translationFile + '.moved', translationFile); }
       await refreshPicker();
       await picker.getByLabel('Open in a new window').check();
+      const cachedViews = page => page.evaluate(() => Object.keys(sessionStorage)
+        .filter(key => key.startsWith('lixity.edition-view:')).map(key => JSON.parse(sessionStorage[key]).api));
+      const originalApi = new URL(editionPage.url()).pathname + 'api';
+      assert.ok((await cachedViews(editionPage)).includes(originalApi));
       const popupEvent = editionPage.waitForEvent('popup');
       await picker.getByRole('button', {name: 'Deutsche Ausgabe · de'}).click();
       const other = await popupEvent;
       try {
         await other.waitForURL(/\/w\/[a-f0-9]{32}\/$/);
         assert.ok((await other.title()).includes('Deutsche Ausgabe'));
+        assert.ok(!(await cachedViews(other)).includes(originalApi));
+        assert.ok((await cachedViews(editionPage)).includes(originalApi));
         assert.ok((await editionPage.title()).includes('Source'));
         assert.notEqual(new URL(other.url()).pathname, new URL(editionPage.url()).pathname);
       } finally { await other.close(); }
+      await picker.getByLabel('Open in a new window').uncheck();
+      const editionUrls = new Set([new URL(editionPage.url()).pathname]);
+      for (let turn = 0; turn < 18; turn++) {
+        const name = turn % 2 ? 'Source · en' : 'Deutsche Ausgabe · de';
+        await Promise.all([editionPage.waitForNavigation(), picker.getByRole('button', {name}).click()]);
+        editionUrls.add(new URL(editionPage.url()).pathname);
+        assert.equal(await editionPage.locator('#set-language').inputValue(), turn % 2 ? 'en' : 'de');
+        await editionPage.locator('#tab-view-project').click();
+        await picker.locator('summary').first().click();
+      }
+      assert.equal(editionUrls.size, 2, 'Switching in one tab reuses the two checked views');
     } finally { await editionPage.close(); }
     await savedReview(browser, server.fixture.url);
   } finally { await server.close(); }

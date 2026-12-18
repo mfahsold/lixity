@@ -21,7 +21,7 @@ document.addEventListener("click", function(event) {
 document.addEventListener("keydown", function(event) {
   if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
   // Let selects and temporary overlays manage their own Escape behavior.
-  if (event.target.closest("select, [role=dialog], dialog, [role=listbox]")) return;
+  if (event.target.closest("select, #set-hidden-words, #set-starter-words, [role=dialog], dialog, [role=listbox]")) return;
   var disclosure = event.target.closest("details[open]");
   if (!disclosure) return;
   event.preventDefault();

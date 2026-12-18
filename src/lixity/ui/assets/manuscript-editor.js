@@ -54,6 +54,7 @@
     if (span) span.textContent = newLabel;
     else b.textContent = newLabel;
   }
+  let saveConflict = false;
   let editor, snapshot, dirty = false, paused = false, inflight = null, pending = null, timer, maximum;
   let composing = false, closing = false, opening = null, editorBundle = null;
   let generation = 0, workspaceGeneration = 0, lastState = '', readerPosition = null;
@@ -125,7 +126,7 @@
   const freshness = document.createElement('aside'); freshness.id = 'manuscript-analysis-freshness'; freshness.className = 'status-strip'; freshness.hidden = true; freshness.setAttribute('role', 'status'); const freshnessText = document.createElement('span'); freshnessText.className = 'warn'; freshnessText.textContent = text(14); freshness.append(freshnessText);
   document.body.prepend(freshness);
   const host = document.createElement('div'); host.id = 'manuscript-editor-host'; host.setAttribute('spellcheck', 'false');
-  const recoveryDate = new Intl.DateTimeFormat(language, {dateStyle: 'medium', timeStyle: 'short'});
+  const recoveryDate = new Intl.DateTimeFormat(language, {dateStyle: 'medium', timeStyle: 'medium'});
   const pulse = document.createElement('details'); pulse.className = 'panel-disclosure';
   const pulseSummary = document.createElement('summary');
   pulseSummary.id = 'manuscript-session-pulse'; pulseSummary.textContent = L('editor_pulse_title');
@@ -437,7 +438,7 @@
     if (!comparisonSnapshot || inflight) return;
     const proposed = comparisonFields[2].field.value;
     if (dirty && editor.text() !== proposed && !confirm(L('editor_compare_replace_unsaved'))) return;
-    paused = true; pending = null; snapshot = comparisonSnapshot; comparisonSnapshot = null;
+    paused = true; pending = null; saveConflict = false; snapshot = comparisonSnapshot; comparisonSnapshot = null;
     editor.replace(proposed); dirty = true;
     // Collapse the preview highlight so typing continues after the change.
     if (draftCaret !== null) editor.selectRange(draftCaret, draftCaret);
@@ -806,20 +807,31 @@
     body.workbench-overview #manuscript-write, body.reader-focus #manuscript-write {display:none!important;}
   `; document.head.append(css);
   const hasUnsavedText = () => Boolean(dirty || inflight || comparisonDirty());
-  let desktopDirtyState, desktopDirtyRequest;
-  function notifyDesktopDirty() {
+  let desktopDirtyState, desktopDirtyRequest, desktopDirtyRetryTimer = 0, desktopDirtyRetries = 0;
+  function notifyDesktopDirty(isRetry) {
     const bridge = window.lixityDesktop;
     const next = hasUnsavedText();
     if (!bridge || typeof bridge.setDirtyState !== 'function' || desktopDirtyState === next || desktopDirtyRequest) return;
+    if (!isRetry) desktopDirtyRetries = 0;
+    if (desktopDirtyRetryTimer) { clearTimeout(desktopDirtyRetryTimer); desktopDirtyRetryTimer = 0; }
     const failed = () => {
-      // Browser beforeunload remains active if the desktop bridge is unavailable.
       desktopDirtyRequest = null;
       desktopDirtyState = undefined;
+      if (desktopDirtyRetries < 3) {
+        desktopDirtyRetries += 1;
+        desktopDirtyRetryTimer = setTimeout(() => {
+          desktopDirtyRetryTimer = 0;
+          notifyDesktopDirty(true);
+        }, 250 * desktopDirtyRetries);
+      } else {
+        window.LixityLog?.warn('Desktop editor dirty state sync failed');
+      }
     };
     try {
       desktopDirtyState = next;
       desktopDirtyRequest = Promise.resolve(bridge.setDirtyState({unsavedEditor: next})).then(() => {
         desktopDirtyRequest = null;
+        desktopDirtyRetries = 0;
         notifyDesktopDirty();
       }, failed);
     } catch (_) { failed(); }
@@ -1079,7 +1091,7 @@
         const chart = document.createElement('div');
         chart.innerHTML = renderSparklineSvg(revisions);
         pulsePopover.append(chart);
-      } else {
+      } else if (revisions.length === 1) {
         const noteEl = document.createElement('div');
         noteEl.textContent = L('editor_pulse_baseline');
         pulsePopover.append(noteEl);
@@ -1093,7 +1105,14 @@
   async function request(path, payload, {signal} = {}) {
     const options = payload ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)} : {};
     const response = await window.LixityComponents.request(api + path, {...options, signal});
-    const data = await response.json(); if (!response.ok || !data.ok) {const error = new Error(data.message || text(6)); error.conflict = response.status === 409; throw error;} return data;
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+      const error = new Error(data.message || text(6));
+      error.conflict = response.status === 409;
+      error.recoveryFull = response.status === 400 && data.code === 'recovery-full';
+      throw error;
+    }
+    return data;
   }
   function changes() {
     generation++;
@@ -1115,7 +1134,15 @@
     if (dirty) scheduleSave();
   }, true);
   function saveDraft() {
-    if (composing) return;
+    if (composing || comparison.open) return;
+    if (saveConflict) {
+      // A rejected revision needs review. A transport failure still retries the same operation.
+      cancelVersionRead();
+      recovery.value = '';
+      syncRecoveryActions();
+      versions.open = true;
+      return compareVersions();
+    }
     paused = false;
     return flush();
   }
@@ -1137,7 +1164,16 @@
       if (versions.open && pulse.open) refreshPulse();
     } catch (error) {
       paused = true;
-      show(error.conflict ? 'conflict' : 'error', text(error.conflict ? 7 : 6) + ': ' + error.message);
+      if (error.conflict || error.recoveryFull) pending = null;
+      if (error.conflict) {
+        saveConflict = true;
+        show('conflict', text(7) + ' · ' + L('editor_conflict_compare'));
+      } else if (error.recoveryFull) {
+        versions.open = true;
+        show('error', L('editor_recovery_full'));
+      } else {
+        show('error', text(6) + ': ' + error.message);
+      }
       // Keep the primary save error visible and retain the last recovery list.
       refreshRecovery().catch(() => window.LixityLog?.warn('Recovery refresh failed after save error'));
     }
@@ -1182,7 +1218,7 @@
     recovery.replaceChildren(new Option(text(16), ''));
     current.recovery.forEach(row => {
       const name = row.kind === 'draft' ? L('editor_compare_draft') : text(8);
-      const option = new Option(name + ' · ' + recoveryDate.format(new Date(row.created * 1000)), row.id);
+      const option = new Option(name + ' · ' + recoveryDate.format(new Date(row.created * 1000)) + ' · ' + row.id.slice(0, 8), row.id);
       option.dataset.kind = row.kind;
       recovery.append(option);
       if (row.id === selected) recovery.value = selected;
@@ -1207,7 +1243,12 @@
     }
   }
   function captureReaderPosition() {
-    const visible = window.LixityReader.visibleParagraph(controls.getBoundingClientRect().bottom);
+    const boundary = controls.getBoundingClientRect().bottom;
+    const mark = chapters.querySelector('mark.motif-hit-current');
+    const rect = mark?.getBoundingClientRect();
+    const target = rect?.height && rect.bottom > boundary && rect.top < innerHeight && mark.closest('.ptext[data-start]');
+    const visible = target ? {panel: target, top: target.getBoundingClientRect().top}
+      : window.LixityReader.visibleParagraph(boundary);
     return {
       line: visible ? Number(visible.panel.dataset.start) : 1,
       offset: visible ? visible.top : null,
@@ -1460,7 +1501,7 @@
       // after the selected words were rewritten. Reopen that paragraph
       // without highlighting a different quote.
       if (review.replacement && match.reason === 'missing') {
-        returnStatus.textContent = L('editor_review_selection_missing');
+        returnStatus.textContent = L('editor_review_selection_rewritten');
         panel.before(returnStatus);
         returnStatus.hidden = false;
         match = null;
@@ -1528,8 +1569,14 @@
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (before === workspaceGeneration && identity === projectIdentity() &&
             focused === document.activeElement && writingContextAvailable()) {
-          if (position.review) restoreReview(position.review);
-          else restoreReaderPosition(position);
+          // Restoring keyboard focus after a reload is not a request for help.
+          document.body.dataset.restoringReaderFocus = '';
+          try {
+            if (position.review) restoreReview(position.review);
+            else restoreReaderPosition(position);
+          } finally {
+            delete document.body.dataset.restoringReaderFocus;
+          }
         }
       }));
     } catch (_) { /* The reader remains usable with browser storage disabled. */ }
@@ -1719,6 +1766,7 @@
     if (!event.isComposing) saveDraft();
   }, true);
   window.addEventListener('beforeunload', event => {if (hasUnsavedText()) {event.preventDefault(); event.returnValue = '';}});
+  notifyDesktopDirty();
   document.addEventListener('visibilitychange', () => {if (document.hidden) flush();});
   // Keep shortcuts from the read-only manuscript layer away from the editor.
   host.addEventListener('keydown', event => event.stopPropagation());

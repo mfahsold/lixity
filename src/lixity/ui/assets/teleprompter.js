@@ -961,7 +961,22 @@
     }
     acceptTake(window.LixityAudioTake.importFiles(wav[0], json[0]), selectedContext());
   }
-  function clearTake() {
+  var lastTeleprompterTakeDirty = false;
+  function syncTeleprompterDesktopTake(dirty) {
+    var next = Boolean(dirty);
+    if (window.LixityDesktopBridge && typeof window.LixityDesktopBridge.setUnsavedTakeDirty === "function") {
+      window.LixityDesktopBridge.setUnsavedTakeDirty("teleprompter", next);
+      lastTeleprompterTakeDirty = next;
+    } else if (next !== lastTeleprompterTakeDirty && window.lixityDesktop &&
+        typeof window.lixityDesktop.setDirtyState === "function") {
+      lastTeleprompterTakeDirty = next;
+      window.lixityDesktop.setDirtyState({source: "unsaved_take", dirty: next}).catch(function() {
+        lastTeleprompterTakeDirty = !next;
+        window.LixityLog?.warn("Desktop teleprompter take sync failed");
+      });
+    }
+  }
+  function clearTake(replacing) {
     if (takePlayer) { takePlayer.destroy(); takePlayer = null; }
     if (takeCard) {
       var oldAudio = takeCard.querySelector("audio");
@@ -970,6 +985,7 @@
     }
     if (lastRecordedBlobUrl) { URL.revokeObjectURL(lastRecordedBlobUrl); lastRecordedBlobUrl = null; }
     currentTake = takeContext = null;
+    if (!replacing) syncTeleprompterDesktopTake(false);
   }
   function discardTake() {
     if (isRecording) return;
@@ -980,8 +996,9 @@
     recordBtn.focus();
   }
   function renderTake(value, context) {
-    clearTake();
+    clearTake(true);
     currentTake = value; takeContext = context; lastRecordedBlobUrl = URL.createObjectURL(value.blob);
+    syncTeleprompterDesktopTake(true);
     takeCard = document.createElement("section"); takeCard.className = "teleprompter-dossier-card teleprompter-take-card";
     var title = document.createElement("strong"); title.textContent = label("teleprompter_take_ready"); takeCard.appendChild(title);
     var audio = document.createElement("audio"); audio.controls = true; audio.src = lastRecordedBlobUrl; takeCard.appendChild(audio);

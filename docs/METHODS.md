@@ -1066,7 +1066,13 @@ The German default also recognises a participle immediately before a
 lowercase form of *sein*, as in *weil die Tür verschlossen war*. Both word
 orders exclude selected active perfects such as *ist zurückgekommen* and
 *aufgegangen war*. A state can still resemble a passive. The forward search
-keeps its limit of fourteen intervening words. Project patterns replace
+keeps its limit of fourteen intervening words. It stops at forms of *hätte*
+and rejects *werden* candidates followed directly by *haben* as in
+*wird ihn gesehen haben*. The default omits *gewinnen* and *bekommen*
+as participle heads. It accepts *übergeben*, *zerrissen* and *empfangen*
+with an immediately following *worden*. With *sein*, *geschmolzen* also
+requires *worden*. These conservative choices miss some genuine passives,
+including *sie wurde empfangen*. Project patterns replace
 the default.
 
 The English default pairs a form of *be* with a candidate participle,

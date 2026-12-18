@@ -5,6 +5,39 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Metric help follows custom and disabled rules in the dashboard and local
+  guide. Returning to a rewritten passage explains why its highlight is gone
+  and restores keyboard focus without opening a tooltip.
+
+- A full recovery store opens Versions and explains how to free a draft slot.
+  The next save includes edits made after the rejected request.
+
+- New print and digital review receipts ignore frequent-word display filters.
+  Configuration changes still invalidate stale writes and download requests.
+
+- German passive cues avoid selected active future and perfect constructions
+  and recognize additional participles when followed by *worden*.
+
+- Backup and restore receipts show review and task counts separately and
+  indicate when private submissions were excluded. An empty revision history
+  no longer reports a recorded baseline.
+
+- Switching back to a manuscript edition in the same tab reuses its open
+  workspace after checking the project and source. Separate windows still
+  get their own workspace.
+
+- Named translations use their own cue rules. Revision comparisons account
+  for the selected language's rules and ignore frequent-word display filters.
+
+- Desktop quit requests now check for unsaved editor and research changes,
+  recordings, retained takes and active audio jobs.
+- Writing from a visible motif opens its paragraph. Project word lists accept
+  commas and show their language. Save changes to another explicit language
+  separately from list edits. Custom sentence openings match NFC equivalents.
+
+- Saving again after a manuscript conflict opens a comparison with the latest
+  edits. Recovery entries show seconds and a short identifier.
+
 - Frequent words that match names or aliases in character profiles can be
   added to the exclusion list for review before saving.
 

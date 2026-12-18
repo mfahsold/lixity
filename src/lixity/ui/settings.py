@@ -271,7 +271,7 @@ def _starter_settings(labels: Mapping[str, str] | None, config: CorpusConfig, me
     })
     hidden = "" if inclusive is None else " hidden"
     editor = _word_list_field(
-        "set-starter-words", translated("settings_starters_words"), translated("settings_starters_off"),
+        "set-starter-words", translated("settings_starters_words") + " · " + esc(config.language.upper()), translated("settings_starters_off"),
         presets[0] if words is None else words,
     )
     return form_field(
@@ -331,7 +331,7 @@ def _corpus_detail_settings(
         parts.append("</div></fieldset>")
     if config is not None and config.language != "auto":
         parts.append(_word_list_field(
-            "set-hidden-words", translated("settings_hidden_words"), translated("settings_hidden_words_hint"),
+            "set-hidden-words", translated("settings_hidden_words") + " · " + esc(config.language.upper()), translated("settings_hidden_words_hint"),
             config.frequent_word_exclusions.get(config.language, []),
         ))
         if frequent_names:

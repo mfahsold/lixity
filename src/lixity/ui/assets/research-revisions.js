@@ -96,8 +96,37 @@ if (researchRevisionDialog) {
         }
         return field.value !== field.defaultValue;
       });
-    }
+    },
+    syncDesktopDirty: function() { syncResearchDesktopDirty(); }
   };
+  var lastResearchDesktopDirty = false;
+  function syncResearchDesktopDirty() {
+    var next = Boolean(window.LixityResearchDrafts.hasPendingWork());
+    if (window.LixityDesktopBridge && typeof window.LixityDesktopBridge.setDirtySource === "function") {
+      window.LixityDesktopBridge.setDirtySource("research", next);
+      lastResearchDesktopDirty = next;
+    } else if (next !== lastResearchDesktopDirty && window.lixityDesktop &&
+        typeof window.lixityDesktop.setDirtyState === "function") {
+      lastResearchDesktopDirty = next;
+      window.lixityDesktop.setDirtyState({source: "research", dirty: next}).catch(function() {
+        lastResearchDesktopDirty = !next;
+        window.LixityLog?.warn("Desktop research dirty state sync failed");
+      });
+    }
+  }
+  function scheduleResearchDesktopDirty() {
+    queueMicrotask(syncResearchDesktopDirty);
+  }
+  ["input", "change"].forEach(function(eventName) {
+    researchRevisionDialog.addEventListener(eventName, syncResearchDesktopDirty);
+  });
+  var researchManagerRoot = document.getElementById("research-manager");
+  if (researchManagerRoot) {
+    ["input", "change", "reset", "submit"].forEach(function(eventName) {
+      researchManagerRoot.addEventListener(eventName, scheduleResearchDesktopDirty);
+    });
+    researchManagerRoot.addEventListener("click", scheduleResearchDesktopDirty);
+  }
   window.addEventListener('beforeunload', function(event) {
     if (document.body.dataset.editorRevision && window.LixityResearchDrafts.hasPendingWork()) { event.preventDefault(); event.returnValue = ''; }
   });
@@ -763,6 +792,7 @@ if (researchRevisionDialog) {
     revisionMerge.querySelectorAll("input").forEach(function(input) { input.disabled = pending; });
     revisionMergeApply.disabled = pending || !revisionState.merge ||
       revisionState.merge.preview.conflicts.some(function(item) { return !revisionState.merge.resolutions[item.field]; });
+    syncResearchDesktopDirty();
   }
 
   function revisionMergeValue(value, name, kind, envelope) {
@@ -913,6 +943,7 @@ if (researchRevisionDialog) {
       return entry.operation.kind === revisionState.kind && entry.operation.id === revisionState.id;
     });
     revisionBatchAdd.textContent = uiLabel(queued ? "research_revision_batch_replace" : "research_revision_batch_add");
+    syncResearchDesktopDirty();
   }
 
   function revisionBatchStatus(message, error) {
@@ -926,6 +957,7 @@ if (researchRevisionDialog) {
     revisionBatchDialog.querySelectorAll("button").forEach(function(button) { button.disabled = pending; });
     revisionBatchCheck.disabled = pending || !revisionBatch.entries.length;
     revisionBatchApply.disabled = pending || !revisionBatch.preview;
+    syncResearchDesktopDirty();
   }
 
   function revisionBatchRender() {
@@ -1220,6 +1252,7 @@ if (researchRevisionDialog) {
     revisionState.historyEnvelope = null;
     if (revisionState.kind === "dossier") revisionState.current = null;
     if (revisionState.staged) revisionSetStage(false);
+    syncResearchDesktopDirty();
   });
   researchRevisionDialog.addEventListener("cancel", function(event) {
     if (revisionState.pending || revisionWithdrawalPending()) event.preventDefault();

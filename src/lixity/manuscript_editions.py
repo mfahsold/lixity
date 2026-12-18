@@ -10,6 +10,7 @@ from .config import (
     validate_draft_notice,
     validate_project_title,
 )
+from .models import CUE_REGEX_FIELDS
 from .status import LANGUAGE_CODES
 
 _REQUIRED_FIELDS = {"title", "language", "path"}
@@ -71,6 +72,9 @@ def selected_edition(root: Path, source: str | Path | None, settings: dict[str, 
 def apply_edition_settings(settings: dict[str, Any], edition: dict[str, str]) -> dict[str, Any]:
     """Overlay edition fields and preserve the language of root signal rules."""
     effective = {**settings, **{key: value for key, value in edition.items() if key != "path"}}
+    if effective.get("language", "en") != settings.get("language", "en"):
+        for field in (*CUE_REGEX_FIELDS, "first_person_starters"):
+            effective.pop(field, None)
     if "signal_keywords" in settings:
         effective.setdefault(SIGNAL_KEYWORDS_ROOT_LANGUAGE, settings.get("language", "en"))
     return effective

@@ -392,6 +392,10 @@ def test_portable_edition_reviews_are_separate_from_private_submissions(tmp_path
     assert identity(project, False) != identity(restored, False)
     copy = SubmissionHistory(restored, restored / "book.md")
     assert copy.edition_proof(proof, identity(restored), save=False)
+    guard = identity(restored, False)
+    (restored / "lixity.toml").write_text('language = "en"\n[frequent_word_exclusions]\nde = ["Rose"]\n')
+    assert guard != identity(restored, False)
+    assert copy.edition_proof(proof, identity(restored), save=False)
     (restored / "lixity.toml").write_text('language = "de"\n')
     assert not copy.edition_proof(proof, identity(restored), save=False)
     marker = bundle / "BACKUP.json"

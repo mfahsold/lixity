@@ -427,7 +427,7 @@
   });
 
   document.addEventListener("focusin", function(e) {
-    if (activatingAction && dismissAction(e.target)) return;
+    if ((activatingAction || document.body.hasAttribute("data-restoring-reader-focus")) && dismissAction(e.target)) return;
     // Opening a panel can transfer focus after the click has completed.
     // Leave its first line clear until the user actually points at Close.
     if (e.target.matches(".ctl-dismiss")) {

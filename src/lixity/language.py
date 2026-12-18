@@ -243,7 +243,7 @@ def resolve_language(
         if getattr(config, field, None) is not None
     }
     resolved = replace(
-        profile, **overrides, custom_cues=frozenset(overrides).intersection(CUE_REGEX_FIELDS),
+        profile, **overrides, custom_cues=frozenset(overrides).intersection((*CUE_REGEX_FIELDS, "first_person_starters")),
     ) if overrides else profile
     configured_signals = getattr(config, "signal_keywords", None)
     if configured_signals is not None:

@@ -286,7 +286,9 @@ For a multilingual book, open its project folder and go to **Project → Project
 overview → Manuscript editions**. Register each existing manuscript using its
 project-relative filename (for example `translations/en.md`), display title
 and text language. Select its title to open it, or enable **Open in a new window** to keep both
-workspaces available. Opening the same project folder from the same browser
+workspaces available. Returning to an edition in the same tab reuses its
+open workspace if the project settings and manuscript path still match.
+Opening the same project folder from the same browser
 origin restores the last selected edition. The reader also remembers its
 paragraph per edition on that origin. After a text change, it resumes only
 where the saved paragraph text has a unique match. The project language supplies the workspace labels;

@@ -101,3 +101,34 @@ def test_manuscript_compare_endpoint_applies_project_settings_and_origin_guard(t
         assert server.request("/api/manuscript-compare", payload=bound_payload).status == 409
         source.write_text("An external edit.", encoding="utf-8")
         assert server.request("/api/manuscript-compare", payload=payload).status == 409
+
+
+def test_full_recovery_rejects_before_writing_and_allows_explicit_cleanup(tmp_path):
+    from lixity.manuscript_editing import RECOVERY_DRAFT_LIMIT
+
+    source = tmp_path / "book.md"
+    source.write_text("Original")
+    with LoopbackServer(make_handler(tmp_path, source_input=source)) as server:
+        route = "/api/manuscript-edit"
+        initial = server.request(route).json
+        source.write_text("External")
+        payload = {key: initial[key] for key in ("document", "revision")}
+        for number in range(RECOVERY_DRAFT_LIMIT):
+            payload.update(operation=f"{number:032x}", text=f"Retained {number}")
+            assert server.request(route, payload=payload).status == 409
+        before = server.request(route).json
+        payload.update(operation="e" * 32, revision=before["revision"], text="Not yet saved")
+        rejected = server.request(route, payload=payload)
+        assert rejected.status == 400
+        assert rejected.json["code"] == "recovery-full"
+        assert server.request(route).json["recovery"] == before["recovery"]
+        assert source.read_text() == "External"
+        cleanup = {"document": before["document"], "id": "0" * 32}
+        assert server.request(route + "-discard", payload=cleanup).status == 200
+        payload.update(operation="f" * 32, text="Further edits")
+        assert server.request(route, payload=payload).status == 200
+        assert source.read_text() == "Further edits"
+        remaining = server.request(route).json["recovery"]
+        assert {row["id"] for row in remaining if row["kind"] == "draft"} == {
+            f"{number:032x}" for number in range(1, RECOVERY_DRAFT_LIMIT)
+        }

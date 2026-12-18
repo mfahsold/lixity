@@ -10,7 +10,7 @@ from typing import NamedTuple
 
 from ..diversity import DEFAULT_MATTR_WINDOW, MIN_TOKENS_LD
 from ..format import pct
-from ..language import LANGUAGE_PROFILES
+from ..language import LANGUAGE_PROFILES, ResolvedLanguage, resolve_language
 from ..models import CorpusConfig
 from ..site import docs_url
 from ..status import DEFAULT_MIN_CHAPTERS
@@ -418,6 +418,30 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 """
 
 
+def rule_labels(labels: Mapping[str, str], resolved: ResolvedLanguage) -> Mapping[str, str]:
+    """Explain the active rule in the interface language without exporting its expression."""
+    if not resolved.custom_cues:
+        return labels
+    result = dict(labels)
+    for layer, field, help_key in (
+        ("passive", "passive_regex", "help_passive"), ("filter", "filter_verbs_regex", "help_perception"),
+        ("sensory", "sensory_regex", "help_sensory"), ("nominal", "nominal_regex", "help_nominal"),
+    ):
+        if field in resolved.custom_cues:
+            enabled = bool(getattr(resolved, field))
+            result["evidence_reason_" + layer] = labels["evidence_reason_custom" if enabled else "evidence_reason_disabled"]
+            result["layer_hint_" + layer] = labels["evidence_hint_custom" if enabled else "evidence_hint_disabled"]
+            result[help_key] = result["evidence_reason_" + layer]
+            if not enabled:
+                result["evidence_review_" + layer] = ""
+    if "first_person_starters" in resolved.custom_cues:
+        result["feat_ich_start"] = labels["starter_custom_title"]
+        result["help_first_start"] = labels[
+            "starter_custom_help" if resolved.first_person_starters else "evidence_reason_disabled"
+        ]
+    return result
+
+
 def _placeholders(language: str, config: CorpusConfig, min_chapters: int) -> dict[str, dict[str, str | int]]:
     return {
         "sentence_bins": {
@@ -450,7 +474,7 @@ def _metric_section(section: Section, labels: Mapping[str, str]) -> str:
     for entry in section.entries:
         panel_id = f' id="{entry.key}"' if entry.key in _PANEL_ENTRIES else ""
         aliases = "".join(f'<span id="measure-{alias}"></span>' for alias in _ENTRY_ALIASES.get(entry.key, ()))
-        review = f"<p>{labels[entry.review]}</p>" if entry.review else ""
+        review = f"<p>{labels[entry.review]}</p>" if entry.review and labels[entry.review] else ""
         title = entry.title if entry.title in _INVARIANT_TITLES else labels[entry.title]
         entries.append(
             f'<div id="measure-{entry.key}"><dt{panel_id}>{aliases}{title}</dt>'
@@ -467,7 +491,10 @@ def _metric_section(section: Section, labels: Mapping[str, str]) -> str:
 
 
 def _render(language: str, config: CorpusConfig | None = None, min_chapters: int = DEFAULT_MIN_CHAPTERS) -> str:
-    raw_labels = {**LANGUAGE_PROFILES[language].labels, **_NOTES[language]}
+    interface = LANGUAGE_PROFILES[language].labels
+    if config is not None:
+        interface = rule_labels(interface, resolve_language(config))
+    raw_labels = {**interface, **_NOTES[language]}
     raw_labels["tense_decision_note"] = raw_labels["tense_decision_note"].format(
         kept=raw_labels["triage_kept"], changed=raw_labels["triage_changed"], later=raw_labels["triage_later"],
     )

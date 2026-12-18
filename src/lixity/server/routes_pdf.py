@@ -161,22 +161,26 @@ class PdfRoutesMixin(ResponseMixin):
             if FileUtils.read_source_snapshot(ctx.source, maximum=MAX_DASHBOARD_SOURCE_BYTES)[1] != revision:
                 self._error("The manuscript changed during review", 409)
                 return
-            identity = manuscript_pdf_token(
-                ctx.source, project_root=ctx.root, language=ctx.language, title=ctx.title,
-                thresholds=ctx.thresholds, portable_receipt=True,
-            )
+            def receipt_token(*, legacy: bool) -> str:
+                return manuscript_pdf_token(
+                    ctx.source, project_root=ctx.root, language=ctx.language, title=ctx.title,
+                    thresholds=ctx.thresholds, portable_receipt=True, legacy_portable=legacy,
+                )
+
+            identity = receipt_token(legacy=False)
+            previous = receipt_token(legacy=True)
             if tasks:
-                self._json({"ok": True, **history.review_tasks(tasks, identity, ctx.token)})
+                self._json({"ok": True, **history.review_tasks(tasks, identity, previous, ctx.token)})
                 return
             if proof is None or action == "proof_compare":
-                review = history.proof_review(revision, {identity, ctx.token}, proof)
+                review = history.proof_review(revision, {identity, previous, ctx.token}, proof)
                 self._json({"ok": True, **review})
                 return
             save = action == "proof_save"
             found = history.edition_proof(proof, identity, save=save)
             if not found:
-                # Earlier local receipts used the absolute selection token.
-                found = history.edition_proof(proof, ctx.token, save=False)
+                # Older receipts used raw configuration bytes or the absolute selection token.
+                found = any(history.edition_proof(proof, token, save=False) for token in (previous, ctx.token))
         self._json({"ok": True, "found": found})
 
     def _submission_activity(

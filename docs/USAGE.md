@@ -1928,7 +1928,11 @@ rhythm, dialogue and word-pattern thresholds**. Compare the counts for **I**
 and **I, We** before applying a change. For “I wait. We leave. We’re home.”
 the first option counts one of three sentences and the second counts all three.
 The choice applies to the language of the displayed analysis. Projects with
-a custom list keep it and hide the preset selector.
+a custom list keep it until you explicitly select a preset.
+Top-level cue patterns and opening words apply to the root language. Named
+editions in another language use their own table or the language defaults.
+Revision comparisons track the selected rules. Hiding frequent words only
+changes the displayed list.
 
 To set the same choice for English and German by hand, add these tables to the project's
 `lixity.toml` and reopen the manuscript.
@@ -1946,7 +1950,8 @@ Other languages keep their existing settings. Compare drafts using the same
 lists. The default lists count singular forms.
 In an editable project, open the analysis settings and expand the sentence
 rhythm and dialogue thresholds. Choose **Custom list** for first-person
-openings. Enter one word per line or separate words with spaces. Choose
+openings. Separate words with spaces, commas or line breaks. Save list edits
+before switching to a different explicit language. Choose
 **Apply** to save the list for the current analysis language and recalculate
 the count. The count shown while editing belongs to the last analysis.
 An empty list turns off matching. Choose a preset to restore its words.

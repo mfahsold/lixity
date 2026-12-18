@@ -475,6 +475,9 @@
     var occ = activeMotif.occurrences[activeMotif.index];
     var panel = document.getElementById(occ.paragraph_id);
     if (!panel) return;
+    if (wordList && location.hash === "#" + wordList.id) {
+      history.replaceState(history.state, "", location.pathname + location.search);
+    }
     revealChapter(panel);
     var chip = paragraphChips[panel.id];
     if (chip) toggleParagraph(chip, true, true);

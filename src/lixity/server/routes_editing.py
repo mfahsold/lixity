@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from ..manuscript_editing import MAX_TEXT_BYTES, EditConflict
+from ..manuscript_editing import MAX_TEXT_BYTES, EditConflict, RecoveryFull
 from ..research.models import StrictModel
 from ._base import ResponseMixin
 
@@ -103,6 +103,8 @@ class EditingRoutesMixin(ResponseMixin):
             self._ok(result)
         except EditConflict as exc:
             self._error(str(exc), 409, extra={"conflict": True})
+        except RecoveryFull as exc:
+            self._error(str(exc), 400, error_code="recovery-full")
         except (ValueError, UnicodeError) as exc:
             self._error(str(exc), 400)
         except (OSError, sqlite3.Error) as exc:
@@ -198,6 +200,8 @@ class EditingRoutesMixin(ResponseMixin):
             self._ok(result)
         except EditConflict as exc:
             self._error(str(exc), 409, extra={"conflict": True})
+        except RecoveryFull as exc:
+            self._error(str(exc), 400, error_code="recovery-full")
         except (ValueError, UnicodeError, OSError) as exc:
             self._error(str(exc), 400)
 

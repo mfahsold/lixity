@@ -25,6 +25,7 @@ from pathlib import Path
 from threading import RLock
 from typing import Any
 
+from .config import CUE_PATTERNS_BY_LANGUAGE, project_language_cues
 from .dialogue import find_indirect_speech_spans, indirect_speech_available
 from .diversity import mattr as mattr_value
 from .io import FileUtils
@@ -131,6 +132,10 @@ def recovery_store_summary(database: str | Path) -> dict[str, Any]:
         return unknown | {"state": "unreadable", "bytes": info.st_size}
 
 
+class RecoveryFull(ValueError):
+    """No slot is available for a new operation in this document."""
+
+
 class EditConflict(ValueError):
     """The caller's base no longer identifies the selected source."""
 
@@ -181,9 +186,11 @@ def snapshot_settings_digest(
     effective: dict[str, Any] = {
         key: value
         for key, value in (project_config or {}).items()
-        if key in CorpusConfig.model_fields and key != "language"
+        if key in CorpusConfig.model_fields and key not in {"language", "frequent_word_exclusions"}
     }
     effective["language"] = language or "en"
+    if project_config and CUE_PATTERNS_BY_LANGUAGE in project_config:
+        effective.update(project_language_cues(project_config[CUE_PATTERNS_BY_LANGUAGE], effective["language"]))
     effective["snapshot_method"] = "lixity-snapshot/4"
     payload = json.dumps(effective, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -548,7 +555,7 @@ class ManuscriptStore:
             raise ValueError("Operation identifier was reused for different content")
         count = int(db.execute("SELECT count(*) AS n FROM recovery WHERE document=? AND kind='draft'", (document,)).fetchone()["n"])
         if prior is None and count >= RECOVERY_DRAFT_LIMIT:
-            raise ValueError("Eight recovery drafts retained; recover or remove a draft before saving")
+            raise RecoveryFull("Eight recovery drafts retained; recover or remove a draft before saving")
         verified_base = _digest(original) == revision
         journal_base = revision if verified_base else recorded_base
         now = (

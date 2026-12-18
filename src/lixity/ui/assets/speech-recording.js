@@ -100,10 +100,26 @@ window.LixitySpeechParts.recording = function(S) {
     var input = fields.recording_duration;
     return S.referenceRecording && (input.validity.badInput || input.value !== String(S.referenceRecording.reference_seconds ?? ""));
   }
+  var lastDesktopTakeDirty = false;
+  function syncDesktopUnsavedTake() {
+    var next = Boolean(S.importedTake || (typeof S.probeHasTakes === "function" && S.probeHasTakes()));
+    if (window.LixityDesktopBridge && typeof window.LixityDesktopBridge.setUnsavedTakeDirty === "function") {
+      window.LixityDesktopBridge.setUnsavedTakeDirty("speech", next);
+      lastDesktopTakeDirty = next;
+    } else if (next !== lastDesktopTakeDirty && window.lixityDesktop &&
+        typeof window.lixityDesktop.setDirtyState === "function") {
+      lastDesktopTakeDirty = next;
+      window.lixityDesktop.setDirtyState({source: "unsaved_take", dirty: next}).catch(function() {
+        lastDesktopTakeDirty = !next;
+        window.LixityLog?.warn("Desktop unsaved take sync failed");
+      });
+    }
+  }
   function recordingDurationHasTake() {
     return S.voiceSaving || S.isRecordingVoice || S.recordingPending || Boolean(S.importedTake) || S.probeHasTakes();
   }
   function updateRecordingDuration() {
+    syncDesktopUnsavedTake();
     var hasTake = S.recordingDurationHasTake();
     var canEdit = !S.probeActive && S.referenceRecording && S.openedContext === context() && !S.profileSaving && !hasTake;
     fields.recording_duration.disabled = !canEdit;
