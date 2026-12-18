@@ -2,13 +2,14 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const {launchChromium} = require('../../scripts/browser_tools.cjs');
 const {pythonFixture} = require('./support/python-fixture.cjs');
-const {controls, dashboard, words} = pythonFixture(`
+const {controls, dashboard, words, components} = pythonFixture(`
 import json
 from pathlib import Path
 from lixity.config import resolve_thresholds
 from lixity.format import num
 from lixity.pipeline import analyze_document, resolve_document_config
 from lixity.ui import DashboardContent, DashboardOptions, render_analysis
+from lixity.ui.asset_bundle import WORKSPACE_SCRIPTS, bundle_assets
 from lixity.ui.analysis_navigation import render_analysis_workflows
 from lixity.ui.manuscript_document import reader_blocks
 
@@ -28,7 +29,8 @@ dashboard = render_analysis(
     options=DashboardOptions(controls=True, enabled_actions=[]),
     content=DashboardContent(reader_document=reader_blocks(source, config, analysis.paragraphs)),
 )
-print(json.dumps({'controls': controls, 'dashboard': dashboard, 'words': num(analysis.metrics.tokens, 'en', 0)}))
+components = bundle_assets(tuple(name for name in WORKSPACE_SCRIPTS if name.startswith(('vendor/preact-', 'vendor/htm-')) or name == 'component-layer.js'))
+print(json.dumps({'components':components, 'controls': controls, 'dashboard': dashboard, 'words': num(analysis.metrics.tokens, 'en', 0)}))
 `);
 const script = fs.readFileSync('src/lixity/ui/assets/analysis-navigation.js', 'utf8');
 const interactions = fs.readFileSync('src/lixity/ui/assets/interactions.js', 'utf8');
@@ -37,6 +39,7 @@ const html = `<!doctype html><title>Analysis workflow regression</title><style>$
 <div id="analysis-outline-document" data-guided-analysis="1"><section id="analysis-review">${controls}<p id="analysis-next-passage">Status and next passage</p></section>
 <div id="manuscript-analysis-panels"><section id="analysis-measurements" aria-labelledby="analysis-measurements-heading"><div><h2 id="analysis-measurements-heading">Manuscript measurements</h2></div><p>Measured manuscript scope</p></section><section id="flags"><h2>Flags</h2><input aria-label="Draft" value="Unsaved"><a href="#p-0" id="passage-link">Read passage</a></section><section id="matrix">Chapters<button id="open-metric">Inspect metric</button></section><section id="register-targets">Project register targets</section><dialog id="analysis-metric-context">Measured evidence</dialog><section id="style"><div id="dimensions">Dimensions</div></section><section id="pacing">Pacing</section><section id="scenes">Scenes</section></div></div>
 <nav id="analysis-sections"><a data-section-link="flags" href="#flags">Flags</a></nav><nav id="analysis-outline-nav"><a data-section-link="style" href="#style">Style</a></nav><main id="chapters"><p id="p-0">Actual manuscript passage</p></main>
+<script>${components}</script>
 <script>${interactions}
 ${script}
 document.getElementById("open-metric").onclick = function() { document.getElementById("analysis-metric-context").showModal(); };</script>`;
@@ -88,6 +91,7 @@ async function checkNativeOverview(page, fragment, target = '') {
       }));
       await page.goto('http://workflow.test/');
       assert.equal(await page.title(), 'Analysis workflow regression');
+      assert.deepEqual(errors, []);
       assert.equal(await page.locator('[data-analysis-workflow]:visible').count(), 3);
       assert.equal(await page.locator('#analysis-measurements p').isVisible(), true);
       assert.equal(await page.locator('#analysis-next-passage').isVisible(), true);
