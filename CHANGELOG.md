@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Project settings show custom first-person sentence openings and the number
+  of matching sentences. An empty list explains why the count stays at zero.
+
 - Passage explanations distinguish custom and disabled rules for passive,
   perception, sensory and nominal patterns. Keyboard users can read the
   opening line of a dialog without a shortcut hint covering it.

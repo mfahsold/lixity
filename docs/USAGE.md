@@ -1936,6 +1936,10 @@ first_person_starters = ["Ich", "Wir"]
 The first-person opening rate now includes the plural in those editions.
 Other languages keep their existing settings. Compare drafts using the same
 lists. The default lists count singular forms.
+In an editable project, expand the custom list in the analysis settings to
+see which words produced the displayed count. Edit the list in the project
+file. An empty list turns off matching. The dashboard preserves both custom
+and empty lists when you change other settings.
 
 For advanced use, each table also accepts `dialogue_regex`,
 `filter_verbs_regex`, `passive_regex`, `nominal_regex`, `adjective_regex`,

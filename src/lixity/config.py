@@ -146,7 +146,7 @@ def project_language_cues(raw: Any, language: str) -> dict[str, Any]:
 
 def apply_starter_preset(settings: Mapping[str, Any], choice: Any) -> dict[str, Any]:
     """Merge a dashboard choice without exposing editable patterns or replacing custom lists."""
-    from .language import starter_presets
+    from .language import starter_preset_index, starter_presets
     from .language_data import FIRST_PERSON_PLURAL
 
     if not isinstance(choice, dict) or len(choice) != 1:
@@ -158,7 +158,7 @@ def apply_starter_preset(settings: Mapping[str, Any], choice: Any) -> dict[str, 
     fields = project_language_cues(tables, language)
     presets = starter_presets(language)
     current = fields.get("first_person_starters", settings.get("first_person_starters"))
-    if current is not None and {word.lower() for word in current} not in [set(words) for words in presets]:
+    if starter_preset_index(presets, current) is None:
         raise ValueError("Custom sentence starters cannot be replaced with a preset")
     return {**tables, language: {**fields, "first_person_starters": list(presets[inclusive])}}
 

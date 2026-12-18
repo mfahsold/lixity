@@ -204,3 +204,21 @@ def test_starter_preset_preserves_other_project_rules(tmp_path):
     saved = read_explicit_project_config(tmp_path)[key]
     assert saved["de"] == settings[key]["de"]
     assert saved["en"] == {"passive_regex": "got locked", "first_person_starters": ["i", "we"]}
+
+
+@pytest.mark.parametrize("words", [[], ["Mara", "<Jonas>"]])
+def test_custom_starters_are_visible_but_never_replaced(words):
+    from lixity.analyzer import CorpusAnalyzer
+    from lixity.config import apply_starter_preset
+    from lixity.ui.settings import _starter_settings
+
+    config = CorpusConfig(language="de", first_person_starters=words)
+    metrics = CorpusAnalyzer(config).analyze_text("Mara wartet. Ich gehe.")
+    html = _starter_settings(None, config, metrics)
+    assert "set-starters" not in html
+    if words:
+        assert "1 / 2" in html and "Mara, &lt;Jonas&gt;" in html
+    else:
+        assert "empty" in html
+    with pytest.raises(ValueError, match="Custom sentence starters"):
+        apply_starter_preset({"first_person_starters": words}, {"de": True})

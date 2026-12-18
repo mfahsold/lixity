@@ -14,7 +14,7 @@ from ..dossier_draft_settings import (
     parse_location_names,
 )
 from ..format import precise_num
-from ..language import starter_presets
+from ..language import starter_preset_index, starter_presets
 from ..models import CORPUS_DETAIL_GROUPS, CORPUS_LIMIT_ORDERS, CorpusConfig, CorpusMetrics
 from ..publication_metadata import PUBLICATION_FIELDS
 from ..registers import REGISTER_PROFILE_TEMPLATES
@@ -240,18 +240,25 @@ def _starter_settings(labels: Mapping[str, str] | None, config: CorpusConfig, me
     if metrics is None or metrics._starter_hits is None or not metrics.total_sentences:
         return ""
     presets = starter_presets(config.language)
-    current = (set(presets[0]) if config.first_person_starters is None
-               else {word.lower() for word in config.first_person_starters})
-    if not presets[0] or current not in [set(words) for words in presets]:
-        return ""
-    inclusive = current == set(presets[1])
+    words = config.first_person_starters
+    inclusive = starter_preset_index(presets, words)
     hits, plural = metrics._starter_hits
-    singular = hits - plural if inclusive else hits
     translated = panel_label(labels)
+    if inclusive is None:
+        if not words:
+            return f'<p class="ctl-note">{translated("settings_starters_off")}</p>'
+        return (
+            f'<details class="settings-advanced"><summary>{translated("settings_starters_custom")} '
+            f'· {hits} / {metrics.total_sentences}</summary>'
+            f'<p class="ctl-note">{esc(", ".join(words))}</p></details>'
+        )
+    if not presets[0]:
+        return ""
+    singular = hits - plural if inclusive else hits
     options = []
-    for index, words in enumerate(presets):
+    for index, preset_words in enumerate(presets):
         selected = " selected" if index == inclusive else ""
-        names = ", ".join(word.capitalize() for word in words)
+        names = ", ".join(word.capitalize() for word in preset_words)
         count = singular + index * plural
         options.append(f'<option value="{index}"{selected}>{esc(names)} · {count} / {metrics.total_sentences}</option>')
     control = select_control("set-starters", "".join(options), attributes={

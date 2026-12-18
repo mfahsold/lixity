@@ -213,6 +213,16 @@ def starter_presets(language: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return singular, singular + FIRST_PERSON_PLURAL.get(language, ())
 
 
+def starter_preset_index(
+    presets: tuple[tuple[str, ...], tuple[str, ...]], words: Sequence[str] | None,
+) -> int | None:
+    """Match the analyzer's case-insensitive membership test, preserving custom lists."""
+    if words is None:
+        return 0
+    current = {word.lower() for word in words}
+    return next((i for i, preset in enumerate(presets) if current == set(preset)), None)
+
+
 def resolve_language(
     config: CorpusConfig, sample_text: str | None = None
 ) -> ResolvedLanguage:

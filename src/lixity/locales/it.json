@@ -2054,6 +2054,8 @@
   "settings_dossier_inferred_location_limit": "Numero massimo di luoghi dedotti",
   "settings_dossier_inferred_location_limit_hint": "Imposta 0 per cercare solo i luoghi del tuo elenco. Il limite si applica ai suggerimenti automatici.",
   "settings_starters": "Quali inizi di frase contano come prima persona?",
+  "settings_starters_custom": "Frasi in prima persona · Elenco personalizzato degli inizi di frase nel progetto",
+  "settings_starters_off": "L’elenco degli inizi di frase in prima persona è vuoto. Lixity non li conta.",
   "settings_starters_hint": "Ogni opzione indica quante frasi del testo iniziano con queste parole. La scelta vale per questa lingua nel progetto.",
   "settings_corpus_details": "Soglie per ritmo, dialogo e parole ricorrenti",
   "settings_corpus_details_hint": "Questi valori valgono per il progetto. Le tre soglie della lunghezza delle frasi devono essere crescenti. Il limite delle battute brevi deve essere inferiore a quello delle battute lunghe.",
