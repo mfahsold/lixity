@@ -53,6 +53,12 @@ function activate(el) {
   if (el.hasAttribute("data-layer")) selectAnalysisMetric(key);
   var jump = el.getAttribute("data-jump");
   var target = jump ? document.querySelector(jump) : null;
+  if (target && el.closest("#analysis-measurements")) {
+    if (el.dataset.band) {
+      target = target.querySelector('[data-feature="' + CSS.escape(el.dataset.band) + '"]') || target;
+    }
+    if (window.LixityAnalysisNavigation && window.LixityAnalysisNavigation.openMeasurement(el, target)) return;
+  }
   var review = el.closest(".character-review, .dialogue-run, .sensory-transition");
   if (target && (key || review) && target.closest("#chapters")) rememberPassageLocation(target);
   if (target) scrollAndFlash(target, {

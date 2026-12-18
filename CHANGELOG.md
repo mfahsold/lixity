@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Link overview measurements to the relevant report, column or style band.
+  Return to the original tile and consult individual formula guides when
+  a chapter breakdown is unavailable.
+
 - Show measured sentence counts and the active short-sentence limit in
   overview tooltips. Explain the direction of tense shifts and give authors
   practical reading prompts for rhythm, vocabulary and chapter comparisons.

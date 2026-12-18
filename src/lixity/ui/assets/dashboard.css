@@ -155,6 +155,43 @@ display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none;
 .kpi { contain: layout style; justify-content: space-between; min-height: 4.35rem; position: relative; overflow: hidden; }
 .kpi > span { text-wrap: balance; }
 .kpi-bar { position: absolute; inset-inline-start: 0; inset-block-end: 0; height: 2px; width: var(--v); background: var(--accent); opacity: .55; border-radius: 0 var(--radius-xs) 0 0; }
+#analysis-measurement-return { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+@container chapter-heatmap (max-width: 26rem) {
+  #heatmap .measurement-column :is(th, td).ch { left: 0; max-width: 5rem; }
+}
+#heatmap .measurement-column th:focus { box-shadow: inset 0 -3px var(--accent); }
+.matrix-counts { display: block; font-size: var(--text-small); color: var(--muted); }
+#analysis-measurements .kpi-route {
+  display: block;
+  color: var(--accent);
+  font-size: var(--text-small);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+#analysis-measurements .kpi-link:is(:hover, :focus-visible) .kpi-route { text-decoration: underline; }
+#analysis-measurements .metric-guide-action {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 740px) {
+  #analysis-measurements .kpis > .kpi-group:first-child .kpi-route {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-2);
+  }
+  #analysis-measurements .kpis > .kpi-group:first-child .kpi-route > span:first-child {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+  #analysis-measurements .kpis > .kpi-group:first-child .kpi-link b {
+    padding-inline-end: 1rem;
+    overflow-wrap: anywhere;
+  }
+}
 .kpi-link { cursor: pointer; }
 .kpi-link:hover { border-color: var(--accent); }
 .kpi-link:hover b { color: var(--accent); }

@@ -324,6 +324,15 @@ It does not automatically merge retained sources into the manuscript's analysis.
 
 ## Dashboard workflow
 
+Follow the arrow on a measurement to inspect its evidence. Counts open the
+chapter matrix with paragraph and sentence totals. Rhythm opens pacing or
+the sentence distribution. When available, speech opens dialogue, sentence
+starts and function words open their style columns, and Guiraud R and HD-D
+open their respective comparison bands. Formula links explain manuscript-wide
+values without implying a chapter breakdown. Use the back arrow in the
+overview toolbar to return to the same tile. Return to passage takes you
+back to the manuscript.
+
 Hover over or focus a measurement label for a reading suggestion. The
 short-sentence and sentence-opening tiles show counts when the analysis
 retains them. The short-sentence limit follows the analysis settings. Read

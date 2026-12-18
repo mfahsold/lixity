@@ -194,6 +194,38 @@ async function pinnedIdentity(page, panel, cellIndex) {
           'The keyboard shortcut moves focus to the destination');
         await page.setViewportSize({width, height: 900});
       }
+      if (locale === 'de' && [1440, 320].includes(width)) {
+        const back = page.locator('#analysis-measurement-return');
+        for (const id of ['kpi-rhythm', 'kpi-language', 'kpi-lexis-drawer', 'readability-measurements']) {
+          await page.locator('#' + id + ' > summary').press('Enter');
+        }
+        for (const target of ['matrix', 'flags', 'pacing', 'dist', 'dialogue',
+          'feat-first_person_start_rate', 'feat-function_word_pct', 'bands']) {
+          const tile = initialMeasurements.locator(`.kpi[data-jump="#${target}"]`).first();
+          assert.ok(await tile.isVisible(), 'Reachable measurement for ' + target);
+          if (width === 320) await tile.locator('.kpi-route').tap();
+          else await tile.press('Enter');
+          const feature = await tile.getAttribute('data-band');
+          const destination = page.locator('#' + target + (feature ? ` [data-feature="${feature}"]` : ''));
+          assert.ok(await destination.isVisible(), 'Revealed ' + target);
+          assert.equal(await visiblePanels(), 1);
+          assert.ok(await destination.evaluate(node => {
+            const focus = document.activeElement, box = focus.getBoundingClientRect();
+            const top = document.querySelector('#workbench-overview-toolbar').getBoundingClientRect().bottom;
+            return node.contains(focus) && box.top >= top - 1 && box.top < innerHeight &&
+              box.left >= 0 && box.right <= innerWidth + 1;
+          }), 'Visible focus at ' + target);
+          await back.click();
+          assert.ok(await tile.evaluate(node => node === document.activeElement), 'Return to ' + target);
+        }
+        for (const key of ['mtld', 'mattr', 'maas', 'ttr', 'yules', 'lix', 'flesch']) {
+          const link = initialMeasurements.locator(`a[href$="#measure-${key}"]`);
+          assert.ok(await link.isVisible(), 'Specific reference for ' + key);
+        }
+        for (const id of ['kpi-rhythm', 'kpi-language', 'kpi-lexis-drawer', 'readability-measurements']) {
+          await page.locator('#' + id + ' > summary').press('Enter');
+        }
+      }
       async function selectSection(target, scroll = true) {
         const choice = navigation.locator(`[data-analysis-section-target="${target}"]`);
         const workflow = await choice.getAttribute('data-analysis-section-workflow');

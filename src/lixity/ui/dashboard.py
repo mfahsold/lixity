@@ -18,7 +18,7 @@ from ..markers import Marker
 from ..models import CorpusMetrics
 from ..pipeline import DocumentAnalysis, paragraph_identity
 from ..site import docs_url
-from ..status import FEATURE_LAYERS, FLAG_MIN_SEVERITY
+from ..status import FLAG_MIN_SEVERITY
 from ..style_fingerprint import (
     FEATURES,
     MIN_COMPARABLE_WORDS,
@@ -188,10 +188,12 @@ def _readability_formulas(
         '<dl>'
         f'<div><dt>{help_term(labels, "flesch", variant)}</dt>'
         f'<dd><b>{N(metrics.flesch_de, 1) if flesch_available else "–"}</b>'
-        f'<span>{syllables} · {asw} {L("readability_per_word")}</span></dd></div>'
+        f'<span>{syllables} · {asw} {L("readability_per_word")}</span>'
+        f'{metric_reference_link(labels, "measure-flesch") if flesch_available else ""}</dd></div>'
         f'<div><dt>{help_term(labels, "lix", "LIX")}</dt>'
         f'<dd><b>{N(metrics.lix, 1) if available else "–"}</b>'
-        f'<span>{L("readability_long_words")} {long_words}</span></dd></div>'
+        f'<span>{L("readability_long_words")} {long_words}</span>'
+        f'{metric_reference_link(labels, "measure-lix") if available else ""}</dd></div>'
         '</dl>' + closing
     )
 
@@ -1847,26 +1849,26 @@ class _DashboardRenderer:
         has_style_panel = fingerprint is not None and metrics is not None and bool(metrics.chapters)
         style_jump = "#style" if has_style_panel else None
         heatmap_jump = "#heatmap" if has_style_panel and self.has_house_style else style_jump
-        bands_jump = "#bands" if has_style_panel and self.has_house_style else style_jump
+        matrix_label = L("chapter_table")
         scope_tiles = [
-            kpi(N(self.total_words, 0), help_term(labels, "corpus_words" if metrics is not None else "words", L("words_prose")), jump=matrix_jump),
-            kpi(N(len(chapters), 0), L("chapter"), jump=matrix_jump),
-            kpi(N(len(paragraphs), 0), L("paragraphs"), jump=matrix_jump),
+            kpi(N(self.total_words, 0), help_term(labels, "corpus_words" if metrics is not None else "words", L("words_prose")), jump=matrix_jump, destination=matrix_label),
+            kpi(N(len(chapters), 0), L("chapter"), jump=matrix_jump, destination=matrix_label),
+            kpi(N(len(paragraphs), 0), L("paragraphs"), jump=matrix_jump, destination=matrix_label),
         ]
         style_details: list[str] = []
         if metrics is not None:
-            scope_tiles.append(kpi(N(metrics.total_sentences, 0), L("sentences"), jump=matrix_jump))
+            scope_tiles.append(kpi(N(metrics.total_sentences, 0), L("sentences"), jump=matrix_jump, destination=matrix_label))
         scope_tiles.append(
             kpi(
                 N(self.total_flagged, 0),
                 help_term(labels, "flagged", L("panel_flags")),
                 jump="#flags" if self.has_chapters else None,
-                flags=True,
+                flags=True, destination=L("workflow_review"),
             )
         )
         rhythm_tiles = self._rhythm_tiles()
-        language_tiles = self._language_tiles(heatmap_jump)
-        lexis_tiles = self._lexis_tiles(bands_jump)
+        language_tiles = self._language_tiles(heatmap_jump == "#heatmap")
+        lexis_tiles = self._lexis_tiles(heatmap_jump == "#heatmap")
         self._style_tiles(style_details, heatmap_jump)
         self._render_tiles(scope_tiles, rhythm_tiles, language_tiles, lexis_tiles, style_details)
 
@@ -1900,12 +1902,12 @@ class _DashboardRenderer:
         labels = self.labels
         rhythm_tiles: list[str] = []
         has_tokens = bool(metrics.tokens)
-        rhythm_jump = ("#pacing" if self.has_pacing else "#dist") if has_tokens else None
         rhythm_tiles.append(
             kpi(
                 N(metrics.asl, 2) if has_tokens else "–",
                 help_term(labels, "asl", L("measurement_words_per_sentence")),
-                jump=rhythm_jump,
+                jump=("#pacing" if self.has_pacing else "#dist") if has_tokens else None,
+                destination=L("analysis_nav_pacing" if self.has_pacing else "sentence_dist"),
             )
         )
         rhythm_tiles.append(
@@ -1913,12 +1915,12 @@ class _DashboardRenderer:
                 P(metrics.staccato_pct) if has_tokens else "–",
                 self._sentence_help("staccato", L("measurement_short_sentences")),
                 bar=metrics.staccato_pct if has_tokens else None,
-                jump=rhythm_jump,
+                jump="#dist" if has_tokens else None, destination=L("sentence_dist"),
             )
         )
         return rhythm_tiles
 
-    def _language_tiles(self, heatmap_jump: str | None) -> list[str]:
+    def _language_tiles(self, has_comparison: bool) -> list[str]:
         metrics = self.data.metrics
         paragraphs = self.data.paragraphs
         labels = self.labels
@@ -1927,13 +1929,14 @@ class _DashboardRenderer:
         if metrics is not None:
             has_tokens = bool(metrics.tokens)
             has_dialogue_share = has_tokens and bool(metrics.clean_words)
-            dialogue_layer = "dialogue" if has_dialogue_share and self.has_paragraph_evidence and self.measured("dialogue") else None
+            dialogue = has_dialogue_share and bool(self.data.content.dialogue)
             language_tiles.append(
                 kpi(
                     P(metrics.dialog_ratio) if has_dialogue_share else "–",
                     help_term(labels, "dialogue", L("analysis_dialogue_share")),
                     bar=metrics.dialog_ratio if has_dialogue_share else None,
-                    layer=dialogue_layer,
+                    jump="#dialogue" if dialogue else None, destination=L("panel_dialogue"),
+                    reference=metric_reference_link(labels, "measure-dialogue") if has_dialogue_share and not dialogue else "",
                 )
             )
             language_tiles.append(
@@ -1941,21 +1944,27 @@ class _DashboardRenderer:
                     P(metrics.first_person_start_rate) if has_tokens else "–",
                     self._sentence_help("first_start", L("feat_ich_start")),
                     bar=metrics.first_person_start_rate if has_tokens else None,
-                    jump=heatmap_jump,
+                    jump="#feat-first_person_start_rate" if has_tokens and has_comparison else None,
+                    destination=L("style_fingerprint"),
+                    reference=metric_reference_link(labels, "measure-first_start")
+                    if has_tokens and not has_comparison else "",
                 )
             )
-        function_layer = "function" if self.function_pct is not None and paragraphs and self.measured("function") else None
+        function_jump = "#matrix" if paragraphs and self.data.chapters else None
+        if has_comparison:
+            function_jump = "#feat-function_word_pct"
         language_tiles.append(
             kpi(
                 P(self.function_pct) if self.function_pct is not None else "–",
                 help_term(labels, "function_words", L("function_words")),
                 bar=self.function_pct,
-                layer=function_layer,
+                jump=function_jump if self.function_pct is not None else None,
+                destination=L("style_fingerprint" if has_comparison else "chapter_table"),
             )
         )
         return language_tiles
 
-    def _lexis_tiles(self, bands_jump: str | None) -> list[str]:
+    def _lexis_tiles(self, has_comparison: bool) -> list[str]:
         metrics = self.data.metrics
         if metrics is None:
             return []
@@ -1972,12 +1981,17 @@ class _DashboardRenderer:
             ("mattr", "MATTR", getattr(metrics, "mattr", None), 3),
             ("maas", "Maas a²", getattr(metrics, "maas_a2", None), 3),
         ):
-            if lexical_value is None or not has_tokens:
-                display_value, lexical_jump = "–", None
-            else:
-                display_value, lexical_jump = N(lexical_value, precision), bands_jump
+            available = lexical_value is not None and has_tokens
+            field = {"guiraud": "guiraud_r", "hd_d": "hd_d"}.get(key)
+            fingerprint = self.data.fingerprint
+            comparable = bool(available and has_comparison and field and fingerprint and
+                              int(fingerprint.baseline.get(field, {}).get("n", 0)) >= fingerprint.thresholds.min_chapters)
             lexis_tiles.append(kpi(
-                display_value, help_term(labels, key, name), jump=lexical_jump,
+                N(lexical_value, precision) if lexical_value is not None and available else "–",
+                help_term(labels, key, name),
+                jump="#bands" if comparable else None, destination=self.L("style_passport"),
+                extra_attrs=f'data-band="{field}"' if comparable else "",
+                reference=metric_reference_link(labels, "measure-" + key) if available and not comparable else "",
             ))
         return lexis_tiles
 
@@ -2050,9 +2064,6 @@ class _DashboardRenderer:
             drifters = fingerprint.top_deviants(1)
             if drifters:
                 num, mean_abs = drifters[0]
-                devs = fingerprint.deviations.get(num, {})
-                top_field = max(devs, key=lambda k: abs(devs[k])) if devs else None
-                top_layer = FEATURE_LAYERS.get(top_field) if top_field else None
                 top_chapter = next((c for c in chapters if c.num == num), None)
                 top_title = top_chapter.title if top_chapter is not None else ""
                 style_details.append(
@@ -2064,9 +2075,8 @@ class _DashboardRenderer:
                             f"{L('deviation')} · {L('chapter')} {num}"
                             + (f" · {esc(top_title)}" if top_title else ""),
                         ),
-                        jump=f"#ch-{num}" if top_chapter is not None else None,
-                        layer=top_layer if top_chapter is not None else None,
-                        only=bool(devs),
+                        jump=f"#heatmap-ch-{num}" if heatmap_jump == "#heatmap" and num in fingerprint.z_scores else None,
+                        destination=L("style_fingerprint"),
                     )
                 )
             style_details.append(
@@ -2074,7 +2084,8 @@ class _DashboardRenderer:
                     P(fingerprint.consistency * 100, 0) if fingerprint.consistency is not None else "–",
                     help_term(labels, "consistency", L("consistency")),
                     bar=fingerprint.consistency * 100 if fingerprint.consistency is not None else None,
-                    jump=heatmap_jump,
+                    jump=heatmap_jump if fingerprint.consistency is not None else None,
+                    destination=L("style_fingerprint" if heatmap_jump == "#heatmap" else "group_style"),
                 )
             )
 
@@ -2249,9 +2260,14 @@ class _DashboardRenderer:
                     if chapter_flagged
                     else '<span class="text-muted">0</span>'
                 )
+                counts = f'{N(c.paragraphs, 0)} {L("paragraphs_one" if c.paragraphs == 1 else "paragraphs")}'
+                if measured_chapter := measured_chapters.get(c.num):
+                    unit = L("evidence_sentence_unit_one" if measured_chapter.sentences == 1 else "sentences")
+                    counts += f' · {N(measured_chapter.sentences, 0)} {unit}'
                 parts.append(
                     f'<tr class="row-link" data-jump="#ch-{c.num}" data-chapter-num="{c.num}"{row_hint}>'
-                    f'<td>{c.num}</td><td>{chapter_link(c.num, chapter_title, flags=bool(chapter_flagged))}</td>'
+                    f'<td>{c.num}</td><td>{chapter_link(c.num, chapter_title, flags=bool(chapter_flagged))}'
+                    f'<small class="matrix-counts">{counts}</small></td>'
                     f'<td class="num" data-revision-metric="words_delta">{N(chapter_values.words, 0)}</td>'
                     f'<td class="num bar-cell" data-revision-metric="asl_delta">'
                     f'<i style="--v:{chapter_values.asl / max_asl * 100:.0f}%"></i>'

@@ -56,6 +56,39 @@
     if (section && section.hidden) select(workflowByPanel.get(section), section);
     return Boolean(section);
   }
+  var measurementOrigin = null;
+  var surfaceLabel = document.querySelector("#workbench-overview-toolbar .workbench-surface-label");
+  var returnButton = document.createElement("button");
+  returnButton.type = "button";
+  returnButton.id = "analysis-measurement-return";
+  returnButton.className = "ctl";
+  returnButton.textContent = "← " + uiLabel("analysis_measurements");
+  returnButton.hidden = true;
+  if (surfaceLabel) surfaceLabel.after(returnButton);
+  function rememberMeasurement(tile) {
+    var table = document.querySelector("#heatmap table.measurement-column");
+    if (table) table.classList.remove("measurement-column");
+    measurementOrigin = tile;
+    returnButton.hidden = !tile;
+    if (surfaceLabel) surfaceLabel.hidden = Boolean(tile);
+  }
+  function openMeasurement(tile, target) {
+    if (!landing.contains(tile) || !major(target)) return false;
+    rememberMeasurement(tile);
+    var column = target.matches("#heatmap th");
+    if (column) target.closest("table").classList.add("measurement-column");
+    scrollAndFlash(target, {analysisVisible: true, behavior: "instant"});
+    if (column) {
+      var wrap = target.closest(".heatmap-wrap");
+      wrap.scrollLeft += target.getBoundingClientRect().right - wrap.getBoundingClientRect().right + 1;
+      setPassageScrollMargin(wrap);
+      wrap.scrollIntoView({behavior: "instant", block: "start"});
+    }
+    var focus = target.querySelector(":scope > h2, :scope > h3") || target;
+    if (!focus.hasAttribute("tabindex")) focus.tabIndex = -1;
+    focus.focus({preventScroll: true});
+    return true;
+  }
   function openReport(target) {
     if (!workflowByPanel.has(target)) return;
     scrollAndFlash(target, {analysisVisible: true});
@@ -64,13 +97,24 @@
     if (!heading.matches("summary, [tabindex]")) heading.tabIndex = -1;
     heading.focus({preventScroll: true});
   }
-  landingButton.addEventListener('click', function() {
+  function returnToMeasurements() {
     select(null, landing);
-    openReport(landing);
-  });
+    var origin = measurementOrigin;
+    rememberMeasurement(null);
+    if (origin && origin.isConnected) {
+      scrollAndFlash(origin, {behavior: "instant", block: "center"});
+      origin.focus({preventScroll: true});
+    } else openReport(landing);
+  }
+  landingButton.addEventListener("click", returnToMeasurements);
+  returnButton.addEventListener("click", returnToMeasurements);
   controls.addEventListener('click', function(event) {
     var entry = event.target.closest('[data-analysis-workflow]');
-    if (entry) { select(entry.dataset.analysisWorkflow); return; }
+    if (entry) {
+      var workflow = entry.dataset.analysisWorkflow;
+      openReport(remembered.get(workflow) || firstByWorkflow.get(workflow));
+      return;
+    }
     var choice = event.target.closest('[data-analysis-section-target]');
     if (choice) openReport(byId.get(choice.dataset.analysisSectionTarget));
   });
@@ -90,7 +134,8 @@
   document.body.classList.add("has-guided-analysis");
   window.LixityAnalysisNavigation = {
     reveal: reveal,
-    showMeasurements: function() { select(null, landing); }
+    openMeasurement: openMeasurement,
+    showMeasurements: function() { rememberMeasurement(null); select(null, landing); }
   };
   window.addEventListener('hashchange', function() { reveal(hashTarget()); });
   var linkedSection = major(hashTarget());

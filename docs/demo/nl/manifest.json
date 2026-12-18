@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-18T17:36:29.007686+00:00",
+  "created_at": "2026-12-18T18:02:20.381887+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,12 +38,12 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 347608,
-      "sha256": "8815fb5dc669ccdb879bd2fa5f1b9c104363f8d80b474d67d3a4cc119ca4fc81"
+      "byte_length": 348926,
+      "sha256": "65ed8000f1f616f1e34298c104d77c3cfcae9f66f9304cf4266357bd2f3e8094"
     },
     "assets/report.js": {
-      "byte_length": 1497373,
-      "sha256": "8ba786e48abd6f5927cd445460276d9a0032427d56f27c96ec91876ab737053e"
+      "byte_length": 1499762,
+      "sha256": "017d9e6d36e2f9bb183c142c10e6437f1329918587e031accdf101961a41648a"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 991607,
-      "sha256": "b3b7b2316d577d918348d865c4a181b50f6f182c72d6ec5d1d3cb99f9e97fcec"
+      "byte_length": 994299,
+      "sha256": "8e033c939f25d756d6ab1e974eb96de90c57c82278d88bd4323288e96f10eb52"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:64997e94-c333-4378-810f-b1f97370f015",
+    "id": "urn:uuid:fe27c46a-e64f-41ee-aa73-d630f7a1ee14",
     "language": "nl",
     "title": "De kist bij loods 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "453b6f19b431071c722088175f4160ebf060742504f426a768a5552c49e5696c"
+    "snapshot": "32836f844232ef6ecb68b2f34e288fcf46a21f2183b5247a61ef58a87e5ed769"
   },
   "schema_version": "lixity-read-only-site/1"
 }

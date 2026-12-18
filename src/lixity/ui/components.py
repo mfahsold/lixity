@@ -884,6 +884,8 @@ def kpi(
     only: bool = False,
     flags: bool = False,
     extra_attrs: str = "",
+    destination: str = "",
+    reference: str = "",
 ) -> str:
     """KPI tile; ``bar`` adds a proportion bar, ``jump``/``layer`` make it a link.
 
@@ -908,7 +910,10 @@ def kpi(
         attrs = f' class="kpi kpi-link"{extra} role="button" tabindex="0"'
     else:
         attrs = ' class="kpi"'
-    return f"<div{attrs}><b>{value}</b><span>{label_text}</span>{bar_html}</div>"
+    action = reference
+    if destination and jump:
+        action = f'<small class="kpi-route"><span>{destination}</span> <span aria-hidden="true">→</span></small>'
+    return f"<div{attrs}><b>{value}</b><span>{label_text}</span>{action}{bar_html}</div>"
 
 
 def kpi_row(tiles: Sequence[str], *, row_id: str = "") -> str:
