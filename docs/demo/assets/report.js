@@ -5882,12 +5882,7 @@ function collectCorpusChanges(settings, payload) {
   return submittedCorpusFields;
 }
 
-async function submitSettings() {
-  var settings = document.getElementById("settings-form");
-  if (!settings) return;
-  var button = settings.querySelector('[data-action="settings"]');
-  if (button.disabled) return;
-  var payload = {};
+function validateSettingsNumbers(settings) {
   var mild = document.getElementById("set-z-mild");
   var strong = document.getElementById("set-z-strong");
   settings.querySelectorAll("input[type=number]").forEach(function(input) {
@@ -5906,14 +5901,9 @@ async function submitSettings() {
       }
     });
   });
-  if (window.LixityRegisterSettings) Object.assign(payload, window.LixityRegisterSettings.readChanges());
-  if (window.LixityPublicationSettings) Object.assign(payload, window.LixityPublicationSettings.readChanges());
-  var submittedCorpusFields = collectCorpusChanges(settings, payload);
-  var language = settings.querySelector("#set-language");
-  var changingLists = payload.starter_preset || payload.frequent_word_exclusions;
-  language.setCustomValidity(changingLists && language.value !== "auto" && language.value !== settings.dataset.wordLanguage
-    ? uiLabel("settings_language_lists_separate") : "");
-  var submittedGroups = collectProjectDefaults(settings, payload);
+}
+
+function collectLocationChanges(payload) {
   if (locationMode && locationMode.value) {
     var configured = locationNames.value.split("\n").map(function(name) { return name.trim(); }).filter(Boolean);
     var searchNames = locationMode.value === "names";
@@ -5924,6 +5914,9 @@ async function submitSettings() {
     var places = searchNames ? configured : locationMode.value === "off" ? [] : locationMode.value;
     if (JSON.stringify(places) !== locationMode.dataset.initial) payload.locations = places;
   }
+}
+
+function validateSettingsForm(settings, payload) {
   if (!settings.checkValidity()) {
     if (Object.prototype.hasOwnProperty.call(payload, "site_publications")) {
       reportSiteExport("profiles_invalid", {error_name:"Error"});
@@ -5933,8 +5926,28 @@ async function submitSettings() {
       if (ancestor.tagName === "DETAILS") ancestor.open = true;
     }
     settings.reportValidity();
-    return;
+    return false;
   }
+  return true;
+}
+
+async function submitSettings() {
+  var settings = document.getElementById("settings-form");
+  if (!settings) return;
+  var button = settings.querySelector('[data-action="settings"]');
+  if (button.disabled) return;
+  var payload = {};
+  validateSettingsNumbers(settings);
+  if (window.LixityRegisterSettings) Object.assign(payload, window.LixityRegisterSettings.readChanges());
+  if (window.LixityPublicationSettings) Object.assign(payload, window.LixityPublicationSettings.readChanges());
+  var submittedCorpusFields = collectCorpusChanges(settings, payload);
+  var language = settings.querySelector("#set-language");
+  var changingLists = payload.starter_preset || payload.frequent_word_exclusions;
+  language.setCustomValidity(changingLists && language.value !== "auto" && language.value !== settings.dataset.wordLanguage
+    ? uiLabel("settings_language_lists_separate") : "");
+  var submittedGroups = collectProjectDefaults(settings, payload);
+  collectLocationChanges(payload);
+  if (!validateSettingsForm(settings, payload)) return;
   payload.language = document.getElementById("set-language").value;
   var title = document.getElementById("set-title");
   if (title.value !== settings.dataset.titleInitial) payload.title = title.value;
@@ -17012,23 +17025,8 @@ window.LixityManuscriptLinks = {
     }
     return result;
   }
-  function render(data, token) {
-    var folder = node("p", "project-overview-root");
-    folder.append(node("span", "", text("project_structure_folder")), node("code", "", data.root));
-    var columns = node("div", "project-overview-columns"), roles = Object.create(null);
-    data.roles.forEach(function (role) { roles[role.role] = role; });
-    var workflow = node("section", "project-overview-workflow");
-    workflow.append(node("h4", "", text("project_structure_workflow")));
-    var actions = node("div", "project-overview-actions");
-    ["manuscript", "research"].forEach(function (key) { actions.append(roleAction(roles[key])); });
-    workflow.append(actions);
-    var editions = data.manuscript_editions || {};
-    rememberEditionView(data.root, roles.manuscript.path, token);
-    var panel = node("details", "panel-disclosure project-edition-panel");
-    panel.append(node("summary", "", text("project_edition_list")));
-    var layout = node("div", "ctl-group");
+  function appendEditionChoices(layout, data, editions, roles) {
     var choices = node("div", "row");
-    panel.append(layout);
     var separate = node("input");
     separate.type = "checkbox";
     if (Object.keys(editions).length && /^\/w\/[a-f0-9]{32}\/api$/.test(API)) {
@@ -17081,6 +17079,8 @@ window.LixityManuscriptLinks = {
       choices.append(original);
     }
     if (choices.childElementCount) layout.append(choices);
+  }
+  function editionForm(data, editions, token) {
     var editor = node("form", "ctl-group");
     var inputs = node("div", "settings-grid");
     editor.append(inputs);
@@ -17128,7 +17128,17 @@ window.LixityManuscriptLinks = {
       var updated = Object.assign({}, editions, {[crypto.randomUUID()]: entry});
       runAction("settings", {project_token: token, manuscript_editions: updated}, add);
     });
-    layout.append(editor);
+    return editor;
+  }
+  function appendEditionSettings(workflow, data, roles, token) {
+    var editions = data.manuscript_editions || {};
+    rememberEditionView(data.root, roles.manuscript.path, token);
+    var panel = node("details", "panel-disclosure project-edition-panel");
+    panel.append(node("summary", "", text("project_edition_list")));
+    var layout = node("div", "ctl-group");
+    panel.append(layout);
+    appendEditionChoices(layout, data, editions, roles);
+    layout.append(editionForm(data, editions, token));
     workflow.append(panel);
     var target = Object.keys(editions).find(function (id) { return editions[id].path === roles.manuscript.path; });
     if (target) {
@@ -17173,6 +17183,18 @@ window.LixityManuscriptLinks = {
       noticeControls.append(noticeLabel, saveNotice); noticeGroup.append(noticeControls); layout.append(noticeGroup);
     }
     if (target && Object.keys(editions).length > 1) workflow.append(chapterReview(editions, target, token, data.root));
+  }
+  function render(data, token) {
+    var folder = node("p", "project-overview-root");
+    folder.append(node("span", "", text("project_structure_folder")), node("code", "", data.root));
+    var columns = node("div", "project-overview-columns"), roles = Object.create(null);
+    data.roles.forEach(function (role) { roles[role.role] = role; });
+    var workflow = node("section", "project-overview-workflow");
+    workflow.append(node("h4", "", text("project_structure_workflow")));
+    var actions = node("div", "project-overview-actions");
+    ["manuscript", "research"].forEach(function (key) { actions.append(roleAction(roles[key])); });
+    workflow.append(actions);
+    appendEditionSettings(workflow, data, roles, token);
     var outputs = node("section", "project-overview-outputs");
     outputs.append(node("h4", "", text("project_structure_outputs")));
     if (data.artifacts.length) outputs.append(outputBrowser(data.artifacts, token));

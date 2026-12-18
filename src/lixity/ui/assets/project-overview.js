@@ -634,23 +634,8 @@
     }
     return result;
   }
-  function render(data, token) {
-    var folder = node("p", "project-overview-root");
-    folder.append(node("span", "", text("project_structure_folder")), node("code", "", data.root));
-    var columns = node("div", "project-overview-columns"), roles = Object.create(null);
-    data.roles.forEach(function (role) { roles[role.role] = role; });
-    var workflow = node("section", "project-overview-workflow");
-    workflow.append(node("h4", "", text("project_structure_workflow")));
-    var actions = node("div", "project-overview-actions");
-    ["manuscript", "research"].forEach(function (key) { actions.append(roleAction(roles[key])); });
-    workflow.append(actions);
-    var editions = data.manuscript_editions || {};
-    rememberEditionView(data.root, roles.manuscript.path, token);
-    var panel = node("details", "panel-disclosure project-edition-panel");
-    panel.append(node("summary", "", text("project_edition_list")));
-    var layout = node("div", "ctl-group");
+  function appendEditionChoices(layout, data, editions, roles) {
     var choices = node("div", "row");
-    panel.append(layout);
     var separate = node("input");
     separate.type = "checkbox";
     if (Object.keys(editions).length && /^\/w\/[a-f0-9]{32}\/api$/.test(API)) {
@@ -703,6 +688,8 @@
       choices.append(original);
     }
     if (choices.childElementCount) layout.append(choices);
+  }
+  function editionForm(data, editions, token) {
     var editor = node("form", "ctl-group");
     var inputs = node("div", "settings-grid");
     editor.append(inputs);
@@ -750,7 +737,17 @@
       var updated = Object.assign({}, editions, {[crypto.randomUUID()]: entry});
       runAction("settings", {project_token: token, manuscript_editions: updated}, add);
     });
-    layout.append(editor);
+    return editor;
+  }
+  function appendEditionSettings(workflow, data, roles, token) {
+    var editions = data.manuscript_editions || {};
+    rememberEditionView(data.root, roles.manuscript.path, token);
+    var panel = node("details", "panel-disclosure project-edition-panel");
+    panel.append(node("summary", "", text("project_edition_list")));
+    var layout = node("div", "ctl-group");
+    panel.append(layout);
+    appendEditionChoices(layout, data, editions, roles);
+    layout.append(editionForm(data, editions, token));
     workflow.append(panel);
     var target = Object.keys(editions).find(function (id) { return editions[id].path === roles.manuscript.path; });
     if (target) {
@@ -795,6 +792,18 @@
       noticeControls.append(noticeLabel, saveNotice); noticeGroup.append(noticeControls); layout.append(noticeGroup);
     }
     if (target && Object.keys(editions).length > 1) workflow.append(chapterReview(editions, target, token, data.root));
+  }
+  function render(data, token) {
+    var folder = node("p", "project-overview-root");
+    folder.append(node("span", "", text("project_structure_folder")), node("code", "", data.root));
+    var columns = node("div", "project-overview-columns"), roles = Object.create(null);
+    data.roles.forEach(function (role) { roles[role.role] = role; });
+    var workflow = node("section", "project-overview-workflow");
+    workflow.append(node("h4", "", text("project_structure_workflow")));
+    var actions = node("div", "project-overview-actions");
+    ["manuscript", "research"].forEach(function (key) { actions.append(roleAction(roles[key])); });
+    workflow.append(actions);
+    appendEditionSettings(workflow, data, roles, token);
     var outputs = node("section", "project-overview-outputs");
     outputs.append(node("h4", "", text("project_structure_outputs")));
     if (data.artifacts.length) outputs.append(outputBrowser(data.artifacts, token));

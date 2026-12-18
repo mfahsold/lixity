@@ -973,6 +973,44 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "requires explicit permission to briefly activate the default microphone"]
+    fn host_microphone_cancel_and_restart_in_memory() {
+        assert_eq!(
+            std::env::var("LIXITY_TEST_MICROPHONE").as_deref(),
+            Ok("1"),
+            "Obtain consent before setting LIXITY_TEST_MICROPHONE=1"
+        );
+        let recorder = InteractiveRecorder {
+            log: |_, _| {},
+            ..InteractiveRecorder::default()
+        };
+        let start = || recorder.start("probe".into(), None, "probe.wav".into(), Some(2));
+        start().expect("start before cancellation");
+        thread::sleep(std::time::Duration::from_millis(250));
+        assert!(recorder.has_active_capture());
+        assert!(!recorder.status("other").recording);
+        recorder.cancel("probe");
+        assert!(!recorder.has_active_capture());
+        assert!(recorder.stop("probe").is_err());
+
+        start().expect("restart after cancellation");
+        thread::sleep(std::time::Duration::from_millis(1100));
+        let take = recorder.stop("probe").expect("finish the second take");
+        assert!(!recorder.has_active_capture());
+        assert_eq!(
+            (take.channels, take.sample_rate_hz, take.sample_width_bits),
+            (1, 24_000, 16)
+        );
+        assert!(take.frames > 0 && take.frames <= 48_000);
+        let wav = base64::engine::general_purpose::STANDARD
+            .decode(&take.wav_base64)
+            .expect("decode in-memory take");
+        assert_eq!(hex::encode(Sha256::digest(&wav)), take.sha256);
+        let reader = hound::WavReader::new(Cursor::new(wav)).expect("read WAV header");
+        assert_eq!(reader.duration() as usize, take.frames);
+    }
+
+    #[test]
     #[ignore = "requires an available host microphone"]
     fn host_microphone_resolves_by_id_and_legacy_label() {
         let inputs = list_input_devices().unwrap();

@@ -222,6 +222,14 @@ reads the device configuration without opening a recording stream.
 cargo test --locked --manifest-path desktop/Cargo.toml host_microphone_resolves_by_id_and_legacy_label -- --ignored
 ```
 
+With permission to activate the default microphone in a quiet, private
+setting, test cancellation and restart. This opt-in test checks the second
+take's WAV header, frame count and digest in memory. It saves no recording.
+
+```sh
+LIXITY_TEST_MICROPHONE=1 cargo test --locked --manifest-path desktop/Cargo.toml host_microphone_cancel_and_restart_in_memory -- --ignored
+```
+
 On macOS, run the native WebView smoke on a logged-in desktop session.
 
 ```sh

@@ -5866,8 +5866,8 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 <meta property="og:image" content="https://lixity.de/screenshots/dashboard-heatmap.png"/>
 <meta property="og:image:secure_url" content="https://lixity.de/screenshots/dashboard-heatmap.png"/>
 <meta property="og:image:type" content="image/png"/>
-<meta property="og:image:width" content="2596"/>
-<meta property="og:image:height" content="1244"/>
+<meta property="og:image:width" content="2642"/>
+<meta property="og:image:height" content="1240"/>
 <meta property="og:image:alt" content="Chapter comparison map showing differences from the manuscript&#x27;s own style"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Effi Briest: Wie verändert sich der Satzrhythmus?"/>
@@ -5875,7 +5875,7 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 <meta name="twitter:image" content="https://lixity.de/screenshots/dashboard-heatmap.png"/>
 <meta name="twitter:image:alt" content="Chapter comparison map showing differences from the manuscript&#x27;s own style"/>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Effi Briest: Wie verändert sich der Satzrhythmus?", "description": "Vergleiche die Kapitel in Effi Briest, lies die Belege hinter den Satzlängen und gehe von der Zahl zur Frage, was der Rhythmus im Text bewirkt.", "url": "https://lixity.de/examples/effi-briest.html", "mainEntityOfPage": "https://lixity.de/examples/effi-briest.html", "image": {"@type": "ImageObject", "url": "https://lixity.de/screenshots/dashboard-heatmap.png", "width": 2596, "height": 1244, "caption": "Chapter comparison map showing differences from the manuscript's own style"}, "inLanguage": "de", "author": {"@type": "Person", "name": "Matthias Fahsold", "url": "https://github.com/mfahsold"}, "isPartOf": {"@type": "WebSite", "name": "Lixity", "url": "https://lixity.de/"}, "license": "https://github.com/mfahsold/lixity/blob/main/LICENSE", "about": {"@type": "Book", "name": "Effi Briest", "author": {"@type": "Person", "name": "Theodor Fontane"}}}
+{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Effi Briest: Wie verändert sich der Satzrhythmus?", "description": "Vergleiche die Kapitel in Effi Briest, lies die Belege hinter den Satzlängen und gehe von der Zahl zur Frage, was der Rhythmus im Text bewirkt.", "url": "https://lixity.de/examples/effi-briest.html", "mainEntityOfPage": "https://lixity.de/examples/effi-briest.html", "image": {"@type": "ImageObject", "url": "https://lixity.de/screenshots/dashboard-heatmap.png", "width": 2642, "height": 1240, "caption": "Chapter comparison map showing differences from the manuscript's own style"}, "inLanguage": "de", "author": {"@type": "Person", "name": "Matthias Fahsold", "url": "https://github.com/mfahsold"}, "isPartOf": {"@type": "WebSite", "name": "Lixity", "url": "https://lixity.de/"}, "license": "https://github.com/mfahsold/lixity/blob/main/LICENSE", "about": {"@type": "Book", "name": "Effi Briest", "author": {"@type": "Person", "name": "Theodor Fontane"}}}
 </script>
 <style>
 .site-page {
@@ -11477,12 +11477,7 @@ function collectCorpusChanges(settings, payload) {
   return submittedCorpusFields;
 }
 
-async function submitSettings() {
-  var settings = document.getElementById("settings-form");
-  if (!settings) return;
-  var button = settings.querySelector('[data-action="settings"]');
-  if (button.disabled) return;
-  var payload = {};
+function validateSettingsNumbers(settings) {
   var mild = document.getElementById("set-z-mild");
   var strong = document.getElementById("set-z-strong");
   settings.querySelectorAll("input[type=number]").forEach(function(input) {
@@ -11501,14 +11496,9 @@ async function submitSettings() {
       }
     });
   });
-  if (window.LixityRegisterSettings) Object.assign(payload, window.LixityRegisterSettings.readChanges());
-  if (window.LixityPublicationSettings) Object.assign(payload, window.LixityPublicationSettings.readChanges());
-  var submittedCorpusFields = collectCorpusChanges(settings, payload);
-  var language = settings.querySelector("#set-language");
-  var changingLists = payload.starter_preset || payload.frequent_word_exclusions;
-  language.setCustomValidity(changingLists && language.value !== "auto" && language.value !== settings.dataset.wordLanguage
-    ? uiLabel("settings_language_lists_separate") : "");
-  var submittedGroups = collectProjectDefaults(settings, payload);
+}
+
+function collectLocationChanges(payload) {
   if (locationMode && locationMode.value) {
     var configured = locationNames.value.split("\n").map(function(name) { return name.trim(); }).filter(Boolean);
     var searchNames = locationMode.value === "names";
@@ -11519,6 +11509,9 @@ async function submitSettings() {
     var places = searchNames ? configured : locationMode.value === "off" ? [] : locationMode.value;
     if (JSON.stringify(places) !== locationMode.dataset.initial) payload.locations = places;
   }
+}
+
+function validateSettingsForm(settings, payload) {
   if (!settings.checkValidity()) {
     if (Object.prototype.hasOwnProperty.call(payload, "site_publications")) {
       reportSiteExport("profiles_invalid", {error_name:"Error"});
@@ -11528,8 +11521,28 @@ async function submitSettings() {
       if (ancestor.tagName === "DETAILS") ancestor.open = true;
     }
     settings.reportValidity();
-    return;
+    return false;
   }
+  return true;
+}
+
+async function submitSettings() {
+  var settings = document.getElementById("settings-form");
+  if (!settings) return;
+  var button = settings.querySelector('[data-action="settings"]');
+  if (button.disabled) return;
+  var payload = {};
+  validateSettingsNumbers(settings);
+  if (window.LixityRegisterSettings) Object.assign(payload, window.LixityRegisterSettings.readChanges());
+  if (window.LixityPublicationSettings) Object.assign(payload, window.LixityPublicationSettings.readChanges());
+  var submittedCorpusFields = collectCorpusChanges(settings, payload);
+  var language = settings.querySelector("#set-language");
+  var changingLists = payload.starter_preset || payload.frequent_word_exclusions;
+  language.setCustomValidity(changingLists && language.value !== "auto" && language.value !== settings.dataset.wordLanguage
+    ? uiLabel("settings_language_lists_separate") : "");
+  var submittedGroups = collectProjectDefaults(settings, payload);
+  collectLocationChanges(payload);
+  if (!validateSettingsForm(settings, payload)) return;
   payload.language = document.getElementById("set-language").value;
   var title = document.getElementById("set-title");
   if (title.value !== settings.dataset.titleInitial) payload.title = title.value;

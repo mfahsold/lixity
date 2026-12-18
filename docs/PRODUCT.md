@@ -145,7 +145,7 @@ Try a short [repetition exercise](guides/word-echo-en.html) before exploring the
 
 ### From a revised draft to a reviewed edition
 
-The development checkout keeps a local record of which book and cover
+The 0.9.6 preview keeps a local record of which book and cover
 files were reviewed together for print or digital publication. The author
 can resume a checklist and see when a file or the manuscript has changed.
 Edition reviews, earlier drafts and private submission history are separate

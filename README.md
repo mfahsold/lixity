@@ -101,12 +101,14 @@ Measurements such as sentence length and repetition point to passages worth
 rereading. Use the surrounding text to make the editorial decision.
 [Validation and limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
 
-## Try the development version
+<a id="try-the-development-version"></a>
 
-The [published package](https://github.com/mfahsold/lixity/releases/latest)
-is **0.9.5**. The following workflows are in the **0.9.6 development
-checkout**. Use the [checkout instructions](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#development-setup)
-and a copy of a project to try them.
+## Try the 0.9.6 preview
+
+Use a copy of your project to try these workflows in the CLI and browser
+package. Check the [release page](https://github.com/mfahsold/lixity/releases/latest)
+for the available package and the [desktop guide](https://lixity.de/guides/installation.html#desktop)
+for the version and signing status of each desktop build.
 
 - **Is “Rose” crowding out other words?** Open Project → Analysis and expand
   the sentence rhythm and dialogue settings. Lixity suggests frequent words

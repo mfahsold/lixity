@@ -15,7 +15,6 @@ import json
 import os
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import tempfile
@@ -55,6 +54,7 @@ from scripts.build_public_site import (  # noqa: E402
     home_screenshot_paths,
     home_share_card_alt,
     home_share_card_path,
+    image_dimensions,
     tour_share_url,
 )
 from scripts.example_project import DEMO_MANUSCRIPT, manuscript_title  # noqa: E402
@@ -338,7 +338,7 @@ def build_research_fixture(work_dir: Path, *, language: str = "en",
 
 
 def sync_embedded_image_sizes() -> int:
-    """Update embedded and social/structured image sizes from their local PNG.
+    """Update embedded and social/structured image sizes from local PNG and WebP files.
 
     The screenshots are regenerated independently of the pages that embed
     them; without this step a re-render silently leaves stale attributes
@@ -371,11 +371,9 @@ def sync_embedded_image_sizes() -> int:
         if image not in sizes:
             try:
                 with image.open("rb") as content:
-                    header = content.read(24)
-            except OSError:
-                header = b""
-            sizes[image] = (struct.unpack(">II", header[16:24])
-                            if len(header) == 24 and header[:8] == b"\x89PNG\r\n\x1a\n" else None)
+                    sizes[image] = image_dimensions(content.read(30), str(image))
+            except (OSError, ValueError):
+                sizes[image] = None
         return sizes[image]
 
     corrected = 0

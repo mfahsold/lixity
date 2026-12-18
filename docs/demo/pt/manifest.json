@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-18T13:43:12.877566+00:00",
+  "created_at": "2026-12-18T16:02:56.295829+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -42,8 +42,8 @@
       "sha256": "295e77a734ca7b7b2b5a5861a9a838972843bd8a2b70d8aca23c6575b560bdba"
     },
     "assets/report.js": {
-      "byte_length": 1496654,
-      "sha256": "6e0b980f066043f6e1256b959995717089580b1d2c3f4fafd09aacf6f9985e20"
+      "byte_length": 1497302,
+      "sha256": "685a064a76f2aca85f451834434f4d92bbdeb23f8e928bbb1b3730d46d19561a"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -99,7 +99,7 @@
     },
     "report.html": {
       "byte_length": 969467,
-      "sha256": "27d177df5c380cb23da58eab74d17b05b3186d96e454f176d7fac70a2663d7cb"
+      "sha256": "4e04c8f9f1fd7b1d32ce3da636ad1a4d19ff95f5e588c346b878d014cf4ad14e"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:c1c9b894-833c-4148-8e16-9f48311b2e7a",
+    "id": "urn:uuid:1bcfa2d1-12d0-4911-a64a-dabea4521132",
     "language": "pt",
     "title": "A caixa do armazém 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "78b43516db88cfdda7f46701496c68112ae9e60e76a5330c7d8d5c221a1529af"
+    "snapshot": "fa705b0bd08edc3b34667725fa2b6b1864671ceb36f4a6562dd870cc5c4baf8d"
   },
   "schema_version": "lixity-read-only-site/1"
 }

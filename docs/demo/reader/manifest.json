@@ -42,7 +42,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-18T13:43:15.195435+00:00",
+  "created_at": "2026-12-18T16:02:59.134163+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -59,7 +59,7 @@
   "files": {
     "analysis.html": {
       "byte_length": 10199,
-      "sha256": "d78ea41c390cedadb3f47c04386a2f084c07843a39683dc2a7f3520c7fd64ff9"
+      "sha256": "6b68c58e4a6fa89906f7cc056e062a86e5ce9eb69365acc2f807adb51dd93266"
     },
     "assets/analysis.css": {
       "byte_length": 319205,
@@ -78,8 +78,8 @@
       "sha256": "ec586cda1d828559471d9a68526aadfc2d38ce4ce380177c56162dea2e83fc07"
     },
     "assets/publication.js": {
-      "byte_length": 834363,
-      "sha256": "6bf877d8956fee5474fe0595d5a58885651cc9aefd90f53ae780469bd5d4202e"
+      "byte_length": 834660,
+      "sha256": "f4b31bff8a0dd9173a7c2109ec2a0f901ffabb83cbb37bac50b59fd01cffd2b0"
     },
     "assets/reader-audio.js": {
       "byte_length": 12641,
@@ -111,7 +111,7 @@
     },
     "index.html": {
       "byte_length": 310523,
-      "sha256": "44700293dfcccc8985507adf2f6991bf149a98f301c6d2e905be9ab17849d4e4"
+      "sha256": "febfd2b19f225fe54e1efd968c4360fdaa6a645310a5e458a1090ae48ab536db"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -160,7 +160,7 @@
   "mode": "reader",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:b4dc0cd0-88fe-4095-8744-9145ceee19c9",
+    "id": "urn:uuid:de8ba740-61d2-4165-a352-ff6e69abdaf2",
     "language": "en",
     "title": "Warehouse 4 — a reader's companion"
   },
@@ -169,7 +169,7 @@
       "chapters"
     ],
     "entry_count": 11,
-    "identity": "e4213239000e9fb7531a04e6c83fcc1a43dae022f09bff86986ca22ca05d4ac1",
+    "identity": "bbfb1ef03974f44cebee6114ff9589aa95eb34755c11179421c749f64b4a8d3b",
     "max_chapter": 6,
     "profile": "readers"
   },

@@ -96,3 +96,18 @@ def test_embedded_image_sync_does_not_read_or_modify_private_documents(tmp_path,
     assert make_screenshots.sync_embedded_image_sizes() == 1
     assert 'width="640"' in public.read_text(encoding="utf-8")
     assert all(path.read_bytes() == original.encode() for path in private_paths)
+
+
+def test_lazy_guide_preview_reserves_the_encoded_webp_dimensions(tmp_path, monkeypatch):
+    docs = tmp_path / "docs"
+    (docs / "screenshots").mkdir(parents=True)
+    (docs / "guides").mkdir()
+    image = docs / "screenshots/preview.webp"
+    image.write_bytes(b"RIFF" + bytes(4) + b"WEBPVP8 " + bytes(7) + b"\x9d\x01\x2a" + struct.pack("<HH", 1668, 1549))
+    guide = docs / "guides/research.html"
+    guide.write_text('<img src="../screenshots/preview.webp" width="1698" height="1549" loading="lazy">', encoding="utf-8")
+    monkeypatch.setattr(make_screenshots, "BASE_DIR", tmp_path)
+
+    assert make_screenshots.sync_embedded_image_sizes() == 1
+    assert 'width="1668" height="1549"' in guide.read_text(encoding="utf-8")
+    assert make_screenshots.sync_embedded_image_sizes() == 0

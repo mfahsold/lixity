@@ -5,6 +5,13 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-18
+
+- Reserve the correct space for WebP screenshots before they load in
+  guides and articles. The screenshot generator now reads the encoded
+  image dimensions for both PNG and WebP files.
+- Test default microphone cancellation and restart with an explicit
+  local opt-in. The hardware probe checks the WAV in memory.
 - The macOS WebView smoke test reports an invalid Mach bootstrap port
   before starting AppKit and directs the tester to a logged-in session.
 
@@ -472,8 +479,6 @@ Changes in development and the current release. Earlier entries are in the
   the excerpt contract.
 - Share the root-local settings-file names and the voice-probe schema
   constants between their consumers instead of repeating the literals.
-
-## [0.9.6] - Pending release
 
 - Add one excerpt contract, `lixity-excerpt/1`, shared by the Python API, the
   new `lixity excerpt` command, the `lixity_excerpt` MCP tool, `POST /api/excerpt`
@@ -1413,7 +1418,7 @@ Changes in development and the current release. Earlier entries are in the
 - Show the Zotero Local Bridge as available when the desktop runtime reports a
   ready or connected local API, matching the existing Zotero status contract.
 
-[Unreleased]: https://github.com/mfahsold/lixity/compare/v0.9.5...HEAD
-[0.9.6]: https://github.com/mfahsold/lixity/compare/v0.9.5...HEAD
+[Unreleased]: https://github.com/mfahsold/lixity/compare/v0.9.6...HEAD
+[0.9.6]: https://github.com/mfahsold/lixity/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/mfahsold/lixity/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/mfahsold/lixity/compare/v0.9.3...v0.9.4

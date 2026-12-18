@@ -281,7 +281,7 @@ def tour_copy_keys(language: str, timing: dict) -> set[str]:
     return downloads | {'tour_' + scene['id'] for scene in timing['scenes']}
 
 
-def _image_dimensions(header: bytes, path: str) -> tuple[int, int]:
+def image_dimensions(header: bytes, path: str) -> tuple[int, int]:
     if header.startswith(b'\x89PNG\r\n\x1a\n') and len(header) >= 24:
         return struct.unpack('>II', header[16:24])
     if len(header) >= 30 and header[:4] == b'RIFF' and header[8:12] == b'WEBP':
@@ -305,7 +305,7 @@ def _image_dimensions(header: bytes, path: str) -> tuple[int, int]:
 def _png_fields(base: Path, role: str, path: str) -> dict[str, str]:
     with (base / 'docs' / path).open('rb') as image:
         header = image.read(30)
-    width, height = _image_dimensions(header, path)
+    width, height = image_dimensions(header, path)
     return {role + '_image': path, role + '_width': str(width), role + '_height': str(height)}
 
 
