@@ -1108,8 +1108,9 @@ GERMAN_PERFECT_PARTICIPLES: dict[str, frozenset[str]] = {
 # Admit short weak stems (üb/öl) and listed separable preverbs, not arbitrary
 # text before ge-. The longer -en floor limits adjective collisions; this is
 # a bounded pattern inventory, not a complete morphological analyzer.
+_DE_PREVERB = r"(?:ab|an|auf|aus|bei|ein|fort|her|hin|los|mit|nach|vor|weg|weiter|wieder|zu|zurück|zusammen)"
 GERMAN_PRODUCTIVE_PARTICIPLE = (
-    r"(?:(?:ab|an|auf|aus|bei|ein|fort|her|hin|los|mit|nach|vor|weg|weiter|wieder|zu|zurück|zusammen)?"
+    rf"(?:{_DE_PREVERB}?"
     r"ge(?:[^\W\d_]{2,}t|[^\W\d_]{3,}en)|[^\W\d_]{3,}iert)"
 )
 
@@ -1153,6 +1154,9 @@ _DE_LISTED_PARTICIPLES = "|".join(sorted(
         "beschrieben", "betroffen", "bewiesen", "empfohlen", "entlassen", "entsprochen",
         "erfunden", "erhoben", "erzwungen", "übernommen", "überschrieben", "überwiesen",
         "unterschrieben", "verboten", "verbunden", "vergeben", "verschlossen", "entfernt",
+        "behoben", "betrieben", "verschoben", "vertrieben", "verliehen", "verurteilt",
+        "unterstützt", "benutzt", "verletzt", "überprüft", "behandelt", "entdeckt",
+        "beschränkt", "verteilt", "erfasst", "freigegeben", "durchgeführt", "vorgestellt",
         "bezahlt", "vertreten", "vorgenommen", "erkannt", "eröffnet", "verwendet",
     }
 ))
@@ -1164,16 +1168,25 @@ _DE_PARTICIPLE = (
 )
 _DE_ACTIVE_PERFECT = "|".join(sorted(
     GERMAN_PERFECT_PARTICIPLES["sein"] | GERMAN_EXTRA_PARTICIPLES["sein"]
-    | {"verlaufen", "ausgekühlt", "herübergekommen"}
+    | {"verlaufen", "ausgekühlt", "herübergekommen", "gefolgt", "gescheitert", "begegnet",
+       "verhungert", "abgebrannt", "gewachsen"}
 ))
 # A noun such as "Gelegenheit" also fits ge-...-t. Inside a predicate
 # require a lowercase head. Allow fronted participles at sentence start.
 _DE_LOWER_PARTICIPLE = rf"(?-i:(?=[a-zäöüß])){_DE_PARTICIPLE}"
+# In a subordinate clause the participle can immediately precede sein.
+# Keep motion and change-of-state perfects out in either word order.
+_DE_STATE_HEAD = (
+    rf"(?!(?:{_DE_ACTIVE_PERFECT}|{_DE_PREVERB}ge(?:gangen|kommen|laufen|fahren|flogen|fallen|"
+    r"stiegen|treten|schritten|zogen)|ge\w+sten|gewillt|gesinnt|gewohnt|gescheit|kompliziert|gewinnen|genant)\b)"
+    rf"{_DE_LOWER_PARTICIPLE}"
+)
 GERMAN_PASSIVE_PATTERN = (
     rf"\b(?:{_DE_WERDEN}[ \t]+{_DE_PASSIVE_GAP}{_DE_LOWER_PARTICIPLE}"
-    rf"|{_DE_SEIN}[ \t]+{_DE_PASSIVE_GAP}(?!(?:{_DE_ACTIVE_PERFECT})\b){_DE_LOWER_PARTICIPLE}(?:[ \t]+worden)?"
+    rf"|{_DE_SEIN}[ \t]+{_DE_PASSIVE_GAP}{_DE_STATE_HEAD}(?:[ \t]+worden)?"
     rf"|(?:^|(?<=[.!?] )|(?<=\n)|(?-i:(?=[a-zäöüß]))){_DE_PARTICIPLE}[ \t]+"
-    rf"(?:{_DE_WERDEN}|worden(?:[ \t]+(?:{_DE_SEIN}|sei|seien))?))\b"
+    rf"(?:{_DE_WERDEN}|worden(?:[ \t]+(?:{_DE_SEIN}|sei|seien))?)"
+    rf"|{_DE_STATE_HEAD}[ \t]+(?-i:{_DE_SEIN}|sei|seien|wäre|wären))\b"
 )
 
 DUTCH_SUBJECT_PAST = r"\b(?:ik|je|jij|hij|zij|ze|wij|we|jullie|u)\s+\w{3,}(?:te|de|ten|den)\b"

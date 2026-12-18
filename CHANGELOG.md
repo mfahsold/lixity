@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- German passive cues include *verschlossen war* in subordinate clauses
+  and additional participles such as *behoben*. Selected active perfects
+  such as *ist zurückgekommen* no longer count. Reanalyse both drafts
+  before comparing passive densities across versions.
+
 - English passive cues now highlight the auxiliary and candidate participle
   together. Standalone *been* and *being* no longer count. Use `--passive`
   in the offline lexical audit to check annotated auxiliary links.

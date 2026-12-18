@@ -122,6 +122,14 @@ separately. Missing heads, endpoints sharing one surface and alignment
 failures remain in the link denominator. A match with no such link can
 still express passive voice. Treebanks differ in annotation practice.
 
+On German HDT, compared with `436cfa2b`, coverage rose from 1,738 to
+2,027 of 3,356 links in development and from 1,353 to 1,616 of 2,854 in
+test. The test comparison gained 279 links and lost 16. Lost examples
+include *ist eingegangen* and *ist ausgefallen* forms that can express
+active perfects. Matches without a complete pair increased from 137 to
+149 in test. Both files informed development. The comparison measures
+annotation overlap, not the accuracy of editorial decisions.
+
 On the EWT and PUD English test files, the previous default (`c2a00a09`)
 covered 70 of 123 and 168 of 277 links respectively. Requiring a participle
 and sharing irregular forms raised these counts to 102 and 246. All previously

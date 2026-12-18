@@ -1062,6 +1062,13 @@ explicitly distinguishes passive auxiliaries from copular uses of participles.
 The lightweight passive measurement therefore remains a cue count; a match does
 not resolve whether an ambiguous participle is adjectival or verbal.
 
+The German default also recognises a participle immediately before a
+lowercase form of *sein*, as in *weil die Tür verschlossen war*. Both word
+orders exclude selected active perfects such as *ist zurückgekommen* and
+*aufgegangen war*. A state can still resemble a passive. The forward search
+keeps its limit of fourteen intervening words. Project patterns replace
+the default.
+
 The English default pairs a form of *be* with a candidate participle,
 including irregular forms shared with the tense rules. Up to two listed
 modifiers or words ending in *-ly* may intervene on the same line.
