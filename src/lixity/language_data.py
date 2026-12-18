@@ -2,7 +2,7 @@
 
 from typing import Any, TypedDict
 
-from .lexical_context import GERMAN_EXTRA_PARTICIPLES
+from .lexical_context import DUTCH_BE_PERFECT, DUTCH_NON_PARTICIPLES, GERMAN_EXTRA_PARTICIPLES
 
 # Language-dependent UI labels (missing keys fall back to English)
 PROFILE_DATA: dict[str, dict[str, Any]] = {
@@ -1099,6 +1099,22 @@ GERMAN_PERFECT_PARTICIPLES: dict[str, frozenset[str]] = {
 GERMAN_PRODUCTIVE_PARTICIPLE = (
     r"(?:(?:ab|an|auf|aus|bei|ein|fort|her|hin|los|mit|nach|vor|weg|weiter|wieder|zu|zurück|zusammen)?"
     r"ge(?:[^\W\d_]{2,}t|[^\W\d_]{3,}en)|[^\W\d_]{3,}iert)"
+)
+
+# Dutch worden can also mean "become". Require a nearby participle and
+# keep the evidence in one clause, including in verb-final constructions.
+_NL_AUX = r"(?:word|wordt|werd|werden|worden|ben|bent|is|zijn|was|waren)"
+_NL_EXCLUDED = "|".join(sorted(DUTCH_NON_PARTICIPLES | DUTCH_BE_PERFECT | {
+    "geleden", "gelegenheid", "gelegenheden", "gelegen", "gezichten",
+}))
+_NL_PARTICIPLE = (
+    rf"(?!(?:{_NL_EXCLUDED})\b)"
+    r"(?:(?:aan|af|in|mee|op|open|over|terug|uit|weg|voor)?ge[a-z]{2,}(?:t|d|en)|"
+    r"gedaan|verstuurd|verzonden|betaald|besteld|verkocht|ontvangen)"
+)
+_NL_GAP = rf"(?:(?!(?:{_NL_AUX}|maar|en|of|heeft|hebben|had|hadden)\b)[^\W\d_]+[ \t]+){{0,5}}?"
+DUTCH_PASSIVE_PATTERN = (
+    rf"\b(?:{_NL_AUX}[ \t]+{_NL_GAP}{_NL_PARTICIPLE}|{_NL_PARTICIPLE}[ \t]+{_NL_AUX})\b"
 )
 
 # German passive cues share the tense inventory. Keep gaps within a clause
@@ -2740,10 +2756,7 @@ STYLE_DATA: dict[str, dict[str, Any]] = {
     },
     "nl": {
         "first_person_starters": ["ik"],
-        "passive_regex": (
-            r"\b(?:wordt|werd|werden|worden)\b"
-            r"|\b(?:is|zijn|was|waren)\s+\w*ge\w+(?:t|d|en)\b"
-        ),
+        "passive_regex": DUTCH_PASSIVE_PATTERN,
         "nominal_suffixes": [
             "heid",
             "ing",

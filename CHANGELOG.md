@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Dutch passive hints now show the auxiliary and participle together. A change
+  of state such as *Het wordt koud* no longer triggers a hint on *wordt* alone.
+
 - Continue writing at the reviewed change after adopting a draft. If you edit
   the draft in the preview, the editor follows your cursor.
 

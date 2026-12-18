@@ -7,6 +7,17 @@ and change-of-state lists extend verb_grammar's lemma policy.
 
 import re
 
+DUTCH_BE_PERFECT = frozenset({
+    "gekomen", "gegaan", "gestorven", "ontstaan", "geweest", "geworden", "vertrokken",
+    "begonnen", "thuisgekomen", "gebeurd", "gebleven", "verdwenen",
+})
+DUTCH_NON_PARTICIPLES = frozenset({
+    "gezond", "geduld", "gezicht", "gerecht", "geweld", "gebied", "gebed", "geluid",
+})
+_PERFECT_EXCLUSIONS = {
+    "nl": DUTCH_NON_PARTICIPLES,
+    "it": frozenset({"marito", "appetito", "diritto"}),
+}
 _HAVE = {
     "fr": frozenset({"ai", "as", "a", "avons", "avez", "ont", "avais", "avait", "avions", "aviez", "avaient"}),
     "it": frozenset({
@@ -53,9 +64,7 @@ _BE_PART = {
     "it": re.compile(
         r"(?:andat|arrivat|venut|divenut|partit|uscit|entrat|tornat|stat|nat|mort|restat|rimast)[oaie]"
     ),
-    "nl": re.compile(
-        r"(?:gekomen|gegaan|gestorven|ontstaan|geweest|geworden|vertrokken|begonnen|thuisgekomen|gebeurd|gebleven|verdwenen)"
-    ),
+    "nl": re.compile("|".join(sorted(DUTCH_BE_PERFECT))),
 }
 # These apply only to the lexical matcher. A parser can use other evidence
 # for verb valency, passive voice and the regional choice of auxiliary.
@@ -99,11 +108,7 @@ def passive_part(language: str, auxiliary: str, following: str) -> bool:
 
 def perfect_pair(language: str, auxiliary: str, following: str, previous: str) -> bool:
     """Check a punctuation-free pair. The caller owns original text boundaries."""
-    if language == "nl" and following in {
-        "gezond", "geduld", "gezicht", "gerecht", "geweld", "gebied", "gebed", "geluid",
-    }:
-        return False
-    if language == "it" and following in {"marito", "appetito", "diritto"}:
+    if following in _PERFECT_EXCLUSIONS.get(language, ()):
         return False
     if (
         language == "it"

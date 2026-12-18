@@ -16,6 +16,11 @@ unlisted verbs can hide real passives. Compare revisions using the same cue
 rules. Earlier results could count a bare form of `werden` or an unrelated
 word ending in `-en` or `-t` after `sein`.
 
+Dutch passive counts can be lower than in earlier analyses that counted
+*wordt* alone. The heuristic can miss long separations and unlisted participles.
+A state such as *de deur is gesloten* can still look like a passive. Reanalyse
+both drafts with the same profile before comparing densities.
+
 A change in sensory word frequency can reflect a change of setting or topic.
 Even the largest change between adjacent chapters can be small. Read both
 passages before deciding whether a detail adds to the scene.

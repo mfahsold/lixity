@@ -77,7 +77,25 @@ from lixity.style_profile import ParagraphProfiler
     ("de", "Das wird teuer werden.", 4, None),
     ("de", "Geöffnet wurde erst später.", 4, "Geöffnet wurde"),
     ("de", "Er ist schön.", 3, None),
-    ("nl", "De brief wordt gelezen.", 4, "wordt"),
+    ("nl", "De brief wordt gelezen.", 4, "wordt gelezen"),
+    ("nl", "De brief werd door haar geschreven.", 6, "werd door haar geschreven"),
+    ("nl", "De brieven zijn gisteren verstuurd.", 5, "zijn gisteren verstuurd"),
+    ("nl", "Omdat de brief gelezen werd.", 5, "gelezen werd"),
+    ("nl", "De brief moet verstuurd worden.", 5, "verstuurd worden"),
+    ("nl", "De brief werd door de nieuwe eigenaar zelf verstuurd.", 9,
+     "werd door de nieuwe eigenaar zelf verstuurd"),
+    ("nl", "De brief werd door de nieuwe eigenaar zelf nog verstuurd.", 10, None),
+    ("nl", "Ik word gebeld.", 3, "word gebeld"),
+    ("nl", "De deur werd opengemaakt.", 4, "werd opengemaakt"),
+    ("nl", "Hij is thuisgekomen.", 3, None),
+    ("nl", "Dit is een gelegenheid.", 4, None),
+    ("nl", "Het wordt koud.", 3, None),
+    ("nl", "Ze werd arts.", 3, None),
+    ("nl", "Hij is gezond.", 3, None),
+    ("nl", "Ze is thuis gekomen.", 4, None),
+    ("nl", "Hij is oud geworden.", 4, None),
+    ("nl", "Het werd stil. Gelezen had hij niets.", 7, None),
+    ("nl", "Het werd stil en hij heeft gebeld.", 7, None),
     ("es", "Estas palabras son vida.", 4, None),
     ("pt", "Estas palavras são vida.", 4, None),
     ("fr", "La lettre est si longue.", 5, None),
@@ -110,9 +128,13 @@ def test_passive_agreement_cues_across_scopes(language, text, words, cue):
 
 
 @pytest.mark.parametrize("pattern", ["", r"\bMARK\b"])
-def test_explicit_passive_override_replaces_extended_default(pattern):
-    config = CorpusConfig(language="es", passive_regex=pattern)
-    markdown = "## Example\n\nLas cartas fueron enviadas."
+@pytest.mark.parametrize(("language", "text"), [
+    ("es", "Las cartas fueron enviadas."),
+    ("nl", "De brief wordt gelezen."),
+])
+def test_explicit_passive_override_replaces_extended_default(pattern, language, text):
+    config = CorpusConfig(language=language, passive_regex=pattern)
+    markdown = "## Example\n\n" + text
     metrics = CorpusAnalyzer(config).analyze_text(markdown)
     paragraphs, _ = ParagraphProfiler(config).profile_blocks(parse_markdown_blocks(markdown))
     assert metrics.passive_density == metrics.chapters[0].passive_density == 0

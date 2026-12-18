@@ -1049,6 +1049,14 @@ explicitly distinguishes passive auxiliaries from copular uses of participles.
 The lightweight passive measurement therefore remains a cue count; a match does
 not resolve whether an ambiguous participle is adjectival or verbal.
 
+The Dutch default pairs a form of *worden* or *zijn* with a candidate
+participle. It allows up to five intervening words on the same line, stopping
+at punctuation, selected conjunctions or another listed auxiliary. In reverse
+order the two words must be adjacent. The whole match forms one evidence span.
+The pattern excludes listed active perfects such as *is thuisgekomen*. A
+project's `passive_regex` replaces this default, including when set to an
+empty string.
+
 Configured cue patterns override the profile patterns for direct Python calls.
 
 #### Tense direction and sensitivity
