@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import TypeAdapter
 
@@ -13,6 +13,7 @@ from ..analysis_review import (
     record_analysis_review,
     review_analysis,
 )
+from ..quotation_review import review_quotes
 from ..research.models import Digest, StrictModel
 from ..research.repository import ResearchConflictError
 from ._base import ResponseMixin
@@ -28,7 +29,36 @@ class ReviewRequest(StrictModel):
     scope: PassageReviewScope | None = None
 
 
+class QuoteRequest(StrictModel):
+    project_token: Digest
+    quote_review: Literal["list", "save"]
+    ids: list[Digest] | None = None
+    category: str | None = None
+    revision: Digest | None = None
+
+
 class AnalysisReviewRoutesMixin(ResponseMixin):
+    def _quotation_review(self, payload: dict[str, Any]) -> None:
+        request = self._validate_model(QuoteRequest, payload, error_message="Invalid quote review parameters")
+        if request is None:
+            return
+        with self._workspace_lock:
+            ctx = self._capture_manuscript_context(request.project_token)
+            if ctx is None:
+                return
+            try:
+                fields = (request.ids, request.category, request.revision)
+                if ((request.quote_review == "list" and any(v is not None for v in fields))
+                        or (request.quote_review == "save" and any(v is None for v in fields))):
+                    raise ValueError("Invalid quote review action")
+                result = review_quotes(ctx.root, manuscript=ctx.source, language=ctx.language,
+                                       displayed_source=ctx.info.get("manuscript_source_sha256") or "",
+                                       ids=request.ids, category=request.category, revision=request.revision)
+                if self._manuscript_context_still_current(ctx, stale_message="Reload the selected manuscript"):
+                    self._ok(result)
+            except (OSError, RuntimeError, ValueError) as error:
+                self._research_error(error)
+
     def _handle_analysis_review(self) -> None:
         if not self._require_same_origin("Cross-origin review forbidden"):
             return
@@ -93,6 +123,9 @@ class AnalysisReviewRoutesMixin(ResponseMixin):
             self._research_error(error)
 
     def _handle_analysis_review_save(self, payload: dict[str, Any]) -> None:
+        if "quote_review" in payload:
+            self._quotation_review(payload)
+            return
         request = self._validate_model(
             ReviewRequest,
             payload,

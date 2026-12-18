@@ -5564,6 +5564,45 @@ body.lixity-workspace.reader-focus {
 }
 .trend-point[aria-current] { outline: 2px solid var(--fg); outline-offset: 1px; }
 
+#quote-review {
+  box-sizing: border-box;
+  width: min(38rem, 94vw);
+  max-height: 88vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  padding: 1rem;
+}
+#quote-review::backdrop { background: rgb(0 0 0 / 40%); }
+#quote-review > div:first-child { display: flex; justify-content: space-between; align-items: center; }
+#quote-review select { width: 100%; padding: .55rem; }
+#quote-review button, .quote-review-open { margin: .35rem .35rem .35rem 0; max-width: 100%; white-space: normal; }
+#quote-review label, #quote-review summary { display: block; cursor: pointer; padding: .6rem 0; }
+#quote-review summary { display: list-item; }
+#quote-review input { margin-inline-end: .5rem; }
+#quote-review button, #quote-review select, .quote-review-open, .quote-hint {
+  padding: .4rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+}
+#quote-review mark { background: var(--accent-light); color: var(--accent); font-weight: bold; }
+#quote-review button:disabled { opacity: .55; cursor: default; }
+#quote-review .quote-save { background: var(--fg); color: var(--bg); }
+#quote-review p { font-size: .92em; }
+#quote-review select { margin-block: .5rem; }
+.quote-hint { display: none; }
+.manuscript-reading.workbench-analysis:not(.workbench-overview, .reader-focus, .manuscript-writing) .quote-hint {
+  display: inline-block;
+  margin: .25rem;
+  font: .8rem var(--font);
+}
+
 /* Exact saved decision and dossier records in the existing Review surface. */
 .research-decision-review { margin-block: var(--space-3); border-block-start: 1px solid var(--line); padding-block-start: var(--separator-space); }
 .research-decision-review > summary,

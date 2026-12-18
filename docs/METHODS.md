@@ -2200,3 +2200,12 @@ context. The cited datasets cover English literary text.
 
 For examples and adjustable inference and report settings, see the
 [manuscript dossier workflow](research/USAGE.md#manuscript-driven-dossier-drafts).
+
+## Author-classified quotations
+
+Within a paragraph, chapter or manuscript, sum the existing quotation word
+counts for spans assigned to each category. Divide by the prose word count
+in the same scope and multiply by 100. A zero denominator has no percentage.
+Unreviewed words equal the inclusive marked count minus all assigned counts,
+including explicit unclear decisions. Suggestions contribute no assignments.
+The original quotation share remains inclusive.

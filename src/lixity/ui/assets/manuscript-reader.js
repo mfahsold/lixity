@@ -1585,6 +1585,7 @@
     renderParagraph(panel);
     var fragment = document.createDocumentFragment();
     if (!compact) {
+      if (window.LixityQuoteReview?.has(panel)) fragment.appendChild(actionButton("quotes", "quote_review", true));
       fragment.appendChild(actionButton("values", "reading_explore_passage", true));
       if (window.LixityExcerpt) {
         fragment.appendChild(actionButton("excerpt", "excerpt_action", true));
@@ -1657,6 +1658,8 @@
     if ((action === "values" || action === "companion") && document.body.classList.contains("reader-focus")) setFocus(false);
     if (action === "values") {
       inspectValues(panel, point, returnTarget);
+    } else if (action === "quotes") {
+      window.LixityQuoteReview.open(panel, point, returnTarget);
     } else if (action === "excerpt") {
       if (range) selectPassageRange(range);
       if (window.LixityExcerpt) window.LixityExcerpt.openForPanel(panel);

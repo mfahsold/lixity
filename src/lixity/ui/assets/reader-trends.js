@@ -92,7 +92,8 @@
       return {text: names.missing, value: null};
     }
     for (var item of items) {
-      n += key === "custom" ? item.matches : item.row[index[key === "asl" ? "sentenceWords" : key]];
+      n += key === "custom" ? item.matches :
+        key.startsWith("q_") ? (item.classified?.[key] || 0) : item.row[index[key === "asl" ? "sentenceWords" : key]];
       d += item.row[index[sentences.has(key) || key === "asl" ? "asl" : "words"]];
     }
     if (!d || (key === "custom" && items[0].matches === null)) return {text: names.missing, value: null};
@@ -174,6 +175,25 @@
     event.target.tabIndex = -1;
     next.tabIndex = 0;
     next.focus();
+  });
+  document.addEventListener("lixity:quotation-review", function (event) {
+    var report = event.detail;
+    if (!shares.has("q_speech")) {
+      var group = node("optgroup", "");
+      group.label = uiLabel("quote_review");
+      for (var kind of [...report.categories, "pending"]) {
+        shares.add("q_" + kind);
+        group.appendChild(new Option(uiLabel("quote_" + kind), "q_" + kind));
+      }
+      picker.appendChild(group);
+    }
+    entries.forEach(item => {item.classified = {};});
+    for (var passage of report.passages) {
+      var counts = document.getElementById("p-" + passage.paragraph)?._trendItem?.classified;
+      var key = "q_" + (passage.category || "pending");
+      if (counts) counts[key] = (counts[key] || 0) + passage.words;
+    }
+    if (selected.startsWith("q_")) draw();
   });
   var lastLayer;
   function followLayer() {

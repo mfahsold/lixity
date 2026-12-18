@@ -144,7 +144,7 @@ _COMMANDS: tuple[tuple[str, str], ...] = (
     ("analyze", "Corpus metrics (text/JSON, self-describing meta block)"),
     ("profile", "Paragraph tense/style estimates (JSON; --layer text/JSON)"),
     ("excerpt", "Exact manuscript excerpts with spans, context and marks (text/JSON)"),
-    ("analysis-review", "Review tense observations and save explicit project-local author decisions"),
+    ("analysis-review", "Review tense observations or quotations and save project-local author decisions"),
     ("dialogue", "Recognized quoted passages and word shares (text/JSON)"),
     ("characters", "Curated name mentions and declared POV across chapters (text/JSON)"),
     ("pacing", "Scene structure, pacing and chapter hooks (text/JSON)"),
@@ -174,7 +174,7 @@ _COMMANDS: tuple[tuple[str, str], ...] = (
     ("build", "Idempotent workspace build of analysis exports and artifact archive"),
     ("doctor", "Inspect installed versions, module location and local service without changing them"),
     ("about", "Installed metadata: commands, configuration, languages, features and heuristics"),
-    ("mcp", "Run read-only Model Context Protocol (MCP) server on stdio for AI assistants"),
+    ("mcp", "Run Model Context Protocol (MCP) on stdio, read-only by default"),
     ("completion", "Shell completion script (bash or zsh)"),
 )
 
@@ -1782,6 +1782,12 @@ def _add_reference_options(p: argparse.ArgumentParser, name: str) -> bool:
 
 def _add_workspace_options(p: argparse.ArgumentParser, name: str) -> bool:
     if name == "analysis-review":
+        from .quotation_review import CATEGORIES
+
+        p.add_argument("--quotes", action="store_true", help="Review individual marked passages and title suggestions")
+        p.add_argument("--quote-id", action="append", help="Selected passage ID (repeat for explicit batch selection)")
+        p.add_argument("--classify", choices=(*CATEGORIES, "reset", "undo"), help="Author classification for the selected IDs")
+        p.add_argument("--revision", help="Exact revision from the current quote review")
         p.add_argument("--project", required=True, help="Explicit project root")
         p.add_argument("--manuscript", help="Manuscript within project (default: configured manuscript)")
         p.add_argument("--language", default=None, help="Explicit analysis language; default: project setting or en")
@@ -1793,7 +1799,7 @@ def _add_workspace_options(p: argparse.ArgumentParser, name: str) -> bool:
         p.add_argument("--status", choices=("kept", "changed", "later"), help="Your decision, never a verified text edit")
         for name_part in ("source", "analysis", "review"):
             p.add_argument("--expected-" + name_part + "-sha256", help="Reviewed exact identity required for saving")
-        p.epilog = ("Reads write nothing. To save, supply --observation, --status and all three reviewed "
+        p.epilog = ("Reads write nothing. With --quotes, use --quote-id, --classify and --revision to save in quotation-reviews/. For tense review, supply --observation, --status and all three reviewed "
                     "--expected-*-sha256 values. Decisions live in .lixity/analysis-review.json, not manuscript prose. "
                     "Changed text or analysis makes prior decisions stale; deferred items stay open.")
         return True
@@ -2269,6 +2275,9 @@ def _build_parser(
             continue
         p = sub.add_parser(name, help=help_text, description=help_text)
         if name == "mcp":
+            p.add_argument("--quote-project", help="Bind quotation review to this project only")
+            p.add_argument("--quote-manuscript", help="Select an edition within the bound project")
+            p.add_argument("--allow-quote-writes", action="store_true", help="Enable guarded author decisions for that project")
             continue
         for configure in _STANDALONE_OPTIONS:
             if configure(p, name):
@@ -2403,12 +2412,39 @@ def _run_project_backup(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _run_quote_review(args: argparse.Namespace) -> int:
+    from .format import safe_text
+    from .quotation_review import review_quotes
+
+    try:
+        result = review_quotes(args.project, manuscript=args.manuscript, language=args.language,
+                               ids=args.quote_id, category=args.classify, revision=args.revision)
+    except (OSError, ValueError, RuntimeError) as error:
+        print(safe_text(str(error)), file=sys.stderr)
+        return EXIT_ERROR
+    if args.json:
+        print(dumps_bytes(result, indent=True).decode())
+    else:
+        print(f"Revision {result['revision']} · {result['completed']} / {len(result['passages'])} reviewed")
+        for row in result["passages"]:
+            status = row["category"] or ("? " + (row["suggestion"] or "unclassified"))
+            print(safe_text(f"{row['id']} · L{row['line']} · {status} · {row['before']}[{row['quote']}]{row['after']}"))
+        print(result["categorized_words"])
+    return EXIT_OK
+
+
 def _run_analysis_review(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     from .analysis_review import record_analysis_review, review_analysis
     from .format import safe_text
 
     fields = (args.observation, args.status, args.expected_source_sha256,
               args.expected_analysis_sha256, args.expected_review_sha256)
+    if args.quotes:
+        if any(value is not None for value in (*fields, args.tense_model, args.tense_scope)):
+            parser.error("Use quote review options separately from tense review")
+        return _run_quote_review(args)
+    if any((args.quote_id, args.classify, args.revision)):
+        parser.error("Quotation options require --quotes")
     if any(value is not None for value in fields) and not all(value is not None for value in fields):
         parser.error("Saving requires --observation, --status and all three --expected-*-sha256 values")
     try:
@@ -2503,8 +2539,13 @@ def _run_about(args: argparse.Namespace) -> int:
 
 
 def _run_mcp(args: argparse.Namespace) -> int:
-    from .mcp import main as mcp_main
-    return mcp_main()
+    from .mcp import serve
+
+    if not args.quote_project and (args.allow_quote_writes or args.quote_manuscript):
+        print("--quote-project is required", file=sys.stderr)
+        return EXIT_ERROR
+    return serve(quote_project=args.quote_project, quote_manuscript=args.quote_manuscript,
+                 allow_quote_writes=args.allow_quote_writes)
 
 
 def _print_diff(payload: Mapping[str, Any], lang: str) -> None:

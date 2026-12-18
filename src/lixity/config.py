@@ -53,7 +53,7 @@ SIGNAL_KEYWORDS_BY_LANGUAGE = "signal_keywords_by_language"
 SIGNAL_KEYWORDS_ROOT_LANGUAGE = "_signal_keywords_root_language"
 UNINTERPRETED_KEYS = frozenset({"phrases", "capabilities"})
 PROJECT_ONLY_KEYS = (
-    "motif_regexes_by_language", "frequent_word_exclusions", "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
+    "quotation_cues", "motif_regexes_by_language", "frequent_word_exclusions", "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
     "terms", "register_profiles", "chapter_registers", "characters", "locations",
     DOSSIER_DRAFT_SETTINGS_KEY, "manuscript_editions", "manuscript", "audio", AUDIO_RECORDING_SETTINGS_KEY,
     CUE_PATTERNS_BY_LANGUAGE, SIGNAL_KEYWORDS_BY_LANGUAGE, "excerpt",
@@ -73,6 +73,7 @@ TOOL_KEYS = frozenset(
         "title",
         "author_name",
         "draft_notice",
+        "quotation_cues",
         "motif_regexes_by_language",
         CUE_PATTERNS_BY_LANGUAGE,
         SIGNAL_KEYWORDS_BY_LANGUAGE,

@@ -1385,3 +1385,14 @@ and returned as `null` rather than `0.0`. Single-revision manuscripts report
   revision has too few sentences or words for a metric. Deltas in
   `lixity-timeline/1` and `lixity-diff/1` are descriptive differences between
   two snapshots, never an editorial quality verdict.
+
+## Quotation review limits
+
+A nearby term can suggest several readings. Suggestions use local cue words
+and carry no calibrated probability. Direct speech shares describe confirmed
+spans only. Consider the unreviewed share before comparing chapters. The
+review inherits the quotation scanner's boundaries, including its limitations
+for nested or interrupted speech. Decisions bind to the relative manuscript
+path, language, chapter heading, paragraph and span. Unique unchanged passages
+survive line shifts. Repeated identical paragraphs require the same source
+digest and position. Changed or missing anchors are excluded from totals.

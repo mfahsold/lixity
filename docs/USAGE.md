@@ -2059,3 +2059,22 @@ Claim search and revision details pair the author assessment with counts of acti
 evidence links pinned to that claim revision. The project-wide claim matrix groups
 links by claim identity across revisions. Contextual links provide background;
 only the supports role contributes to the supporting-link count.
+
+## Review quotations from the command line
+
+Run the first command to inspect contexts, then substitute a passage ID and
+revision from that result in the second command.
+
+```sh
+lixity analysis-review --project PATH --quotes --json
+lixity analysis-review --project PATH --quotes --quote-id ID --classify book --revision HASH --json
+```
+
+Select a specific edition with `--manuscript`. Repeat `--quote-id` for a batch.
+Choices are `speech`, `thought`, `written`, `book`, `music`, `work`, `emphasis`,
+`other`, `unclear`, `reset` and `undo`. Use the latest returned revision.
+To replace the book cues for German in a project's lixity.toml, for example,
+set `book = ["Roman", "Novelle", "Buch"]` under `[quotation_cues.de]`.
+Each cue must be a single word unique across categories. An empty list
+disables that category's cues. The [automation contract](AGENTS.md#quotation-review)
+covers MCP and local HTTP.

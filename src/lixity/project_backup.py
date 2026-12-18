@@ -22,7 +22,7 @@ from .manuscript_editing import (
     ManuscriptStore,
 )
 from .research import api
-from .research.repository import ResearchError
+from .research.repository import Repository, ResearchError
 from .site_export import _publish_new_directory
 from .submissions import EditionReceipt, SubmissionHistory, read_review_tasks
 
@@ -305,6 +305,16 @@ def _selected_inventory(
     return before
 
 
+def _select_quotation_reviews(root: Path, selected: dict[str, list[str]]) -> None:
+    from .quotation_review import decision_path, read_decisions
+
+    for source_name in [*selected["manuscript"], *selected["attachments"]]:
+        review = decision_path(source_name)
+        if _plain_path(root / review).is_file() and review not in selected["attachments"]:
+            read_decisions(Repository(root), source_name)
+            selected["attachments"].append(review)
+
+
 def backup(project: str | Path, output: str | Path, *, manuscript: str,
            settings: list[str] | None = None,
            attachments: list[str] | None = None, include_recovery: bool = False,
@@ -321,6 +331,7 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
                 'attachments': [_selection(n) for n in attachments or []]}
     if include_manuscript_editions:
         _select_editions(root, manuscript, selected)
+    _select_quotation_reviews(root, selected)
     if any(n not in set(PROJECT_CONFIG_FILENAMES) for n in selected['settings']):
         raise ResearchError('Settings must be root-local lixity.toml or pyproject.toml')
     names = [n for group in selected.values() for n in group]

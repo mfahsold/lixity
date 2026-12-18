@@ -1860,3 +1860,23 @@ width changes between short and long views.
 This follows the [browser animation performance guidance](https://web.dev/articles/animations-guide):
 prefer compositable properties and avoid speculative layer promotion. Actual
 GPU composition depends on the browser and hardware; this is not an FPS guarantee.
+
+## Classify quotations
+
+In a local project, right-click a marked passage in the manuscript and choose
+**Classify quotations**. You can also start from the review section or the
+reader trend menu. Select the quotation layer to see tentative labels such
+as **Book title?**. Open a label to inspect the cue and surrounding text.
+A suggestion is a starting point. Saving requires an explicit decision.
+
+Check the highlighted occurrence, choose its role and save. For identical
+wording elsewhere, expand the matching passages and select only the additional
+contexts that mean the same thing. The save button shows the selection size.
+Removing a classification returns the occurrence to the queue. Undo restores
+one previous choice per selected occurrence, including a removed choice.
+
+The trend menu offers separate chapter and paragraph shares for each role
+and for unreviewed words. The inclusive overlay still marks all recognized
+quotations. A changed passage can leave a previous choice unmatched. Review
+the new context before assigning it again. Project backups include decision
+files for the selected manuscripts.

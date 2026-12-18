@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Classify marked quotations per occurrence in the workspace, CLI and
+  project-bound MCP tools. Review contextual suggestions, compare confirmed
+  shares by chapter and preserve decisions in project backups.
+
 - Follow quoted words and other measurements from a manuscript total through
   chapters to individual paragraphs. Compare absolute values alongside local
   outliers, explore sentence openings and lengths, or check a temporary word

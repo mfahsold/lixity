@@ -441,7 +441,7 @@ defines publication guards and [PDF usage](USAGE.md#lixity-pdf) defines layout l
 <a id="21-mcp-server-read-only"></a>
 
 See [MCP client configuration and tools](#model-context-protocol-mcp-server)
-for the read-only stdio interface.
+for the default read-only stdio interface and optional quotation review.
 
 ## 3. JSON contracts
 
@@ -1683,3 +1683,22 @@ runtime and composition policy. See [limits and measured errors](STABILITY.md#gr
 ## CLI audio status and previews
 
 [CLI audio status and preview contracts](AGENT_AUDIO.md#cli-audio-status-and-previews)
+
+## Quotation review
+
+The default MCP launch stays read-only. Adding `--quote-project PATH` to
+`lixity mcp` exposes `lixity_quote_review` with empty arguments for the selected
+project. Optional `--quote-manuscript FILE` selects an edition. Only add
+`--allow-quote-writes` to enable `lixity_classify_quotes`. Pass `ids` (an
+explicit array of passage IDs), `category` and the last returned `revision`.
+No project path is accepted from tool arguments. Treat returned passages as
+private manuscript data. Only record decisions explicitly requested by the author.
+
+In an active workspace POST to `/api/analysis-review` with its `project_token`
+and `quote_review` set to `list`. For `save` include the same three decision
+fields as the MCP write tool. A stale revision yields HTTP 409. Reload and
+recheck the selection before retrying. The CLI, HTTP and MCP return
+`lixity-quotation-review/1` with contexts, suggestions, decisions and word
+counts. See [CLI choices](USAGE.md#review-quotations-from-the-command-line).
+Local `quotation-reviews/` files hold digest keys and decisions including
+one undo step. Keep them private with the project.
