@@ -1066,6 +1066,11 @@ PROFILE_DATA: dict[str, dict[str, Any]] = {
 # variants depend on context. This inventory is not a participle/POS analyzer.
 # Auxiliary selection: https://grammis.ids-mannheim.de/fragen/86
 GERMAN_ARTICLE_CONTRACTIONS = frozenset({"am", "ans", "aufs", "beim", "im", "ins", "vom", "zum"})
+GERMAN_FILTER_NOUN_MARKERS = GERMAN_ARTICLE_CONTRACTIONS | frozenset({
+    "der", "den", "dem", "das", "ein", "einen", "einem", "kein", "keinen", "keinem",
+    "mein", "dein", "sein", "ihr", "unser", "euer", "meinen", "deinen", "seinen", "ihren",
+    "unseren", "euren", "meinem", "deinem", "seinem", "ihrem", "unserem", "eurem",
+})
 
 GERMAN_PERFECT_FORMS: dict[str, tuple[str, ...]] = {
     "haben": ("habe", "hast", "hat", "haben", "habt", "hatte", "hattest", "hatten", "hattet"),
@@ -2525,7 +2530,8 @@ STYLE_DATA: dict[str, dict[str, Any]] = {
         "sensory_regex": (
             r"\b(?:"
             r"dröhn\w*|knall\w*|hall\w*|schall\w*|klirr\w*|zisch\w*|summ\w*|flüster\w*|"
-            r"schrei\w*|rausch\w*|krach\w*|klang\w*|polter\w*|stöhn\w*|wimmer\w*|piep\w*|"
+            # Keep Schrei and schreit, excluding schreiben and schreiten.
+            r"schrei(?!b|te)\w*|rausch\w*|krach\w*|klang\w*|polter\w*|stöhn\w*|wimmer\w*|piep\w*|"
             r"quietsch\w*|knack\w*|brüll\w*|"
             r"blitz\w*|funkel\w*|leucht\w*|glänz\w*|flacker\w*|schimmer\w*|strahl\w*|"
             r"dämmer\w*|glimm\w*|düster\w*|schatten\w*|blend\w*|erstrahl\w*|"
@@ -2562,13 +2568,13 @@ STYLE_DATA: dict[str, dict[str, Any]] = {
         "sensory_regex": (
             r"\b(?:"
             r"roar\w*|bang\w*|clang\w*|hiss\w*|buzz\w*|whisper\w*|scream\w*|screech\w*|"
-            r"shout\w*|rustle\w*|groan\w*|whimper\w*|rattle\w*|snap\w*|thud\w*|hum\w*|"
+            r"shout\w*|rustle\w*|groan\w*|whimper\w*|rattle\w*|snap\w*|thud\w*|hum(?:s|med|ming)?|"
             r"gleam\w*|glow\w*|flash\w*|spark\w*|glimmer\w*|flicker\w*|shimmer\w*|glare\w*|"
             r"shadow\w*|blaze\w*|dazzl\w*|"
             r"frost\w*|chill\w*|heat\w*|damp\w*|wet\w*|clammy\w*|icy\w*|sweat\w*|"
             r"smooth\w*|rough\w*|burn\w*|shiver\w*|tingl\w*|prickl\w*|searing\w*|"
             r"scent\w*|stench\w*|odor\w*|reek\w*|smell\w*|fume\w*|smoke\w*|sulfur\w*|"
-            r"acrid\w*|musty\w*|putrid\w*|fragran\w*|sweet\w*|bitter\w*|salty\w*|sour\w*"
+            r"acrid\w*|musty\w*|putrid\w*|fragran\w*|sweet\w*|bitter\w*|salty\w*|sour(?!c)\w*"
             r")\b"
         ),
     },
@@ -2783,7 +2789,7 @@ STYLE_DATA: dict[str, dict[str, Any]] = {
             r"flits\w*|fonkel\w*|glans\w*|glinster\w*|schitter\w*|gloei\w*|flakker\w*|glim\w*|"
             r"donker\w*|duister\w*|schaduw\w*|schemer\w*|verblind\w*|"
             r"kou\w*|koud\w*|hitte\w*|heet\w*|warm\w*|brand\w*|ijzig\w*|vorst\w*|klam\w*|"
-            r"vochtig\w*|nat\w*|riller\w*|bever\w*|trill\w*|stekend\w*|ruw\w*|glad\w*|"
+            r"vochtig\w*|nat(?:te|ter|tere|st|ste|heid)?|riller\w*|bever\w*|trill\w*|stekend\w*|ruw\w*|glad\w*|"
             r"geur\w*|stank\w*|ruik\w*|stink\w*|walm\w*|rook\w*|zwavel\w*|aroma\w*|"
             r"doordringend\w*|zoet\w*|bitter\w*|zout\w*|zuur\w*"
             r")\b"

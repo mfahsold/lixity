@@ -5,6 +5,7 @@ from collections.abc import Iterator
 
 from .english_tense import nominal_use
 from .language import ResolvedLanguage, compile_pattern
+from .language_data import GERMAN_FILTER_NOUN_MARKERS
 from .models import CorpusConfig
 
 # Projected paragraphs are separated by blank lines. Inspect only adjacent
@@ -35,17 +36,30 @@ def _english_filter_use(match: re.Match[str]) -> bool:
     return not nominal_use(word, previous, before_previous, following)
 
 
+def _german_filter_use(match: re.Match[str]) -> bool:
+    """Exclude marked nouns such as sein Glaube and beim Hören."""
+    word = match.group()
+    if not word.istitle() or not (word == "Glaube" or word.endswith("en")):
+        return True
+    start = match.start()
+    left = _LEFT.search(match.string, max(0, start - _LOOKBACK_CHARS), start)
+    return left is None or left[2].lower() not in GERMAN_FILTER_NOUN_MARKERS
+
+
+_DEFAULT_GUARDS = {"en": _english_filter_use, "de": _german_filter_use}
+
+
 class FilterMatcher:
-    """Keep custom patterns literal and apply local role guards only to the English default."""
+    """Keep custom patterns literal and apply local role guards to supported defaults."""
 
     def __init__(self, config: CorpusConfig, language: ResolvedLanguage) -> None:
         self.language = language.key
         self._pattern = compile_pattern(language.filter_verbs_regex)
-        self._contextual = self.language == "en" and config.filter_verbs_regex is None
+        self._guard = _DEFAULT_GUARDS.get(self.language) if config.filter_verbs_regex is None else None
 
     def finditer(self, text: str) -> Iterator[re.Match[str]]:
         matches = self._pattern.finditer(text)
-        return filter(_english_filter_use, matches) if self._contextual else matches
+        return filter(self._guard, matches) if self._guard is not None else matches
 
     def count(self, text: str) -> int:
         return sum(1 for _ in self.finditer(text))

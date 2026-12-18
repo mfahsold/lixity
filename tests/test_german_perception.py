@@ -5,7 +5,7 @@ import pytest
 from lixity import api
 from lixity.analyzer import CorpusAnalyzer
 from lixity.models import CorpusConfig
-from lixity.pipeline import profile_document, resolve_document_config
+from lixity.pipeline import analyze_document, profile_document, resolve_document_config
 from lixity.scenes import scene_report
 from lixity.style_fingerprint import FingerprintThresholds
 
@@ -48,3 +48,46 @@ def test_explicit_project_pattern_replaces_default_and_other_languages_stay_sepa
     assert api.analyze(text, language="de", filter_verbs_regex=r"\bmerkt\b")["metrics"]["filter_count"] == 1
     assert api.analyze(text, language="de", filter_verbs_regex="")["metrics"]["filter_count"] == 0
     assert api.analyze(text, language="en")["metrics"]["filter_count"] == 0
+
+
+@pytest.mark.parametrize(("prose", "expected"), [
+    ("Sein Glaube gab ihm Halt. Das Hören fiel ihm schwer. Ich glaube, wir hören ihn.", ["glaube", "hören"]),
+    ("Beim Sehen und beim Hören. Er verlor den Glauben. Zum Denken blieb Zeit.", []),
+    ("Hören Sie mich? Das hören wir. Glaube mir. Die beiden glauben ihr.", ["Hören", "hören", "Glaube", "glauben"]),
+    ("Sie sah das. Hören konnte sie nichts.", ["sah", "Hören"]),
+])
+def test_german_noun_guard_keeps_exact_verb_ranges(prose, expected):
+    text = "## Morgen\n\n" + prose
+    config = CorpusConfig(language="de")
+    result = analyze_document(text, config, FingerprintThresholds(), include_evidence=True)
+    assert result.evidence is not None
+    layer = result.evidence[0]["layers"]["filter"]
+    assert [prose[item["start"]:item["end"]] for item in layer["spans"]] == expected
+    assert result.metrics.filter_count == result.metrics.chapters[0].filter_verbs == len(expected)
+    assert scene_report(text, config)["items"][0]["features"]["filter_density"] == result.metrics.filter_density
+
+
+def test_project_pattern_can_intentionally_select_german_nouns():
+    text = "## Morgen\n\nBeim Hören. Sein Glaube."
+    config = CorpusConfig(language="de", filter_verbs_regex=r"\b(Hören|Glaube)\b")
+    result = analyze_document(text, config, FingerprintThresholds(), include_evidence=True)
+    assert result.metrics.filter_count == 2
+    assert result.evidence is not None
+    assert result.evidence[0]["layers"]["filter"]["mapped_count"] == 2
+
+
+@pytest.mark.parametrize(("overrides", "expected"), [
+    ({}, ["Schrei", "schreit", "schreiend"]),
+    ({"nominal_regex": ""}, ["Schrei", "schreit", "schreiend"]),
+    ({"sensory_regex": r"\bSchreib\w*"}, ["Schreibtisch", "schreiben"]),
+])
+def test_sound_cues_skip_writing_and_striding_in_counts_and_ranges(overrides, expected):
+    prose = "Ein Schrei. Sie schreit und läuft schreiend zum Schreibtisch. Wir schreiben. Sie schreiten weiter."
+    text = "## Morgen\n\n" + prose
+    config = CorpusConfig(language="de", **overrides)
+    result = analyze_document(text, config, FingerprintThresholds(), include_evidence=True)
+    assert result.evidence is not None
+    layer = result.evidence[0]["layers"]["sensory"]
+    assert [prose[item["start"]:item["end"]] for item in layer["spans"]] == expected
+    assert result.metrics.sensory_count == result.metrics.chapters[0].sensory_count == len(expected)
+    assert scene_report(text, config)["items"][0]["sensory_per_1000"] == round(result.metrics.sensory_density, 2)

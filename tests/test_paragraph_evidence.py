@@ -390,3 +390,19 @@ def test_reader_evidence_classifies_counted_sentence_words_around_quotes():
     assert [span["quotation_context"] for span in layers["dialogue"]["spans"]] == [
         "in_quotation", "in_quotation",
     ]
+
+
+@pytest.mark.parametrize(("language", "prose", "expected"), [
+    ("en", "Human humour has many sources. The humble man hummed. A hum. It smells sour.",
+     ["hummed", "hum", "smells", "sour"]),
+    ("en", "Humming, she hums. The milk soured. A source of humility.", ["Humming", "hums", "soured"]),
+    ("nl", "De natuur is nat. Natte handen. Natuurlijk moet ik het natrekken.", ["nat", "Natte"]),
+    ("nl", "Het wordt natter. Het natste deel van de nationale route.", ["natter", "natste"]),
+])
+def test_sensory_cues_exclude_unrelated_prefixes(language, prose, expected):
+    config = CorpusConfig(language=language)
+    result = analyze_document("## One\n\n" + prose, config, FingerprintThresholds(), include_evidence=True)
+    assert result.evidence is not None
+    layer = result.evidence[0]["layers"]["sensory"]
+    assert slices(result.paragraphs[0], layer) == [(word, 1) for word in expected]
+    assert result.metrics.sensory_count == result.metrics.chapters[0].sensory_count == len(expected)

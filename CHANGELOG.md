@@ -5,6 +5,12 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- English sensory counts no longer treat *humour* as humming or *source* as
+  a sour taste. Dutch *natuur* no longer counts as wetness.
+- German analysis now skips noun uses such as *sein Glaube* and *beim Hören*
+  in default filter counts. Writing and striding words such as *Schreibtisch*
+  and *schreiten* no longer trigger the sound cue for *Schrei*.
+
 - Preview first-person sentence counts with and without plural forms in
   project settings before choosing which openings to count.
 - Set sentence starters and word patterns once per analysis language in

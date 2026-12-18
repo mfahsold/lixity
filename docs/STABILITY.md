@@ -1037,6 +1037,12 @@ counting. The configured token rules and narrower paragraph scope do not imply
 complete CommonMark support or linguistic token accuracy. See
 [analysis scope](METHODS.md) for the unit and denominator of each measurement.
 
+German filter counts and German, English and Dutch sensory counts can
+change after the noun and word stem corrections. The narrower patterns can
+miss compounds, and metaphorical uses such as *a bitter defeat* still count. Reanalyse both drafts with the same settings before comparing
+them. The noun check depends on capitalization and the preceding word.
+It can miss *sein fester Glaube* or a noun written in all capitals.
+
 Passive, tense, adjective, nominalization and modality fields count lexical
 markers or suffixes. For example, German `werden` also marks future tense or
 becoming; English `been` also appears in active perfect constructions. These

@@ -153,6 +153,12 @@ and the filter component of entry and exit labels share this decision. The
 labels also have independent dialogue, question and reflective cues. A custom
 filter expression takes precedence, including an empty expression.
 
+The German default skips title-case filter candidates ending in *-en* and
+*Glaube* immediately after listed articles, possessives or contractions.
+For example, *sein Glaube* and *beim Hören* contribute zero, while *ich glaube*
+and *wir hören* each contribute one. An intervening adjective can defeat this
+local check. Project expressions bypass it.
+
 Since v0.7.2 the German cue list includes the indicative present and simple-past
 forms of **hören** and **riechen**, alongside the existing listed forms. Their
 spellings follow Duden's [hören](https://www.duden.de/konjugation/hoeren) and
@@ -1750,6 +1756,11 @@ they do not estimate literary quality or a reader's experienced immersion.
 - `sensory_density = 1000 * sensory_count / token_count`, using the selected
   language's combined sensory regular expression on prose. The lexicons cover
   auditory, visual, haptic/thermal and olfactory/gustatory cues in seven languages.
+  The German *Schrei* pattern skips *schreib-* and *schreite-* so that
+  *Schreibtisch* and *schreiten* do not count as sounds.
+  English counts *hum*, *hums*, *hummed* and *humming* and excludes *source*
+  from *sour* matches. Dutch matches selected forms of *nat* (wet), avoiding
+  words such as *natuur*.
   `immersion_ratio = sensory_density / filter_density`; a zero filter density
   returns `null`, not an infinite or ideal score. Showing-report means use the
   comparable chapters, omitting unavailable ratios. The word pattern panel links
