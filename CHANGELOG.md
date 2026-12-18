@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Show measured sentence counts and the active short-sentence limit in
+  overview tooltips. Explain the direction of tense shifts and give authors
+  practical reading prompts for rhythm, vocabulary and chapter comparisons.
+
 ## [0.9.6] - 2026-12-18
 
 - Keep the German reader toolbar on two rows at 320 pixels with wider system fonts.

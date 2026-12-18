@@ -227,7 +227,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <p>These formulas describe vocabulary variety in different ways. Compare chapters of similar length and narrative voice.</p>
 <dl>
 <div id="measure-words"><dt>Analyzed word tokens</dt><dd><p>Words in analyzed prose, including preamble, lists and blockquotes. Paragraph profiles can cover less text.</p></dd></div>
-<div id="measure-asl"><dt>Average words per sentence</dt><dd><p>Average words per detected sentence. Describes length, not suspense or narrative pace.</p><p>One 8-word sentence and one 16-word sentence average 12 words per sentence. The distribution also shows how often short and long sentences occur.</p></dd></div>
+<div id="measure-asl"><dt>Average words per sentence</dt><dd><p>The average number of words per sentence. Read two paragraphs aloud. Do the sentences vary in length or fall into the same beat?</p><p>One 8-word sentence and one 16-word sentence average 12 words per sentence. The distribution also shows how often short and long sentences occur.</p></dd></div>
 <div id="measure-ttr"><dt>TTR</dt><dd><p>Distinct word forms divided by counted words. Longer passages often lower the ratio; compare similar lengths and topics.</p></dd></div>
 <div id="measure-yules"><dt>Yule’s K</dt><dd><p>Higher K = more dominance by frequent word forms; K = 0 if each form appears once. Length and context affect comparisons; not a quality score.</p></dd></div>
 <div id="measure-hd_d"><dt>HD-D</dt><dd><p>Expected share of distinct word forms in a 42-word draw: 0.5 means 21 different forms on average. Calculated exactly, not by sampling. Topic and how words are counted still affect comparisons.</p><p>HD-D, MTLD and Maas need at least 100 counted words. MATTR needs a full 50-word window. A missing value leaves the comparison open. Reread a comparable passage before drawing a conclusion.</p></dd></div>
@@ -235,14 +235,14 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-mtld"><dt>MTLD</dt><dd><p>Estimates the run length before repeated word forms bring the variety ratio to 0.72 or below, averaging both reading directions. A partial final run counts proportionally; higher means longer varied runs. The 100-word minimum does not guarantee reliability.</p></dd></div>
 <div id="measure-mattr"><dt>MATTR</dt><dd><p>Average share of different word forms in overlapping 50-word windows. Higher means more forms per window; comparisons need the same window size and comparable topics.</p></dd></div>
 <div id="measure-maas_a2"><dt><span id="measure-maas"></span>Maas a²</dt><dd><p>Relates vocabulary size to text length. Lower values mean less concentration on repeated word forms under this formula; compare similar text contexts. Short inputs are unavailable.</p></dd></div>
-<div id="measure-flesch"><dt>Flesch</dt><dd><p>Language-specific formula using words per sentence and estimated syllables per word. Higher = easier reading in this model; not a quality or comprehension test.</p><p>When Flesch falls, check whether sentences grew longer or words gained syllables. Names and technical terms can shift the estimate.</p></dd></div>
-<div id="measure-lix"><dt>LIX</dt><dd><p>Average sentence length plus the percentage of words longer than 6 characters. Higher = longer sentences or words; not an age or quality rating.</p><p>When LIX rises, compare sentence length and the share of long words. Read the passage and check which long words are doing useful work.</p></dd></div>
+<div id="measure-flesch"><dt>Flesch</dt><dd><p>Shorter sentences and fewer estimated syllables per word raise the score. Read a dense passage aloud. Where do you have to start again? This formula cannot measure comprehension.</p><p>When Flesch falls, check whether sentences grew longer or words gained syllables. Names and technical terms can shift the estimate.</p></dd></div>
+<div id="measure-lix"><dt>LIX</dt><dd><p>This score adds average sentence length to the percentage of words over six characters. If it rises, check which changed. A familiar place name may be long and easy to read.</p><p>When LIX rises, compare sentence length and the share of long words. Read the passage and check which long words are doing useful work.</p></dd></div>
 <div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Long words</dt><dd><p>Share of counted words longer than the configured long-word threshold. This is one input to LIX, not the LIX score itself. Word length does not establish difficulty or quality.</p></dd></div>
 </dl>
 </section>
 <section id="flags" aria-labelledby="heading-flags" tabindex="-1">
 <div class="section-title"><h2 id="heading-flags">Tense findings</h2><a class="topics" href="#topics">All topics</a></div>
-<p>Lixity marks paragraphs at or above the chosen review level for a mix of tenses within the paragraph or a switch from the previous one.</p>
+<p>These paragraphs mix tenses or shift tense at your review level. Read the preceding paragraph too. Does a memory or a line of dialogue explain the change?</p>
 <p>Read the sentence around the cue. Does the voice change, is someone remembering, or does the action move to another time?</p>
 <dl>
 <div id="measure-tense_cue"><dt>Counts and comparison</dt><dd><p>One cue can span several words. The default English pattern counts “has arrived” once as past, even when the arrival matters now. Other methods may group or classify the words differently.</p></dd></div>
@@ -266,7 +266,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div id="measure-pacing_monotony"><dt>Repeated sentence starts</dt><dd><p>Count of runs where 3 or more consecutive sentences in the same paragraph begin with the identical word. Marks candidates for either deliberate anaphora or unintended sentence-start monotony.</p></dd></div>
 <div id="measure-pacing_hook"><dt>Closing cues (rule)</dt><dd><p>0–3 heuristic: one point each for a closing sentence of 1–8 words, terminal ?, ! or …, and detected quoted speech. This is not a validated suspense or quality measure.</p></dd></div>
 <div id="measure-start_entropy"><dt>Starter entropy</dt><dd><p>Variety of the first counted word of detected sentences. Repeated openings such as &#x27;I&#x27; lower this value; varied openings raise it. Repetition can be intentional.</p></dd></div>
-<div id="measure-first_person_start_rate"><dt><span id="measure-first_start"></span>I-starts</dt><dd><p>Share of detected sentences whose first counted word is &#x27;I&#x27;, including recognized contractions. 50% means half start this way; it can be an intended narrative voice.</p></dd></div>
+<div id="measure-first_person_start_rate"><dt><span id="measure-first_start"></span>I-starts</dt><dd><p>The first counted word is “I”, including recognised contractions. Read consecutive openings aloud. Does the repetition strengthen the voice or sound accidental?</p></dd></div>
 </dl>
 </section>
 <section id="dist" aria-labelledby="heading-dist" tabindex="-1">
@@ -274,7 +274,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <p>Each row shows a sentence-length group, how many sentences are in it and their share of all sentences. Read a paragraph aloud and listen for shifts in length.</p>
 <p>The four groups contain up to 6, 7 to 15, 16 to 25, and more than 25 words per sentence.</p>
 <dl>
-<div id="measure-staccato_pct"><dt><span id="measure-staccato"></span>Share of short sentences</dt><dd><p>Share of detected sentences with 6 words or fewer. Sentence length alone does not measure scene pace.</p></dd></div>
+<div id="measure-staccato_pct"><dt><span id="measure-staccato"></span>Share of short sentences</dt><dd><p>Read a run of short sentences aloud. Do the pauses give each thought weight or break the flow?</p></dd></div>
 <div id="measure-kaskade_pct"><dt><span id="measure-kaskade"></span>Long sentences</dt><dd><p>Share of detected sentences longer than 25 words. Measures length, not syntactic nesting.</p></dd></div>
 </dl>
 </section>
@@ -284,7 +284,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <p>Articles and pronouns are examples of function words. Open a sentence and read the paragraph it belongs to.</p>
 <dl>
 <div id="measure-sticky"><dt>Share of sentences with many function words</dt><dd><p>The filter selects sentences with at least 8 words and at least 45% function words.</p><p>Five out of eight words is 62.5%. Even a simple sentence can match, as in “In the city, we had seen him yesterday.” Read it in context and check whether the train of thought and references are clear.</p></dd></div>
-<div id="measure-function"><dt><span id="measure-function_word_pct"></span><span id="measure-function_words"></span>Function words</dt><dd><p>Share of words on the language-specific function-word list, such as articles and pronouns. Higher = more listed words, not less meaning.</p><p>Can you tell what words like “she”, “that” or “it” refer to here?</p></dd></div>
+<div id="measure-function"><dt><span id="measure-function_word_pct"></span><span id="measure-function_words"></span>Function words</dt><dd><p>Words such as “and”, “but” and “I” link ideas or refer to people. Compare dialogue with narration. Which words give each voice its rhythm?</p><p>Can you tell what words like “she”, “that” or “it” refer to here?</p></dd></div>
 </dl>
 </section>
 <section id="dialogue" aria-labelledby="heading-dialogue" tabindex="-1">
@@ -292,7 +292,7 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <p>Each bar shows the share of analyzed chapter words inside recognized quotes or marked speech. Quoted thoughts and titles can contribute too.</p>
 <p>The speech share counts words inside recognized quotes and marked speech as a percentage of prose words.</p>
 <dl>
-<div id="measure-dialogue"><dt><span id="measure-dialog_pct"></span>Words in quotes and marked speech</dt><dd><p>Share of words entirely inside recognized quotes or marked speech. Titles or thoughts can use the same marks.</p><p>Read the passage aloud. If a character is speaking, does the wording fit them and the moment?</p></dd></div>
+<div id="measure-dialogue"><dt><span id="measure-dialog_pct"></span>Words in quotes and marked speech</dt><dd><p>This share of words falls inside quotations or marked speech. Check who is speaking. Titles and thoughts can use the same marks.</p><p>Read the passage aloud. If a character is speaking, does the wording fit them and the moment?</p></dd></div>
 <div id="measure-dlg_short_turns"><dt>Short spans (≤ 12 words)</dt><dd><p>Share of recognized spans with 1–12 words. Read the passage to see whether anyone is speaking.</p></dd></div>
 <div id="measure-dlg_long_turns"><dt>Long spans (≥ 80 words)</dt><dd><p>Recognized spans with 80 or more words. Read extended monologues or explanatory passages in context.</p></dd></div>
 <div id="measure-dlg_voice_contrast"><dt>Sentence length difference</dt><dd><p>Words per sentence in recognized quotes and marked speech minus words per sentence in the unambiguous surrounding text. A negative value indicates shorter sentences in marked passages. The comparison needs usable sentences from both.</p></dd></div>

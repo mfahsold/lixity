@@ -777,6 +777,7 @@
       uiFormat("reading_passage_lines", {start: panel.dataset.start, end: panel.dataset.end});
   }
   function tenseTitle(panel) {
+    if (panel.dataset.tenseSummary) return panel.dataset.tenseSummary;
     var trigger = panel.dataset.tenseTrigger;
     return uiLabel(["mixed", "switch", "mixed_switch"].includes(trigger) ? "reading_tense_" + trigger : "reading_tense_flag");
   }

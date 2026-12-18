@@ -5,7 +5,13 @@ from html import escape as esc
 from typing import Any, NamedTuple
 
 from ..pipeline import paragraph_identity
-from ..style_profile import ChapterProfile, ParagraphProfile, default_mix_sensitive
+from ..style_profile import (
+    TENSE_PAST,
+    TENSE_PRESENT,
+    ChapterProfile,
+    ParagraphProfile,
+    default_mix_sensitive,
+)
 from .components import (
     badge,
     empty_state,
@@ -17,6 +23,17 @@ from .components import (
     status_banner,
     table_wrap_start,
 )
+
+
+def tense_summary(p: ParagraphProfile, labels: Mapping[str, str] | None) -> str:
+    """A switch requires opposite dominant tenses in the same chapter."""
+    if p.switch and p.dominant in (TENSE_PRESENT, TENSE_PAST):
+        previous = TENSE_PAST if p.dominant == TENSE_PRESENT else TENSE_PRESENT
+        shift = label(labels, "tense_shift_help").format(
+            before=label(labels, previous), after=label(labels, p.dominant),
+        )
+        return f'{label(labels, "reading_tense_mixed")}. {shift}' if p.mixed else shift
+    return label(labels, "reading_tense_" + p.tense_trigger if p.tense_trigger != "none" else "reading_tense_flag")
 
 
 def _signals(p: ParagraphProfile, context: Mapping[str, Any]) -> list[str]:
@@ -157,7 +174,7 @@ def _render_row(
         f"<td>{chapter_cell}</td>"
         f'<td class="num" id="triage-line-{idx}">{esc(line_label(labels, p))}</td>'
         f'<td class="flag-excerpt">{esc(excerpt)}{cue_note}{priority}'
-        f'<details class="triage-reason"><summary>{L("reading_tense_" + p.tense_trigger if p.tense_trigger != "none" else "reading_tense_flag")}</summary>'
+        f'<details class="triage-reason"><summary>{esc(tense_summary(p, labels))}</summary>'
         f'<p id="tense-reason-p-{idx}">{esc(reason)}</p>{context_note}'
         '</details></td>'
     )

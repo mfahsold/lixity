@@ -132,7 +132,7 @@ from .research_panel import render_research_panel
 from .scene_review import render_rehearsal
 from .settings import settings_form
 from .structural import style_structural
-from .tense_review import render_tense_review
+from .tense_review import render_tense_review, tense_summary
 
 # Keep the dashboard's existing asset inspection and patch points.
 _ASSET_DIR = ASSET_DIR
@@ -1455,17 +1455,13 @@ class _DashboardRenderer:
             )
             first_index = next(i for i, paragraph in enumerate(paragraphs) if paragraph is first)
             if candidates:
-                reason_key = (
-                    "reading_tense_" + first.tense_trigger
-                    if first.tense_trigger != "none" else "reading_tense_flag"
-                )
                 reason_text = esc(
                     label(labels, "review_passage_candidate").format(
                         chapter=first.chapter_num,
                         line=first.start_line,
                         severity=first.severity,
                         words=first.words,
-                        reason=label(labels, reason_key),
+                        reason=tense_summary(first, labels),
                     )
                 )
             else:
@@ -1772,6 +1768,7 @@ class _DashboardRenderer:
                     f' data-pre="{p.present_hits}"'
                     f' data-pas="{p.past_hits}"'
                     f' data-tense-trigger="{p.tense_trigger}"'
+                    f' data-tense-summary="{esc(tense_summary(p, labels))}"'
                 )
                 flag_cls = f" flagged sev-{p.severity}"
             elif p.tense_analysis is not None or (
@@ -1873,6 +1870,28 @@ class _DashboardRenderer:
         self._style_tiles(style_details, heatmap_jump)
         self._render_tiles(scope_tiles, rhythm_tiles, language_tiles, lexis_tiles, style_details)
 
+    def _sentence_help(self, key: str, title: str) -> str:
+        """Use measured counts only on manuscript tiles, never on chapter labels."""
+        metrics = self.data.metrics
+        labels = self.labels
+        parts: list[str] = []
+        if metrics and metrics.total_sentences:
+            count = None
+            if key == "staccato":
+                bounds = metrics.sentence_dist._word_bounds
+                if bounds:
+                    parts.append(label(labels, "short_limit_help").format(limit=bounds[0]))
+                count = metrics.sentence_dist.short_count
+            elif metrics._starter_hits is not None and labels.get("help_first_start") != labels.get("evidence_reason_disabled"):
+                count = metrics._starter_hits[0]
+            if count is not None:
+                parts.append(label(labels, "sentence_count_help").format(
+                    count=self.N(count, 0), total=self.N(metrics.total_sentences, 0),
+                ))
+        help_key = "help_" + key
+        parts.append(label(labels, help_key))
+        return help_term({help_key: " ".join(parts)}, key, title)
+
     def _rhythm_tiles(self) -> list[str]:
         metrics = self.data.metrics
         if metrics is None:
@@ -1892,7 +1911,7 @@ class _DashboardRenderer:
         rhythm_tiles.append(
             kpi(
                 P(metrics.staccato_pct) if has_tokens else "–",
-                L("measurement_short_sentences"),
+                self._sentence_help("staccato", L("measurement_short_sentences")),
                 bar=metrics.staccato_pct if has_tokens else None,
                 jump=rhythm_jump,
             )
@@ -1920,7 +1939,7 @@ class _DashboardRenderer:
             language_tiles.append(
                 kpi(
                     P(metrics.first_person_start_rate) if has_tokens else "–",
-                    help_term(labels, "first_start", L("feat_ich_start")),
+                    self._sentence_help("first_start", L("feat_ich_start")),
                     bar=metrics.first_person_start_rate if has_tokens else None,
                     jump=heatmap_jump,
                 )

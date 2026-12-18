@@ -324,6 +324,16 @@ It does not automatically merge retained sources into the manuscript's analysis.
 
 ## Dashboard workflow
 
+Hover over or focus a measurement label for a reading suggestion. The
+short-sentence and sentence-opening tiles show counts when the analysis
+retains them. The short-sentence limit follows the analysis settings. Read
+several consecutive sentences aloud to hear whether a repeated opening or
+pause fits the voice. A manuscript-wide percentage cannot show clustering.
+
+For a tense shift, compare the two paragraphs in the indicated direction.
+Check for a memory, quotation or change of speaker before editing. A shift
+can be intentional even when the paragraph also mixes tenses.
+
 In the local app, read in **Manuscript** and use **Analysis overview** for
 comparisons. The manuscript toolbar stays visible while analysis is active and
 while you browse the overview. On a small phone, turn on analysis to choose a

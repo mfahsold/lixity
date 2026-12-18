@@ -124,3 +124,49 @@ def test_rule_help_matches_project_cues_without_disclosing_patterns(language, en
     for name, key in (("passive", "help_passive"), ("first_person_start_rate", "help_first_start")):
         assert body.findtext(f".//div[@id='measure-{name}']/dd/p") == active[key]
     assert labels["help_first_start"] != active["help_first_start"]
+
+
+def test_sentence_tiles_use_measured_limits_counts_and_custom_rules():
+    from dashboard_fixtures import full_dashboard
+
+    from lixity.analyzer import CorpusAnalyzer
+    from lixity.language import resolve_language
+    from lixity.ui.metric_reference import rule_labels
+
+    interface = get_language_profile("de").labels
+    for starters in (["du"], []):
+        config = CorpusConfig(language="de", short_sentence_max=3, first_person_starters=starters)
+        metrics = CorpusAnalyzer(config).analyze_text("Ich gehe. Ich komme morgen wieder. Du gehst.")
+        labels = rule_labels(interface, resolve_language(config))
+        page = full_dashboard(language_key="de", labels=labels, metrics=metrics)
+        assert 'data-help="Als kurz zählen hier Sätze mit bis zu 3 Wörtern. 2 von 3 Sätzen.' in page
+        if starters:
+            assert 'data-help="1 von 3 Sätzen. ' + labels["starter_custom_help"] in page
+        else:
+            assert 'data-help="0 von 3 Sätzen.' not in page
+        metrics._starter_hits = None
+        metrics.sentence_dist._word_bounds = None
+        fallback = full_dashboard(language_key="de", labels=labels, metrics=metrics)
+        assert 'data-help="Als kurz zählen hier' not in fallback
+        assert 'data-help="1 von 3 Sätzen.' not in fallback
+
+
+@pytest.mark.parametrize("language", ["en", "de", "fr", "es", "it", "pt", "nl"])
+def test_tense_summary_names_both_tenses_only_for_a_switch(language):
+    from lixity.style_profile import ParagraphProfile
+    from lixity.ui.tense_review import tense_summary
+
+    labels = get_language_profile(language).labels
+    for before, after in (("past", "present"), ("present", "past")):
+        paragraph = ParagraphProfile(
+            chapter_num=1, chapter_title="A", start_line=4, end_line=4, words=10, sentences=2,
+            present_hits=3 if after == "present" else 0, past_hits=3 if after == "past" else 0,
+            dominant=after, minority_ratio=0, mixed=False, switch=True, severity=2,
+            asl=5, dialogue_pct=0, function_word_pct=0,
+        )
+        expected = labels["tense_shift_help"].format(before=labels[before], after=labels[after])
+        assert tense_summary(paragraph, labels) == expected
+        paragraph.mixed = True
+        assert expected in tense_summary(paragraph, labels)
+        paragraph.switch = False
+        assert tense_summary(paragraph, labels) == labels["reading_tense_mixed"]
