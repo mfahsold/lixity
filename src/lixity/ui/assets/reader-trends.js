@@ -59,6 +59,7 @@
     scrollAndFlash(item.panel, {analysisVisible: true, behavior: "instant", block: "center"});
     if (!item.panel.hasAttribute("tabindex")) item.panel.tabIndex = -1;
     item.panel.focus({preventScroll: true});
+    window.LixityReader?.selectTrendPassage(item.panel);
     mark(item);
   }
   function mark(item) {

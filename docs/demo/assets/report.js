@@ -21865,7 +21865,8 @@ window.LixityManuscriptLinks = {
   // Record user gestures separately from browser scroll anchoring. The frame
   // cancels only when a gesture also changed the document's scroll position,
   // so scrolling an independent panel does not cancel manuscript restoration.
-  function scrollIntent() { ++scrollIntentRevision; }
+  var trendPassage = null;
+  function scrollIntent() { ++scrollIntentRevision; trendPassage = null; }
   window.addEventListener("wheel", scrollIntent, {passive:true});
   window.addEventListener("touchmove", scrollIntent, {passive:true});
   document.addEventListener("keydown", function(event) {
@@ -21879,6 +21880,11 @@ window.LixityManuscriptLinks = {
     if (event.target === document.documentElement && event.clientX >= document.documentElement.clientWidth) scrollIntent();
   }, {passive:true});
   function currentMeasuredPassage(anchor) {
+    // At the end of a chapter the chosen paragraph may not reach the viewport edge.
+    if (trendPassage && trendPassage.isConnected) {
+      var bounds = trendPassage.getBoundingClientRect();
+      if (bounds.bottom > readingViewportTop() && bounds.top < innerHeight) return trendPassage;
+    }
     if (anchor && anchor.panel.matches(".ptext")) return anchor.panel;
     var measured = visibleParagraph(readingViewportTop());
     return measured ? measured.panel : activeReadingBlocks().find(function(item) {
@@ -22107,6 +22113,7 @@ window.LixityManuscriptLinks = {
   function leavePassage(target) {
     if (!target || !target.closest("#chapters")) return;
     ++passageNavigationRevision;
+    trendPassage = null;
     cancelComparisonRestore();
     var owner = contextPassage || dockOrigin && dockOrigin.panel || inspectorTarget;
     if (owner && (target === owner || owner.contains(target))) return;
@@ -23443,6 +23450,7 @@ window.LixityManuscriptLinks = {
     cancelRestore: function() { ++passageNavigationRevision; pendingDockAnchor = null; clampedAnchor = null; },
     contextFocusReturnPending: function() { return pendingDockFocusRevision === arrangementRevision; },
     pendingComparisonPassage: pendingComparisonPassage,
+    selectTrendPassage: function(panel) { trendPassage = panel; },
     enableEvidence: function() { retain(function() {defaultMetric(true); workbench.dispatch({type:"analysis", value:true});}); },
     openOverview: openOverview,
     showOverview: showOverview,
@@ -23575,6 +23583,7 @@ window.LixityManuscriptLinks = {
     scrollAndFlash(item.panel, {analysisVisible: true, behavior: "instant", block: "center"});
     if (!item.panel.hasAttribute("tabindex")) item.panel.tabIndex = -1;
     item.panel.focus({preventScroll: true});
+    window.LixityReader?.selectTrendPassage(item.panel);
     mark(item);
   }
   function mark(item) {

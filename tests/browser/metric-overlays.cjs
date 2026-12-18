@@ -420,6 +420,9 @@ async function verifyComparisonRegressions(browser) {
       await points.first().press('ArrowRight');
       await page.keyboard.press('Enter');
       assert.equal(await page.evaluate(() => document.activeElement.id), 'p-6');
+      await page.locator('#reader-inspect-current').click();
+      assert.equal(await page.locator('.reader-inspector-target').getAttribute('id'), 'p-6');
+      await page.locator('#reader-inspector-close').click();
       await selectMetric(page, '');
       assert.equal(await page.locator('.trend-badge').count(), 0);
     }, generated.trend)),
