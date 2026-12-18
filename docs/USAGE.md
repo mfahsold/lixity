@@ -1915,8 +1915,14 @@ it in `lixity analyze --help`.
 
 #### Different reading rules for each edition
 
-Suppose you want to count sentences that start with
-“We” or “Wir” alongside “I” or “Ich”. Add these tables to the project's
+Does your narrator speak for a group? In project settings, open **Sentence
+rhythm, dialogue and word-pattern thresholds**. Compare the counts for **I**
+and **I, We** before applying a change. For “I wait. We leave. We’re home.”
+the first option counts one of three sentences and the second counts all three.
+The choice applies to the language of the displayed analysis. Projects with
+a custom list keep it and hide the preset selector.
+
+To set the same choice for English and German by hand, add these tables to the project's
 `lixity.toml` and reopen the manuscript.
 
 ```toml

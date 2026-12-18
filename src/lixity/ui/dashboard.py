@@ -993,6 +993,7 @@ class _DashboardRenderer:
                 dossier_drafts=self.options.dossier_drafts,
                 excerpt_settings=self.options.excerpt,
                 corpus_config=self.options.corpus_config,
+                metrics=self.data.metrics,
                 language_key=language_key,
             )
         )

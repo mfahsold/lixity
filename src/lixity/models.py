@@ -407,6 +407,7 @@ class CorpusMetrics(BaseModel):
     """
 
     # Exact input totals from the live analyzer, outside the JSON contract.
+    _starter_hits: tuple[int, int] | None = PrivateAttr(default=None)
     _readability_syllables: int | None = PrivateAttr(default=None)
     _readability_long_words: int | None = PrivateAttr(default=None)
 

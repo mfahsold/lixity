@@ -5332,6 +5332,25 @@ function collectProjectDefaults(settings, payload) {
   return submitted;
 }
 
+function collectCorpusChanges(settings, payload) {
+  var submittedCorpusFields = new Map();
+  settings.querySelectorAll("[data-corpus-field]").forEach(function(field) {
+    var shift = Number(field.dataset.decimalShift);
+    var value = corpusNumber(field.value, shift);
+    if (shift && value === 0 && field.validity.valid) field.setCustomValidity(uiLabel("settings_bound_error"));
+    if (value !== corpusNumber(field.dataset.initial, shift)) {
+      payload[field.dataset.corpusField] = value;
+      submittedCorpusFields.set(field, field.value);
+    }
+  });
+  var starters = settings.querySelector("#set-starters");
+  if (starters && starters.value !== starters.dataset.initial) {
+    submittedCorpusFields.set(starters, starters.value);
+    payload.starter_preset = {[starters.dataset.language]: starters.value === "1"};
+  }
+  return submittedCorpusFields;
+}
+
 async function submitSettings() {
   var settings = document.getElementById("settings-form");
   if (!settings) return;
@@ -5358,16 +5377,7 @@ async function submitSettings() {
   });
   if (window.LixityRegisterSettings) Object.assign(payload, window.LixityRegisterSettings.readChanges());
   if (window.LixityPublicationSettings) Object.assign(payload, window.LixityPublicationSettings.readChanges());
-  var submittedCorpusFields = new Map();
-  settings.querySelectorAll("[data-corpus-field]").forEach(function(field) {
-    var shift = Number(field.dataset.decimalShift);
-    var value = corpusNumber(field.value, shift);
-    if (shift && value === 0 && field.validity.valid) field.setCustomValidity(uiLabel("settings_bound_error"));
-    if (value !== corpusNumber(field.dataset.initial, shift)) {
-      payload[field.dataset.corpusField] = value;
-      submittedCorpusFields.set(field, field.value);
-    }
-  });
+  var submittedCorpusFields = collectCorpusChanges(settings, payload);
   var submittedGroups = collectProjectDefaults(settings, payload);
   if (locationMode && locationMode.value) {
     var configured = locationNames.value.split("\n").map(function(name) { return name.trim(); }).filter(Boolean);

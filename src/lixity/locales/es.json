@@ -2049,6 +2049,8 @@
   "settings_dossier_inferred_character_limit_hint": "Usa 0 para limitar las propuestas a los personajes configurados. Los nombres configurados quedan fuera del límite.",
   "settings_dossier_inferred_location_limit": "Máximo de lugares inferidos",
   "settings_dossier_inferred_location_limit_hint": "Usa 0 para buscar solo los lugares de tu lista. El límite se aplica a las propuestas automáticas.",
+  "settings_starters": "¿Qué inicios de frase cuentan como primera persona?",
+  "settings_starters_hint": "Cada opción muestra cuántas frases del texto empiezan con esas palabras. La elección se aplica a este idioma en este proyecto.",
   "settings_corpus_details": "Umbrales de ritmo, diálogo y patrones de palabras",
   "settings_corpus_details_hint": "Estos valores se aplican al proyecto. Los tres límites de longitud deben ir en orden ascendente. El límite de las intervenciones cortas debe quedar por debajo del de las largas.",
   "settings_corpus_dialogue_paragraph_share": "Proporción de discurso en un párrafo de diálogo (%)",

@@ -149,7 +149,7 @@ for width in (1440, 320):
     root = base / str(width)
     root.mkdir()
     source = root / 'manuscript.md'
-    source.write_text('# Synthetic settings project\\n\\n## One\\n\\nA bird crosses the quiet garden.\\n', encoding='utf-8')
+    source.write_text('# Synthetic settings project\\n\\n## One\\n\\nA bird crosses the quiet garden. I wait. We leave. We’re home.\\n', encoding='utf-8')
     config = root / 'lixity.toml'
     config.write_text('language = "en"\\nfdr_q = 0.05\\nmin_chapters = 7\\ndialogue_paragraph_share = 0.29\\n', encoding='utf-8')
     projects.append({'root': str(root), 'source': str(source), 'config': str(config), 'width':width})
@@ -212,6 +212,12 @@ server.serve_forever()
       const limits=page.locator('#settings-corpus-details');
       await limits.locator('summary').focus();
       await page.keyboard.press('Enter');
+      const starters=limits.locator('#set-starters');
+      assert.deepEqual(await starters.locator('option').allTextContents(),['I · 1 / 4','I, We · 3 / 4']);
+      await starters.evaluate(field=>field.scrollIntoView({block:"center"}));
+      await starters.click({trial:true});
+      await starters.selectOption('1');
+      assert.deepEqual(fs.readFileSync(project.config),originals.config);
       const dialogueShare=limits.locator('#set-corpus-dialogue-paragraph-share');
       assert.equal(await dialogueShare.inputValue(),'29');
       const labels=await limits.locator('input').evaluateAll(inputs=>inputs.map(input=>({
@@ -224,11 +230,13 @@ server.serve_forever()
       await page.locator('#set-language').selectOption('auto');
       assert.equal(await page.locator('#set-language').inputValue(),'auto');
       const submitted=await apply();
+      assert.deepEqual(submitted.starter_preset,{en:true});
       assert.equal(submitted.language,'auto');
       assert.equal(submitted.dialogue_paragraph_share,0.072);
       const saved=fs.readFileSync(project.config,'utf8');
       assert.ok(saved.includes('language = "auto"'));
       assert.ok(saved.includes('fdr_q = 0.013000000000003'));
+      assert.ok(saved.includes('["i", "we"]'));
       assert.ok(saved.includes('min_chapters = 7'));
       assert.ok(saved.split('\n').includes('dialogue_paragraph_share = 0.072'));
       assert.ok(saved.includes('short_sentence_max = 7'));

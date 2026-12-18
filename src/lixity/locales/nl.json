@@ -2049,6 +2049,8 @@
   "settings_dossier_inferred_character_limit_hint": "Kies 0 om alleen ingestelde personages te gebruiken. De limiet geldt niet voor ingestelde namen.",
   "settings_dossier_inferred_location_limit": "Maximumaantal afgeleide locaties",
   "settings_dossier_inferred_location_limit_hint": "Kies 0 om alleen locaties uit je lijst te zoeken. De limiet geldt voor automatische suggesties.",
+  "settings_starters": "Welke zinsopeningen tellen mee voor de eerste persoon?",
+  "settings_starters_hint": "Bij elke optie zie je hoeveel zinnen in deze tekst met die woorden beginnen. Je keuze geldt voor deze taal in dit project.",
   "settings_corpus_details": "Drempels voor zinsritme, dialoog en woordpatronen",
   "settings_corpus_details_hint": "Deze waarden gelden voor het project. De drie grenzen voor zinslengte lopen op. De grens voor korte spreekbeurten ligt onder die voor lange.",
   "settings_corpus_dialogue_paragraph_share": "Aandeel gesproken tekst in een dialoogalinea (%)",

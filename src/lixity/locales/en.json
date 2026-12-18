@@ -2049,6 +2049,8 @@
   "settings_dossier_inferred_character_limit_hint": "Set to 0 to use configured characters only. Configured names are exempt from this limit.",
   "settings_dossier_inferred_location_limit": "Maximum inferred places",
   "settings_dossier_inferred_location_limit_hint": "Set to 0 to use listed places only. The limit applies to automatic suggestions.",
+  "settings_starters": "Which openings count as first person?",
+  "settings_starters_hint": "Each option shows how many sentences in this text start with those words. Your choice applies to this language in this project.",
   "settings_corpus_details": "Sentence rhythm, dialogue and word-pattern thresholds",
   "settings_corpus_details_hint": "These values apply to this project. The three sentence limits must increase in order. The short turn limit must be below the long turn limit.",
   "settings_corpus_dialogue_paragraph_share": "Speech share in a dialogue paragraph (%)",

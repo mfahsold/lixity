@@ -14,7 +14,8 @@ from ..dossier_draft_settings import (
     parse_location_names,
 )
 from ..format import precise_num
-from ..models import CORPUS_DETAIL_GROUPS, CORPUS_LIMIT_ORDERS, CorpusConfig
+from ..language import starter_presets
+from ..models import CORPUS_DETAIL_GROUPS, CORPUS_LIMIT_ORDERS, CorpusConfig, CorpusMetrics
 from ..publication_metadata import PUBLICATION_FIELDS
 from ..registers import REGISTER_PROFILE_TEMPLATES
 from ..site import docs_url
@@ -235,8 +236,35 @@ def _corpus_input_number(value: int | float, decimal_shift: int) -> str:
             if decimal_shift else str(value))
 
 
+def _starter_settings(labels: Mapping[str, str] | None, config: CorpusConfig, metrics: CorpusMetrics | None) -> str:
+    if metrics is None or metrics._starter_hits is None or not metrics.total_sentences:
+        return ""
+    presets = starter_presets(config.language)
+    current = (set(presets[0]) if config.first_person_starters is None
+               else {word.lower() for word in config.first_person_starters})
+    if not presets[0] or current not in [set(words) for words in presets]:
+        return ""
+    inclusive = current == set(presets[1])
+    hits, plural = metrics._starter_hits
+    singular = hits - plural if inclusive else hits
+    translated = panel_label(labels)
+    options = []
+    for index, words in enumerate(presets):
+        selected = " selected" if index == inclusive else ""
+        names = ", ".join(word.capitalize() for word in words)
+        count = singular + index * plural
+        options.append(f'<option value="{index}"{selected}>{esc(names)} · {count} / {metrics.total_sentences}</option>')
+    control = select_control("set-starters", "".join(options), attributes={
+        "data-language": config.language, "data-initial": str(int(inclusive)), "aria-describedby": "starter-help",
+    })
+    return form_field(
+        "set-starters", translated("settings_starters"), control,
+        note_html=f'<p class="ctl-note" id="starter-help">{translated("settings_starters_hint")}</p>',
+    )
+
+
 def _corpus_detail_settings(
-    labels: Mapping[str, str] | None, config: CorpusConfig, language: str,
+    labels: Mapping[str, str] | None, config: CorpusConfig, language: str, metrics: CorpusMetrics | None,
 ) -> str:
     translated = panel_label(labels)
     fields = CorpusConfig.model_json_schema()["properties"]
@@ -244,6 +272,7 @@ def _corpus_detail_settings(
         '<details class="settings-advanced" id="settings-corpus-details">',
         f'<summary>{translated("settings_corpus_details")}</summary>',
         f'<p class="ctl-note">{translated("settings_corpus_details_hint")}</p>',
+        _starter_settings(labels, config, metrics),
     ]
     for group, keys in CORPUS_DETAIL_GROUPS.items():
         ordered = CORPUS_LIMIT_ORDERS.get(group, ())
@@ -291,6 +320,15 @@ def _word_attributes(enabled: bool, token: str, config: CorpusConfig | None) -> 
             f'data-word-language="{esc(config.language)}" ')
 
 
+def _publication_values(publication: Mapping[str, Any] | None) -> dict[str, str | bool]:
+    source = publication or {}
+    values: dict[str, str | bool] = {"enabled": source.get("enabled") is True}
+    for field in PUBLICATION_FIELDS:
+        value = source.get(field.key)
+        values[field.key] = value if isinstance(value, str) else ""
+    return values
+
+
 def settings_form(
     labels: Mapping[str, str] | None,
     title: str,
@@ -311,16 +349,16 @@ def settings_form(
     dossier_drafts: object = None,
     excerpt_settings: object = None,
     corpus_config: CorpusConfig | None = None,
+    metrics: CorpusMetrics | None = None,
     language_key: str | None = None,
 ) -> str:
     translated = panel_label(labels)
     number_language = language_key or current_language
+    details = (_corpus_detail_settings(labels, corpus_config or CorpusConfig(), number_language, metrics)
+               if author_setting_enabled and project_token else "")
 
     defaults = FingerprintThresholds()
-    publication_values: dict[str, str | bool] = {"enabled": (publication or {}).get("enabled") is True}
-    publication_values.update({field.key: value if isinstance(value, str) else ""
-                              for field in PUBLICATION_FIELDS
-                              for value in [(publication or {}).get(field.key, "")]})
+    publication_values = _publication_values(publication)
     project_save_hint = (f'<p class="ctl-note" id="settings-project-save-help">{translated("settings_project_save_hint")}</p>'
                          if author_setting_enabled else "")
     parts = [
@@ -594,8 +632,7 @@ def settings_form(
         _dossier_draft_settings(labels, dossier_drafts) if author_setting_enabled and project_token else "",
         _genre_corridor_settings(labels, corpus_config or CorpusConfig()) if author_setting_enabled and project_token else "",
         _excerpt_settings(labels, excerpt_settings) if author_setting_enabled and project_token else "",
-        _corpus_detail_settings(labels, corpus_config or CorpusConfig(), number_language)
-        if author_setting_enabled and project_token else "",
+        details,
         '</fieldset>',
         register_editor(labels, register_settings or {}, editable=author_setting_enabled and bool(project_token),
                         language_key=language_key or current_language),

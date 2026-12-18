@@ -2049,6 +2049,8 @@
   "settings_dossier_inferred_character_limit_hint": "Bei 0 erscheinen nur hinterlegte Figuren. Für hinterlegte Namen gilt diese Grenze nicht.",
   "settings_dossier_inferred_location_limit": "Höchstzahl abgeleiteter Orte",
   "settings_dossier_inferred_location_limit_hint": "Bei 0 erscheinen nur hinterlegte Orte. Für die eigene Ortsliste gilt diese Grenze nicht.",
+  "settings_starters": "Welche Satzanfänge zählen zur ersten Person?",
+  "settings_starters_hint": "Die Zahlen zeigen für jede Auswahl, wie viele Sätze im aktuellen Text so beginnen. Die Wahl gilt für diese Sprache im Projekt.",
   "settings_corpus_details": "Grenzen für Satzrhythmus, Dialog und Wortmuster",
   "settings_corpus_details_hint": "Diese Werte gelten für das Projekt. Die drei Satzlängengrenzen müssen aufsteigen. Die Grenze für kurze Redebeiträge muss unter der Grenze für lange liegen.",
   "settings_corpus_dialogue_paragraph_share": "Redeanteil im Dialogabsatz (%)",

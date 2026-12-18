@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Preview first-person sentence counts with and without plural forms in
+  project settings before choosing which openings to count.
 - Set sentence starters and word patterns once per analysis language in
   `[cue_patterns_by_language.en]` and related project tables. Switching
   editions selects the applicable rules.

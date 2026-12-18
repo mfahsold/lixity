@@ -39,7 +39,7 @@ from .language import (
     count_nominal_matches,
     resolve_language,
 )
-from .language_data import READABILITY
+from .language_data import FIRST_PERSON_PLURAL, READABILITY
 from .markdown_parser import (
     before_appendix,
     legacy_whitespace_text,
@@ -254,11 +254,12 @@ class CorpusAnalyzer:
 
     def _sentence_measurements(
         self, text: str, spans: tuple[tuple[int, int], ...],
-    ) -> tuple[SentenceStats, tuple[float, float, float]]:
+    ) -> tuple[SentenceStats, tuple[float, float, float], tuple[int, int]]:
         """Measure each isolated sentence once, preserving custom regex boundaries."""
         lengths: list[int] = []
         starters: Counter[str] = Counter()
-        first_person = 0
+        plural = FIRST_PERSON_PLURAL.get(self.lang.key, ())
+        first_person = plural_hits = 0
         for start, end in spans:
             tokens = self._word_re.findall(text[start:end])
             if not tokens:
@@ -270,16 +271,18 @@ class CorpusAnalyzer:
             starters[first] += 1
             if first in self._starters or stem in self._starters:
                 first_person += 1
+            if first in plural or stem in plural:
+                plural_hits += 1
         total = sum(starters.values())
         rate = (first_person / total * 100.0) if total else 0.0
         entropy = self._entropy(starters)
         if not total:
-            return self._sentence_stats(lengths), (entropy, rate, 0.0)
+            return self._sentence_stats(lengths), (entropy, rate, 0.0), (first_person, plural_hits)
         second = math.fsum(
             (c / total) * math.log2(c / total) ** 2 for c in starters.values()
         )
         variance = (second - entropy**2) / total
-        return self._sentence_stats(lengths), (entropy, rate, math.sqrt(max(0.0, variance)))
+        return self._sentence_stats(lengths), (entropy, rate, math.sqrt(max(0.0, variance))), (first_person, plural_hits)
 
     @staticmethod
     def _density(matches: int, words: int) -> float:
@@ -452,7 +455,7 @@ class CorpusAnalyzer:
 
         n_cw = len(c_words)
         c_lower = [w.lower() for w in c_words]
-        stats, (c_start_entropy, c_first_rate, c_entropy_se) = self._sentence_measurements(cl_b, prose.sentence_spans)
+        stats, (c_start_entropy, c_first_rate, c_entropy_se), _ = self._sentence_measurements(cl_b, prose.sentence_spans)
 
         c_dial_words = sum(prose.quoted_counts(self._word_re))
         c_dial_pct = (c_dial_words / n_cw) * 100.0 if n_cw else 0.0
@@ -599,7 +602,7 @@ class CorpusAnalyzer:
         lower_tokens = [t.lower() for t in tokens]
         freqs = Counter(lower_tokens)
         v_types = len(freqs)
-        stats, (start_entropy, first_person_start_rate, _entropy_se) = self._sentence_measurements(
+        stats, (start_entropy, first_person_start_rate, _entropy_se), starter_hits = self._sentence_measurements(
             prose_main, prose.sentence_spans,
         )
         lw_min = self.long_word_min()
@@ -662,6 +665,7 @@ class CorpusAnalyzer:
             mattr=mattr_value(lower_tokens),
             maas_a2=maas_a2_value(n_tokens, v_types),
         )
+        metrics._starter_hits = starter_hits
         metrics._readability_syllables = reading.syllables
         metrics._readability_long_words = reading.long_words
         return metrics

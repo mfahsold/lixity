@@ -16,10 +16,12 @@ from urllib.parse import parse_qs, urlparse
 
 from ..config import (
     ANALYSIS_SETTINGS_KEYS,
+    CUE_PATTERNS_BY_LANGUAGE,
     PERSISTED_SETTINGS_KEYS,
     PROJECT_CONFIG_FILENAME,
     PROJECT_CONFIG_FILENAMES,
     apply_config_to_thresholds,
+    apply_starter_preset,
     prepare_project_settings,
     read_explicit_project_config,
     read_project_config,
@@ -263,6 +265,36 @@ class ProjectRoutesMixin(ResponseMixin):
             "truncated": truncated,
         })
 
+    @staticmethod
+    def _audio_profile_removal(root: Path | None, changes: dict[str, Any]) -> bool:
+        """Protect legacy profiles and identify removals that need a locked reference check."""
+        if "audio" not in changes or root is None:
+            return False
+        existing_audio = read_explicit_project_config(root).get("audio")
+        if requires_audio_migration(existing_audio):
+            if changes["audio"] != existing_audio:
+                raise ValueError("Existing Piper profiles require the reviewed, backed-up audio-migrate command; "
+                                 "normal settings saves cannot replace them")
+            changes.pop("audio")
+            return False
+        from ..speech_profiles import parse_audio_settings
+
+        return bool(parse_audio_settings(existing_audio).profiles.keys()
+                    - parse_audio_settings(changes["audio"]).profiles.keys())
+
+    def _settings_context_valid(
+        self, payload: dict[str, Any], changes: dict[str, Any], current_token: str,
+    ) -> bool:
+        requires_token = (payload.get("save_analysis_defaults") or "starter_preset" in payload
+                          or changes.keys() - {"title", "author_name"} or "project_token" in payload)
+        if not requires_token or (current_token and payload.get("project_token") == current_token):
+            return True
+        if "site_publications" in payload:
+            self._log.warning("Publication profiles stage=save_rejected reason=context_changed")
+        self._error("The selected project or its settings changed; reload before saving", 409,
+                    error_code="stale-context")
+        return False
+
     def _handle_settings(self, payload: dict[str, Any]) -> None:
         publication_save = "site_publications" in payload
         if publication_save:
@@ -290,31 +322,18 @@ class ProjectRoutesMixin(ResponseMixin):
             root = self.get_author_project_root()
             current_token = project_settings_token(root, self.source_input)
             changes: dict[str, Any] = {key: payload[key] for key in PERSISTED_SETTINGS_KEYS if key in payload}
-            if (save_defaults or changes.keys() - {"title", "author_name"} or "project_token" in payload) and (
-                    not current_token or payload.get("project_token") != current_token):
-                if publication_save:
-                    self._log.warning("Publication profiles stage=save_rejected reason=context_changed")
-                self._error("The selected project or its settings changed; reload before saving", 409,
-                            error_code="stale-context")
+            if not self._settings_context_valid(payload, changes, current_token):
                 return
             title = validate_project_title(payload["title"]) or None if "title" in payload else self.title
             title_custom = title is not None if "title" in payload else self.title_custom
             thresholds = replace(self.thresholds, **apply_config_to_thresholds(payload))
-            audio_profile_removal = False
-            if "audio" in changes and root is not None:
-                existing_audio = read_explicit_project_config(root).get("audio")
-                if requires_audio_migration(existing_audio):
-                    if changes["audio"] != existing_audio:
-                        raise ValueError("Existing Piper profiles require the reviewed, backed-up audio-migrate command; "
-                                         "normal settings saves cannot replace them")
-                    changes.pop("audio")
-                else:
-                    from ..speech_profiles import parse_audio_settings
-
-                    audio_profile_removal = bool(
-                        parse_audio_settings(existing_audio).profiles.keys()
-                        - parse_audio_settings(changes["audio"]).profiles.keys()
-                    )
+            if "starter_preset" in payload:
+                if root is None:
+                    raise ValueError("Sentence starters require a project")
+                changes[CUE_PATTERNS_BY_LANGUAGE] = apply_starter_preset(
+                    read_explicit_project_config(root), payload["starter_preset"],
+                )
+            audio_profile_removal = self._audio_profile_removal(root, changes)
             active_edition = None
             if root is not None and self.source_input and (save_defaults or "title" in payload):
                 project_settings = read_explicit_project_config(root)

@@ -2049,6 +2049,8 @@
   "settings_dossier_inferred_character_limit_hint": "À 0, seuls les personnages configurés sont proposés. La limite ne s’applique pas aux noms configurés.",
   "settings_dossier_inferred_location_limit": "Nombre maximal de lieux déduits",
   "settings_dossier_inferred_location_limit_hint": "À 0, seuls les lieux de votre liste sont recherchés. La limite s’applique aux suggestions automatiques.",
+  "settings_starters": "Quels débuts de phrase compter à la première personne ?",
+  "settings_starters_hint": "Chaque option indique combien de phrases du texte commencent par ces mots. Ce choix vaut pour cette langue dans ce projet.",
   "settings_corpus_details": "Seuils de rythme, de dialogue et de vocabulaire",
   "settings_corpus_details_hint": "Ces valeurs s’appliquent au projet. Les trois limites de longueur de phrase doivent être croissantes. La limite des répliques courtes doit être inférieure au seuil des répliques longues.",
   "settings_corpus_dialogue_paragraph_share": "Part de discours dans un paragraphe dialogué (%)",

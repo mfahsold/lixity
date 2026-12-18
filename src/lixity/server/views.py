@@ -21,6 +21,7 @@ from .._json import dumps_bytes
 from ..analysis_intents import has_retained_scene_intents, scene_intent_context
 from ..characters import reader_character_report, resolve_character_settings
 from ..config import (
+    CUE_PATTERNS_BY_LANGUAGE,
     load_project_config,
     resolve_thresholds,
     validate_author_name,
@@ -114,7 +115,7 @@ def read_workspace_source(path: str) -> tuple[str, str]:
 # Settings saves render the next dashboard before committing the project file.
 _DASHBOARD_OVERRIDES = {
     "preserve_line_breaks", "register_profiles", "chapter_registers", "characters", "excerpt", "genre_corridor",
-    "frequent_word_exclusions", "motif_regexes_by_language", *CORPUS_DETAIL_KEYS,
+    CUE_PATTERNS_BY_LANGUAGE, "frequent_word_exclusions", "motif_regexes_by_language", *CORPUS_DETAIL_KEYS,
 } | ANALYSIS_OVERRIDE_KEYS
 
 

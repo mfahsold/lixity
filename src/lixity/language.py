@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from unicodedata import normalize
 
-from .language_data import LANGUAGE_PATTERNS, LEXICON, PROFILE_DATA, STYLE_DATA
+from .language_data import FIRST_PERSON_PLURAL, LANGUAGE_PATTERNS, LEXICON, PROFILE_DATA, STYLE_DATA
 from .models import CorpusConfig
 from .status import LANGUAGE_CHOICES as LANGUAGE_CHOICES
 from .status import LANGUAGE_CODES as LANGUAGE_CODES
@@ -204,6 +204,12 @@ def detect_language(text: str, min_hits: int = 3) -> str:
     if len(ranked) > 1 and ranked[1][1] == best_score:
         return "generic"  # Tie: no reliable signal
     return best_key
+
+
+def starter_presets(language: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return selectable singular and inclusive lists in display order."""
+    singular = tuple(sorted(get_language_profile(language).first_person_starters, reverse=True))
+    return singular, singular + FIRST_PERSON_PLURAL.get(language, ())
 
 
 def resolve_language(

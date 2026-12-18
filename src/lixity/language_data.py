@@ -2478,6 +2478,11 @@ LEXICON: dict[str, dict[str, list[str]]] = {
 # are documented, comparable within one language only, and degrade gracefully
 # (empty for 'generic'). Not prescriptive – they describe, the author judges.
 # Nominal endings include listed number variants, not a lemmatizer or POS tagger.
+FIRST_PERSON_PLURAL = {
+    "de": ("wir",), "en": ("we",), "fr": ("nous",), "es": ("nosotros", "nosotras"),
+    "it": ("noi",), "pt": ("nós",), "nl": ("wij", "we"),
+}
+
 STYLE_DATA: dict[str, dict[str, Any]] = {
     "de": {
         "first_person_starters": ["ich"],

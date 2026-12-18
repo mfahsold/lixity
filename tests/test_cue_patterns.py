@@ -156,3 +156,51 @@ def test_language_cues_follow_detection_and_explicit_overrides():
 def test_bad_language_cues_identify_the_table_even_in_another_edition(table):
     with pytest.raises(ValueError, match=f"cue_patterns_by_language[.]{next(iter(table))}"):
         api.analyze("## One\n\nThe door was opened.", project_config={"cue_patterns_by_language": table})
+
+
+@pytest.mark.parametrize(("language", "text"), [
+    ("en", "I'm here. We’re ready."), ("de", "Ich warte. Wir gehen."),
+    ("es", "Yo espero. Nosotras salimos."), ("it", "Io aspetto. Noi partiamo."),
+    ("fr", "J’attends. Nous partons."), ("pt", "Eu espero. Nós vamos."),
+    ("nl", "Ik wacht. We gaan."),
+])
+def test_starter_preview_matches_saved_analysis(language, text):
+    from lixity.analyzer import CorpusAnalyzer
+    from lixity.config import apply_starter_preset
+    from lixity.ui.settings import _starter_settings
+
+    for inclusive in (False, True):
+        table = apply_starter_preset({}, {language: inclusive})
+        config = CorpusConfig(language=language, **table[language])
+        metrics = CorpusAnalyzer(config).analyze_text(text)
+        assert metrics.first_person_start_rate == (100 if inclusive else 50)
+        assert "_starter_hits" not in metrics.model_dump()
+        html = _starter_settings(None, config, metrics)
+        assert "1 / 2" in html and "2 / 2" in html
+        assert f'value="{int(inclusive)}" selected' in html
+
+
+def test_starter_preset_preserves_other_project_rules(tmp_path):
+    from lixity.config import (
+        CUE_PATTERNS_BY_LANGUAGE as key,
+    )
+    from lixity.config import (
+        apply_starter_preset,
+        prepare_project_settings,
+        read_explicit_project_config,
+    )
+
+    (tmp_path / "lixity.toml").write_text(
+        '[cue_patterns_by_language.en]\npassive_regex = "got locked"\n'
+        '[cue_patterns_by_language.de]\nfirst_person_starters = ["Mara"]\n',
+        encoding="utf-8",
+    )
+    settings = read_explicit_project_config(tmp_path)
+    for invalid in ({"en": "yes"}, {"generic": True}, {"de": False}, {"en": True, "de": True}):
+        with pytest.raises(ValueError):
+            apply_starter_preset(settings, invalid)
+    table = apply_starter_preset(settings, {"en": True})
+    prepare_project_settings(tmp_path, {key: table}).commit()
+    saved = read_explicit_project_config(tmp_path)[key]
+    assert saved["de"] == settings[key]["de"]
+    assert saved["en"] == {"passive_regex": "got locked", "first_person_starters": ["i", "we"]}
