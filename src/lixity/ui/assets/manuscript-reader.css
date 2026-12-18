@@ -867,6 +867,8 @@ body.lixity-workspace.reader-focus {
   .manuscript-reader-controls .reader-compact-control { width: 2.5rem; }
   .manuscript-reader-controls #reader-analysis-guide > summary { min-width: 2.5rem; }
   .reader-chapter { flex-basis: 5rem; min-inline-size: min(5rem, 100%); }
+}
+@media screen and (max-width: 420px) {
   .manuscript-reader-controls #manuscript-analysis-toggle {
     flex-direction: column;
     justify-content: center;

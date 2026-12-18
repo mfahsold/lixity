@@ -86,6 +86,9 @@ with TemporaryDirectory() as root:
       assert.equal(await page.locator('.analysis-outline-contents').isVisible(), false);
       assert.equal(await sourceTitle.evaluate(node => node === window.retainedSourceTitle), true);
 
+      // Chapters use content-visibility: auto. Wait for rendered text after restoring the reader.
+      await page.waitForFunction(() => document.querySelector("#chapters").innerText.trim().length > 0,
+        null, {timeout: 3000});
       assert.match(await main.innerText(), /Preface unique/);
       assert.match(await main.innerText(), /quotation unique/);
       assert.match(await main.innerText(), /note unique/);

@@ -101,7 +101,7 @@ async function checkScrolledControls(page, width) {
          `The complete mobile toolbar fits two rows (${context}): ${JSON.stringify(controls)}`);
      };
      await checkRows();
-     if (language === 'de' && width === 320) {
+     if ((language === 'de' && width === 320) || (language === 'en' && width === 375)) {
        const wider = await page.addStyleTag({content:
          '.manuscript-reader-controls * {font-family: Verdana, sans-serif !important; letter-spacing: 1.5px !important;}'});
        await checkRows();
