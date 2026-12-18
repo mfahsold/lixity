@@ -1930,6 +1930,17 @@ class _DashboardRenderer:
         )
         return rhythm_tiles
 
+    def _quotation_scope(self, metrics: CorpusMetrics) -> str:
+        L, P = self.L, self.P
+        scope = f' · {L("quote_full")} {self.N(metrics.dialog_words, 0)} / {self.N(metrics.tokens, 0)}'
+        rows = self.data.reader_trends or []
+        words = sum(row["words"] for row in rows)
+        marked = sum(row["dialogue"] for row in rows)
+        if words and (words, marked) != (metrics.tokens, metrics.dialog_words):
+            scope += (f' · {L("quote_chapters")} {P(100 * marked / words)}'
+                      f' · {self.N(marked, 0)} / {self.N(words, 0)}')
+        return scope
+
     def _language_tiles(self, has_comparison: bool) -> list[str]:
         metrics = self.data.metrics
         paragraphs = self.data.paragraphs
@@ -1940,10 +1951,11 @@ class _DashboardRenderer:
             has_tokens = bool(metrics.tokens)
             has_dialogue_share = has_tokens and bool(metrics.clean_words)
             dialogue = has_dialogue_share and bool(self.data.content.dialogue)
+            scope = self._quotation_scope(metrics) if has_dialogue_share else ""
             language_tiles.append(
                 kpi(
                     P(metrics.dialog_ratio) if has_dialogue_share else "–",
-                    help_term(labels, "dialogue", L("analysis_dialogue_share")),
+                    help_term(labels, "dialogue", L("analysis_dialogue_share")) + scope,
                     bar=metrics.dialog_ratio if has_dialogue_share else None,
                     jump="#dialogue" if dialogue else None, destination=L("panel_dialogue"),
                     reference=metric_reference_link(labels, "measure-dialogue") if has_dialogue_share and not dialogue else "",

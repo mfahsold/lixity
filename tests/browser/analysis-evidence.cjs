@@ -1650,6 +1650,13 @@ server.serve_forever()
         const errors = [], writes = [], evidenceRequests = [];
         page.on('pageerror', error => errors.push(error.message));
         page.on('request', request => {
+          // The quotation preview reads project data through a token-bound POST.
+          if (request.method() === 'POST' &&
+              request.url() === new URL('/api/analysis-review', server.fixture.url).href) {
+            const payload = request.postDataJSON();
+            if (payload.quote_review === 'list' && payload.project_token &&
+                Object.keys(payload).length === 2) return;
+          }
           if (request.method() !== 'GET') writes.push(request.url());
           if (new URL(request.url()).pathname === '/api/paragraph-evidence') evidenceRequests.push(request.url());
         });

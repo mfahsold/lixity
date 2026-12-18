@@ -2206,6 +2206,10 @@ For examples and adjustable inference and report settings, see the
 Within a paragraph, chapter or manuscript, sum the existing quotation word
 counts for spans assigned to each category. Divide by the prose word count
 in the same scope and multiply by 100. A zero denominator has no percentage.
-Unreviewed words equal the inclusive marked count minus all assigned counts,
+Review includes non-overlapping italic title candidates with a work cue.
+Unreviewed words equal marked words plus these italic words minus assigned counts,
 including explicit unclear decisions. Suggestions contribute no assignments.
-The original quotation share remains inclusive.
+The original quotation share includes only scanner matches. Its overview
+denominator covers all counted prose. Review and reader trends both use
+profiled chapter paragraphs. A bare title before chapter one can therefore
+affect the overview alone.

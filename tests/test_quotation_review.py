@@ -159,3 +159,45 @@ def test_title_hint_is_never_an_assignment(book, language, example):
     passage, = review_quotes(book, language=language)["passages"]
     assert passage["suggestion"] == "book"
     assert passage["category"] is None
+
+
+def test_physical_lines_references_and_elision(book):
+    (book / "book.md").write_text(
+        "Vor dem Kapitel\n\n## Eins\n\n**Heute**\n„Ich brauche ’ne Pause.“  \n"
+        "Dann „Nordlicht“[^1].\n\nAuch *Nordlicht* lief.\n\nLiedtext „Weit weg“.\n\n"
+        "[^1]: Band A – „Nordlicht“ (Song)\n"
+    )
+    report = review_quotes(book)
+    rows = report["passages"]
+    assert [(r["line"], r["suggestion"]) for r in rows] == [
+        (6, None), (7, "music"), (9, "music"), (11, "lyrics"),
+    ]
+    assert rows[0]["quote"] == "Ich brauche ’ne Pause."
+    assert report["marked_words"] == 7
+    assert report["italic_words"] == 1
+    assert report["unclassified_words"] == 8
+    assert report["words"] == 13
+
+
+def test_confirmed_title_never_overrides_speech(book):
+    (book / "book.md").write_text('## Eins\n\n„Mond“. Dann „Mond“. „Mond“, sagte er.')
+    report = review_quotes(book)
+    saved = review_quotes(book, ids=[report["passages"][0]["id"]], category="music",
+                          revision=report["revision"])
+    _, second, third = saved["passages"]
+    assert second["confirmed_elsewhere"] and second["suggestion"] == "music"
+    assert second["category"] is None and third["suggestion"] == "speech"
+    reset = review_quotes(book, ids=[saved["passages"][0]["id"]], category="reset",
+                          revision=saved["revision"])
+    assert reset == review_quotes(book)
+    assert reset["passages"][1]["suggestion"] is None
+
+
+def test_artist_disambiguates_conflicting_sources(book):
+    (book / "book.md").write_text(
+        "## Eins\n\n„Westwind“ von Duo Blau.\n\nDann „Westwind“.\n\n"
+        "## Musik\n\n- Duo Blau – Westwind\n\n## Quellen\n\n- Eva Rot – Westwind (Roman)\n"
+    )
+    first, second = review_quotes(book)["passages"]
+    assert first["suggestion"] == "music" and "Duo Blau" in first["cue"]
+    assert second["suggestion"] is None

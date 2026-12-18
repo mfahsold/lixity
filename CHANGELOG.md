@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Locate quotations on their physical lines and recognize German elisions.
+  Show full-text and chapter denominators, review song lyrics and italic
+  titles, and suggest works from references and earlier author choices.
+
 - Classify marked quotations per occurrence in the workspace, CLI and
   project-bound MCP tools. Review contextual suggestions, compare confirmed
   shares by chapter and preserve decisions in project backups.

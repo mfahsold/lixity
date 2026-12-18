@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_left, bisect_right
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property, lru_cache
 from itertools import accumulate
@@ -24,7 +24,8 @@ _MAX_CACHED_SCOPE_CHARS = 64_000
 _cached_scan = lru_cache(maxsize=96)(scan_quotations)
 
 
-def _physical_projection(raw: str, clean: str, soft_breaks: Sequence[int]) -> str:
+def physical_projection(raw: str, clean: str, soft_breaks: Sequence[int],
+                        project: Callable[[str], str] = counting_inline_text) -> str:
     """Restore line starts that survive the counting projection at equal offsets."""
     if not soft_breaks:
         return clean
@@ -34,7 +35,7 @@ def _physical_projection(raw: str, clean: str, soft_breaks: Sequence[int]) -> st
     marked = list(raw)
     for offset in soft_breaks:
         marked[offset] = sentinel
-    projected = counting_inline_text("".join(marked))
+    projected = project("".join(marked))
     if projected.replace(sentinel, " ") != clean:
         return clean
     return projected.replace(sentinel, "\n")
@@ -165,7 +166,7 @@ def project_quotations(
                 start = left
             end = left + len(clean)
             parts.append(clean)
-            scan_parts.append(_physical_projection(raw, clean, soft_breaks) if pattern is None else clean)
+            scan_parts.append(physical_projection(raw, clean, soft_breaks) if pattern is None else clean)
             if body:
                 if not by_line or boundary:
                     boundaries[block["start_line"]] = boundary if by_line else "first"

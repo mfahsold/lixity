@@ -2071,10 +2071,21 @@ lixity analysis-review --project PATH --quotes --quote-id ID --classify book --r
 ```
 
 Select a specific edition with `--manuscript`. Repeat `--quote-id` for a batch.
-Choices are `speech`, `thought`, `written`, `book`, `music`, `work`, `emphasis`,
+Choices are `speech`, `thought`, `written`, `book`, `music`, `lyrics`, `work`, `emphasis`,
 `other`, `unclear`, `reset` and `undo`. Use the latest returned revision.
 To replace the book cues for German in a project's lixity.toml, for example,
 set `book = ["Roman", "Novelle", "Buch"]` under `[quotation_cues.de]`.
 Each cue must be a single word unique across categories. An empty list
 disables that category's cues. The [automation contract](AGENTS.md#quotation-review)
 covers MCP and local HTTP.
+
+Use an explicit work cue in a Markdown footnote or reference entry, such as
+`[^1]: Duo Blue – “North Wind” (song)`. Under a heading matching a work
+cue, such as `## Music` with a configured English `music` cue, an entry
+like `- Duo Blue – North Wind` also works. The reviewer looks for the same
+title in quotation marks or single Markdown emphasis. A nearby artist name
+can resolve competing references. Only the selected manuscript is scanned.
+
+Confirming a work title can suggest the same category for other quoted
+occurrences without a local cue. Check each context before saving.
+Use `lyrics` for quoted lines of a song and `music` for its title.

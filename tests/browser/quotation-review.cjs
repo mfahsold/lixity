@@ -15,7 +15,7 @@ from tests.support import make_handler, LoopbackServer
 root = Path(sys.argv[1])
 (root / "lixity.toml").write_text('language="de"\nmanuscript="book.md"\n')
 source = root / "book.md"
-source.write_text("## Eins\n\nIch las „I quit“. „I quit“, sagte sie.\n\nDas Lied „Imagine“ erklang.\n\n## Zwei\n\nDer Roman „I quit“ lag dort.\n")
+source.write_text("Zwei Wörter\n\n## Eins\n\nIch las „I quit“. „I quit“, sagte sie.\n\nDas Lied „Imagine“ erklang.\n\n## Zwei\n\nDer Roman „I quit“ lag dort.\n")
 handler = make_handler(root, source_input=source, language="de")
 handler.refresh()
 with LoopbackServer(handler) as server:
@@ -53,6 +53,9 @@ with LoopbackServer(handler) as server:
     const modal = p.locator("#quote-review");
     const choice = modal.locator("select").last(), queue = modal.locator("select").first();
     await choice.waitFor();
+    assert.match(await p.locator("body").textContent(), /Gesamttext 7 \/ 20 · Kapiteltext .*?7 \/ 18/);
+    assert.match(await modal.innerText(), /Kapiteltext/);
+    assert.equal(await choice.locator('option[value="lyrics"]').innerText(), "Liedtext");
     assert.equal(await choice.inputValue(), "speech");
     await queue.selectOption({index: 0});
     assert.equal(await choice.inputValue(), "book");

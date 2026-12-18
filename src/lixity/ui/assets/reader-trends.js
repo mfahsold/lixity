@@ -140,7 +140,7 @@
       item.badge.title = title;
       bar(item.badge, item.result, limit);
     });
-    total.textContent = key ? names.book + " · " + measure(entries, key).text : "";
+    total.textContent = key ? (key === "dialogue" || key.startsWith("q_") ? uiLabel("quote_chapters") : names.book) + " · " + measure(entries, key).text : "";
     chapters.forEach(function (chapter) {
       chapter.section.replaceChildren();
       if (!key) return;

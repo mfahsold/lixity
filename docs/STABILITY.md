@@ -1396,3 +1396,9 @@ for nested or interrupted speech. Decisions bind to the relative manuscript
 path, language, chapter heading, paragraph and span. Unique unchanged passages
 survive line shifts. Repeated identical paragraphs require the same source
 digest and position. Changed or missing anchors are excluded from totals.
+
+Title matching folds case and whitespace. It can miss variant titles and
+confuse unrelated works. Reference cues, artist names and earlier decisions
+are heuristic evidence. Only simple Markdown italics with title evidence
+enter review outside marked quotations. Formatting alone cannot identify
+lyrics. German leading elisions such as ’ne can resemble single quotes.

@@ -1699,6 +1699,10 @@ and `quote_review` set to `list`. For `save` include the same three decision
 fields as the MCP write tool. A stale revision yields HTTP 409. Reload and
 recheck the selection before retrying. The CLI, HTTP and MCP return
 `lixity-quotation-review/1` with contexts, suggestions, decisions and word
-counts. See [CLI choices](USAGE.md#review-quotations-from-the-command-line).
+counts. The additive `lyrics` choice covers song lyrics. Rows include
+`italic` and may include `confirmed_elsewhere` for a suggested work category.
+Add `italic_words` to `marked_words` to obtain the review word total.
+The 1-based `line` locates the passage start, while offsets refer to the
+display paragraph. See [CLI choices](USAGE.md#review-quotations-from-the-command-line).
 Local `quotation-reviews/` files hold digest keys and decisions including
 one undo step. Keep them private with the project.

@@ -41,8 +41,9 @@
     body.replaceChildren();
     dialog.scrollTop = 0;
     var rows = report.passages;
-    var counts = [label("total") + " " + report.marked_words + " / " + report.words,
+    var counts = [label("chapters"), label("total") + " " + report.marked_words + " / " + report.words,
       label("pending") + " " + report.unclassified_words];
+    if (report.italic_words) counts.push(label("italic") + " " + report.italic_words);
     for (var key of report.categories) {
       var n = report.categorized_words[key];
       if (n || key === "speech") counts.push(label(key) + " " + n);
@@ -67,7 +68,7 @@
     var passage = add(body, "div");
     context(passage, row);
     if (row.suggestion && !row.category) {
-      add(body, "p", label("suggestion") + " „" + row.cue + "“ · " + label(row.suggestion));
+      add(body, "p", label(row.confirmed_elsewhere ? "confirmed" : "suggestion") + " „" + row.cue + "“ · " + label(row.suggestion));
     }
     var choice = add(body, "select");
     choice.setAttribute("aria-label", uiLabel("triage_choose"));
@@ -126,7 +127,7 @@
       if (!panel) continue;
       let hint = button(panel, label(row.suggestion) + "?", () => open(null, null, hint, row));
       hint.className = "quote-hint";
-      hint.title = label("suggestion") + " „" + row.cue + "“ · " + row.quote.slice(0, 60);
+      hint.title = label(row.confirmed_elsewhere ? "confirmed" : "suggestion") + " „" + row.cue + "“ · " + row.quote.slice(0, 60);
       hints.push(hint);
     }
   }

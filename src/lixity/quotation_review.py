@@ -12,15 +12,18 @@ from pydantic import Field
 from .analysis_review import _hash
 from .config import read_explicit_project_config
 from .io import FileUtils
+from .language import compile_word_pattern
 from .manuscript_editions import edition_settings
+from .markdown_parser import parse_markdown_blocks, strip_inline_markup
 from .pipeline import profile_document, resolve_document_config
+from .quotation_projection import physical_projection
 from .research.models import Digest, StrictModel
 from .research.repository import Repository, ResearchConflictError
 from .style_fingerprint import FingerprintThresholds
 from .workspace import resolve_manuscript_target
 
 Category = Literal[
-    "speech", "thought", "written", "book", "music", "work", "emphasis", "other", "unclear"
+    "speech", "thought", "written", "book", "music", "lyrics", "work", "emphasis", "other", "unclear"
 ]
 CATEGORIES: tuple[str, ...] = get_args(Category)
 LIMIT = 4 * 1024 * 1024
@@ -34,11 +37,12 @@ def decision_path(source: str) -> str:
 _CUES = {
     "de": (
         "buch roman las lese buchtitel",
-        "lied song musiktitel album",
+        "lied song musiktitel album track musik songs lieder",
         "film serie kinofilm",
         "dachte überlegte",
-        "brief schrieb",
+        "brief schrieb nachricht beschriftung schild sms",
         "sagte fragte antwortete",
+        "liedtext songtext liedzeile refrain",
     ),
     "en": (
         "book novel read",
@@ -47,6 +51,7 @@ _CUES = {
         "thought wondered",
         "letter wrote",
         "said asked replied",
+        "lyrics lyric chorus",
     ),
     "es": (
         "libro novela leí",
@@ -115,7 +120,7 @@ def _rules(language: str, settings: dict[str, Any]) -> dict[str, str]:
     cues = {
         key: words.split()
         for key, words in zip(
-            ("book", "music", "work", "thought", "written", "speech"),
+            ("book", "music", "work", "thought", "written", "speech", "lyrics"),
             _CUES.get(language, ()),
             strict=False,
         )
@@ -135,6 +140,65 @@ def _rules(language: str, settings: dict[str, Any]) -> dict[str, str]:
     return result
 
 
+_ITALIC = re.compile(r"(?<![\w*_])([*_])([^*_]+?)\1(?![\w*_])")
+_TITLE = re.compile(r'[„“«»"]([^„“”«»"]+)[“”«»"]|(?<![*_])([*_])([^*_]+)\2(?![*_])')
+_WORKS = {"music", "book", "work"}
+
+
+def _key(value: str) -> str:
+    return " ".join(value.casefold().split())
+
+
+def _references(blocks: list[dict[str, Any]], rules: dict[str, str]) -> dict[str, set[tuple[str, str, str]]]:
+    """Index labelled references within this edition, retaining the actual cue."""
+    index: dict[str, set[tuple[str, str, str]]] = {}
+    heading = ""
+    for block in blocks:
+        kind, raw = block["type"], block.get("text", "")
+        if kind.startswith("h") and kind[1:].isdigit():
+            heading = raw if rules.get(_key(raw)) in _WORKS else ""
+            continue
+        if kind not in {"footnote_def", "p", "list_item"}:
+            continue
+        match = _TITLE.search(raw)
+        pair = re.split(r"\s+[–—-]\s+|:\s+", raw, maxsplit=1)
+        if not match and len(pair) != 2:
+            continue
+        outside = _TITLE.sub(" ", raw)
+        cues = [word for word in re.findall(r"[^\W\d_]+", outside) if rules.get(_key(word)) in _WORKS]
+        if not cues and heading:
+            cues = [heading]
+        if not cues or (not heading and kind == "p" and len(pair) != 2):
+            continue
+        title = (match[1] or match[3]) if match else re.split(r"\s*[(,;]", pair[1])[0].rstrip(".")
+        artist = pair[0].strip() if len(pair) == 2 and (not match or match.start() >= len(pair[0])) else ""
+        for cue in cues:
+            index.setdefault(_key(title), set()).add((rules[_key(cue)], cue, artist))
+    return index
+
+
+def _suggest(
+    quote: str, before: str, after: str, rules: dict[str, str],
+    references: dict[str, set[tuple[str, str, str]]],
+) -> tuple[str | None, str]:
+    left = re.findall(r"[^\W\d_]+", before)
+    cue = left[-1] if left and left[-1].casefold() in rules else ""
+    suggestion = rules.get(cue.casefold())
+    if not suggestion:
+        right = re.match(r'^[”’“»«"\u203a\u2039,\s]+([^\W\d_]+)', after)
+        if right and rules.get(right[1].casefold()) in ("thought", "speech", "written"):
+            cue, suggestion = right[1], rules[right[1].casefold()]
+    refs = references.get(_key(quote), set())
+    context = _key(before + " " + after)
+    matches = {ref for ref in refs if ref[2] and _key(ref[2]) in context}
+    candidates = matches or refs
+    if not suggestion and len({ref[0] for ref in candidates}) == 1:
+        suggestion, cue, artist = min(candidates)
+        if artist:
+            cue = f"{artist} · {cue}"
+    return suggestion, cue
+
+
 def _report(root: Path, source: Path, language: str | None) -> dict[str, Any]:
     relative = source.relative_to(root).as_posix()
     settings = read_explicit_project_config(root)
@@ -144,9 +208,13 @@ def _report(root: Path, source: Path, language: str | None) -> dict[str, Any]:
         text, language or edition.get("language", "en"), project_config=edition
     )
     rules = _rules(resolved.key, settings)
+    blocks = parse_markdown_blocks(text, config, _quote_lines=True)
+    references = _references(blocks, rules)
+    by_line = {b["start_line"]: b for b in blocks if b["type"] in {"p", "list_item"}}
+    word_pattern = compile_word_pattern(resolved.word_regex)
     evidence: dict[int, Any] = {}
     paragraphs, _ = profile_document(
-        text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True
+        text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True, _blocks=blocks
     )
     signatures = [_hash([p.chapter_title, p.text]) for p in paragraphs]
     repeated = Counter(signatures)
@@ -160,25 +228,38 @@ def _report(root: Path, source: Path, language: str | None) -> dict[str, Any]:
         marked += layer["count"]
         # Never silently transfer an ambiguous duplicate to a different occurrence.
         anchor = signatures[i] if repeated[signatures[i]] == 1 else _hash([digest, i])
-        for span in layer["spans"]:
+        spans = list(layer["spans"])
+        block = by_line[p.start_line]
+        raw = block["text"]
+        physical = physical_projection(raw, p.text, block["quote_breaks"][0], strip_inline_markup)
+        for match in _ITALIC.finditer(raw):
+            title = match[2].strip()
+            if not title:
+                continue
+            start = len(strip_inline_markup(raw[:match.start()] + "|")) - 1
+            end = start + len(title)
+            if p.text[start:end] != title or any(s["start"] < end and start < s["end"] for s in spans):
+                continue
+            count = len(word_pattern.findall(title))
+            if count:
+                spans.append({"start": start, "end": end, "count": count, "italic": True})
+        for span in sorted(spans, key=lambda s: s["start"]):
             start, end = span["start"], span["end"]
             quote = p.text[start:end]
             before = p.text[max(0, start - 80) : start]
             after = p.text[end : end + 80]
-            left = re.findall(r"[^\W\d_]+", before)
-            cue = left[-1] if left and left[-1].casefold() in rules else ""
-            suggestion = rules.get(cue.casefold())
-            if not suggestion:
-                right = re.match(r'^[”’“»«"\u203a\u2039,\s]+([^\W\d_]+)', after)
-                if right and rules.get(right[1].casefold()) in ("thought", "speech", "written"):
-                    cue, suggestion = right[1], rules[right[1].casefold()]
+            suggestion, cue = _suggest(quote, before, after, rules, references)
+            italic = span.get("italic", False)
+            if italic and suggestion not in _WORKS:
+                continue
             identity = _hash([relative, resolved.key, anchor, start, end, quote, span["count"]])
             rows.append(
                 {
                     "id": identity,
                     "chapter": p.chapter_num,
                     "paragraph": i,
-                    "line": p.start_line,
+                    "line": p.start_line + physical.count("\n", 0, start),
+                    "italic": italic,
                     "start": start,
                     "end": end,
                     "quote": quote,
@@ -205,10 +286,26 @@ def _report(root: Path, source: Path, language: str | None) -> dict[str, Any]:
 def _summarize(report: dict[str, Any], state: Decisions) -> dict[str, Any]:
     decisions = state.sources.get(report["source_key"], {})
     by_kind = dict.fromkeys(CATEGORIES, 0)
+    confirmed: dict[str, set[str]] = {}
+    for row in report["passages"]:
+        choice = decisions.get(row["id"])
+        if choice:
+            confirmed.setdefault(_key(row["quote"]), set()).add(choice)
     completed = 0
+    pending = 0
     for row in report["passages"]:
         row["category"] = decisions.get(row["id"])
         row["can_undo"] = row["id"] in state.previous
+        if row.pop("confirmed_elsewhere", False):
+            row["suggestion"] = None
+            row["cue"] = ""
+        known = confirmed.get(_key(row["quote"]), set())
+        if not row["suggestion"] and not row["category"] and len(known) == 1 and known <= _WORKS:
+            row["suggestion"] = next(iter(known))
+            row["cue"] = row["quote"]
+            row["confirmed_elsewhere"] = True
+        if not row["category"]:
+            pending += row["words"]
         if row["category"]:
             by_kind[row["category"]] += row["words"]
             completed += 1
@@ -232,7 +329,8 @@ def _summarize(report: dict[str, Any], state: Decisions) -> dict[str, Any]:
         completed=completed,
         unmatched=len(decisions) - completed,
         categorized_words=by_kind,
-        unclassified_words=report["marked_words"] - sum(by_kind.values()),
+        unclassified_words=pending,
+        italic_words=sum(r["words"] for r in report["passages"] if r["italic"]),
     )
     return report
 

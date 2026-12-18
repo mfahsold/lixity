@@ -200,6 +200,8 @@ def _is_apostrophe(text: str, index: int, language: str) -> bool:
     end = index + 1 + len(word)
     if end < len(text) and (text[end] in _APOSTROPHES or _word_part(text[end])):
         return False
+    if language == "de":
+        return word in {"ne", "nen", "nem", "ner", "n", "s"}
     if language == "nl":
         return word in _DUTCH_ELISIONS
     return language == "en" and (word in _ENGLISH_ELISIONS or re.fullmatch(r"[0-9]{2}s?", word) is not None)

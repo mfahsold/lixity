@@ -619,7 +619,7 @@ def render_dialogue_panel(
         summary_tiles.append(kpi(N(dialogue["dialogue_words"], 0), L("measurement_quoted_words")))
     summary_tiles.append(
         kpi(_dialogue_ratio(dialogue, "dialogue_pct", "words", P),
-            help_term(labels, "dialogue", L("analysis_dialogue_share"))),
+            help_term(labels, "dialogue", L("analysis_dialogue_share")) + " · " + L("quote_chapters")),
     )
     parts = [
         panel_start("dialogue", labels, "panel_dialogue"),
