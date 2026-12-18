@@ -87,7 +87,13 @@ counted_matches = [len(sparse.evidence[index]['layers']['filter']['spans'])
                    for index in range(len(sparse.paragraphs))]
 sparse_html = render_analysis(sparse, resolve_language(sparse_config), title='Synthetic sparse chapter',
     flag_min_severity=sparse_thresholds.flag_min_severity, options=DashboardOptions(controls=True))
-print(json.dumps({'locales': fixtures, 'extra': extra, 'large_value_html': large_value_html, 'reading_html': reading_html,
+plain = 'Der rote Wagen steht vor der Tür.'
+quoted = '„' + plain + '“'
+trend = analyze_document('\\n\\n'.join(['## Anfang', plain, plain, plain + ' ' + quoted, quoted, quoted,
+    '## Ende', quoted, quoted, quoted, quoted, quoted]), sparse_config, sparse_thresholds, include_evidence=True)
+trend_html = render_analysis(trend, resolve_language(sparse_config), title='Synthetic trend',
+    flag_min_severity=sparse_thresholds.flag_min_severity, options=DashboardOptions(controls=True))
+print(json.dumps({'trend': trend_html, 'locales': fixtures, 'extra': extra, 'large_value_html': large_value_html, 'reading_html': reading_html,
                   'paint_html': paint_html, 'sparse_html': sparse_html, 'counted_matches': counted_matches,
                   'palette': [z_color(z) for z in (-2.5, -1.75, -1, -.5, 0, .5, 1, 1.75, 2.5)]}))
 `, {root});
@@ -389,6 +395,34 @@ async function verifyComparisonRegressions(browser) {
       assert.equal(await page.locator('#chapters .strip').first().isVisible(), true);
       assert.equal(await page.locator('#chapters .chapter-head .meta').first().isVisible(), true);
     }),
+    ...[1440, 320].map(width => comparisonRegression(browser, width, `reader-trend-${width}`, async page => {
+      await selectMetric(page, 'dialogue');
+      const menu = page.locator('#reader-trend');
+      assert.equal(await menu.locator('select option').count(), 21);
+      assert.equal(await page.locator('#ch-1 .trend-point').count(), 5);
+      assert.deepEqual(await page.locator('#ch-1 .trend-badge').allTextContents(),
+        ['0 % · 0 / 7 Wörter', '0 % · 0 / 7 Wörter', '50 % · 7 / 14 Wörter',
+          '100 % · 7 / 7 Wörter', '100 % · 7 / 7 Wörter']);
+      assert.match(await page.locator('#ch-1 .trend-section').innerText(), /50 % · 21 \/ 42/);
+      assert.match(await page.locator('#ch-2 .trend-section').innerText(), /100 % · 35 \/ 35/);
+      await menu.locator('summary').click();
+      assert.match(await menu.locator('.trend-total').innerText(), /56 \/ 77/);
+      await menu.locator('input[type=checkbox]').uncheck();
+      assert.equal(await page.locator('.trend-badge').count(), 0);
+      assert.equal(await page.locator('.trend-point').count(), 10);
+      await menu.locator('input[type=checkbox]').check();
+      await menu.locator('select').selectOption('custom');
+      await menu.locator('input[type=text]').fill('Wagen, Tür');
+      await page.waitForFunction(() => document.querySelector('.trend-total').textContent.endsWith('22'));
+      await menu.locator('.trend-link').last().click();
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'p-5');
+      const points = page.locator('#ch-2 .trend-point');
+      await points.first().press('ArrowRight');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'p-6');
+      await selectMetric(page, '');
+      assert.equal(await page.locator('.trend-badge').count(), 0);
+    }, generated.trend)),
     ...[1440, 320].map(width => comparisonRegression(browser, width, `comparison-sparse-chapter-${width}`, async page => {
       if (width === 320) await page.setViewportSize({width, height: 480});
       await page.emulateMedia({colorScheme: 'dark'});

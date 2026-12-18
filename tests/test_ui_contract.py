@@ -564,9 +564,19 @@ class TestJsDomContract(unittest.TestCase):
         ids.discard("reader-speech")  # added to the reader toolbar when native speech is available
         ids.discard("manuscript-editor")  # created by the editor script itself
         self.assertTrue(ids)
+        # Trend controls require a profiled reader with counted evidence.
+        from tempfile import TemporaryDirectory
+
+        from lixity.server.views import build_server_dashboard
+
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "sample.md"
+            source.write_text("## Start\n\nThe open window faces the river.", encoding="utf-8")
+            reader, _ = build_server_dashboard(str(source))
+        self.assertIsInstance(reader, str)
         # Onboarding controls exist only in the empty/research-only state.
         html = (
-            _full_dashboard()
+            reader + _full_dashboard()
             + _full_dashboard(("manuscript-pdf", "research-reader", "submission"),
                               manuscript_pdf_token="a" * 64, manuscript_source_sha256="b" * 64)
             + _full_dashboard(("analysis-review", "motif-search"), manuscript_pdf_token="a" * 64)

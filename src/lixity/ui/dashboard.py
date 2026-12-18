@@ -110,6 +110,7 @@ from .heatmap import (
 from .manuscript_document import ReaderBlock, reader_block_html, reader_blocks_with_coverage
 from .manuscript_reader import (
     PARAGRAPH_COMPARISON_LAYERS,
+    reader_trend_control,
     reading_controls,
     reading_metric_control,
 )
@@ -254,7 +255,7 @@ def _analysis_dashboard_parts(
             metrics=analysis.metrics, fingerprint=analysis.fingerprint,
             paragraph_evidence=analysis.evidence,
             content=content or DashboardContent(),
-            paragraph_available_layers=analysis.paragraph_available_layers,
+            paragraph_available_layers=analysis.paragraph_available_layers, reader_trends=analysis.reader_trends,
         ),
         presentation,
     )
@@ -1333,10 +1334,14 @@ class _DashboardRenderer:
                 + f'<p class="ctl-note" id="reader-tense-filter-help">{L("reading_help_tense_filter")}</p></div></div>'
                 '<p class="ctl-note reader-analysis-question" id="reader-analysis-question" hidden></p>'
             ) if paragraphs else ""
+            trend = reader_trend_control(
+                labels, tense=self.options.tense_available,
+                starts=labels.get("help_first_start") != labels.get("evidence_reason_disabled"),
+            ) if self.data.reader_trends else ""
             analysis_controls = (
                 '<div class="reader-analysis-controls" id="reader-analysis-settings" role="group" '
                 f'aria-label="{L("reading_analysis")}">'
-                f'{self.metric_control}'
+                f'{self.metric_control}{trend}'
                 f'<button type="button" class="ctl" id="reader-counted-results" hidden '
                 f'data-help="{L("reader_evidence_results_help")}" aria-controls="craft-jump-bar"></button>'
                 '<p class="ctl-note" id="reader-counted-empty" role="status" hidden></p>'
@@ -1616,6 +1621,11 @@ class _DashboardRenderer:
         parts.append("</main>")
         content_json = _script_json(paragraph_content)
         parts.append(f'<script type="application/json" id="paragraph-content">{content_json}</script>')
+        if self.reader_analysis_controls and self.data.reader_trends:
+            rows = self.data.reader_trends
+            keys = list(rows[0])
+            payload = {"keys": keys, "rows": [[row[key] for key in keys] for row in rows]}
+            parts.append(f'<script type="application/json" id="reader-trend-data">{_script_json(payload)}</script>')
         parts.append('<div id="manuscript-analysis-panels">')
 
     def _chapter_header(self, chapter: ChapterProfile, chapter_flagged: int) -> None:

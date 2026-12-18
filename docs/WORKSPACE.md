@@ -523,6 +523,28 @@ action in their toolbars (`Back to passage` / `Close writing`).
 
 ## Reading paragraphs
 
+### Follow a measurement (unreleased)
+
+In the interactive workspace, turn on **Analysis** and select **Quotes & speech**.
+The number of matches counts passages. The percentage beside the prose counts
+words. A chapter with 21 quoted words out of 42 shows 50% even if the longest
+paragraph contains all the quotations. Titles and thoughts can count too.
+
+Open **Trend** to see the manuscript total and choose a chapter. The outlined
+chapter follows the reading position. Each column under a chapter heading
+represents one paragraph in reading order. Select a column to jump, or use
+Left and Right followed by Enter. Clear **Show paragraph values** to keep just
+the chapter charts. Select **None** in Trend to clear the charts.
+
+The trend follows the text measurement. You can also choose a separate series
+such as paragraph word counts, sentence openings, short or longer sentences,
+tense hits or words shared with the previous paragraph. For **Custom words**,
+type individual words separated by commas. The list stays in the current
+view. These extra series leave the selected text underlines in place.
+The totals cover all profiled paragraphs even when a reading filter hides some.
+Local comparison arrows can disappear when a chapter has too few distinct
+values. Absolute measurements remain available.
+
 Interactive workspaces start with continuous
 manuscript text and **Analysis Off**. Toggle **Analysis** to reveal diagnostic
 presentation in place. The switch, visible On/Off text and pressed state identify
@@ -668,8 +690,7 @@ has no mapped example there.
 
 The measurement card shows the selected quotation and count, the reason for
 the mark and a reading question when a text example is visible. Paragraph
-measurements and chapter comparison have their own section. In **Sticky
-sentences**, a filled highlight identifies each counted function word in the
+measurements and chapter comparison have their own section. In **High function-word share**, a filled highlight identifies each counted function word in the
 selected sentence. In the repeated-word
 view, dashed underlines connect additional occurrences of the selected word.
 Mapping limits appear under **What is counted**. A word count is not an editorial fault; a

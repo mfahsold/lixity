@@ -17,8 +17,7 @@ from .components import (
 )
 from .manuscript_document import ReaderBlock
 
-# Quotation evidence in the reader identifies marked text. The share still
-# belongs to the chapter and manuscript reports, which have a useful scope.
+# Quoted-word shares use the absolute trend scale, independent of local z-scores.
 PARAGRAPH_COMPARISON_LAYERS = tuple(key for key in LAYER_FEATURES if key != "dialogue")
 
 _LAYER_GROUPS = (
@@ -61,6 +60,32 @@ def _appearance_choices(
     )
 
 
+def reader_trend_control(labels: Mapping[str, str] | None, *, tense: bool, starts: bool) -> str:
+    """Offer absolute measurements independently from the evidence and outlier switches."""
+    text = panel_label(labels)
+    choices = {"": text("layer_off"), "words": text("paragraphs_one") + " · " + text("words"), "short": text("reader_trend_short"), "long": text("reader_trend_long")}
+    if starts:
+        choices["starts"] = text("reader_trend_starts")
+    if tense:
+        choices.update(present=text("present"), past=text("past"))
+    choices.update(adjacent=text("reader_trend_adjacent"), custom=text("reader_trend_custom"))
+    options = "".join(f'<option value="{key}">{name}</option>' for key, name in choices.items())
+    return (
+        '<details class="reader-settings" id="reader-trend" name="reader-settings">'
+        f'<summary class="ctl">{text("reader_trend_title")}</summary>'
+        '<div class="reader-settings-body">'
+        f'<select class="ctl" aria-label="{text("reader_trend_title")}">{options}</select>'
+        f'<input type="text" class="ctl" hidden autocomplete="off" aria-label="{text("reader_trend_custom")}" '
+        f'placeholder="{text("reader_trend_placeholder")}">'
+        f'<label><input type="checkbox" checked> {text("reader_trend_show")}</label>'
+        f'<div class="trend-total" data-book="{text("manuscript")}" data-chapter="{text("chapter")}" '
+        f'data-paragraph="{text("paragraphs_one")}" data-words="{text("words")}" '
+        f'data-sentences="{text("sentences")}" data-missing="{text("metric_context_missing")}"></div>'
+        '<div class="trend-list"></div>'
+        f'<p class="ctl-note">{text("reader_trend_note")}</p></div></details>'
+    )
+
+
 def reading_metric_control(
     labels: Mapping[str, str] | None, language: str, comparisons: ParagraphLayerData, *,
     available: frozenset[str] | None = None, include_evidence: bool, report: bool,
@@ -88,8 +113,18 @@ def reading_metric_control(
                 f'data-comparable="{comparable}" data-reference="measure-{key}"'
                 f'{capability}{inline_attr}{default_evidence}>{title}</option>')
 
+    # Keep stored layer keys and direct keyboard access when offering related checks together.
+    sections: Sequence[tuple[str, tuple[str, ...]]] = _LAYER_GROUPS
+    if include_evidence and not report:
+        sections = (
+            ("layer_group_rhythm", ("asl",)),
+            ("layer_function", ("function", "sticky")),
+            ("layer_dialogue", ("dialogue", "dialogue_tag", "indirect_speech")),
+            ("layer_group_voice", ("filter", "sensory", "echo")),
+            _LAYER_GROUPS[-1],
+        )
     groups = "".join(f'<optgroup label="{text(group)}">{"".join(map(option, keys))}</optgroup>'
-                     for group, keys in _LAYER_GROUPS)
+                     for group, keys in sections)
     additional = "".join(option(key) for key in LAYER_FEATURES
                          if not any(key in keys for _, keys in _LAYER_GROUPS))
     title = help_term(labels, "layer", text("style_layer")) if report else text("analysis_measure")

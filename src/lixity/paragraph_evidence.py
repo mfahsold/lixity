@@ -295,6 +295,9 @@ class ParagraphMatcher:
         self.sensory = compile_pattern(language.sensory_regex)
         self.passive = compile_pattern(language.passive_regex)
         self.nominal = compile_pattern(language.nominal_regex)
+        self._trend_starters = frozenset(normalize("NFC", w).lower() for w in language.first_person_starters)
+        self._trend_exclusions = frozenset(w.lower() for w in config.frequent_word_exclusions.get(language.key, ()))
+        self._trend_bounds = config.short_sentence_max, config.medium_sentence_max
         self.nominal_exclusions = language.function_words if config.nominal_regex is None else frozenset()
         self.modals = frozenset(word.lower() for word in language.lexicon.get("modals", ()))
         self.sticky_min_words = config.sticky_min_words
@@ -437,6 +440,25 @@ class ParagraphMatcher:
             echo=sum(map(len, words.echo_groups)),
             indirect_speech=len(indirect),
         )
+
+    def trend_counts(self, counts: ParagraphCounts, previous: set[str]) -> tuple[dict[str, int], set[str]]:
+        """Keep exact numerators before rounding and before lazy evidence drops spans."""
+        short, medium = self._trend_bounds
+        starts = brief = long = 0
+        current: set[str] = set()
+        for sentence in counts.sentences:
+            tokens = [word.lower() for word in self.word.findall(sentence)]
+            if not tokens:
+                continue
+            first = tokens[0]
+            stem = first.replace("’", "'").split("'", 1)[0]
+            starts += first in self._trend_starters or stem in self._trend_starters
+            brief += len(tokens) <= short
+            long += len(tokens) > medium
+            current.update(w for w in tokens if len(w) >= 4 and w not in self.language.function_words
+                           and w not in self._trend_exclusions)
+        return dict(counts.layers(), words=counts.words, sentenceWords=counts.sentence_words,
+                    starts=starts, short=brief, long=long, adjacent=len(current & previous)), current
 
     def _sentence_evidence(
         self, clean: str, spans: dict[str, list[EvidenceSpan]], last_scan: _ParagraphScan | None,

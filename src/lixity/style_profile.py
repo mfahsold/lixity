@@ -402,11 +402,38 @@ class ParagraphProfiler:
             )))
         return result
 
+    def _chapter_profile(
+        self, chapter: _ProfileChapter, chapter_paragraphs: list[ParagraphProfile],
+        chapter_sentence_words: int, chapter_dialogue_words: int, chapter_function_words: int,
+    ) -> ChapterProfile:
+        """Calculate chapter shares from counts before any paragraph rounding."""
+        present = sum(p.present_hits for p in chapter_paragraphs)
+        past = sum(p.past_hits for p in chapter_paragraphs)
+        total_words = sum(p.words for p in chapter_paragraphs)
+        total_sentences = sum(p.sentences for p in chapter_paragraphs)
+
+        return ChapterProfile(
+            num=chapter.num,
+            title=chapter.title,
+            start_line=chapter.start_line,
+            end_line=chapter.end_line,
+            words=total_words,
+            paragraphs=len(chapter_paragraphs),
+            present_hits=present,
+            past_hits=past,
+            dominant=self._dominant(present, past),
+            flagged=sum(1 for p in chapter_paragraphs if p.is_flagged),
+            asl=round(chapter_sentence_words / total_sentences, 2) if total_sentences else 0.0,
+            dialog_pct=round(percent(chapter_dialogue_words, total_words), 1),
+            function_word_pct=round(percent(chapter_function_words, total_words), 1),
+        )
+
     def profile_blocks(
         self, blocks: list[dict[str, Any]], *, evidence: dict[int, ParagraphEvidence] | None = None,
         include_reader_details: bool = False, projection: QuotedProse | None = None,
         reader_sources: dict[int, ReaderEvidenceSource] | None = None,
         reader_metadata: dict[int, dict[str, Any]] | None = None,
+        reader_trends: list[dict[str, int]] | None = None,
     ) -> tuple[list[ParagraphProfile], list[ChapterProfile]]:
         """Builds paragraph and chapter profiles from semantic blocks (with line anchors)."""
         paragraphs: list[ParagraphProfile] = []
@@ -427,28 +454,9 @@ class ParagraphProfiler:
         def close_chapter() -> None:
             if chapter is None or not chapter_paragraphs:
                 return  # do not list empty chapters (e.g. an acknowledgements section still open)
-            present = sum(p.present_hits for p in chapter_paragraphs)
-            past = sum(p.past_hits for p in chapter_paragraphs)
-            total_words = sum(p.words for p in chapter_paragraphs)
-            total_sentences = sum(p.sentences for p in chapter_paragraphs)
-
-            chapters.append(
-                ChapterProfile(
-                    num=chapter.num,
-                    title=chapter.title,
-                    start_line=chapter.start_line,
-                    end_line=chapter.end_line,
-                    words=total_words,
-                    paragraphs=len(chapter_paragraphs),
-                    present_hits=present,
-                    past_hits=past,
-                    dominant=self._dominant(present, past),
-                    flagged=sum(1 for p in chapter_paragraphs if p.is_flagged),
-                    asl=round(chapter_sentence_words / total_sentences, 2) if total_sentences else 0.0,
-                    dialog_pct=round(percent(chapter_dialogue_words, total_words), 1),
-                    function_word_pct=round(percent(chapter_function_words, total_words), 1),
-                )
-            )
+            chapters.append(self._chapter_profile(
+                chapter, chapter_paragraphs, chapter_sentence_words, chapter_dialogue_words, chapter_function_words,
+            ))
 
         entries = list(self._profile_texts(blocks))
         quoted = projection or project_quotations(blocks, self.config, self.lang)
@@ -457,9 +465,11 @@ class ParagraphProfiler:
             self.thresholds.mix_min_hits == _DEFAULT_THRESHOLDS.mix_min_hits
             and self.thresholds.mix_min_ratio == _DEFAULT_THRESHOLDS.mix_min_ratio
         )
+        previous_words: set[str] = set()
         for current_chapter, paragraph, raw_text in entries:
             if current_chapter is not chapter:
                 close_chapter()
+                previous_words.clear()
                 chapter = current_chapter
                 chapter_paragraphs = []
                 chapter_sentence_words = 0
@@ -484,6 +494,9 @@ class ParagraphProfiler:
             constructions: Constructions | None = {} if evidence is not None else None
             tense_spans = self._tense.spans(clean, observation=observation, constructions=constructions)
             present, past = len(tense_spans[0]), len(tense_spans[1])
+            if reader_trends is not None:
+                row, previous_words = self._matcher.trend_counts(counts, previous_words)
+                reader_trends.append(dict(row, present=present, past=past))
             dominant = self._dominant(present, past)
 
             mixed, minority_ratio = mixed_tense(present, past, self.thresholds)

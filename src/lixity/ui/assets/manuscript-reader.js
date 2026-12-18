@@ -390,6 +390,7 @@
     metric.addEventListener("change", queueAnalysisRestore, true);
     metric.addEventListener("change", selectMetricPreference, true);
   }
+  document.getElementById("reader-trend")?.addEventListener("change", queueAnalysisRestore, true);
   if (evidenceToggle) evidenceToggle.addEventListener("change", function() {
     if (!metric || !metric.value) return;
     preferences.evidenceByMetric[metric.value] = evidenceToggle.checked;

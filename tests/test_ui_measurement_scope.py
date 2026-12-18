@@ -47,3 +47,24 @@ def test_older_metric_payload_without_global_function_share_displays_unknown():
     )
     assert tile is not None
     assert tile.group(1) == "–"
+
+
+def test_reader_trends_use_counts_before_rounding_and_reset_adjacent_words_at_chapters():
+    from lixity.models import CorpusConfig
+    from lixity.pipeline import analyze_document
+    from lixity.style_fingerprint import FingerprintThresholds
+
+    config = CorpusConfig(language="de", short_sentence_max=3, medium_sentence_max=6,
+                          frequent_word_exclusions={"de": ["regen"]})
+    text = ("## Eins\n\nIch sehe Regen.\n\nRegen trifft das Fenster.\n\n"
+            "„Ich sehe das Fenster und den roten Wagen.“\n\n## Zwei\n\nDer Wagen steht.")
+    full = analyze_document(text, config, FingerprintThresholds(), include_evidence=True)
+    lazy = analyze_document(text, config, FingerprintThresholds(), _defer_reader_evidence=True)
+    assert lazy.reader_trends == full.reader_trends
+    rows = full.reader_trends
+    assert [row["adjacent"] for row in rows] == [0, 0, 1, 0]
+    assert [row["starts"] for row in rows] == [1, 0, 1, 0]
+    assert [row["short"] for row in rows] == [1, 0, 0, 1]
+    assert [row["long"] for row in rows] == [0, 0, 1, 0]
+    assert sum(row["dialogue"] for row in rows) == 8
+    assert sum(row["words"] for row in rows) == 18

@@ -88,6 +88,7 @@ class DocumentAnalysis:
     _reader_navigation: dict[int, ParagraphEvidence] | None = field(default=None, repr=False, compare=False)
     reader_sources: dict[int, ReaderEvidenceSource] | None = field(default=None, repr=False, compare=False)
     reader_metadata: dict[int, dict[str, Any]] | None = field(default=None, repr=False, compare=False)
+    reader_trends: list[dict[str, int]] = field(default_factory=list, repr=False, compare=False)
 
 
     @property
@@ -149,12 +150,13 @@ def profile_document(
     _blocks: list[dict[str, Any]] | None = None, _projection: QuotedProse | None = None,
     _reader_sources: dict[int, ReaderEvidenceSource] | None = None,
     _reader_metadata: dict[int, dict[str, Any]] | None = None,
+    _reader_trends: list[dict[str, int]] | None = None,
 ) -> tuple[list[ParagraphProfile], list[ChapterProfile]]:
     profile_thresholds = ProfileThresholds(flag_min_severity=thresholds.flag_min_severity)
     return ParagraphProfiler(config, thresholds=profile_thresholds, sample_text=text).profile_blocks(
         _blocks if _blocks is not None else parse_markdown_blocks(text, config, _quote_lines=True),
         evidence=evidence, include_reader_details=include_reader_details, projection=_projection,
-        reader_sources=_reader_sources, reader_metadata=_reader_metadata,
+        reader_sources=_reader_sources, reader_metadata=_reader_metadata, reader_trends=_reader_trends,
     )
 
 
@@ -195,9 +197,11 @@ def analyze_document(
         reader_sources: dict[int, ReaderEvidenceSource] | None = {} if _defer_reader_evidence else None
         reader_metadata: dict[int, dict[str, Any]] | None = {} if _defer_reader_evidence else None
         evidence: dict[int, ParagraphEvidence] | None = {} if include_evidence or _defer_reader_evidence else None
+        trends: list[dict[str, int]] = []
         paragraphs, chapters = profile_document(
             text, config, thresholds, evidence=evidence, include_reader_details=include_evidence or _defer_reader_evidence,
             _blocks=blocks, _projection=projection, _reader_sources=reader_sources, _reader_metadata=reader_metadata,
+            _reader_trends=trends if evidence is not None else None,
         )
         fingerprint = fingerprint_document(
             text, config, thresholds, metrics, _chapter_projections=chapter_projections,
@@ -213,7 +217,7 @@ def analyze_document(
         return DocumentAnalysis(
             metrics, paragraphs, chapters, fingerprint, None if _defer_reader_evidence else evidence,
             paragraph_layers, available_layers, projection, chapter_projections,
-            evidence if _defer_reader_evidence else None, reader_sources, reader_metadata,
+            evidence if _defer_reader_evidence else None, reader_sources, reader_metadata, trends,
         )
     except Exception as exc:
         duration_ms = int((time.monotonic() - started) * 1000)

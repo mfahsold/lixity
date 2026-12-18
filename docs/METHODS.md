@@ -921,6 +921,26 @@ attribution or historical-accuracy judgment.
 
 ## 9. Paragraph layers (within-chapter colouring)
 
+### Reader trends (unreleased)
+
+The interactive reader sums the counted numerators and denominators across
+profiled paragraphs before division. Quoted and function words use word totals.
+Short sentences use the configured short maximum inclusively. Longer sentences
+exceed the medium maximum. These shares, selected sentence openings and
+high-function-word sentences use the count of sentences with tokens.
+Mean length divides sentence words by sentence count. Pattern rates display
+hits per 1,000 words alongside the underlying counts. Tense cues, speech tags,
+indirect speech and repeated-word occurrences use counts. Percentages use a
+fixed 0–100 scale. Other bars use the largest value across the book at the
+same level (paragraph or chapter).
+
+The adjacent-paragraph value counts distinct lowercased tokens of at least four
+characters present in both paragraphs, excluding function words and the
+language-specific frequent-word exclusions. Each chapter starts a new sequence.
+Totals sum the pairwise counts. Custom words count exact matches in displayed
+paragraph text after NFC normalization and lowercasing, with runs of letters,
+combining marks and numbers as tokens. Repeated query terms count once.
+
 Each chapter supplies its own reference from at least three eligible
 paragraphs. The comparison subtracts the chapter's median and divides by
 the chapter scale. The scale is $1.4826 \cdot \mathrm{MAD}$ when MAD is

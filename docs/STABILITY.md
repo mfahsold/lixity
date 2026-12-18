@@ -10,6 +10,13 @@ review, not a prose grade.
 
 ## Scope of linguistic use
 
+Reader trends (unreleased) describe the profiled paragraphs. Headings, preambles,
+unmapped material or differing sentence boundaries can change the denominator
+relative to a whole-document analysis. Quotation marks can include thoughts or
+titles. Small denominators magnify changes. Counts of tense cues do not
+establish a paragraph's narrative tense. Adjacent words can be deliberate
+repetition. A custom search splits hyphens and apostrophes and uses no stemming.
+
 German passive cues can include adjectival states, active perfects and
 ambiguous participles. Long gaps, unusual capitalization, coordination and
 unlisted verbs can hide real passives. Compare revisions using the same cue

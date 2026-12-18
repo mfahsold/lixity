@@ -120,3 +120,4 @@ class DashboardRenderInput:
     paragraph_evidence: Mapping[int, Mapping[str, Any]] | None = None
     content: DashboardContent = field(default_factory=DashboardContent)
     paragraph_available_layers: frozenset[str] | None = None
+    reader_trends: Sequence[Mapping[str, int]] = ()

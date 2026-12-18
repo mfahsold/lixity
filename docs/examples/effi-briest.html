@@ -5519,6 +5519,58 @@ body.lixity-workspace.reader-focus {
   .manuscript-reader-controls #workbench-overview-open { flex-basis: 4.5rem; line-height: 1.15; padding-inline: 0; }
 }
 
+/* Absolute paragraph values and chapter navigation share one scale per scope. */
+#reader-trend { min-width: 0; max-width: 100%; }
+#reader-trend > summary { white-space: normal; overflow-wrap: anywhere; }
+#reader-trend .reader-settings-body { width: 26rem; grid-template-columns: minmax(0, 1fr); }
+#reader-trend input[type=text] { width: 100%; }
+.trend-list { display: grid; gap: .35rem; }
+.trend-link, .trend-badge {
+  background: linear-gradient(to right, color-mix(in srgb, var(--accent) 16%, transparent) var(--trend-fill), transparent 0);
+  font: inherit; color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: .35rem .5rem; text-align: start; overflow-wrap: anywhere;
+}
+.trend-link { cursor: pointer; min-height: 2.75rem; }
+.trend-link[aria-current], .trend-link:hover { border-color: var(--accent); }
+.trend-section, .trend-badge { display: none; }
+.manuscript-reading.workbench-analysis:not(.workbench-overview, .reader-focus, .manuscript-writing) .trend-section:not(:empty) {
+  display: grid; width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: .3rem;
+  margin-block: .5rem; font: var(--text-small)/1.4 system-ui;
+}
+.manuscript-reading.workbench-analysis:not(.workbench-overview, .reader-focus, .manuscript-writing) .trend-badge {
+  display: block; width: fit-content; max-width: 100%; margin-bottom: .3rem;
+  font: .78rem/1.35 system-ui; font-variant-numeric: tabular-nums; user-select: none;
+}
+.trend-track { display: flex; overflow-x: auto; gap: 2px; padding: 3px; }
+.trend-point {
+  cursor: pointer; flex: 1 0 1.5rem; min-height: 2.5rem; border: 0; border-radius: 3px;
+  background: linear-gradient(to top, var(--accent) var(--trend-fill), color-mix(in srgb, var(--accent) 9%, transparent) 0);
+}
+.trend-point:hover { outline: 1px solid var(--accent); }
+.trend-section:empty, .trend-list[hidden], #reader-trend [hidden] { display: none; }
+#reader-trend .trend-list { overflow-y: auto; max-height: 36dvh; position: relative; }
+#reader-trend select { max-width: 100%; }
+@container reader-tools (max-width: 54rem) {
+  #reader-trend > summary { padding-inline: .35rem 1.15rem; }
+  #reader-trend > summary::after { inset-inline-end: .4rem; }
+  .reader-analysis-controls:has(#reader-trend) #style-layer { min-width: 0; max-width: 12rem; }
+}
+@media (min-width: 601px) {
+  @container reader-tools (min-width: 33rem) and (max-width: 68rem) {
+    .reader-analysis-controls:has(#reader-trend):not(:has(.reader-analysis-options[open])) {
+      flex-wrap: nowrap;
+    }
+    .reader-analysis-controls:has(#reader-trend) .metric-layer-control {
+      flex: 1 1 10rem; min-inline-size: 7rem;
+    }
+    .reader-analysis-controls:has(#reader-trend) .ctl-select { min-width: 0; width: 100%; }
+    .reader-analysis-controls:has(#reader-trend) #style-layer { width: 100%; min-width: 0; }
+    .reader-analysis-controls:has(#reader-trend) .reader-outlier-navigation output { max-width: 7rem; }
+    .reader-analysis-controls:has(#reader-trend) .reader-outlier-navigation { flex-shrink: 0; }
+  }
+}
+.trend-point[aria-current] { outline: 2px solid var(--fg); outline-offset: 1px; }
+
 /* Exact saved decision and dossier records in the existing Review surface. */
 .research-decision-review { margin-block: var(--space-3); border-block-start: 1px solid var(--line); padding-block-start: var(--separator-space); }
 .research-decision-review > summary,

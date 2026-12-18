@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Follow quoted words and other measurements from a manuscript total through
+  chapters to individual paragraphs. Compare absolute values alongside local
+  outliers, explore sentence openings and lengths, or check a temporary word
+  list without changing the manuscript.
+
 - Link overview measurements to the relevant report, column or style band.
   Return to the original tile and consult individual formula guides when
   a chapter breakdown is unavailable.

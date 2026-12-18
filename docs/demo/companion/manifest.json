@@ -7,7 +7,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-18T18:02:25.612279+00:00",
+  "created_at": "2026-12-18T19:12:15.326254+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -21,8 +21,8 @@
   "entrypoint": "index.html",
   "files": {
     "assets/publication.css": {
-      "byte_length": 310547,
-      "sha256": "3df1ce70b3b0e99e9def48347a8ce70afbb4926251c02b46765d0e773ebe8ebf"
+      "byte_length": 313672,
+      "sha256": "b714238616b1c2dbc5a1d976cc862c6e5673676893155d0cdce51a4aace17e05"
     },
     "assets/publication.js": {
       "byte_length": 837049,
@@ -41,8 +41,8 @@
       "sha256": "993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64"
     },
     "index.html": {
-      "byte_length": 283857,
-      "sha256": "f23aeebf15fea0cf2aae2e725f31d64fbb0664b42af70c895f88a527ff530bc7"
+      "byte_length": 284520,
+      "sha256": "e170fea71f01bec38c1f20714787c6c79d1e58ff0a1c40dccd59becc4a3de419"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -91,13 +91,13 @@
   "mode": "companion",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:1e0cc3db-a423-4ce3-bc76-c0fb4eb01c84",
+    "id": "urn:uuid:48aea1dd-bcc4-4f3c-98da-69a6d82de77e",
     "language": "en",
     "title": "Warehouse 4 — a reader's companion"
   },
   "publication": {
     "entry_count": 6,
-    "identity": "680aa36861c28b0f115411a77ae94ffbd822d5fce4c57aeb6a93604ef269fef5",
+    "identity": "1175052f3383cb44f68c4f68c145e9a9105fa4a001cc818efa208fbfbf8fad4d",
     "max_chapter": 3,
     "profile": "readers"
   },
