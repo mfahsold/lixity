@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-18T10:33:14.435406+00:00",
+  "created_at": "2026-12-18T13:43:14.140643+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,12 +38,12 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 347091,
-      "sha256": "b78b045b74823965f75b3715128557d8db89d2efb04575aba73ccaf2a5d0c6bf"
+      "byte_length": 347303,
+      "sha256": "295e77a734ca7b7b2b5a5861a9a838972843bd8a2b70d8aca23c6575b560bdba"
     },
     "assets/report.js": {
-      "byte_length": 1491825,
-      "sha256": "7d43efa89bb55614cbac65c106a70f57bb4cbed9f748c002883b25ea87bdf016"
+      "byte_length": 1496654,
+      "sha256": "6e0b980f066043f6e1256b959995717089580b1d2c3f4fafd09aacf6f9985e20"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -82,8 +82,8 @@
       "sha256": "f564ed9d8d73fafd78ec32018f101d23cdb6607e205368e13a0e3766b2f719f1"
     },
     "assets/teleprompter.js": {
-      "byte_length": 55455,
-      "sha256": "9c4d03c4553333e86754c70182644888174758d4f0a8717a5e1cfe0ba78c4a6f"
+      "byte_length": 56329,
+      "sha256": "c6f54c585474f97820c82c52bce0a0a0ad68166c13af0ad947be8167d4bb22a5"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -126,8 +126,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 1746990,
-      "sha256": "e0d4e638d0d3b68224650ea998ae907ca0688ea432148ef2b883d09d8faac0f0"
+      "byte_length": 1748059,
+      "sha256": "5b7ae26c9456dab2e0861f60caf4da7309eee9859affb06014ce87146c67a473"
     }
   },
   "manuscript": {
@@ -137,14 +137,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:0e5a2239-6bb2-445e-8e75-63dd21a98af9",
+    "id": "urn:uuid:bea2106e-b209-4112-b42c-8fdfa3754551",
     "language": "de",
     "title": "Die Kiste an Schuppen 4"
   },
   "research": {
     "included": true,
     "revision_count": 89,
-    "snapshot": "31d2a4274a454bf87e5dfc0a8f3163e6cdbacdce08133e881b4f52670d8fb47f"
+    "snapshot": "57492c595bf68e8868acc227a3c23a95e27d7da1c9d07c7ac34405a89e8bf568"
   },
   "schema_version": "lixity-read-only-site/1"
 }

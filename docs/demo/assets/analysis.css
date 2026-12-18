@@ -3007,6 +3007,9 @@ body[data-read-only="true"] [data-requires-live] { display: none !important; }
 .motif-occurrence-groups { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
 .motif-occurrence-group { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); background: var(--surface); }
 .motif-occurrence-group > summary { cursor: pointer; font-weight: var(--weight-semibold); }
+#settings-corpus-details > fieldset + fieldset { margin-block-start: var(--space-3); }
+.motif-word-settings { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.motif-word-settings > p { flex-basis: 100%; }
 .motif-occurrence-actions { margin: var(--space-2) 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .motif-occurrence-list { margin: var(--space-2) 0 0; padding-inline-start: 1.2rem; display: flex; flex-direction: column; gap: var(--space-2); }
 .motif-occurrence-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

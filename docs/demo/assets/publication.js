@@ -1876,7 +1876,7 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
   });
 
   document.addEventListener("focusin", function(e) {
-    if (activatingAction && dismissAction(e.target)) return;
+    if ((activatingAction || document.body.hasAttribute("data-restoring-reader-focus")) && dismissAction(e.target)) return;
     // Opening a panel can transfer focus after the click has completed.
     // Leave its first line clear until the user actually points at Close.
     if (e.target.matches(".ctl-dismiss")) {
@@ -2171,7 +2171,7 @@ document.addEventListener("click", function(event) {
 document.addEventListener("keydown", function(event) {
   if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
   // Let selects and temporary overlays manage their own Escape behavior.
-  if (event.target.closest("select, [role=dialog], dialog, [role=listbox]")) return;
+  if (event.target.closest("select, #set-hidden-words, #set-starter-words, [role=dialog], dialog, [role=listbox]")) return;
   var disclosure = event.target.closest("details[open]");
   if (!disclosure) return;
   event.preventDefault();
@@ -5214,7 +5214,7 @@ if (settingsForm) {
     settingsForm.querySelector("#starter-editor").hidden = starterChoice.value !== "custom";
   });
   settingsForm.addEventListener("input", function() {
-    settingsForm.querySelectorAll("input").forEach(function(input) { input.setCustomValidity(""); });
+    settingsForm.querySelectorAll("input, #set-language").forEach(function(input) { input.setCustomValidity(""); });
   });
   settingsForm.addEventListener("submit", function(event) {
     event.preventDefault();
@@ -5352,11 +5352,12 @@ function addFrequentNames(field, names) {
     field.value = [field.value.trimEnd(), ...additions].filter(Boolean).join("\n");
     field.dispatchEvent(new Event("input", {bubbles:true}));
   }
-  field.focus();
+  field.focus({preventScroll:true});
+  field.scrollIntoView({block:"center", behavior:"instant"});
 }
 
 function wordListValues(field) {
-  return field.value.split(/\s+/u).filter(Boolean);
+  return field.value.normalize("NFC").split(/[,\s]+/u).filter(Boolean);
 }
 
 function collectStarterChanges(settings, choice, payload, submitted) {
@@ -5424,6 +5425,10 @@ async function submitSettings() {
   if (window.LixityRegisterSettings) Object.assign(payload, window.LixityRegisterSettings.readChanges());
   if (window.LixityPublicationSettings) Object.assign(payload, window.LixityPublicationSettings.readChanges());
   var submittedCorpusFields = collectCorpusChanges(settings, payload);
+  var language = settings.querySelector("#set-language");
+  var changingLists = payload.starter_preset || payload.frequent_word_exclusions;
+  language.setCustomValidity(changingLists && language.value !== "auto" && language.value !== settings.dataset.wordLanguage
+    ? uiLabel("settings_language_lists_separate") : "");
   var submittedGroups = collectProjectDefaults(settings, payload);
   if (locationMode && locationMode.value) {
     var configured = locationNames.value.split("\n").map(function(name) { return name.trim(); }).filter(Boolean);
@@ -10639,8 +10644,37 @@ if (researchRevisionDialog) {
         }
         return field.value !== field.defaultValue;
       });
-    }
+    },
+    syncDesktopDirty: function() { syncResearchDesktopDirty(); }
   };
+  var lastResearchDesktopDirty = false;
+  function syncResearchDesktopDirty() {
+    var next = Boolean(window.LixityResearchDrafts.hasPendingWork());
+    if (window.LixityDesktopBridge && typeof window.LixityDesktopBridge.setDirtySource === "function") {
+      window.LixityDesktopBridge.setDirtySource("research", next);
+      lastResearchDesktopDirty = next;
+    } else if (next !== lastResearchDesktopDirty && window.lixityDesktop &&
+        typeof window.lixityDesktop.setDirtyState === "function") {
+      lastResearchDesktopDirty = next;
+      window.lixityDesktop.setDirtyState({source: "research", dirty: next}).catch(function() {
+        lastResearchDesktopDirty = !next;
+        window.LixityLog?.warn("Desktop research dirty state sync failed");
+      });
+    }
+  }
+  function scheduleResearchDesktopDirty() {
+    queueMicrotask(syncResearchDesktopDirty);
+  }
+  ["input", "change"].forEach(function(eventName) {
+    researchRevisionDialog.addEventListener(eventName, syncResearchDesktopDirty);
+  });
+  var researchManagerRoot = document.getElementById("research-manager");
+  if (researchManagerRoot) {
+    ["input", "change", "reset", "submit"].forEach(function(eventName) {
+      researchManagerRoot.addEventListener(eventName, scheduleResearchDesktopDirty);
+    });
+    researchManagerRoot.addEventListener("click", scheduleResearchDesktopDirty);
+  }
   window.addEventListener('beforeunload', function(event) {
     if (document.body.dataset.editorRevision && window.LixityResearchDrafts.hasPendingWork()) { event.preventDefault(); event.returnValue = ''; }
   });
@@ -11306,6 +11340,7 @@ if (researchRevisionDialog) {
     revisionMerge.querySelectorAll("input").forEach(function(input) { input.disabled = pending; });
     revisionMergeApply.disabled = pending || !revisionState.merge ||
       revisionState.merge.preview.conflicts.some(function(item) { return !revisionState.merge.resolutions[item.field]; });
+    syncResearchDesktopDirty();
   }
 
   function revisionMergeValue(value, name, kind, envelope) {
@@ -11456,6 +11491,7 @@ if (researchRevisionDialog) {
       return entry.operation.kind === revisionState.kind && entry.operation.id === revisionState.id;
     });
     revisionBatchAdd.textContent = uiLabel(queued ? "research_revision_batch_replace" : "research_revision_batch_add");
+    syncResearchDesktopDirty();
   }
 
   function revisionBatchStatus(message, error) {
@@ -11469,6 +11505,7 @@ if (researchRevisionDialog) {
     revisionBatchDialog.querySelectorAll("button").forEach(function(button) { button.disabled = pending; });
     revisionBatchCheck.disabled = pending || !revisionBatch.entries.length;
     revisionBatchApply.disabled = pending || !revisionBatch.preview;
+    syncResearchDesktopDirty();
   }
 
   function revisionBatchRender() {
@@ -11763,6 +11800,7 @@ if (researchRevisionDialog) {
     revisionState.historyEnvelope = null;
     if (revisionState.kind === "dossier") revisionState.current = null;
     if (revisionState.staged) revisionSetStage(false);
+    syncResearchDesktopDirty();
   });
   researchRevisionDialog.addEventListener("cancel", function(event) {
     if (revisionState.pending || revisionWithdrawalPending()) event.preventDefault();
