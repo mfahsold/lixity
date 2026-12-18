@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Open literary analyses directly in the matrix, rhythm, scenes, surface
+  signals and motifs reports. Follow a quotation or example to its exact
+  highlighted range and return to the originating control.
+
 - Explore literary traces in the local analysis reader. Compare saved
   revisions, inspect chapter and scene rhythms, review recurring phrases
   and language cues, and follow motifs and ending echoes to passages

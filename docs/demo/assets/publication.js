@@ -782,6 +782,9 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
       parts.previous.setAttribute("aria-label", config.prevLabel || _uiLabel("evidence_previous"));
       parts.next.setAttribute("aria-label", config.nextLabel || _uiLabel("evidence_next"));
       parts.close.setAttribute("aria-label", config.closeLabel || _uiLabel("evidence_close"));
+      for (const control of [parts.previous, parts.next, parts.close]) {
+        control.dataset.help = control.getAttribute("aria-label");
+      }
       parts.previous.onclick = config.onPrev || null;
       parts.next.onclick = config.onNext || null;
       parts.previous.disabled = Boolean(config.previousDisabled);
@@ -2455,7 +2458,7 @@ function scrollAndFlash(target, options) {
   var block = options.block || "start";
   // A tall passage cannot fit below sticky controls. "nearest" may align its
   // bottom and hide its beginning underneath them; preserve the reading start.
-  if (block === "nearest" && target.closest("#chapters") &&
+  if ((block === "nearest" || block === "center") && target.closest("#chapters") &&
       target.getBoundingClientRect().height > innerHeight - parseFloat(target.style.scrollMarginTop)) block = "start";
   if (window.LixityComponents && typeof window.LixityComponents.scrollIntoViewSafe === "function") {
     window.LixityComponents.scrollIntoViewSafe(target, { behavior: behavior, block: block });
@@ -2463,10 +2466,11 @@ function scrollAndFlash(target, options) {
     target.scrollIntoView({ behavior: behavior, block: block, inline: "nearest" });
   }
   if (typeof scheduleOutlierNavigation === "function") scheduleOutlierNavigation();
-  flashOnArrival(target, behavior === "smooth", distant && function(rect, visible) {
-    var margin = parseFloat(target.style.scrollMarginTop);
-    if (visible && (block !== "start" || rect.top >= margin - 1)) return false;
+  flashOnArrival(target, behavior === "smooth", target.closest("#chapters, .lt-inline") && function(rect, visible) {
     setPassageScrollMargin(target);
+    var margin = parseFloat(target.style.scrollMarginTop);
+    if (visible && rect.top >= margin - 1 &&
+        (block !== "center" || rect.bottom <= innerHeight || rect.height > innerHeight - margin)) return false;
     target.scrollIntoView({behavior: "instant", block: block, inline: "nearest"});
     return true;
   });

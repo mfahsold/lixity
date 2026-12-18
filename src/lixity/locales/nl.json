@@ -1,6 +1,10 @@
 {
   "trace_forms": "Zoek ook woordvormen gescheiden door |. De bogen verbinden de getoonde voorbeelden.",
-  "trace_title": "Literaire sporen",
+  "trace_scope": "Vergelijken per",
+  "trace_metric": "Meetwaarde",
+  "trace_opening": "Begin",
+  "trace_closing": "Slot",
+  "trace_jump": "Open de gemarkeerde passage in het manuscript. Sluit om terug te keren naar het voorbeeld.",
   "trace_revisions": "Versies",
   "trace_rhythm": "Ritme",
   "trace_patterns": "Zinspatronen",

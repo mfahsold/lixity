@@ -415,8 +415,10 @@
     C.renderJumpBar(motifBar, {
       visible: true,
       labelClass: "motif-selection-label",
-      label: L("mot_selected_prefix") + " " + activeMotif.label + " · " + pos,
-      closeLabel: L("mot_clear_selection"),
+      label: (activeMotif.group === null ? "" : L("mot_selected_prefix") + " ") + activeMotif.label + " · " + pos,
+      previousDisabled: activeMotif.occurrences.length === 1,
+      nextDisabled: activeMotif.occurrences.length === 1,
+      closeLabel: activeMotif.group === null ? L("quote_close") : L("mot_clear_selection"),
       onPrev: function () { stepMotifOccurrence(-1); },
       onNext: function () { stepMotifOccurrence(1); },
       onClose: function () { clearMotifSelection(true); }
@@ -484,7 +486,8 @@
     refreshParagraphMotifMarks();
     renderMotifBar();
     var targetMark = panel.querySelector("mark.motif-hit-current") || panel.querySelector("mark.motif-hit") || panel;
-    scrollAndFlash(targetMark, { block: "center" });
+    scrollAndFlash(targetMark, { block: "center", behavior: "instant" });
+    window.LixityReader?.selectTrendPassage(panel);
   }
 
   function stepMotifOccurrence(dir) {
@@ -511,6 +514,20 @@
     });
     return verified;
   }
+
+  // Use the reader's verified Unicode ranges, return action and keyboard navigation.
+  window.LixityReadRanges = function (label, ranges, selected, origin) {
+    var occurrences = ranges.map(function ([index, start, end, quote]) {
+      var paragraph_id = "p-" + index;
+      var start_line = Number(document.getElementById(paragraph_id)?.dataset.start);
+      return { paragraph_id, start_line, start, end, quote, offset_unit: "unicode_codepoint" };
+    });
+    var verified = verifiedMotifOccurrences(occurrences);
+    var index = verified.findIndex(item => item.sourceIndex === selected);
+    if (index < 0) return false;
+    selectMotifSequence(null, label, verified, index, origin);
+    return true;
+  };
 
   function selectMotifSequence(group, labelText, occurrences, jumpIndex, origin) {
     if (!occurrences.length) return;

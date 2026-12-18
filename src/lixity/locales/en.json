@@ -1,6 +1,10 @@
 {
   "trace_forms": "Search your own word forms separated by |. Arcs connect the examples shown.",
-  "trace_title": "Literary traces",
+  "trace_scope": "Compare by",
+  "trace_metric": "Measure",
+  "trace_opening": "Opening",
+  "trace_closing": "Closing",
+  "trace_jump": "Open the highlighted passage in the manuscript. Close to return to the example.",
   "trace_revisions": "Revisions",
   "trace_rhythm": "Rhythm",
   "trace_patterns": "Phrase patterns",

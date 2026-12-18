@@ -77,7 +77,16 @@ with LoopbackServer(handler) as server:
       assert(await modal.evaluate(e => e.scrollWidth <= e.clientWidth));
       await modal.screenshot({path: path.join(dir, width + ".png")});
     }
-    await modal.getByText("Schließen").click();
+    await queue.selectOption({index: 1});
+    await modal.getByText("Im Manuskript ansehen").click();
+    const selected = p.locator("mark.motif-hit-current").first();
+    await selected.waitFor();
+    assert(await selected.evaluate(el => {
+      const prefix = new Range();
+      prefix.selectNodeContents(el.closest("p"));
+      prefix.setEndBefore(el);
+      return prefix.toString().includes("I quit");
+    }));
     assert.equal(await p.locator("#reader-trend option[value=q_book]").count(), 1);
     await p.selectOption("#style-layer", "dialogue", {force: true});
     await p.waitForSelector(".quote-hint", {state: "attached"});

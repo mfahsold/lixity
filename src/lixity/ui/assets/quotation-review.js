@@ -108,11 +108,13 @@
     choice.onchange = update;
     update();
     button(body, uiLabel("triage_read"), function () {
-      var panel = document.getElementById("p-" + row.paragraph);
-      opener = panel;
+      var origin = opener;
+      opener = null;
       dialog.close();
-      scrollAndFlash(panel, {analysisVisible: true, behavior: "instant", block: "center"});
-      window.LixityReader?.selectTrendPassage(panel);
+      if (!window.LixityReadRanges(label("review"), [[row.paragraph, row.start, row.end, row.quote]], 0, origin)) {
+        open(null, null, origin, row);
+        status.textContent = uiLabel("evidence_unavailable");
+      }
     });
     add(body, "p", label("help"));
   }

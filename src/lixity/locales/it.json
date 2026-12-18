@@ -1,6 +1,10 @@
 {
   "trace_forms": "Cerca anche varianti separate da |. Gli archi collegano gli esempi mostrati.",
-  "trace_title": "Tracce letterarie",
+  "trace_scope": "Confronta per",
+  "trace_metric": "Misura",
+  "trace_opening": "Inizio",
+  "trace_closing": "Fine",
+  "trace_jump": "Apri il passo evidenziato nel manoscritto. Chiudi per tornare all’esempio.",
   "trace_revisions": "Versioni",
   "trace_rhythm": "Ritmo",
   "trace_patterns": "Costruzioni",

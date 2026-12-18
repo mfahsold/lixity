@@ -1,6 +1,10 @@
 {
   "trace_forms": "Auch eigene Wortformen suchen, getrennt durch |. Die Bögen verbinden die angezeigten Beispiele.",
-  "trace_title": "Literarische Spuren",
+  "trace_scope": "Vergleichsebene",
+  "trace_metric": "Messwert",
+  "trace_opening": "Einstieg",
+  "trace_closing": "Schluss",
+  "trace_jump": "Markierte Stelle im Manuskript öffnen. Schließen führt zurück zum Beispiel.",
   "trace_revisions": "Fassungen",
   "trace_rhythm": "Rhythmus",
   "trace_patterns": "Satzmuster",

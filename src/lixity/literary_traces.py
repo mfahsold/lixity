@@ -122,6 +122,29 @@ def _markers(paragraphs: list[ParagraphProfile], evidence: dict[int, Any]) -> li
             for (kind, context, name), hits in sorted(groups.items(), key=lambda pair: -len(pair[1]))]
 
 
+def _scene_rows(text: str, config: CorpusConfig, settings: Any,
+                paragraphs: list[ParagraphProfile]) -> list[dict[str, Any]]:
+    edges: dict[str, list[tuple[int, int, int, str]]] = {}
+    scenes = scene_report(text, config, settings,
+                          _include_draft_evidence=True, _passage_edges=edges)
+    indices: dict[int, list[int]] = defaultdict(list)
+    for i, paragraph in enumerate(paragraphs):
+        indices[paragraph.chapter_num].append(i)
+
+    def anchors(scene: dict[str, Any]) -> list[list[int]]:
+        chapter = indices[scene["chapter"]]
+        result = []
+        for ordinal, start, end, prose in edges.get(scene["id"], []):
+            if not 0 <= ordinal < len(chapter) or paragraphs[chapter[ordinal]].text != prose:
+                return []
+            result.append([chapter[ordinal], start, end])
+        return result
+
+    return [{"id": s["id"], "name": s["scene_title"], "words": s["words"], "asl": s["features"]["asl"],
+             "short": s["features"]["staccato_pct"], "opening": s["opening"][:210],
+             "anchors": anchors(s), "closing": s["closing"][-210:]} for s in scenes["items"]]
+
+
 def literary_traces(store: ManuscriptStore, expected: str, base: str | None = None) -> dict[str, Any]:
     text, digest = FileUtils.read_source_snapshot(str(store.source))
     if digest != expected:
@@ -144,7 +167,6 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
     totals: dict[int, Counter[str]] = defaultdict(Counter)
     for paragraph, row in zip(paragraphs, trends, strict=True):
         totals[paragraph.chapter_num].update(row)
-    scenes = scene_report(text, config, store.project_config.get("scene_analysis"), _include_draft_evidence=True)
     frames, words = _lexical(paragraphs, language)
     configured = _configured(store, config, paragraphs, digest)
     last = chapters[-1].num if chapters else None
@@ -156,9 +178,7 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
                    "short": (100 * totals[ch.num]["short"] / totals[ch.num]["asl"]
                              if totals[ch.num]["asl"] else None)} for ch in chapters],
         positions=[p.chapter_num for p in paragraphs],
-        scenes=[{"id": s["id"], "name": s["scene_title"], "words": s["words"], "asl": s["features"]["asl"],
-                 "short": s["features"]["staccato_pct"], "opening": s["opening"][:210],
-                 "closing": s["closing"][-210:]} for s in scenes["items"]],
+        scenes=_scene_rows(text, config, store.project_config.get("scene_analysis"), paragraphs),
         patterns=_returns(frames, paragraphs), markers=_markers(paragraphs, evidence),
         motifs=configured + _returns(words, paragraphs),
         ending=final + _returns(frames, paragraphs, ending=True) + _returns(words, paragraphs, ending=True),

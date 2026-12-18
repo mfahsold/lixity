@@ -1,6 +1,10 @@
 {
   "trace_forms": "Recherchez des variantes séparées par |. Les arcs relient les exemples affichés.",
-  "trace_title": "Traces littéraires",
+  "trace_scope": "Comparer par",
+  "trace_metric": "Mesure",
+  "trace_opening": "Début",
+  "trace_closing": "Fin",
+  "trace_jump": "Ouvrez le passage surligné dans le manuscrit. Fermez pour revenir à l’exemple.",
   "trace_revisions": "Versions",
   "trace_rhythm": "Rythme",
   "trace_patterns": "Tournures",

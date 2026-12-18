@@ -35,6 +35,8 @@ def store(tmp_path):
 def test_trace_groups_and_offsets(store):
     report = literary_traces(store, sha256(TEXT.encode()).hexdigest())
     assert len(report["chapters"]) == 2 and len(report["scenes"]) == 3
+    assert [s["anchors"][0][0] for s in report["scenes"]] == [0, 1, 2]
+    assert report["scenes"][0]["anchors"][1][1] == len("Der Hafen riecht nach Salz. ")
     assert report["revisions"] == [] and not store.directory.exists()
     assert any(g["name"] == "riecht nach" for g in report["patterns"])
     assert {g["context"] for g in report["markers"] if g["name"] == "sehe"} == {"inside", "outside"}

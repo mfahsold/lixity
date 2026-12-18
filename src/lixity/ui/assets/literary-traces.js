@@ -3,14 +3,12 @@
   "use strict";
   const flags = document.getElementById("flags");
   const token = document.body.dataset.manuscriptProjectToken;
-  const menu = document.getElementById("reader-trend");
   if (!token || flags?.dataset.reviewCapable !== "true" || window.LixitySite.readOnly) return;
   const locale = document.documentElement.lang || "en";
   const label = key => uiLabel("trace_" + key);
   const number = (value, digits = 1) => Number.isFinite(value) ?
     value.toLocaleString(locale, {maximumFractionDigits: digits}) : "—";
   const readings = new Map();
-  let tab = "rhythm", data, serial = 0, opener;
   function add(host, tag, text, cls) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -19,122 +17,127 @@
     return node;
   }
   function button(host, text, action, cls) {
-    const node = add(host, "button", text, cls);
+    const node = add(host, "button", text, cls || "ctl ctl-sm");
     node.type = "button";
     node.onclick = action;
     return node;
   }
   function select(host, title, entries, change) {
-    const node = add(host, "select");
+    const field = add(host, "label", title, "ctl-note");
+    const node = add(field, "select", null, "ctl");
+    node.dataset.help = title;
+    function describeChoice() {
+      node.dataset.help = title + " · " + node.selectedOptions[0].text;
+    }
     node.setAttribute("aria-label", title);
     for (const [value, name] of entries) node.add(new Option(name, value));
-    node.onchange = () => change(node.value);
+    describeChoice();
+    node.onchange = () => { describeChoice(); change(node.value); };
     return node;
   }
-  const dialog = add(document.body, "dialog");
-  dialog.id = "literary-traces";
-  dialog.setAttribute("aria-label", label("title"));
-  const head = add(dialog, "div", null, "lt-row");
-  add(head, "strong", label("title"));
-  button(head, uiLabel("quote_close"), () => dialog.close());
-  const nav = add(dialog, "div", null, "lt-nav");
-  const status = add(dialog, "p");
-  status.setAttribute("role", "status");
-  const body = add(dialog, "div", null, "lt-body");
-  const tabs = ["revisions", "rhythm", "patterns", "markers", "motifs", "ending"];
-  const buttons = tabs.map(key => button(nav, label(key), () => {tab = key; render();}));
-  dialog.onclose = () => {
-    serial++;
-    data = null;
-    body.replaceChildren();
-    opener?.focus({preventScroll:true});
+  const destinations = {
+    revisions: "matrix", rhythm: "pacing", patterns: "motifs",
+    markers: "showing", motifs: "motifs", ending: "scenes"
   };
-  async function load(base) {
-    const request = ++serial;
-    status.textContent = uiLabel("editor_compare_metrics_loading");
-    try {
-      const result = await window.LixityComponents.postJson((document.body.dataset.api || "") + "/analysis-review",
-        {project_token:token, literary_traces:"read", ...(base ? {base} : {})});
-      if (request !== serial || !dialog.open) return;
-      if (!result.ok || document.body.dataset.manuscriptProjectToken !== token ||
-          (base && (result.source_sha256 !== data.source_sha256 || result.base !== base))) throw new Error();
-      if (base) {
-        status.textContent = label("revisions_hint");
-        comparison(result.previous);
-      } else {
-        data = result;
-        render();
-      }
-    } catch {
-      if (request === serial) status.textContent = label("error");
-    }
+  const digest = document.body.dataset.manuscriptSourceSha256;
+  let pending, data;
+  function current() {
+    return token === document.body.dataset.manuscriptProjectToken &&
+      digest === document.body.dataset.manuscriptSourceSha256;
   }
-  function open(event) {
-    opener = event.currentTarget;
-    if (menu?.open) {
-      menu.open = false;
-      opener = menu.querySelector("summary");
-    }
-    nav.hidden = true;
-    dialog.showModal();
-    load();
+  for (const [tab, id] of Object.entries(destinations)) {
+    const section = document.getElementById(id) || document.getElementById("analysis-measurements");
+    if (section) mount(section, tab);
   }
-  const launch = button(flags, label("title"), open, "lt-open");
-  flags.querySelector("h2")?.after(launch);
-  const controls = menu?.querySelector(".reader-settings-body");
-  if (controls) controls.prepend(button(controls, label("title"), open, "lt-open"));
 
-  const overview = document.querySelector(".workbench-overview-actions");
-  if (overview) button(overview, label("title"), open, "ctl lt-open");
-
-  function render() {
-    serial++;
-    nav.hidden = false;
-    buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(tabs[i] === tab)));
-    status.textContent = label(tab + "_hint");
-    body.replaceChildren();
-    if (tab === "revisions") revisions();
-    else if (tab === "rhythm") rhythm();
-    else catalogue();
-    add(body, "small", label("help"), "lt-note");
-    dialog.scrollTop = 0;
-  }
-  function revisions() {
-    const revisions = data.revisions.map(r => [r.revision,
-      new Date(r.created_at * 1000).toLocaleString(locale) + " · " + r.revision.slice(0, 8)]);
-    if (!revisions.length) add(body, "p", label("nosave"));
-    else select(body, label("revisions"), revisions, value => {
-      body.querySelector(".lt-table").replaceChildren();
-      load(value);
-    });
-    add(body, "div", null, "lt-table");
-    if (revisions.length) load(revisions[0][0]);
-    else comparison(null);
-  }
-  function comparison(previous) {
-    const host = body.querySelector(".lt-table");
-    if (!previous && data.revisions.length) add(host, "p", label("missing"));
-    const heading = add(host, "div", null, "lt-row");
-    add(heading, "strong", uiLabel("editor_compare_current") + " · " + data.source_sha256.slice(0, 8));
-    for (const [key, value] of Object.entries(data.metrics)) {
-      const old = previous?.[key], digits = key === "mattr" ? 4 : 2;
-      const row = add(host, "div", null, "lt-metric");
-      add(row, "span", label(key));
-      add(row, "strong", number(old, digits) + " → " + number(value, digits));
-      const delta = Number.isFinite(old) && Number.isFinite(value) ? value - old : null;
-      add(row, "span", delta === null ? "—" : (delta > 0 ? "+" : "") + number(delta, digits));
-      const track = add(row, "div", null, "lt-track");
-      const limit = Math.max(old || 0, value || 0) || 1;
-      for (const v of [old, value]) {
-        const bar = add(track, "i");
-        if (Number.isFinite(v)) bar.style.width = 100 * v / limit + "%";
+  function mount(section, tab) {
+    let serial = 0, rendered = false;
+    const disclosure = add(section, "details", null, "panel-disclosure lt-inline");
+    disclosure.id = "trace-" + tab;
+    const anchor = section.querySelector(":scope > h2, :scope > .analysis-measurements-header");
+    if (anchor) anchor.after(disclosure);
+    const summary = add(disclosure, "summary", label(tab));
+    summary.dataset.help = label(tab + "_hint");
+    const choice = document.querySelector('[data-analysis-section-target="' + section.id + '"]');
+    if (choice) choice.dataset.help = (choice.dataset.help || choice.textContent.trim()) + " · " + label(tab);
+    const status = add(disclosure, "p", null, "ctl-note");
+    status.setAttribute("role", "status");
+    const body = add(disclosure, "div", null, "lt-body");
+    disclosure.ontoggle = () => {
+      if (!disclosure.open) serial++;
+      else if (!rendered) load();
+      else if (tab === "revisions" && !body.querySelector(".lt-table")?.childElementCount)
+        load(body.querySelector("select")?.value);
+    };
+    async function load(base) {
+      const request = ++serial;
+      status.textContent = uiLabel("editor_compare_metrics_loading");
+      try {
+        const fetchReport = () => window.LixityComponents.postJson((document.body.dataset.api || "") + "/analysis-review",
+          {project_token:token, literary_traces:"read", ...(base ? {base} : {})});
+        if (!base && !data && !pending) pending = fetchReport().finally(() => { pending = null; });
+        const result = await (base ? fetchReport() : data || pending);
+        if (request !== serial || !disclosure.open) return;
+        if (!result.ok || !current() || result.source_sha256 !== digest ||
+            (base && (result.source_sha256 !== data.source_sha256 || result.base !== base))) throw new Error();
+        if (base) {
+          status.textContent = label("revisions_hint");
+          comparison(result.previous);
+        } else {
+          data = result;
+          render();
+          rendered = true;
+        }
+      } catch {
+        if (request === serial) status.textContent = label("error");
       }
     }
+    function render() {
+      status.textContent = label(tab + "_hint");
+      body.replaceChildren();
+      if (tab === "revisions") revisions();
+      else if (tab === "rhythm") rhythm(body, status);
+      else catalogue(body, tab, status);
+      add(body, "small", label("help"), "lt-note ctl-note");
+    }
+    function revisions() {
+      const revisions = data.revisions.map(r => [r.revision,
+        new Date(r.created_at * 1000).toLocaleString(locale) + " · " + r.revision.slice(0, 8)]);
+      if (!revisions.length) add(body, "p", label("nosave"));
+      else select(body, label("revisions"), revisions, value => {
+        body.querySelector(".lt-table").replaceChildren();
+        load(value);
+      });
+      add(body, "div", null, "lt-table");
+      if (revisions.length) load(revisions[0][0]);
+      else comparison(null);
+    }
+    function comparison(previous) {
+      const host = body.querySelector(".lt-table");
+      if (!previous && data.revisions.length) add(host, "p", label("missing"));
+      const heading = add(host, "div", null, "lt-row");
+      add(heading, "strong", uiLabel("editor_compare_current") + " · " + data.source_sha256.slice(0, 8));
+      for (const [key, value] of Object.entries(data.metrics)) {
+        const old = previous?.[key], digits = key === "mattr" ? 4 : 2;
+        const row = add(host, "div", null, "lt-metric");
+        add(row, "span", label(key));
+        add(row, "strong", number(old, digits) + " → " + number(value, digits));
+        const delta = Number.isFinite(old) && Number.isFinite(value) ? value - old : null;
+        add(row, "span", delta === null ? "—" : (delta > 0 ? "+" : "") + number(delta, digits));
+        const track = add(row, "div", null, "lt-track");
+        const limit = Math.max(old || 0, value || 0) || 1;
+        for (const v of [old, value]) {
+          const bar = add(track, "i");
+          if (Number.isFinite(v)) bar.style.width = 100 * v / limit + "%";
+        }
+      }
+    }
   }
-  function rhythm() {
+
+  function rhythm(body, status) {
     const options = add(body, "div", null, "lt-row");
-    const scope = select(options, label("rhythm"), ["chapters","scenes"].map(k => [k,label(k)]), draw);
-    const metric = select(options, label("asl"), [["asl",label("asl")],["short",label("staccato_pct")]], draw);
+    const scope = select(options, label("scope"), ["chapters","scenes"].map(k => [k,label(k)]), draw);
+    const metric = select(options, label("metric"), [["asl",label("asl")],["short",label("staccato_pct")]], draw);
     const host = add(body, "div");
     function draw() {
       host.replaceChildren();
@@ -158,35 +161,41 @@
           const units = scenes ? [item] : data.scenes.filter(s => s.id.split(":")[0] === String(item.n));
           if (units.length) {
             const pair = add(detail, "div", null, "lt-pair");
-            add(pair, "blockquote", units[0].opening);
-            add(pair, "blockquote", units[units.length - 1].closing);
+            const first = units[0], last = units.at(-1);
+            const edges = [first.anchors[0], last.anchors[1]];
+            for (const [i, text] of [first.opening, last.closing].entries()) {
+              const card = add(pair, "div");
+              const title = label(i ? "closing" : "opening");
+              add(card, "strong", title);
+              add(card, "blockquote", text);
+              if (edges[i]) read(status, card, edges.filter(Boolean), edges[i], title);
+              else add(card, "small", uiLabel("evidence_unavailable"));
+            }
           }
-          const jump = scenes && document.querySelector('[data-scene-row="' + item.id + '"] a');
-          const start = data.positions.indexOf(scenes ? Number(item.id.split(":")[0]) : item.n);
-          if (jump) button(detail,uiLabel("scene_intent_open_scene"),() => {dialog.close(); jump.click();});
-          else if (start >= 0) read(detail,start);
         });
-        bar.title = desc;
+        bar.dataset.help = desc + " · " + label("rhythm_hint");
         bar.setAttribute("aria-label",desc);
         add(bar,"small",number(item[key]));
         const fill = add(bar, "i");
         fill.style.height = (item[key] || 0) / limit * 70 + "%";
-        add(bar,"small",scenes ? item.id : index + 1);
+        add(bar,"small",id);
         return bar;
       });
       bars[0].click();
     }
     draw();
   }
-  function read(host, index) {
-    const panel = document.getElementById("p-" + index);
-    if (!panel) return;
-    button(host, uiLabel("triage_read"), () => {
-      opener = panel;
-      dialog.close();
-      scrollAndFlash(panel, {analysisVisible:true, behavior:"instant", block:"center"});
-      window.LixityReader?.selectTrendPassage(panel);
+  function read(status, host, hits, hit, title) {
+    const unique = [...new Map(hits.map(item => [item.join("/"), item])).values()];
+    const selected = unique.findIndex(item => item.join("/") === hit.join("/"));
+    const control = button(host, uiLabel("triage_read"), () => {
+      const ranges = unique.map(([i,a,b]) => [i,a,b,Array.from(paragraphContent["p-"+i]?.[0] || "").slice(a,b).join("")]);
+      if (!current() || !window.LixityReadRanges(title, ranges, selected, control))
+        status.textContent = uiLabel("evidence_unavailable");
     });
+    const destination = title + " · " + label("chapters") + " " + data.positions[hit[0]] + " · ¶ " + (hit[0]+1);
+    control.dataset.help = label("jump") + " · " + destination;
+    control.setAttribute("aria-label", control.textContent + " · " + destination);
   }
   // Encode the chapter path of each sampled occurrence in reading order.
   function arcs(host, group, cards) {
@@ -218,14 +227,14 @@
       const link = button(links,n + " × " + group.chapters[n],() => {
         const card = cards.querySelector('[data-chapter="'+n+'"]');
         card?.focus({preventScroll:true});
-        card?.scrollIntoView({block:"nearest"});
+        if (card) scrollAndFlash(card,{block:"center", behavior:"instant"});
       });
-      link.title = data.chapters[indexes.get(n)].title;
+      link.title = label("examples") + " · " + data.chapters[indexes.get(n)].title;
       link.setAttribute("aria-label",label("chapters")+" "+n+" · "+link.title+" × "+group.chapters[n]);
     }
   }
 
-  function literal(query) {
+  function literal(query, tab) {
     const forms = query.split("|").map(s => s.trim()).filter(Boolean);
     if (!forms.length) return null;
     const pattern = new RegExp(forms.sort((a,b)=>b.length-a.length)
@@ -252,13 +261,15 @@
       Array.from({length:12},(_,i)=>samples[Math.round(i*(samples.length-1)/11)]);
     return {name:query,count,chapters,hits};
   }
-  function catalogue() {
+  function catalogue(body, tab, status) {
     const source = data[tab];
     const variants = tab === "motifs" || tab === "ending";
     if (variants) add(body,"small",label("forms"));
     const tools = add(body, "div", null, "lt-row");
     const input = add(tools, "input");
     input.type = "search";
+    input.className = "ctl";
+    input.dataset.help = label(variants ? "forms" : tab + "_hint");
     input.maxLength = 180;
     input.placeholder = label("search");
     input.setAttribute("aria-label",input.placeholder);
@@ -271,7 +282,7 @@
       host.replaceChildren();
       const rows = source.filter(g => describe(g).toLocaleLowerCase(locale).includes(input.value.toLocaleLowerCase(locale)));
       if (variants && input.value.trim()) {
-        const extra = literal(input.value.trim());
+        const extra = literal(input.value.trim(), tab);
         if (extra) rows.unshift(extra);
       }
       if (!rows.length) return add(host,"p",label("empty"));
@@ -283,7 +294,8 @@
         const header = add(detail,"div",null,"lt-row");
         add(header,"strong",describe(group));
         if (group.dossier && document.getElementById("workspace-reader-toggle")) {
-          const pin = button(header,uiLabel("research_dossier"),() => dialog.close());
+          const pin = button(header,uiLabel("research_dossier"),null);
+          pin.dataset.help = uiLabel("research_dossier") + " · " + group.name;
           pin.dataset.workspaceDossier = group.dossier;
         }
         const grid = document.createElement("div");
@@ -293,7 +305,7 @@
         detail.append(grid);
         const hits = group.hits.slice();
         if (hits.length > 2) hits.splice(1,0,hits.pop());
-        for (const hit of hits) example(grid,group,hit);
+        for (const hit of hits) example(grid,group,hit,status);
       }
       show();
     }
@@ -306,7 +318,8 @@
     };
     filter();
   }
-  function example(host, group, [index,a,b]) {
+  function example(host, group, hit, status) {
+    const [index,a,b] = hit;
     const text = paragraphContent["p-" + index]?.[0];
     if (!text) return add(host,"p",label("missing"));
     const chars = Array.from(text);
@@ -319,11 +332,11 @@
     excerpt.append(chars.slice(b,b+105).join("") + (chars.length > b+105 ? "…" : ""));
     if (group.kind) {
       const id = [data.source_sha256,group.kind,index,a,b].join("/");
-      add(card,"small",label("role"));
       const role = select(card,label("role"),["review","voice","perception","distance"].map(k => [k,label(k)]),
         value => readings.set(id,value));
       role.value = readings.get(id) || "review";
+      role.dataset.help = label("role") + " · " + role.selectedOptions[0].text;
     }
-    read(card,index);
+    read(status, card,group.hits,hit,group.name);
   }
 })();

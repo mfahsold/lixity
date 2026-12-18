@@ -2092,15 +2092,19 @@ Use `lyrics` for quoted lines of a song and `music` for its title.
 
 ## Literary traces in the local workspace
 
-Open **Analysis → Trend → Literary traces** in the manuscript reader or use
-the analysis overview. The tool reads the saved edition on demand. Save edits
+In the analysis overview, expand **Revisions** in the chapter matrix.
+Under **Explore patterns**, open **Rhythm** in sentence rhythm, **Language cues**
+in surface signals, **Phrase patterns** and **Motifs** in motifs and repetitions,
+or **Ending echoes** in scenes. The tool reads the saved edition on demand. Save edits
 and refresh the analysis first. No upload or language model is required.
 
 - **Revisions** compares the current full text with an earlier editor snapshot.
   Choose a date and digest. Each pair of bars shares a scale within its row.
   The lighter bar is the earlier version. A dash means no measurement.
 - **Rhythm** switches between chapters and explicit scenes. Choose a bar to
-  read the opening and closing sentences, then follow the link for context.
+  read the opening and closing sentences. Each has its own manuscript link.
+  Use the arrows to step through the marked passages and close to return
+  to the control you used. If a location cannot be verified it stays unavailable.
 - **Phrase patterns** gathers repeated word pairs and two words separated
   by one variable word. Compare the first and last examples side by side.
 - **Language cues** separates quotations from surrounding prose. Try a reading

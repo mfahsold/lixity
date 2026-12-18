@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-18T21:08:09.515179+00:00",
+  "created_at": "2026-12-18T21:53:24.178601+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,12 +38,12 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 358582,
-      "sha256": "25a9acfdc0f61cf11445de3f1bdb47c99786f0d9981014365aedaa241a59935e"
+      "byte_length": 357192,
+      "sha256": "6ba11441f62d75c748fe3e55bb20bfa33dc5cc1b5ee792fc1f9cb1132ad38cf6"
     },
     "assets/report.js": {
-      "byte_length": 1534361,
-      "sha256": "d038da13145765fade4e3acf0e0a2a9e0cf0904f01325a1a2ed4eb24e8a04524"
+      "byte_length": 1537248,
+      "sha256": "a4556714b2cda531a1c0ae586dd83c498839be072c416eb2b5241e68fa7f9608"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -134,8 +134,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 1851899,
-      "sha256": "8acd7b73389aea4db0f035278c20e00e9f4bf51f5992610751cdd91e6d099fc3"
+      "byte_length": 1852154,
+      "sha256": "266e4772fa223a592eff861fe2270fa212e8909c3af7d48b1338eadef18d6019"
     },
     "research.html": {
       "byte_length": 474,
@@ -173,14 +173,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:4e1a71ca-fef8-4eda-9600-4ff1ee34bc6e",
+    "id": "urn:uuid:626534e5-8274-42d7-ba6d-5e5bdfba41c3",
     "language": "en",
     "title": "The Crate at Warehouse 4"
   },
   "research": {
     "included": true,
     "revision_count": 118,
-    "snapshot": "11e1d5ffe353d40a2ce4abcdea06d3f94e29f5e3de0f8f51b71e756df0ae6c28"
+    "snapshot": "df5f143d7ac09a3393c93ad08c1db05c160ec920e2d624b217abf34687b89bb8"
   },
   "schema_version": "lixity-read-only-site/1"
 }

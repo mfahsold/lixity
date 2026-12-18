@@ -486,6 +486,9 @@
       parts.previous.setAttribute("aria-label", config.prevLabel || _uiLabel("evidence_previous"));
       parts.next.setAttribute("aria-label", config.nextLabel || _uiLabel("evidence_next"));
       parts.close.setAttribute("aria-label", config.closeLabel || _uiLabel("evidence_close"));
+      for (const control of [parts.previous, parts.next, parts.close]) {
+        control.dataset.help = control.getAttribute("aria-label");
+      }
       parts.previous.onclick = config.onPrev || null;
       parts.next.onclick = config.onNext || null;
       parts.previous.disabled = Boolean(config.previousDisabled);

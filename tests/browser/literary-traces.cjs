@@ -22,7 +22,7 @@ with (root / "lixity.toml").open("a") as out:
     out.write('[terms.Boot]\ndossier_id="' + linked + '"\n')
 from lixity.manuscript_editing import ManuscriptStore
 source = root / "book.md"
-source.write_text("## Ankunft\n\nDer Hafen riecht nach Salz. Ich sehe das Boot.\n\n---\n\n„Ich sehe das Licht.“\n\n## Abschied\n\nDer Hafen riecht nach Schnee. Ich sehe das Boot.\n")
+source.write_text("## Ankunft\n\nDer Hafen riecht nach Salz. Ich sehe das Boot.\n\n---\n\n„Ich sehe das Licht.“\n\n" + "".join(f"## Etappe {i}\n\nStation {i}.\n\n" for i in range(24)) + "## Abschied\n\n😀 " + "Der Wind weht. " * 120 + "Der Hafen riecht nach Schnee. Ich sehe das Boot.\n")
 store = ManuscriptStore(root, source, language="de")
 state = store.open()
 store.save(store.document, state["revision"], "a"*32, source.read_text() + "\nNoch ein Satz.\n")
@@ -40,11 +40,18 @@ with LoopbackServer(handler) as server:
     p.on("pageerror", e => errors.push(e.message));
     await p.goto(server.fixture.url);
     if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
-    const modal = p.locator("#literary-traces");
-    if (!await p.locator("#reader-trend summary").isVisible()) await p.click("#manuscript-analysis-toggle");
-    async function openTraces() {
-      await p.locator("#reader-trend summary").click();
-      await p.locator("#reader-trend .lt-open").click();
+    assert.equal(await p.locator("#literary-traces").count(),0);
+    const rhythm = p.locator("#trace-rhythm");
+    async function openTraces(key = "rhythm") {
+      const area = p.locator("#trace-"+key);
+      if (!await area.isVisible()) {
+        if (await p.locator("#workbench-overview-open").isVisible()) await p.click("#workbench-overview-open");
+        const id = await area.evaluate(e=>e.closest("section").id);
+        await p.click('[data-analysis-workflow="'+(id === "matrix" ? "compare" : "explore")+'"]');
+        await p.click('[data-analysis-section-target="'+id+'"]');
+      }
+      if (!await area.evaluate(e=>e.open)) await area.locator("summary").click();
+      return area;
     }
     const route = "**/api/analysis-review";
     let release, started;
@@ -58,57 +65,76 @@ with LoopbackServer(handler) as server:
     });
     await openTraces();
     await waiting;
-    await p.keyboard.press("Escape");
-    assert(!await modal.isVisible());
+    await rhythm.locator("summary").click();
+    assert(!await rhythm.evaluate(e=>e.open));
     const late = p.waitForResponse(r => r.url().endsWith("/api/analysis-review") && r.request().postDataJSON()?.literary_traces);
     release();
     await late;
     await p.unroute(route);
     await p.route(route, req => req.fulfill({status:409,json:{ok:false}}));
     await openTraces();
-    await modal.getByText(/Analyse nicht verfügbar/).waitFor();
-    assert.equal(await modal.locator(".lt-chart").count(),0);
-    await p.keyboard.press("Escape");
+    await rhythm.getByText(/Analyse nicht verfügbar/).waitFor();
+    assert.equal(await rhythm.locator(".lt-chart").count(),0);
+    await rhythm.locator("summary").click();
     await p.unroute(route);
     await openTraces();
-    await modal.locator(".lt-chart").waitFor();
-    assert.equal(await modal.locator(".lt-chart button").count(),2);
-    await modal.locator("select").first().selectOption("scenes");
-    assert.equal(await modal.locator(".lt-chart button").count(),3);
-    await modal.locator(".lt-chart button").last().click();
-    assert.match(await modal.locator(".lt-detail").innerText(),/Schnee/);
+    await rhythm.locator(".lt-chart").waitFor();
+    assert.equal(await rhythm.locator(".lt-chart button").count(),26);
+    await rhythm.locator("select").first().selectOption("scenes");
+    assert.equal(await rhythm.locator(".lt-chart button").count(),27);
+    await rhythm.locator(".lt-chart button").last().click();
+    assert.match(await rhythm.locator(".lt-detail").innerText(),/Wind/);
+    assert.equal(await rhythm.locator(".lt-detail button").count(),2);
+    await rhythm.locator(".lt-detail button").last().click();
+    await p.locator("mark.motif-hit-current").first().waitFor();
+    assert.match(await p.locator("mark.motif-hit-current").allTextContents().then(x=>x.join("")),/Noch ein Satz/);
+    await p.locator("#motif-selection-bar button").last().click();
+    await rhythm.waitFor();
     for (const width of [1440,320]) {
       await p.setViewportSize({width,height:820});
-      for (const name of ["Fassungen","Rhythmus","Satzmuster","Sprachmarker","Motive","Schlussbezüge"]) {
-        await modal.getByRole("button",{name,exact:true}).click();
-        if (name === "Fassungen") {
-          await modal.locator(".lt-metric").first().waitFor();
-          assert.match(await modal.innerText(),/\+3/);
-        } else if (name !== "Rhythmus") {
-          await modal.locator("mark").first().waitFor();
-          if (name === "Sprachmarker") await modal.locator("article select").first().selectOption("voice");
-          if (name === "Schlussbezüge") {
-            await modal.locator("input").fill("Hafen");
-            assert.match(await modal.locator("mark").first().innerText(),/Hafen/);
-            await modal.locator("input").fill("Salz | Schnee");
-            await modal.locator("mark").first().waitFor();
-            assert.deepEqual(await modal.locator("mark").allTextContents(), ["Salz","Schnee"]);
-            assert.equal(await modal.locator(".lt-rail path").count(),1);
+      await p.evaluate(w=>document.documentElement.dataset.theme = w === 1440 ? "dark" : "light",width);
+      for (const name of ["revisions","rhythm","patterns","markers","motifs","ending"]) {
+        const area = await openTraces(name);
+        assert(await area.locator("summary").getAttribute("data-help"));
+        if (name === "revisions") {
+          await area.locator(".lt-metric").first().waitFor();
+          assert.match(await area.innerText(),/\+3/);
+        } else if (name === "rhythm") {
+          const rows = await area.locator(".lt-chart button").evaluateAll(items =>
+            new Set(items.map(item=>item.offsetTop)).size);
+          if (width === 1440) assert.equal(rows,1);
+          else assert(rows > 1);
+        } else {
+          await area.locator("mark").first().waitFor();
+          if (name === "markers") await area.locator("article select").first().selectOption("voice");
+          if (name === "ending") {
+            await area.locator("input").fill("Hafen");
+            assert.match(await area.locator("mark").first().innerText(),/Hafen/);
+            await area.locator("input").fill("Salz | Schnee");
+            await area.locator("mark").first().waitFor();
+            assert.deepEqual(await area.locator("mark").allTextContents(), ["Salz","Schnee"]);
+            assert.equal(await area.locator(".lt-rail path").count(),1);
+            await area.locator(".lt-links button").last().click();
+            assert(await area.locator("article").last().evaluate(e=>e===document.activeElement));
+            assert.match(await area.locator("article button").last().getAttribute("data-help"),/Kapitel 26/);
           }
         }
-        assert(await modal.evaluate(e=>e.scrollWidth<=e.clientWidth),name);
-        await modal.screenshot({path:path.join(dir,width+"-"+name+".png")});
+        assert(await area.evaluate(e=>e.scrollWidth<=e.clientWidth),name);
+        await area.screenshot({path:path.join(dir,width+"-"+name+".png")});
       }
     }
-    await modal.locator("article button").last().click();
-    assert(!await modal.isVisible());
+    await p.locator("#trace-ending article button").last().click();
+    const mark = p.locator("mark.motif-hit-current").first();
+    await mark.waitFor();
+    assert.equal(await mark.innerText(),"Schnee");
+    await p.locator("mark.motif-hit-current.flash").first().waitFor();
+    assert(await mark.evaluate(e=>e.getBoundingClientRect().top >= readingViewportTop() &&
+      e.getBoundingClientRect().bottom <= innerHeight));
     await p.setViewportSize({width:1440,height:900});
-    await p.locator("#reader-trend summary").click();
-    await p.locator("#reader-trend .lt-open").click();
-    await modal.getByRole("button",{name:"Motive",exact:true}).click();
-    await modal.locator("[data-workspace-dossier]").click();
+    await p.locator("#motif-selection-bar button").last().click();
+    await p.locator("#trace-ending article button").last().waitFor();
+    await (await openTraces("motifs")).locator("[data-workspace-dossier]").click();
     await p.locator("#workspace-reader-body").getByText("Die rote Kajüte.",{exact:false}).first().waitFor();
-    assert(!await modal.isVisible());
     assert.deepEqual(errors,[]);
     console.log("Literary traces passed",dir);
   } finally {await browser.close(); await server.close();}

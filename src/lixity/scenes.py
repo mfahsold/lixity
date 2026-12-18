@@ -387,11 +387,33 @@ def _settings(
     return dict(assignments), targets, set(planned), titles
 
 
+def _record_edges(
+    target: dict[str, list[tuple[int, int, int, str]]] | None, identifier: str,
+    scene: QuotedProse, para_offset: int, first: tuple[int, int], last: tuple[int, int],
+) -> None:
+    """Map sentence spans across the double newlines in QuotedProse.text."""
+    if target is None:
+        return
+    edges = []
+    for start, end in (first, last):
+        left = 0
+        for local, prose in enumerate(scene.parts):
+            right = left + len(prose)
+            if left <= start < end <= right:
+                ordinal = para_offset - len(scene.parts) + local
+                edges.append((ordinal, start - left, end - left, scene.parts[local]))
+                break
+            left = right + 2
+    if len(edges) == 2:
+        target[identifier] = edges
+
+
 def scene_report(
     text: str, config: CorpusConfig, settings: Any = None, *,
     _premeasured_chapters: Sequence[ChapterMetrics] | None = None,
     pov_by_chapter: Mapping[int, Sequence[str]] | None = None,
     _include_draft_evidence: bool = False,
+    _passage_edges: dict[str, list[tuple[int, int, int, str]]] | None = None,
     _read_prose: Callable[[str], QuotedProse] | None = None,
     _chapters: Sequence[tuple[int, str, str]] | None = None,
 ) -> dict[str, Any]:
@@ -510,6 +532,7 @@ def scene_report(
             if pov_by_chapter is not None:
                 item_dict["pov_characters"] = list(pov_by_chapter.get(chapter_num, ()))
             if _include_draft_evidence:
+                _record_edges(_passage_edges, identifier, scene, para_offset, first, last)
                 item_dict.update(
                     chapter_as_unit=not scene_breaks,
                     source_sha256=sha256(scene.text.encode("utf-8")).hexdigest(),
