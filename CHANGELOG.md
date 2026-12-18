@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- The macOS WebView smoke test reports an invalid Mach bootstrap port
+  before starting AppKit and directs the tester to a logged-in session.
+
 - German passive highlights now include more constructions with *worden*
   and past forms such as *wurde empfangen*. Selected modal verbs and
   declined adjectives are less likely to produce misleading highlights.

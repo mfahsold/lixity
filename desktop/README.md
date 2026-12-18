@@ -228,6 +228,12 @@ On macOS, run the native WebView smoke on a logged-in desktop session.
 cargo run --locked --manifest-path desktop/Cargo.toml --features webview-smoke --example webview_smoke
 ```
 
+An invalid Mach bootstrap port stops the probe before AppKit starts. This
+means the process cannot look up macOS services. Repeat the command in
+Terminal on the logged-in Mac. If it passes there, check the background
+process that launched the failed probe. Restarting a client window may
+leave that process running. A failed preflight provides no WebView result.
+
 The smoke exercises the generated workspace capability, bridge and navigation
 callbacks against a synthetic loopback fixture in WKWebView. It checks the
 production Rust System Status command, its authenticated loopback inventory,

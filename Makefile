@@ -156,8 +156,8 @@ macos-desktop-verify: ## Verify the installed macOS app signature and bundled ru
 	$(SCRIPT_PYTHON) desktop/scripts/smoke_desktop_runtime.py /Applications/Lixity.app/Contents/Resources/runtime
 
 desktop-native-check: ## Run Rust tests, Clippy and the native WebView smoke
-	cargo test --locked --manifest-path desktop/Cargo.toml --all-targets
-	cargo clippy --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
+	cargo test --locked --manifest-path desktop/Cargo.toml --all-targets --features webview-smoke
+	cargo clippy --locked --manifest-path desktop/Cargo.toml --all-targets --features webview-smoke -- -D warnings
 	cargo run --locked --manifest-path desktop/Cargo.toml --features webview-smoke --example webview_smoke
 
 pages-preview: docs-generated-check ## Serve the staged public site locally (optionally PAGES_PREVIEW_PORT=8000)
