@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- German passive highlights now include more constructions with *worden*
+  and past forms such as *wurde empfangen*. Selected modal verbs and
+  declined adjectives are less likely to produce misleading highlights.
+
 - Metric help follows custom and disabled rules in the dashboard and local
   guide. Returning to a rewritten passage explains why its highlight is gone
   and restores keyboard focus without opening a tooltip.

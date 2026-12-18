@@ -1146,9 +1146,15 @@ DUTCH_PASSIVE_PATTERN = (
 # and stop before another auxiliary, including in coordinated predicates.
 _DE_WERDEN = r"(?:werde|wirst|wird|werden|werdet|wurde|wurdest|wurden|wurdet)"
 _DE_SEIN = r"(?:bin|bist|ist|sind|seid|war|warst|waren|wart)"
-_DE_PASSIVE_GAP = (
-    rf"(?:(?!(?:{_DE_WERDEN}|{_DE_SEIN}|aber|hätte(?:n|st|t)?|ha(?:be|st|t|ben|tte|tten))\b)[^\W_]+[ \t]+){{0,14}}?"
+# Finite modal verbs start another predicate. Keep coordinated time phrases
+# such as "gestern und heute" eligible for the same passive auxiliary.
+_DE_MODAL_PAST = r"(?:konn|könn|muss|müss|woll|soll|durf|dürf|moch|möch)te(?:n|st|t)?"
+_DE_MODAL_PRESENT = r"(?:kann|will|soll|darf|mag)(?:st)?|musst?"
+_DE_PREDICATE_BOUNDARY = (
+    rf"(?:{_DE_WERDEN}|{_DE_SEIN}|{_DE_MODAL_PAST}|{_DE_MODAL_PRESENT}|aber|"
+    r"hätte(?:n|st|t)?|ha(?:be|st|t|ben|tte|tten))\b"
 )
+_DE_PASSIVE_GAP = rf"(?:(?!{_DE_PREDICATE_BOUNDARY})[^\W_]+[ \t]+){{0,14}}?"
 _DE_LISTED_PARTICIPLES = "|".join(sorted(
     GERMAN_PERFECT_PARTICIPLES["haben"] | GERMAN_EXTRA_PARTICIPLES["haben"] | {
         "beschrieben", "betroffen", "bewiesen", "empfohlen", "entlassen", "entsprochen",
@@ -1162,7 +1168,8 @@ _DE_LISTED_PARTICIPLES = "|".join(sorted(
 ))
 _DE_PARTICIPLE = (
     r"(?!(?:gerecht|geistigen|gestatten|geschehen|gewesen|geworden|gewinnen|bekommen)\b)"
-    r"(?:(?:übergeben|zerrissen|empfangen)(?=[ \t]+worden\b)|"
+    r"(?!ge[^\W\d_]+(?:enen|ten)[ \t]+(?-i:[A-ZÄÖÜ]))"
+    r"(?:[^\W\d_]{3,}(?:t|en)(?=[ \t]+worden\b)|"
     rf"{GERMAN_PRODUCTIVE_PARTICIPLE}|{_DE_LISTED_PARTICIPLES}|"
     r"(?:be|ent|er|ver|zer|über|unter)[^\W\d_]{3,}(?:et|igt|ert|cht|llt|uft|agt|hlt|ckt|sst)|"
     r"festge[^\W\d_]{2,}(?:t|en))"
@@ -1183,11 +1190,17 @@ _DE_STATE_HEAD = (
     r"(?!geschmolzen\b(?![ \t]+worden\b))"
     rf"{_DE_LOWER_PARTICIPLE}"
 )
+# Unlike future "wird empfangen", a past auxiliary supports these
+# ambiguous heads. Do not cross a coordinating conjunction for this fallback.
+_DE_PAST_PASSIVE = r"wurde(?:n|st|t)?"
+_DE_AMBIGUOUS_PAST_HEAD = r"(?-i:empfangen|zerrissen)"
 GERMAN_PASSIVE_PATTERN = (
     rf"\b(?:{_DE_WERDEN}[ \t]+{_DE_PASSIVE_GAP}{_DE_LOWER_PARTICIPLE}(?![ \t]+haben\b)"
     rf"|{_DE_SEIN}[ \t]+{_DE_PASSIVE_GAP}{_DE_STATE_HEAD}(?:[ \t]+worden)?"
     rf"|(?:^|(?<=[.!?] )|(?<=\n)|(?-i:(?=[a-zäöüß]))){_DE_PARTICIPLE}[ \t]+"
     rf"(?:{_DE_WERDEN}|worden(?:[ \t]+(?:{_DE_SEIN}|sei|seien))?)"
+    rf"|{_DE_PAST_PASSIVE}[ \t]+(?:(?!und\b|oder\b|{_DE_PREDICATE_BOUNDARY})[^\W_]+[ \t]+){{0,14}}?"
+    rf"{_DE_AMBIGUOUS_PAST_HEAD}|{_DE_AMBIGUOUS_PAST_HEAD}[ \t]+{_DE_PAST_PASSIVE}"
     rf"|{_DE_STATE_HEAD}[ \t]+(?-i:{_DE_SEIN}|sei|seien|wäre|wären))\b"
 )
 
