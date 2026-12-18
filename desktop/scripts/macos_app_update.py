@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import plistlib
 import re
 import subprocess
@@ -44,11 +45,18 @@ def _verified_identity(app: Path) -> AppIdentity:
 
 
 def _require_closed_app() -> None:
+    # Read full command lines without relying on the macOS sysmond service.
+    # Never include arguments (which can contain private paths) in diagnostics.
     result = subprocess.run(
-        ["/usr/bin/pgrep", "-f", r"(^|/)lixity-desktop( |$)|-m lixity serve --_desktop-mode"],
-        capture_output=True, check=False,
+        ["/bin/ps", "-axww", "-o", "pid=,command="], capture_output=True, check=False,
     )
-    if result.returncode != 1:
+    rows = [line.split(None, 1) for line in result.stdout.splitlines()]
+    if (result.returncode or result.stderr or not rows
+            or any(len(row) != 2 or not row[0].isdigit() for row in rows)
+            or not any(row[0] == str(os.getpid()).encode() for row in rows)):
+        raise ValueError("Cannot verify whether Lixity is closed. Check access to the process list.")
+    pattern = rb"(?:^|/)lixity-desktop(?: |$)|-m lixity serve --_desktop-mode"
+    if any(re.search(pattern, command) for _, command in rows):
         raise ValueError("Close Lixity and its desktop engine before updating")
 
 

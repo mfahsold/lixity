@@ -471,7 +471,10 @@ make desktop-native-check
 `macos-desktop-rollout` builds the wheel, isolated Python 3.12 runtime, app and
 DMG; verifies them; and replaces `/Applications/Lixity.app`. The receipt records
 the commit, both code hashes, runtime result, DMG checksum and backup path. Keep
-the backup for rollback. `macos-desktop-verify` checks the installed signature
+the backup for rollback. Before copying and again before replacement, the
+updater checks the process list for the desktop app and its engine. It stops
+if either is running or if the process list cannot be verified.
+`macos-desktop-verify` checks the installed signature
 and bundled runtime without writing bytecode. `desktop-native-check` runs Rust
 tests, Clippy and the real WKWebView smoke.
 

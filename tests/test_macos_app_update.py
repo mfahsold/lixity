@@ -90,3 +90,24 @@ def test_update_rejects_a_downgrade(bundles, monkeypatch):
         update.update_installed_app(incoming, "revision", destination=installed, backup_root=backups)
     assert identity(installed).code_hash == "old"
     assert not list(backups.glob("before-desktop-update-*"))
+
+
+@pytest.mark.parametrize(("code", "snapshot", "error"), [
+    (0, b"42 python build.py\n", None),
+    (0, b"42 python build.py\n43 /Applications/Lixity.app/Contents/MacOS/lixity-desktop /private/book\n", "Close Lixity"),
+    (0, b"42 python build.py\n43 python -m lixity serve --_desktop-mode\n", "Close Lixity"),
+    (1, b"42 python build.py\n", "Cannot verify"),
+    (0, b"", "Cannot verify"),
+    (0, b"43 another-process\n", "Cannot verify"),
+    (0, b"42 python build.py\n43\n", "Cannot verify"),
+])
+def test_closed_app_requires_a_readable_process_snapshot(monkeypatch, code, snapshot, error):
+    monkeypatch.setattr(update.os, "getpid", lambda: 42)
+    monkeypatch.setattr(update.subprocess, "run", lambda command, **kwargs:
+                        update.subprocess.CompletedProcess(command, code, snapshot, b""))
+    if error is None:
+        update._require_closed_app()
+    else:
+        with pytest.raises(ValueError, match=error) as exc:
+            update._require_closed_app()
+        assert "private" not in str(exc.value)
