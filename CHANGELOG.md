@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Find saved literary decisions after resampling. The review queue shows
+  their earlier readings and opens only verified passages.
+- Refresh a conflicting literary review without discarding in-progress
+  choices. Keep analysis readable when the review file is unavailable.
+
 - Verify the selected analysis and exact passage before saving a literary
   decision. Bind new dossier references to their archive and edition.
 - Distinguish changed scene positions from possible scene alignments.

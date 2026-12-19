@@ -50,7 +50,8 @@ with LoopbackServer(handler) as server:
       if (!await area.isVisible()) {
         if (await p.locator("#workbench-overview-open").isVisible()) await p.click("#workbench-overview-open");
         const id = await area.evaluate(e=>e.closest("section").id);
-        await p.click('[data-analysis-workflow="'+(id === "matrix" ? "compare" : "explore")+'"]');
+        const workflow = id === "matrix" ? "compare" : id === "flags" ? "review" : "explore";
+        await p.click('[data-analysis-workflow="'+workflow+'"]');
         await p.click('[data-analysis-section-target="'+id+'"]');
       }
       if (!await area.evaluate(e=>e.open)) await area.locator(":scope > summary").click();
@@ -132,14 +133,37 @@ with LoopbackServer(handler) as server:
             await box.locator("select").nth(1).selectOption("keep");
             const save = box.getByText("Entscheidung speichern");
             if (width === 1440) {
-              await p.route(route,req=>req.fulfill({status:409,json:{ok:false}}),{times:1});
+              await p.route(route,async req=>{
+                const payload = req.request().postDataJSON();
+                const competing = await p.request.post(req.request().url(), {
+                  headers:{Origin:new URL(server.fixture.url).origin},
+                  data:{...payload,choice:{...payload.choice,role:"distance",status:"reviewed"}}
+                });
+                assert.equal(competing.status(),200);
+                await req.continue();
+              },{times:1});
               await save.click();
-              await box.getByText(/Analyse nicht verfügbar/).waitFor();
-              assert.equal(await box.locator("summary").innerText(),"Offen");
+              await box.getByText(/Prüfstand neu geladen/).waitFor();
+              assert.match(await box.locator("summary").innerText(),/Geprüft/);
+              assert.equal(await role.inputValue(),"voice");
+              assert.equal(await box.locator("select").nth(1).inputValue(),"keep");
               assert.equal(await save.isEnabled(),true);
+              const steps = area.locator(".lt-steps button");
+              let releaseSave, savingStarted;
+              const held = new Promise(resolve=>{releaseSave=resolve;});
+              const startedSave = new Promise(resolve=>{savingStarted=resolve;});
+              await p.route(route,async req=>{savingStarted();await held;await req.continue();},{times:1});
+              try {
+                await save.click();
+                await startedSave;
+                await steps.last().click();
+                await steps.first().click();
+              } finally {releaseSave();}
+              await box.locator("summary").filter({hasText:"Bewusst beibehalten · Erzählstimme"}).waitFor();
+            } else {
+              await save.click();
+              await box.getByText("Gespeichert",{exact:true}).waitFor();
             }
-            await save.click();
-            await box.getByText("Gespeichert",{exact:true}).waitFor();
             const steps = area.locator(".lt-steps button");
             await steps.last().click();
             await steps.first().click();
@@ -229,6 +253,55 @@ with LoopbackServer(handler) as server:
     }
     await checkRevision(manuscript.replace("## Ankunft","## Ankunft\n\nRegen."),"Bewusst beibehalten");
     await checkRevision(manuscript.replace("nach Salz","nach Holz"),"Erneut prüfen");
+    const shortcut = p.locator("#trace-markers").getByRole("button",{name:"Gespeicherte Leseentscheidungen"});
+    await shortcut.click();
+    const changedQueue = await openTraces("queue");
+    const stale = changedQueue.locator('article[data-review-state="changed"]');
+    await stale.waitFor();
+    assert.match(await stale.innerText(),/Bewusst beibehalten[\s\S]*Erzählstimme/);
+    assert.equal(await stale.getByRole("button",{name:/Im Manuskript ansehen/}).count(),0);
+    for (const width of [320,1440]) {
+      await p.setViewportSize({width,height:900});
+      assert(await changedQueue.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await changedQueue.screenshot({path:path.join(dir,width+"-saved-reading-decisions.png")});
+    }
+    const statusFilter = changedQueue.getByRole("combobox",{name:"Prüfstand"});
+    await statusFilter.selectOption("keep");
+    await stale.waitFor({state:"detached"});
+    await statusFilter.selectOption("recheck");
+    await stale.waitFor();
+    // The old first occurrence drops out of the evenly sampled examples.
+    const more = "Die Ware riecht merkwürdig.\n\n".repeat(24);
+    fs.writeFileSync(file,manuscript.replace("## Ankunft\n\n","## Ankunft\n\n"+more));
+    await p.reload();
+    if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
+    const navigable = await openTraces("queue");
+    const moved = navigable.locator('article[data-review-state="moved"]');
+    await moved.waitFor();
+    assert.match(await moved.innerText(),/Bewusst beibehalten[\s\S]*Erzählstimme/);
+    await moved.getByRole("button",{name:/Im Manuskript ansehen/}).click();
+    await mark.waitFor();
+    assert.equal(await mark.innerText(),"riecht");
+    assert.match(await mark.evaluate(e=>e.closest(".ptext").textContent),/Der Hafen riecht nach Salz/);
+    await p.locator("#motif-selection-bar button").last().click();
+    const markers = await openTraces("markers");
+    await markers.locator(".lt-choice > summary").first().waitFor();
+    assert.equal(await markers.getByText(/Bewusst beibehalten · Erzählstimme/).count(),0);
+    const reviewDir = path.join(dir,"trace-reviews");
+    const reviewFile = path.join(reviewDir,fs.readdirSync(reviewDir).find(name=>name.endsWith(".json")));
+    const persisted = fs.readFileSync(reviewFile);
+    const damaged = "{damaged";
+    fs.writeFileSync(reviewFile,damaged);
+    try {
+      await p.reload();
+      if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
+      const readOnly = await openTraces("markers");
+      await readOnly.locator("mark").first().waitFor();
+      assert.equal(await readOnly.locator(".lt-choice").count(),0);
+      const unavailable = await openTraces("queue");
+      await unavailable.getByText(/Prüfstand konnte nicht bestätigt werden/).waitFor();
+      assert.equal(fs.readFileSync(reviewFile,"utf8"),damaged);
+    } finally {fs.writeFileSync(reviewFile,persisted);}
     assert.deepEqual(errors,[]);
     console.log("Literary traces passed",dir);
   } finally {await browser.close(); await server.close();}

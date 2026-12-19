@@ -2128,6 +2128,21 @@ counts describe the examples in this group. A unique unchanged paragraph
 can keep its decision after a move. **Review again** means the location or
 wording needs another look. Different editions have separate decisions.
 
+Open **Saved literary decisions** from the analysis result or under
+**Review passages**. Filter the saved decisions for this edition by status.
+The list includes decisions from outside the current examples. Choose
+**Show in manuscript** when the current passage can be verified. For the
+other entries the list shows the previous choice and why the passage needs
+review. A different paragraph occupying the old position is a candidate
+for review. A saved identical paragraph can follow a move when it is
+unique in both versions.
+
+If another session saved a decision first, Lixity reloads the review state
+when the analysis still matches. Check the refreshed status and your
+current choices before saving again. If the review file cannot be read,
+open passages in the analysis as usual and resolve the file issue before
+recording a decision.
+
 **Add to dossier** lets you choose an existing project dossier. Check the
 preview, edit the dossier text to add your observation and save the revision.
 The reference line records the project archive, edition, saved revision,

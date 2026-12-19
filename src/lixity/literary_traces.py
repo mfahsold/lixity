@@ -222,8 +222,8 @@ def record_trace_choice(store: ManuscriptStore, expected: str, choice: Choice, *
     evidence: dict[int, Any] = {}
     paragraphs, chapters = profile_document(
         text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True)
-    current = review_data(store, paragraphs)
-    if choice.analysis != current["analysis"]:
+    current = review_data(store, paragraphs, digest)
+    if not current["available"] or choice.analysis != current["analysis"]:
         raise ResearchConflictError("Refresh the literary evidence")
     if not (choice.index < len(paragraphs) and choice.start < choice.end <= len(paragraphs[choice.index].text)):
         raise ValueError("Invalid literary passage")
@@ -270,7 +270,7 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
     last = chapters[-1].num if chapters else None
     result.update(
         metrics=_metrics(text, config),
-        reviews=review_data(store, paragraphs),
+        reviews=review_data(store, paragraphs, digest),
         revisions=[row for row in reversed(revisions) if row["revision"] != digest],
         chapters=[{"n": ch.num, "title": ch.title, "words": ch.words, "asl": ch.asl if totals[ch.num]["asl"] else None,
                    "short": (100 * totals[ch.num]["short"] / totals[ch.num]["asl"]

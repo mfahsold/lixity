@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, TypedDict
 
 from pydantic import Field
 
@@ -19,6 +19,14 @@ from .style_profile import ParagraphProfile
 
 LIMIT = 8 * 1024 * 1024
 Offset = Annotated[int, Field(ge=0)]
+QueueState = Literal["current", "moved", "changed", "ambiguous", "missing"]
+
+
+class QueueEntry(TypedDict):
+    item: dict[str, Any]
+    state: QueueState
+    hit: list[int] | None
+    candidate: int | None
 
 
 class PassageChoice(StrictModel):
@@ -56,7 +64,8 @@ def review_path(relative: str) -> str:
 
 def read_reviews(repo: Repository, relative: str) -> Reviews:
     try:
-        raw = repo.read(repo.safe(repo.root / review_path(relative)), maximum=LIMIT)
+        path = repo.safe(repo.root / review_path(relative))
+        raw, _ = FileUtils.read_bounded_regular_bytes(str(path), maximum=LIMIT, nofollow=True, verify_stable=True)
     except FileNotFoundError:
         return Reviews()
     return Reviews.model_validate_json(raw)
@@ -76,13 +85,55 @@ def _analysis_digest(store: ManuscriptStore, anchors: list[tuple[str, str]]) -> 
                   store.language, store.project_config, anchors])
 
 
-def review_data(store: ManuscriptStore, paragraphs: list[ParagraphProfile]) -> dict[str, Any]:
-    state = read_reviews(Repository(store.root), store.source.relative_to(store.root).as_posix())
+def _resolve_saved(item: Decision, source_digest: str, anchors: list[tuple[str, str]],
+                   by_anchor: dict[str, list[int]], by_location: dict[str, int],
+                   lengths: list[int]) -> tuple[QueueState, list[int] | None, int | None]:
+    matches = by_anchor.get(item.anchor)
+    if not matches:
+        candidate = by_location.get(item.location)
+        return ("missing" if candidate is None else "changed"), None, candidate
+
+    unique = len(matches) == 1
+    at_saved_position = item.index < len(anchors) and anchors[item.index] == (item.anchor, item.location)
+    if item.source == source_digest and at_saved_position and item.unique == unique:
+        index = item.index
+    elif item.unique and unique:
+        index = matches[0]
+    else:
+        return "ambiguous", None, None
+    if not item.start < item.end <= lengths[index]:
+        return "missing", None, None
+    return ("current" if at_saved_position else "moved"), [index, item.start, item.end], None
+
+
+def _review_payload(state: Reviews, source_digest: str, anchors: list[tuple[str, str]],
+                    paragraphs: list[ParagraphProfile]) -> dict[str, Any]:
+    serialized = state.model_dump()
+    items = serialized["items"]
+    by_anchor: dict[str, list[int]] = defaultdict(list)
+    by_location: dict[str, int] = {}
+    for index, (anchor, location) in enumerate(anchors):
+        by_anchor[anchor].append(index)
+        by_location[location] = index
+    lengths = [len(paragraph.text) for paragraph in paragraphs]
+    queue: list[QueueEntry] = []
+    for item, payload in zip(state.items, items, strict=True):
+        status, hit, candidate = _resolve_saved(item, source_digest, anchors, by_anchor, by_location, lengths)
+        queue.append({"item": payload, "state": status, "hit": hit, "candidate": candidate})
+    return {"available": True, "items": items, "queue": queue, "revision": _hash(serialized)}
+
+
+def review_data(store: ManuscriptStore, paragraphs: list[ParagraphProfile], source_digest: str) -> dict[str, Any]:
     anchors = _anchors(paragraphs)
     identities = [paragraph_identity(p) for p in paragraphs]
-    return {"anchors": anchors, "analysis": _analysis_digest(store, anchors),
-            "evidence": [(item["paragraph_sha256"], item["start_line"]) for item in identities],
-            "items": state.model_dump()["items"], "revision": _hash(state.model_dump())}
+    try:
+        state = read_reviews(Repository(store.root), store.source.relative_to(store.root).as_posix())
+    except (OSError, ValueError):
+        saved = {"available": False, "items": [], "queue": [], "revision": None}
+    else:
+        saved = _review_payload(state, source_digest, anchors, paragraphs)
+    return {**saved, "anchors": anchors, "analysis": _analysis_digest(store, anchors),
+            "evidence": [(item["paragraph_sha256"], item["start_line"]) for item in identities]}
 
 
 def save_verified_choice(store: ManuscriptStore, choice: Choice, paragraphs: list[ParagraphProfile],
@@ -123,4 +174,4 @@ def save_verified_choice(store: ManuscriptStore, choice: Choice, paragraphs: lis
     with repo.locked():
         check()
         FileUtils.atomic_write_bytes_if_changed(str(repo.safe(repo.root / review_path(relative))), raw, before_replace=check)
-    return {"items": updated.model_dump()["items"], "revision": _hash(updated.model_dump())}
+    return _review_payload(updated, choice.source, anchors, paragraphs)

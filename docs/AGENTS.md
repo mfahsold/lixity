@@ -1720,6 +1720,12 @@ a metrics-only comparison response. Missing retained text yields
 The current report also includes `reviews` with anchors, items, the
 analysis and review revision digests, and an `evidence` array of projected
 paragraph SHA-256 digests and physical starting lines in reader order.
+`reviews.queue` lists each stored `item` with its state (`current`,
+`moved`, `changed`, `ambiguous` or `missing`) and a `hit` in the same
+coordinate format as the recurrence groups. An unverified entry has
+`hit: null`. A `candidate` is a zero-based paragraph index at the former
+position that needs review. When the saved review data cannot be read,
+`available` is false, `revision` is null, and the analysis still loads.
 For one explicit decision POST the project token, `literary_traces: "save"`
 and a `choice` with `schema_version: "lixity-trace-choice/2"`, the displayed
 `source` digest, `analysis` and review `revision` digests, `paragraph`
@@ -1730,6 +1736,6 @@ kind, marker context, group name and whether the group is configured. Use
 `literal: true` only for an explicitly selected literal query result.
 Match the range and the paragraph to the current source before calling.
 A stale source, analysis, paragraph or review revision returns 409. The
-receipt includes the updated items and revision. Save requests cannot
+receipt includes the updated items, queue and revision. Save requests cannot
 include a historical base. An older client must reload before saving.
 Treat responses as private manuscript data.
