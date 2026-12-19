@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from typing import Any
 
+from . import _json
 from .analyzer import CorpusAnalyzer
+from .config import read_explicit_project_config
 from .io import FileUtils
 from .language import ResolvedLanguage, compile_pattern, compile_word_pattern
 from .manuscript_editing import ManuscriptStore
@@ -17,7 +20,7 @@ from .scenes import scene_report
 from .style_fingerprint import FingerprintThresholds
 from .style_profile import ParagraphProfile
 from .terms import derive_manuscript_term_occurrences, parse_terms
-from .trace_reviews import review_data
+from .trace_reviews import Choice, review_data, save_verified_choice
 
 # Presentation bounds, independent of the language profile's counting rules.
 MAX_GAP_WORDS = 3
@@ -52,16 +55,18 @@ def _lexical(paragraphs: list[ParagraphProfile], language: ResolvedLanguage) -> 
     stop = language.function_words | language.stopwords
     motifs: Index = defaultdict(list)
     frames: Index = defaultdict(list)
+    first_fills: dict[str, tuple[str, ...] | None] = {}
     for i, paragraph in enumerate(paragraphs):
         text = paragraph.text
         tokens = list(word.finditer(text))
+        keys = [token[0].lower() for token in tokens]
         for j, token in enumerate(tokens):
-            key = token[0].lower()
+            key = keys[j]
             if key not in stop and key.isalpha():
                 motifs[key].append((i, token.start(), token.end()))
             if j < 1 or not text[tokens[j-1].end():token.start()].isspace():
                 continue
-            first = tokens[j-1][0].lower()
+            first = keys[j-1]
             if first not in stop or key not in stop:
                 frames[first + " " + key].append((i, tokens[j-1].start(), token.end()))
             if key in stop:
@@ -70,9 +75,17 @@ def _lexical(paragraphs: list[ParagraphProfile], language: ResolvedLanguage) -> 
                 start = j - distance
                 if not text[tokens[start].end():tokens[start + 1].start()].isspace():
                     break
-                left = tokens[start][0].lower()
+                left = keys[start]
                 if left not in stop:
-                    frames[left + " … " + key].append((i, tokens[start].start(), token.end()))
+                    name = left + " … " + key
+                    frames[name].append((i, tokens[start].start(), token.end()))
+                    fill = tuple(keys[start+1:j])
+                    first_fill = first_fills.setdefault(name, fill)
+                    if first_fill is not None and fill != first_fill:
+                        first_fills[name] = None  # The frame has at least two distinct fills.
+    for name, first_fill in first_fills.items():
+        if first_fill is not None:
+            del frames[name]
     return frames, motifs
 
 
@@ -85,8 +98,6 @@ def _returns(index: Index, paragraphs: list[ParagraphProfile], *, ending: bool =
         first_ch = paragraphs[hits[0][0]].chapter_num
         last_ch = paragraphs[hits[-1][0]].chapter_num
         if first_ch == last_ch or (ending and last_ch != last):
-            continue
-        if " … " in name and len({paragraphs[i].text[a:b].lower() for i, a, b in hits}) < 2:
             continue
         # Prefer specific echoes at the end and widely distributed frames elsewhere.
         breadth = len({paragraphs[i].chapter_num for i, _, _ in hits})
@@ -174,6 +185,64 @@ def _scene_rows(text: str, config: CorpusConfig, settings: Any,
              "anchors": anchors(s), "closing": s["closing"][-210:]} for s in scenes["items"]]
 
 
+def _catalogue(store: ManuscriptStore, config: CorpusConfig, language: ResolvedLanguage,
+               paragraphs: list[ParagraphProfile], evidence: dict[int, Any], digest: str,
+               last: int | None) -> dict[str, list[dict[str, Any]]]:
+    frames, words = _lexical(paragraphs, language)
+    configured = _configured(store, config, paragraphs, digest)
+    final = [g for g in configured if last in g["chapters"] and len(g["chapters"]) > 1]
+    return {
+        "patterns": _returns(frames, paragraphs),
+        "markers": _markers(paragraphs, evidence),
+        "motifs": configured + _returns(words, paragraphs),
+        "ending": final + _returns(frames, paragraphs, ending=True) + _returns(words, paragraphs, ending=True),
+    }
+
+
+def _contains_choice(choice: Choice, scope: list[Any], groups: list[dict[str, Any]]) -> bool:
+    hit = (choice.index, choice.start, choice.end)
+    return any(
+        scope[1:] == [group.get("kind"), group.get("context"), group["name"], bool(group.get("configured"))]
+        and hit in group["hits"]
+        for group in groups
+    )
+
+
+def record_trace_choice(store: ManuscriptStore, expected: str, choice: Choice, *,
+                        verify_context: Callable[[], None] | None = None) -> dict[str, Any]:
+    """Resolve a displayed occurrence against the same source and analysis before saving."""
+    settings = read_explicit_project_config(store.root)
+    text, digest = FileUtils.read_source_snapshot(str(store.source))
+    if digest != expected or choice.source != digest:
+        raise ResearchConflictError("Refresh the selected manuscript")
+    scope = _json.loads(choice.scope)
+    if not isinstance(scope, list) or len(scope) != 5 or scope[0] not in ("patterns", "markers", "motifs", "ending"):
+        raise ValueError("Invalid literary review scope")
+    config, language = resolve_document_config(text, store.language, project_config=store.project_config)
+    evidence: dict[int, Any] = {}
+    paragraphs, chapters = profile_document(
+        text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True)
+    current = review_data(store, paragraphs)
+    if choice.analysis != current["analysis"]:
+        raise ResearchConflictError("Refresh the literary evidence")
+    if not (choice.index < len(paragraphs) and choice.start < choice.end <= len(paragraphs[choice.index].text)):
+        raise ValueError("Invalid literary passage")
+    if choice.literal:
+        tab, kind, context, name, configured = scope
+        if tab not in ("motifs", "ending") or kind is not None or context is not None or configured is not False:
+            raise ValueError("Invalid literal literary review")
+        quote = paragraphs[choice.index].text[choice.start:choice.end]
+        if (not isinstance(name, str) or not quote.strip() or len(name) > 180
+                or quote.casefold() not in {form.strip().casefold() for form in name.split("|")}):
+            raise ValueError("Invalid literal literary passage")
+    else:
+        last = chapters[-1].num if chapters else None
+        groups = _catalogue(store, config, language, paragraphs, evidence, digest, last)
+        if not _contains_choice(choice, scope, groups[scope[0]]):
+            raise ValueError("Unlisted literary passage")
+    return save_verified_choice(store, choice, paragraphs, settings=settings, verify_context=verify_context)
+
+
 def literary_traces(store: ManuscriptStore, expected: str, base: str | None = None) -> dict[str, Any]:
     text, digest = FileUtils.read_source_snapshot(str(store.source))
     if digest != expected:
@@ -198,10 +267,7 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
     totals: dict[int, Counter[str]] = defaultdict(Counter)
     for paragraph, row in zip(paragraphs, trends, strict=True):
         totals[paragraph.chapter_num].update(row)
-    frames, words = _lexical(paragraphs, language)
-    configured = _configured(store, config, paragraphs, digest)
     last = chapters[-1].num if chapters else None
-    final = [g for g in configured if last in g["chapters"] and len(g["chapters"]) > 1]
     result.update(
         metrics=_metrics(text, config),
         reviews=review_data(store, paragraphs),
@@ -211,9 +277,7 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
                              if totals[ch.num]["asl"] else None)} for ch in chapters],
         positions=[p.chapter_num for p in paragraphs],
         scenes=_scene_rows(text, config, store.project_config.get("scene_analysis"), paragraphs),
-        patterns=_returns(frames, paragraphs), markers=_markers(paragraphs, evidence),
-        motifs=configured + _returns(words, paragraphs),
-        ending=final + _returns(frames, paragraphs, ending=True) + _returns(words, paragraphs, ending=True),
+        **_catalogue(store, config, language, paragraphs, evidence, digest, last),
     )
     _contexts(result["motifs"], paragraphs, language)
     _contexts(result["ending"], paragraphs, language)

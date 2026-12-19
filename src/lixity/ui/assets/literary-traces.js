@@ -66,12 +66,20 @@
       save.disabled = false;
     }
     const save = button(box,label("save"),async () => {
-      if (saving || !current()) { feedback.textContent = label("error"); return; }
+      const panel = document.getElementById("p-"+index);
+      const [paragraph,line] = data.reviews.evidence?.[index] || [];
+      if (saving || !current() || !paragraph ||
+          panel?.dataset.paragraphSha256 !== paragraph || panel.dataset.start !== String(line)) {
+        feedback.textContent = label("error");
+        return;
+      }
       saving = true;
       save.disabled = state.disabled = true;
       if (role) role.disabled = true;
       feedback.textContent = uiLabel("form_saving");
-      const choice = {scope,index,start,end,source:digest,revision:data.reviews.revision,
+      const choice = {schema_version:"lixity-trace-choice/2",scope,index,start,end,source:digest,
+        analysis:data.reviews.analysis,paragraph,
+        literal:Boolean(group.literal),revision:data.reviews.revision,
         role:role?.value || "review",status:state.value};
       try {
         const result = await window.LixityComponents.postJson((document.body.dataset.api || "") + "/analysis-review",
@@ -96,13 +104,19 @@
 
   function dossierAction(box, group, [index,a,b]) {
     const bridge = window.LixityWorkspaceReader;
-    if (!bridge || !window.LixityResearchDrafts) return;
+    const source = document.body.dataset.literarySource;
+    const panel = document.getElementById("p-"+index);
+    const [paragraph,line] = data.reviews.evidence?.[index] || [];
+    if (!bridge || !window.LixityResearchDrafts || !source || !paragraph ||
+        panel?.dataset.paragraphSha256 !== paragraph || line !== Number(panel.dataset.start)) return;
+    const context = bridge.contextToken();
     const note = add(box,"p",null,"ctl-note");
     note.setAttribute("role","status");
     const open = button(box,label("transfer"),async () => {
       open.disabled = true;
-      const context = bridge.contextToken();
-      const valid = () => box.isConnected && current() && context === bridge.contextToken();
+      const valid = () => box.isConnected && current() && context === bridge.contextToken() &&
+        source === document.body.dataset.literarySource && panel.isConnected &&
+        paragraph === panel.dataset.paragraphSha256 && line === Number(panel.dataset.start);
       try {
         const project = await bridge.read("research/status",undefined,false);
         if (!valid() || !project.ok || !project.project_id) throw new Error();
@@ -119,18 +133,29 @@
         const stage = button(box,label("transfer"),async () => {
           stage.disabled = target.disabled = true;
           const id = target.value;
-          const quote = Array.from(paragraphContent["p-"+index][0]).slice(a,b).join("");
-          const reference = "Lixity · " + digest + " · ¶ " + (index+1) + " · " + a + "–" + b;
           try {
+            const chars = Array.from(paragraphContent["p-"+index]?.[0] || "");
+            if (!valid() || a < 0 || a >= b || b > chars.length) throw new Error();
+            const quote = chars.slice(a,b).join("");
+            const location = "¶ " + (index+1) + " · " + a + "–" + b;
+            const reference = ["Lixity/2",project.project_id,source,digest,paragraph,"L"+line,location].join(" · ");
+            const legacy = ["Lixity",digest,location].join(" · ");
             const result = await window.LixityResearchDrafts.stageDossierBody(id,envelope => {
               const record = envelope.record;
               if (!valid() || envelope.project_id !== project.project_id ||
                   record.revision !== list.dossiers.find(d=>d.id===id)?.revision || !envelope.is_latest ||
                   record.id !== id || envelope.availability || typeof record.body !== "string") return null;
-              if (record.body.includes(reference)) return {body:record.body};
+              const lines = record.body.split("\n");
+              if (lines.includes(reference)) return {body:record.body};
               const snippet = label("chapters") + " " + data.positions[index] + " · " +
                 box.querySelector("summary").textContent + " · " + quote.replace(/\s+/gu," ");
               const preview = snippet + "\n\n" + reference;
+              // Upgrade a legacy line only when its saved observation also matches.
+              const old = lines.findIndex((line, i) => line === legacy && lines[i-1] === "" && lines[i-2] === snippet);
+              if (old >= 0) {
+                lines[old] = reference;
+                return {body:lines.join("\n"),preview};
+              }
               return {body:record.body + "\n\n" + preview,preview};
             });
             note.textContent = result === "staged" ? "" : result === "same" ? label("saved") : label("error");
@@ -292,7 +317,7 @@
       const levels = [[label("chapters") + " " + row.previous + " → " + row.n, old, now],
         ...(row.alignments || []).map(([from,to,x,y]) =>
           [label("structure") + " · " + from.join(" + ") + " → " + to.join(" + "), x, y]),
-        ...row.scenes.map(([n,x,y]) => [label("scenes") + " · " + n, x, y])];
+        ...row.scenes.map(([n,x,y]) => [label("scene_position") + " · " + n, x, y])];
       const scope = select(detail, label("scope"), levels.map(([name],i) => [i,name]), measure);
       scope.disabled = levels.length === 1;
       const grid = add(detail, "div");
@@ -467,7 +492,7 @@
         (Object.keys(chapters).length < 2 || !chapters[data.chapters.at(-1)?.n]))) return null;
     const hits = samples.length <= 12 ? samples :
       Array.from({length:12},(_,i)=>samples[Math.round(i*(samples.length-1)/11)]);
-    return {name:query,count,chapters,hits};
+    return {name:query,count,chapters,hits,literal:true};
   }
   // Move the existing cards so a comparison retains any unsaved form choices.
   function compareEndpoints(header, pair, middle, tab) {

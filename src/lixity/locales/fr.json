@@ -1,5 +1,5 @@
 {
-  "trace_revision_guide": "Avant → maintenant. Comparez les chapitres modifiés et les scènes de même rang. Les paragraphes sont numérotés par chapitre. Les totaux suivent.",
+  "trace_revision_guide": "Avant → maintenant. Comparez les chapitres modifiés, les correspondances possibles entre scènes et les scènes de même rang. Les paragraphes sont numérotés par chapitre. Les totaux suivent.",
   "trace_unchanged": "Aucun changement dans les chapitres associés.",
   "trace_slots_changed": "Si le nombre de scènes change, leurs positions ne sont pas comparées.",
   "trace_chapter_edits": "Modifications de paragraphes du chapitre",
@@ -34,6 +34,7 @@
   "trace_missing": "Le texte précédent est indisponible.",
   "trace_chapters": "Chapitres",
   "trace_scenes": "Scènes",
+  "trace_scene_position": "Même rang de scène",
   "trace_search": "Filtrer les traces",
   "trace_role": "Ma lecture",
   "trace_decision": "État de la révision",
@@ -51,7 +52,7 @@
   "trace_review": "À examiner",
   "trace_help": "Examinez les passages en contexte. La sélection ne juge pas le texte.",
   "trace_rhythm_hint": "Choisissez une barre. Comment évolue le rythme du début à la fin ?",
-  "trace_patterns_hint": "Paires de mots ou un mot variable à la place de … dans plusieurs chapitres.",
+  "trace_patterns_hint": "Paires de mots récurrentes et motifs comportant un à trois mots variables à la place de … dans plusieurs chapitres.",
   "trace_markers_hint": "Quel rôle joue ici l’expression surlignée ?",
   "trace_motifs_hint": "Comparez les emplois successifs. Les termes et motifs configurés figurent en premier.",
   "trace_ending_hint": "Quel passage résonne dans le dernier chapitre ? Les mêmes mots peuvent changer de sens.",

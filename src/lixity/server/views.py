@@ -132,6 +132,24 @@ def _reader_characters(
     return report, selection.frequent_names(motifs)
 
 
+def _literary_source_identity(
+    source_input: str | None,
+    token_root: str | Path | None,
+    research_root: str | Path | None,
+    *,
+    readable: bool,
+) -> str:
+    """Bind dossier references to a project-relative manuscript path."""
+    if not readable or not source_input or not token_root:
+        return ""
+    source = Path(source_input).resolve()
+    root = Path(token_root).resolve()
+    if not source.is_relative_to(root) or Path(research_root or root).resolve() != root:
+        return ""
+    relative = source.relative_to(root).as_posix()
+    return sha256(f"lixity-literary-source/1\0{relative}".encode()).hexdigest()
+
+
 @_dashboard_build()
 def build_server_dashboard(
     source_input: str | None,
@@ -381,6 +399,7 @@ def build_server_dashboard(
             register_settings=settings,
             project_token=settings_token,
             manuscript_source_sha256=manuscript_source_sha256,
+            literary_source=_literary_source_identity(source_input, token_root, research_root, readable=manuscript_readable),
             manuscript_pdf_token=selected_token if not is_empty else "",
             scene_intents_token=selected_token if rehearsal else "",
             research_context_token=research_context_token(research_root or project_root),

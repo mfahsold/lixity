@@ -165,27 +165,39 @@
       });
     });
   }
-  function addLiteraryReferences(text) {
+  function addLiteraryReferences(text, archive, isCurrent) {
     if (!window.LixityReadRanges || typeof text !== "string" || typeof paragraphContent !== "object") return;
-    const pattern = /^Lixity · ([a-f0-9]{64}) · ¶ (\d+) · (\d+)–(\d+)$/gm;
-    for (const [,source,ordinal,start,end] of text.matchAll(pattern)) {
+    const reference = /^Lixity\/2 · (urn:uuid:[a-f0-9-]{36}) · ([a-f0-9]{64}) · ([a-f0-9]{64}) · ([a-f0-9]{64}) · L(\d+) · ¶ (\d+) · (\d+)–(\d+)$/gm;
+    const legacy = /^Lixity · [a-f0-9]{64} · ¶ (\d+) · \d+–\d+$/gm;
+    function link(ordinal, locate) {
       const jump = document.createElement("button");
       jump.type = "button";
       jump.className = "ctl ctl-sm";
       jump.textContent = bridge.label("triage_read") + " · ¶ " + ordinal;
-      const i = Number(ordinal) - 1;
-      const chars = Array.from(paragraphContent["p-"+i]?.[0] || "");
-      jump.disabled = source !== document.body.dataset.manuscriptSourceSha256 ||
-        Number(start) >= Number(end) || Number(end) > chars.length;
+      jump.disabled = !locate();
       if (jump.disabled) jump.textContent += " · " + bridge.label("trace_recheck");
       jump.onclick = () => {
-        if (source !== document.body.dataset.manuscriptSourceSha256) return;
-        const quote = chars.slice(Number(start),Number(end)).join("");
-        if (!window.LixityReadRanges(quote,[[i,Number(start),Number(end),quote]],0,jump))
+        if (!isCurrent()) return;
+        const range = locate();
+        if (!range || !window.LixityReadRanges(range[3],[range],0,jump))
           message(bridge.label("evidence_unavailable"), "err");
       };
       body.appendChild(jump);
     }
+    for (const [,project,edition,source,paragraph,line,ordinal,start,end] of text.matchAll(reference)) {
+      link(ordinal, () => {
+        const i = Number(ordinal) - 1, a = Number(start), b = Number(end);
+        const panel = document.getElementById("p-"+i);
+        if (archive !== project || edition !== document.body.dataset.literarySource ||
+            source !== document.body.dataset.manuscriptSourceSha256 ||
+            panel?.dataset.paragraphSha256 !== paragraph || panel.dataset.start !== line ||
+            !Number.isSafeInteger(b) || a < 0 || a >= b) return null;
+        const chars = Array.from(paragraphContent["p-"+i]?.[0] || "");
+        return b <= chars.length ? [i,a,b,chars.slice(a,b).join("")] : null;
+      });
+    }
+    // Older links lack the edition and paragraph identity needed to verify a jump.
+    for (const [,ordinal] of text.matchAll(legacy)) link(ordinal, () => null);
   }
   async function loadDossier(id, restoreFocus, compactSelection) {
     var serial = ++requestSerial;
@@ -207,7 +219,7 @@
     var heading = document.createElement("h3");
     heading.textContent = result.title || bridge.label("reader_title");
     body.appendChild(heading);
-    addLiteraryReferences(result.body);
+    addLiteraryReferences(result.body, result.project_id, () => current(serial, projectToken, researchToken));
     characterRefresh(result, function() { return current(serial, projectToken, researchToken); });
     var content = document.createElement("div");
     content.innerHTML = bridge.renderDossier(result);

@@ -5,6 +5,13 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Verify the selected analysis and exact passage before saving a literary
+  decision. Bind new dossier references to their archive and edition.
+- Distinguish changed scene positions from possible scene alignments.
+  Ignore spacing and case differences in variable phrase fills.
+- Check every desktop log slot before rotation so an unexpected file type
+  leaves the existing logs intact across platforms.
+
 - Save literary readings and review status per manuscript. Stage a passage
   in a dossier and follow its version-bound link from the workspace reader.
 - Compare variable phrase frames, nearby motif words and selectable earlier

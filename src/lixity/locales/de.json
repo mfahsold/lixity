@@ -1,5 +1,5 @@
 {
-  "trace_revision_guide": "Vorher → heute. Vergleiche geänderte Kapitel und Szenen an gleicher Position. Absatznummern zählen ab Kapitelbeginn. Die Gesamtwerte folgen darunter.",
+  "trace_revision_guide": "Vorher → heute. Vergleiche geänderte Kapitel, mögliche Szenenzuordnungen und jeweils dieselbe Szenenposition. Absatznummern zählen ab Kapitelbeginn. Die Gesamtwerte folgen darunter.",
   "trace_unchanged": "Keine Änderungen in den zugeordneten Kapiteln.",
   "trace_slots_changed": "Bei anderer Szenenzahl entfällt der Positionsvergleich.",
   "trace_chapter_edits": "Absatzänderungen im Kapitel",
@@ -34,6 +34,7 @@
   "trace_missing": "Der frühere Text ist nicht mehr verfügbar.",
   "trace_chapters": "Kapitel",
   "trace_scenes": "Szenen",
+  "trace_scene_position": "Gleiche Szenenposition",
   "trace_search": "Spuren filtern",
   "trace_role": "Meine Lesart",
   "trace_decision": "Prüfstand",
@@ -51,7 +52,7 @@
   "trace_review": "Offen",
   "trace_help": "Textbelege zur eigenen Prüfung. Die Auswahl bewertet den Text nicht.",
   "trace_rhythm_hint": "Wähle einen Balken. Wie verändert sich das Tempo zwischen Einstieg und Schluss?",
-  "trace_patterns_hint": "Gleiche Wortpaare oder ein wechselndes Wort an der Stelle von … in mehreren Kapiteln.",
+  "trace_patterns_hint": "Wiederkehrende Wortpaare und Muster mit ein bis drei wechselnden Wörtern an der Stelle von … über mehrere Kapitel hinweg.",
   "trace_markers_hint": "Welche Funktion hat der markierte Ausdruck an dieser Stelle?",
   "trace_motifs_hint": "Vergleiche frühere und spätere Verwendungen. Projektbegriffe und konfigurierte Motive stehen zuerst.",
   "trace_ending_hint": "Welche frühere Stelle klingt im letzten Kapitel nach? Gleiche Wörter können Verschiedenes bedeuten.",

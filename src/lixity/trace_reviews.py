@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
 from .analysis_review import _hash
+from .config import read_explicit_project_config
 from .io import FileUtils
 from .manuscript_editing import ManuscriptStore
-from .pipeline import profile_document, resolve_document_config
+from .pipeline import paragraph_identity
 from .research.models import Digest, StrictModel
 from .research.repository import Repository, ResearchConflictError
-from .style_fingerprint import FingerprintThresholds
 from .style_profile import ParagraphProfile
 
 LIMIT = 8 * 1024 * 1024
@@ -31,7 +32,11 @@ class PassageChoice(StrictModel):
 
 
 class Choice(PassageChoice):
+    schema_version: Literal["lixity-trace-choice/2"]
     revision: Digest
+    analysis: Digest
+    paragraph: Digest
+    literal: bool = False
 
 
 class Decision(PassageChoice):
@@ -66,30 +71,42 @@ def _anchors(paragraphs: list[ParagraphProfile]) -> list[tuple[str, str]]:
     return anchors
 
 
+def _analysis_digest(store: ManuscriptStore, anchors: list[tuple[str, str]]) -> str:
+    return _hash(["lixity-trace-projection/1", store.source.relative_to(store.root).as_posix(),
+                  store.language, store.project_config, anchors])
+
+
 def review_data(store: ManuscriptStore, paragraphs: list[ParagraphProfile]) -> dict[str, Any]:
     state = read_reviews(Repository(store.root), store.source.relative_to(store.root).as_posix())
-    return {"anchors": _anchors(paragraphs), "items": state.model_dump()["items"], "revision": _hash(state.model_dump())}
+    anchors = _anchors(paragraphs)
+    identities = [paragraph_identity(p) for p in paragraphs]
+    return {"anchors": anchors, "analysis": _analysis_digest(store, anchors),
+            "evidence": [(item["paragraph_sha256"], item["start_line"]) for item in identities],
+            "items": state.model_dump()["items"], "revision": _hash(state.model_dump())}
 
 
-def save_choice(store: ManuscriptStore, expected: str, choice: Choice) -> dict[str, Any]:
+def save_verified_choice(store: ManuscriptStore, choice: Choice, paragraphs: list[ParagraphProfile],
+                         *, settings: dict[str, Any], verify_context: Callable[[], None] | None = None) -> dict[str, Any]:
+    """Persist a choice whose catalogue membership has already been checked."""
     repo = Repository(store.root)
     relative = repo.safe(store.source).relative_to(store.root).as_posix()
-    text, digest = FileUtils.read_source_snapshot(str(store.source))
-    if digest != expected or choice.source != digest:
-        raise ResearchConflictError("Refresh the selected manuscript")
-    config, _ = resolve_document_config(text, store.language, project_config=store.project_config)
-    paragraphs, _ = profile_document(text, config, FingerprintThresholds())
     if choice.index >= len(paragraphs) or not choice.start < choice.end <= len(paragraphs[choice.index].text):
         raise ValueError("Invalid literary passage")
     anchors = _anchors(paragraphs)
     anchor, location = anchors[choice.index]
+    if (choice.analysis != _analysis_digest(store, anchors)
+            or paragraph_identity(paragraphs[choice.index])["paragraph_sha256"] != choice.paragraph):
+        raise ResearchConflictError("Refresh the literary evidence")
     unique = sum(a == anchor for a, _ in anchors) == 1
     state = read_reviews(repo, relative)
 
     def check() -> None:
         if (_hash(read_reviews(repo, relative).model_dump()) != choice.revision
-                or FileUtils.read_source_snapshot(str(repo.safe(store.source)))[1] != digest):
+                or FileUtils.read_source_snapshot(str(repo.safe(store.source)))[1] != choice.source
+                or read_explicit_project_config(repo.root) != settings):
             raise ResearchConflictError("Reload literary decisions")
+        if verify_context is not None:
+            verify_context()
 
     def replaced(item: Decision) -> bool:
         if (item.scope, item.start, item.end) != (choice.scope, choice.start, choice.end):
@@ -97,7 +114,8 @@ def save_choice(store: ManuscriptStore, expected: str, choice: Choice) -> dict[s
         return item.anchor == anchor and (item.location == location or (unique and item.unique))
 
     items = [item for item in state.items if not replaced(item)]
-    items.append(Decision(anchor=anchor, unique=unique, location=location, **choice.model_dump(exclude={"revision"})))
+    decision = PassageChoice.model_validate(choice.model_dump(include=set(PassageChoice.model_fields)))
+    items.append(Decision(anchor=anchor, unique=unique, location=location, **decision.model_dump()))
     updated = Reviews(items=items)
     raw = updated.model_dump_json().encode()
     if len(raw) > LIMIT:

@@ -594,6 +594,10 @@ class _DashboardRenderer:
         L = self.L
         edition_position = f'data-edition-position="{esc(self.options.edition_position_key)}" ' if self.options.edition_position_key else ""
         evidence_view = f'data-paragraph-evidence-view="{esc(self.options.paragraph_evidence_view)}" ' if self.options.paragraph_evidence_view else ""
+        literary_source = (
+            f'data-literary-source="{esc(self.options.literary_source)}" '
+            if controls and self.options.live_workspace and not read_only and self.options.literary_source else ""
+        )
         from ..excerpt import (
             EXCERPT_FORMATS,
             MARK_SOURCES,
@@ -641,7 +645,7 @@ class _DashboardRenderer:
             f'data-research-compare-capable="{str(controls and not read_only and self.action_enabled("research-compare")).lower()}" '
             f'data-manuscript-source-sha256="{esc(self.options.manuscript_source_sha256)}" '
             f'data-manuscript-project-token="{esc(self.options.manuscript_pdf_token)}" '
-            f'{edition_position}{evidence_view}data-manuscript-links="{self.manuscript_links_mode}" '
+            f'{edition_position}{evidence_view}{literary_source}data-manuscript-links="{self.manuscript_links_mode}" '
             f'data-image-limits="{image_limits_attribute()}" '
             f'data-dossier-pdf-capable="{str(self.can_edit and self.allowed_actions is not None and self.action_enabled("research-dossier-pdf")).lower()}" '
             f'data-dossier-media-capable="{str(controls and self.allowed_actions is not None and self.action_enabled("research-dossier-media")).lower()}" '

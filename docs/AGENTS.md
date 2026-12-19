@@ -1717,11 +1717,19 @@ groups. Each hit is a zero-based paragraph index and half-open Unicode
 offsets in displayed text. Supply an earlier listed digest as `base` for
 a metrics-only comparison response. Missing retained text yields
 `previous: null`. A stale manuscript or unknown revision returns 409.
-The current report also includes `reviews` with anchors, items and a
-revision digest. For one explicit decision POST the project token,
-`literary_traces: "save"` and `choice` with the displayed `source` digest,
-review `revision`, UI group `scope`, zero-based `index`, `start`, `end`,
-`role` (review, voice, perception, distance) and `status` (open, reviewed,
-keep). A stale source or decision revision returns 409. The receipt includes
-the updated items and revision. Save requests cannot include a historical base.
+The current report also includes `reviews` with anchors, items, the
+analysis and review revision digests, and an `evidence` array of projected
+paragraph SHA-256 digests and physical starting lines in reader order.
+For one explicit decision POST the project token, `literary_traces: "save"`
+and a `choice` with `schema_version: "lixity-trace-choice/2"`, the displayed
+`source` digest, `analysis` and review `revision` digests, `paragraph`
+digest from the displayed reader, UI group `scope`, zero-based `index`,
+`start`, `end`, `role` (review, voice, perception, distance) and `status`
+(open, reviewed, keep). The scope is a serialized array of tab, marker
+kind, marker context, group name and whether the group is configured. Use
+`literal: true` only for an explicitly selected literal query result.
+Match the range and the paragraph to the current source before calling.
+A stale source, analysis, paragraph or review revision returns 409. The
+receipt includes the updated items and revision. Save requests cannot
+include a historical base. An older client must reload before saving.
 Treat responses as private manuscript data.

@@ -1,5 +1,5 @@
 {
-  "trace_revision_guide": "Antes → ahora. Compara los capítulos modificados y las escenas en la misma posición. Los párrafos se numeran por capítulo. Los totales aparecen debajo.",
+  "trace_revision_guide": "Antes → ahora. Compara los capítulos modificados, las posibles correspondencias entre escenas y las escenas en la misma posición. Los párrafos se numeran por capítulo. Los totales aparecen debajo.",
   "trace_unchanged": "Sin cambios en los capítulos emparejados.",
   "trace_slots_changed": "Si cambia el número de escenas, no se comparan sus posiciones.",
   "trace_chapter_edits": "Cambios de párrafos en el capítulo",
@@ -34,6 +34,7 @@
   "trace_missing": "El texto anterior ya no está disponible.",
   "trace_chapters": "Capítulos",
   "trace_scenes": "Escenas",
+  "trace_scene_position": "Misma posición de escena",
   "trace_search": "Filtrar huellas",
   "trace_role": "Mi lectura",
   "trace_decision": "Estado de revisión",
@@ -51,7 +52,7 @@
   "trace_review": "Pendiente",
   "trace_help": "Revisa los ejemplos en contexto. La selección no evalúa el texto.",
   "trace_rhythm_hint": "Elige una barra. ¿Cómo cambia el ritmo del inicio al final?",
-  "trace_patterns_hint": "Pares de palabras o una palabra variable en … en varios capítulos.",
+  "trace_patterns_hint": "Pares de palabras recurrentes y patrones con entre una y tres palabras variables en … en varios capítulos.",
   "trace_markers_hint": "¿Qué función tiene aquí la expresión destacada?",
   "trace_motifs_hint": "Compara usos anteriores y posteriores. Primero aparecen términos y motivos configurados.",
   "trace_ending_hint": "¿Qué pasaje anterior resuena en el último capítulo? Las palabras pueden cambiar de sentido.",

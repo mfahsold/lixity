@@ -1,5 +1,5 @@
 {
-  "trace_revision_guide": "Earlier → current. Compare changed chapters and scenes at the same position. Paragraphs are numbered within each chapter. Full totals follow below.",
+  "trace_revision_guide": "Earlier → current. Compare changed chapters, possible scene alignments and scenes at the same position. Paragraphs are numbered within each chapter. Full totals follow below.",
   "trace_unchanged": "No changes in paired chapters.",
   "trace_slots_changed": "Scene positions cannot be compared when the count changes.",
   "trace_chapter_edits": "Paragraph changes in this chapter",
@@ -34,6 +34,7 @@
   "trace_missing": "The earlier text is no longer available.",
   "trace_chapters": "Chapters",
   "trace_scenes": "Scenes",
+  "trace_scene_position": "Same scene position",
   "trace_search": "Filter traces",
   "trace_role": "My reading",
   "trace_decision": "Review status",
@@ -51,7 +52,7 @@
   "trace_review": "Open",
   "trace_help": "Review the evidence in context. The selection does not rate the writing.",
   "trace_rhythm_hint": "Select a bar. How does the pace change from opening to close?",
-  "trace_patterns_hint": "Word pairs or frames with one changing word at … across chapters.",
+  "trace_patterns_hint": "Recurring word pairs and patterns with one to three variable words at … across chapters.",
   "trace_markers_hint": "What does the highlighted expression do here?",
   "trace_motifs_hint": "Compare earlier and later uses. Project terms and configured motifs come first.",
   "trace_ending_hint": "What earlier passage echoes in the final chapter? Matching words may have different meanings.",

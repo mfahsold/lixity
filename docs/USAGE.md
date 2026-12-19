@@ -2130,15 +2130,20 @@ wording needs another look. Different editions have separate decisions.
 
 **Add to dossier** lets you choose an existing project dossier. Check the
 preview, edit the dossier text to add your observation and save the revision.
-The reference line records the saved text digest, paragraph and character
-range. Keep it intact. The workspace dossier reader opens the passage only
-while the saved text matches. A cancelled draft leaves the dossier unchanged.
+The reference line records the project archive, edition, saved revision,
+projected paragraph and character range. Keep it intact. The workspace
+dossier reader verifies those fields before opening the passage. References
+from older builds show **Review again**. Reopen the example and add it to
+the dossier again to confirm a new reference. A cancelled draft leaves the
+dossier unchanged.
 
 In motifs and ending echoes, choose an earlier example to compare with
 the return. When several examples come from the last chapter, you can
 also select the ending passage. Nearby words describe the local vocabulary
 in sampled chapters. For saved revisions, **Possible scene alignment**
 compares earlier and current scene numbers connected by preserved text.
+**Same scene position** compares slots by ordinal, including when their
+content differs.
 A plus sign groups scenes on one side of a split or merge.
 
 Use the arrows beside the results list to move through filtered patterns,

@@ -15,11 +15,11 @@ from ..analysis_review import (
     review_analysis,
 )
 from ..io import FileUtils
-from ..literary_traces import literary_traces
+from ..literary_traces import literary_traces, record_trace_choice
 from ..quotation_review import review_quotes
 from ..research.models import Digest, StrictModel
 from ..research.repository import ResearchConflictError
-from ..trace_reviews import Choice, save_choice
+from ..trace_reviews import Choice
 from ._base import ResponseMixin
 
 
@@ -63,7 +63,11 @@ class AnalysisReviewRoutesMixin(ResponseMixin):
                 if request.literary_traces == "save":
                     if request.base or not request.choice:
                         raise ValueError("Invalid literary review")
-                    self._ok(save_choice(store, expected, request.choice))
+                    def check_settings() -> None:
+                        if self._editor_store().project_config != store.project_config:
+                            raise ResearchConflictError("Refresh the literary evidence")
+
+                    self._ok(record_trace_choice(store, expected, request.choice, verify_context=check_settings))
                     return
                 if request.choice is not None:
                     raise ValueError("Unexpected literary review")

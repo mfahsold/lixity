@@ -2239,7 +2239,9 @@ as their scale. Short shares use 100 percent.
 Automatic traces use the language word pattern and lowercase forms. Words
 outside stop and function lists are motif candidates. Adjacent pairs need
 at least one such word. A frame needs two such endpoints and at least two
-distinct intervening forms of one to three tokens. Only whitespace may separate its tokens. Count
+distinct intervening forms of one to three tokens. Compare the lowercase
+token sequences in the slot, so spaces and case do not create a distinct
+form. Only whitespace may separate the tokens. Count
 overlapping matches within each displayed paragraph. Keep cross-chapter
 candidates, preferring chapter coverage, then frequency, then earlier onset.
 Ending candidates require a final-chapter occurrence and prefer later last

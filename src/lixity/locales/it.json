@@ -1,5 +1,5 @@
 {
-  "trace_revision_guide": "Prima → ora. Confronta i capitoli modificati e le scene nella stessa posizione. I paragrafi sono numerati per capitolo. I totali seguono sotto.",
+  "trace_revision_guide": "Prima → ora. Confronta i capitoli modificati, le possibili corrispondenze tra scene e le scene nella stessa posizione. I paragrafi sono numerati per capitolo. I totali seguono sotto.",
   "trace_unchanged": "Nessuna modifica nei capitoli abbinati.",
   "trace_slots_changed": "Se cambia il numero di scene, le posizioni non vengono confrontate.",
   "trace_chapter_edits": "Modifiche ai paragrafi del capitolo",
@@ -34,6 +34,7 @@
   "trace_missing": "Testo precedente non più disponibile.",
   "trace_chapters": "Capitoli",
   "trace_scenes": "Scene",
+  "trace_scene_position": "Stessa posizione della scena",
   "trace_search": "Filtra tracce",
   "trace_role": "La mia lettura",
   "trace_decision": "Stato della revisione",
@@ -51,7 +52,7 @@
   "trace_review": "Da esaminare",
   "trace_help": "Esamina gli esempi nel contesto. La selezione non valuta il testo.",
   "trace_rhythm_hint": "Scegli una barra. Come cambia il ritmo dall’inizio alla fine?",
-  "trace_patterns_hint": "Coppie di parole o una parola variabile al posto di … in più capitoli.",
+  "trace_patterns_hint": "Coppie di parole ricorrenti e schemi con da una a tre parole variabili al posto di … in più capitoli.",
   "trace_markers_hint": "Che funzione ha qui l’espressione evidenziata?",
   "trace_motifs_hint": "Confronta usi precedenti e successivi. Prima i termini e i motivi configurati.",
   "trace_ending_hint": "Quale passaggio riecheggia nell’ultimo capitolo? Le stesse parole possono cambiare significato.",

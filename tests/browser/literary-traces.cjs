@@ -199,17 +199,25 @@ with LoopbackServer(handler) as server:
     const draft = p.locator("#research-revision-field-body");
     await p.locator("#research-revision-stage-edit").click();
     await draft.waitFor();
-    assert.match(await draft.inputValue(), /Die rote Kajüte\.[\s\S]*Lixity · [a-f0-9]{64} · ¶ 1/);
-    await draft.fill(await draft.inputValue()+"\n\nMein Eindruck.");
+    assert.match(await draft.inputValue(), /Die rote Kajüte\.[\s\S]*Lixity\/2 · urn:uuid:[a-f0-9-]{36} · (?:[a-f0-9]{64} · ){3}L\d+ · ¶ 1/);
+    await draft.fill(await draft.inputValue()+"\n\nMein Eindruck.\n\nLixity · "+"0".repeat(64)+" · ¶ 2 · 2–3");
     await p.locator("#research-revision-save").click();
     await draft.waitFor({state:"hidden"});
     await motifs.locator("[data-workspace-dossier]").click();
     await p.locator("#workspace-reader-body").getByText("Die rote Kajüte.",{exact:false}).first().waitFor();
     const reader = p.locator("#workspace-reader-body");
     await reader.getByText("Mein Eindruck.",{exact:false}).first().waitFor();
+    assert(await reader.getByRole("button",{name:/¶ 2 · Erneut prüfen/}).isDisabled());
     await reader.getByRole("button",{name:/¶ 1$/}).click();
     await mark.waitFor();
     assert.equal(await mark.innerText(),"Boot");
+    await p.locator("#motif-selection-bar button").last().click();
+    // Keep source bytes and offsets unchanged while selecting a different edition.
+    await p.evaluate(() => {document.body.dataset.literarySource = "f".repeat(64);});
+    await (await openTraces("motifs")).locator("[data-workspace-dossier]").click();
+    const wrongEdition = reader.getByRole("button",{name:/¶ 1 · Erneut prüfen/});
+    await wrongEdition.waitFor();
+    assert(await wrongEdition.isDisabled());
     const file = path.join(dir,"book.md");
     const manuscript = fs.readFileSync(file,"utf8");
     async function checkRevision(text, expected) {

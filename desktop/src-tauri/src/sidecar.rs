@@ -234,21 +234,43 @@ fn rotated_log_path(path: &Path, index: usize) -> PathBuf {
     PathBuf::from(os)
 }
 
-fn rotate_sidecar_log(path: &Path) -> std::io::Result<()> {
-    match fs::metadata(path) {
-        Ok(meta) if meta.len() <= MAX_LOG_BYTES => return Ok(()),
-        Ok(_) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(error),
+fn regular_log_metadata(path: &Path) -> std::io::Result<Option<fs::Metadata>> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() => Ok(Some(meta)),
+        Ok(_) => Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "desktop log slot is not a regular file",
+        )),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
     }
-    for index in (1..MAX_LOG_BACKUPS).rev() {
-        let older = rotated_log_path(path, index);
-        let target = rotated_log_path(path, index + 1);
-        if older.try_exists()? {
-            fs::rename(&older, &target)?;
+}
+
+fn rotate_sidecar_log(path: &Path) -> std::io::Result<()> {
+    let Some(active) = regular_log_metadata(path)? else {
+        return Ok(());
+    };
+    if active.len() <= MAX_LOG_BYTES {
+        return Ok(());
+    }
+
+    // Validate every slot before renaming any file. Rename behavior for a
+    // directory replacing a file differs across platforms.
+    let backups = (1..=MAX_LOG_BACKUPS)
+        .map(|index| {
+            let backup = rotated_log_path(path, index);
+            let exists = regular_log_metadata(&backup)?.is_some();
+            Ok((backup, exists))
+        })
+        .collect::<std::io::Result<Vec<_>>>()?;
+
+    for pair in backups.windows(2).rev() {
+        let (older, exists) = &pair[0];
+        if *exists {
+            fs::rename(older, &pair[1].0)?;
         }
     }
-    fs::rename(path, rotated_log_path(path, 1))
+    fs::rename(path, &backups[0].0)
 }
 
 fn open_sidecar_log(path: &Path) -> std::io::Result<fs::File> {
@@ -791,20 +813,59 @@ mod tests {
     }
 
     #[test]
-    fn failed_rotation_preserves_the_active_log_and_older_backup() {
+    fn refuses_directories_in_all_log_slots_before_rotating() {
+        let active = vec![b'a'; MAX_LOG_BYTES as usize + 1];
+        let slots: [&[u8]; 4] = [&active, b"previous", b"earlier", b"oldest"];
+        for invalid in 0..slots.len() {
+            let fixture = RuntimeFixture(std::env::temp_dir().join(random_token_hex()));
+            create_sidecar_log_dir(&fixture.0).unwrap();
+            let path = fixture.0.join("desktop-sidecar.log");
+            let slot_path = |index| match index {
+                0 => path.clone(),
+                _ => rotated_log_path(&path, index),
+            };
+            for (index, contents) in slots.iter().enumerate() {
+                let slot = slot_path(index);
+                if index == invalid {
+                    fs::create_dir(&slot).unwrap();
+                    fs::write(slot.join("sentinel"), contents).unwrap();
+                } else {
+                    fs::write(slot, contents).unwrap();
+                }
+            }
+
+            let error = rotate_sidecar_log(&path).unwrap_err();
+            assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+            for (index, contents) in slots.iter().enumerate() {
+                let slot = slot_path(index);
+                if index == invalid {
+                    assert!(slot.is_dir());
+                    assert_eq!(fs::read(slot.join("sentinel")).unwrap(), *contents);
+                } else {
+                    assert_eq!(fs::read(slot).unwrap(), *contents);
+                }
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_symlinks_in_log_slots_before_rotating() {
+        use std::os::unix::fs::symlink;
+
         let fixture = RuntimeFixture(std::env::temp_dir().join(random_token_hex()));
         create_sidecar_log_dir(&fixture.0).unwrap();
         let path = fixture.0.join("desktop-sidecar.log");
-        fs::File::create(&path)
-            .unwrap()
-            .set_len(MAX_LOG_BYTES + 1)
-            .unwrap();
-        fs::write(rotated_log_path(&path, 1), b"previous").unwrap();
-        fs::create_dir(rotated_log_path(&path, 2)).unwrap();
-        fs::write(rotated_log_path(&path, 3), b"occupied").unwrap();
-        assert!(rotate_sidecar_log(&path).is_err());
-        assert_eq!(fs::metadata(&path).unwrap().len(), MAX_LOG_BYTES + 1);
-        assert_eq!(fs::read(rotated_log_path(&path, 1)).unwrap(), b"previous");
+        let original = vec![b'a'; MAX_LOG_BYTES as usize + 1];
+        fs::write(&path, &original).unwrap();
+        let oldest = rotated_log_path(&path, 3);
+        let target = fixture.0.join("absent.log");
+        symlink(&target, &oldest).unwrap();
+
+        let error = rotate_sidecar_log(&path).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+        assert_eq!(fs::read(&path).unwrap(), original);
+        assert_eq!(fs::read_link(&oldest).unwrap(), target);
     }
 
     #[test]

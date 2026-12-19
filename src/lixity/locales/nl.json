@@ -1,5 +1,5 @@
 {
-  "trace_revision_guide": "Eerder → nu. Vergelijk gewijzigde hoofdstukken en scènes op dezelfde positie. Alineanummers beginnen per hoofdstuk opnieuw. De totalen volgen hieronder.",
+  "trace_revision_guide": "Eerder → nu. Vergelijk gewijzigde hoofdstukken, mogelijke overeenkomsten tussen scènes en scènes op dezelfde positie. Alineanummers beginnen per hoofdstuk opnieuw. De totalen volgen hieronder.",
   "trace_unchanged": "Geen wijzigingen in gekoppelde hoofdstukken.",
   "trace_slots_changed": "Bij een ander aantal scènes vervalt de vergelijking per positie.",
   "trace_chapter_edits": "Gewijzigde alinea’s in dit hoofdstuk",
@@ -34,6 +34,7 @@
   "trace_missing": "De eerdere tekst is niet meer beschikbaar.",
   "trace_chapters": "Hoofdstukken",
   "trace_scenes": "Scènes",
+  "trace_scene_position": "Dezelfde scènepositie",
   "trace_search": "Sporen filteren",
   "trace_role": "Mijn lezing",
   "trace_decision": "Beoordelingsstatus",
@@ -51,7 +52,7 @@
   "trace_review": "Open",
   "trace_help": "Lees de voorbeelden in hun context. De selectie beoordeelt de tekst niet.",
   "trace_rhythm_hint": "Kies een balk. Hoe verandert het tempo van begin tot eind?",
-  "trace_patterns_hint": "Woordparen of één wisselend woord op de plaats van … in meerdere hoofdstukken.",
+  "trace_patterns_hint": "Terugkerende woordparen en patronen met één tot drie wisselende woorden op de plaats van … in meerdere hoofdstukken.",
   "trace_markers_hint": "Welke functie heeft de gemarkeerde uitdrukking hier?",
   "trace_motifs_hint": "Vergelijk eerder en later gebruik. Ingestelde termen en motieven staan vooraan.",
   "trace_ending_hint": "Welke passage klinkt door in het laatste hoofdstuk? Dezelfde woorden kunnen iets anders betekenen.",

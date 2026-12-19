@@ -1,5 +1,5 @@
 {
-  "trace_revision_guide": "Antes → agora. Compare os capítulos alterados e as cenas na mesma posição. Os parágrafos são numerados por capítulo. Os totais aparecem abaixo.",
+  "trace_revision_guide": "Antes → agora. Compare os capítulos alterados, as possíveis correspondências entre cenas e as cenas na mesma posição. Os parágrafos são numerados por capítulo. Os totais aparecem abaixo.",
   "trace_unchanged": "Sem alterações nos capítulos associados.",
   "trace_slots_changed": "Se o número de cenas mudar, as posições não são comparadas.",
   "trace_chapter_edits": "Alterações de parágrafos neste capítulo",
@@ -34,6 +34,7 @@
   "trace_missing": "O texto anterior já não está disponível.",
   "trace_chapters": "Capítulos",
   "trace_scenes": "Cenas",
+  "trace_scene_position": "Mesma posição de cena",
   "trace_search": "Filtrar traços",
   "trace_role": "A minha leitura",
   "trace_decision": "Estado da revisão",
@@ -51,7 +52,7 @@
   "trace_review": "Pendente",
   "trace_help": "Examine os exemplos no contexto. A seleção não avalia o texto.",
   "trace_rhythm_hint": "Escolha uma barra. Como muda o ritmo do início ao fim?",
-  "trace_patterns_hint": "Pares de palavras ou uma palavra variável no lugar de … em vários capítulos.",
+  "trace_patterns_hint": "Pares de palavras recorrentes e padrões com uma a três palavras variáveis no lugar de … em vários capítulos.",
   "trace_markers_hint": "Qual é a função da expressão em destaque?",
   "trace_motifs_hint": "Compare usos anteriores e posteriores. Primeiro os termos e motivos configurados.",
   "trace_ending_hint": "Que passagem ecoa no último capítulo? As mesmas palavras podem mudar de sentido.",
