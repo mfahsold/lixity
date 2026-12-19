@@ -165,6 +165,28 @@
       });
     });
   }
+  function addLiteraryReferences(text) {
+    if (!window.LixityReadRanges || typeof text !== "string" || typeof paragraphContent !== "object") return;
+    const pattern = /^Lixity · ([a-f0-9]{64}) · ¶ (\d+) · (\d+)–(\d+)$/gm;
+    for (const [,source,ordinal,start,end] of text.matchAll(pattern)) {
+      const jump = document.createElement("button");
+      jump.type = "button";
+      jump.className = "ctl ctl-sm";
+      jump.textContent = bridge.label("triage_read") + " · ¶ " + ordinal;
+      const i = Number(ordinal) - 1;
+      const chars = Array.from(paragraphContent["p-"+i]?.[0] || "");
+      jump.disabled = source !== document.body.dataset.manuscriptSourceSha256 ||
+        Number(start) >= Number(end) || Number(end) > chars.length;
+      if (jump.disabled) jump.textContent += " · " + bridge.label("trace_recheck");
+      jump.onclick = () => {
+        if (source !== document.body.dataset.manuscriptSourceSha256) return;
+        const quote = chars.slice(Number(start),Number(end)).join("");
+        if (!window.LixityReadRanges(quote,[[i,Number(start),Number(end),quote]],0,jump))
+          message(bridge.label("evidence_unavailable"), "err");
+      };
+      body.appendChild(jump);
+    }
+  }
   async function loadDossier(id, restoreFocus, compactSelection) {
     var serial = ++requestSerial;
     var projectToken = container.dataset.projectToken, researchToken = bridge.contextToken();
@@ -185,6 +207,7 @@
     var heading = document.createElement("h3");
     heading.textContent = result.title || bridge.label("reader_title");
     body.appendChild(heading);
+    addLiteraryReferences(result.body);
     characterRefresh(result, function() { return current(serial, projectToken, researchToken); });
     var content = document.createElement("div");
     content.innerHTML = bridge.renderDossier(result);

@@ -14,7 +14,137 @@
     if (value && Math.abs(value) < step) return (value > 0 ? "< +" : "> −") + number(step, digits);
     return (value > 0 ? "+" : "") + number(value, digits);
   }
-  const readings = new Map();
+  const counts = new Map();
+  let saving = false;
+
+  function indexParagraphs(anchors) {
+    counts.clear();
+    for (const [anchor] of anchors) counts.set(anchor,(counts.get(anchor)||0)+1);
+  }
+
+  function decision(scope, hit) {
+    const [index,start,end] = hit;
+    const [anchor,location] = data.reviews.anchors[index];
+    const candidates = data.reviews.items.filter(item => item.scope === scope);
+    const exact = candidates.find(item => item.anchor === anchor && item.start === start && item.end === end &&
+      (item.source === digest ? item.index === index : item.unique && counts.get(anchor) === 1));
+    if (exact) return exact;
+    const stale = candidates.some(item => item.source !== digest &&
+      ((item.location === location && !counts.has(item.anchor)) ||
+        (item.anchor === anchor && item.start === start && item.end === end)));
+    return {role:"review",status:stale ? "recheck" : "open"};
+  }
+
+  function decisionLabel(value) {
+    if (value === "open") return label("review");
+    if (value === "reviewed") return uiLabel("edition_review_reviewed");
+    return label(value);
+  }
+
+  function reviewCard(card, group, hit, scope, refresh) {
+    const [index,start,end] = hit;
+    const saved = decision(scope,hit);
+    const box = add(card,"details",null,"panel-disclosure lt-choice");
+    const summary = add(box,"summary");
+    function describe(item) {
+      summary.textContent = decisionLabel(item.status) + (item.role === "review" ? "" : " · " + label(item.role));
+    }
+    describe(saved);
+    const role = group.kind && select(box,label("role"),
+      ["review","voice","perception","distance"].map(k => [k,label(k)]), changed);
+    if (role) {
+      role.value = saved.role;
+      role.dataset.help = label("role") + " · " + role.selectedOptions[0].text;
+    }
+    const state = select(box,label("decision"),["open","reviewed","keep"].map(k => [k,decisionLabel(k)]),changed);
+    state.value = saved.status === "recheck" ? "open" : saved.status;
+    state.dataset.help = label("decision") + " · " + state.selectedOptions[0].text;
+    const feedback = add(box,"span",null,"ctl-note");
+    feedback.setAttribute("role","status");
+    function changed() {
+      feedback.textContent = "";
+      save.disabled = false;
+    }
+    const save = button(box,label("save"),async () => {
+      if (saving || !current()) { feedback.textContent = label("error"); return; }
+      saving = true;
+      save.disabled = state.disabled = true;
+      if (role) role.disabled = true;
+      feedback.textContent = uiLabel("form_saving");
+      const choice = {scope,index,start,end,source:digest,revision:data.reviews.revision,
+        role:role?.value || "review",status:state.value};
+      try {
+        const result = await window.LixityComponents.postJson((document.body.dataset.api || "") + "/analysis-review",
+          {project_token:token,literary_traces:"save",choice});
+        if (!result.ok || !current() || !result.revision || !Array.isArray(result.items)) throw new Error();
+        Object.assign(data.reviews,{items:result.items,revision:result.revision});
+        describe(decision(scope,hit));
+        refresh();
+        feedback.textContent = label("saved");
+      } catch {
+        feedback.textContent = label("error");
+        save.disabled = false;
+      } finally {
+        saving = false;
+        state.disabled = false;
+        if (role) role.disabled = false;
+      }
+    });
+    save.disabled = saved.status !== "recheck";
+    dossierAction(box,group,hit);
+  }
+
+  function dossierAction(box, group, [index,a,b]) {
+    const bridge = window.LixityWorkspaceReader;
+    if (!bridge || !window.LixityResearchDrafts) return;
+    const note = add(box,"p",null,"ctl-note");
+    note.setAttribute("role","status");
+    const open = button(box,label("transfer"),async () => {
+      open.disabled = true;
+      const context = bridge.contextToken();
+      const valid = () => box.isConnected && current() && context === bridge.contextToken();
+      try {
+        const project = await bridge.read("research/status",undefined,false);
+        if (!valid() || !project.ok || !project.project_id) throw new Error();
+        const list = await bridge.read("research/dossiers?project_token=" + encodeURIComponent(token));
+        if (!valid() || !list.ok) throw new Error();
+        if (!list.dossiers.length) {
+          note.textContent = uiLabel("research_no_dossiers");
+          open.disabled = false;
+          return;
+        }
+        const target = select(box,uiLabel("research_dossier"),list.dossiers.map(d=>[d.id,d.title]),()=>{});
+        if (list.dossiers.some(d=>d.id===group.dossier)) target.value = group.dossier;
+        open.hidden = true;
+        const stage = button(box,label("transfer"),async () => {
+          stage.disabled = target.disabled = true;
+          const id = target.value;
+          const quote = Array.from(paragraphContent["p-"+index][0]).slice(a,b).join("");
+          const reference = "Lixity · " + digest + " · ¶ " + (index+1) + " · " + a + "–" + b;
+          try {
+            const result = await window.LixityResearchDrafts.stageDossierBody(id,envelope => {
+              const record = envelope.record;
+              if (!valid() || envelope.project_id !== project.project_id ||
+                  record.revision !== list.dossiers.find(d=>d.id===id)?.revision || !envelope.is_latest ||
+                  record.id !== id || envelope.availability || typeof record.body !== "string") return null;
+              if (record.body.includes(reference)) return {body:record.body};
+              const snippet = label("chapters") + " " + data.positions[index] + " · " +
+                box.querySelector("summary").textContent + " · " + quote.replace(/\s+/gu," ");
+              const preview = snippet + "\n\n" + reference;
+              return {body:record.body + "\n\n" + preview,preview};
+            });
+            note.textContent = result === "staged" ? "" : result === "same" ? label("saved") : label("error");
+          } catch { note.textContent = label("error"); }
+          finally { stage.disabled = target.disabled = false; }
+        });
+        target.focus();
+      } catch {
+        note.textContent = label("error");
+        open.disabled = false;
+      }
+    });
+  }
+
   function add(host, tag, text, cls) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -91,6 +221,7 @@
           comparison(result.previous, result.passages);
         } else {
           data = result;
+          indexParagraphs(data.reviews.anchors);
           render();
           rendered = true;
         }
@@ -159,6 +290,8 @@
         (row.status === "ambiguous" ? "unclear" : "unmatched")));
       const [old, now] = row.metrics;
       const levels = [[label("chapters") + " " + row.previous + " → " + row.n, old, now],
+        ...(row.alignments || []).map(([from,to,x,y]) =>
+          [label("structure") + " · " + from.join(" + ") + " → " + to.join(" + "), x, y]),
         ...row.scenes.map(([n,x,y]) => [label("scenes") + " · " + n, x, y])];
       const scope = select(detail, label("scope"), levels.map(([name],i) => [i,name]), measure);
       scope.disabled = levels.length === 1;
@@ -336,6 +469,34 @@
       Array.from({length:12},(_,i)=>samples[Math.round(i*(samples.length-1)/11)]);
     return {name:query,count,chapters,hits};
   }
+  // Move the existing cards so a comparison retains any unsaved form choices.
+  function compareEndpoints(header, pair, middle, tab) {
+    const all = [pair.firstElementChild, ...middle.children, pair.lastElementChild];
+    const ending = String(data.chapters.at(-1).n);
+    function options(title, side, candidates) {
+      if (candidates.length < 2) return;
+      const picker = select(header,title,candidates.map(card => [
+        all.indexOf(card),card.querySelector("small").textContent + " · " + card.querySelector("mark").textContent
+      ]),value => {
+        const selected = all[Number(value)];
+        const displaced = pair.children[side];
+        if (selected === displaced) return;
+        const slot = document.createComment("comparison");
+        selected.replaceWith(slot);
+        displaced.replaceWith(selected);
+        slot.replaceWith(displaced);
+      });
+      picker.value = String(all.indexOf(pair.children[side]));
+      picker.dataset.help = title + " · " + picker.selectedOptions[0].text;
+    }
+    if (tab === "ending") {
+      options(label("earlier"),0,all.filter(card=>card.dataset.chapter !== ending));
+      options(label("ending"),1,all.filter(card=>card.dataset.chapter === ending));
+    } else {
+      options(label("earlier"),0,all.slice(0,-1));
+    }
+  }
+
   function catalogue(body, tab, status) {
     const source = data[tab];
     const variants = tab === "motifs" || tab === "ending";
@@ -394,18 +555,32 @@
           pin.dataset.help = uiLabel("research_dossier") + " · " + group.name;
           pin.dataset.workspaceDossier = group.dossier;
         }
+        const scope = JSON.stringify([tab,group.kind,group.context,group.name,Boolean(group.configured)]);
+        const progress = add(header,"span",null,"ctl-note");
+        progress.setAttribute("role","status");
+        function refresh() {
+          const totals = new Map();
+          for (const hit of group.hits) {
+            const state = decision(scope,hit).status;
+            totals.set(state,(totals.get(state)||0)+1);
+          }
+          progress.textContent = Array.from(totals,([state,n])=>decisionLabel(state)+" "+n).join(" · ");
+        }
+        refresh();
         const cards = document.createElement("div");
         arcs(detail,group,cards);
         detail.append(cards);
         const pair = add(cards,"div",null,"lt-pair");
         const hits = group.hits;
-        if (hits.length) example(pair,group,hits[0],status);
-        if (hits.length > 1) example(pair,group,hits.at(-1),status);
+        if (hits.length) example(pair,group,hits[0],status,scope,refresh,tab);
+        if (hits.length > 1) example(pair,group,hits.at(-1),status,scope,refresh,tab);
         if (hits.length > 2) {
           const more = add(cards,"details",null,"lt-more panel-disclosure");
           add(more,"summary",label("examples") + " (+" + (hits.length - 2) + ")");
           const middle = add(more,"div",null,"lt-pair");
-          for (const hit of hits.slice(1,-1)) example(middle,group,hit,status);
+          for (const hit of hits.slice(1,-1)) example(middle,group,hit,status,scope,refresh,tab);
+          if (variants && cards.querySelectorAll("article").length === hits.length)
+            compareEndpoints(header,pair,middle,tab);
         }
       }
       show();
@@ -419,7 +594,7 @@
     };
     filter();
   }
-  function example(host, group, hit, status) {
+  function example(host, group, hit, status, scope, refresh, tab) {
     const [index,a,b] = hit;
     const text = paragraphContent["p-" + index]?.[0];
     if (!text) return add(host,"p",label("missing"));
@@ -431,13 +606,13 @@
     const excerpt = add(card,"blockquote",(a > 105 ? "…" : "") + chars.slice(Math.max(0,a-105),a).join(""));
     add(excerpt,"mark",chars.slice(a,b).join(""));
     excerpt.append(chars.slice(b,b+105).join("") + (chars.length > b+105 ? "…" : ""));
-    if (group.kind) {
-      const id = [data.source_sha256,group.kind,index,a,b].join("/");
-      const role = select(card,label("role"),["review","voice","perception","distance"].map(k => [k,label(k)]),
-        value => readings.set(id,value));
-      role.value = readings.get(id) || "review";
-      role.dataset.help = label("role") + " · " + role.selectedOptions[0].text;
+    if (tab === "ending") {
+      const last = data.positions[index] === data.chapters.at(-1).n;
+      add(card,"small",label(last ? "ending" : "earlier"),"ctl-note");
     }
+    const nearby = group.nearby?.[data.positions[index]];
+    if (nearby?.length) add(card,"p",label("context")+" · "+nearby.map(([w,n])=>n>1?w+" × "+n:w).join(", "),"ctl-note");
+    reviewCard(card,group,hit,scope,refresh);
     read(status, card,group.hits,hit,group.name);
   }
 })();

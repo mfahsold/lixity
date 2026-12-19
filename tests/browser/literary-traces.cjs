@@ -23,6 +23,9 @@ with (root / "lixity.toml").open("a") as out:
 from lixity.manuscript_editing import ManuscriptStore
 source = root / "book.md"
 source.write_text("## Ankunft\n\nDer Hafen riecht nach Salz. Ich sehe das Boot.\n\n---\n\n„Ich sehe das Licht.“\n\n" + "".join(f"## Etappe {i}\n\nStation {i}.\n\n" for i in range(24)) + "## Abschied\n\n😀 " + "Der Wind weht. " * 120 + "Der Hafen riecht nach Schnee. Ich sehe das Boot.\n")
+if ${process.env.LIXITY_TRACE_LONG === "1" ? "True" : "False"}:
+    extra = "\n\n".join(f"Wind am Kai {i}. " + "Möwen kreisen über den stillen Steinen am Ufer. " * 12 for i in range(24))
+    source.write_text(source.read_text().replace("Station ", extra + "\n\nStation "))
 store = ManuscriptStore(root, source, language="de")
 state = store.open()
 store.save(store.document, state["revision"], "a"*32, source.read_text().replace("Ich sehe das Licht.", "Ich sehe. Das Licht.") + "\nNoch ein Satz.\n")
@@ -35,7 +38,7 @@ with LoopbackServer(handler) as server:
   const browser = await launchChromium();
   try {
     const p = await browser.newPage();
-    p.setDefaultTimeout(12000);
+    p.setDefaultTimeout(process.env.LIXITY_TRACE_LONG === "1" ? 90000 : 12000);
     const errors = [];
     p.on("pageerror", e => errors.push(e.message));
     await p.goto(server.fixture.url);
@@ -121,9 +124,22 @@ with LoopbackServer(handler) as server:
         } else {
           await area.locator("mark").first().waitFor();
           if (name === "markers") {
-            const role = area.locator("article select").first();
+            const box = area.locator(".lt-choice").first();
+            await box.locator("summary").click();
+            const role = box.locator("select").first();
             assert.equal(await area.locator(".lt-context").isVisible(),width === 320);
             await role.selectOption("voice");
+            await box.locator("select").nth(1).selectOption("keep");
+            const save = box.getByText("Entscheidung speichern");
+            if (width === 1440) {
+              await p.route(route,req=>req.fulfill({status:409,json:{ok:false}}),{times:1});
+              await save.click();
+              await box.getByText(/Analyse nicht verfügbar/).waitFor();
+              assert.equal(await box.locator("summary").innerText(),"Offen");
+              assert.equal(await save.isEnabled(),true);
+            }
+            await save.click();
+            await box.getByText("Gespeichert",{exact:true}).waitFor();
             const steps = area.locator(".lt-steps button");
             await steps.last().click();
             await steps.first().click();
@@ -136,11 +152,15 @@ with LoopbackServer(handler) as server:
             const intermediate = area.locator(".lt-more article").first();
             await area.locator(".lt-links button").nth(1).click();
             assert(await intermediate.evaluate(e=>e===document.activeElement));
-            await intermediate.locator("button").click();
+            await intermediate.locator(":scope > button").click();
             await p.locator("mark.motif-hit-current").first().waitFor();
             await p.locator("#motif-selection-bar button").last().click();
             await intermediate.waitFor();
             assert.equal(await area.locator("input").inputValue(),"Salz | Station | Schnee");
+            const earlier = area.getByRole("combobox",{name:"Früher",exact:true});
+            await earlier.selectOption("1");
+            assert.equal(await area.locator("article mark").first().innerText(),"Station");
+            assert.equal(await area.locator("article mark").nth(1).innerText(),"Schnee");
             await area.locator("input").fill("Hafen");
             assert.match(await area.locator("mark").first().innerText(),/Hafen/);
             await area.locator("input").fill("Salz | Schnee");
@@ -166,8 +186,41 @@ with LoopbackServer(handler) as server:
     await p.setViewportSize({width:1440,height:900});
     await p.locator("#motif-selection-bar button").last().click();
     await p.locator("#trace-ending article button").last().waitFor();
-    await (await openTraces("motifs")).locator("[data-workspace-dossier]").click();
+    await p.reload();
+    if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
+    const reviewed = (await openTraces("markers")).locator(".lt-choice").first();
+    await reviewed.locator("summary").filter({hasText:"Bewusst beibehalten · Erzählstimme"}).waitFor();
+    const motifs = await openTraces("motifs");
+    const choice = motifs.locator(".lt-choice").first();
+    await choice.locator("summary").click();
+    await choice.getByRole("button",{name:"Ins Dossier übernehmen"}).click();
+    await choice.locator("select").last().locator("option").filter({hasText:"Der Kutter"}).waitFor({state:"attached"});
+    await choice.getByRole("button",{name:"Ins Dossier übernehmen"}).click();
+    const draft = p.locator("#research-revision-field-body");
+    await p.locator("#research-revision-stage-edit").click();
+    await draft.waitFor();
+    assert.match(await draft.inputValue(), /Die rote Kajüte\.[\s\S]*Lixity · [a-f0-9]{64} · ¶ 1/);
+    await draft.fill(await draft.inputValue()+"\n\nMein Eindruck.");
+    await p.locator("#research-revision-save").click();
+    await draft.waitFor({state:"hidden"});
+    await motifs.locator("[data-workspace-dossier]").click();
     await p.locator("#workspace-reader-body").getByText("Die rote Kajüte.",{exact:false}).first().waitFor();
+    const reader = p.locator("#workspace-reader-body");
+    await reader.getByText("Mein Eindruck.",{exact:false}).first().waitFor();
+    await reader.getByRole("button",{name:/¶ 1$/}).click();
+    await mark.waitFor();
+    assert.equal(await mark.innerText(),"Boot");
+    const file = path.join(dir,"book.md");
+    const manuscript = fs.readFileSync(file,"utf8");
+    async function checkRevision(text, expected) {
+      fs.writeFileSync(file,text);
+      await p.reload();
+      if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
+      const area = await openTraces("markers");
+      await area.locator(".lt-choice > summary").filter({hasText:expected}).first().waitFor();
+    }
+    await checkRevision(manuscript.replace("## Ankunft","## Ankunft\n\nRegen."),"Bewusst beibehalten");
+    await checkRevision(manuscript.replace("nach Salz","nach Holz"),"Erneut prüfen");
     assert.deepEqual(errors,[]);
     console.log("Literary traces passed",dir);
   } finally {await browser.close(); await server.close();}

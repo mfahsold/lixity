@@ -21,6 +21,9 @@ Save your work and pause other writers. In the editable local app open
 **Project → Back up project**. The backup starts with the saved manuscript
 and project research, including retained research sources. Choose settings,
 print and e-book reviews, private submissions or recovery copies as needed.
+Saved literary decisions in `trace-reviews/` accompany their selected
+manuscript or edition automatically. These private files contain review
+scopes, choices and passage fingerprints.
 All four boxes start unchecked. Include settings to preserve review matches.
 Check both settings files for sensitive information before including them.
 

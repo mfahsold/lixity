@@ -100,3 +100,74 @@ def test_revision_keeps_deleted_paragraph_unlinked(store):
     assert first["slots"] == [2, 1] and first["scenes"] == []
     assert first["edits"] == [[1, 2, 1, 1, 4, 0]]
     assert not last["edits"]
+
+
+def test_trace_choice_survives_restart_and_rejects_stale_writes(store):
+    from lixity.trace_reviews import Choice, review_path, save_choice
+
+    digest = sha256(TEXT.encode()).hexdigest()
+    first = literary_traces(store, digest)["reviews"]
+    choice = Choice(source=digest, revision=first["revision"], scope="marker", index=0, start=4, end=9,
+                    status="keep", role="voice")
+    updated = save_choice(store, digest, choice)
+    path = store.root / review_path("book.md")
+    saved = path.read_bytes()
+    assert b"Hafen" not in saved and updated["revision"] != first["revision"]
+    reopened = ManuscriptStore(store.root, store.source, language="de")
+    assert literary_traces(reopened, digest)["reviews"]["items"] == updated["items"]
+    with pytest.raises(ResearchConflictError):
+        save_choice(store, digest, choice)
+    with pytest.raises(ValueError):
+        save_choice(store, digest, choice.model_copy(update={"end": 1000}))
+    edited = TEXT.replace("Der Hafen", "Wolken.\n\nDer Hafen", 1)
+    store.source.write_text(edited)
+    with pytest.raises(ResearchConflictError):
+        save_choice(store, digest, choice.model_copy(update={"revision": updated["revision"]}))
+    later = literary_traces(store, sha256(edited.encode()).hexdigest())["reviews"]
+    assert later["anchors"][1][0] == updated["items"][0]["anchor"]
+    assert path.read_bytes() == saved and store.source.read_text() == edited
+
+
+def test_variable_windows_and_motif_context(store):
+    text = "## A\n\nHafen voller blauer Schiffe.\n\n## B\n\nHafen ohne rote große Schiffe."
+    store.source.write_text(text)
+    result = literary_traces(store, sha256(text.encode()).hexdigest())
+    assert any(g["name"] == "hafen … schiffe" for g in result["patterns"])
+    nearby = next(g for g in result["ending"] if g["name"] == "hafen")["nearby"]
+    assert ("blauer", 1) in nearby[1] and ("rote", 1) in nearby[2]
+
+
+@pytest.mark.parametrize(("left", "right", "expected"), [
+    (["Regen.", "Sonne."], ["Sonne.", "Regen."], [([1], [2]), ([2], [1])]),
+    (["Regen.\n\nSonne."], ["Regen.", "Sonne."], [([1], [1, 2])]),
+    (["Regen.", "Sonne."], ["Regen.\n\nSonne."], [([1, 2], [1])]),
+    (["Regen.", "Regen."], ["Regen."], []),
+])
+def test_structural_scene_links(left, right, expected):
+    from lixity.pipeline import resolve_document_config
+    from lixity.revision_passages import _align_scenes
+    config, language = resolve_document_config(TEXT, "de", project_config={})
+    assert _align_scenes(left, right, config, language) == expected
+
+
+def test_trace_backup_and_isolation(tmp_path):
+    from lixity import project_backup
+    from lixity.research import api
+    from lixity.trace_reviews import Choice, review_path, save_choice
+
+    root = tmp_path / "source"
+    api.init(root, title="Two editions")
+    for edition in ("first.md", "other.md"):
+        (root / edition).write_text(TEXT)
+    store = ManuscriptStore(root, root / "first.md", language="de")
+    digest = sha256(TEXT.encode()).hexdigest()
+    before = literary_traces(store, digest)["reviews"]
+    save_choice(store, digest, Choice(source=digest, revision=before["revision"], scope="pattern",
+                                      index=0, start=4, end=9, status="reviewed", role="review"))
+    other = ManuscriptStore(root, root / "other.md", language="de")
+    assert not literary_traces(other, digest)["reviews"]["items"]
+    project_backup.backup(root, tmp_path / "bundle", manuscript="first.md")
+    restored = tmp_path / "restored"
+    project_backup.restore(tmp_path / "bundle", restored)
+    path = review_path("first.md")
+    assert (restored / path).read_bytes() == (root / path).read_bytes()

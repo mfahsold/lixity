@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-19T17:00:38.232850+00:00",
+  "created_at": "2026-12-19T17:26:11.856433+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -42,8 +42,8 @@
       "sha256": "6464e2b4df49e9782b302acc3e0842442a52d8032f46516ce32cac549e562ce3"
     },
     "assets/report.js": {
-      "byte_length": 1543500,
-      "sha256": "321262b8622581a68030898f095b00ac2ba55e05d758ab5ca5876098e5cb2ca6"
+      "byte_length": 1553305,
+      "sha256": "ce611f02d524b573a4d74fda34bde7d56c937d77010ac068e6fafcc0659d3c11"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 1009452,
-      "sha256": "78a727a6233ddc5c0ae9a8b5922553f35b6e0742026bdeb527434e612ad0c88c"
+      "byte_length": 1009952,
+      "sha256": "ef0fe24f8d8a0358e29dc7e42fce60206f39a949bffcbab6f24cad2df27783f4"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:3d09c59c-75ef-40e3-8f00-61214096f108",
+    "id": "urn:uuid:37b572dc-8e2c-4461-b306-a4897d01fb39",
     "language": "fr",
     "title": "La caisse de l’entrepôt 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "0283d0cb983672a2d333283f5060f95816f219dcf26c95601cbbe9a4f80aa9bb"
+    "snapshot": "4a85be859dbe7dbfc608ce9f286b6703f6be185c796bc4acc9ac780d0cfe1d52"
   },
   "schema_version": "lixity-read-only-site/1"
 }

@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Save literary readings and review status per manuscript. Stage a passage
+  in a dossier and follow its version-bound link from the workspace reader.
+- Compare variable phrase frames, nearby motif words and selectable earlier
+  and closing examples. Inspect possible scene moves, splits and merges.
+
 - Step through filtered literary results and compare the earliest and latest
   examples. Chapter buttons reveal intermediate examples on demand.
 

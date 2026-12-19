@@ -17,8 +17,12 @@ from .scenes import scene_report
 from .style_fingerprint import FingerprintThresholds
 from .style_profile import ParagraphProfile
 from .terms import derive_manuscript_term_occurrences, parse_terms
+from .trace_reviews import review_data
 
 # Presentation bounds, independent of the language profile's counting rules.
+MAX_GAP_WORDS = 3
+CONTEXT_RADIUS = 6
+CONTEXT_TERMS = 5
 MAX_GROUPS = 100
 MAX_EXAMPLES = 12
 METRICS = ("tokens", "asl", "staccato_pct", "filter_density", "sensory_density", "mattr", "start_entropy")
@@ -60,10 +64,15 @@ def _lexical(paragraphs: list[ParagraphProfile], language: ResolvedLanguage) -> 
             first = tokens[j-1][0].lower()
             if first not in stop or key not in stop:
                 frames[first + " " + key].append((i, tokens[j-1].start(), token.end()))
-            if j >= 2 and text[tokens[j-2].end():tokens[j-1].start()].isspace():
-                left = tokens[j-2][0].lower()
-                if left not in stop and key not in stop:
-                    frames[left + " … " + key].append((i, tokens[j-2].start(), token.end()))
+            if key in stop:
+                continue
+            for distance in range(2, min(j, MAX_GAP_WORDS + 1) + 1):
+                start = j - distance
+                if not text[tokens[start].end():tokens[start + 1].start()].isspace():
+                    break
+                left = tokens[start][0].lower()
+                if left not in stop:
+                    frames[left + " … " + key].append((i, tokens[start].start(), token.end()))
     return frames, motifs
 
 
@@ -85,6 +94,25 @@ def _returns(index: Index, paragraphs: list[ParagraphProfile], *, ending: bool =
         ranked.append((rank, name))
     ranked.sort(key=lambda pair: pair[0], reverse=True)
     return [_group(name, index[name], paragraphs) for _, name in ranked[:MAX_GROUPS]]
+
+
+def _contexts(groups: list[dict[str, Any]], paragraphs: list[ParagraphProfile],
+              language: ResolvedLanguage) -> None:
+    """Compare local vocabulary at the sampled positions in each chapter."""
+    word = compile_word_pattern(language.word_regex)
+    stop = language.function_words | language.stopwords
+    cache: dict[int, list[tuple[int, int, str]]] = {}
+    for group in groups:
+        nearby: dict[int, Counter[str]] = defaultdict(Counter)
+        for i, a, b in group["hits"]:
+            p = paragraphs[i]
+            if i not in cache:
+                cache[i] = [(m.start(), m.end(), m[0].lower()) for m in word.finditer(p.text)]
+            tokens = cache[i]
+            before = [w for _, end, w in tokens if end <= a][-CONTEXT_RADIUS:]
+            after = [w for start, _, w in tokens if start >= b][:CONTEXT_RADIUS]
+            nearby[p.chapter_num].update(w for w in before + after if w.isalpha() and w not in stop)
+        group["nearby"] = {n: counts.most_common(CONTEXT_TERMS) for n, counts in nearby.items()}
 
 
 def _configured(store: ManuscriptStore, config: CorpusConfig, paragraphs: list[ParagraphProfile],
@@ -176,6 +204,7 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
     final = [g for g in configured if last in g["chapters"] and len(g["chapters"]) > 1]
     result.update(
         metrics=_metrics(text, config),
+        reviews=review_data(store, paragraphs),
         revisions=[row for row in reversed(revisions) if row["revision"] != digest],
         chapters=[{"n": ch.num, "title": ch.title, "words": ch.words, "asl": ch.asl if totals[ch.num]["asl"] else None,
                    "short": (100 * totals[ch.num]["short"] / totals[ch.num]["asl"]
@@ -186,4 +215,6 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
         motifs=configured + _returns(words, paragraphs),
         ending=final + _returns(frames, paragraphs, ending=True) + _returns(words, paragraphs, ending=True),
     )
+    _contexts(result["motifs"], paragraphs, language)
+    _contexts(result["ending"], paragraphs, language)
     return result

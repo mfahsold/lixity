@@ -2111,9 +2111,9 @@ and refresh the analysis first. No upload or language model is required.
   Use the arrows to step through the marked passages and close to return
   to the control you used. If a location cannot be verified it stays unavailable.
 - **Phrase patterns** gathers repeated word pairs and two words separated
-  by one variable word. Compare the first and last examples side by side.
+  by one to three variable words. Compare the first and last examples side by side.
 - **Language cues** separates quotations from surrounding prose. Try a reading
-  for each example. These choices live in memory until the page reloads.
+  for each example. Choose **Save decision** to retain your reading in this project.
 - **Motifs** includes configured terms, aliases and motif patterns. A term with
   a dossier link can open that dossier beside the manuscript in a research
   workspace. Type literal variants separated by `|` to explore a connection,
@@ -2121,6 +2121,25 @@ and refresh the analysis first. No upload or language model is required.
 - **Ending echoes** finds phrases and words that return in the final chapter.
   Use the chapter buttons to focus examples. Read both contexts before
   deciding whether a detail has changed meaning or a question is resolved.
+
+Open the status on a passage card to mark an example as reviewed, keep it
+intentionally or leave it open. Save before changing the selection. The
+counts describe the examples in this group. A unique unchanged paragraph
+can keep its decision after a move. **Review again** means the location or
+wording needs another look. Different editions have separate decisions.
+
+**Add to dossier** lets you choose an existing project dossier. Check the
+preview, edit the dossier text to add your observation and save the revision.
+The reference line records the saved text digest, paragraph and character
+range. Keep it intact. The workspace dossier reader opens the passage only
+while the saved text matches. A cancelled draft leaves the dossier unchanged.
+
+In motifs and ending echoes, choose an earlier example to compare with
+the return. When several examples come from the last chapter, you can
+also select the ending passage. Nearby words describe the local vocabulary
+in sampled chapters. For saved revisions, **Possible scene alignment**
+compares earlier and current scene numbers connected by preserved text.
+A plus sign groups scenes on one side of a split or merge.
 
 Use the arrows beside the results list to move through filtered patterns,
 language cues, motifs or ending echoes. The first and last sampled passages

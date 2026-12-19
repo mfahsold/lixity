@@ -305,10 +305,15 @@ def _selected_inventory(
     return before
 
 
-def _select_quotation_reviews(root: Path, selected: dict[str, list[str]]) -> None:
+def _select_passage_reviews(root: Path, selected: dict[str, list[str]]) -> None:
     from .quotation_review import decision_path, read_decisions
+    from .trace_reviews import read_reviews, review_path
 
     for source_name in [*selected["manuscript"], *selected["attachments"]]:
+        traces = review_path(source_name)
+        if _plain_path(root / traces).is_file() and traces not in selected["attachments"]:
+            read_reviews(Repository(root), source_name)
+            selected["attachments"].append(traces)
         review = decision_path(source_name)
         if _plain_path(root / review).is_file() and review not in selected["attachments"]:
             read_decisions(Repository(root), source_name)
@@ -331,7 +336,7 @@ def backup(project: str | Path, output: str | Path, *, manuscript: str,
                 'attachments': [_selection(n) for n in attachments or []]}
     if include_manuscript_editions:
         _select_editions(root, manuscript, selected)
-    _select_quotation_reviews(root, selected)
+    _select_passage_reviews(root, selected)
     if any(n not in set(PROJECT_CONFIG_FILENAMES) for n in selected['settings']):
         raise ResearchError('Settings must be root-local lixity.toml or pyproject.toml')
     names = [n for group in selected.values() for n in group]

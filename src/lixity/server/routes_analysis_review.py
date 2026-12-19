@@ -19,6 +19,7 @@ from ..literary_traces import literary_traces
 from ..quotation_review import review_quotes
 from ..research.models import Digest, StrictModel
 from ..research.repository import ResearchConflictError
+from ..trace_reviews import Choice, save_choice
 from ._base import ResponseMixin
 
 
@@ -34,7 +35,8 @@ class ReviewRequest(StrictModel):
 
 class TracesRequest(StrictModel):
     project_token: Digest
-    literary_traces: Literal["read"]
+    literary_traces: Literal["read", "save"]
+    choice: Choice | None = None
     base: Digest | None = None
 
 
@@ -58,6 +60,13 @@ class AnalysisReviewRoutesMixin(ResponseMixin):
                     return
                 store = self._editor_store()
                 expected = ctx.info.get("manuscript_source_sha256") or ""
+                if request.literary_traces == "save":
+                    if request.base or not request.choice:
+                        raise ValueError("Invalid literary review")
+                    self._ok(save_choice(store, expected, request.choice))
+                    return
+                if request.choice is not None:
+                    raise ValueError("Unexpected literary review")
             result = literary_traces(store, expected, request.base)
             with self._workspace_lock:
                 if not self._manuscript_context_still_current(ctx, stale_message="Reload the selected manuscript"):

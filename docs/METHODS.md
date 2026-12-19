@@ -2239,7 +2239,7 @@ as their scale. Short shares use 100 percent.
 Automatic traces use the language word pattern and lowercase forms. Words
 outside stop and function lists are motif candidates. Adjacent pairs need
 at least one such word. A frame needs two such endpoints and at least two
-distinct intervening forms. Only whitespace may separate its tokens. Count
+distinct intervening forms of one to three tokens. Only whitespace may separate its tokens. Count
 overlapping matches within each displayed paragraph. Keep cross-chapter
 candidates, preferring chapter coverage, then frequency, then earlier onset.
 Ending candidates require a final-chapter occurrence and prefer later last
@@ -2253,3 +2253,16 @@ indices including both ends. Literal variant searches match case-insensitive
 substrings, longer alternatives first, with one example per matching paragraph
 before sampling. Heights on the recurrence strip indicate relative frequency
 within a group. Arcs join successive sampled chapters in reading order.
+
+For indexed motifs and ending echoes, take the nearest six full word tokens
+on each side of each sampled span within the paragraph. Remove function
+words, stop words and nonalphabetic tokens. Show the five most frequent
+remaining lowercase forms per sampled chapter in first-seen tie order.
+Overlapping windows can count a token twice. Review counts group sampled
+occurrences by saved status within one selected result.
+
+Within each matched chapter, connect explicit scene numbers through exact
+projected paragraphs that occur in one scene per version. Report changed
+one-to-one positions, one-to-many splits and many-to-one merges. Omit
+ambiguous many-to-many components. Recompute the same rhythm measures on
+each side in scene order with blank lines separating grouped bodies.

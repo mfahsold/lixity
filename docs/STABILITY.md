@@ -1420,4 +1420,10 @@ in prose, not a count of individual edits or an attribution to an editor.
 The latest 200 local snapshot positions are eligible, excluding the current
 digest. Missing retained text leaves a gap. External Git history and unsaved
 drafts are outside the comparison. Repeated saves of identical bytes share
-a revision identity. Personal readings of markers disappear on page reload.
+a revision identity. An unchanged paragraph must be unique in both
+versions for a decision to follow it automatically. Changed wording at the
+same location and ambiguous repeats can require another review. Removed,
+renamed or unsampled examples may lose their visible match. A dossier
+reference remains pinned to the original digest. Nearby words are a sample
+and shared paragraphs can suggest a scene link even when the action has
+changed. Fully rewritten scenes and cross-chapter moves can escape matching.

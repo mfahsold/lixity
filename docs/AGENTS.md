@@ -1717,4 +1717,11 @@ groups. Each hit is a zero-based paragraph index and half-open Unicode
 offsets in displayed text. Supply an earlier listed digest as `base` for
 a metrics-only comparison response. Missing retained text yields
 `previous: null`. A stale manuscript or unknown revision returns 409.
+The current report also includes `reviews` with anchors, items and a
+revision digest. For one explicit decision POST the project token,
+`literary_traces: "save"` and `choice` with the displayed `source` digest,
+review `revision`, UI group `scope`, zero-based `index`, `start`, `end`,
+`role` (review, voice, perception, distance) and `status` (open, reviewed,
+keep). A stale source or decision revision returns 409. The receipt includes
+the updated items and revision. Save requests cannot include a historical base.
 Treat responses as private manuscript data.
