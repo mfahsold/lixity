@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Refresh product stills and walkthroughs. Show saved literary readings,
+  linked dossier evidence, motif examples and scene comparison in the
+  German and English manuscript revision guides.
+
 - Find saved literary decisions after resampling. The review queue shows
   their earlier readings and opens only verified passages.
 - Refresh a conflicting literary review without discarding in-progress

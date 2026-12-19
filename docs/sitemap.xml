@@ -4,7 +4,7 @@
         xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://lixity.de/</loc>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <image:image>
       <image:loc>https://lixity.de/screenshots/dashboard-light.png</image:loc>
       <image:title>Lixity continuous manuscript reader with chapter navigation and contextual tools</image:title>
@@ -27,10 +27,10 @@
     </image:image>
     <video:video>
       <video:thumbnail_loc>https://lixity.de/videos/product-tour.webp</video:thumbnail_loc>
-      <video:title>What can Mara prove? A 74-second Lixity product film</video:title>
+      <video:title>What can Mara prove? An 83-second Lixity product film</video:title>
       <video:description>Follow an unsigned receipt through Warehouse 4: inspect a marked sentence, open the exhibit book, revise, read aloud and export the result.</video:description>
       <video:content_loc>https://lixity.de/videos/product-tour.mp4</video:content_loc>
-      <video:duration>74</video:duration>
+      <video:duration>83</video:duration>
       <video:publication_date>2026-11-26</video:publication_date>
     </video:video>
   </url>
@@ -176,7 +176,7 @@
       <video:title>Lixity claims timeline walkthrough</video:title>
       <video:description>Open Claims, switch to Timeline, follow a placed row to its claim card and see where free-text periods stay unplaced.</video:description>
       <video:content_loc>https://lixity.de/videos/research-timeline.mp4</video:content_loc>
-      <video:duration>9</video:duration>
+      <video:duration>23</video:duration>
       <video:publication_date>2026-10-12</video:publication_date>
     </video:video>
   </url>
@@ -296,12 +296,12 @@
     <loc>https://lixity.de/blog/effi-briest-case-study.html</loc>
     <lastmod>2026-12-16</lastmod>
   </url>
-  <url><loc>https://lixity.de/index-de.html</loc><lastmod>2026-12-16</lastmod></url>
-  <url><loc>https://lixity.de/index-fr.html</loc><lastmod>2026-12-16</lastmod></url>
-  <url><loc>https://lixity.de/index-es.html</loc><lastmod>2026-12-16</lastmod></url>
-  <url><loc>https://lixity.de/index-it.html</loc><lastmod>2026-12-16</lastmod></url>
-  <url><loc>https://lixity.de/index-pt.html</loc><lastmod>2026-12-16</lastmod></url>
-  <url><loc>https://lixity.de/index-nl.html</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://lixity.de/index-de.html</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://lixity.de/index-fr.html</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://lixity.de/index-es.html</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://lixity.de/index-it.html</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://lixity.de/index-pt.html</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://lixity.de/index-nl.html</loc><lastmod>2026-12-19</lastmod></url>
   <url>
     <loc>https://lixity.de/guides/manuskriptanalyse-werkzeuge.html</loc>
     <lastmod>2026-12-16</lastmod>
@@ -313,10 +313,26 @@
   <url>
     <loc>https://lixity.de/guides/manuskript-ueberarbeiten.html</loc>
     <lastmod>2026-12-19</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/literary-review-de.webp</video:thumbnail_loc>
+      <video:title>Eine Lesart und ihren Textbeleg festhalten</video:title>
+      <video:description>Speichere eine Lesart, halte eine Beobachtung zur Laterne im Dossier fest und öffne den verknüpften Absatz.</video:description>
+      <video:content_loc>https://lixity.de/videos/literary-review-de.mp4</video:content_loc>
+      <video:duration>48</video:duration>
+      <video:publication_date>2026-12-19</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://lixity.de/guides/revise-a-manuscript.html</loc>
     <lastmod>2026-12-19</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/literary-review-en.webp</video:thumbnail_loc>
+      <video:title>Save a reading and link its evidence</video:title>
+      <video:description>Save a reading, record an observation about the lantern in a dossier, and open the linked paragraph.</video:description>
+      <video:content_loc>https://lixity.de/videos/literary-review-en.mp4</video:content_loc>
+      <video:duration>48</video:duration>
+      <video:publication_date>2026-12-19</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://lixity.de/guides/romanfassungen-vergleichen.html</loc>

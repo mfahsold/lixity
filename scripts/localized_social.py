@@ -79,10 +79,16 @@ class Beat:
 # The 1440 by 900 master has the same review surfaces in all six languages.
 # Frame the metric explanation, the first chapter columns and the retained sources.
 BEATS = (
-    Beat("localized_passage", 8, 2, "scene_title", (145, 192, 350, 192)),
-    Beat("localized_context", 6, 3, "scene_cta", (325, 503, 422, 283)),
+    Beat("localized_passage", 8, 2, "scene_title", (685, 258, 400, 196)),
+    Beat("localized_context", 6, 3, "scene_cta", (316, 368, 390, 242)),
     Beat("localized_research", 8, 7, "research_title", (322, 237, 776, 368)),
 )
+
+# The German homepage's manuscript link opens its receipt example.
+SOCIAL_HEADINGS = {
+    ("de", "localized_passage"): "Satzlänge im Text prüfen",
+    ("de", "localized_context"): "Kapitel vergleichen",
+}
 
 
 def _copy(
@@ -136,7 +142,8 @@ def _build(language: str, *, ffmpeg: str) -> None:
                 timeline.append({"id": beat.id, "start": cursor, "end": end})
                 edit.picture(footage, Take(cursor * fps, end * fps, take_start * fps, hold * fps),
                              (112, 573, 830, 438), crop=beat.crop)
-                _copy(edit, cursor, end, locale[beat.heading], y=438, size=61, columns=27, color=PAPER, serif=True)
+                heading = SOCIAL_HEADINGS.get((language, beat.id), locale[beat.heading])
+                _copy(edit, cursor, end, heading, y=438, size=61, columns=27, color=PAPER, serif=True)
                 _copy(edit, cursor, end, locale[f"tour_{beat.id}"], y=1066, size=43, columns=41, color=GOLD, track=5)
                 cursor = end
             timeline.append({"id": "localized_demo", "start": cursor, "end": duration})

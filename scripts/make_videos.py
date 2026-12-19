@@ -99,6 +99,8 @@ PUBLIC_VIDEO_FILES = {
     "README.md", "product-tour.mp4", "product-tour.webm", "product-tour.webp",
     "editorial-loop-de.vtt", "warehouse-4-evidence-de.vtt",
     PORTRAIT_MASTER, PORTRAIT_POSTER, LANDSCAPE_SOCIAL,
+    *(f"literary-review-{language}.{suffix}"
+      for language in ("en", "de") for suffix in ("mp4", "webp", "vtt")),
     *(f"{name}.{suffix}" for name, _, _, max_gif in WALKTHROUGHS
       for suffix in (("mp4", "gif", "png") if max_gif is not None else ("mp4", "png"))),
     *(f"{DEMOS[language].tour_asset_stem}.{suffix}"
@@ -174,9 +176,12 @@ def convert(name: str, poster_at: str, max_mp4: int, max_gif: int | None) -> Non
     with tempfile.TemporaryDirectory(prefix=f".{name}-", dir=OUT_DIR) as pending:
         staging = Path(pending)
         mp4, gif, poster = (staging / f"{name}.{extension}" for extension in ("mp4", "gif", "png"))
-        run([*command, "-vf", f"{trim},{GUIDE_VIDEO_FILTER}", "-an", "-map_metadata", "-1",
-             "-r", "25", "-fps_mode", "cfr", "-c:v", "libx264", "-preset", "slow", "-crf", "19",
-             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(mp4)])
+        for quality in ("19", "21", "23"):
+            run([*command, "-vf", f"{trim},{GUIDE_VIDEO_FILTER}", "-an", "-map_metadata", "-1",
+                 "-r", "25", "-fps_mode", "cfr", "-c:v", "libx264", "-preset", "slow", "-crf", quality,
+                 "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(mp4)])
+            if mp4.stat().st_size <= max_mp4:
+                break
         if max_gif is not None:
             gif_input = f"{trim},fps=10,scale=800:-1:flags=lanczos,split[s0][s1];"
             for palette, dither in (("", "bayer"), (":max_colors=192", "none:diff_mode=rectangle")):

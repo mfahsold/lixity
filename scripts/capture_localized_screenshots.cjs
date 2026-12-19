@@ -44,19 +44,24 @@ async function captureMeasurement(page, {target, chapter}) {
   await passage.locator('[data-reader-paragraph]').click();
   await page.locator('[data-reader-action=values]').click();
   const card = page.locator('#analysis-evidence-card');
-  // Give the real scroll panel the full capture viewport so longer labels and
-  // measurements remain visible in a still image.
-  await card.evaluate(element => { element.style.maxHeight = 'calc(100dvh - 16px)'; });
   await page.locator('#reader-inspector [data-reader-evidence-paragraph]').click();
   await card.waitFor({state: 'visible'});
   await page.mouse.move(0, 0);
   await card.locator('.analysis-evidence-close').blur();
   await page.locator('#lixity-tooltip.visible').waitFor({state: 'hidden'});
   await settle(page);
-  assert.ok(await card.evaluate(element => {
+  // The floating card normally reserves room for reading. Expand it after
+  // native placement so the still shows the whole card in the taller viewport.
+  await card.evaluate(element => {
+    element.style.maxHeight = 'calc(100dvh - ' + Math.ceil(element.getBoundingClientRect().top + 8) + 'px)';
+  });
+  const geometry = await card.evaluate(element => {
     const bounds = element.getBoundingClientRect();
-    return element.scrollHeight <= element.clientHeight + 1 && bounds.top >= 0 && bounds.bottom <= innerHeight;
-  }), 'The screenshot must show the entire measurement card');
+    return {content: element.scrollHeight, available: element.clientHeight,
+      top: bounds.top, bottom: bounds.bottom, viewport: innerHeight};
+  });
+  assert.ok(geometry.content <= geometry.available + 1 && geometry.top >= 0 && geometry.bottom <= geometry.viewport,
+    `The screenshot must show the entire measurement card: ${JSON.stringify(geometry)}`);
   await card.screenshot({path: target, animations: 'disabled'});
 }
 
@@ -94,7 +99,8 @@ async function capture(browser, job) {
   const reader = job.role === 'dashboard-reader-focus';
   const heatmap = job.role === 'dashboard-heatmap';
   const page = await browser.newPage({
-    viewport: {width: wide || reader ? 1480 : heatmap ? 1750 : job.role === 'dashboard-research-dossiers' ? 1184 : 760, height: 1000},
+    viewport: {width: wide || reader ? 1480 : heatmap ? 1750 : job.role === 'dashboard-research-dossiers' ? 1184 : 760,
+      height: job.role === 'dashboard-measurement-focus' ? 1320 : 1000},
     deviceScaleFactor: 2, colorScheme: job.role === 'dashboard-dark' ? 'dark' : 'light',
     reducedMotion: 'reduce', locale: job.locale,
   });
@@ -131,8 +137,7 @@ async function capture(browser, job) {
       await captureHeatmap(page, job.target);
     }
     assert.deepEqual(errors, [], `Render errors for ${job.locale} ${job.role}`);
-    const bytes = fs.readFileSync(job.target);
-    console.log(`${path.basename(job.target)} ${bytes.readUInt32BE(16)} × ${bytes.readUInt32BE(20)}`);
+    console.log(path.basename(job.target));
   } finally {
     await page.close();
   }

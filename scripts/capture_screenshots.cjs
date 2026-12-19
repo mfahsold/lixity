@@ -608,9 +608,7 @@ async function main() {
       const smoothClick = async (locator, options = {}) => {
         await moveTo(locator, options);
         await page.waitForTimeout(80);
-        await page.mouse.down();
-        await page.waitForTimeout(110);
-        await page.mouse.up();
+        await locator.click({delay: 110});
       };
       const smoothHover = async (locator, holdMs = 550) => {
         await moveTo(locator);
@@ -782,6 +780,7 @@ async function main() {
           await assertReviewConfirmed();
           await smoothClick(page.locator('[data-analysis-workflow=compare]'));
           await smoothClick(page.locator('[data-analysis-section-target=style]'));
+          await page.locator('#style').waitFor({state: 'visible'});
         }, {leadMs: 400, holdMs: 1300});
         const dimensions = page.locator('#style-tab-dimensions');
         if (await dimensions.count()) {

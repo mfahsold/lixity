@@ -4,7 +4,7 @@
 Lightweight metadata (``README.md``, ``.vtt`` captions, ``.json`` timing plans,
 still posters and ``docs/videos/manifest.json``) stay in Git. Heavy rendered
 video binaries (``.mp4``, ``.webm``, ``.gif``) are stored as assets on a
-dedicated GitHub Release tag (default: ``media-assets-v1``) and verified by
+dedicated GitHub Release tag and verified by
 SHA-256 and byte length against ``docs/videos/manifest.json``.
 """
 
@@ -32,7 +32,7 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_SCHEMA_VERSION = "lixity-video-assets/1"
 DEFAULT_REPOSITORY = "mfahsold/lixity"
-DEFAULT_RELEASE_TAG = "media-assets-v2"
+DEFAULT_RELEASE_TAG = "media-assets-v3"
 OFFLOADED_VIDEO_SUFFIXES = frozenset({".mp4", ".webm", ".gif"})
 MANIFEST_RELATIVE_PATH = Path("docs/videos/manifest.json")
 
@@ -414,7 +414,7 @@ def upload_assets(
         if not release_info.get("isDraft", False):
             raise ValueError(
                 f"Release {tag!r} in {repo} is already published (immutable). "
-                "Bump DEFAULT_RELEASE_TAG / docs/videos/manifest.json (e.g. media-assets-v2) for new video binaries."
+                "Choose a new DEFAULT_RELEASE_TAG and regenerate docs/videos/manifest.json for new video binaries."
             )
         upload_cmd = _gh_command(["release", "upload", tag, "--repo", repo, "--clobber", *files])
         subprocess.run(upload_cmd, env=env, check=True)  # noqa: S603

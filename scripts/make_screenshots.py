@@ -68,6 +68,7 @@ WORK_DIR = BASE_DIR / ".artifacts" / "screenshots"
 OUT_DIR = BASE_DIR / "docs" / "screenshots"
 RESEARCH_DEMO_CONTEXT = "synthetic-research-example"
 RESEARCH_DEMO_MANUSCRIPT_CONTEXT = "synthetic-harbour-manuscript"
+LITERARY_SCREENSHOT_PREFIX = "dashboard-literary-"
 
 
 
@@ -792,7 +793,8 @@ def _prepare_static_captures(args: argparse.Namespace, parser: argparse.Argument
             if not CAPTURES:
                 parser.error("No matching video capture")
     else:
-        approved = {item["file"] for item in screenshot_manifest(BASE_DIR / "docs", allow_missing=True)}
+        approved = {item["file"] for item in screenshot_manifest(BASE_DIR / "docs", allow_missing=True)
+                    if not item["file"].startswith(LITERARY_SCREENSHOT_PREFIX)}
         available = {_reviewed_capture_name(capture) for capture in CAPTURES}
         if approved - available:
             parser.error("Reviewed images lack capture definitions: " + ", ".join(sorted(approved - available)))
@@ -805,6 +807,26 @@ def _prepare_static_captures(args: argparse.Namespace, parser: argparse.Argument
             parser.error("Unknown screenshot filenames: " + ", ".join(sorted(missing)))
         CAPTURES[:] = [capture for capture in CAPTURES
                        if _reviewed_capture_name(capture) in requested]
+
+
+def _capture_literary_screenshots(work: Path, selected: list[tuple[str, str, str]]) -> None:
+    """Capture verified evidence in an editable fixture, then encode the reviewed stills."""
+    node = shutil.which("node")
+    if node is None:
+        raise SystemExit("Node.js is required for Playwright screenshot capture.")
+    jobs = {}
+    for locale, base_name, name in selected:
+        key = Path(base_name).stem.removeprefix(LITERARY_SCREENSHOT_PREFIX)
+        jobs.setdefault(locale, {})[key] = str((work / name).with_suffix(".png"))
+    manifest = work / "literary-captures.json"
+    manifest.write_text(json.dumps(jobs), encoding="utf-8")
+    subprocess.run(  # noqa: S603 - fixed capture program and generated jobs
+        [node, str(BASE_DIR / "scripts/capture_literary_screenshots.cjs"), str(manifest)],
+        check=True, timeout=180, env={**os.environ, "PYTHON_BIN": sys.executable},
+    )
+    for _, _, name in selected:
+        if not _encode_webp((work / name).with_suffix(".png"), work / name):
+            raise SystemExit("cwebp or FFmpeg is required to encode reviewed WebP screenshots.")
 
 
 def _capture_localized_screenshots(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
@@ -823,7 +845,8 @@ def _capture_localized_screenshots(args: argparse.Namespace, parser: argparse.Ar
     with tempfile.TemporaryDirectory(prefix="localized-", dir=WORK_DIR) as run_directory:
         work = Path(run_directory)
         captures = []
-        for locale, base_name, name in selected:
+        ordinary = [job for job in selected if not job[1].startswith(LITERARY_SCREENSHOT_PREFIX)]
+        for locale, base_name, name in ordinary:
             report = DEMOS[locale].report_path
             if not (docs / report).is_file():
                 raise SystemExit(f"Build the reviewed public demo with make examples before capturing: {report}")
@@ -831,10 +854,14 @@ def _capture_localized_screenshots(args: argparse.Namespace, parser: argparse.Ar
                              "report": report, "target": str(work / name)})
         manifest = work / "captures.json"
         manifest.write_text(json.dumps(captures), encoding="utf-8")
-        subprocess.run(  # noqa: S603 - fixed capture program and generated jobs
-            [node, str(BASE_DIR / "scripts/capture_localized_screenshots.cjs"), str(manifest)],
-            check=True, timeout=420,
-        )
+        if captures:
+            subprocess.run(  # noqa: S603 - fixed capture program and generated jobs
+                [node, str(BASE_DIR / "scripts/capture_localized_screenshots.cjs"), str(manifest)],
+                check=True, timeout=420,
+            )
+        literary = [job for job in selected if job[1].startswith(LITERARY_SCREENSHOT_PREFIX)]
+        if literary:
+            _capture_literary_screenshots(work, literary)
         for _, _, name in selected:
             (work / name).replace(OUT_DIR / name)
     encode_homepage_hero_webp()
@@ -924,6 +951,25 @@ def main() -> int:
             parser.error("Localized screenshots use the generated public demo for each language")
         return _capture_localized_screenshots(args, parser)
     CAPTURES.clear()
+    if not args.video:
+        literary = [("en", item["file"], item["file"])
+                    for item in screenshot_manifest(BASE_DIR / "docs", allow_missing=True)
+                    if item["file"].startswith(LITERARY_SCREENSHOT_PREFIX)
+                    and (not args.only or item["file"] in args.only)]
+        if literary:
+            WORK_DIR.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix="literary-", dir=WORK_DIR) as run_directory:
+                work = Path(run_directory)
+                _capture_literary_screenshots(work, literary)
+                for _, _, name in literary:
+                    (work / name).replace(OUT_DIR / name)
+            if args.only:
+                completed = {item[1] for item in literary}
+                args.only = [name for name in args.only if name not in completed]
+                if not args.only:
+                    sync_screenshot_catalog()
+                    print(f"Done – {len(literary)} literary screenshots in {OUT_DIR}")
+                    return 0
 
     if args.video and args.only and set(args.only) == {"product-tour"}:
         # Product tour boots its own live native server; skip static HTML/fixture generation.

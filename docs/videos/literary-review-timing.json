@@ -1,0 +1,51 @@
+{
+  "fps": 25,
+  "duration": 48,
+  "scenes": [
+    {
+      "id": "decision",
+      "start": 0,
+      "end": 10,
+      "en": "Save a reading",
+      "de": "Lesart speichern",
+      "caption_en": "In Language cues, open the status for “smells”. Choose Narrative voice and Keep intentionally. Save the decision.",
+      "caption_de": "Öffne bei „riecht“ den Prüfstand. Wähle Erzählstimme und Bewusst beibehalten. Speichere die Entscheidung."
+    },
+    {
+      "id": "return",
+      "start": 10,
+      "end": 19,
+      "en": "Return to the passage",
+      "de": "Zurück zur Textstelle",
+      "caption_en": "After reloading, open Saved reading decisions. The excerpt still has your choice. Open it in the manuscript.",
+      "caption_de": "Öffne nach dem Neuladen die gespeicherten Leseentscheidungen. Die Lesart steht beim Beleg. Öffne ihn im Manuskript."
+    },
+    {
+      "id": "transfer",
+      "start": 19,
+      "end": 28,
+      "en": "Add the motif to a dossier",
+      "de": "Motiv ins Dossier übernehmen",
+      "caption_en": "In Motifs, choose the lantern passage in the final chapter. Select its dossier and stage the passage.",
+      "caption_de": "Wähle unter Motive die Laternenstelle im Schlusskapitel. Wähle ihr Dossier und prüfe den vorgeschlagenen Beleg."
+    },
+    {
+      "id": "dossier",
+      "start": 28,
+      "end": 39,
+      "en": "Record an observation",
+      "de": "Beobachtung festhalten",
+      "caption_en": "Edit the draft and add what changes when Mara returns. Save the new dossier version with the passage reference intact.",
+      "caption_de": "Ergänze im Entwurf, was sich bei Maras Rückkehr ändert. Speichere die neue Dossierfassung mit dem unveränderten Textverweis."
+    },
+    {
+      "id": "evidence",
+      "start": 39,
+      "end": 48,
+      "en": "Open the saved evidence",
+      "de": "Gespeicherten Beleg öffnen",
+      "caption_en": "Open the dossier beside the manuscript and follow its paragraph link. Lixity highlights the verified passage.",
+      "caption_de": "Öffne das Dossier neben dem Manuskript und folge dem Absatzverweis. Lixity markiert die geprüfte Textstelle."
+    }
+  ]
+}

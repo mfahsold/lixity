@@ -43,6 +43,12 @@ capture variant.
 | Where does a scene keep its research? | [dashboard-research-dossiers.webp](dashboard-research-dossiers.webp) | guide: Dossier orientation; follow a concrete passage for the evidence workflow. |
 | How is a claim linked to evidence? | [dashboard-research-claims.webp](dashboard-research-claims.webp) | guide: A claim is an authored assertion, separate from its evidence. |
 | What changed after an edit? | [dashboard-research-review.webp](dashboard-research-review.webp) | reference: Detailed full-size reference, unsuitable as a small social card. |
+| Which saved readings need another look? | [dashboard-literary-decisions.webp](dashboard-literary-decisions.webp) | guide: After an edit the saved list keeps the earlier choice visible and opens passages whose identity can still be verified. |
+| Where did I save my observation about the lantern? | [dashboard-literary-dossier.webp](dashboard-literary-dossier.webp) | guide: The author saved the observation with a passage reference in a new dossier version. |
+| Which words vary inside the repeated phrase? | [dashboard-literary-patterns.webp](dashboard-literary-patterns.webp) | guide: Compare the words between the ends of the phrase in their two passages. |
+| What changes around the lantern motif? | [dashboard-literary-motifs.webp](dashboard-literary-motifs.webp) | guide: Compare the nearby vocabulary around the lock and the ferry in selected passages. |
+| How does the lantern return at the end? | [dashboard-literary-ending.webp](dashboard-literary-ending.webp) | guide: Read both occurrences before deciding what the return changes. |
+| Where might the scene have moved? | [dashboard-literary-revisions.webp](dashboard-literary-revisions.webp) | guide: The retained paragraph suggests a scene correspondence inside the matched chapter. |
 | When are the recorded events placed? | [dashboard-research-timeline.webp](dashboard-research-timeline.webp) | reference: Long full-size reference; a placed event is not a verified chronology. |
 | Which visual source was retained? | [dashboard-dossier-image.webp](dashboard-dossier-image.webp) | guide: A visual research source; the invented incident is not verified by this map. |
 | How does a retained map fit on mobile? | [dashboard-dossier-image-mobile.webp](dashboard-dossier-image-mobile.webp) | reference: A specific responsive visual-source reference, not another lead image. |
@@ -59,7 +65,10 @@ capture variant.
 Product captures use synthetic [Warehouse 4](../demo/report.html) manuscripts.
 The reference catalog uses the English working project. The localized site
 stills open each published demo edition with its own manuscript and UI
-language. Installed releases may show an earlier interface. A Fontane or Austen
+language. The literary review stills use a three-chapter Warehouse 4 example
+in English and German. The capture saves reading decisions and a linked dossier
+observation in a disposable local workspace. Installed releases may show an
+earlier interface. A Fontane or Austen
 article must identify these as interface illustrations, not measurements of
 that literary work.
 
@@ -81,6 +90,7 @@ From the repository root:
 ```sh
 .venv/bin/python scripts/make_screenshots.py
 .venv/bin/python scripts/make_screenshots.py --only dashboard-measurement-focus.webp
+.venv/bin/python scripts/make_screenshots.py --locale de --only dashboard-literary-decisions.webp
 .venv/bin/python scripts/make_screenshots.py --outreach-package /tmp/lixity-outreach-package
 .venv/bin/python scripts/make_screenshots.py --outreach-package /tmp/lixity-outreach-de --locale de
 ```
@@ -98,7 +108,8 @@ make share-cards
 make docs-sync
 ```
 
-The capture uses a local browser with intercepted requests to the demo files.
+The standard demo capture uses a local browser with intercepted requests.
+Literary review uses a separate loopback server and a disposable project.
 In the Warehouse 4 guide, the receipt and ledger come from the native exhibit
 figures. The receipt has a separate narrow capture, and the original fictional
 exhibits live with the [research assets](../assets/research/sources.json).

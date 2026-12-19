@@ -425,14 +425,14 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       const values = page.locator('#manuscript-context-menu [data-reader-action="values"]');
       if (await values.isVisible()) {
         await focus([page.locator('#manuscript-context-menu')], [], [], {at: actionsAt, pad: [8, 8]});
-        await page.waitForTimeout(1200);
+        await page.waitForTimeout(800);
         inspectedAt = await click(values);
       }
       const research = page.locator('#reader-inspector-body [data-reader-action="research"]');
       await research.waitFor({state:'visible'});
       const inspector = page.locator('#reader-inspector');
       await focus([inspector], [], [], {at: inspectedAt, pad: [8, 8]});
-      await page.waitForTimeout(1600);
+      await page.waitForTimeout(1300);
       const linkedAt = await click(research);
       const linked = page.locator('#workspace-context-panel [data-passage-research]');
       await linked.waitFor({state:'visible'});
@@ -440,7 +440,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       assert.match(await linked.innerText(), /morning review leaves the carrier unidentified/i);
       await focus([linked], [], [], {at: linkedAt, pad: [8, 8]});
       const association = linked.locator('[data-passage-research-associations] > summary').first();
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(1500);
       const retainedAt = await click(association);
       const retained = linked.locator('[data-passage-research-associations]').first();
       await retained.locator('blockquote').waitFor({state:'visible'});
@@ -449,7 +449,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       assert.match(await retained.locator('blockquote').innerText(), /She brought the torn edges together\. They did not fit\./);
       const claim = linked.locator('.passage-research-claim').first();
       await focus([claim], [], [], {at: retainedAt, reveal: true, pad: [10, 10]});
-      await page.waitForTimeout(1300);
+      await page.waitForTimeout(1100);
       const dossier = linked.locator('.passage-record-title[data-research-history="dossier"]').first();
       const dossierAt = await click(dossier);
       const title = page.getByRole('heading', {name: 'Warehouse 4 exhibit book', exact: true});
@@ -461,7 +461,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
     },
     async compare(focus) {
       const write = page.locator('#analysis-evidence-edit');
-      await focus([page.locator('#analysis-evidence-card')], [write], [], {reveal: true, pad: [12, 10]});
+      await focus([page.locator('#analysis-evidence-card')], [], [], {reveal: true, pad: [12, 10]});
       await page.waitForTimeout(650);
       const writtenAt = await click(write);
       await page.locator('.cm-content').waitFor({state:'visible'});
@@ -532,7 +532,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       const footer = page.locator('#manuscript-comparison .modal-footer');
       await focus([page.locator('#manuscript-comparison-chapters'), footer],
         [page.locator('#manuscript-comparison-cancel'), use], [], {pad: [12, 10], portraitPad: [14, 12], clamp: dialog});
-      await page.waitForTimeout(1450);
+      await page.waitForTimeout(950);
       const usedAt = await click(use);
       await page.waitForFunction(() => document.getElementById('manuscript-save-status')?.dataset.state === 'unsaved');
       assert.equal(fs.readFileSync(manuscript, 'utf8'), original);
@@ -544,7 +544,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       assert.ok(button && label.width && label.x >= button.x && label.x + label.width <= button.x + button.width,
         'The full Save this draft label must fit within its visible button');
       await focus([toolbar], [statusGroup], [], {at: usedAt, pad: [10, 10], portraitPad: [12, 10], clamp: toolbar});
-      await page.waitForTimeout(1050);
+      await page.waitForTimeout(700);
       const saving = page.waitForResponse(response => response.url().endsWith('/api/manuscript-edit') &&
         response.request().method() === 'POST');
       await click(save);
@@ -552,7 +552,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       await page.waitForFunction(() => document.getElementById('manuscript-save-status')?.dataset.state === 'saved');
       assert.equal(fs.readFileSync(manuscript, 'utf8'), amended);
       await focus([toolbar], [statusGroup], [], {pad: [10, 10], portraitPad: [12, 10], clamp: toolbar});
-      await page.waitForTimeout(1050);
+      await page.waitForTimeout(700);
       const [,closedAt] = await Promise.all([page.waitForNavigation(), click(page.locator('#manuscript-close'))]);
       await page.evaluate(() => document.fonts.ready);
       const reopened = page.locator('.reader-inspector-target').filter({hasText: DRAFT_SENTENCE});
@@ -692,7 +692,7 @@ async function recordTour({browser, capture, prepareWorkspacePage, url: origin, 
       await chooser.selectOption('publication-chapter-5');
       const revised = page.locator('#chapters .reader-paragraph').filter({hasText:DRAFT_SENTENCE});
       assert.equal(await revised.count(), 1);
-      await proseAtTop(revised);
+      await revised.scrollIntoViewIfNeeded();
       await settle();
       const chapterAt = performance.now();
       const following = revised.locator('xpath=following-sibling::*[contains(@class,"reader-paragraph")][1]');

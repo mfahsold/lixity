@@ -1,7 +1,8 @@
 # Product video production
 
-The guide walkthroughs and homepage tour show the synthetic Warehouse 4
-workspace. The public-domain case studies have their own reports.
+The homepage tours and guide walkthroughs use the synthetic Warehouse 4
+workspace and the lantern example for literary review. The public-domain
+case studies have their own reports.
 [Effi Briest](../examples/effi-briest.html) · [Pride and Prejudice](../examples/pride-and-prejudice.html)
 
 Use this runbook from the Lixity checkout. Agents can start with the
@@ -57,10 +58,11 @@ new dialog and the reader copy it produces.
 | `analysis-review.mp4` / `.png` | Chapter cell, paragraph Values and style dimensions walkthrough |
 | `editorial-loop.mp4` / `.png` | Flagged passages, an opened paragraph and a marker note written on the passage |
 
-The recorder overlays short step captions in the three guide walkthroughs.
+The recorder overlays short step captions in the four Warehouse 4 guide walkthroughs.
 The raw take includes a capture marker after the first guide view is ready.
 The encoder verifies the recording's hash and starts at the first frame after
-that marker. MP4, GIF and poster all use this trimmed take. If the first GIF
+that marker. MP4, GIF and poster all use this trimmed take. If the first MP4
+exceeds its size limit, the encoder retries at a higher CRF. If the first GIF
 exceeds its size limit, the encoder retries with a smaller palette and no
 dithering at the same resolution and frame rate.
 
@@ -92,12 +94,26 @@ make examples
 .venv/bin/python scripts/make_videos.py --only warehouse-4-evidence
 ```
 
+### Saved readings and dossier evidence
+
+The [English](../guides/revise-a-manuscript.html#literary-review-video) and
+[German](../guides/manuskript-ueberarbeiten.html#literary-review-video)
+walkthroughs record a writable local project. The author keeps a reading,
+reloads the project and finds it again, records a motif observation in an
+existing dossier, then opens the linked passage beside the dossier.
+The guides provide written steps alongside the captioned silent films.
+
+Run `.venv/bin/python scripts/literary_review_video.py de` or use `en` for the
+English film. Pass `--reuse-capture` to rebuild from verified takes. The
+five cues come from `literary-review-timing.json`. Raw takes, editable FilmCraft
+projects and export receipts stay in `.artifacts/filmcraft/literary-review/`.
+
 ## Localized homepage films
 
 The German, French, Spanish, Italian, Dutch and Portuguese homepages play a
 49-second tour of their own published Warehouse 4 edition. Each has a
 26-second portrait download with local titles and actual workspace footage
-from the same tour. The English homepage has a 74-second tour of the editable
+from the same tour. The English homepage has an 83-second tour of the editable
 browser workspace and its own landscape and portrait social cuts.
 
 Run the localized recording and FilmCraft composition from the repository root.
@@ -146,20 +162,21 @@ repeat the steps independently.
 ## English homepage product tour
 
 **What can Mara prove?** follows a missing signature through the fictional
-Warehouse 4 manuscript, its exhibit book and a revision. The 74-second tour starts in the running workspace and
-leads through the teleprompter recording flow to the exported reading copy.
+Warehouse 4 manuscript, its exhibit book and a revision. The 83-second tour
+starts in the running workspace and leads through the teleprompter recording
+flow to the exported reading copy.
 
 | Time | Story and evidence |
 | --- | --- |
 | 0–3 s | Set up the question: what can Mara prove from an unsigned receipt? |
 | 3–10 s | Open its explanation and inspect the 22 counted function words out of 31. |
-| 10–22 s | Follow the claim to its pinned passage and open the exhibit book to show its manually written origin. |
-| 22–35 s | Compare the 31-word sentence with a 12-word draft that keeps Mara’s question about the blank line. |
-| 35–43 s | Apply the draft, save it explicitly and verify that the reader reopens the revised paragraph. |
-| 43–52 s | Open the revised passage in the teleprompter and record a local voice take. |
-| 52–63 s | Choose the scope of the reading website and check the export. |
-| 63–70 s | Open the exported reading copy and check the sentence the reader receives. |
-| 70–74 s | Invite viewers to read the case and judge the receipt’s evidence. |
+| 10–23 s | Follow the claim to its pinned passage and open the exhibit book to show its manually written origin. |
+| 23–38 s | Compare the 31-word sentence with a 12-word draft that keeps Mara’s question about the blank line. |
+| 38–46 s | Apply the draft, save it explicitly and verify that the reader reopens the revised paragraph. |
+| 46–57 s | Open the revised passage in the teleprompter and record a local voice take. |
+| 57–71 s | Choose the scope of the reading website and check the export. |
+| 71–79 s | Open the exported reading copy and check the sentence the reader receives. |
+| 79–83 s | Invite viewers to read the case and judge the receipt’s evidence. |
 
 The recorder uses one disposable copy of the English project. It verifies the
 counted words, the original text during comparison and the revised sentence
@@ -310,15 +327,15 @@ ffmpeg -v error -i docs/videos/product-tour-portrait.mp4 \
 - At the first frame and 2 s, identify the question and the manuscript. The
   poster uses the same opening.
 - Between 3 and 10 s, check the transition from the marked sentence to the
-  count. Between 10 and 22 s, follow the click from the adjacent paragraph
+  count. Between 10 and 23 s, follow the click from the adjacent paragraph
   into its research. Show where the link opens, then frame the claim, pinned
   versions and quotation closely enough to read at feed width.
-- Between 22 and 43 s, read the text as it changes in the comparison. Watch
+- Between 23 and 46 s, read the text as it changes in the comparison. Watch
   for the draft and saved states and verify the revised text in the manuscript.
-- Between 43 and 52 s, confirm the revised passage opens in the teleprompter
+- Between 46 and 57 s, confirm the revised passage opens in the teleprompter
   and records a local voice take cleanly.
-- From 52 to 63 s, review the export choice and its preflight, then between 63
-  and 70 s check the exported reading copy. From 70 to 74 s, verify the demo
+- From 57 to 71 s, review the export choice and its preflight, then between 71
+  and 79 s check the exported reading copy. From 79 to 83 s, verify the demo
   invitation. Keep both ends of each relevant line clear of player controls and
   social overlays.
 - Play the first and last beats on the desktop and phone layouts. Check the
@@ -444,20 +461,24 @@ Publish reviewed site media through the
 ## Release asset storage
 
 Rendered video binaries (`.mp4`, `.webm`, `.gif`) are offloaded from Git to the
-`media-assets` GitHub Release tag and pinned by SHA-256 and byte length in
+dedicated media GitHub Release tag and pinned by SHA-256 and byte length in
 `docs/videos/manifest.json`. Lightweight files (`README.md`, `.vtt` captions,
 `.json` timing plans, still posters and `manifest.json`) stay tracked in Git.
 
 - `make videos-fetch` downloads any missing or mismatched binaries from the
-  `media-assets` GitHub Release into `docs/videos/` and verifies every file's
+  release pinned in the manifest into `docs/videos/` and verifies every file's
   SHA-256 and byte length. `.github/workflows/pages.yml` runs this step before
   staging GitHub Pages with `--require-videos`.
 - `make videos-manifest` updates `docs/videos/manifest.json` from locally
   rendered binaries after running `make videos` or `make website-media`.
 - `make videos-upload` updates `docs/videos/manifest.json`, uploads all
-  manifest-listed binaries to the `media-assets` GitHub Release via `gh`, and
+  manifest-listed binaries to the media release via `gh`, and
   verifies that every release asset URL returns HTTP 200 with the expected byte
   length.
+
+When media bytes change, set a new `DEFAULT_RELEASE_TAG` in
+`scripts/media_assets.py` and regenerate the manifest. Each Pages build can
+then fetch the exact assets for its source commit.
 
 Because `/docs/videos/*.mp4`, `/docs/videos/*.webm` and `/docs/videos/*.gif`
 are listed in `.gitignore`, local regeneration (`make videos`) and local

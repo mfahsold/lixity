@@ -397,8 +397,9 @@ def _home_tour(base: Path, language: str, fields: dict[str, str]) -> dict[str, s
 
 
 def _refresh_article_tour(base: Path, relative: Path, text: str) -> str:
-    """Keep the two article players pinned to reviewed video and poster bytes."""
-    if relative == Path('blog/lixity-093-manuscript-revision.html'):
+    """Keep article players pinned to reviewed video and poster bytes."""
+    if relative in {Path('blog/lixity-093-manuscript-revision.html'),
+                    Path('blog/from-counting-to-finding-again.html')}:
         media = (TOUR_MEDIA[field] for field in ('tour_portrait_mp4', 'tour_landscape_mp4',
                                                 'tour_landscape_webm', 'tour_landscape_poster'))
     elif relative == Path('blog/vom-zaehlen-zum-wiederfinden-de.html'):

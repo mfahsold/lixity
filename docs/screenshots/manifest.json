@@ -144,6 +144,60 @@
       "destination": "guides/research-pdf.html"
     },
     {
+      "file": "dashboard-literary-decisions.webp",
+      "locales": "de",
+      "role": "guide",
+      "question": "Which saved readings need another look?",
+      "alt": "Saved reading decisions list. The edited lantern passage needs another review. The verified closing passage can be opened in the manuscript.",
+      "caption": "After an edit the saved list keeps the earlier choice visible and opens passages whose identity can still be verified.",
+      "destination": "guides/revise-a-manuscript.html#literary-review"
+    },
+    {
+      "file": "dashboard-literary-dossier.webp",
+      "locales": "de",
+      "role": "guide",
+      "question": "Where did I save my observation about the lantern?",
+      "alt": "The lantern dossier shows a saved observation, its version number and a button linking to the manuscript evidence.",
+      "caption": "The author saved the observation with a passage reference in a new dossier version.",
+      "destination": "guides/revise-a-manuscript.html#literary-review"
+    },
+    {
+      "file": "dashboard-literary-patterns.webp",
+      "locales": "de",
+      "role": "guide",
+      "question": "Which words vary inside the repeated phrase?",
+      "alt": "Two chapters show different phrases between the fixed words fog and gate.",
+      "caption": "Compare the words between the ends of the phrase in their two passages.",
+      "destination": "guides/revise-a-manuscript.html#literary-review"
+    },
+    {
+      "file": "dashboard-literary-motifs.webp",
+      "locales": "de",
+      "role": "guide",
+      "question": "What changes around the lantern motif?",
+      "alt": "Three chapters contain the lantern motif. Two sample passages show nearby words and separate reading decisions.",
+      "caption": "Compare the nearby vocabulary around the lock and the ferry in selected passages.",
+      "destination": "guides/revise-a-manuscript.html#literary-review"
+    },
+    {
+      "file": "dashboard-literary-ending.webp",
+      "locales": "de",
+      "role": "guide",
+      "question": "How does the lantern return at the end?",
+      "alt": "An opening passage places the lantern by a broken lock. The final chapter places it at the ferry.",
+      "caption": "Read both occurrences before deciding what the return changes.",
+      "destination": "guides/revise-a-manuscript.html#literary-review"
+    },
+    {
+      "file": "dashboard-literary-revisions.webp",
+      "locales": "de",
+      "role": "guide",
+      "question": "Where might the scene have moved?",
+      "alt": "A saved revision comparison suggests that scene one corresponds to scene two and shows a changed paragraph range.",
+      "caption": "The retained paragraph suggests a scene correspondence inside the matched chapter.",
+      "destination": "guides/revise-a-manuscript.html#literary-review"
+    },
+    {
       "file": "dashboard-research-timeline.webp",
       "role": "reference",
       "question": "When are the recorded events placed?",
