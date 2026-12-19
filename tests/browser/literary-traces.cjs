@@ -200,7 +200,21 @@ with LoopbackServer(handler) as server:
         await area.screenshot({path:path.join(dir,width+"-"+name+".png")});
       }
     }
-    await p.locator("#trace-ending article button").last().click();
+    const readEnding = p.locator("#trace-ending article button").last();
+    const endingParagraph = p.locator(".ptext").filter({hasText:"nach Schnee"});
+    const endingPanelId = await endingParagraph.evaluate(el => el.closest("[data-paragraph-sha256]").id);
+    const endingPanel = p.locator("#" + endingPanelId);
+    const fingerprint = await endingPanel.getAttribute("data-paragraph-sha256");
+    try {
+      await endingPanel.evaluate(el => {el.dataset.paragraphSha256 = "f".repeat(64);});
+      await readEnding.click();
+      const unavailable = await p.evaluate(() => uiLabel("evidence_unavailable"));
+      assert.equal(await p.locator("#trace-ending > [role=status]").innerText(), unavailable);
+      assert.equal(await p.locator("mark.motif-hit-current").count(), 0);
+    } finally {
+      await endingPanel.evaluate((el, hash) => {el.dataset.paragraphSha256 = hash;}, fingerprint);
+    }
+    await readEnding.click();
     const mark = p.locator("mark.motif-hit-current").first();
     await mark.waitFor();
     assert.equal(await mark.innerText(),"Schnee");
@@ -260,6 +274,7 @@ with LoopbackServer(handler) as server:
     await stale.waitFor();
     assert.match(await stale.innerText(),/Bewusst beibehalten[\s\S]*Erzählstimme/);
     assert.equal(await stale.getByRole("button",{name:/Im Manuskript ansehen/}).count(),0);
+    assert.equal(await stale.getByRole("button",{name:"Ins Dossier übernehmen"}).count(),0);
     for (const width of [320,1440]) {
       await p.setViewportSize({width,height:900});
       assert(await changedQueue.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
@@ -287,6 +302,54 @@ with LoopbackServer(handler) as server:
     const markers = await openTraces("markers");
     await markers.locator(".lt-choice > summary").first().waitFor();
     assert.equal(await markers.getByText(/Bewusst beibehalten · Erzählstimme/).count(),0);
+    await openTraces("queue");
+    const transfer = moved.getByRole("button",{name:"Ins Dossier übernehmen"});
+    const dossierTarget = moved.getByRole("combobox",{name:"Dossier",exact:true});
+    async function chooseQueueDossier() {
+      await transfer.click();
+      await dossierTarget.locator("option").filter({hasText:"Der Kutter"}).waitFor({state:"attached"});
+      await dossierTarget.selectOption({label:"Der Kutter"});
+    }
+    async function openQueueDraft() {
+      await transfer.click();
+      await p.locator("#research-revision-stage-edit").click();
+      await draft.waitFor();
+      return draft.inputValue();
+    }
+    await chooseQueueDossier();
+    for (const width of [320,1440,2560]) {
+      await p.setViewportSize({width,height:900});
+      assert(await navigable.evaluate(el=>el.scrollWidth<=el.clientWidth+1), "Saved reading with dossier picker");
+      await moved.screenshot({path:path.join(dir,width+"-saved-reading-dossier.png")});
+    }
+    await p.setViewportSize({width:1440,height:900});
+    const proposed = await openQueueDraft();
+    assert.match(proposed,/Bewusst beibehalten · Erzählstimme · riecht/);
+    await p.locator("#research-revision-discard").click();
+    await draft.waitFor({state:"hidden"});
+    assert.equal(await openQueueDraft(), proposed);
+    await draft.fill(proposed + "\n\nErneut gelesen, die Stimme bleibt.");
+    await p.locator("#research-revision-save").click();
+    await draft.waitFor({state:"hidden"});
+    await transfer.click();
+    await moved.getByText("Das Dossier hat sich geändert. Öffne die Vorschau erneut.").waitFor();
+    assert(await transfer.evaluate(el=>el === document.activeElement));
+    await transfer.click();
+    await dossierTarget.waitFor();
+    assert.equal(await dossierTarget.locator("option:checked").innerText(), "Der Kutter");
+    await transfer.click();
+    await moved.getByText("Gespeichert",{exact:true}).waitFor();
+    assert.equal(await p.locator("#modal-research-revision").isVisible(), false);
+    await p.locator("#workbench-overview-back").click();
+    await p.locator("#workspace-reader-toggle").click();
+    const dossierList = p.locator("#workspace-reader-dossier");
+    await dossierList.locator("option").filter({hasText:"Der Kutter"}).waitFor({state:"attached"});
+    await dossierList.selectOption({label:"Der Kutter"});
+    await reader.getByText("Erneut gelesen, die Stimme bleibt.",{exact:true}).waitFor();
+    await reader.getByRole("button",{name:/Im Manuskript ansehen · ¶ \d+$/}).click();
+    await mark.waitFor();
+    assert.equal(await mark.innerText(),"riecht");
+    await p.locator("#motif-selection-bar button").last().click();
     const reviewDir = path.join(dir,"trace-reviews");
     const reviewFile = path.join(reviewDir,fs.readdirSync(reviewDir).find(name=>name.endsWith(".json")));
     const persisted = fs.readFileSync(reviewFile);

@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Stage a verified passage and its reading in a dossier directly from saved
+  reading decisions. Reopen the picker if the dossier changes during selection.
+  Use the same paragraph checks for literary jumps, saved choices and dossier
+  drafts.
+
 - Refresh product stills and walkthroughs. Show saved literary readings,
   linked dossier evidence, motif examples and scene comparison in the
   German and English manuscript revision guides.

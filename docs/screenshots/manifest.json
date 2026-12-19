@@ -148,8 +148,8 @@
       "locales": "de",
       "role": "guide",
       "question": "Which saved readings need another look?",
-      "alt": "Saved reading decisions list. The edited lantern passage needs another review. The verified closing passage can be opened in the manuscript.",
-      "caption": "After an edit the saved list keeps the earlier choice visible and opens passages whose identity can still be verified.",
+      "alt": "Saved reading decisions list with a lantern passage to review again and a verified passage with manuscript and dossier actions.",
+      "caption": "The earlier choice remains visible after an edit. Verified passages can be opened in the manuscript or added to a dossier.",
       "destination": "guides/revise-a-manuscript.html#literary-review"
     },
     {

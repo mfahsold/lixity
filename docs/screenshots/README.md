@@ -43,7 +43,7 @@ capture variant.
 | Where does a scene keep its research? | [dashboard-research-dossiers.webp](dashboard-research-dossiers.webp) | guide: Dossier orientation; follow a concrete passage for the evidence workflow. |
 | How is a claim linked to evidence? | [dashboard-research-claims.webp](dashboard-research-claims.webp) | guide: A claim is an authored assertion, separate from its evidence. |
 | What changed after an edit? | [dashboard-research-review.webp](dashboard-research-review.webp) | reference: Detailed full-size reference, unsuitable as a small social card. |
-| Which saved readings need another look? | [dashboard-literary-decisions.webp](dashboard-literary-decisions.webp) | guide: After an edit the saved list keeps the earlier choice visible and opens passages whose identity can still be verified. |
+| Which saved readings need another look? | [dashboard-literary-decisions.webp](dashboard-literary-decisions.webp) | guide: The earlier choice remains visible after an edit. Verified passages can be opened in the manuscript or added to a dossier. |
 | Where did I save my observation about the lantern? | [dashboard-literary-dossier.webp](dashboard-literary-dossier.webp) | guide: The author saved the observation with a passage reference in a new dossier version. |
 | Which words vary inside the repeated phrase? | [dashboard-literary-patterns.webp](dashboard-literary-patterns.webp) | guide: Compare the words between the ends of the phrase in their two passages. |
 | What changes around the lantern motif? | [dashboard-literary-motifs.webp](dashboard-literary-motifs.webp) | guide: Compare the nearby vocabulary around the lock and the ferry in selected passages. |

@@ -2136,11 +2136,11 @@ wording needs another look. Different editions have separate decisions.
 Open **Saved reading decisions** from the analysis result or under
 **Review passages**. Filter the saved decisions for this edition by status.
 The list includes decisions from outside the current examples. Choose
-**Show in manuscript** when the current passage can be verified. For the
-other entries the list shows the previous choice and why the passage needs
-review. A different paragraph occupying the old position is a candidate
-for review. A saved identical paragraph can follow a move when it is
-unique in both versions.
+**Show in manuscript** to read a verified passage or **Add to dossier**
+to stage it with its saved reading. For entries that need review, the list
+shows the previous choice and why the passage needs another look. A different
+paragraph occupying the old position is a candidate for review. A saved
+identical paragraph can follow a move when it is unique in both versions.
 
 If another session saved a decision first, Lixity reloads the review state
 when the analysis still matches. Check the refreshed status and your
@@ -2155,7 +2155,8 @@ projected paragraph and character range. Keep it intact. The workspace
 dossier reader verifies those fields before opening the passage. References
 from older builds show **Review again**. Reopen the example and add it to
 the dossier again to confirm a new reference. A cancelled draft leaves the
-dossier unchanged.
+dossier unchanged. If the dossier changes while you choose it, reopen
+**Add to dossier** to load the latest version for review.
 
 In motifs and ending echoes, choose an earlier example to compare with
 the return. When several examples come from the last chapter, you can
