@@ -50,7 +50,7 @@ with LoopbackServer(handler) as server:
         await p.click('[data-analysis-workflow="'+(id === "matrix" ? "compare" : "explore")+'"]');
         await p.click('[data-analysis-section-target="'+id+'"]');
       }
-      if (!await area.evaluate(e=>e.open)) await area.locator("summary").click();
+      if (!await area.evaluate(e=>e.open)) await area.locator(":scope > summary").click();
       return area;
     }
     const route = "**/api/analysis-review";
@@ -95,7 +95,7 @@ with LoopbackServer(handler) as server:
       await p.evaluate(w=>document.documentElement.dataset.theme = w === 1440 ? "dark" : "light",width);
       for (const name of ["revisions","rhythm","patterns","markers","motifs","ending"]) {
         const area = await openTraces(name);
-        assert(await area.locator("summary").getAttribute("data-help"));
+        assert(await area.locator(":scope > summary").getAttribute("data-help"));
         if (name === "revisions") {
           await area.locator(".lt-metric").first().waitFor();
           assert.match(await area.innerText(),/\+3/);
@@ -120,8 +120,27 @@ with LoopbackServer(handler) as server:
           else assert(rows > 1);
         } else {
           await area.locator("mark").first().waitFor();
-          if (name === "markers") await area.locator("article select").first().selectOption("voice");
+          if (name === "markers") {
+            const role = area.locator("article select").first();
+            assert.equal(await area.locator(".lt-context").isVisible(),width === 320);
+            await role.selectOption("voice");
+            const steps = area.locator(".lt-steps button");
+            await steps.last().click();
+            await steps.first().click();
+            assert.equal(await role.inputValue(),"voice");
+          }
           if (name === "ending") {
+            await area.locator("input").fill("Salz | Station | Schnee");
+            await area.locator(".lt-more").waitFor();
+            assert.equal(await area.locator("article:visible").count(),2);
+            const intermediate = area.locator(".lt-more article").first();
+            await area.locator(".lt-links button").nth(1).click();
+            assert(await intermediate.evaluate(e=>e===document.activeElement));
+            await intermediate.locator("button").click();
+            await p.locator("mark.motif-hit-current").first().waitFor();
+            await p.locator("#motif-selection-bar button").last().click();
+            await intermediate.waitFor();
+            assert.equal(await area.locator("input").inputValue(),"Salz | Station | Schnee");
             await area.locator("input").fill("Hafen");
             assert.match(await area.locator("mark").first().innerText(),/Hafen/);
             await area.locator("input").fill("Salz | Schnee");

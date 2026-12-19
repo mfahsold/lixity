@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Step through filtered literary results and compare the earliest and latest
+  examples. Chapter buttons reveal intermediate examples on demand.
+
 - Group unassigned translation passages by chapter and edition direction in the reader.
 
 - Inspect changes in matched chapters and explicit scene positions in the

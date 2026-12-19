@@ -61,3 +61,9 @@
 .lt-inline .lt-chart button:hover i { opacity:.8; }
 .lt-inline .lt-chart button:focus-visible { outline:2px solid currentColor; }
 .lt-inline .lt-chart button small { line-height:1.25; }
+
+.lt-inline .lt-steps:not([hidden]) { display:flex; align-items:center; gap:.5rem; }
+.lt-inline .lt-body { container-type:inline-size; }
+@container (min-width: 40rem) {
+  .lt-inline .lt-context { display:none; }
+}

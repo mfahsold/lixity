@@ -2122,6 +2122,12 @@ and refresh the analysis first. No upload or language model is required.
   Use the chapter buttons to focus examples. Read both contexts before
   deciding whether a detail has changed meaning or a question is resolved.
 
+Use the arrows beside the results list to move through filtered patterns,
+language cues, motifs or ending echoes. The first and last sampled passages
+appear together. Expand **Examples** for the passages in between, or choose
+a chapter to reveal its example. Closing the manuscript highlight returns
+you to the example with the filter and your current readings intact.
+
 The arcs connect chapters represented in the examples. The bars show their
 occurrence counts. A selection of examples can omit intermediate chapters.
 See [methods](METHODS.md#literary-traces) and [limits](STABILITY.md#literary-traces).

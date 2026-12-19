@@ -24273,6 +24273,7 @@ window.LixityManuscriptLinks = {
   }
   // Encode the chapter path of each sampled occurrence in reading order.
   function arcs(host, group, cards) {
+    if (data.chapters.length < 2) return;
     const rail = add(host,"div",null,"lt-rail");
     const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
     svg.setAttribute("viewBox","0 0 1000 100");
@@ -24300,6 +24301,8 @@ window.LixityManuscriptLinks = {
     for (const n of points) {
       const link = button(links,n + " × " + group.chapters[n],() => {
         const card = cards.querySelector('[data-chapter="'+n+'"]');
+        const more = card?.closest(".lt-more");
+        if (more) more.open = true;
         card?.focus({preventScroll:true});
         if (card) scrollAndFlash(card,{block:"center", behavior:"instant"});
       });
@@ -24349,8 +24352,8 @@ window.LixityManuscriptLinks = {
     input.setAttribute("aria-label",input.placeholder);
     const host = add(body, "div");
     function describe(g) {
-      const category = g.kind ? label(g.kind) + " · " + label(g.context) + " · " : "";
-      return category + g.name + " × " + g.count;
+      const category = g.kind ? " · " + label(g.context) + " · " + label(g.kind) : "";
+      return g.name + " × " + g.count + category;
     }
     function filter() {
       host.replaceChildren();
@@ -24360,26 +24363,52 @@ window.LixityManuscriptLinks = {
         if (extra) rows.unshift(extra);
       }
       if (!rows.length) return add(host,"p",label("empty"));
-      const picker = select(host, label("select"), rows.map((g,i) => [i,describe(g)]), show);
+      const navigation = add(host, "div", null, "lt-row");
+      const picker = select(navigation, label("select"), rows.map((g,i) => [i,describe(g)]), show);
+      const steps = add(navigation, "div", null, "lt-steps");
+      steps.hidden = rows.length === 1;
+      function step(direction, glyph, key) {
+        const control = button(steps, glyph, () => {
+          picker.selectedIndex += direction;
+          picker.dispatchEvent(new Event("change"));
+          if (control.disabled) picker.focus({preventScroll:true});
+        });
+        control.setAttribute("aria-label", uiLabel(key));
+        control.dataset.help = uiLabel(key);
+        return control;
+      }
+      const previous = step(-1, "←", "evidence_previous");
+      const position = add(steps, "span", null, "ctl-note");
+      position.setAttribute("role", "status");
+      const next = step(1, "→", "evidence_next");
       const detail = add(host, "div");
       function show() {
         const group = rows[picker.selectedIndex];
         detail.replaceChildren();
+        previous.disabled = picker.selectedIndex === 0;
+        next.disabled = picker.selectedIndex === rows.length - 1;
+        position.textContent = (picker.selectedIndex + 1) + " / " + rows.length;
         const header = add(detail,"div",null,"lt-row");
-        add(header,"strong",describe(group));
+        if (group.kind) add(header, "span", label(group.kind) + " · " + label(group.context), "lt-context");
+        add(header, "span", label("examples") + " · " + group.hits.length + " / " + group.count, "ctl-note");
         if (group.dossier && document.getElementById("workspace-reader-toggle")) {
           const pin = button(header,uiLabel("research_dossier"),null);
           pin.dataset.help = uiLabel("research_dossier") + " · " + group.name;
           pin.dataset.workspaceDossier = group.dossier;
         }
-        const grid = document.createElement("div");
-        grid.className = "lt-pair";
-        arcs(detail,group,grid);
-        add(detail, "p", label("examples") + " · " + group.hits.length + " / " + group.count);
-        detail.append(grid);
-        const hits = group.hits.slice();
-        if (hits.length > 2) hits.splice(1,0,hits.pop());
-        for (const hit of hits) example(grid,group,hit,status);
+        const cards = document.createElement("div");
+        arcs(detail,group,cards);
+        detail.append(cards);
+        const pair = add(cards,"div",null,"lt-pair");
+        const hits = group.hits;
+        if (hits.length) example(pair,group,hits[0],status);
+        if (hits.length > 1) example(pair,group,hits.at(-1),status);
+        if (hits.length > 2) {
+          const more = add(cards,"details",null,"lt-more panel-disclosure");
+          add(more,"summary",label("examples") + " (+" + (hits.length - 2) + ")");
+          const middle = add(more,"div",null,"lt-pair");
+          for (const hit of hits.slice(1,-1)) example(middle,group,hit,status);
+        }
       }
       show();
     }
