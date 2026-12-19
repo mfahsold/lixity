@@ -23155,8 +23155,9 @@ window.LixityManuscriptLinks = {
         return;
       }
       var summary = panel.querySelector("summary").getBoundingClientRect();
-      var column = controls.getBoundingClientRect();
-      var returnHeight = parseFloat(getComputedStyle(controls).top) || 0;
+      var toolbar = panel.closest(".manuscript-editor-toolbar") || controls;
+      var column = toolbar.getBoundingClientRect();
+      var returnHeight = parseFloat(getComputedStyle(toolbar).top) || 0;
       var limit = Math.max(0, innerHeight - returnHeight - gutter * 2);
       // Measure afresh after a resize; a previous placement may have capped height.
       body.style.maxHeight = limit + "px";

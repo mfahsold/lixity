@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Style Markdown headings, emphasis and scene breaks in Write. Adjust shared
+  text size, line width and spacing directly from the writing toolbar.
+- Keep selected prose when inserting a scene break. Toggle emphasis and
+  change an existing chapter heading level with independent undo steps.
+
 - Return to the verified passage after opening Write from the manuscript
   toolbar and saving changes that shift the passage.
 

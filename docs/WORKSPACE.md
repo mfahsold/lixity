@@ -162,6 +162,11 @@ UTF-8 BOM and uniform LF/CRLF are preserved. Mixed endings, CR-only text, binary
 content and unsupported encodings are rejected rather than silently converted.
 Public exports remain read-only and do not contain the editor bundle.
 
+Use **Reading settings** in Write to adjust text size, line width and line spacing.
+The same preferences apply in the reader. Markdown headings, emphasis and
+scene breaks are styled in place, with their source markers visible and
+editable.
+
 Autosave starts after 800 ms idle or up to four seconds of continuous typing.
 **Saved locally** confirms server acknowledgement. The toolbar stays visible
 while paused or scrolling. Undo and redo span autosaves. **Versions** offers
@@ -180,6 +185,12 @@ the writing toolbar to find editing and formatting commands. Escape returns
 to the editor with your selection. On narrow layouts, **Editing actions** also
 holds the commands shown directly in the wide toolbar. Use your usual clipboard shortcuts,
 the desktop **Edit** menu, or Shift+right-click for the platform's text menu.
+
+Use **Bold** or **Italic** within a paragraph or on its whole text. Apply the
+same command again on the formatted selection to remove the emphasis.
+**Chapter heading** can change an existing Markdown heading level.
+With text selected, **Scene break** inserts a separator after the selected
+lines and keeps the selected text. Each formatting action can be undone in one step.
 
 Open **Dossier alongside** to keep research beside the editor. Where text links
 are available, use **Text associations** to show or hide them. Lixity remembers

@@ -242,7 +242,7 @@ async function holdRead(page, urlPattern) {
 }
 
 (async () => {
-  const original = '# A synthetic chapter\n\nA quiet morning beside the river.\n';
+  const original = '# A synthetic chapter\n\nA **quiet** morning beside the *river*.\n';
   const project = await startEditorProject(original, {prefix: 'lixity-editor-'});
   const {base, root, source} = project;
   let browser;
@@ -269,6 +269,39 @@ async function holdRead(page, urlPattern) {
     assert.equal(await page.locator('#manuscript-write').isHidden(), true, 'Write button is replaced by Close writing while editing');
     assert.equal(await page.locator('#manuscript-reader-controls').isHidden(), true, 'Reader toolbar is hidden in Write mode so only one unified editor toolbar is shown');
     assert.equal(await legend.isHidden(), true, 'The reader analysis legend is hidden while writing');
+    const appearance = page.locator('.manuscript-editor-toolbar #reader-settings');
+    const appearanceTrigger = appearance.locator('summary');
+    const scroller = page.locator('#manuscript-editor-host .cm-scroller');
+    const typography = () => scroller.evaluate(element => {
+      const style = getComputedStyle(element);
+      const size = parseFloat(style.fontSize);
+      return {size, leading: parseFloat(style.lineHeight) / size, width: element.clientWidth};
+    });
+    await page.waitForFunction(() => {
+      const content = document.querySelector('#manuscript-editor-host .cm-content');
+      const spans = Array.from(content.querySelectorAll('.cm-line span'));
+      const styled = (text, check) => spans.some(span => span.textContent.includes(text) && check(getComputedStyle(span)));
+      const bodySize = parseFloat(getComputedStyle(content).fontSize);
+      return styled('A synthetic chapter', style => parseFloat(style.fontSize) > bodySize) &&
+        styled('quiet', style => parseFloat(style.fontWeight) > 400) &&
+        styled('river', style => style.fontStyle === 'italic') &&
+        content.textContent.includes('**quiet** morning beside the *river*');
+    });
+    const initialTypography = await typography();
+    await appearanceTrigger.press('Enter');
+    const larger = appearance.locator('#reader-text-larger');
+    await larger.click();
+    const enlargedTypography = await typography();
+    assert.ok(enlargedTypography.size > initialTypography.size, 'Text size applies to the actual editor');
+    await appearance.locator('[data-reader-choice=narrow]').click();
+    assert.ok((await typography()).width < enlargedTypography.width, 'Narrow text width applies to the editor');
+    const compact = appearance.locator('[data-reader-choice=compact]');
+    await compact.click();
+    assert.ok((await typography()).leading < enlargedTypography.leading, 'Compact line spacing applies to the editor');
+    await compact.press('Escape');
+    assert.equal(await appearance.evaluate(node => node.open), false, 'Escape closes appearance from within the controls');
+    assert.equal(await appearanceTrigger.evaluate(node => node === document.activeElement), true, 'Escape restores keyboard focus');
+    assert.equal(fs.readFileSync(source, 'utf8'), original, 'Appearance changes leave manuscript bytes intact');
     const versions = page.locator('#manuscript-versions > summary');
     assert.equal(await page.locator('#manuscript-recovery').isHidden(), true);
     await versions.press('Enter');
@@ -298,11 +331,27 @@ async function holdRead(page, urlPattern) {
         return {
           fit: document.documentElement.scrollWidth <= innerWidth,
           actions: reachable('#manuscript-edit-actions'),
+          appearance: reachable('#reader-settings > summary'),
           versions: reachable('#manuscript-versions > summary'),
           close: reachable('#manuscript-close'),
           status: status.clientWidth > 0 && status.scrollWidth <= status.clientWidth && status.scrollHeight <= status.clientHeight,
         };
-      }), {fit: true, actions: true, versions: true, close: true, status: true}, `Writing tools at ${width}px and ${fontSize} text`);
+      }), {fit: true, actions: true, appearance: true, versions: true, close: true, status: true}, `Writing tools at ${width}px and ${fontSize} text`);
+      await appearanceTrigger.press('Enter');
+      const appearanceBody = appearance.locator('.reader-settings-body');
+      assert.equal(await appearanceBody.evaluate(element => {
+        const bounds = element.getBoundingClientRect();
+        return bounds.left >= 0 && bounds.right <= innerWidth + 1 &&
+          bounds.top >= 0 && bounds.bottom <= innerHeight + 1 &&
+          element.scrollWidth <= element.clientWidth + 1;
+      }), true, `Appearance opens within the viewport at ${width}px and ${fontSize} text`);
+      const relaxed = appearance.locator('[data-reader-choice=relaxed]');
+      await relaxed.click();
+      assert.equal(await relaxed.getAttribute('aria-pressed'), 'true');
+      await compact.click();
+      await compact.press('Escape');
+      assert.equal(await appearance.evaluate(node => node.open), false);
+      assert.equal(await appearanceTrigger.evaluate(node => node === document.activeElement), true);
     }
     await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
     await page.setViewportSize({width: 1440, height: 900});
@@ -354,6 +403,12 @@ async function holdRead(page, urlPattern) {
     assert.equal(await page.locator('#manuscript-close').isHidden(), true, 'Close writing hides itself');
     assert.equal(await page.locator('#manuscript-write').isVisible(), true, 'Close writing restores the Write button');
     assert.equal(await legend.isVisible(), true, 'Closing writing restores the active reading legend');
+    const readerAppearance = page.locator('#manuscript-reader-controls #reader-settings');
+    assert.equal(await readerAppearance.isVisible(), true, 'Clean exit docks appearance settings back into the reader');
+    assert.equal(await readerAppearance.evaluate(node => node.open), false, 'The restored appearance disclosure starts closed');
+    assert.equal(await page.locator('#reader-settings').count(), 1, 'Both modes share a single appearance control');
+    assert.equal(await readerAppearance.locator('#reader-width').inputValue(), 'narrow');
+    assert.equal(await readerAppearance.locator('#reader-spacing').inputValue(), 'compact');
     assert.equal(await page.locator('#reader-analysis-options').evaluate(node => node.open), true);
     assert.equal(await legend.locator('details').evaluate(node => node.open), true, 'The reading disclosure keeps its state');
     await compareRead.deliver();

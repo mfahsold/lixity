@@ -1,5 +1,5 @@
 {
-  "sha256": "3ee4b505374c5987e45514226a2e427ff2245a10d8e86ff916982007ac85fb50",
+  "sha256": "16e8c947080eace88865c5ca4176e808dd207ef0dbf563e41edad7acc3cb6f54",
   "packages": {
     "node_modules/@codemirror/autocomplete": "6.20.4",
     "node_modules/@codemirror/commands": "6.11.2",

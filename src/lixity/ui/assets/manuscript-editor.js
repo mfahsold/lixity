@@ -65,6 +65,9 @@
   closeButton.hidden = true;
   const companionControls = controls.querySelector('.reader-controls');
   const companionNext = companionControls?.nextSibling;
+  const appearance = controls.querySelector('#reader-settings');
+  const appearanceNext = appearance?.nextSibling;
+  const appearanceGroup = appearance?.getAttribute('name');
   controls.insertBefore(openButton, controls.querySelector('#reader-teleprompter') || companionControls);
   const openingError = document.createElement('p');
   openingError.id = 'manuscript-opening-error';
@@ -169,6 +172,7 @@
       pulse.open = false;
       cancelPulse();
     } else if (snapshot) {
+      appearance?.removeAttribute('open');
       refreshRecovery().catch(error => show('error', error.message));
     }
   });
@@ -563,9 +567,20 @@
   });
   contextGroup.append(reload);
   function dockCompanionTools(intoEditor) {
-    if (!companionControls) return;
-    if (intoEditor) contextGroup.prepend(companionControls);
-    else controls.insertBefore(companionControls, companionNext);
+    if (companionControls) {
+      if (intoEditor) contextGroup.prepend(companionControls);
+      else controls.insertBefore(companionControls, companionNext);
+    }
+    if (!appearance) return;
+    appearance.open = false;
+    if (intoEditor) {
+      // The writer's appearance disclosure must leave the reader legend open.
+      appearance.removeAttribute('name');
+      versions.before(appearance);
+    } else {
+      controls.insertBefore(appearance, appearanceNext);
+      if (appearanceGroup) appearance.setAttribute('name', appearanceGroup);
+    }
   }
   section.append(host);
   function revealWritingTools() {
@@ -631,6 +646,7 @@
   function openEditMenu(anchor, opener = null, last = false) {
     if (!editor || section.hidden || composing) return;
     versions.open = false;
+    appearance?.removeAttribute('open');
     editMenuOpener = opener;
     editActions.setAttribute('aria-expanded', 'true');
     LixityComponents.measureOverlay(editMenu, () => {
@@ -738,6 +754,10 @@
     .editor-group-context:not(:has(> :not([hidden]))) {display:none;}
     #manuscript-versions > summary {min-block-size:2rem;gap:var(--space-2);padding:var(--space-1) var(--space-2);white-space:nowrap;}
     .editor-versions-panel {position:absolute;inset-block-start:calc(100% + var(--space-1));inset-inline-end:0;width:min(27rem,100%);margin:0;display:grid;gap:var(--space-2);max-height:60dvh;overflow:auto;}
+    /* A fixed appearance panel needs to escape the toolbar's filter box. */
+    .manuscript-editor-toolbar:has(#reader-settings[open]) {background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none;}
+    .manuscript-editor-toolbar #reader-settings > summary {min-block-size:2rem;padding-block:var(--space-1);white-space:nowrap;}
+    .manuscript-editor-toolbar .reader-shortcuts {display:none;}
     .manuscript-editor-toolbar .editor-versions-panel button.ctl {white-space:normal;text-align:start;line-height:var(--line-control);}
     #manuscript-recovery-note {margin:0;}
     #manuscript-recovery-summary {margin:0;font-variant-numeric:tabular-nums;}
@@ -757,7 +777,7 @@
     .manuscript-editor-toolbar button.editor-fmt-italic {font-style:italic;font-family:var(--font-title,serif);}
     .manuscript-editor-toolbar .editor-group-format {padding-inline-start:6px;border-inline-start:1px solid var(--line);}
     #manuscript-save-status[data-state="saved"] {background:transparent!important;border-color:transparent!important;color:var(--muted)!important;font-weight:400!important;box-shadow:none!important;}
-    #manuscript-editor-host {min-width:0;max-width:min(100%,calc(var(--reader-measure,68ch) + 8rem));margin:0 auto;overflow:hidden;border-radius:var(--radius-lg,16px);box-shadow:0 6px 24px rgba(0,0,0,.05);}
+    #manuscript-editor-host {--writing-gutter:clamp(.75rem,4vw,2rem);font-family:var(--font-title);font-size:var(--reader-font-size,var(--text-subhead));min-width:0;max-inline-size:min(100%,calc(var(--reader-measure,68ch) + 2 * var(--writing-gutter)));margin:0 auto;overflow:hidden;border-radius:var(--radius-lg,16px);box-shadow:0 6px 24px rgba(0,0,0,.05);}
     #manuscript-pulse-popover {padding:var(--space-2);font-size:var(--text-small);color:var(--muted);overflow-wrap:anywhere;}
     #manuscript-pulse-popover svg {display:block;margin-block-start:var(--space-2);color:var(--accent);max-inline-size:100%;}
     .manuscript-compare-metrics {font-weight:400;color:var(--muted);margin-top:2px;}
@@ -767,6 +787,9 @@
     .manuscript-comparison-chapters li {color:var(--fg);}
     .manuscript-comparison-chapters li small {color:var(--muted);margin-inline-start:6px;}
     #manuscript-editor-host .cm-line.lixity-session-edited {box-shadow:inset 2px 0 0 var(--accent,#2f5aa8);}
+    @container editor-tools (max-width: 76rem) {
+      .manuscript-editor-toolbar #reader-settings .reader-control-label {display:none;}
+    }
     @container editor-tools (max-width: 60rem) {
       #manuscript-search .editor-tool-label,
       .manuscript-editor-toolbar #workspace-reader-toggle .reader-control-label {display:none;}
@@ -800,8 +823,11 @@
       #manuscript-versions[open] {flex:1 1 100%;min-inline-size:0;}
       .editor-versions-panel {position:static;box-sizing:border-box;inline-size:100%;margin-block-start:var(--space-2);}
     }
+    @container editor-tools (max-width: 16rem) {
+      .manuscript-editor-toolbar .reader-segmented {grid-auto-flow:row;}
+    }
     @media(max-width:600px) {
-      .manuscript-editor-toolbar button.ctl, #manuscript-versions > summary {min-height:2.75rem;}
+      .manuscript-editor-toolbar button.ctl, #manuscript-versions > summary, .manuscript-editor-toolbar #reader-settings > summary {min-height:2.75rem;}
       #manuscript-comparison {width:calc(100vw - 16px);max-width:calc(100vw - 16px);}
     }
     body.manuscript-writing #chapters,body.manuscript-writing #text-search,body.manuscript-writing .toolbar {display:none!important;}
