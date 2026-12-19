@@ -301,6 +301,7 @@
   "editor_download_draft": "Télécharger le brouillon",
   "editor_download_draft_help": "Télécharge le texte en cours dans l’éditeur sous forme de fichier Markdown séparé.",
   "editor_edit_actions": "Actions de modification",
+  "editor_format_label": "Format",
   "editor_edit_actions_help": "Ouvrir les commandes de modification. Maj+clic droit ouvre le menu système.",
   "editor_find_replace": "Rechercher / remplacer",
   "editor_fmt_bold": "Gras (**texte**)",

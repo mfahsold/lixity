@@ -301,6 +301,7 @@
   "editor_download_draft": "Concept downloaden",
   "editor_download_draft_help": "Download de huidige tekst in de editor als apart Markdown-bestand.",
   "editor_edit_actions": "Bewerkingsacties",
+  "editor_format_label": "Opmaak",
   "editor_edit_actions_help": "Open de bewerkingsopdrachten. Shift+rechtermuisklik opent het systeemmenu.",
   "editor_find_replace": "Zoeken / vervangen",
   "editor_fmt_bold": "Vet (**tekst**)",

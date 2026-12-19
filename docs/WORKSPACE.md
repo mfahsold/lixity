@@ -166,6 +166,8 @@ Use **Reading settings** in Write to adjust text size, line width and line spaci
 The same preferences apply in the reader. Markdown headings, emphasis and
 scene breaks are styled in place, with their source markers visible and
 editable.
+Literal code has a fixed-width typeface and its contents stay available
+for direct editing.
 
 Autosave starts after 800 ms idle or up to four seconds of continuous typing.
 **Saved locally** confirms server acknowledgement. The toolbar stays visible
@@ -180,15 +182,17 @@ reload, the previous analysis returns and the next **Write** retains the cursor
 and undo history. Save failures and conflicts keep the editor open for status,
 recovery or comparison.
 
-Right-click in the editor, press **Shift+F10**, or open **Editing actions** in
-the writing toolbar to find editing and formatting commands. Escape returns
-to the editor with your selection. On narrow layouts, **Editing actions** also
-holds the commands shown directly in the wide toolbar. Use your usual clipboard shortcuts,
+Right-click in the editor, press **Shift+F10**, or open **Format** in the
+writing toolbar to find editing and formatting commands. Your text selection
+stays visible while you choose a command. Escape closes the menu and returns
+focus to the editor or its toolbar button. On narrow layouts, **Format**
+also holds the commands shown directly in the wide toolbar. Use your usual clipboard shortcuts,
 the desktop **Edit** menu, or Shift+right-click for the platform's text menu.
 
-Use **Bold** or **Italic** within a paragraph or on its whole text. Apply the
-same command again on the formatted selection to remove the emphasis.
-**Chapter heading** can change an existing Markdown heading level.
+Select text within a paragraph to apply **Bold** or **Italic**. On a
+formatted span, place the cursor inside it or select the entire span to
+remove that emphasis. The toolbar and Format menu show the active style.
+**Chapter heading** can change a Markdown heading that starts with `#`.
 With text selected, **Scene break** inserts a separator after the selected
 lines and keeps the selected text. Each formatting action can be undone in one step.
 

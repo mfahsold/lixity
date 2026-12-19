@@ -301,6 +301,7 @@
   "editor_download_draft": "Entwurf herunterladen",
   "editor_download_draft_help": "Den aktuellen Text im Editor als separate Markdown-Datei herunterladen.",
   "editor_edit_actions": "Bearbeitungsaktionen",
+  "editor_format_label": "Format",
   "editor_edit_actions_help": "Befehle für die aktuelle Textstelle öffnen. Umschalt+Rechtsklick öffnet das Systemmenü.",
   "editor_find_replace": "Suchen / Ersetzen",
   "editor_fmt_bold": "Fett (**Text**)",

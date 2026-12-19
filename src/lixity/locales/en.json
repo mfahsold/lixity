@@ -301,6 +301,7 @@
   "editor_download_draft": "Download draft",
   "editor_download_draft_help": "Download the text currently in the editor as a separate Markdown file.",
   "editor_edit_actions": "Editing actions",
+  "editor_format_label": "Format",
   "editor_edit_actions_help": "Open editing commands. Shift+right-click opens the system menu.",
   "editor_find_replace": "Find / replace",
   "editor_fmt_bold": "Bold (**text**)",

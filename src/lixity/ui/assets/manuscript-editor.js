@@ -98,10 +98,11 @@
   const contextGroup = document.createElement('div'); contextGroup.className = 'editor-tool-group editor-group-context';
   const statusGroup = document.createElement('div'); statusGroup.className = 'editor-tool-group editor-group-status';
   tools.append(historyGroup, formatGroup, contextGroup, versions, statusGroup);
+  const formatting = new Map(['bold', 'italic', 'heading', 'scene'].map(name => [name, {}]));
   const writingCommands = {
-    bold: {label: L('editor_bold'), help: L('editor_fmt_bold'), shortcut: editorShortcut('B'), run: () => editor.wrap('**', '**', 'text')},
-    italic: {label: L('editor_italic'), help: L('editor_fmt_italic'), shortcut: editorShortcut('I'), run: () => editor.wrap('*', '*', 'text')},
-    heading: {label: L('editor_fmt_h2'), run: () => editor.togglePrefix('## ')},
+    bold: {label: L('editor_bold'), help: L('editor_fmt_bold'), shortcut: editorShortcut('B'), run: () => editor.emphasis('bold')},
+    italic: {label: L('editor_italic'), help: L('editor_fmt_italic'), shortcut: editorShortcut('I'), run: () => editor.emphasis('italic')},
+    heading: {label: L('editor_fmt_h2'), run: () => editor.heading()},
     scene: {label: L('editor_fmt_break'), run: () => editor.insertBreak()},
     undo: {label: text(2), shortcut: editorShortcut('Z'), run: () => editor.undo()},
     redo: {label: text(3), shortcut: redoShortcut, run: () => editor.redo()},
@@ -114,9 +115,25 @@
   }
   function writingCommandButton(name, id, label, options) {
     const command = writingCommands[name];
-    return button(label || command.label, id, () => runWritingCommand(command), command.help || command.label, {
+    const control = button(label || command.label, id, event => {
+      if (event.currentTarget.getAttribute('aria-disabled') !== 'true') runWritingCommand(command);
+    }, command.help || command.label, {
       ...options, shortcut: command.shortcut, accessibleName: command.label,
     });
+    const format = formatting.get(name);
+    if (format) format.button = control;
+    return control;
+  }
+  function showFormatting(state) {
+    for (const [name, {button, item}] of formatting) {
+      const {active, available} = state[name];
+      button.setAttribute('aria-disabled', String(!available));
+      item.setAttribute('aria-disabled', String(!available));
+      if (name !== 'scene') {
+        button.setAttribute('aria-pressed', String(active));
+        item.setAttribute('aria-checked', String(active));
+      }
+    }
   }
   const formatClass = 'ctl ctl-sm editor-fmt-btn';
   formatGroup.append(
@@ -605,10 +622,19 @@
   editMenu.setAttribute('aria-label', editMenuLabel);
   editMenu.hidden = true;
   document.body.append(editMenu);
-  const editActions = button('…', 'manuscript-edit-actions', () => {
+  const formatLabel = L('editor_format_label');
+  const editActions = button(formatLabel, 'manuscript-edit-actions', () => {
     if (!editMenu.hidden) closeEditMenu(true);
     else openEditMenu(editActions.getBoundingClientRect(), editActions);
-  }, L('editor_edit_actions_help'), {accessibleName: editMenuLabel, shortcut: 'Shift+F10'});
+  }, L('editor_edit_actions_help'), {shortcut: 'Shift+F10'});
+  const moreIcon = document.createElement('span');
+  moreIcon.className = 'editor-more-icon';
+  moreIcon.textContent = '…';
+  moreIcon.setAttribute('aria-hidden', 'true');
+  const compactFormatLabel = document.createElement('span');
+  compactFormatLabel.className = 'editor-tool-label';
+  compactFormatLabel.textContent = formatLabel;
+  editActions.replaceChildren(moreIcon, compactFormatLabel);
   editActions.setAttribute('aria-haspopup', 'menu');
   editActions.setAttribute('aria-controls', editMenu.id);
   editActions.setAttribute('aria-expanded', 'false');
@@ -619,10 +645,22 @@
     item.type = 'button';
     item.className = 'ctl';
     item.id = 'manuscript-edit-menu-' + name;
-    item.setAttribute('role', 'menuitem');
+    const format = formatting.get(name);
+    const toggle = format && name !== 'scene';
+    item.setAttribute('role', toggle ? 'menuitemcheckbox' : 'menuitem');
+    if (command.shortcut) item.setAttribute('aria-keyshortcuts', command.shortcut);
     item.tabIndex = -1;
     item.textContent = command.label;
+    if (toggle) {
+      const check = document.createElement('span');
+      check.className = 'editor-format-check';
+      check.textContent = '✓';
+      check.setAttribute('aria-hidden', 'true');
+      item.append(check);
+    }
+    if (format) format.item = item;
     item.addEventListener('click', () => {
+      if (item.getAttribute('aria-disabled') === 'true') return;
       closeEditMenu(false);
       runWritingCommand(command);
     });
@@ -775,6 +813,11 @@
     #manuscript-recovery {width:100%;min-width:0;}
     .manuscript-editor-toolbar button.editor-fmt-btn {min-width:2rem;padding-inline:.45rem;font-size:var(--text-note);font-weight:var(--weight-strong);}
     .manuscript-editor-toolbar button.editor-fmt-italic {font-style:italic;font-family:var(--font-title,serif);}
+    .manuscript-editor-toolbar button.editor-fmt-btn[aria-pressed=true] {color:var(--accent);border-color:var(--accent);background:var(--accent-light);box-shadow:inset 0 -2px currentColor;}
+    .manuscript-editor-toolbar button.editor-fmt-btn[aria-disabled=true],#manuscript-edit-menu button[aria-disabled=true] {color:var(--muted);cursor:default;}
+    #manuscript-edit-actions .editor-tool-label {display:none;}
+    #manuscript-edit-menu .editor-format-check {margin-inline-start:auto;visibility:hidden;color:var(--accent);}
+    #manuscript-edit-menu [aria-checked=true] .editor-format-check {visibility:visible;}
     .manuscript-editor-toolbar .editor-group-format {padding-inline-start:6px;border-inline-start:1px solid var(--line);}
     #manuscript-save-status[data-state="saved"] {background:transparent!important;border-color:transparent!important;color:var(--muted)!important;font-weight:400!important;box-shadow:none!important;}
     #manuscript-editor-host {--writing-gutter:clamp(.75rem,4vw,2rem);font-family:var(--font-title);font-size:var(--reader-font-size,var(--text-subhead));min-width:0;max-inline-size:min(100%,calc(var(--reader-measure,68ch) + 2 * var(--writing-gutter)));margin:0 auto;overflow:hidden;border-radius:var(--radius-lg,16px);box-shadow:0 6px 24px rgba(0,0,0,.05);}
@@ -787,6 +830,12 @@
     .manuscript-comparison-chapters li {color:var(--fg);}
     .manuscript-comparison-chapters li small {color:var(--muted);margin-inline-start:6px;}
     #manuscript-editor-host .cm-line.lixity-session-edited {box-shadow:inset 2px 0 0 var(--accent,#2f5aa8);}
+    @media (forced-colors: active) {
+      #manuscript-editor-host .cm-selectionBackground {forced-color-adjust:none;background:transparent;outline:1px solid Highlight;outline-offset:-1px;}
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #manuscript-editor-host .cm-cursorLayer {animation:none;}
+    }
     @container editor-tools (max-width: 76rem) {
       .manuscript-editor-toolbar #reader-settings .reader-control-label {display:none;}
     }
@@ -819,6 +868,8 @@
     @container editor-tools (max-width: 24rem) {
       /* Editing actions exposes these commands when the direct buttons no longer fit. */
       .manuscript-editor-toolbar:has(#manuscript-edit-actions) :is(.editor-group-history,.editor-group-format) {display:none;}
+      .manuscript-editor-toolbar #manuscript-edit-actions .editor-tool-label {display:inline;}
+      .manuscript-editor-toolbar #manuscript-edit-actions .editor-more-icon {display:none;}
       .manuscript-editor-toolbar:has(#manuscript-versions[open]) {position:relative;}
       #manuscript-versions[open] {flex:1 1 100%;min-inline-size:0;}
       .editor-versions-panel {position:static;box-sizing:border-box;inline-size:100%;margin-block-start:var(--space-2);}
@@ -1713,7 +1764,7 @@
       snapshot = result;
       captureReviewPassage(panel, metric, selected, position, !range);
       const shouldFocus = document.activeElement === focused;
-      editor = window.LixityCodeMirror.mount(host, snapshot.text, changes, language, text(13));
+      editor = window.LixityCodeMirror.mount(host, snapshot.text, changes, language, text(13), showFormatting);
       sessionBaselineLines = snapshot.text.split('\n');
       showRecovery(snapshot);
       showWritingMode(position, requestedLine, shouldFocus);

@@ -5,7 +5,7 @@ const {startEditorProject} = require('./support/editor-project.cjs');
 const {launchChromium, launchFirefox, modShortcut, playwrightModule} = require('../../scripts/browser_tools.cjs');
 const {expect} = require(path.join(playwrightModule, 'test'));
 (async () => {
-  const original = '# Synthetic chapter\n\nA quiet morning beside the river.\n\nCafé river. Café river.\n';
+  const original = '# Synthetic chapter\n\nA quiet morning beside the river.\n\n```\nliteral code sample\n```\n\nCafé river. Café river.\n';
   const reviewed = '# Reviewed\n\nDr. Vale waits. She turns.\n';
   const external = '# External\n\n“Rain falls.” Storm clouds bring rain again soon.\n';
   const project = await startEditorProject(original, {prefix: 'lixity-editor-features-', keepArtifacts: true});
@@ -58,24 +58,43 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     const content = page.locator('.cm-content');
     const editActions = page.locator('#manuscript-edit-actions');
     const editMenu = page.getByRole('menu', {name: 'Editing actions'});
-    const bold = editMenu.getByRole('menuitem', {name: 'Bold', exact: true});
+    const bold = editMenu.getByRole('menuitemcheckbox', {name: 'Bold', exact: true});
+    const boldButton = page.locator('#manuscript-fmt-bold');
+    const italicButton = page.locator('#manuscript-fmt-italic');
     const firstCafé = content.locator('.cm-line').filter({hasText:'Café river.'});
-    const caféPoint = await firstCafé.evaluate(line => {
-      const words = line.firstChild;
-      const range = new Range();
-      range.setStart(words, 0);
-      range.setEnd(words, 4);
-      const rect = range.getBoundingClientRect();
-      return {x:rect.left + rect.width / 2, y:rect.top + rect.height / 2};
-    });
+    async function caféPoint(last = false) {
+      await firstCafé.scrollIntoViewIfNeeded();
+      return firstCafé.evaluate((line, last) => {
+        const start = last ? line.textContent.lastIndexOf('Café') : line.textContent.indexOf('Café');
+        const range = window.LixityComponents.textRangeMap(line)(start, start + 4);
+        const rect = range.getBoundingClientRect();
+        return {x:rect.left + rect.width / 2, y:rect.top + rect.height / 2};
+      }, last);
+    }
+    async function selectCafé(last = false) {
+      const {x, y} = await caféPoint(last);
+      await page.mouse.dblclick(x, y);
+    }
+    async function rightClickCafé() {
+      const {x, y} = await caféPoint();
+      await page.mouse.click(x, y, {button:'right'});
+    }
     const selectedText = () => page.evaluate(() => window.getSelection().toString());
-    await page.mouse.dblclick(caféPoint.x, caféPoint.y);
+    await selectCafé();
     await expect.poll(selectedText).toBe('Café');
-    await page.mouse.click(caféPoint.x, caféPoint.y, {button:'right'});
+    await rightClickCafé();
     await expect(bold).toBeFocused();
+    await expect(bold).toHaveAttribute('aria-checked', 'false');
+    const selectionMark = page.locator('.cm-selectionBackground').first();
+    await expect(selectionMark).toBeVisible();
+    await page.emulateMedia({forcedColors:'active', reducedMotion:'reduce'});
+    if (await page.evaluate(() => matchMedia('(forced-colors: active)').matches)) {
+      await expect(selectionMark).toHaveCSS('outline-style', 'solid');
+    }
+    await page.emulateMedia({forcedColors:'none', reducedMotion:'no-preference'});
     await expect(page.locator('#manuscript-context-menu')).toBeHidden();
     await page.keyboard.press('ArrowDown');
-    await expect(editMenu.getByRole('menuitem', {name:'Italic'})).toBeFocused();
+    await expect(editMenu.getByRole('menuitemcheckbox', {name:'Italic'})).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(editMenu).toBeHidden();
     await expect(content).toBeFocused();
@@ -88,13 +107,40 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     await expect(editMenu).toBeHidden();
     await expect(content).toContainText('**Café** river. Café river.');
     await expect.poll(() => fs.readFileSync(source, 'utf8')).toBe(original.replace('Café', '**Café**'));
+    await expect(boldButton).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Shift+F10');
+    await expect(bold).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect(italicButton).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press(modShortcut('i'));
+    await expect(firstCafé).toHaveText('**Café** river. Café river.');
+    await selectCafé(true);
+    await expect.poll(selectedText).toBe('Café');
+    await expect(boldButton).toHaveAttribute('aria-disabled', 'false');
+    await expect(boldButton).toHaveAttribute('aria-pressed', 'false');
     await page.keyboard.press('Shift+F10');
     await editMenu.getByRole('menuitem', {name:'Undo'}).click();
     await expect.poll(() => fs.readFileSync(source, 'utf8')).toBe(original);
 
     const savedText = () => fs.readFileSync(source, 'utf8');
     const undo = page.locator('#manuscript-undo'), redo = page.locator('#manuscript-redo');
-    await page.mouse.dblclick(caféPoint.x, caféPoint.y);
+    await firstCafé.click();
+    await expect(boldButton).toHaveAttribute('aria-disabled', 'true');
+    await expect(italicButton).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press(modShortcut('b'));
+    await page.keyboard.press(modShortcut('i'));
+    await expect(firstCafé).toHaveText('Café river. Café river.');
+    await expect(page.locator('#manuscript-save-status')).toHaveAttribute('data-state', 'saved');
+
+    const code = content.getByText('literal code sample', {exact:true});
+    assert.notEqual(await code.evaluate(node => getComputedStyle(node).fontFamily),
+      await content.evaluate(node => getComputedStyle(node).fontFamily), 'Literal code uses the monospace face');
+    await code.click();
+    await expect(page.locator('#manuscript-fmt-h2')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('#manuscript-fmt-break')).toHaveAttribute('aria-disabled', 'true');
+
+    await selectCafé();
     await page.keyboard.press('Shift+ArrowRight');
     await expect.poll(selectedText).toBe('Café ');
     await page.keyboard.press(modShortcut('b'));
@@ -102,9 +148,10 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     await expect.poll(selectedText).toBe('Café');
     await page.keyboard.press(modShortcut('i'));
     await expect(content).toContainText('***Café*** river.');
+    await expect(italicButton).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press(modShortcut('i'));
     await expect(content).toContainText('**Café** river.');
-    await page.locator('#manuscript-fmt-bold').click();
+    await boldButton.click();
     await expect(content).toBeFocused();
     await expect.poll(selectedText).toBe('Café');
     await expect(content).toContainText('Café river. Café river.');
@@ -113,7 +160,23 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     await redo.click();
     await expect.poll(savedText).toBe(original);
 
-    await page.mouse.dblclick(caféPoint.x, caféPoint.y);
+    await selectCafé();
+    await page.keyboard.press(modShortcut('b'));
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowRight');
+    await expect(boldButton).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect(boldButton).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press(modShortcut('b'));
+    await expect(firstCafé).toHaveText('**Café** river. Café river.');
+    await page.keyboard.press('ArrowLeft');
+    await expect(boldButton).toHaveAttribute('aria-disabled', 'false');
+    await page.keyboard.press(modShortcut('b'));
+    await expect(firstCafé).toHaveText('Café river. Café river.');
+    await expect(boldButton).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(savedText).toBe(original);
+
+    await selectCafé();
     await expect.poll(selectedText).toBe('Café');
     await page.keyboard.press('Shift+F10');
     await editMenu.getByRole('menuitem', {name:'Scene break (---)', exact:true}).click();
@@ -132,6 +195,7 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     await chapterLine.click();
     await heading.click();
     await expect(chapterLine).toHaveText('## Synthetic chapter');
+    await expect(heading).toHaveAttribute('aria-pressed', 'true');
     await heading.click();
     await expect(chapterLine).toHaveText('Synthetic chapter');
     await undo.click();
@@ -140,10 +204,12 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     await expect.poll(savedText).toBe(original);
 
     await page.keyboard.down('Shift');
-    await page.mouse.click(caféPoint.x, caféPoint.y, {button:'right'});
+    await rightClickCafé();
     await page.keyboard.up('Shift');
     await expect(editMenu).toBeHidden();
     await page.setViewportSize({width:320,height:570});
+    await expect(editActions.getByText('Format', {exact:true})).toBeVisible();
+    await expect(editActions).toHaveAccessibleName('Format');
     await editActions.click();
     await expect(editActions).toHaveAttribute('aria-expanded', 'true');
     const editBox = await editMenu.boundingBox();

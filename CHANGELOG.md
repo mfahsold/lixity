@@ -5,6 +5,12 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Show active manuscript formatting in the toolbar and the Format menu.
+  Keep the selection visible while choosing a command and restrict inline
+  emphasis to selections that can be formatted without disturbing existing
+  Markdown. Remove an existing style from the caret without inserting
+  placeholder text.
+
 - Style Markdown headings, emphasis and scene breaks in Write. Adjust shared
   text size, line width and spacing directly from the writing toolbar.
 - Keep selected prose when inserting a scene break. Toggle emphasis and

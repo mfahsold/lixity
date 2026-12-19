@@ -301,6 +301,7 @@
   "editor_download_draft": "Scarica bozza",
   "editor_download_draft_help": "Scarica il testo attuale nell’editor come file Markdown separato.",
   "editor_edit_actions": "Azioni di modifica",
+  "editor_format_label": "Formato",
   "editor_edit_actions_help": "Apri i comandi di modifica. Maiusc+clic destro apre il menu di sistema.",
   "editor_find_replace": "Cerca / sostituisci",
   "editor_fmt_bold": "Grassetto (**testo**)",
