@@ -1,4 +1,8 @@
 {
+  "trace_revision_guide": "Vorher → heute. Vergleiche geänderte Kapitel und Szenen an gleicher Position. Absatznummern zählen ab Kapitelbeginn. Die Gesamtwerte folgen darunter.",
+  "trace_unchanged": "Keine Änderungen in den zugeordneten Kapiteln.",
+  "trace_slots_changed": "Bei anderer Szenenzahl entfällt der Positionsvergleich.",
+  "trace_chapter_edits": "Absatzänderungen im Kapitel",
   "trace_forms": "Auch eigene Wortformen suchen, getrennt durch |. Die Bögen verbinden die angezeigten Beispiele.",
   "trace_scope": "Vergleichsebene",
   "trace_metric": "Messwert",

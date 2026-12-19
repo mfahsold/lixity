@@ -1,4 +1,8 @@
 {
+  "trace_revision_guide": "Avant → maintenant. Comparez les chapitres modifiés et les scènes de même rang. Les paragraphes sont numérotés par chapitre. Les totaux suivent.",
+  "trace_unchanged": "Aucun changement dans les chapitres associés.",
+  "trace_slots_changed": "Si le nombre de scènes change, leurs positions ne sont pas comparées.",
+  "trace_chapter_edits": "Modifications de paragraphes du chapitre",
   "trace_forms": "Recherchez des variantes séparées par |. Les arcs relient les exemples affichés.",
   "trace_scope": "Comparer par",
   "trace_metric": "Mesure",

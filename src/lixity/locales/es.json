@@ -1,4 +1,8 @@
 {
+  "trace_revision_guide": "Antes → ahora. Compara los capítulos modificados y las escenas en la misma posición. Los párrafos se numeran por capítulo. Los totales aparecen debajo.",
+  "trace_unchanged": "Sin cambios en los capítulos emparejados.",
+  "trace_slots_changed": "Si cambia el número de escenas, no se comparan sus posiciones.",
+  "trace_chapter_edits": "Cambios de párrafos en el capítulo",
   "trace_forms": "Busca también variantes separadas por |. Los arcos unen los ejemplos visibles.",
   "trace_scope": "Comparar por",
   "trace_metric": "Medida",

@@ -1,4 +1,8 @@
 {
+  "trace_revision_guide": "Prima → ora. Confronta i capitoli modificati e le scene nella stessa posizione. I paragrafi sono numerati per capitolo. I totali seguono sotto.",
+  "trace_unchanged": "Nessuna modifica nei capitoli abbinati.",
+  "trace_slots_changed": "Se cambia il numero di scene, le posizioni non vengono confrontate.",
+  "trace_chapter_edits": "Modifiche ai paragrafi del capitolo",
   "trace_forms": "Cerca anche varianti separate da |. Gli archi collegano gli esempi mostrati.",
   "trace_scope": "Confronta per",
   "trace_metric": "Misura",

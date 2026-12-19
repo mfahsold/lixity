@@ -1412,6 +1412,11 @@ Quoted text can include titles and thoughts. A marker can also be a homograph.
 Literal variant searches may match inside longer words. Automatic lists and
 sample excerpts are bounded. Open the full passage to check context.
 
+Revision details list current chapters. Removed chapters affect full totals.
+Matching scene positions do not establish narrative identity. Moves and splits
+can appear as insertions and deletions. A paragraph block is a reported change
+in prose, not a count of individual edits or an attribution to an editor.
+
 The latest 200 local snapshot positions are eligible, excluding the current
 digest. Missing retained text leaves a gap. External Git history and unsaved
 drafts are outside the comparison. Repeated saves of identical bytes share

@@ -78,3 +78,25 @@ def test_guarded_traces_route(store):
         assert server.request(route, payload=dict(payload, project_token="0"*64)).status >= 400
         store.source.write_text(TEXT + "Changed.")
         assert server.request(route, payload=payload).status == 409
+
+
+def test_revision_scene_and_paragraph_evidence(store):
+    base = store.open()["revision"]
+    edited = TEXT.replace("das Licht", "ein fernes Signal")
+    edited = edited.removesuffix("Ich sehe das Boot.\n") + "Stille.\n"
+    current = store.save(store.document, base, "c" * 32, edited)["revision"]
+    first, last = literary_traces(store, current, base)["passages"]
+    assert first["scenes"][0][0] == 2
+    assert first["edits"] == [[1, 2, 1, 2, 4, 5]]
+    assert last["metrics"][0][0] - last["metrics"][1][0] == 3
+    assert "Signal" not in str(first)
+
+
+def test_revision_keeps_deleted_paragraph_unlinked(store):
+    base = store.open()["revision"]
+    edited = TEXT.replace("---\n\n„Ich sehe das Licht.“\n\n", "")
+    current = store.save(store.document, base, "d" * 32, edited)["revision"]
+    first, last = literary_traces(store, current, base)["passages"]
+    assert first["slots"] == [2, 1] and first["scenes"] == []
+    assert first["edits"] == [[1, 2, 1, 1, 4, 0]]
+    assert not last["edits"]

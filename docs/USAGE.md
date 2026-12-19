@@ -2099,7 +2099,12 @@ or **Ending echoes** in scenes. The tool reads the saved edition on demand. Save
 and refresh the analysis first. No upload or language model is required.
 
 - **Revisions** compares the current full text with an earlier editor snapshot.
-  Choose a date and digest. Each pair of bars shares a scale within its row.
+  Choose a date and digest, then a changed chapter. Select a changed scene
+  position to compare its rhythm. The paragraph selector covers the whole
+  chapter. It shows earlier and current paragraph ranges and word counts.
+  Open the first current paragraph and step through its change with the arrows.
+  Deletions have no current destination. Full-text values follow below.
+  Each pair of bars shares a scale within its row.
   The lighter bar is the earlier version. A dash means no measurement.
 - **Rhythm** switches between chapters and explicit scenes. Choose a bar to
   read the opening and closing sentences. Each has its own manuscript link.

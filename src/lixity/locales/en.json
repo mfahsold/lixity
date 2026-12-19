@@ -1,4 +1,8 @@
 {
+  "trace_revision_guide": "Earlier → current. Compare changed chapters and scenes at the same position. Paragraphs are numbered within each chapter. Full totals follow below.",
+  "trace_unchanged": "No changes in paired chapters.",
+  "trace_slots_changed": "Scene positions cannot be compared when the count changes.",
+  "trace_chapter_edits": "Paragraph changes in this chapter",
   "trace_forms": "Search your own word forms separated by |. Arcs connect the examples shown.",
   "trace_scope": "Compare by",
   "trace_metric": "Measure",

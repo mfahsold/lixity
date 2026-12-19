@@ -12,6 +12,7 @@ from .manuscript_editing import ManuscriptStore
 from .models import CorpusConfig
 from .pipeline import profile_document, resolve_document_config
 from .research.repository import ResearchConflictError
+from .revision_passages import revision_passages
 from .scenes import scene_report
 from .style_fingerprint import FingerprintThresholds
 from .style_profile import ParagraphProfile
@@ -159,6 +160,8 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
         if current != digest:
             raise ResearchConflictError("Refresh the selected manuscript")
         result.update(base=base, previous=_metrics(prior, config) if prior is not None else None)
+        if prior is not None:
+            result["passages"] = revision_passages(prior, text, config, language)
         return result
     evidence: dict[int, Any] = {}
     trends: list[dict[str, int]] = []

@@ -1,4 +1,8 @@
 {
+  "trace_revision_guide": "Eerder → nu. Vergelijk gewijzigde hoofdstukken en scènes op dezelfde positie. Alineanummers beginnen per hoofdstuk opnieuw. De totalen volgen hieronder.",
+  "trace_unchanged": "Geen wijzigingen in gekoppelde hoofdstukken.",
+  "trace_slots_changed": "Bij een ander aantal scènes vervalt de vergelijking per positie.",
+  "trace_chapter_edits": "Gewijzigde alinea’s in dit hoofdstuk",
   "trace_forms": "Zoek ook woordvormen gescheiden door |. De bogen verbinden de getoonde voorbeelden.",
   "trace_scope": "Vergelijken per",
   "trace_metric": "Meetwaarde",

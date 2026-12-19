@@ -23987,6 +23987,12 @@ window.LixityManuscriptLinks = {
   const label = key => uiLabel("trace_" + key);
   const number = (value, digits = 1) => Number.isFinite(value) ?
     value.toLocaleString(locale, {maximumFractionDigits: digits}) : "—";
+  function difference(value, digits) {
+    if (!Number.isFinite(value)) return "—";
+    const step = 10 ** -digits;
+    if (value && Math.abs(value) < step) return (value > 0 ? "< +" : "> −") + number(step, digits);
+    return (value > 0 ? "+" : "") + number(value, digits);
+  }
   const readings = new Map();
   function add(host, tag, text, cls) {
     const node = document.createElement(tag);
@@ -24061,7 +24067,7 @@ window.LixityManuscriptLinks = {
             (base && (result.source_sha256 !== data.source_sha256 || result.base !== base))) throw new Error();
         if (base) {
           status.textContent = label("revisions_hint");
-          comparison(result.previous);
+          comparison(result.previous, result.passages);
         } else {
           data = result;
           render();
@@ -24091,9 +24097,10 @@ window.LixityManuscriptLinks = {
       if (revisions.length) load(revisions[0][0]);
       else comparison(null);
     }
-    function comparison(previous) {
+    function comparison(previous, passages) {
       const host = body.querySelector(".lt-table");
       if (!previous && data.revisions.length) add(host, "p", label("missing"));
+      revisionDetails(host, passages, status);
       const heading = add(host, "div", null, "lt-row");
       add(heading, "strong", uiLabel("editor_compare_current") + " · " + data.source_sha256.slice(0, 8));
       for (const [key, value] of Object.entries(data.metrics)) {
@@ -24102,7 +24109,7 @@ window.LixityManuscriptLinks = {
         add(row, "span", label(key));
         add(row, "strong", number(old, digits) + " → " + number(value, digits));
         const delta = Number.isFinite(old) && Number.isFinite(value) ? value - old : null;
-        add(row, "span", delta === null ? "—" : (delta > 0 ? "+" : "") + number(delta, digits));
+        add(row, "span", difference(delta, digits));
         const track = add(row, "div", null, "lt-track");
         const limit = Math.max(old || 0, value || 0) || 1;
         for (const v of [old, value]) {
@@ -24111,6 +24118,71 @@ window.LixityManuscriptLinks = {
         }
       }
     }
+  }
+
+  function revisionDetails(host, rows, status) {
+    if (!rows?.length) return;
+    const section = add(host, "div", null, "lt-revision");
+    add(section, "p", label("revision_guide"), "ctl-note");
+    const chapters = new Map(data.chapters.map(ch => [ch.n, ch.title]));
+    const items = rows.filter(r => r.metrics || r.status !== "matched");
+    if (!items.length) return add(section, "p", label("unchanged"));
+    const options = items.map((r,i) => [i, r.n + " · " + (chapters.get(r.n) || label("chapters")) +
+      (r.edits ? " · " + uiLabel("editor_compare_text_changes") + " × " + r.edits.length : " · —")]);
+    const chapter = select(section, uiLabel("editor_compare_chapters_heading"), options, draw);
+    const detail = add(section, "div");
+    function draw() {
+      detail.replaceChildren();
+      const row = items[chapter.selectedIndex];
+      if (!row.metrics) return add(detail, "p", uiLabel("editor_compare_chapters_" +
+        (row.status === "ambiguous" ? "unclear" : "unmatched")));
+      const [old, now] = row.metrics;
+      const levels = [[label("chapters") + " " + row.previous + " → " + row.n, old, now],
+        ...row.scenes.map(([n,x,y]) => [label("scenes") + " · " + n, x, y])];
+      const scope = select(detail, label("scope"), levels.map(([name],i) => [i,name]), measure);
+      scope.disabled = levels.length === 1;
+      const grid = add(detail, "div");
+      function measure() {
+        const [,a,b] = levels[scope.selectedIndex];
+        grid.replaceChildren();
+        [label("tokens"), uiLabel("evidence_sentence_unit"), label("asl"), label("staccato_pct")].forEach((name,i) => {
+          const line = add(grid, "div", null, "lt-metric");
+          add(line, "span", name);
+          add(line, "strong", number(a[i],2) + " → " + number(b[i],2));
+          const delta = a[i] == null || b[i] == null ? null : b[i] - a[i];
+          add(line, "span", difference(delta, 2));
+        });
+      }
+      measure();
+      if (row.slots[0] !== row.slots[1]) add(detail, "p", label("scenes") + " " +
+        row.slots.join(" → ") + " · " + label("slots_changed"), "ctl-note");
+      revisionEdits(detail, row, status);
+    }
+    draw();
+  }
+
+  function revisionEdits(host, row, status) {
+    if (!row.edits.length) return;
+    const range = (start,end) => start === end ? "—" : "¶ " + (start+1) +
+      (end > start+1 ? "–" + end : "");
+    const entries = row.edits.map(([i,j,k,end,x,y],index) =>
+      [index, range(i,j) + " → " + range(k,end) + " · " + label("tokens") + " " + x + " → " + y]);
+    const picker = select(host, label("chapter_edits"), entries, show);
+    const preview = add(host, "div");
+    const indices = [];
+    data.positions.forEach((n,i) => { if (n === row.n) indices.push(i); });
+    function show() {
+      preview.replaceChildren();
+      const [,,start,end] = row.edits[picker.selectedIndex];
+      if (start === end) return add(preview, "p", uiLabel("editor_compare_empty_change"));
+      if (indices.length !== row.counts[1]) return add(preview, "p", uiLabel("evidence_unavailable"));
+      const hits = indices.slice(start,end).map(i => [i,0,Array.from(paragraphContent["p-"+i]?.[0] || "").length]);
+      if (!hits.length || hits.some(hit => !hit[2])) return add(preview, "p", uiLabel("evidence_unavailable"));
+      const text = Array.from(paragraphContent["p-"+hits[0][0]][0]);
+      add(preview, "blockquote", text.slice(0,180).join("") + (text.length > 180 ? "…" : ""));
+      read(status, preview, hits, hits[0], uiLabel("editor_compare_text_changes"));
+    }
+    show();
   }
 
   function rhythm(body, status) {

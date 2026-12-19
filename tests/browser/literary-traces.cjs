@@ -25,7 +25,7 @@ source = root / "book.md"
 source.write_text("## Ankunft\n\nDer Hafen riecht nach Salz. Ich sehe das Boot.\n\n---\n\n„Ich sehe das Licht.“\n\n" + "".join(f"## Etappe {i}\n\nStation {i}.\n\n" for i in range(24)) + "## Abschied\n\n😀 " + "Der Wind weht. " * 120 + "Der Hafen riecht nach Schnee. Ich sehe das Boot.\n")
 store = ManuscriptStore(root, source, language="de")
 state = store.open()
-store.save(store.document, state["revision"], "a"*32, source.read_text() + "\nNoch ein Satz.\n")
+store.save(store.document, state["revision"], "a"*32, source.read_text().replace("Ich sehe das Licht.", "Ich sehe. Das Licht.") + "\nNoch ein Satz.\n")
 handler = make_handler(root, research_dir=root, source_input=source, language="de")
 handler.refresh()
 with LoopbackServer(handler) as server:
@@ -99,6 +99,20 @@ with LoopbackServer(handler) as server:
         if (name === "revisions") {
           await area.locator(".lt-metric").first().waitFor();
           assert.match(await area.innerText(),/\+3/);
+          const changes = area.locator(".lt-revision");
+          const chapter = changes.locator("select").first();
+          await chapter.selectOption("0");
+          await changes.locator("select").nth(1).selectOption("1");
+          assert.match(await changes.innerText(), /1 → 2/);
+          await chapter.selectOption("1");
+          assert.match(await changes.innerText(), /Noch ein Satz/);
+          assert.match(await changes.innerText(), /> −0,01/);
+          assert.match(await changes.locator("select").last().inputValue(), /^0$/);
+          await changes.locator("button").click();
+          await p.locator("mark.motif-hit-current").first().waitFor();
+          assert.match((await p.locator("mark.motif-hit-current").allTextContents()).join(""), /Noch ein Satz/);
+          await p.locator("#motif-selection-bar button").last().click();
+          await changes.waitFor();
         } else if (name === "rhythm") {
           const rows = await area.locator(".lt-chart button").evaluateAll(items =>
             new Set(items.map(item=>item.offsetTop)).size);

@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Inspect changes in matched chapters and explicit scene positions in the
+  revision comparison. Locate contiguous paragraph edits in the current text.
+
 - Open literary analyses directly in the matrix, rhythm, scenes, surface
   signals and motifs reports. Follow a quotation or example to its exact
   highlighted range and return to the originating control.

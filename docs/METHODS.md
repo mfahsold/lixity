@@ -2223,6 +2223,14 @@ pair, with zero width for two zeros. The measures reuse corpus word count,
 mean sentence length, short-sentence percentage, filter and sensory hits per
 thousand words, MATTR and sentence-start entropy in bits.
 
+Revision details reuse editor chapter matching and compare explicit scene
+positions only for equal scene counts. Words and sentences use the current
+language profile on each body. Mean length divides words by nonempty sentence
+count. Short share is 100 times the proportion at or below the configured
+word threshold. Missing denominators leave gaps. SequenceMatcher groups
+non-equal runs of projected prose paragraphs within matched chapters.
+Each run shows one-based paragraph ranges and token totals on both sides.
+
 Chapter short share is 100 times the sum of reader short-sentence counts
 divided by the sum of reader sentence counts. Scene bars use the scene report.
 Zero denominators leave gaps. Mean length bars use the highest displayed mean
