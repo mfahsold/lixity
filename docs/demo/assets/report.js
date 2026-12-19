@@ -6686,6 +6686,14 @@ function syncSelectPills(selectId) {
     selectMotifSequence(null, label, verified, index, origin);
     return true;
   };
+  window.LixityReadRanges.current = function (line) {
+    if (activeMotif?.group !== null) return null;
+    var occurrence = activeMotif.occurrences[activeMotif.index];
+    if (occurrence.start_line !== line) return null;
+    var panel = document.getElementById(occurrence.paragraph_id);
+    if (!panel?.querySelector("mark.motif-hit-current")) return null;
+    return {panel, selection: {quote: occurrence.quote, offset: occurrence.startU16}};
+  };
 
   function selectMotifSequence(group, labelText, occurrences, jumpIndex, origin) {
     if (!occurrences.length) return;

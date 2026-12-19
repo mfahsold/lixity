@@ -2142,6 +2142,10 @@ shows the previous choice and why the passage needs another look. A different
 paragraph occupying the old position is a candidate for review. A saved
 identical paragraph can follow a move when it is unique in both versions.
 
+With a verified passage highlighted in view, open **Write** from the
+manuscript toolbar. After saving and closing Write, the reader returns to the
+passage if it can verify its new location.
+
 If another session saved a decision first, Lixity reloads the review state
 when the analysis still matches. Check the refreshed status and your
 current choices before saving again. If the review file cannot be read,

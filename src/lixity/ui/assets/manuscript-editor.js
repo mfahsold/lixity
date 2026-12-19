@@ -1284,7 +1284,7 @@
       window.LixityLog?.debug?.('revision:counts-only', {reason: error.name});
     }
   }
-  // Serialize only offsets into the saved paragraph, never the original wording.
+  // Keep the selected excerpt for relocation; store match comparisons as offsets.
   async function savedReview(review, text) {
     const after = text.split('\n');
     const result = resolveReview(review, text, after);
@@ -1385,7 +1385,7 @@
     if (tools.childElementCount) summary.append(tools);
     document.querySelector('#reader-inspector-body .reader-passage-context > .ctl-note')?.after(summary);
   }
-  function captureReviewPassage(panel, metric, selection, position) {
+  function captureReviewPassage(panel, metric, selection, position, returnOnCleanClose = true) {
     if (!panel) return;
     position.review = {
       start: Number(panel.dataset.start),
@@ -1393,8 +1393,9 @@
       chapter: Number(panel.closest('.chapter')?.dataset.start),
       metric,
       selection,
+      returnOnCleanClose,
       source: snapshot.text,
-      before: passageMatches(panel),
+      before: returnOnCleanClose ? passageMatches(panel) : null,
       quotes: {},
     };
     void rememberMatches(panel, position.review);
@@ -1663,9 +1664,12 @@
     const requestedLine = Number.isInteger(targetLine) && targetLine > 0 ? targetLine : null;
     if (opening && requestedLine === null) return;
     const position = captureReaderPosition();
+    const range = requestedLine === null ? window.LixityReadRanges?.current(position.line) : null;
+    const panel = reviewPanel ?? range?.panel;
+    const selected = selection ?? range?.selection;
     if (editor) {
-      if (!checkReviewRevision(reviewPanel, snapshot.revision)) return;
-      captureReviewPassage(reviewPanel, metric, selection, position);
+      if (!checkReviewRevision(panel, snapshot.revision)) return;
+      captureReviewPassage(panel, metric, selected, position, !range);
       showWritingMode(position, requestedLine, true);
       return true;
     }
@@ -1677,11 +1681,11 @@
     setOpening(true);
     try {
       const result = await request('/manuscript-edit', null, {signal: controller.signal});
-      if (!current() || !checkReviewRevision(reviewPanel, result.revision)) return;
+      if (!current() || !checkReviewRevision(panel, result.revision)) return;
       await loadEditor();
       if (!current()) return;
       snapshot = result;
-      captureReviewPassage(reviewPanel, metric, selection, position);
+      captureReviewPassage(panel, metric, selected, position, !range);
       const shouldFocus = document.activeElement === focused;
       editor = window.LixityCodeMirror.mount(host, snapshot.text, changes, language, text(13));
       sessionBaselineLines = snapshot.text.split('\n');
@@ -1727,7 +1731,7 @@
       window.LixityChrome?.reveal?.();
       window.LixityMotion?.surface?.(chapters);
       window.LixityLog?.debug?.('manuscript-editor:close', {dirty, paused});
-      if (readerPosition.review) restoreReview(resolveReview(readerPosition.review, snapshot.text));
+      if (readerPosition.review?.returnOnCleanClose) restoreReview(resolveReview(readerPosition.review, snapshot.text));
       else restoreReaderPosition(readerPosition);
       // Compare the next entry with the rendered reader, whose chrome can reflow on return.
       readerPosition = captureReaderPosition();

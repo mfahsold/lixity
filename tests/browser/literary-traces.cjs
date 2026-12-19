@@ -365,6 +365,46 @@ with LoopbackServer(handler) as server:
       await unavailable.getByText(/Prüfstand konnte nicht bestätigt werden/).waitFor();
       assert.equal(fs.readFileSync(reviewFile,"utf8"),damaged);
     } finally {fs.writeFileSync(reviewFile,persisted);}
+    async function jumpToClosingSentence() {
+      if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
+      const currentRhythm = await openTraces("rhythm");
+      await currentRhythm.locator("select").first().selectOption("scenes");
+      await currentRhythm.locator(".lt-chart button").last().click();
+      await currentRhythm.locator(".lt-detail button").last().click();
+      await mark.waitFor();
+      assert.equal(await mark.innerText(),"Noch ein Satz.");
+    }
+    await p.reload();
+    await jumpToClosingSentence();
+    const originalLine = Number(await mark.evaluate(e => e.closest(".ptext").dataset.start));
+    const write = p.locator("#manuscript-write"), close = p.locator("#manuscript-close");
+    await write.click();
+    await p.locator(".cm-content").waitFor();
+    await close.click();
+    await p.locator(".cm-content").waitFor({state:"hidden"});
+    await mark.waitFor();
+    assert.equal(await mark.textContent(),"Noch ein Satz.");
+    await write.click();
+    await p.locator(".cm-content").waitFor();
+    await p.keyboard.press("Home");
+    await p.keyboard.insertText("Ein neuer Absatz.\n\n");
+    await Promise.all([p.waitForNavigation(),close.click()]);
+    const returned = p.locator(".reader-inspector-target");
+    await returned.waitFor();
+    assert.equal(Number(await returned.getAttribute("data-start")),originalLine + 2);
+    assert.match(await returned.textContent(),/Noch ein Satz\./);
+    assert.match(fs.readFileSync(file,"utf8"),/Ein neuer Absatz\.\n\nNoch ein Satz\./);
+    await p.waitForFunction(() => [...(CSS.highlights.get("lixity-review-return") ?? [])].some(range => {
+      const rect = range.getBoundingClientRect();
+      return range.toString() === "Noch ein Satz." && rect.height > 0 && rect.top < innerHeight && rect.bottom > 0;
+    }));
+    await jumpToClosingSentence();
+    const externalChange = fs.readFileSync(file,"utf8").replace("Ein neuer Absatz.", "Zwei neue Absätze.\n\nNoch einer.");
+    fs.writeFileSync(file,externalChange);
+    await write.click();
+    await p.locator("#manuscript-opening-error").filter({hasText:"Die bisherige Analyse ist während der Bearbeitung veraltet."}).waitFor();
+    assert.equal(await p.locator(".cm-content").isVisible(),false);
+    assert.equal(fs.readFileSync(file,"utf8"),externalChange);
     assert.deepEqual(errors,[]);
     console.log("Literary traces passed",dir);
   } finally {await browser.close(); await server.close();}

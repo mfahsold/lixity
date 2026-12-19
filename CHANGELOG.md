@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Return to the verified passage after opening Write from the manuscript
+  toolbar and saving changes that shift the passage.
+
 - Stage a verified passage and its reading in a dossier directly from saved
   reading decisions. Reopen the picker if the dossier changes during selection.
   Use the same paragraph checks for literary jumps, saved choices and dossier
