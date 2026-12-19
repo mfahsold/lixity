@@ -322,6 +322,17 @@ lower overall sentence length while narration stays similar. See the
 The research archive can retain supporting evidence and authored observations.
 It does not automatically merge retained sources into the manuscript's analysis.
 
+### Review literary evidence across revisions
+
+The [development workspace](USAGE.md#literary-traces-in-the-local-workspace)
+lets you compare sampled motifs and closing echoes, explore variable phrases,
+and compare scene positions and possible alignments across saved versions.
+Open a passage to save a reading or add it to a dossier. Use **Review passages
+→ Saved reading decisions** to see your decisions for this edition after
+the examples or manuscript have changed. See the [method](METHODS.md#literary-traces)
+and [interpretation limits](STABILITY.md#literary-traces) for the sampling and
+scene correspondence rules.
+
 ## Dashboard workflow
 
 Follow the arrow on a measurement to inspect its evidence. Counts open the

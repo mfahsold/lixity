@@ -2092,6 +2092,11 @@ Use `lyrics` for quoted lines of a song and `music` for its title.
 
 ## Literary traces in the local workspace
 
+This section describes the editable workspace in the development checkout.
+The [v0.9.6 release](https://github.com/mfahsold/lixity/releases/tag/v0.9.6)
+predates these tools. The public workshop and example reports offer
+standalone reading and revision exercises.
+
 In the analysis overview, expand **Revisions** in the chapter matrix.
 Under **Explore patterns**, open **Rhythm** in sentence rhythm, **Language cues**
 in surface signals, **Phrase patterns** and **Motifs** in motifs and repetitions,
@@ -2128,7 +2133,7 @@ counts describe the examples in this group. A unique unchanged paragraph
 can keep its decision after a move. **Review again** means the location or
 wording needs another look. Different editions have separate decisions.
 
-Open **Saved literary decisions** from the analysis result or under
+Open **Saved reading decisions** from the analysis result or under
 **Review passages**. Filter the saved decisions for this edition by status.
 The list includes decisions from outside the current examples. Choose
 **Show in manuscript** when the current passage can be verified. For the
