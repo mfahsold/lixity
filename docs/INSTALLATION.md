@@ -316,6 +316,10 @@ ambiguous edit, select the unresolved assignment and explicitly choose the
 replacement pair. The manuscript editions backup includes the chapter and
 paragraph reviews stored under `edition-reviews/`.
 
+In Analysis, each chapter shows one unassigned count per edition pair and direction.
+Choose **Compare chapters** there to start at the first unassigned paragraph.
+Changes to linked passages remain visible in context.
+
 Expand either side’s unassigned paragraph count to locate new material. A whole-chapter
 review still leaves individual passages available for assignment. Select a passage to
 choose its counterpart, or explicitly omit it in the translation workspace. An edited

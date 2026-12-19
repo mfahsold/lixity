@@ -5846,3 +5846,11 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 .project-edition-panel .setting-field[hidden] { display: none; }
 
 .project-edition-panel details:not([open]) > :not(summary) { display: none; }
+
+.edition-reader-gaps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}

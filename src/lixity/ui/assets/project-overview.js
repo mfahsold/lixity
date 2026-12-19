@@ -243,6 +243,23 @@
     };
     return details;
   }
+  function groupReaderHints(hints) {
+    var gaps = new Map(), rows = [];
+    hints.forEach(function (hint) {
+      if (hint.state !== "unassigned") {
+        rows.push({hint: hint});
+        return;
+      }
+      var key = JSON.stringify([hint.chapter, hint.source, hint.target]);
+      if (!gaps.has(key)) {
+        var row = {hint: hint, count: 0};
+        gaps.set(key, row);
+        rows.push(row);
+      }
+      gaps.get(key).count++;
+    });
+    return rows;
+  }
   function enableReaderReviews() {
     var chapters = document.getElementById("chapters"), form = document.getElementById("settings-form");
     if (!document.body.dataset.editionPosition || !chapters || !form) return;
@@ -264,12 +281,10 @@
         var result = await read({action:"reader"});
         if (current !== revision) return;
         clearHints();
-        result.hints.forEach(function (hint) {
+        groupReaderHints(result.hints).forEach(function (row) {
+          var hint = row.hint;
           var chapter = document.getElementById("ch-" + hint.chapter);
           if (!chapter) return;
-          var matches = chapter.querySelectorAll('.ptext[data-paragraph-sha256="' + hint.digest + '"]');
-          var anchor = matches.length === 1 ? matches[0] : chapter.querySelector(".chapter-head");
-          if (!anchor) return;
           var reviewButton = node("button", "ctl", text("edition_review_compare"));
           reviewButton.type = "button";
           reviewButton.onclick = function () {
@@ -277,9 +292,17 @@
             document.getElementById("tab-view-project").click();
           };
           if (hint.state === "unassigned") {
-            var gap=node("p","edition-reader-review ctl-note",hint.edition+" · "+text("edition_review_unassigned")+" · § "+hint.paragraph);
-            gap.append(" ", reviewButton); anchor.after(gap); return;
+            var head = chapter.querySelector(".chapter-head");
+            if (!head) return;
+            var role = text(hint.side === "source" ? "edition_review_translation" : "edition_review_source");
+            var note = node("div", "edition-reader-review edition-reader-gaps ctl-note");
+            note.append(node("span", "", role + " · " + hint.edition + " · " + row.count + " " + text("edition_review_unassigned")), reviewButton);
+            head.after(note);
+            return;
           }
+          var matches = chapter.querySelectorAll('.ptext[data-paragraph-sha256="' + hint.digest + '"]');
+          var anchor = matches.length === 1 ? matches[0] : chapter.querySelector(".chapter-head");
+          if (!anchor) return;
           var details = node("details", "edition-reader-review panel-disclosure");
           var summary = node("summary", "", hint.edition + " · " + text("edition_review_" + hint.state));
           var comparison = node("div", "ctl-group");

@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Group unassigned translation passages by chapter and edition direction in the reader.
+
 - Inspect changes in matched chapters and explicit scene positions in the
   revision comparison. Locate contiguous paragraph edits in the current text.
 

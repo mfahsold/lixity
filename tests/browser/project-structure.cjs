@@ -381,7 +381,7 @@ for name in ('Alpha', 'Beta'):
     manuscript = project / 'drafts' / 'manuscript.md'; manuscript.parent.mkdir()
     manuscript.write_text('## Synthetic chapter\n\nThe keeper watches the quiet river.\n', encoding='utf-8')
     (project / 'lixity.toml').write_text('title = "' + name + '"\nlanguage = "en"\nmanuscript = "drafts/manuscript.md"\n', encoding='utf-8')
-    (manuscript.parent / 'de.md').write_text('## Beginn\n\nDer Fluss ist still. Der Fluss ist still.\n', encoding='utf-8')
+    (manuscript.parent / 'de.md').write_text('## Beginn\n\nDer Fluss ist still. Der Fluss ist still.\n\nEs regnet.\n\nEs regnet.\n', encoding='utf-8')
     with (project / 'lixity.toml').open('a') as config:
         config.write('[manuscript_editions]\noriginal = {title="Source", path="drafts/manuscript.md", language="en"}\n')
     exports = project / 'exports'; (exports / 'archive').mkdir(parents=True)
@@ -601,7 +601,17 @@ server.serve_forever()
         await hint.getByText('Large change:', {exact:false}).waitFor();
         await hint.locator('ins').waitFor();
         assert.equal(await hint.locator('ins').textContent(), 'rising');
-        await editionPage.locator('#tab-view-project').click();
+        const gaps = editionPage.locator('.edition-reader-gaps');
+        await gaps.getByText(/2 unassigned/).waitFor();
+        assert.equal(await gaps.count(), 1);
+        assert.doesNotMatch(await gaps.textContent(), /§/);
+        for (const width of [1280, 320]) {
+          await editionPage.setViewportSize({width, height: 900});
+          assert.ok(await gaps.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+        }
+        await editionPage.setViewportSize({width: 1280, height: 900});
+        await gaps.getByRole('button', {name:'Compare chapters'}).click();
+        await editionPage.waitForFunction(() => document.querySelector('#project-overview select[aria-label="Translated chapter · Paragraph"]')?.value === '2');
       } finally { fs.writeFileSync(sourceFile, sourceBytes); }
       await editionPage.locator('[data-project-role="research"] button').click();
       await editionPage.waitForFunction(() => document.getElementById('rtab-dossiers').textContent.includes('Beta synthetic dossier'));
