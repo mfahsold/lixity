@@ -1586,7 +1586,7 @@ def _execute(args: argparse.Namespace, dossier_tags: list[str] | None) -> dict[s
             getattr(args, "worker_cmd", None), probe=getattr(args, "probe", False)
         )
     elif command == "gaps":
-        return api.research_gaps(args.project)
+        return api.research_gaps(args.project, dossier_id=args.dossier_id, details=args.details)
     else:
         return api.audit(args.project)
 

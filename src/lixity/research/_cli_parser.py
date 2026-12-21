@@ -598,9 +598,10 @@ _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
         ("matrix --project ./novel --format csv --output evidence.csv",),
     ),
     "gaps": (
-        "Read-only cross-cutting audit reporting unsupported, disputed, unanchored, or unplaced claims\n"
-        "and pending decision reviews in one JSON pass.",
-        ("gaps --project ./novel",),
+        "Read-only audit of claims and pending decision reviews from one archive snapshot.\n"
+        "--details or --dossier-id selects the report with separate source evidence,\n"
+        "manuscript links, and calendar placement for each claim.",
+        ("gaps --project ./novel", "gaps --project ./novel --dossier-id DOSSIER_ID"),
     ),
     "review": (
         "Read structural review candidates. --prepare-batch previews explicit pin-review actions;\n"
@@ -1574,6 +1575,9 @@ def _add_records_arguments(command: argparse.ArgumentParser, name: str) -> None:
         command.add_argument(
             "--dossier-id", help="Limit chronology to claims associated with this dossier"
         )
+    elif name == "gaps":
+        command.add_argument("--dossier-id", help="Limit claims and decision reviews to an active dossier")
+        command.add_argument("--details", action="store_true", help="Include evidence, anchors and calendar placement")
     elif name == "relate":
         command.add_argument(
             "from_claim_id",

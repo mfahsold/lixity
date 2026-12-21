@@ -2,6 +2,7 @@
 
 import csv
 import io
+from collections import Counter
 from pathlib import Path
 from typing import Any, Literal, get_args
 
@@ -17,7 +18,6 @@ from .models import (
 )
 from .repository import Repository, ResearchError, Snapshot
 from .revisions import EvidenceCitationReader
-from .sections import extract_sections
 from .timeline import timeline_data
 
 MatrixFormat = Literal["json", "md", "csv"]
@@ -49,7 +49,9 @@ def claim_matrix_data(project: str | Path) -> dict[str, Any]:
     return _claim_matrix_data(repository, snapshot)
 
 
-def _claim_matrix_data(repository: Repository, snapshot: Snapshot) -> dict[str, Any]:
+def _claim_matrix_data(
+    repository: Repository, snapshot: Snapshot, *, dossier_id: str | None = None,
+) -> dict[str, Any]:
     withdrawn_or_purged = {
         record.target_ref.id
         for record in snapshot.records.values()
@@ -75,6 +77,7 @@ def _claim_matrix_data(repository: Repository, snapshot: Snapshot) -> dict[str, 
         if (
             isinstance(record, Claim)
             and record.id not in withdrawn_or_purged
+            and (dossier_id is None or (record.dossier_ref and record.dossier_ref.id == dossier_id))
             and (
                 record.id not in claims_by_id or record.revision > claims_by_id[record.id].revision
             )
@@ -88,6 +91,8 @@ def _claim_matrix_data(repository: Repository, snapshot: Snapshot) -> dict[str, 
     for record in snapshot.records.values():
         if isinstance(record, EvidenceLink) and record.id not in withdrawn_or_purged:
             cid = record.claim_ref.id
+            if dossier_id is not None and cid not in claims_by_id:
+                continue
             if cid not in evidence_by_claim:
                 evidence_by_claim[cid] = []
             citation = reader.read(record.passage_ref)
@@ -154,9 +159,9 @@ def _claim_matrix_data(repository: Repository, snapshot: Snapshot) -> dict[str, 
             unverified_count += 1
 
         dossier_title = None
-        dossier_id = claim.dossier_ref.id if claim.dossier_ref else None
-        if dossier_id and dossier_id in dossiers_by_id:
-            dossier_title = dossiers_by_id[dossier_id].title
+        claim_dossier_id = claim.dossier_ref.id if claim.dossier_ref else None
+        if claim_dossier_id and claim_dossier_id in dossiers_by_id:
+            dossier_title = dossiers_by_id[claim_dossier_id].title
 
         matrix_claims.append(
             {
@@ -170,7 +175,7 @@ def _claim_matrix_data(repository: Repository, snapshot: Snapshot) -> dict[str, 
                     "place": claim.scope.place,
                     "actors": claim.scope.actors,
                 },
-                "dossier_id": dossier_id,
+                "dossier_id": claim_dossier_id,
                 "dossier_title": dossier_title,
                 "status": status,
                 "has_deviation": has_deviation,
@@ -295,23 +300,37 @@ def claim_matrix_format(
     return data if format == "json" else render_claim_matrix(data, format=format)
 
 
-def research_gaps(project: str | Path) -> dict[str, Any]:
-    """Audit a research archive for unsupported, disputed, unanchored, or unplaced claims and pending decisions."""
+def research_gaps(
+    project: str | Path, *, dossier_id: str | None = None, details: bool = False,
+) -> dict[str, Any]:
+    """Audit one snapshot and include claim details when requested or scoped to a dossier."""
     repository = Repository(project)
     snapshot = repository.snapshot()
-    matrix = _claim_matrix_data(repository, snapshot)
-    review = editorial.editorial_review_data(
-        snapshot, outline=lambda body: list(extract_sections(body))
-    )
-    chrono = timeline_data(snapshot)
-
     withdrawn_or_purged = {
         record.target_ref.id
         for record in snapshot.records.values()
         if isinstance(record, Tombstone) and record.operation in ("withdraw", "purge")
     }
-    # snapshot.records holds the latest accepted revision per record ID.
-    anchored_claim_ids = {
+    if dossier_id is not None and (
+        not isinstance(snapshot.records.get(dossier_id), Dossier) or dossier_id in withdrawn_or_purged
+    ):
+        raise ResearchError("Dossier not found or has been withdrawn")
+
+    matrix = _claim_matrix_data(repository, snapshot, dossier_id=dossier_id)
+    review = editorial.editorial_review_data(snapshot, dossier_id=dossier_id)
+    chrono = timeline_data(snapshot, dossier_id=dossier_id)
+    unplaced_timeline = [
+        {
+            "claim_id": item["claim_id"],
+            "title": item["title"],
+            "time_period": item["time_period"],
+            "reason": item["reason"],
+        }
+        for item in chrono["unplaced"]
+    ]
+    timeline_reasons = {item["claim_id"]: item["reason"] for item in unplaced_timeline}
+    include_details = details or dossier_id is not None
+    manuscript_anchor_counts = Counter(
         record.claim_ref.id
         for record in snapshot.records.values()
         if (
@@ -319,57 +338,59 @@ def research_gaps(project: str | Path) -> dict[str, Any]:
             and record.state == "active"
             and record.id not in withdrawn_or_purged
         )
-    }
+    )
 
+    claim_details: list[dict[str, Any]] = []
     claims_without_supporting_links: list[dict[str, Any]] = []
     disputed_claims: list[dict[str, Any]] = []
     unanchored_claims: list[dict[str, Any]] = []
-    for claim in matrix.get("claims", []):
-        cid = str(claim.get("claim_id") or "")
-        counts = claim.get("evidence_counts") or {}
+    for claim in matrix["claims"]:
+        cid = claim["claim_id"]
+        counts = claim["evidence_counts"]
+        manuscript_anchor_count = manuscript_anchor_counts[cid]
         entry = {
             "claim_id": cid,
-            "title": claim.get("title", ""),
-            "confidence": claim.get("confidence", ""),
-            "status": claim.get("status", ""),
-            "dossier_title": claim.get("dossier_title"),
+            "title": claim["title"],
+            "confidence": claim["confidence"],
+            "status": claim["status"],
+            "dossier_title": claim["dossier_title"],
         }
-        if int(counts.get("supports", 0)) == 0:
+        if counts["supports"] == 0:
             claims_without_supporting_links.append(entry)
-        if int(counts.get("contradicts", 0)) > 0 or claim.get("confidence") == "disputed":
-            disputed_claims.append({**entry, "contradicts": int(counts.get("contradicts", 0))})
-        if cid and cid not in anchored_claim_ids:
+        if counts["contradicts"] > 0 or claim["confidence"] == "disputed":
+            disputed_claims.append({**entry, "contradicts": counts["contradicts"]})
+        if manuscript_anchor_count == 0:
             unanchored_claims.append(entry)
+        if include_details:
+            reason = timeline_reasons.get(cid)
+            claim_details.append({
+                **entry,
+                "dossier_id": claim["dossier_id"],
+                "evidence_counts": counts,
+                "manuscript_anchor_count": manuscript_anchor_count,
+                "time_period": claim["scope"]["time_period"],
+                "timeline_placement": "unplaced" if reason else "dated",
+                "timeline_reason": reason,
+            })
 
-    unplaced_timeline = [
-        {
-            "claim_id": item.get("claim_id", ""),
-            "title": item.get("title", ""),
-            "time_period": item.get("time_period", ""),
-            "reason": item.get("reason", ""),
-        }
-        for item in chrono.get("unplaced", [])
-    ]
+    pending_decisions: dict[str, dict[str, Any]] = {}
+    for candidate in review["candidates"]:
+        decision_id = candidate["decision_id"]
+        decision = pending_decisions.setdefault(decision_id, {
+            "decision_id": decision_id,
+            "title": candidate["title"],
+            "reasons": [],
+        })
+        decision["reasons"] = sorted(set(decision["reasons"]).union(candidate["flags"]))
 
-    pending_decisions = [
-        {
-            "decision_id": item.get("decision_id", ""),
-            "title": item.get("title", ""),
-            "reasons": list(item.get("reasons") or ()),
-        }
-        for item in review.get("candidates", [])
-        if item.get("kind") == "decision"
-    ]
-
-    summary = matrix.get("summary", {})
-    return {
-        "schema_version": "research-gaps-local/1",
+    result: dict[str, Any] = {
+        "schema_version": "research-gaps-local/2" if include_details else "research-gaps-local/1",
         "ok": True,
-        "project_id": matrix.get("project_id", ""),
-        "project_title": matrix.get("project_title", ""),
+        "project_id": matrix["project_id"],
+        "project_title": matrix["project_title"],
         "summary": {
-            "total_claims": int(summary.get("total_claims", len(matrix.get("claims", [])))),
-            "total_decisions": int(summary.get("total_decisions", 0)),
+            "total_claims": len(matrix["claims"]),
+            "total_decisions": review["decision_count"],
             "unsupported_claims": len(claims_without_supporting_links),
             "disputed_claims": len(disputed_claims),
             "unanchored_claims": len(unanchored_claims),
@@ -380,5 +401,8 @@ def research_gaps(project: str | Path) -> dict[str, Any]:
         "disputed_claims": disputed_claims,
         "unanchored_claims": unanchored_claims,
         "unplaced_timeline_claims": unplaced_timeline,
-        "pending_decisions": pending_decisions,
+        "pending_decisions": list(pending_decisions.values()),
     }
+    if include_details:
+        result.update(dossier_id=dossier_id, claims=claim_details)
+    return result

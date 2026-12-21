@@ -129,23 +129,30 @@ def editorial_review(project: str | Path, *, outline: Outline | None = None) -> 
     return editorial_review_data(snapshot, outline=outline)
 
 
-def editorial_review_data(snapshot: Snapshot, *, outline: Outline | None = None) -> dict[str, Any]:
+def editorial_review_data(
+    snapshot: Snapshot, *, outline: Outline | None = None, dossier_id: str | None = None,
+) -> dict[str, Any]:
     graph = decision_graph(snapshot, outline=outline)
     candidates = []
     dossier_outlines: dict[str, list[str]] = {}
+    decision_count = 0
     for impact in graph.values():
         decision = impact["decision"]
         affected = impact["dossiers"] if not impact["unlinked"] else [None]
+        if dossier_id is not None:
+            affected = [dossier for dossier in affected if dossier is not None and dossier["id"] == dossier_id]
+        if affected:
+            decision_count += 1
         for dossier in affected:
             if dossier is not None and not dossier["flags"]:
                 continue
             sections = dossier["sections"] if dossier else []
-            dossier_id = dossier["id"] if dossier else None
-            if dossier_id and sections and dossier_id not in dossier_outlines:
-                dossier_outlines[dossier_id] = list(sections)
+            candidate_dossier_id = dossier["id"] if dossier else None
+            if candidate_dossier_id and sections and candidate_dossier_id not in dossier_outlines:
+                dossier_outlines[candidate_dossier_id] = list(sections)
             candidate = {"decision_id": decision["id"], "title": decision["title"],
                 "decision_revision": decision["revision"], "decision_created_at": decision["created_at"],
-                "dossier_id": dossier_id, "dossier_title": dossier["title"] if dossier else None,
+                "dossier_id": candidate_dossier_id, "dossier_title": dossier["title"] if dossier else None,
                 "current_revision": dossier["current_revision"] if dossier else None,
                 "dossier_created_at": dossier["created_at"] if dossier else None,
                 "pinned_revisions": dossier["pinned_revisions"] if dossier else [],
@@ -156,7 +163,7 @@ def editorial_review_data(snapshot: Snapshot, *, outline: Outline | None = None)
             candidates.append(candidate)
     candidates.sort(key=lambda candidate: (candidate["decision_created_at"], candidate["decision_id"]), reverse=True)
     return {"schema_version": "research-editorial-review-local/1", "snapshot": snapshot.digest,
-            "decision_count": len(graph), "candidate_count": len(candidates),
+            "decision_count": decision_count, "candidate_count": len(candidates),
             "dossier_outlines": dossier_outlines, "candidates": candidates,
             "scope": SCOPE}
 

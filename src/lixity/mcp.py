@@ -419,7 +419,8 @@ _TOOLS = (
         "name": "lixity_research_gaps",
         "description": (
             "Read-only cross-cutting audit of a local research archive: reports unsupported claims, "
-            "disputed claims, unanchored claims, unplaced timeline periods, and pending decision reviews."
+            "disputed claims, unanchored claims, unplaced timeline periods, and pending decision reviews. "
+            "Pass details or dossier_id for separate source evidence, manuscript anchors and calendar placement."
         ),
         "inputSchema": {
             "type": "object",
@@ -427,6 +428,15 @@ _TOOLS = (
                 "project": {
                     "type": "string",
                     "description": "Filesystem path to an initialized Lixity research project directory.",
+                },
+                "dossier_id": {
+                    "type": "string",
+                    "description": "UUID of an active dossier to limit the report to.",
+                },
+                "details": {
+                    "type": "boolean",
+                    "description": "Include per-claim source evidence, manuscript anchors and calendar placement.",
+                    "default": False,
                 },
             },
             "required": ["project"],
@@ -813,7 +823,13 @@ def _call_tool(name: str, arguments: Any) -> dict[str, Any]:
                 }
             from .research.api import research_gaps
 
-            payload = research_gaps(arguments["project"])
+            dossier_id = arguments.get("dossier_id")
+            details = arguments.get("details", False)
+            if "dossier_id" in arguments and not isinstance(dossier_id, str):
+                raise ValueError("dossier_id must be a dossier UUID string.")
+            if not isinstance(details, bool):
+                raise ValueError("details must be a boolean.")
+            payload = research_gaps(arguments["project"], dossier_id=dossier_id, details=details)
         else:
             return {
                 "content": [{"type": "text", "text": f"unknown tool: {name}"}],

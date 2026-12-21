@@ -1490,6 +1490,8 @@ def test_research_gaps_excludes_retracted_manuscript_links_from_anchored_claims(
     assert after["schema_version"] == "research-gaps-local/1"
     assert after["summary"]["unanchored_claims"] == 1
     assert [entry["claim_id"] for entry in after["unanchored_claims"]] == [claim]
+    detailed = api.research_gaps(project, dossier_id=dossier)
+    assert {row["claim_id"]: row["manuscript_anchor_count"] for row in detailed["claims"]} == {claim: 0, other: 1}
     assert first_link["link_id"] not in [row["link_id"] for row in api.list_manuscript_links(project)["links"]]
     history = api.list_manuscript_links(project, include_retracted=True)["links"]
     retracted_row = next(row for row in history if row["link_id"] == first_link["link_id"])

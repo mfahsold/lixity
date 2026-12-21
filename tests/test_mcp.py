@@ -307,12 +307,14 @@ def test_call_research_gaps_audits_archive(tmp_path):
     from lixity.research import api as research_api
 
     research_api.init(tmp_path, title="Gap Audit", language="en")
-    research_api.create_claim(
+    dossier = research_api.create_dossier(tmp_path, "Synthetic dossier", "Review notes.")["dossier_id"]
+    claim = research_api.create_claim(
         tmp_path,
         title="Unbacked claim",
         statement="The bridge opened in 1924.",
         confidence="hypothetical",
-    )
+        dossier_id=dossier,
+    )["claim_id"]
     response = _request(
         "tools/call",
         {"name": "lixity_research_gaps", "arguments": {"project": str(tmp_path)}},
@@ -322,6 +324,14 @@ def test_call_research_gaps_audits_archive(tmp_path):
     assert payload["schema_version"] == "research-gaps-local/1"
     assert payload["summary"]["unsupported_claims"] == 1
     assert payload["summary"]["unanchored_claims"] == 1
+    scoped = _request("tools/call", {
+        "name": "lixity_research_gaps", "arguments": {"project": str(tmp_path), "dossier_id": dossier},
+    })
+    assert scoped["result"].get("isError", False) is False
+    payload = json.loads(scoped["result"]["content"][0]["text"])
+    assert payload["schema_version"] == "research-gaps-local/2"
+    assert payload["dossier_id"] == dossier
+    assert [row["claim_id"] for row in payload["claims"]] == [claim]
 
 
 def test_prompts_list_and_get():
