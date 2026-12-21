@@ -1,4 +1,4 @@
-// Synthetic native chronology, authored causality and keyword citation workflows.
+// Synthetic native chronology, authored relations and keyword citation workflows.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -9,10 +9,11 @@ const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-chronology-'));
 
 (async () => {
   const server = await startNativeServer(`
-import html, json, re, sys
+import hashlib, html, json, re, sys
 from pathlib import Path
 from http.server import ThreadingHTTPServer
 from lixity.research import api
+from lixity.research.repository import Repository
 from lixity.server import LixityServerHandler
 from lixity.ui import render_dashboard
 from lixity.language import get_language_profile
@@ -25,8 +26,21 @@ for title, period in [('Duplicate title', '1900'), ('Duplicate title', '1880'), 
 source = base / 'source.txt'; source.write_text('The synthetic reading room opened in 1880. A second sentence supplies full context.\\n\\nThe garden stayed quiet.', encoding='utf-8')
 capture = api.ingest(project, source, allow_retention=True)
 passage = api.get_source(project, capture['source_id'])['passages'][0]['id']
+manuscript = project / 'draft.md'
+paragraphs = ['Mara finds the key.', 'Jonas returns to the hall.']
+manuscript.write_bytes(('## The hallway\\n\\n' + '\\n\\n'.join(paragraphs) + '\\n').encode())
+for claim, paragraph, line in zip((claims[4], claims[3]), paragraphs, (3, 5), strict=True):
+    head = Repository(project).snapshot()
+    api.link_manuscript_claim(
+        project, manuscript, claim, claim_revision=1, allow_retention=True,
+        expected_project_id=head.project.id, expected_snapshot=head.digest,
+        expected_source_sha256=hashlib.sha256(manuscript.read_bytes()).hexdigest(),
+        selection={'start_line': line, 'end_line': line, 'start': 0, 'end': len(paragraph),
+                   'quote': paragraph, 'paragraph_sha256': hashlib.sha256(paragraph.encode()).hexdigest()},
+    )
 LixityServerHandler.workspace_root = str(project)
 LixityServerHandler.research_dir = str(project)
+LixityServerHandler.source_input = str(manuscript)
 LixityServerHandler.exports_dir = str(base / 'exports')
 LixityServerHandler.refresh()
 match = re.search(r'id="research-manager"[^>]*data-research-token="([^"]*)"', LixityServerHandler.dashboard_html.body.decode("utf-8"))
@@ -45,6 +59,7 @@ server.serve_forever()
     const fixture = server.fixture;
     const fixtures = JSON.parse(fs.readFileSync(path.join(artifacts, 'fixtures.json'), 'utf8'));
     browser = await launchChromium();
+    let retractedRelationId;
     for (const [locale, html] of Object.entries(fixtures)) for (const width of [1440, 320]) {
       const page = await browser.newPage({viewport: {width, height: 950}});
       page.setDefaultTimeout(10000);
@@ -128,6 +143,7 @@ server.serve_forever()
         assert.equal(await page.locator('#r-relation-rationale').inputValue(), 'A newer unsaved synthetic interpretation.', 'Delayed acceptance preserves a newer draft');
         await page.unroute('**/api/research-claim-relation');
         const relationId = await page.locator('.research-relation-card').getAttribute('data-relation-id');
+        retractedRelationId = relationId;
         assert.equal(await page.locator('#r-relation-compatibility').isVisible(), false);
         await page.locator(`#research-claims-list [data-research-revise=claim][data-record-id="${fixture.claims[0]}"]`).click();
         await page.locator('#research-revision-field-statement').fill('A newer synthetic statement.');
@@ -194,14 +210,39 @@ server.serve_forever()
       assert.equal(await page.evaluate(() => window.chronologyInjected), undefined);
       await page.locator('[data-rtab=claims]').click();
       await page.locator('#r-relation-retracted').check();
-      await page.waitForFunction(() => document.querySelector('.research-relation-card'));
-      await page.locator('.research-relation-card [data-research-history=claim_relation]').click();
+      await page.locator(`[data-relation-id="${retractedRelationId}"] [data-research-history=claim_relation]`).click();
       await page.waitForFunction(() => document.querySelector('#research-revision-history-detail dd'));
       const stateLabel = await page.evaluate(() => uiLabel('research_relation_retracted'));
       assert.ok((await page.locator('#research-revision-history-detail').textContent()).includes(stateLabel), 'Saved relationship state uses its localized meaning');
       await page.locator('#modal-research-revision [data-close-modal]').first().click();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await page.locator('#rtab-claims').screenshot({path: path.join(artifacts, `${locale}-${width}.png`)});
+      await page.locator('#research-tab-timeline').click();
+      const timelineMode = page.locator('#r-timeline-mode');
+      const timelineRows = page.locator('#research-claims-timeline ol > li[data-claim-id]');
+      await timelineMode.selectOption('story');
+      if (locale === 'en' && width === 1440) {
+        await page.locator('#r-add-story-link').click();
+        assert.equal(await page.locator('#r-relation-type').inputValue(), 'precedes');
+        assert.equal(await page.locator('#r-story-link-compatibility').isVisible(), true);
+        await page.locator('#r-relation-from').selectOption(fixture.claims[3]);
+        await page.locator('#r-relation-to').selectOption(fixture.claims[4]);
+        await page.locator('#r-relation-save').click();
+        await page.waitForFunction(() => document.querySelector('#r-relation-type option:checked').value === 'precedes' &&
+          document.querySelector('#r-relation-from').value === '');
+        assert.equal(writes.at(-1).relation, 'precedes');
+        await page.locator('#research-tab-timeline').click();
+      }
+      await timelineRows.nth(1).waitFor();
+      assert.deepEqual(await timelineRows.evaluateAll(rows => rows.map(row => row.dataset.claimId)),
+        [fixture.claims[3], fixture.claims[4]], 'Story order follows the authored link');
+      const writesBeforeReading = writes.length;
+      await timelineMode.selectOption('reading');
+      await page.waitForFunction(id => document.querySelector('#research-claims-timeline ol > li')?.dataset.claimId === id, fixture.claims[4]);
+      assert.deepEqual(await timelineRows.evaluateAll(rows => rows.map(row => row.dataset.claimId)),
+        [fixture.claims[4], fixture.claims[3]], 'Manuscript order follows verified positions in the open edition');
+      assert.equal(writes.length, writesBeforeReading, 'Switching chronology views writes nothing');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       assert.deepEqual(errors, []);
       await page.close();
     }

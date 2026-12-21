@@ -70,7 +70,7 @@ class _ResearchPanel:
         self._claim_editor()
         self._evidence()
         self._relations()
-        self._timeline()
+        self._timeline(bool(research_context_token))
         self._decisions()
         self._review()
         self._terms()
@@ -749,6 +749,12 @@ class _ResearchPanel:
             f'<details class="research-composer" id="r-relation-composer" data-requires-write><summary>{L("research_relation_create")}</summary>'
         )
         parts.append('<form id="r-relation-form">')
+        parts.append(self.form_field(
+            "r-relation-type",
+            "research_relation_type",
+            f'<select class="ctl" id="r-relation-type"><option value="causes">{L("research_relation_causes")}</option>'
+            f'<option value="precedes">{L("research_relation_precedes")}</option></select>',
+        ))
         parts.append('<div class="research-relation-fields">')
         for role in ("from", "to"):
             parts.append(
@@ -764,6 +770,9 @@ class _ResearchPanel:
             f'<p class="ctl-note" id="r-relation-compatibility">{L("research_relation_compatibility")}</p>'
         )
         parts.append(
+            f'<p class="ctl-note" id="r-story-link-compatibility" hidden>{L("research_relation_story_compatibility")}</p>'
+        )
+        parts.append(
             f'<button type="submit" class="ctl primary" id="r-relation-save" disabled>{L("research_relation_save")}</button>'
         )
         parts.append('<p class="ctl-note" id="r-relation-status" role="status"></p></form></details>')
@@ -777,12 +786,22 @@ class _ResearchPanel:
         parts.append("</div>")
         parts.append("</div>")
 
-    def _timeline(self) -> None:
+    def _timeline(self, live: bool) -> None:
         parts = self.parts
         labels = self.labels
         pane = self.pane
+        L = self.L
         # Tab Pane: Timeline (top-level direct access to recorded chronology).
         parts.append(pane("timeline"))
+        if live:
+            parts.append(
+                f'<div class="research-timeline-controls"><label for="r-timeline-mode">{L("research_timeline_mode")}</label>'
+                f'<select id="r-timeline-mode" class="ctl"><option value="calendar">{L("research_timeline_calendar")}</option>'
+                f'<option value="story">{L("research_timeline_story")}</option>'
+                f'<option value="reading">{L("research_timeline_reading")}</option></select>'
+                f'<button type="button" class="ctl" id="r-add-story-link" hidden>{L("research_relation_add_precedes")}</button>'
+                '</div>'
+            )
         parts.append(
             f'<div id="research-claims-timeline" aria-live="polite">{loading_state(label(labels, "research_loading"))}</div>'
         )

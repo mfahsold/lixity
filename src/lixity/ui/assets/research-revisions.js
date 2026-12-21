@@ -209,7 +209,8 @@ if (researchRevisionDialog) {
       {name: "from_claim_revision", label: "research_revision_from_claim_revision", type: "number"},
       {name: "to_claim_id", label: "research_relation_to", type: "reference", reference: "claim", required: true},
       {name: "to_claim_revision", label: "research_revision_to_claim_revision", type: "number"},
-      {name: "relation", label: "research_relation_field", type: "select", options: [["causes", "research_relation_causes"]]},
+      {name: "relation", label: "research_relation_type", type: "select", options: [
+        ["causes", "research_relation_causes"], ["precedes", "research_relation_precedes"]]},
       {name: "state", label: "research_relation_state", required: true, type: "select", options: [
         ["active", "research_relation_active"], ["retracted", "research_relation_retracted"]]},
       {name: "rationale", label: "research_link_rationale", readLabel: "research_read_rationale", type: "textarea"}
