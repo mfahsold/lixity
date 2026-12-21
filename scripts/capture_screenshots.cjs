@@ -331,6 +331,7 @@ async function main() {
         await captureThrough(capture, '#workspace-reader', page.locator('#ch-1 .ptext').nth(1));
         await save(capture.target, '#workspace-reader');
       } else if (name.startsWith('dashboard-measurement-focus')) {
+        await page.setViewportSize({width: capture.width, height: 1320});
         await selectView('analysis');
         await page.locator('#manuscript-analysis-toggle').click();
         await selectMetric(page, 'asl');
@@ -346,6 +347,16 @@ async function main() {
         await card.locator('.analysis-evidence-close').blur();
         await page.locator('#lixity-tooltip.visible').waitFor({state: 'hidden'});
         await settle();
+        // Match the localized still: the interactive card scrolls, so allow it
+        // to use the taller capture viewport after native placement.
+        const geometry = await card.evaluate(element => {
+          element.style.maxHeight = 'calc(100dvh - ' + Math.ceil(element.getBoundingClientRect().top + 8) + 'px)';
+          const bounds = element.getBoundingClientRect();
+          return {content: element.scrollHeight, available: element.clientHeight,
+            top: bounds.top, bottom: bounds.bottom, viewport: innerHeight};
+        });
+        assert.ok(geometry.content <= geometry.available + 1 && geometry.top >= 0 && geometry.bottom <= geometry.viewport,
+          `The screenshot must show the entire measurement card: ${JSON.stringify(geometry)}`);
         await card.screenshot({path: capture.target, animations: 'disabled'});
         assert.deepEqual(errors, [], 'Screenshots must be free of runtime and console errors');
         const bytes = fs.readFileSync(capture.target);

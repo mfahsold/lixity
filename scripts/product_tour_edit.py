@@ -626,13 +626,13 @@ class Edit:
 
 
 SCENE_HEADINGS = {
-    "passage": ("PASSAGE", "Find the words that snag", INK),
-    "research": ("RESEARCH", "Follow the receipt", INK),
-    "compare": ("REVISION", "Cut the sentence down", LILAC),
-    "save": ("SAVE", "Keep the question", LILAC),
-    "teleprompter": ("TELEPROMPTER", "Test it aloud", INK),
+    "passage": ("PASSAGE", "See what Lixity counts", INK),
+    "research": ("RESEARCH", "Who carried the crate?", INK),
+    "compare": ("REVISION", "31 words to 12", LILAC),
+    "save": ("SAVE", "Apply and save the draft", LILAC),
+    "teleprompter": ("TELEPROMPTER", "Read it aloud", INK),
     "export": ("EXPORT", "Choose what to share", PAPER),
-    "reader": ("READING COPY", "Read what survives", PAPER),
+    "reader": ("READING COPY", "See what readers get", PAPER),
 }
 
 # Stable editorial choices keep the action readable while changing the layout at cuts.
@@ -707,7 +707,7 @@ def _comparison(edit: Edit, source: Source, regions: dict[str, Any], extent: tup
     """Show matched source frames from the two relevant manuscript versions."""
     rows = _comparison_rows(edit.width, edit.height)
     max_scale = MAX_CSS_SCALE / dpr
-    for key, label, slot, track in zip(("current", "draft"), ("Current file", "Draft to review"),
+    for key, label, slot, track in zip(("current", "draft"), ("Saved draft", "Draft to review"),
                                        rows, ("V2", "V3"), strict=True):
         crop = _crop(regions[key], dpr)
         left, top, width, height = slot
@@ -807,7 +807,7 @@ def compose(edit: Edit, root: Path, plan: dict[str, Any],
         raise SystemExit("The tour needs time for its final demo link")
     duration = plan["duration"]
     edit.cut_frames.add(cursor * rate)
-    end_title = edit.heading(cursor, duration, "WAREHOUSE 4", "Read the case yourself", serif=True, poster=True)
+    end_title = edit.heading(cursor, duration, "WAREHOUSE 4", "Read the example novel", serif=True, poster=True)
     edit.text(cursor, duration, "lixity.de", edit.left, 718 if port else 473,
               58 if port else 47, GOLD, clip=end_title)
     logo_size = round((54 if port else 40) * LOGO_SCALE)

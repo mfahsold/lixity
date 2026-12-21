@@ -960,7 +960,12 @@ class TestPagesStaging(unittest.TestCase):
                 self.assertFalse(output.exists())
 
     def test_social_sharing_uses_distinct_landscape_previews(self):
+        from scripts.build_public_site import home_share_card_alt, home_share_card_path
+        from scripts.public_demos import DEMOS
+
         output = _staged_docs_site()
+        localized_reports = {demo.report_path: language for language, demo in DEMOS.items()
+                             if language not in {"en", "de"}}
         checked = 0
         images: dict[str, list[str]] = {}
         for page in sorted(output.rglob("*.html")):
@@ -1003,6 +1008,11 @@ class TestPagesStaging(unittest.TestCase):
             alt = re.search(r'<meta property="og:image:alt" content="([^"]*)"', head)
             self.assertIsNotNone(alt, f"{relative}: missing image alt")
             self.assertTrue(alt.group(1).strip(), f"{relative}: empty image alt")
+            if language := localized_reports.get(relative):
+                copy = json.loads((Path(__file__).resolve().parents[1] / "docs" / "locales"
+                                   / f"{language}.json").read_text(encoding="utf-8"))
+                self.assertEqual(og_image, SITE + home_share_card_path(language))
+                self.assertEqual(html.unescape(alt.group(1)), home_share_card_alt(copy))
             image_path = output / og_image.removeprefix("https://lixity.de/")
             self.assertTrue(image_path.is_file(), f"{relative}: preview file missing")
             self.assertLessEqual(image_path.stat().st_size, 1024 * 1024,

@@ -26,19 +26,19 @@ capture variant.
 
 | Task | View | Role and scope |
 | --- | --- | --- |
-| Why does this passage feel faster? | [dashboard-measurement-focus.webp](dashboard-measurement-focus.webp) | lead: Inspect the literal count and its separate paragraph comparison, then read the scene. |
-| Where should I look next? | [dashboard-heatmap.png](dashboard-heatmap.png) | support: Compare chapters within this invented manuscript; the table continues horizontally and colors do not grade writing. |
-| What did Mara sign for? | [dashboard-dossier-receipt.webp](dashboard-dossier-receipt.webp) | support: Open the retained receipt to see which part of the record Mara can account for. |
+| Why does this passage feel faster? | [dashboard-measurement-focus.webp](dashboard-measurement-focus.webp) | lead: Read the scene around the three-word sentence. Does the change in pace fit what happens? |
+| Which chapter should I reread? | [dashboard-heatmap.png](dashboard-heatmap.png) | support: Choose a chapter that stands out in the table and read the passages behind the measurements. |
+| What can Mara sign for? | [dashboard-dossier-receipt.webp](dashboard-dossier-receipt.webp) | support: Compare the entry Mara made with the blank line she has been asked to sign. |
 | Where did the number 17 appear earlier? | [dashboard-dossier-ledger.webp](dashboard-dossier-ledger.webp) | guide: The two rows record separate actions. The shared number leaves the relationship open. |
 | Can I open the receipt on a narrow screen? | [dashboard-dossier-receipt-mobile.webp](dashboard-dossier-receipt-mobile.webp) | reference: The image is shown within the mobile dossier and opens at full size in the image viewer. |
-| What does the saved source say? | [dashboard-research-search.webp](dashboard-research-search.webp) | support: Read the retained source passage before following its claim and authored decision. |
-| What did the author decide? | [dashboard-research-decisions.webp](dashboard-research-decisions.webp) | support: An authored creative choice, not an automatically verified fact. |
+| What does the saved source say? | [dashboard-research-search.webp](dashboard-research-search.webp) | support: Read what the customs log says, then follow the passage to the claim and the author’s decision. |
+| What did the author decide? | [dashboard-research-decisions.webp](dashboard-research-decisions.webp) | support: The author keeps the signature blank so Mara cannot confirm what she did not witness. |
 | Does the rhythm fit the scene? | [dashboard-reader-focus.png](dashboard-reader-focus.png) | support: Return to prose to make the editorial decision; this view does not demonstrate analysis. |
-| Where are the workspace tools? | [dashboard-light.webp](dashboard-light.webp) | reference: Orientation view; use the explanation card for a readable analysis preview. |
-| Can I read with a dark theme? | [dashboard-dark.webp](dashboard-dark.webp) | reference: Retained for published article links; a theme variant, not a separate product benefit. |
+| Where are the workspace tools? | [dashboard-light.webp](dashboard-light.webp) | reference: Read the scene, search the manuscript or open the research saved for the project. |
+| Can I read with a dark theme? | [dashboard-dark.webp](dashboard-dark.webp) | reference: Read the same opening chapter with the dark theme switched on. |
 | Can I read on a narrow screen? | [dashboard-mobile.webp](dashboard-mobile.webp) | reference: A responsive reading example; prose continues below the viewport. |
 | How do I leave an editorial note? | [dashboard-editorial.png](dashboard-editorial.png) | guide: The note is written by the user, not inferred by the analysis. |
-| How do I start with a manuscript? | [dashboard-project-import.webp](dashboard-project-import.webp) | guide: Previewing a file and creating a project are separate actions. |
+| How do I start with a manuscript? | [dashboard-project-import.webp](dashboard-project-import.webp) | guide: After choosing a file, check the analysis language and confirm to save a local project copy. |
 | Where do I configure chapter registers? | [dashboard-project-settings.png](dashboard-project-settings.png) | guide: An unsaved example draft; ranges and chapter labels are not literary judgments. |
 | Where does a scene keep its research? | [dashboard-research-dossiers.webp](dashboard-research-dossiers.webp) | guide: Dossier orientation; follow a concrete passage for the evidence workflow. |
 | How is a claim linked to evidence? | [dashboard-research-claims.webp](dashboard-research-claims.webp) | guide: A claim is an authored assertion, separate from its evidence. |
@@ -49,7 +49,7 @@ capture variant.
 | What changes around the lantern motif? | [dashboard-literary-motifs.webp](dashboard-literary-motifs.webp) | guide: Compare the nearby vocabulary around the lock and the ferry in selected passages. |
 | How does the lantern return at the end? | [dashboard-literary-ending.webp](dashboard-literary-ending.webp) | guide: Read both occurrences before deciding what the return changes. |
 | Where might the scene have moved? | [dashboard-literary-revisions.webp](dashboard-literary-revisions.webp) | guide: The retained paragraph suggests a scene correspondence inside the matched chapter. |
-| When are the recorded events placed? | [dashboard-research-timeline.webp](dashboard-research-timeline.webp) | reference: Long full-size reference; a placed event is not a verified chronology. |
+| When are the recorded events placed? | [dashboard-research-timeline.webp](dashboard-research-timeline.webp) | reference: Open the full-size view to follow a date to its claim and see which dates still need clarification. |
 | Which visual source was retained? | [dashboard-dossier-image.webp](dashboard-dossier-image.webp) | guide: A visual research source; the invented incident is not verified by this map. |
 | How does a retained map fit on mobile? | [dashboard-dossier-image-mobile.webp](dashboard-dossier-image-mobile.webp) | reference: A specific responsive visual-source reference, not another lead image. |
 | Can I inspect a source image closely? | [dashboard-dossier-image-zoom.webp](dashboard-dossier-image-zoom.webp) | guide: Shows the image viewer, not a manuscript fact-check. |

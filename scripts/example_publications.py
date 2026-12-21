@@ -33,7 +33,7 @@ from lixity.ui.asset_bundle import (
 )
 from lixity.ui.components import FAVICON_DATA_URI, script_json
 from scripts.build_demo_audio import read_reviewed_recording
-from scripts.build_public_site import home_path
+from scripts.build_public_site import home_path, home_share_card_alt, home_share_card_path
 from scripts.example_project import (
     DEMO_MANUSCRIPT,
     DEMO_MANUSCRIPT_DE,
@@ -984,7 +984,7 @@ def build_localized_research_demo(root: Path, project: Path, demo: PublicDemo) -
     document, analytics, shared_assets = _review_report(
         root, demo, bundle, title=f"{manuscript_title(draft.decode('utf-8'))} – Lixity",
         description=content["description"], entry_hint=content["entry_hint"],
-        preview_image=("screenshots/dashboard-light.png", site_copy["preview"]),
+        preview_image=(home_share_card_path(demo.language), home_share_card_alt(site_copy)),
     )
     document = _demo_routes(document, demo, project, draft.decode("utf-8"))
     notice = f'<aside class="panel" id="example-context"><p>{html.escape(content["about"])}</p></aside>'

@@ -175,15 +175,13 @@ def _copy(
                          band=PORTRAIT_SAFE_Y, track=track, clip=clip, serif=serif)
 
 
-def _chrome(edit: Edit, start: int, end: int, report_path: str, index: int | None, tone: str) -> None:
+def _chrome(edit: Edit, start: int, end: int, report_path: str, tone: str) -> None:
     dark = tone == "ink"
     foreground = PAPER if dark else INK
     edit.background(start, end, INK if dark else PAPER)
     edit.rectangle(start, end, (0, 1400, PORTRAIT_SIZE[0], 520), PAPER if dark else INK, track=1)
     edit.text(start, end, "Lixity", 187, 110, 42, foreground, band=(60, 220), track=4)
-    destination = f"lixity.de/{report_path}"
-    label = f"{index:02d} · {destination}" if index is not None else destination
-    edit.text(start, end, label, 112, 1560, 36, INK if dark else PAPER,
+    edit.text(start, end, f"lixity.de/{report_path}", 112, 1560, 36, INK if dark else PAPER,
               band=(1450, 1700), track=6)
 
 
@@ -213,7 +211,7 @@ def _build(language: str, *, ffmpeg: str) -> None:
     locale = json.loads((BASE_DIR / "docs" / "locales" / f"{language}.json").read_text(encoding="utf-8"))
     required_copy = {
         key for beat in beats for key in (beat.title_key, beat.caption_key)
-    } | {"example_cta", "scene_note"}
+    } | {"demo_start_label", "scene_note"}
     missing_copy = sorted(
         key for key in required_copy
         if not isinstance(locale.get(key), str) or not locale[key]
@@ -233,7 +231,7 @@ def _build(language: str, *, ffmpeg: str) -> None:
             edit.picture(logo, Take(0, duration * fps), (112, 96, 56, 56), track="V8")
             timeline = []
             cursor = 0
-            for index, beat in enumerate(beats, 1):
+            for beat in beats:
                 cue = master_cues.get(beat.id)
                 if cue is None:
                     raise SystemExit(f"Localized social beat has no tour cue: {beat.id}")
@@ -245,14 +243,14 @@ def _build(language: str, *, ffmpeg: str) -> None:
                 hold = max(0, take_start + beat.seconds - cue["end"])
                 end = cursor + beat.seconds
                 timeline.append({"id": beat.id, "start": cursor, "end": end})
-                _chrome(edit, cursor, end, demo.report_path, index, beat.tone)
+                _chrome(edit, cursor, end, demo.report_path, beat.tone)
                 edit.picture(footage, Take(cursor * fps, end * fps, take_start * fps, hold * fps),
                              beat.box, crop=beat.crop_for(language), track="V3", reveal=True, zoom_cap=3.0)
                 _beat_copy(edit, beat, cursor, end, locale)
                 cursor = end
             timeline.append({"id": "localized_demo", "start": cursor, "end": duration})
-            _chrome(edit, cursor, duration, demo.report_path, None, "ink")
-            _copy(edit, cursor, duration, locale["example_cta"], y=510, size=76, columns=24,
+            _chrome(edit, cursor, duration, demo.report_path, "ink")
+            _copy(edit, cursor, duration, locale["demo_start_label"], y=510, size=76, columns=24,
                   color=PAPER, serif=True)
             _copy(edit, cursor, duration, locale["scene_note"], y=760, size=40, columns=44,
                   color=GOLD, track=5)

@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Use concrete action and result captions in the homepage films and portrait
+  clips. Describe what each screenshot shows and use the app workspace in
+  the installation guide preview.
 - Rebuild the six localized portrait social clips as three distinct story
   beats with localized titles, per-language evidence crops, readable portrait
   layouts and a footer address. Keep their copy, crops, layout and tones in

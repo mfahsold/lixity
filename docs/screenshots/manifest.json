@@ -7,24 +7,24 @@
       "role": "lead",
       "question": "Why does this passage feel faster?",
       "alt": "Sentence-length explanation: A board moved has three words; its paragraph averages 4.4 words per sentence.",
-      "caption": "Inspect the literal count and its separate paragraph comparison, then read the scene.",
+      "caption": "Read the scene around the three-word sentence. Does the change in pace fit what happens?",
       "destination": "guides/first-look.html#passage"
     },
     {
       "file": "dashboard-heatmap.png",
       "locales": "de",
       "role": "support",
-      "question": "Where should I look next?",
-      "alt": "Excerpt of the Warehouse 4 chapter comparison, with signed z* values and FDR markers.",
-      "caption": "Compare chapters within this invented manuscript; the table continues horizontally and colors do not grade writing.",
+      "question": "Which chapter should I reread?",
+      "alt": "Chapter comparison for the sample novel with analysis values and highlighted differences.",
+      "caption": "Choose a chapter that stands out in the table and read the passages behind the measurements.",
       "destination": "guides/first-look.html"
     },
     {
       "file": "dashboard-dossier-receipt.webp",
       "role": "support",
-      "question": "What did Mara sign for?",
+      "question": "What can Mara sign for?",
       "alt": "Lixity dossier showing the fictional dispatch receipt. Mara entered 17 at 20:00. The receiving signature is blank.",
-      "caption": "Open the retained receipt to see which part of the record Mara can account for.",
+      "caption": "Compare the entry Mara made with the blank line she has been asked to sign.",
       "destination": "guides/first-look.html#receipt"
     },
     {
@@ -48,7 +48,7 @@
       "role": "support",
       "question": "What does the saved source say?",
       "alt": "A retained customs-log passage matching the research search.",
-      "caption": "Read the retained source passage before following its claim and authored decision.",
+      "caption": "Read what the customs log says, then follow the passage to the claim and the author’s decision.",
       "destination": "guides/first-look.html#decision"
     },
     {
@@ -56,7 +56,7 @@
       "role": "support",
       "question": "What did the author decide?",
       "alt": "An explicit decision to leave the receiving signature blank.",
-      "caption": "An authored creative choice, not an automatically verified fact.",
+      "caption": "The author keeps the signature blank so Mara cannot confirm what she did not witness.",
       "destination": "guides/first-look.html#decision"
     },
     {
@@ -73,8 +73,8 @@
       "locales": "all",
       "role": "reference",
       "question": "Where are the workspace tools?",
-      "alt": "Complete light-theme Warehouse 4 reading workspace.",
-      "caption": "Orientation view; use the explanation card for a readable analysis preview.",
+      "alt": "The opening chapter of the sample novel with manuscript and research navigation on the left.",
+      "caption": "Read the scene, search the manuscript or open the research saved for the project.",
       "destination": "demo/report.html"
     },
     {
@@ -83,7 +83,7 @@
       "role": "reference",
       "question": "Can I read with a dark theme?",
       "alt": "Complete dark-theme Warehouse 4 reading workspace.",
-      "caption": "Retained for published article links; a theme variant, not a separate product benefit.",
+      "caption": "Read the same opening chapter with the dark theme switched on.",
       "destination": "blog/manuscript-reading-workbench.html"
     },
     {
@@ -106,8 +106,8 @@
       "file": "dashboard-project-import.webp",
       "role": "guide",
       "question": "How do I start with a manuscript?",
-      "alt": "Synthetic manuscript import preview with an explicit confirmation button.",
-      "caption": "Previewing a file and creating a project are separate actions.",
+      "alt": "Manuscript import preview with an estimated word and chapter count, analysis language and Import and analyze manuscript button.",
+      "caption": "After choosing a file, check the analysis language and confirm to save a local project copy.",
       "destination": "guides/installation.html"
     },
     {
@@ -201,8 +201,8 @@
       "file": "dashboard-research-timeline.webp",
       "role": "reference",
       "question": "When are the recorded events placed?",
-      "alt": "Claim chronology with a shared axis and placement hints.",
-      "caption": "Long full-size reference; a placed event is not a verified chronology.",
+      "alt": "Timeline showing dated claims on a calendar scale and unplaced claims in a separate list.",
+      "caption": "Open the full-size view to follow a date to its claim and see which dates still need clarification.",
       "destination": "guides/research-pdf.html"
     },
     {

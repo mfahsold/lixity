@@ -153,9 +153,9 @@ picture box. Edit that story and rebuild `--localized-social` to revise the
 copy or framing without changing render code or re-recording the tour.
 `crop` is the fallback in 1440 × 900 master pixels; `crop_by_locale` overrides
 it where dialogue width, table rows or dossier scrolling differ by language.
-Picture boxes remain inside the portrait social safe area, while the lower
-footer carries the beat number and that language's demo address. The film ends
-with an invitation to the demo. On a phone, check the text at feed size and
+Picture boxes remain inside the portrait social safe area. The footer shows
+the address of that language's demo. The film ends with the same invitation
+used to start the example on the homepage. On a phone, check the text at feed size and
 check both sides of each cut before using the file for a native upload.
 
 The portrait composition passes an explicit 3.0 zoom cap to `Edit.picture`

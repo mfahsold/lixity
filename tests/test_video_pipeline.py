@@ -97,7 +97,7 @@ def test_localized_social_story_copy_exists_in_every_locale(language: str) -> No
     keys = {
         key for beat in localized_social._story()
         for key in (beat.title_key, beat.caption_key)
-    } | {"example_cta", "scene_note"}
+    } | {"demo_start_label", "scene_note"}
     assert all(isinstance(locale.get(key), str) and locale[key].strip() for key in keys)
 
 
