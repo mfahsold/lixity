@@ -10,7 +10,7 @@ defines how to regenerate and review the output.
 | Brand mark and icons | `docs/assets/mark.svg` | `docs/assets/brand/mark-{adaptive,dark,mono}.svg`, `icon-*.png`, `icon-512.webp`, `apple-touch-icon.png`, `docs/favicon.ico` | [Brand assets](#brand-assets) |
 | Social and header artwork | `docs/assets/brand/*.svg` banners | Matching `.png` files, website preloads | [Backgrounds and banners](#backgrounds-and-banners) |
 | Homepage link previews | Homepage headlines, canonical brand mark and localized light workspace captures | `docs/assets/brand/share-card-*.png`, Open Graph and Twitter metadata | [Sharing media](#sharing-media) |
-| Article link previews | Reviewed screenshot or composed card that shows the action in the article | `docs/assets/brand/article-card-*.png`, `docs/assets/writing/`, and the article’s Open Graph and Twitter metadata | [Sharing media](#sharing-media) |
+| Article link previews | Reviewed screenshot or cover based on the article’s scene | `docs/assets/brand/`, `docs/assets/writing/`, and the article’s Open Graph and Twitter metadata | [Sharing media](#sharing-media) |
 | Public site layout and controls | Packaged `design-tokens.css` and `components.css`, `docs/assets/site.css`, `docs/assets/home.css`, `docs/templates/` and `docs/locales/` | Shared components, seven localized homepages, standard guide and article controls | [Public site](#public-site) |
 | Public demo editions | [Demo catalog](https://github.com/mfahsold/lixity/blob/main/scripts/public_demos.py) and [sample manuscripts](https://github.com/mfahsold/lixity/blob/main/samples/README.md) | Localized workspace reports and their configured reading assets via `make examples`. The catalog also supplies the demo pages and review dates in the sitemap via `make docs-sync`. | [Demo build](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#rebuild-the-public-examples) |
 | Historical sources and fictional exhibits | `docs/assets/research/`, with provenance for historical images in its [source manifest](assets/research/sources.json) | Native dossier resources, staged demo copies, reviewed guide screenshots and outreach handoffs | [Demo editions](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#editions-at-a-glance) |
@@ -72,17 +72,16 @@ that language. Use the image or MP4 when uploading media directly.
 
 `make share-cards` composes seven 1200 × 630 PNGs from the current homepage
 headlines, the master mark and the actual light workspace screenshots. The
-cards are the homepages' social link previews. Article cards keep their own
-images. An article that needs its own preview ships a 1200 × 630 card in
-`assets/brand/`; `article-card-crate-en.png` and `article-card-crate-de.png`
-are the previews of
-[A corrected customs record changes the scene](blog/lixity-095-corrected-customs-record.html)
-and its [German version](blog/lixity-095-corrected-customs-record-de.html),
-each composed from the brand mark, its question and the marked passage in the
-public demo of that language. Check the version badge in the passage capture
-before reusing a card after a release. The other articles use a reviewed screenshot as their
-preview. Run `make docs-sync` after regenerating a card, then check the link and
-preview using `make pages-preview`. Some social platforms cache preview images.
+cards are the homepages' social link previews. The
+[Warehouse 4 series](blog/index.html) uses localized 1200 × 630 covers in
+`assets/writing/warehouse-4-*-cover-{en,de}.png`. They combine AI-generated
+illustrations of the fictional scenes with the canonical mark and editorial
+typography using `scripts/render_share_cards.cjs`. Screenshots and film
+posters in the articles show the Lixity workflows. Update the image,
+dimensions and localized description in Open Graph, Twitter and BlogPosting
+metadata together. Run `make docs-sync` after updating a card, then check the
+link and preview using `make pages-preview`. Some social platforms cache
+preview images.
 
 The reviewed hero WebP and its 1440 px derivative serve the homepage. The
 localized social cards serve link metadata. The research section uses the
