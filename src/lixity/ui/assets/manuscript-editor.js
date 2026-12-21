@@ -681,6 +681,60 @@
     menuItems.forEach((item, i) => {item.tabIndex = i === index ? 0 : -1;});
     menuItems[index].focus();
   }
+  function placeEditMenu(anchor) {
+    const gutter = 8, gap = 4;
+    const visual = window.visualViewport;
+    const viewportLeft = visual?.offsetLeft ?? 0, viewportTop = visual?.offsetTop ?? 0;
+    const left = Math.max(viewportLeft, LixityComponents.workspaceLeft()) + gutter;
+    const top = viewportTop + gutter;
+    const right = viewportLeft + (visual?.width ?? document.documentElement.clientWidth) - gutter;
+    const bottom = viewportTop + (visual?.height ?? document.documentElement.clientHeight) - gutter;
+    editMenu.style.maxWidth = Math.max(0, right - left) + 'px';
+    editMenu.style.minWidth = 'min(13rem, ' + editMenu.style.maxWidth + ')';
+    editMenu.style.maxHeight = Math.max(0, bottom - top) + 'px';
+    const {width, height} = editMenu.getBoundingClientRect();
+    const clamp = (x, y) => ({
+      x: Math.max(left, Math.min(x, right - width)),
+      y: Math.max(top, Math.min(y, bottom - height)),
+    });
+    const below = anchor.bottom + gap, above = anchor.top - height - gap;
+    let position = clamp(anchor.left, below + height <= bottom || anchor.top < (top + bottom) / 2 ? below : above);
+    // CodeMirror keeps painting its selection when the toolbar takes focus.
+    // Only the parts visible inside the editor's scrollport can be covered.
+    const scroller = host.querySelector('.cm-scroller').getBoundingClientRect();
+    const fragments = [...host.querySelectorAll('.cm-selectionBackground')].map(mark => {
+      const rect = mark.getBoundingClientRect();
+      return {
+        left: Math.max(rect.left, scroller.left, left), right: Math.min(rect.right, scroller.right, right),
+        top: Math.max(rect.top, scroller.top, top), bottom: Math.min(rect.bottom, scroller.bottom, bottom),
+      };
+    }).filter(rect => rect.left < rect.right && rect.top < rect.bottom);
+    const covered = ({x, y}) => fragments.reduce((area, rect) => area +
+      Math.max(0, Math.min(rect.right, x + width) - Math.max(rect.left, x)) *
+      Math.max(0, Math.min(rect.bottom, y + height) - Math.max(rect.top, y)), 0);
+    let overlap = covered(position);
+    if (overlap > 0) {
+      const selectionTop = Math.min(...fragments.map(rect => rect.top));
+      const selectionBottom = Math.max(...fragments.map(rect => rect.bottom));
+      const selectionLeft = Math.min(...fragments.map(rect => rect.left));
+      const selectionRight = Math.max(...fragments.map(rect => rect.right));
+      const candidates = [
+        clamp(anchor.left, selectionBottom + gap),
+        clamp(anchor.left, selectionTop - height - gap),
+        clamp(selectionRight + gap, position.y),
+        clamp(selectionLeft - width - gap, position.y),
+      ];
+      for (const candidate of candidates) {
+        const area = covered(candidate);
+        if (area < overlap) {
+          position = candidate;
+          overlap = area;
+          if (overlap === 0) break;
+        }
+      }
+    }
+    LixityComponents.placeOverlay(editMenu, position.x, position.y);
+  }
   function openEditMenu(anchor, opener = null, last = false) {
     if (!editor || section.hidden || composing) return;
     versions.open = false;
@@ -689,10 +743,7 @@
     editActions.setAttribute('aria-expanded', 'true');
     LixityComponents.measureOverlay(editMenu, () => {
       editMenu.hidden = false;
-      const bounds = editMenu.getBoundingClientRect();
-      const top = anchor.bottom + bounds.height + 8 <= innerHeight || anchor.top < innerHeight / 2
-        ? anchor.bottom + 4 : anchor.top - bounds.height - 4;
-      LixityComponents.placeClampedOverlay(editMenu, anchor.left, top, {bounds, gutter: 8});
+      placeEditMenu(anchor);
     });
     focusEditMenuItem(last ? menuItems.length - 1 : 0);
   }

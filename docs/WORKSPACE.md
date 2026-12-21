@@ -184,7 +184,8 @@ recovery or comparison.
 
 Right-click in the editor, press **Shift+F10**, or open **Format** in the
 writing toolbar to find editing and formatting commands. Your text selection
-stays visible while you choose a command. Escape closes the menu and returns
+stays marked while you choose a command. The menu opens clear of the visible
+selection when there is room. Escape closes the menu and returns
 focus to the editor or its toolbar button. On narrow layouts, **Format**
 also holds the commands shown directly in the wide toolbar. Use your usual clipboard shortcuts,
 the desktop **Edit** menu, or Shift+right-click for the platform's text menu.

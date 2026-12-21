@@ -5,7 +5,9 @@ const {startEditorProject} = require('./support/editor-project.cjs');
 const {launchChromium, launchFirefox, modShortcut, playwrightModule} = require('../../scripts/browser_tools.cjs');
 const {expect} = require(path.join(playwrightModule, 'test'));
 (async () => {
-  const original = '# Synthetic chapter\n\nA quiet morning beside the river.\n\n```\nliteral code sample\n```\n\nCafé river. Café river.\n';
+  const wrappedProse = 'The boats set out before daybreak, while the river was still and the landing was quiet. '.repeat(5).trim();
+  const original = '# Synthetic chapter\n\nA quiet morning beside the river.\n\n```\nliteral code sample\n```\n\n' +
+    wrappedProse + '\n\nCafé river. Café river.\n';
   const reviewed = '# Reviewed\n\nDr. Vale waits. She turns.\n';
   const external = '# External\n\n“Rain falls.” Storm clouds bring rain again soon.\n';
   const project = await startEditorProject(original, {prefix: 'lixity-editor-features-', keepArtifacts: true});
@@ -78,6 +80,23 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     async function rightClickCafé() {
       const {x, y} = await caféPoint();
       await page.mouse.click(x, y, {button:'right'});
+    }
+    async function checkMenuAvoidsSelection(minimumFragments) {
+      const fragments = await editMenu.evaluate(menu => {
+        const bounds = menu.getBoundingClientRect();
+        const scroller = document.querySelector('#manuscript-editor-host .cm-scroller').getBoundingClientRect();
+        return [...document.querySelectorAll('.cm-selectionBackground')].map(mark => {
+          const rect = mark.getBoundingClientRect();
+          return {
+            left: Math.max(rect.left, scroller.left, 0), right: Math.min(rect.right, scroller.right, innerWidth),
+            top: Math.max(rect.top, scroller.top, 0), bottom: Math.min(rect.bottom, scroller.bottom, innerHeight),
+          };
+        }).filter(rect => rect.left < rect.right && rect.top < rect.bottom).map(rect =>
+          Math.max(0, Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left)) *
+          Math.max(0, Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top)));
+      });
+      assert.ok(fragments.length >= minimumFragments, 'Selection fragments are visible inside the editor');
+      assert.ok(fragments.every(area => area === 0), 'The Format menu leaves the selected lines visible');
     }
     const selectedText = () => page.evaluate(() => window.getSelection().toString());
     await selectCafé();
@@ -207,14 +226,32 @@ const {expect} = require(path.join(playwrightModule, 'test'));
     await rightClickCafé();
     await page.keyboard.up('Shift');
     await expect(editMenu).toBeHidden();
+
+    await page.setViewportSize({width:720,height:780});
+    const wrapped = content.locator('.cm-line').filter({hasText:wrappedProse});
+    await wrapped.scrollIntoViewIfNeeded();
+    await content.focus();
+    await wrapped.evaluate(line => window.getSelection().setBaseAndExtent(line.firstChild, 360, line.firstChild, 8));
+    await expect.poll(selectedText).toBe(wrappedProse.slice(8, 360));
+    await expect.poll(() => page.locator('.cm-selectionBackground').count()).toBeGreaterThan(2);
+    await page.keyboard.press('Shift+F10');
+    await expect(editMenu).toBeVisible();
+    await checkMenuAvoidsSelection(3);
+    await page.keyboard.press('Escape');
+    await expect(content).toBeFocused();
+    await expect.poll(selectedText).toBe(wrappedProse.slice(8, 360));
+
     await page.setViewportSize({width:320,height:570});
     await expect(editActions.getByText('Format', {exact:true})).toBeVisible();
     await expect(editActions).toHaveAccessibleName('Format');
+    await selectCafé();
+    await expect.poll(selectedText).toBe('Café');
     await editActions.click();
     await expect(editActions).toHaveAttribute('aria-expanded', 'true');
     const editBox = await editMenu.boundingBox();
     assert.ok(editBox && editBox.x >= 0 && editBox.y >= 0 &&
       editBox.x + editBox.width <= 320 && editBox.y + editBox.height <= 570);
+    await checkMenuAvoidsSelection(1);
     await page.keyboard.press('End');
     await expect(editMenu.getByRole('menuitem', {name:'Find / replace'})).toBeFocused();
     await page.keyboard.press('Escape');

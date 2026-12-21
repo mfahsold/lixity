@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Place the writing Format menu clear of the visible text selection when
+  there is room. Keep commands reachable in short and narrow windows.
+
 - Show active manuscript formatting in the toolbar and the Format menu.
   Keep the selection visible while choosing a command and restrict inline
   emphasis to selections that can be formatted without disturbing existing

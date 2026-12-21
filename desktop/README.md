@@ -281,6 +281,11 @@ confirmation. The saved manuscript must match the bundled example byte for
 byte. The evidence directory receives the environment, screenshots,
 accessibility trees and probe logs. Inspect the screenshots for layout issues.
 
+Pass `--writing` before the installer path to add a separate synthetic
+writing project. This checks the evidence jump, keyboard selection and
+formatting, saved manuscript bytes and the return to the moved passage in
+the installed WebView.
+
 The check uses Xvfb and software rendering inside the test session. Clean APT
 dependency verification, physical desktop graphics, Wayland and AppImage FUSE
 remain separate checks.
@@ -297,7 +302,10 @@ hosted build provenance attestations:
 - The desktop checks workflow runs the isolated runtime smoke, Rust tests,
   Clippy and `cargo-deny` dependency checks on Linux, macOS and Windows.
   Dispatch with `build_bundle=true` to also build, verify and upload installers
-  on all three OSes.
+  on all three OSes. Dispatch with `writing_webview=true` to build and install
+  the Windows NSIS and Linux DEB candidates on disposable hosted runners and
+  run the synthetic writing journey in their native WebViews. The writing
+  evidence artifacts record the installer and the observed workflow.
   [Desktop checks workflow](../.github/workflows/desktop.yml)
 - The desktop release build targets all four rows. Apple jobs sign the app
   before creating its DMG and smoke-test the runtime from the mounted image.

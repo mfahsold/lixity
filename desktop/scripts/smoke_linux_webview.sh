@@ -12,13 +12,17 @@ if [[ ${1:-} == --probe ]]; then
   window_manager=$!
   if [[ $stage == control ]]; then
     command=(/usr/bin/python3 "$scripts/smoke_linux_webview.py" control)
+  elif [[ $stage == writing ]]; then
+    /usr/bin/python3 "$scripts/smoke_linux_webview.py" fixture
+    export LIXITY_LANG=en
+    command=(/usr/bin/lixity-desktop "$HOME/native-writing/lixity.toml")
   else
     command=(/usr/bin/lixity-desktop)
   fi
   "${command[@]}" > "$LIXITY_QA_OUTPUT/$stage-app.log" 2>&1 &
   application=$!
   trap 'kill "$application" "$window_manager" 2>/dev/null || true' EXIT
-  timeout 95 /usr/bin/python3 "$scripts/smoke_linux_webview.py" "$stage" "$LIXITY_QA_OUTPUT" \
+  timeout 135 /usr/bin/python3 "$scripts/smoke_linux_webview.py" "$stage" "$LIXITY_QA_OUTPUT" \
     "$scripts/../../samples/first-look.md"
   exit
 fi
@@ -32,7 +36,7 @@ if [[ ${1:-} == --isolated ]]; then
     local result=0
     HOME="$profile" XDG_RUNTIME_DIR="$profile/run" XDG_CONFIG_HOME="$profile/config" \
       XDG_CACHE_HOME="$profile/cache" XDG_STATE_HOME="$profile/state" XDG_DATA_HOME="$profile/data" \
-      timeout 110 xvfb-run -a -s '-screen 0 1440x950x24 -nolisten tcp' dbus-run-session -- \
+      timeout 150 xvfb-run -a -s '-screen 0 1440x950x24 -nolisten tcp' dbus-run-session -- \
       bash "$scripts/smoke_linux_webview.sh" --probe "$stage" \
       > "$LIXITY_QA_OUTPUT/$stage-session.log" 2>&1 || result=$?
     local sidecar="$profile/state/lixity/service/desktop-sidecar.log"
@@ -47,12 +51,23 @@ if [[ ${1:-} == --isolated ]]; then
   run_stage lixity || lixity=$?
   printf 'Stock WebKitGTK control exit: %s\nLixity offline example exit: %s\n' "$control" "$lixity" \
     | tee "$LIXITY_QA_OUTPUT/result.txt"
-  [[ $control == 0 && $lixity == 0 ]]
+  writing=0
+  if [[ $2 == 1 ]]; then
+    run_stage writing || writing=$?
+    printf 'Lixity installed writing journey exit: %s\n' "$writing" | tee -a "$LIXITY_QA_OUTPUT/result.txt"
+  fi
+  [[ $control == 0 && $lixity == 0 && $writing == 0 ]]
   exit
 fi
 
+writing=0
+if [[ ${1:-} == --writing ]]; then
+  writing=1
+  shift
+fi
+
 if [[ $# -ne 3 || ! -f $1 || $1 != *.deb || ! $2 =~ ^[a-f0-9]{64}$ ]]; then
-  echo "Usage: $0 /path/to/lixity-amd64.deb EXPECTED_SHA256 /path/to/new-evidence-directory" >&2
+  echo "Usage: $0 [--writing] /path/to/lixity-amd64.deb EXPECTED_SHA256 /path/to/new-evidence-directory" >&2
   exit 2
 fi
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 || $EUID == 0 ]]; then
@@ -86,8 +101,8 @@ output=$(realpath -- "$3")
   printf 'Display: Xvfb with software rendering\n'
 } > "$output/environment.txt"
 
-# Add only loopback to a private network namespace and run both GUI probes as the caller.
+# Add only loopback to a private network namespace and run GUI probes as the caller.
 sudo unshare --net -- bash -euc '
   ip link set lo up
-  exec runuser -u "$1" -- env LIXITY_QA_OUTPUT="$2" LIXITY_QA_TEMP="$3" bash "$4" --isolated
-' qa "$(id -un)" "$output" "$temp" "$scripts/smoke_linux_webview.sh"
+  exec runuser -u "$1" -- env LIXITY_QA_OUTPUT="$2" LIXITY_QA_TEMP="$3" bash "$4" --isolated "$5"
+' qa "$(id -un)" "$output" "$temp" "$scripts/smoke_linux_webview.sh" "$writing"

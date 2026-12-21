@@ -1,4 +1,4 @@
-"""Inspect a stock WebKitGTK control and Lixity's offline sample under Xvfb."""
+"""Exercise an installed Lixity WebView with disposable synthetic projects."""
 
 from __future__ import annotations
 
@@ -17,6 +17,46 @@ from typing import Any
 CONTROL_HEADING = "Stock WebKitGTK rendered this document"
 CONTROL_BUTTON = "Visible WebKitGTK control"
 EXAMPLE_BUTTON = "Try the example offline"
+WRITING_TITLE = "Lixity Native Writing Journey"
+WRITING_FINAL_CHAPTER = "Farewell"
+WRITING_ANCHOR = "The lantern hangs low."
+WRITING_INSERTION = "A new paragraph."
+WRITING_SOURCE = f"""# {WRITING_TITLE}
+
+## Arrival
+
+The harbour smells of salt. I can see the ferry.
+
+---
+
+"The light is on."
+
+## The Workshop
+
+I knew the handwriting. The brass key lay on the table.
+
+## {WRITING_FINAL_CHAPTER}
+
+Snow covered the deck. The ferry rocked in the current.
+
+The key stays here.
+
+{WRITING_ANCHOR}
+"""
+
+
+def _writing_fixture() -> Path:
+    return Path.home() / "native-writing" / "book.md"
+
+
+def _create_writing_fixture() -> None:
+    source = _writing_fixture()
+    source.parent.mkdir()
+    source.write_bytes(WRITING_SOURCE.encode())
+    source.with_name("lixity.toml").write_text(
+        f'language = "en"\ntitle = "{WRITING_TITLE}"\nmanuscript = "book.md"\n',
+        encoding="utf-8",
+    )
 
 
 def _control() -> None:
@@ -106,6 +146,52 @@ def _click(node: Any, coordinates: int) -> None:
     )
 
 
+def _keyboard(*arguments: str) -> None:
+    subprocess.run(  # noqa: S603 - fixed QA tool and synthetic input in a private X11 session
+        ["/usr/bin/xdotool", *arguments], check=True, timeout=5,
+    )
+
+
+def _writing_journey(wait_for: Any, click: Any) -> None:
+    source = _writing_fixture()
+    if source.read_bytes() != WRITING_SOURCE.encode():
+        raise AssertionError("The synthetic manuscript does not match the baseline before editing")
+
+    click(wait_for("writing-overview", "Analysis overview", exact=True))
+    click(wait_for("writing-explore", "Explore patterns", exact=True))
+    click(wait_for("writing-sentence-rhythm", "Sentence rhythm", exact=True))
+    click(wait_for("writing-rhythm", "Rhythm", exact=True))
+    click(wait_for("writing-final-chapter", f"3 · {WRITING_FINAL_CHAPTER} ·", button=True, prefix=True))
+    click(wait_for("writing-closing-evidence", "Show in manuscript · Closing · Chapters 3 ·", button=True, prefix=True))
+    wait_for("writing-anchor", WRITING_ANCHOR, exact=True)
+    click(wait_for("writing-enter", "Write", button=True))
+    wait_for("writing-editor", "Manuscript", exact=True, focused=True)
+
+    # Typing without moving the caret proves where the reader placed it.
+    _keyboard("type", "--clearmodifiers", "--delay", "15", WRITING_INSERTION)
+    _keyboard("key", "--clearmodifiers", "Return", "Return", "Up", "Up", "Home", "Shift+End", "Shift+F10")
+    wait_for("writing-format-menu", "Bold", exact=True, focused=True)
+    _keyboard("key", "--clearmodifiers", "Return")
+    wait_for("writing-editor-after-format", "Manuscript", exact=True, focused=True)
+    _keyboard("key", "--clearmodifiers", "ctrl+s")
+
+    insertion = f"**{WRITING_INSERTION}**\n\n"
+    expected = WRITING_SOURCE.replace(WRITING_ANCHOR, insertion + WRITING_ANCHOR).encode()
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline and source.read_bytes() != expected:
+        time.sleep(0.1)
+    if source.read_bytes() != expected:
+        (source.parent / "unexpected.md").write_bytes(source.read_bytes())
+        raise AssertionError("Saved bytes differ from the bold paragraph inserted immediately before the evidence")
+    print(json.dumps({"writing_saved_bytes_match": True, "sha256": hashlib.sha256(expected).hexdigest()}), flush=True)
+
+    click(wait_for("writing-close", "Close writing", button=True))
+    line = expected[:expected.index(WRITING_ANCHOR.encode())].count(b"\n") + 1
+    wait_for("writing-returned-location", f"Manuscript · lines {line}–{line}")
+    wait_for("writing-returned-anchor", WRITING_ANCHOR, exact=True)
+    print(json.dumps({"writing_return_line": line, "writing_return_quote": WRITING_ANCHOR}), flush=True)
+
+
 def _observe(stage: str, output: Path, sample: Path) -> None:
     import gi
     import pyatspi
@@ -129,19 +215,32 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
         if screenshot is not None:
             screenshot.savev(str(output / f"{name}.png"), "png", [], [])
 
-    def wait_until_painted(name: str, label: str, *, button: bool = False) -> Any:
+    def wait_until_painted(
+        name: str, label: str, *, button: bool = False, exact: bool = False, prefix: bool = False,
+        focused: bool = False,
+    ) -> Any:
         deadline = time.monotonic() + 25
         rows = []
         while time.monotonic() < deadline:
             rows = list(_descendants(pyatspi.Registry.getDesktop(0)))
             for _, role, text, node in rows:
-                if label not in text or (button and (role != "push button" or label != text)):
+                if button and role not in ("push button", "toggle button"):
+                    continue
+                if prefix:
+                    matches = text.startswith(label)
+                elif exact or button:
+                    matches = label == text
+                else:
+                    matches = label in text
+                if not matches:
                     continue
                 try:
                     state = node.getState()
                     if not state.contains(pyatspi.STATE_SHOWING) or (
                         button and not state.contains(pyatspi.STATE_SENSITIVE)
                     ):
+                        continue
+                    if focused and not state.contains(pyatspi.STATE_FOCUSED):
                         continue
                     bounds = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
                     x, y = max(0, bounds.x), max(0, bounds.y)
@@ -161,6 +260,9 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
 
     if stage == "control":
         wait_until_painted("control", CONTROL_BUTTON, button=True)
+        return
+    if stage == "writing":
+        _writing_journey(wait_until_painted, lambda node: _click(node, pyatspi.DESKTOP_COORDS))
         return
 
     expected = sample.read_bytes()
@@ -182,5 +284,7 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
 if __name__ == "__main__":
     if sys.argv[1:] == ["control"]:
         _control()
+    elif sys.argv[1:] == ["fixture"]:
+        _create_writing_fixture()
     else:
         _observe(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]))

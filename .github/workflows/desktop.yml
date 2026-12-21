@@ -9,6 +9,10 @@ on:
         description: Also build and verify native OS installers (.dmg, .exe/.msi, .deb/.AppImage)
         type: boolean
         default: false
+      writing_webview:
+        description: Build, install and exercise the writing journey in Windows WebView2 and Linux WebKitGTK
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -96,12 +100,13 @@ jobs:
           cargo clippy --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
 
       - name: Build and verify native platform installers (optional dispatch)
-        if: inputs.build_bundle == true
+        if: inputs.build_bundle || (inputs.writing_webview && runner.os != 'macOS')
         working-directory: desktop
         shell: bash
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           NO_STRIP: "true"
+          LIXITY_DESKTOP_BUILD_REVISION: ${{ github.sha }}
         run: |
           npx --yes @tauri-apps/cli@2.13.0 build --bundles "${{ matrix.bundles }}" -- --locked
           if [ "${{ runner.os }}" = "macOS" ] && [ -d "target/release/bundle/macos/Lixity.app" ]; then
@@ -126,7 +131,7 @@ jobs:
             --copy-to build/installers
 
       - name: Verify Linux DEB dependencies on clean Ubuntu
-        if: runner.os == 'Linux' && inputs.build_bundle == true
+        if: runner.os == 'Linux' && (inputs.build_bundle || inputs.writing_webview)
         timeout-minutes: 10
         shell: bash
         run: bash desktop/scripts/smoke_linux_deb.sh desktop/build/installers/*.deb
@@ -136,4 +141,44 @@ jobs:
         uses: ./.github/actions/upload-desktop-installers
         with:
           name: Lixity-Desktop-${{ matrix.archive }}
+          retention-days: 14
+
+      - name: Exercise writing in the installed Linux WebView
+        if: runner.os == 'Linux' && inputs.writing_webview
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          source=desktop/build/installers
+          manifest="$source/desktop-artifacts-x86_64-unknown-linux-gnu.json"
+          filename="$(jq -er '[.artifacts[] | select(.kind=="linux-deb")] | if length == 1 then .[0].filename else error("Expected one DEB") end' "$manifest")"
+          digest="$(jq -er --arg file "$filename" '.artifacts[] | select(.filename==$file).sha256' "$manifest")"
+          package="$source/$filename"
+          printf '%s  %s\n' "$digest" "$package" | sha256sum --strict -c -
+          sudo apt-get install -y --no-install-recommends \
+            xvfb xauth openbox xdotool dbus-x11 at-spi2-core \
+            python3-gi python3-pyatspi gir1.2-webkit2-4.1 iproute2 "./$package"
+          bash desktop/scripts/smoke_linux_webview.sh --writing \
+            "$package" "$digest" "$RUNNER_TEMP/lixity-writing-webview"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        if: runner.os == 'Windows' && inputs.writing_webview
+        with:
+          node-version: "24"
+
+      - name: Exercise writing in the installed Windows WebView
+        if: runner.os == 'Windows' && inputs.writing_webview
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          npm install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund \
+            --fetch-timeout=20000 --fetch-retries=1 playwright@1.65.1
+          node desktop/scripts/smoke_windows_webview.cjs desktop/build/installers \
+            "$GITHUB_SHA" "$RUNNER_TEMP/lixity-writing-webview"
+
+      - name: Upload native writing evidence
+        if: always() && runner.os != 'macOS' && inputs.writing_webview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Writing-WebView-${{ matrix.archive }}
+          path: ${{ runner.temp }}/lixity-writing-webview/
           retention-days: 14
