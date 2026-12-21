@@ -60,6 +60,7 @@ Apply the same human review, deterministic checks and licensing requirements.
 | Participant contact details, consent, session notes and recordings | Separate private study storage | Local only. Publish approved, de-identified findings separately when appropriate. |
 | Browser screenshots, traces and diagnostic scratch output | `.artifacts/` or `/tmp` | Local only; reviewed public examples are a separate deliberate addition |
 | Local outreach and marketing operations | Separate local storage, optionally linked through `outreach/` | Local only, ignored |
+| Upload copies of reviewed outreach attachments | `Publishing/<channel>/` in the checkout | Local only, ignored. Prepare the files from the chosen draft in the private Outreach dashboard. |
 | Private manuscripts, retained source material, applications, agreements, correspondence and backups | Separate private project storage | Local only, including exports and diagnostics derived from them |
 | Local-only copies needed in a checkout | A `private/` or `confidential/` directory | Ignored at any depth and excluded from Pages staging |
 | Credentials and signing material | A credential store or the service's private configuration | Public examples use placeholders |
