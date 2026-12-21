@@ -86,7 +86,7 @@ from .images import (
     resolve_image_reference,
     validate_image,
 )
-from .limits import MAX_IMAGE_ALT_CHARS, MAX_IMAGE_CAPTION_CHARS
+from .limits import MAX_IMAGE_ALT_CHARS, MAX_IMAGE_CAPTION_CHARS, MAX_SOURCE_PAGE_SIZE
 from .limits import (
     MAX_IMAGE_BYTES as MAX_IMAGE_BYTES,
 )
@@ -1718,6 +1718,38 @@ def purge(
 def list_sources(project: str | Path) -> dict[str, Any]:
     """List all active, non-withdrawn sources in the research project with their versions and metadata."""
     return _list_sources(Repository(project).snapshot())
+
+
+def list_sources_page(
+    project: str | Path, *, limit: int, offset: int, expected_snapshot: str | None = None,
+) -> dict[str, Any]:
+    """Return one bounded page of active sources from an accepted archive snapshot."""
+    if type(limit) is not int or not 1 <= limit <= MAX_SOURCE_PAGE_SIZE:
+        raise ResearchError(f"Limit must be an integer from 1 to {MAX_SOURCE_PAGE_SIZE}")
+    if type(offset) is not int or offset < 0:
+        raise ResearchError("Offset must be a non-negative integer")
+    if expected_snapshot is not None and (
+        not isinstance(expected_snapshot, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_snapshot)
+    ):
+        raise ResearchError("Expected snapshot must be a SHA-256 digest")
+    snapshot = Repository(project).snapshot()
+    if expected_snapshot is not None and snapshot.digest != expected_snapshot:
+        raise ResearchConflictError("Research snapshot changed; restart the source listing from the first page")
+    result = _list_sources(snapshot)
+    ordered = result["sources"]
+    ordered.sort(key=lambda source: (source["title"].casefold(), source["id"]))
+    total = len(ordered)
+    end = offset + limit
+    return {
+        **result,
+        "schema_version": "research-sources-page-local/1",
+        "sources": ordered[offset:end],
+        "snapshot": snapshot.digest,
+        "offset": offset,
+        "limit": limit,
+        "total": total,
+        "next_offset": end if end < total else None,
+    }
 
 
 def _list_sources(snapshot: Snapshot) -> dict[str, Any]:

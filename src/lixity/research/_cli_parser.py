@@ -7,6 +7,7 @@ from ..cli_help import GroupedHelpFormatter
 from ..site import docs_url
 from ..status import LANGUAGE_CHOICES
 from ._cli_input import REVISION_FIELDS
+from .limits import MAX_SOURCE_PAGE_SIZE, SOURCE_PAGE_SIZE
 
 OUTPUT_FORMATS: dict[str, tuple[tuple[str, ...], str]] = {
     "check-dossiers": (("json", "text"), "json"),
@@ -399,8 +400,11 @@ _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
     ),
     "sources": (
         "Omit a selector to list active sources; use show SOURCE_ID to inspect retained passages.\n"
-        "Human lists support pagination; JSON stays complete and rejects --pager/--limit/--offset.",
-        ("sources --project ./novel --format text", "sources show SOURCE_ID --project ./novel"),
+        "JSON lists are complete by default. To page through one archive state, use --limit or --offset,\n"
+        "then pass the returned next_offset and snapshot as --offset and --expected-snapshot.",
+        ("sources --project ./novel --format text", "sources show SOURCE_ID --project ./novel",
+         "sources --project ./novel --json --limit 25",
+         "sources --project ./novel --json --limit 25 --offset 25 --expected-snapshot SNAPSHOT"),
     ),
     "zotero": (
         "Read a configured local Zotero bridge without retaining attachments. Choose a library,\n"
@@ -479,7 +483,9 @@ _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
     ),
     "dossier-refresh-character": (
         "Preview the generated section of an existing character dossier without writing.\n"
-        "Review the staged body, then pass its preview_sha256 to apply the exact refresh.",
+        "Review the staged body, then pass its preview_sha256 to apply the exact refresh.\n"
+        "The preview is tied to the archive state. Review a fresh preview after any archive write,\n"
+        "including a refresh of another dossier.",
         ("dossier-refresh-character --project ./novel --dossier-id DOSSIER_ID",),
     ),
     "dossier-from-manuscript": (
@@ -572,7 +578,8 @@ _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
     "terms": (
         "Review configured terms in the manuscript, or explicitly edit a term profile in lixity.toml.\n"
         "--set-term/--delete-term write configuration; occurrence review does not accept evidence.",
-        ("terms --project ./novel draft.md --format text",),
+        ("terms --project ./novel draft.md --format text",
+         "terms --project ./novel --ambiguity-summary --format table"),
     ),
     "search": (
         "Search literal words in current source versions, or select authored records with --scope.\n"
@@ -933,6 +940,11 @@ def _add_terms_arguments(command: argparse.ArgumentParser, name: str) -> None:
         )
         term_edit = command.add_mutually_exclusive_group()
         term_edit.add_argument(
+            "--ambiguity-summary",
+            action="store_true",
+            help="Group ambiguous occurrences by term and chapter, with counts and first lines",
+        )
+        term_edit.add_argument(
             "--set-term",
             metavar="TERM",
             help="Create or update one term/prop profile in lixity.toml",
@@ -1280,15 +1292,18 @@ def _add_queries_arguments(command: argparse.ArgumentParser, name: str) -> None:
         command.add_argument(
             "--limit",
             type=int,
-            choices=range(1, 101),
-            metavar="1..100",
-            help="Sources per human-output page (default: 50; JSON remains complete)",
+            choices=range(1, MAX_SOURCE_PAGE_SIZE + 1),
+            metavar=f"1..{MAX_SOURCE_PAGE_SIZE}",
+            help=f"Sources per page (default: {SOURCE_PAGE_SIZE} when paging; also opts JSON into paging)",
         )
         command.add_argument(
             "--offset",
             type=_non_negative,
-            default=0,
-            help="Zero-based human-output page offset (default: 0)",
+            help="Zero-based page offset (default: 0; also opts JSON into paging)",
+        )
+        command.add_argument(
+            "--expected-snapshot",
+            help="Check the snapshot returned by a previous JSON page",
         )
 
 
@@ -1452,7 +1467,10 @@ def _add_media_context_arguments(command: argparse.ArgumentParser, name: str) ->
         _add_manuscript_argument(command)
         command.add_argument("--dossier-id", required=True, help="Existing generated character dossier UUID")
         command.add_argument("--language", help="Override the selected project's analysis language")
-        command.add_argument("--expected-preview-sha256", help="Apply the exact reviewed preview digest")
+        command.add_argument(
+            "--expected-preview-sha256",
+            help="Apply the exact reviewed preview; refresh it after any archive write",
+        )
         command.add_argument("--actor", default="local-author", help="Author attribution for the revision")
     elif name in ("dossier-drafts", "dossier-from-manuscript"):
         from .manuscript_drafts import DRAFT_KINDS

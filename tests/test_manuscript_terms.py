@@ -17,6 +17,7 @@ from lixity.research import api
 from lixity.research.repository import Repository
 from lixity.site_export import prepare_site
 from lixity.terms import _find_variant_spans
+from tests.research_support import capture_research
 
 
 class ManuscriptTermsTests(unittest.TestCase):
@@ -110,6 +111,51 @@ class ManuscriptTermsTests(unittest.TestCase):
         self.assertEqual(unicode_flagged[0]["term"], "STRASSE")
         self.assertEqual(unicode_flagged[0]["anchor"]["quote"], "Straße")
         self.assertIn("unicode_casefold_length", unicode_flagged[0]["ambiguity_reasons"])
+
+    def test_cli_ambiguity_summary_groups_existing_flags_and_shows_first_lines(self) -> None:
+        self.manuscript.write_text(
+            "## Chapter 1: Arrival\n\n"
+            "Mira carried a brass compass.\n\n"
+            "The brass compass was intact.\n\n"
+            "## Chapter 2: Departure\n\n"
+            "The brass compass lay next to the lantern.\n",
+            encoding="utf-8",
+        )
+        api.set_term_profiles(self.root, {"brass compass": {}, "compass": {}, "lantern": {}})
+        command = ("terms", "--project", str(self.root), str(self.manuscript), "--ambiguity-summary")
+        status, output, errors = capture_research(*command, "--json")
+        self.assertEqual((status, errors), (0, ""))
+        summary = json.loads(output)
+        default = api.review_manuscript_terms(self.root, self.manuscript)
+        self.assertEqual(summary["schema_version"], "research-terms-ambiguity-local/1")
+        self.assertEqual(summary["source_sha256"], default["source_sha256"])
+        self.assertEqual(summary["snapshot"], default["snapshot"])
+        self.assertEqual(summary["ambiguous_count"], 6)
+        self.assertNotIn("occurrences", summary)
+        self.assertEqual(
+            [(row["term"], row["chapter"], row["ambiguous_count"], row["first_line"]) for row in summary["groups"]],
+            [("brass compass", 1, 2, 3), ("brass compass", 2, 1, 9), ("compass", 1, 2, 3), ("compass", 2, 1, 9)],
+        )
+        status, output, errors = capture_research(*command, "--term", "compass", "--format", "table")
+        self.assertEqual((status, errors), (0, ""))
+        self.assertIn("3 flagged", output)
+        self.assertIn("First line", output)
+        self.assertIn("Departure", output)
+        self.assertNotIn("brass compass", output)
+
+    def test_cli_ambiguity_summary_reports_unavailable_measurement(self) -> None:
+        command = ("terms", "--project", str(self.root), str(self.manuscript), "--ambiguity-summary", "--json")
+        status, output, errors = capture_research(*command)
+        self.assertEqual((status, errors), (0, ""))
+        self.assertEqual(json.loads(output)["ambiguous_count"], 0)
+
+        self.manuscript.unlink()
+        status, output, errors = capture_research(*command)
+        self.assertEqual((status, errors), (0, ""))
+        summary = json.loads(output)
+        self.assertEqual(summary["source_state"], "missing")
+        self.assertIsNone(summary["ambiguous_count"])
+        self.assertEqual(summary["groups"], [])
 
     def test_nfc_paragraph_skips_unicode_probe_only_for_absent_targets(self) -> None:
         with patch("lixity.terms.unicodedata.normalize", wraps=unicodedata.normalize) as normalize:

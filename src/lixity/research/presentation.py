@@ -90,6 +90,31 @@ def geography_report(summary: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def term_ambiguity_summary(result: dict[str, Any]) -> dict[str, Any]:
+    """Group existing flags without guessing which term a passage means."""
+    groups: dict[tuple[str, int | None, str | None], dict[str, Any]] = {}
+    for hit in result["occurrences"]:
+        if not hit["ambiguous"]:
+            continue
+        key = (hit["term"], hit["chapter"], hit["chapter_title"])
+        group = groups.setdefault(key, {
+            "term": hit["term"],
+            "chapter": hit["chapter"],
+            "chapter_title": hit["chapter_title"],
+            "ambiguous_count": 0,
+            "first_line": hit["start_line"],
+        })
+        group["ambiguous_count"] += 1
+        group["first_line"] = min(group["first_line"], hit["start_line"])
+    return {
+        "schema_version": "research-terms-ambiguity-local/1",
+        **{key: result[key] for key in ("project_id", "snapshot", "archive_schema_version", "source_path",
+                                       "source_sha256", "source_state", "scope")},
+        "ambiguous_count": result["ambiguous_count"] if result["source_state"] == "available" else None,
+        "groups": sorted(groups.values(), key=lambda row: (row["term"].casefold(), row["term"], row["first_line"])),
+    }
+
+
 def manuscript_report(command: str, result: dict[str, Any], *, table: bool) -> str:
     """Render manuscript operations with the same safe terminal text boundary."""
     headers: tuple[str, ...]
@@ -113,6 +138,21 @@ def manuscript_report(command: str, result: dict[str, Any], *, table: bool) -> s
                     or "-",
                 ]
                 for t in result.get("terms", [])
+            ]
+        elif result["schema_version"] == "research-terms-ambiguity-local/1":
+            count = result["ambiguous_count"]
+            status = f"{count} flagged" if count is not None else f"source {result['source_state']}"
+            heading = f"Ambiguous manuscript terms: {result['source_path']} ({status})"
+            headers = ("Term", "Chapter", "Occurrences", "First line")
+            rows = [
+                [
+                    group["term"],
+                    f"{group['chapter']}: {group['chapter_title'] or ''}".strip(": ")
+                    if group["chapter"] is not None else group["chapter_title"] or "-",
+                    group["ambiguous_count"],
+                    group["first_line"],
+                ]
+                for group in result["groups"]
             ]
         else:
             summary = result.get("summary") or {}

@@ -511,11 +511,61 @@ class TestResearchCliOutput(unittest.TestCase):
             _, beyond, _ = self.capture("sources", "--project", "/synthetic", "--format", "md", "--offset", "500")
             self.assertIn("No sources at offset 500", beyond)
 
+    def test_json_sources_page_has_stable_order_and_rejects_a_stale_snapshot(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            api.init(root, title="Synthetic archive")
+            sources = []
+            for index, title in enumerate(("Dock", "anchor", "Anchor", "Ledger")):
+                source = root / f"source-{index}.txt"
+                source.write_text(f"Synthetic source number {index}.", encoding="utf-8")
+                captured = api.ingest(root, source, title=title, allow_retention=True)
+                sources.append((title.casefold(), captured["source_id"]))
+            command = ("sources", "--project", str(root), "--json")
+            status, output, errors = self.capture(*command, "--limit", "2")
+            self.assertEqual((status, errors), (0, ""))
+            first = json.loads(output)
+            self.assertEqual(first["schema_version"], "research-sources-page-local/1")
+            self.assertEqual((first["offset"], first["limit"], first["total"], first["next_offset"]), (0, 2, 4, 2))
+            self.assertRegex(first["snapshot"], r"^[0-9a-f]{64}$")
+            continuation = ("--limit", "2", "--offset", str(first["next_offset"]),
+                            "--expected-snapshot", first["snapshot"])
+            status, output, errors = self.capture(*command, *continuation)
+            self.assertEqual((status, errors), (0, ""))
+            second = json.loads(output)
+            self.assertEqual(second["snapshot"], first["snapshot"])
+            self.assertIsNone(second["next_offset"])
+            self.assertEqual(
+                [source["id"] for source in first["sources"] + second["sources"]],
+                [identifier for _, identifier in sorted(sources)],
+            )
+
+            for offset, count in (("0", 4), ("4", 0)):
+                status, output, errors = self.capture(*command, "--offset", offset)
+                self.assertEqual((status, errors), (0, ""))
+                page = json.loads(output)
+                self.assertEqual(page["schema_version"], "research-sources-page-local/1")
+                self.assertEqual(page["limit"], 50)
+                self.assertEqual(len(page["sources"]), count)
+                self.assertIsNone(page["next_offset"])
+
+            api.create_dossier(root, "Working notes", "An unrelated accepted archival change.")
+            status, output, errors = self.capture(*command, *continuation)
+            self.assertNotEqual(status, 0)
+            self.assertEqual(output, "")
+            self.assertIn("restart the source listing from the first page", errors)
+
     def test_invalid_paging_and_json_pager_do_not_call_archive(self):
-        with patch.object(api, "list_sources") as listing, patch.object(api, "audit") as audit:
-            for arguments in (("sources", "--limit", "1"), ("sources", "--offset", "1"),
-                              ("sources", "--pager"), ("audit", "--pager"),
-                              ("sources", "--source-id", "urn:uuid:source", "--format", "text", "--limit", "1")):
+        with (patch.object(api, "list_sources") as listing, patch.object(api, "list_sources_page") as page,
+              patch.object(api, "get_source") as detail, patch.object(api, "audit") as audit):
+            for arguments in (
+                ("sources", "--pager"),
+                ("audit", "--pager"),
+                ("sources", "--source-id", "urn:uuid:source", "--format", "text", "--limit", "1"),
+                ("sources", "--source-id", "urn:uuid:source", "--offset", "0"),
+                ("sources", "--expected-snapshot", "a" * 64),
+                ("sources", "--format", "text", "--offset", "1", "--expected-snapshot", "a" * 64),
+            ):
                 with self.subTest(arguments=arguments):
                     command, *flags = arguments
                     status, output, errors = self.capture(command, "--project", "/synthetic", *flags)
@@ -523,6 +573,8 @@ class TestResearchCliOutput(unittest.TestCase):
                     self.assertEqual(output, "")
                     self.assertTrue(errors)
             listing.assert_not_called()
+            page.assert_not_called()
+            detail.assert_not_called()
             audit.assert_not_called()
         for flags in (("--limit", "0"), ("--limit", "101"), ("--offset", "-1")):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:

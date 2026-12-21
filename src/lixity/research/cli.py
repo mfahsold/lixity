@@ -24,7 +24,7 @@ from ._cli_parser import OUTPUT_FORMATS as OUTPUT_FORMATS
 from ._cli_parser import command_metadata as command_metadata
 from ._cli_parser import configure as configure
 from ._cli_revisions import _dossier_list_options, _revision_action, _revision_diff_text
-from .limits import MAX_IMAGE_BYTES
+from .limits import MAX_IMAGE_BYTES, SOURCE_PAGE_SIZE
 
 
 def _resolve_manuscript_input(args: argparse.Namespace) -> None:
@@ -338,20 +338,16 @@ def _validate_operation(args: argparse.Namespace) -> int | None:
             file=sys.stderr,
         )
         return 2
-    if command in ("sources", "audit"):
-        human = getattr(args, "format", "json") != "json"
-        paginated = getattr(args, "limit", None) is not None or getattr(args, "offset", 0) != 0
-        if not human and (getattr(args, "pager", False) or paginated):
-            print(
-                "[error] --pager, --limit and --offset require --format text or md; JSON output remains complete",
-                file=sys.stderr,
-            )
+    if command in ("sources", "audit") and args.format == "json" and args.pager:
+        print("[error] --pager requires --format text or md", file=sys.stderr)
+        return 2
+    if command == "sources":
+        paginated = args.limit is not None or args.offset is not None
+        if args.source_id and (paginated or args.expected_snapshot is not None):
+            print("[error] Paging options apply to source lists, not source details", file=sys.stderr)
             return 2
-        if paginated and getattr(args, "source_id", None):
-            print(
-                "[error] --limit and --offset apply to source lists, not --source-id details",
-                file=sys.stderr,
-            )
+        if args.expected_snapshot is not None and (args.format != "json" or not paginated):
+            print("[error] --expected-snapshot requires JSON source paging with --limit or --offset", file=sys.stderr)
             return 2
     return None
 
@@ -756,6 +752,10 @@ def _run_terms(args: argparse.Namespace) -> dict[str, Any] | int:
             term=getattr(args, "term", None),
             language=args.language,
         )
+        if args.ambiguity_summary:
+            from .presentation import term_ambiguity_summary
+
+            return term_ambiguity_summary(result)
     return result
 
 
@@ -1128,10 +1128,13 @@ def _run_sources(args: argparse.Namespace) -> dict[str, Any] | int:
     from . import api
 
     if getattr(args, "source_id", None):
-        result = api.get_source(args.project, args.source_id)
-    else:
-        result = api.list_sources(args.project)
-    return result
+        return api.get_source(args.project, args.source_id)
+    if args.format == "json" and (args.limit is not None or args.offset is not None):
+        return api.list_sources_page(
+            args.project, limit=args.limit or SOURCE_PAGE_SIZE, offset=args.offset or 0,
+            expected_snapshot=args.expected_snapshot,
+        )
+    return api.list_sources(args.project)
 
 
 def _run_review(args: argparse.Namespace) -> dict[str, Any] | int:
@@ -1631,7 +1634,7 @@ def _print_result(args: argparse.Namespace, result: dict[str, Any]) -> int:
         markdown = args.format == "md"
         if command == "sources":
             report = source_report(
-                result, markdown=markdown, limit=args.limit or 50, offset=args.offset
+                result, markdown=markdown, limit=args.limit or SOURCE_PAGE_SIZE, offset=args.offset or 0
             )
         else:
             report = audit_report(result, markdown=markdown)

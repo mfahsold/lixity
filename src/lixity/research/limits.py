@@ -1,6 +1,8 @@
 """Shared size limits for input blobs and structured research objects."""
 
 MAX_SOURCE_BYTES = 2 * 1024 * 1024
+SOURCE_PAGE_SIZE = 50
+MAX_SOURCE_PAGE_SIZE = 100
 MAX_IMAGE_BYTES = 16 * 1024 * 1024
 MAX_IMAGE_PIXELS = 64_000_000
 MAX_IMAGE_ALT_CHARS = 1000
