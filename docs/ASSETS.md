@@ -74,14 +74,15 @@ that language. Use the image or MP4 when uploading media directly.
 headlines, the master mark and the actual light workspace screenshots. The
 cards are the homepages' social link previews. The
 [Warehouse 4 series](blog/index.html) uses localized 1200 × 630 covers in
-`assets/writing/warehouse-4-*-cover-{en,de}.png`. They combine AI-generated
-illustrations of the fictional scenes with the canonical mark and editorial
-typography using `scripts/render_share_cards.cjs`. Screenshots and film
-posters in the articles show the Lixity workflows. Update the image,
-dimensions and localized description in Open Graph, Twitter and BlogPosting
-metadata together. Run `make docs-sync` after updating a card, then check the
-link and preview using `make pages-preview`. Some social platforms cache
-preview images.
+`assets/writing/warehouse-4-*-cover-{en,de}.png`. The illustrated layout in
+`scripts/render_share_cards.cjs` combines AI-generated scenes with the
+canonical mark, the light product palette and a localized line naming the
+writing task. Pass the art as `illustration` and the localized task as
+`subtitle`. Screenshots and film posters in the articles show the Lixity
+workflows. Keep the image, dimensions and localized description in sync
+across Open Graph, Twitter and BlogPosting metadata. Run `make docs-sync`
+after updating a card, then check the link and preview using
+`make pages-preview`. Some social platforms cache preview images.
 
 The reviewed hero WebP and its 1440 px derivative serve the homepage. The
 localized social cards serve link metadata. The research section uses the

@@ -1,11 +1,16 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const {launchChromium} = require('./browser_tools.cjs');
 
 const viewport = {width: 1200, height: 630};
+const designTokens = fs.readFileSync(
+  path.join(__dirname, '../src/lixity/ui/assets/design-tokens.css'), 'utf8',
+);
 const template = `<!doctype html>
 <meta charset="utf-8">
 <style>
+  ${designTokens}
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -35,8 +40,40 @@ const template = `<!doctype html>
     border-radius: 12px;
     box-shadow: 0 20px 50px #0a1025b3;
   }
+  .subtitle { display: none; }
+  .illustrated {
+    color-scheme: light;
+    color: var(--fg);
+    background: var(--bg-light);
+    grid-template-columns: 44% minmax(0, 1fr);
+    padding: 0;
+    gap: 0;
+  }
+  .illustrated .text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100%;
+    padding: 70px 38px 70px 60px;
+  }
+  .illustrated .brand { font-size: 41px; font-weight: 720; letter-spacing: -.035em; }
+  .illustrated .brand img { width: 58px; height: 58px; }
+  .illustrated h1 { margin-top: 40px; font-size: 68px; line-height: 1.04; }
+  .illustrated .subtitle {
+    display: block;
+    margin: 22px 0 0;
+    color: var(--accent);
+    font: 650 25px/1.26 system-ui, sans-serif;
+  }
+  .illustrated .workspace {
+    height: 100vh;
+    object-fit: cover;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
 </style>
-<div class="text"><div class="brand"><img alt="">Lixity</div><h1></h1></div>
+<div class="text"><div class="brand"><img alt="">Lixity</div><h1></h1><p class="subtitle"></p></div>
 <img class="workspace" alt="">
 `;
 
@@ -51,20 +88,27 @@ async function main() {
     const page = await browser.newPage({viewport, deviceScaleFactor: 1});
     await page.setContent(template);
     const logo = dataUrl(mark, 'image/svg+xml');
-    for (const {language, headline, screenshot, output} of jobs) {
-      const fits = await page.evaluate(async ({language, headline, logo, workspace}) => {
+    for (const {language, headline, screenshot, illustration, subtitle, output} of jobs) {
+      const illustrated = Boolean(illustration);
+      assert.ok(!illustrated || subtitle, 'Illustrated covers need a localized subtitle');
+      const fits = await page.evaluate(async ({language, headline, logo, artwork, illustrated, subtitle}) => {
         document.documentElement.lang = language;
+        document.body.classList.toggle('illustrated', illustrated);
         document.querySelector('h1').textContent = headline;
+        document.querySelector('.subtitle').textContent = subtitle || '';
         const images = [...document.images];
-        [images[0].src, images[1].src] = [logo, workspace];
+        [images[0].src, images[1].src] = [logo, artwork];
         await Promise.all([document.fonts.ready, ...images.map(img => img.decode())]);
-        return [...document.body.children].every(element => {
+        const content = illustrated
+          ? document.querySelectorAll('.text > *')
+          : document.body.children;
+        return [...content].every(element => {
           const box = element.getBoundingClientRect();
           return box.top >= 60 && box.bottom <= innerHeight - 60 &&
             box.left >= 54 && box.right <= innerWidth - 54 && element.scrollWidth <= box.width + 1;
         });
-      }, {language, headline, logo, workspace: dataUrl(screenshot, 'image/png')});
-      assert.ok(fits, `Text and screenshot must fit inside the ${language} card`);
+      }, {language, headline, logo, illustrated, subtitle, artwork: dataUrl(illustration || screenshot, 'image/png')});
+      assert.ok(fits, `Content must fit inside the ${language} card`);
       await page.screenshot({path: output, animations: 'disabled'});
     }
   } finally {
