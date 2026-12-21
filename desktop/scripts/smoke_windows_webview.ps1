@@ -236,7 +236,10 @@ public static class LixityTestWindows {
     $dot = [char]0x00b7
     Invoke-Control -Name "2 $dot Departure $dot " -MatchPrefix
     Invoke-Control -Name "Show in manuscript $dot Closing $dot Chapters 2 $dot " -MatchPrefix
-    $null = Wait-For 'the closing evidence toolbar' { Find-Control -Name "Closing $dot " -MatchPrefix }
+    $null = Wait-For 'the closing evidence toolbar' {
+        $toolbar = Find-Control -Id 'motif-selection-bar'
+        $toolbar -and $toolbar.Current.Name.StartsWith("Closing $dot ")
+    }
     Save-WindowCapture 'closing-evidence'
 
     $result.stage = 'editor keyboard and selection'
@@ -284,6 +287,7 @@ public static class LixityTestWindows {
 } catch {
     $result.failure = $_.Exception.Message
     if ($appProcess -and !$appProcess.HasExited) {
+        try { Save-WindowCapture 'failure' } catch { Write-Warning 'The failure screenshot could not be captured.' }
         $result.windowTitle = $appProcess.MainWindowTitle
         $window = Project-Window
         if ($window) {
@@ -305,7 +309,16 @@ public static class LixityTestWindows {
         if (!$appProcess.WaitForExit(3000)) { $appProcess.Kill(); $appProcess.WaitForExit() }
     }
     Write-Evidence 'result.json' $result
-    Remove-Item -LiteralPath $project -Recurse -Force
+    # WebView2 can briefly retain profile locks after the desktop process exits.
+    for ($attempt = 0; $attempt -lt 10; $attempt++) {
+        try {
+            Remove-Item -LiteralPath $project -Recurse -Force
+            break
+        } catch {
+            if ($attempt -eq 9) { Write-Warning 'The disposable runner still holds the synthetic project open.' }
+            else { Start-Sleep -Milliseconds 300 }
+        }
+    }
 }
 
 Write-Host 'Installed Windows WebView2 writing journey passed.'
