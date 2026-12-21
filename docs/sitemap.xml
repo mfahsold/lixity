@@ -235,10 +235,26 @@
   <url>
     <loc>https://lixity.de/blog/lixity-095-corrected-customs-record.html</loc>
     <lastmod>2026-12-21</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/manuscript-revise-en.webp</video:thumbnail_loc>
+      <video:title>Follow the linked correction</video:title>
+      <video:description>Open Research on the paragraph, then read the customs correction under Source quotations.</video:description>
+      <video:content_loc>https://lixity.de/videos/manuscript-revise-en.mp4</video:content_loc>
+      <video:duration>16</video:duration>
+      <video:publication_date>2026-12-21</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://lixity.de/blog/lixity-095-corrected-customs-record-de.html</loc>
     <lastmod>2026-12-21</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/manuscript-revise-de.webp</video:thumbnail_loc>
+      <video:title>Die verknüpfte Zollberichtigung lesen</video:title>
+      <video:description>Öffne Recherche am Absatz und sieh dir unter Quellenzitate die gespeicherte Berichtigung an.</video:description>
+      <video:content_loc>https://lixity.de/videos/manuscript-revise-de.mp4</video:content_loc>
+      <video:duration>16</video:duration>
+      <video:publication_date>2026-12-21</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://lixity.de/blog/englische-lesefassung-sprachrunde-de.html</loc>
@@ -417,17 +433,49 @@
   <url>
     <loc>https://lixity.de/blog/start-a-manuscript.html</loc>
     <lastmod>2026-12-21</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/manuscript-start-en.webp</video:thumbnail_loc>
+      <video:title>Reopen the saved draft</video:title>
+      <video:description>Close Write and find the Office paragraph after reopening the project.</video:description>
+      <video:content_loc>https://lixity.de/videos/manuscript-start-en.mp4</video:content_loc>
+      <video:duration>14</video:duration>
+      <video:publication_date>2026-12-21</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://lixity.de/blog/manuskript-beginnen-de.html</loc>
     <lastmod>2026-12-21</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/manuscript-start-de.webp</video:thumbnail_loc>
+      <video:title>Das gespeicherte Manuskript wieder öffnen</video:title>
+      <video:description>Nach dem Schließen des Schreibmodus öffnet Lixity dasselbe Projekt. Im zweiten Kapitel steht der Satz aus dem Kontor.</video:description>
+      <video:content_loc>https://lixity.de/videos/manuscript-start-de.mp4</video:content_loc>
+      <video:duration>14</video:duration>
+      <video:publication_date>2026-12-21</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://lixity.de/blog/manuscript-to-reader.html</loc>
     <lastmod>2026-12-21</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/manuscript-finish-en.webp</video:thumbnail_loc>
+      <video:title>Check one chapter and open the copy</video:title>
+      <video:description>Set the chapter limit, run the export check and see the revised opening in the unpacked reading copy.</video:description>
+      <video:content_loc>https://lixity.de/videos/manuscript-finish-en.mp4</video:content_loc>
+      <video:duration>16</video:duration>
+      <video:publication_date>2026-12-21</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://lixity.de/blog/lesefassung-teilen-de.html</loc>
     <lastmod>2026-12-21</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/manuscript-finish-de.webp</video:thumbnail_loc>
+      <video:title>Ein Kapitel prüfen und die Lesekopie öffnen</video:title>
+      <video:description>Setze die Kapitelgrenze, prüfe den Export und lies den überarbeiteten Einstieg im entpackten ZIP.</video:description>
+      <video:content_loc>https://lixity.de/videos/manuscript-finish-de.mp4</video:content_loc>
+      <video:duration>16</video:duration>
+      <video:publication_date>2026-12-21</video:publication_date>
+    </video:video>
   </url>
 </urlset>

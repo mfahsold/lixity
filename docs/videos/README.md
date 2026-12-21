@@ -108,6 +108,27 @@ English film. Pass `--reuse-capture` to rebuild from verified takes. The
 five cues come from `literary-review-timing.json`. Raw takes, editable FilmCraft
 projects and export receipts stay in `.artifacts/filmcraft/literary-review/`.
 
+### From first line to reading copy
+
+The [blog series](../blog/index.html) uses three short films in English and
+German. Each film comes from a distinct checked action in a disposable copy
+of Warehouse 4. The article provides the full written path, exact example
+text and stills that can be inspected without playback. The films use native
+controls, matching WebVTT tracks and posters made from their own frames.
+
+| Stem | Starting state | Confirming result |
+| --- | --- | --- |
+| `manuscript-start` | Both chapters in Write and the local save confirmed | Close writing, reopen the same project and find the Office paragraph |
+| `manuscript-revise` | The paragraph linked to the customs correction in the browser example | Open Research and Source quotations and read the retained correction |
+| `manuscript-finish` | Reading website dialog with the selected background profile | Cap the export at chapter one, check the scope and open the unpacked ZIP in the browser |
+
+Keep the German and English interface captures separate. Before recording the
+last shot, check that the revised opening is present, chapter two is absent
+from the delivered files, and the original project still contains chapter two.
+Raw takes, editable FilmCraft sequences and review frames for this series are
+local under `.artifacts/filmcraft/writing-series/`. Publish reviewed MP4s using
+the [media asset delivery workflow](#release-asset-storage).
+
 ## Localized homepage films
 
 The German, French, Spanish, Italian, Dutch and Portuguese homepages play a

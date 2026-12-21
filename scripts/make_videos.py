@@ -95,12 +95,18 @@ WALKTHROUGHS: tuple[tuple[str, str, int, int | None], ...] = (
     ("editorial-loop", "13.4", 2_000_000, None),
 )
 LOCALIZED_TOUR_LANGUAGES = tuple(language for language in DEMOS if language != "en")
+MANUSCRIPT_FILM_STEMS = tuple(
+    f"manuscript-{stage}-{language}"
+    for stage in ("start", "revise", "finish")
+    for language in ("en", "de")
+)
 PUBLIC_VIDEO_FILES = {
     "README.md", "product-tour.mp4", "product-tour.webm", "product-tour.webp",
     "editorial-loop-de.vtt", "warehouse-4-evidence-de.vtt",
     PORTRAIT_MASTER, PORTRAIT_POSTER, LANDSCAPE_SOCIAL,
     *(f"literary-review-{language}.{suffix}"
       for language in ("en", "de") for suffix in ("mp4", "webp", "vtt")),
+    *(f"{stem}.{suffix}" for stem in MANUSCRIPT_FILM_STEMS for suffix in ("mp4", "webp", "vtt")),
     *(f"{name}.{suffix}" for name, _, _, max_gif in WALKTHROUGHS
       for suffix in (("mp4", "gif", "png") if max_gif is not None else ("mp4", "png"))),
     *(f"{DEMOS[language].tour_asset_stem}.{suffix}"
