@@ -181,20 +181,15 @@ jobs:
           bash desktop/scripts/smoke_linux_webview.sh --writing \
             "$package" "$digest" "$RUNNER_TEMP/lixity-writing-webview"
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        if: runner.os == 'Windows' && env.CHECK_WRITING == 'true'
-        with:
-          node-version: "24"
-
       - name: Exercise writing in the installed Windows WebView
         if: runner.os == 'Windows' && env.CHECK_WRITING == 'true'
         timeout-minutes: 8
-        shell: bash
+        shell: powershell
         run: |
-          npm install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund \
-            --fetch-timeout=20000 --fetch-retries=1 playwright@1.65.1
-          node desktop/scripts/smoke_windows_webview.cjs desktop/build/installers \
-            "$GITHUB_SHA" "$RUNNER_TEMP/lixity-writing-webview"
+          & ./desktop/scripts/smoke_windows_webview.ps1 `
+            -InstallerDirectory desktop/build/installers `
+            -ExpectedRevision $env:GITHUB_SHA `
+            -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'lixity-writing-webview')
 
       - name: Upload native writing evidence
         if: always() && env.CHECK_WRITING == 'true'
