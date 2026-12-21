@@ -132,7 +132,7 @@ def _has_painted_detail(pixbuf: Any) -> bool:
 
 
 def _has_returned_highlight(pixbuf: Any) -> bool:
-    """Find a run of the rendered return-highlight color inside the final chapter."""
+    """Find a run of the rendered return-highlight color in the reopened paragraph."""
     data = pixbuf.get_pixels()
     stride = pixbuf.get_rowstride()
     channels = pixbuf.get_n_channels()
@@ -209,7 +209,7 @@ def _writing_journey(wait_for: Any, click: Any, output: Path) -> None:
 
     click(wait_for("writing-close", "Close writing", button=True))
     wait_for("writing-returned-inspector", "Paragraph details", exact=True)
-    wait_for("writing-returned-anchor", f"3. {WRITING_FINAL_CHAPTER}", exact=True, highlight=True)
+    wait_for("writing-returned-anchor", WRITING_ANCHOR, exact=True, highlight=True)
     line = expected[:expected.index(WRITING_ANCHOR.encode())].count(b"\n") + 1
     print(json.dumps({"writing_expected_return_line": line, "writing_return_highlight_painted": True}), flush=True)
 
@@ -274,9 +274,13 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
         rows = []
         while time.monotonic() < deadline:
             rows = list(_descendants(pyatspi.Registry.getDesktop(0)))
-            for _, role, text, node in rows:
-                if highlight and role != "document frame":
-                    continue
+            for _, role, accessible_text, node in rows:
+                text = accessible_text
+                if highlight:
+                    if role not in ("page", "paragraph", "suggestion", "text"):
+                        continue
+                    # The accessible paragraph can end with its embedded tools button.
+                    text = accessible_text.replace("\ufffc", "").strip()
                 if button and role not in ("push button", "toggle button"):
                     continue
                 if prefix:
