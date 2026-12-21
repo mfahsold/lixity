@@ -2,9 +2,10 @@
 
 [Documentation map](README.md) · [Install Lixity](INSTALLATION.md) · [Workspace manual](WORKSPACE.md)
 
-Open a draft you already have or start with an editable copy of the
-example novel. If you haven’t installed Lixity yet, you can
-[try a short revision in your browser](#try-a-revision-before-opening-a-project).
+Start a manuscript, open a draft or make an editable copy of the example
+novel. The [Warehouse 4 walkthrough](blog/index.html) follows the same story
+from its first lines to a checked reading copy. If you haven’t installed
+Lixity yet, [try a short revision in your browser](#try-a-revision-before-opening-a-project).
 
 <a id="the-journey-at-a-glance"></a>
 <a id="see-a-finished-example-first"></a>
@@ -14,7 +15,7 @@ example novel. If you haven’t installed Lixity yet, you can
 | --- | --- |
 | A folder where you already work | Choose **Open a project folder**, select the folder containing your manuscript, and confirm in the form. From an open workspace, use **Project actions → Open Project**. |
 | A file to copy into a new project | Choose **Import a manuscript** on the welcome screen, or **Project actions → New Project → Import manuscript**. Lixity previews a Word, Markdown, or plain-text file before copying it. |
-| A new manuscript | Choose **Start writing**, enter a title and manuscript language, and create the project. From an open workspace, use **Project actions → New Project → Start new manuscript**. |
+| A new manuscript | Choose **Start writing**, enter a title and manuscript language, and create the project. [Write two chapters and reopen the saved draft](blog/start-a-manuscript.html). |
 | An example to explore first | Choose **Try the example offline** in the desktop or local browser app to create an editable local copy with sources. A German workspace opens the German manuscript when bundled. Other languages use the English sample. |
 
 If you have worked here before, choose a recent project at the top.
@@ -32,6 +33,10 @@ unchanged until you explicitly save. If you already created the example,
 **Open a project folder** reopens your copy. In the desktop app, new and
 imported manuscripts use a new folder under `~/Lixity` by default; check the
 proposed folder in the form and change it before creating the project.
+
+In an existing workspace, open **Project actions → New Project** and choose
+**Start new manuscript** to begin another project. In **Write**,
+**Saved locally** confirms that the draft reached the project file.
 
 ## Try a revision before opening a project
 
