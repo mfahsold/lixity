@@ -6,6 +6,9 @@ Lixity does not transfer rights to your manuscript, research or book. A
 separate written commercial license is available for Lixity-owned code.
 [Full AGPL text](https://github.com/mfahsold/lixity/blob/main/LICENSE).
 
+The compact `AGPL-3.0` label in GitHub and the app names the license family.
+The package metadata declares `AGPL-3.0-or-later`.
+
 ## Sharing or integrating Lixity
 
 When you convey Lixity, preserve the applicable license and copyright notices
@@ -20,8 +23,10 @@ If you need proprietary integration or other terms beyond those the AGPL
 permits, [contact the maintainer](mailto:mfahsold@googlemail.com?subject=Lixity%20Commercial%20License)
 with the intended use and distribution.
 
-Releases through v0.3.0 carried the earlier
+The current release line has used AGPL-3.0-or-later since v0.4.0. The v0.3.0
+release and the older 1.x through 3.x releases carried the
 [Lixity Non-Commercial License 1.0](https://github.com/mfahsold/lixity/blob/main/licenses/historical/LICENSE-LNCL-1.0).
+The [release history](releases/README.md) explains the numbering reset.
 
 ## Project funding
 

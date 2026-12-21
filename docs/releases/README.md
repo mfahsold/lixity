@@ -7,13 +7,11 @@ Match the desktop preview and its build receipt by source commit.
 
 ## One supported line: 0.x until the 4.0 gates pass
 
-Lixity is not finished yet, so the supported line stays **0.x** (currently
-v0.9.4). Within 0.x, a **minor** increment ships user-visible changes and a
-**patch** increment ships fixes, documentation, and maintenance. Only the
-latest 0.x release is the supported preview; older 0.x releases remain
-available as downloads but are not maintained separately. Desktop preview
-builds identify themselves by source commit and build receipt, not by a
-second version line.
+The supported preview line is **0.x**. Within 0.x, a **minor** increment ships
+user-visible changes and a **patch** increment ships fixes, documentation, and
+maintenance. Only the latest 0.x release receives maintenance. Earlier 0.x
+releases remain available as downloads. The source commit and build receipt
+identify each desktop preview build within that version line.
 
 The 1.x through 3.x tags (v1.0.0 to v3.0.1) predate the current line and are
 historical. They are **burned**: their numbers must not be reused, because
