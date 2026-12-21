@@ -84,8 +84,7 @@ may know who used to sit at the table. A listener joining at breakfast
 has only the third plate to go on.
 
 A writer can search earlier mentions and compare saved wording. The
-development build also has a dialog to [review an excerpt](USAGE.md#review-changes-and-prepare-an-excerpt).
-Desktop preview 0.9.5 does not include that dialog.
+current desktop preview also has a dialog to [review an excerpt](USAGE.md#review-changes-and-prepare-an-excerpt).
 The writer chooses the passage and checks the exact copy others will see.
 
 For future improvements, test whether a writer can prepare a short reading

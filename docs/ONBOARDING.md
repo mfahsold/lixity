@@ -141,10 +141,8 @@ can show older labels. [Check your installed version](INSTALLATION.md#cli-curren
    count. Ask whether the sentence's connections are clear when you read it
    within its paragraph. Use **How it’s measured** for the full method.
 
-**Try a cut in the [online demo](demo/report.html) or a development build.**
-If you use desktop preview 0.9.5, you can read the same paragraph aloud
-twice, skipping the second sentence on the second reading. The preview
-installer does not include **Hide sentence**.
+**Try a cut in the [online demo](demo/report.html) or the
+[current desktop preview](guides/installation.html#desktop).**
 
 In the first paragraph of Warehouse 4, open the second sentence under
 **Sentence length** and try **Hide sentence** in the paragraph preview.

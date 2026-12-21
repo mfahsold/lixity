@@ -17,8 +17,8 @@
 
 The checker confirms file integrity against the list. Publisher trust depends
 on the platform's signing checks. The download page reads two machine-readable
-catalogs: `docs/desktop-test-build.json` lists the active `v0.9.5` preview
-installers (ad hoc signed on macOS, unsigned on Windows), while
+catalogs: `docs/desktop-test-build.json` lists the active preview installers
+(ad hoc signed on macOS, unsigned on Windows), while
 `docs/desktop-downloads.json` is reserved for signed/notarized stable releases
 and intentionally stays empty until those builds ship. Use the
 [published browser app and CLI](#cli-current-release) as an alternative.
