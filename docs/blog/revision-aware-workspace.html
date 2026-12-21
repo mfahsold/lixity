@@ -1,145 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="auto">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Which draft did that note belong to? | Lixity</title>
-<meta name="description" content="What Lixity saves when a paragraph changes, and how to tell whether an old observation still fits."/>
-<link rel="canonical" href="https://lixity.de/blog/revision-aware-workspace.html"/>
-<link rel="icon" href="../assets/mark.svg" type="image/svg+xml"/>
-<link rel="stylesheet" href="../assets/site.css"/>
-<script src="../assets/site.js" defer></script>
-<meta property="og:type" content="article"/>
-<meta property="og:title" content="Which draft did that note belong to? | Lixity"/>
-<meta property="og:description" content="What Lixity saves when a paragraph changes, and how to tell whether an old observation still fits."/>
-<meta property="og:url" content="https://lixity.de/blog/revision-aware-workspace.html"/>
-<meta property="og:site_name" content="Lixity"/>
-<meta property="og:image" content="https://lixity.de/screenshots/dashboard-light.png"/>
-<meta property="og:image:secure_url" content="https://lixity.de/screenshots/dashboard-light.png"/>
-<meta property="og:image:type" content="image/png"/>
-<meta property="og:image:width" content="2960"/>
-<meta property="og:image:height" content="1392"/>
-<meta property="og:image:alt" content="Lixity's continuous manuscript reading workspace"/>
-<meta property="article:author" content="Matthias Fahsold"/>
-<meta property="article:section" content="Manuscript analysis"/>
-<meta property="article:published_time" content="2026-11-11T00:00:00Z"/>
-<meta property="article:modified_time" content="2026-12-16T00:00:00Z"/>
-<meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="Which draft did that note belong to? | Lixity"/>
-<meta name="twitter:description" content="What Lixity saves when a paragraph changes, and how to tell whether an old observation still fits."/>
-<meta name="twitter:image" content="https://lixity.de/screenshots/dashboard-light.png"/>
-<meta name="twitter:image:alt" content="Lixity's continuous manuscript reading workspace"/>
-<link rel="alternate" type="text/markdown" href="revision-aware-workspace.html.md" title="Markdown version of this page"/>
-<link rel="alternate" type="text/plain" href="../llms.txt" title="Automation summary"/>
-<link rel="alternate" type="application/atom+xml" href="feed.xml" title="Lixity blog feed"/>
-<link rel="help" href="../AGENTS.md" title="CLI, Python and HTTP interface contracts"/>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": [
-    "BlogPosting",
-    "TechArticle"
-  ],
-  "headline": "Which draft did that note belong to?",
-  "description": "What Lixity saves when a paragraph changes, and how to tell whether an old observation still fits.",
-  "url": "https://lixity.de/blog/revision-aware-workspace.html",
-  "mainEntityOfPage": "https://lixity.de/blog/revision-aware-workspace.html",
-  "inLanguage": "en",
-  "datePublished": "2026-11-11",
-  "dateModified": "2026-12-16",
-  "author": {
-    "@type": "Person",
-    "name": "Matthias Fahsold",
-    "url": "https://github.com/mfahsold"
-  },
-  "isPartOf": {
-    "@type": "Blog",
-    "name": "Lixity blog",
-    "url": "https://lixity.de/blog/index.html"
-  },
-  "image": {
-    "@type": "ImageObject",
-    "url": "https://lixity.de/screenshots/dashboard-light.png",
-    "width": 2960,
-    "height": 1392,
-    "caption": "Lixity's continuous manuscript reading workspace"
-  }
-}
-</script>
+<title>Compare two drafts in Lixity | Lixity</title>
+<meta name="robots" content="noindex,follow"/>
+<link rel="canonical" href="https://lixity.de/guides/compare-novel-drafts.html"/>
+<meta http-equiv="refresh" content="0; url=../guides/compare-novel-drafts.html"/>
+<link rel="alternate" type="text/markdown" href="revision-aware-workspace.html.md"/>
 </head>
-<body id="top" tabindex="-1" class="site-page">
-<a class="skip-link" href="#content">Skip to article</a>
-<!-- site-header -->
-<header class="site-header"><div class="header-inner">
-<a class="brand" href="../"><img src="../assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
-<nav class="site-nav" aria-label="Lixity">
-<a href="../demo/report.html" hreflang="en" id="nav-demo">Example</a>
-<a href="../#installation" hreflang="en" id="nav-install">Installation</a>
-<a href="../blog/index.html" hreflang="en" id="nav-articles">Articles</a>
-<a href="../#guides" hreflang="en" id="nav-guides">Guides</a>
-</nav>
-<div class="site-preferences"><button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button></div>
-</div></header>
-<!-- /site-header -->
-<main class="guide" id="content">
-<nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="index.html">Articles</a></li><li><span aria-current="page">Revision-aware workspace</span></li></ol></nav>
-<h1>Which draft did that note belong to?</h1>
-<p class="article-deck">What Lixity saves when a paragraph changes, and how to tell whether an old observation still fits.</p>
-<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-11-11">11 November 2026</time> · Updated <time datetime="2026-12-16">16 December 2026</time> · 6 minutes</p>
-
-<p>Yesterday you left a note on a sentence that ran for half a page. Today the sentence is three lines long. Is the note still telling you something useful?</p>
-<p>To answer that, you need to see the words the note referred to, the version you saved today and the change between them. Here is what has to happen behind the editor for those three things to agree.</p>
-
-
-<details class="reading-test">
-<summary>A two-minute recovery rehearsal</summary>
-<p>In an editable sample project, save a paragraph with a distinctive last line. Remove the line and save again. Compare the revisions and find the missing words before you consider restoring anything. That rehearsal also tells you what you still need to back up outside the project.</p>
-<p><a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript">Read the editing and recovery instructions</a></p>
-</details>
-<h2 id="session">Preserve the writing session</h2>
-<p>Choose <strong>Write</strong> in the local manuscript workspace to open the CodeMirror editor. Undo and redo stay available while the editor saves changes in the background. <strong>Saved locally</strong> confirms that the file was updated.</p>
-<p>Choose <strong>Close writing</strong> to return to reading. When the file has changed, Lixity reloads the reader and recalculates its analysis. That reload starts a new undo history. If saving fails, the editor stays open so you can review the draft.</p>
-
-<h2 id="save">Treat saving as a conditional operation</h2>
-<p>A local application still has concurrent writers. An author may open the same Markdown file in another editor, or another process may replace it. Autosave must not treat the last request to arrive as automatically authoritative.</p>
-<p>If another program changes the file while you’re writing, Lixity pauses automatic saving. Your draft stays open. Compare it with the file on disk and edit the version you want to keep. When you apply it, Lixity checks once more for changes to the file.</p>
-<p>This is manual comparison, not an automatic merge or a line-by-line diff interface. That is an intentional boundary of the current implementation, not a claim that conflict resolution is solved for every document.</p>
-
-<h2 id="analysis">Bind analysis to the saved text</h2>
-<p>A measurement can remain mathematically correct for yesterday's manuscript and still be misleading beside today's paragraph. Lixity therefore checks the saved revision when returning to reading and identifies stale analysis.</p>
-<p>To edit after reviewing a finding, use its link to the manuscript, then choose <strong>Write</strong>. The editor opens at the visible source block.</p>
-<p>The objective is not to hide every boundary. It is to make a boundary understandable when the application cannot cross it reliably.</p>
-
-<h2 id="evidence">Keep evidence separate from changing prose</h2>
-<p>Research quotations are not live pointers that should silently adopt whatever the author writes next. A retained quotation records what supported a link or decision at the time it was saved.</p>
-<p>After manuscript changes, moved, changed or ambiguous relationships need review. The saved quotation remains unchanged. This lets the author distinguish the history of an observation from the current wording of the manuscript.</p>
-<p>That separation also limits what the software claims. Retaining a source does not verify its assertions. A statistical signal does not decide whether a sentence should be rewritten. The application connects evidence to human review; it does not replace that review.</p>
-
-<h2 id="recovery">Recovery and backup are different tools</h2>
-<p>Verified project backup includes the selected saved manuscript, settings, attachments and retained research in its inventory. Restore checks the inventory and uses a fresh destination.</p>
-<p>Unsaved drafts and the editor recovery journal are excluded from that backup. Writers should be stopped before taking it. Recovery copies, undo history, reading exports and a verified project backup each cover a different need; presenting them as interchangeable would create false confidence.</p>
-<p>The automated tests exercise writing, navigation, conflicts and recovery using synthetic projects, including long manuscripts. Real input methods, assistive technology and interruption scenarios still need acceptance work. Atomic replacement alone is not proof of power-loss durability.</p>
-
-<h2 id="next">Try one revision</h2>
-<p>In the local app, write a short change and wait for <strong>Saved locally</strong>. Close writing to read the saved passage. The workspace manual shows how to compare versions and keep a separate copy of a draft.</p>
-<p>The released reading workflow can already be explored without an account or manuscript upload. The demo uses a fictional harbour manuscript with linked research notes.</p>
-<p><a class="ctl primary" href="../demo/report.html">Explore the read-only Lixity workspace</a> <a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#write-a-manuscript">Write a manuscript</a> <a href="https://github.com/mfahsold/lixity">Source code</a></p>
-
-<!-- site-footer -->
-<footer class="site-footer">
-<nav aria-label="Project resources">
-<a href="../#guides">All guides</a>
-<a href="index.html">Articles</a>
-<a href="https://github.com/mfahsold/lixity">Source code</a>
-<a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">License</a>
-<a href="../#website-measurement">Website measurement</a>
-<a href="../#impressum">Legal notice</a>
-</nav>
-</footer>
-<!-- /site-footer -->
-</main>
-<!-- site-back-top -->
-<a class="site-back-top" href="#top">Back to top ↑</a>
-<!-- /site-back-top -->
+<body>
+<main><p>Continue to the current guide · <a href="../guides/compare-novel-drafts.html">Compare two drafts in Lixity</a></p></main>
 </body>
 </html>

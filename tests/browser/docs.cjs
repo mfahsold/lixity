@@ -39,7 +39,10 @@ function htmlRoutes(directory, prefix = '') {
       : entry.name.endsWith('.html') ? [relative === 'index.html' ? '' : relative] : [];
   });
 }
-const routes = htmlRoutes(root).filter(route => !['demo/research.html', 'de/index.html'].includes(route)).sort();
+const routes = htmlRoutes(root).filter(route => {
+  if (['demo/research.html', 'de/index.html'].includes(route)) return false;
+  return !route.startsWith('blog/') || !fs.readFileSync(path.join(root, route), 'utf8').includes('http-equiv="refresh"');
+}).sort();
 const homeRoutes = new Set(['', ...['de', 'fr', 'es', 'it', 'pt', 'nl'].map(lang => `index-${lang}.html`)]);
 const publicationRoutes = new Set(['demo/reader/index.html', 'demo/companion/index.html']);
 const publicationAnalysisRoutes = new Set(['demo/reader/analysis.html']);
@@ -52,10 +55,10 @@ for (const route of publicationAnalysisRoutes) assert.ok(routes.includes(route),
 for (const route of metricReferenceRoutes) assert.ok(routes.includes(route), `Missing metric reference: ${route}`);
 // Every content page gets all widths. Shared surface types cover theme/JS variants.
 const fullMatrixRoutes = new Set([...homeRoutes, 'guides/first-look.html', 'guides/first-look-de.html', 'guides/interpretation.html', 'guides/research-pdf.html', 'demo/report.html',
-  'sandbox/index.html', 'guides/installation-de.html', 'examples/effi-briest.html', 'blog/index.html', 'blog/whats-new-lixity.html', 'blog/manuscript-reading-workbench.html', ...publicationRoutes, ...publicationAnalysisRoutes,
+  'sandbox/index.html', 'guides/installation-de.html', 'examples/effi-briest.html', 'blog/index.html', 'blog/start-a-manuscript.html', 'blog/manuscript-to-reader.html', 'blog/manuscript-reading-workbench.html', ...publicationRoutes, ...publicationAnalysisRoutes,
   ...metricReferenceRoutes]);
 const returnJourneyRoutes = new Set(['', 'guides/first-look.html', 'blog/index.html',
-  'blog/whats-new-lixity.html', 'examples/effi-briest.html', ...publicationRoutes, ...publicationAnalysisRoutes]);
+  'blog/start-a-manuscript.html', 'examples/effi-briest.html', ...publicationRoutes, ...publicationAnalysisRoutes]);
 let origin;
 const demoTitle = 'The Crate at Warehouse 4';
 const demoQuote = 'Someone had tried the eastern gate of Warehouse 4.';

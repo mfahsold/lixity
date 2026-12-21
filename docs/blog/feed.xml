@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
   <id>https://lixity.de/blog/feed.xml</id>
-  <title>Lixity blog: reading, research and revision</title>
-  <subtitle>Articles on revision, measurement, research workflow and the example project.</subtitle>
+  <title>From first line to reading copy · Lixity</title>
+  <subtitle>Write, revise and share a manuscript in Lixity with worked examples.</subtitle>
   <link rel="alternate" type="text/html" href="https://lixity.de/blog/index.html"/>
   <link rel="self" type="application/atom+xml" href="https://lixity.de/blog/feed.xml"/>
   <updated>2026-12-21T00:00:00Z</updated>
@@ -18,6 +18,60 @@
     <summary xml:lang="en" type="text">Three small edits that change what a reader knows and when.</summary>
   </entry>
   <entry>
+    <id>https://lixity.de/blog/start-a-manuscript.html</id>
+    <title xml:lang="en">Start a manuscript in Lixity</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/start-a-manuscript.html"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="en" type="text">Set up a manuscript in Lixity, write Mara’s first scene and find both chapters in the same project when you reopen it.</summary>
+  </entry>
+  <entry>
+    <id>https://lixity.de/blog/manuskript-beginnen-de.html</id>
+    <title xml:lang="de">Ein Manuskript in Lixity beginnen</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/manuskript-beginnen-de.html"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="de" type="text">Lege ein Manuskript in Lixity an, schreibe mit Mara die erste Szene und finde beide Kapitel beim nächsten Öffnen wieder.</summary>
+  </entry>
+  <entry>
+    <id>https://lixity.de/blog/manuscript-to-reader.html</id>
+    <title xml:lang="en">Polish the opening and share one chapter | Lixity</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/manuscript-to-reader.html"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="en" type="text">Review one word in the opening of Warehouse 4. Save the revision in Lixity and check a reading copy that contains only the first chapter.</summary>
+  </entry>
+  <entry>
+    <id>https://lixity.de/blog/lixity-095-corrected-customs-record.html</id>
+    <title xml:lang="en">What could Mara see from the quay? | Lixity 0.9.5</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-095-corrected-customs-record.html"/>
+    <published>2026-12-11T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="en" type="text">Open the saved customs correction in Lixity, try a change to Mara’s dialogue and read what it does to the scene.</summary>
+  </entry>
+  <entry>
+    <id>https://lixity.de/blog/lixity-095-corrected-customs-record-de.html</id>
+    <title xml:lang="de">Was konnte Mara am Kai sehen? | Lixity 0.9.5</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-095-corrected-customs-record-de.html"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="de" type="text">Öffne den berichtigten Zollvermerk in Lixity, probiere eine andere Antwort für Mara und lies, was sich dadurch in der Szene ändert.</summary>
+  </entry>
+  <entry>
+    <id>https://lixity.de/blog/lesefassung-teilen-de.html</id>
+    <title xml:lang="de">Am Einstieg feilen und ein Kapitel teilen | Lixity</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/lesefassung-teilen-de.html"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="de" type="text">Prüfe ein Wort im ersten Absatz von Schuppen 4. Speichere die Überarbeitung in Lixity und kontrolliere eine Lesekopie, die nur das erste Kapitel enthält.</summary>
+  </entry>
+  <entry>
     <id>https://lixity.de/blog/dritter-teller-de.html</id>
     <title xml:lang="de">Für wen war der dritte Teller?</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/dritter-teller-de.html"/>
@@ -25,24 +79,6 @@
     <updated>2026-12-21T00:00:00Z</updated>
     <author><name>Matthias Fahsold</name></author>
     <summary xml:lang="de" type="text">Drei kleine Änderungen, die bestimmen, was man beim Lesen wann erfährt.</summary>
-  </entry>
-  <entry>
-    <id>https://lixity.de/blog/why-this-passage.html</id>
-    <title xml:lang="en">Why is this passage marked? | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/why-this-passage.html"/>
-    <published>2026-10-26T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">How to follow a highlight in Lixity back to the words that were counted and leave an editor a question they can answer.</summary>
-  </entry>
-  <entry>
-    <id>https://lixity.de/blog/whats-new-lixity.html</id>
-    <title xml:lang="en">What happens when you read the draft aloud? | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/whats-new-lixity.html"/>
-    <published>2026-10-16T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">A tour of Lixity’s recording tools, chapter comparisons and reading copies, starting with a minute of your own voice.</summary>
   </entry>
   <entry>
     <id>https://lixity.de/blog/warehouse-4-dossier-pruefung-de.html</id>
@@ -72,15 +108,6 @@
     <summary xml:lang="en" type="text">How to check a change of tense in Lixity before you edit away the moment a memory comes alive.</summary>
   </entry>
   <entry>
-    <id>https://lixity.de/blog/speech-direction-and-style-space.html</id>
-    <title xml:lang="en">Where should the reader take a breath? | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/speech-direction-and-style-space.html"/>
-    <published>2026-11-02T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">How to pick a chapter in Lixity’s style view and turn one awkward line into a reading direction you can test.</summary>
-  </entry>
-  <entry>
     <id>https://lixity.de/blog/sentence-rhythm.html</id>
     <title xml:lang="en">Sentence rhythm – Dad came round for tea every Sunday</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/sentence-rhythm.html"/>
@@ -108,15 +135,6 @@
     <summary xml:lang="de" type="text">Wie du im Kapitelvergleich von Lixity die Stelle findest, an der sich das Tempo ändert, und dort eine zweite Fassung ausprobierst.</summary>
   </entry>
   <entry>
-    <id>https://lixity.de/blog/revision-aware-workspace.html</id>
-    <title xml:lang="en">Which draft did that note belong to? | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/revision-aware-workspace.html"/>
-    <published>2026-11-11T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">What Lixity saves when a paragraph changes, and how to tell whether an old observation still fits.</summary>
-  </entry>
-  <entry>
     <id>https://lixity.de/blog/review-a-chapter.html</id>
     <title xml:lang="en">Where does the chapter start to hurry? | Lixity</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/review-a-chapter.html"/>
@@ -133,15 +151,6 @@
     <updated>2026-12-16T00:00:00Z</updated>
     <author><name>Matthias Fahsold</name></author>
     <summary xml:lang="en" type="text">Follow Mara from a paragraph to a source in Lixity, then come back to the exact words you wanted to check.</summary>
-  </entry>
-  <entry>
-    <id>https://lixity.de/blog/local-word-echoes.html</id>
-    <title xml:lang="en">Did I just say that twice? | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/local-word-echoes.html"/>
-    <published>2026-10-19T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">How Lixity finds repeated phrases close enough together to sound like a refrain, a hesitation or an oversight.</summary>
   </entry>
   <entry>
     <id>https://lixity.de/blog/lixity-096-revising-a-scene.html</id>
@@ -162,24 +171,6 @@
     <summary xml:lang="de" type="text">Wie du in Lixity 0.9.6 einen Auszug fürs Lektorat so begrenzt, dass man Maras Ausrede hören kann.</summary>
   </entry>
   <entry>
-    <id>https://lixity.de/blog/lixity-095-corrected-customs-record.html</id>
-    <title xml:lang="en">What could Mara see from the quay? | Lixity 0.9.5</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-095-corrected-customs-record.html"/>
-    <published>2026-12-11T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">How to follow a correction through a Lixity dossier to the one sentence in the novel that needs another source.</summary>
-  </entry>
-  <entry>
-    <id>https://lixity.de/blog/lixity-095-corrected-customs-record-de.html</id>
-    <title xml:lang="de">Was konnte Mara am Kai sehen? | Lixity 0.9.5</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-095-corrected-customs-record-de.html"/>
-    <published>2026-12-14T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="de" type="text">Wie du mit Lixity eine Korrektur im Zollvermerk bis zu dem Satz verfolgst, den du im Roman ändern musst.</summary>
-  </entry>
-  <entry>
     <id>https://lixity.de/blog/lixity-093-one-passage-revision.html</id>
     <title xml:lang="en">A board moved. When should Mara turn? | Lixity</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-093-one-passage-revision.html"/>
@@ -196,24 +187,6 @@
     <updated>2026-12-16T00:00:00Z</updated>
     <author><name>Matthias Fahsold</name></author>
     <summary xml:lang="en" type="text">How to move a clue in Lixity and test whether the reader can reach a conclusion before Mara does.</summary>
-  </entry>
-  <entry>
-    <id>https://lixity.de/blog/literary-quality-and-editorial-metrics.html</id>
-    <title xml:lang="en">What makes a novel read well? | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/literary-quality-and-editorial-metrics.html"/>
-    <published>2026-11-02T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">What Lixity can count in Effi Briest and Pride and Prejudice, and how to turn a difference into a question for an editor.</summary>
-  </entry>
-  <entry>
-    <id>https://lixity.de/blog/leseguete-und-lektoratsmetriken-de.html</id>
-    <title xml:lang="de">Was macht einen Roman sprachlich stark? | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/leseguete-und-lektoratsmetriken-de.html"/>
-    <published>2026-11-02T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="de" type="text">Was sich an Effi Briest und Pride and Prejudice mit Lixity zählen lässt und welche Frage ich danach ans Lektorat hätte.</summary>
   </entry>
   <entry>
     <id>https://lixity.de/blog/intentional-registers.html</id>
@@ -250,14 +223,5 @@
     <updated>2026-12-16T00:00:00Z</updated>
     <author><name>Matthias Fahsold</name></author>
     <summary xml:lang="en" type="text">How Lixity uses the opening chapters of Effi Briest to give a number like “nineteen words” a point of comparison.</summary>
-  </entry>
-  <entry>
-    <id>https://lixity.de/blog/chapter-one-on-medium.html</id>
-    <title xml:lang="en">The boxes she bought | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/chapter-one-on-medium.html"/>
-    <published>2026-12-09T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">A first chapter on Medium, a breakup in cardboard boxes and the question I bring to Lixity when a narrator changes the subject.</summary>
   </entry>
 </feed>

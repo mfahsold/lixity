@@ -76,6 +76,12 @@ and Dutch. The technical manuals are maintained in English.
 
 Check the audience, promise and evidence in [Product direction](PRODUCT.md)
 before revising public copy. Keep the canonical URL of a syndicated article.
+Each [blog article](blog/index.html) should give authors a passage or project
+to work on, a concrete action in Lixity and a result they can inspect. Use
+reviewed synthetic or public-domain examples for workflow demonstrations.
+When retiring published copy, replace the article at its old URL with a
+signpost to the relevant maintained page, remove it from the index and sitemap,
+and regenerate the feed. Keep implementation details in the owning manual.
 Use the [preview and publication procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#updating-documentation-and-pages)
 to review the staged version and verify the live result.
 

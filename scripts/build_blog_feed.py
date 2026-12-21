@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Build ``docs/blog/feed.xml`` (Atom 1.0) from the published blog HTML pages.
 
-The feed lists every published blog article except ``index.html`` itself, which
-acts as the human-readable index linked from the feed's alternate link. Each
+The feed skips the human-readable index and compatibility redirects. Each
 entry's ``id`` is the article's existing canonical URL, so the identifiers stay
 stable across regenerations. ``published`` is the earliest ``<time datetime>``
 on the page; ``updated`` is the latest one when at least two distinct dates
@@ -72,6 +71,7 @@ class _EntryParser(HTMLParser):
         self.description = ""
         self.author = ""
         self.canonical = ""
+        self.redirect = False
         self.times: list[str] = []
         self._head_depth = 0
         self._title_depth = 0
@@ -90,6 +90,8 @@ class _EntryParser(HTMLParser):
             self.description = (mapping.get("content") or "").strip()
         elif tag == "meta" and mapping.get("property") == "article:author":
             self.author = (mapping.get("content") or "").strip()
+        elif tag == "meta" and self._head_depth and mapping.get("http-equiv", "").lower() == "refresh":
+            self.redirect = True
         elif tag == "link" and mapping.get("rel") == "canonical":
             self.canonical = mapping.get("href", "")
         elif tag == "time" and mapping.get("datetime"):
@@ -125,6 +127,8 @@ def _parse_entries(blog_dir: Path) -> list[Entry]:
             parser.feed(page.read_text(encoding="utf-8"))
         except (UnicodeDecodeError, OSError) as exc:
             raise SystemExit(f"build_blog_feed: cannot parse {page}: {exc}") from exc
+        if parser.redirect:
+            continue
         if not parser.canonical or not parser.title.strip() or not parser.times:
             raise SystemExit(
                 f"build_blog_feed: {page} is missing canonical, title or a "
@@ -160,8 +164,8 @@ def _render_feed(entries: list[Entry]) -> str:
         '<?xml version="1.0" encoding="utf-8"?>',
         f'<feed xmlns="{ATOM_NS}" xml:lang="{DEFAULT_LANG}">',
         f"  <id>{xml_escape(FEED_URL)}</id>",
-        f"  <title>{xml_escape('Lixity blog: reading, research and revision')}</title>",
-        f'  <subtitle>{xml_escape("Articles on revision, measurement, research workflow and the example project.")}</subtitle>',
+        "  <title>From first line to reading copy · Lixity</title>",
+        "  <subtitle>Write, revise and share a manuscript in Lixity with worked examples.</subtitle>",
         f'  <link rel="alternate" type="text/html" href="{xml_escape(INDEX_URL)}"/>',
         f'  <link rel="self" type="application/atom+xml" href="{xml_escape(FEED_URL)}"/>',
         f"  <updated>{xml_escape(_atom_datetime(feed_updated[:10]))}</updated>",

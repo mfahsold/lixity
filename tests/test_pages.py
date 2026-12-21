@@ -483,20 +483,33 @@ class TestPagesStaging(unittest.TestCase):
 
     def test_blog_topics_link_each_article_to_a_reading_exercise(self):
         blog = _staged_docs_site() / "blog"
-        index = (blog / "index.html").read_text(encoding="utf-8")
-        titles = re.findall(r'<h3><a href="([^"]+)"[^>]*>(.*?)</a></h3>', index)
-        self.assertCountEqual([name for name, _ in titles],
-                              [p.name for p in blog.glob("*.html") if p.name != "index.html"])
-        for name, title in titles:
+        index = PageHead()
+        index.feed((blog / "index.html").read_text(encoding="utf-8"))
+        workflow_steps = {
+            "start-a-manuscript.html": ("project", "scene", "reopen"),
+            "manuskript-beginnen-de.html": ("projekt", "szene", "weiter"),
+            "lixity-095-corrected-customs-record.html": ("evidence", "try-two-drafts"),
+            "lixity-095-corrected-customs-record-de.html": ("evidence", "try-two-drafts"),
+            "manuscript-to-reader.html": ("polish", "reading-copy"),
+            "lesefassung-teilen-de.html": ("feinschliff", "lesekopie"),
+        }
+        for page in blog.glob("*.html"):
+            name = page.name
+            article = page.read_text(encoding="utf-8")
+            if name == "index.html" or 'http-equiv="refresh"' in article:
+                continue
             with self.subTest(article=name):
-                article = (blog / name).read_text(encoding="utf-8")
-                self.assertIn(f"<h1>{title}</h1>", article)
+                self.assertIn(name, index.anchors)
+                self.assertRegex(article, r"<h1>[^<]+</h1>")
                 self.assertRegex(article, r'<p class="article-deck">[^<]*Lixity')
                 if name.startswith("sentence-rhythm"):
                     self.assertNotIn("<textarea ", article)
                     language = "de" if name.endswith("-de.html") else "en"
                     for side in ("a", "b"):
                         self.assertIn(f'preset={language}-rhythm-{side}&amp;from=article"', article)
+                elif name in workflow_steps:
+                    for anchor in workflow_steps[name]:
+                        self.assertIn(f'<h2 id="{anchor}">', article)
                 else:
                     exercise = article.split('<details class="reading-test">')[1].split("</details>")[0]
                     self.assertIn("<summary>", exercise)
@@ -791,6 +804,35 @@ class TestPagesStaging(unittest.TestCase):
         self.assertIn('href="../index-de.html"', document)
         self.assertLess(len(document.encode("utf-8")), 8_000, "The short path is a redirect, not a second homepage")
 
+    def test_retired_articles_point_to_live_pages_outside_the_blog_feed(self):
+        output = _staged_docs_site()
+        feed = ET.parse(output / "blog/feed.xml")  # noqa: S314
+        index = PageHead()
+        index.feed((output / "blog/index.html").read_text(encoding="utf-8"))
+        retired = []
+        active = []
+        for page in (output / "blog").glob("*.html"):
+            head = PageHead()
+            head.feed(page.read_text(encoding="utf-8"))
+            url = SITE + "blog/" + page.name
+            if not head.meta.get("refresh"):
+                if page.name != "index.html":
+                    active.append(url)
+                continue
+            retired.append(page.name)
+            refresh, = head.meta["refresh"]
+            self.assertTrue(refresh.startswith("0; url="), page)
+            target = refresh.removeprefix("0; url=")
+            destination = urldefrag(urljoin(url, target)).url
+            self.assertIn(target, head.anchors, page)
+            self.assertIn("noindex,follow", head.meta.get("robots", []), page)
+            self.assertEqual([link["href"] for link in head.links if link.get("rel") == "canonical"], [destination])
+            target_path = output / destination.removeprefix(SITE)
+            self.assertTrue(destination.startswith(SITE) and target_path.is_file(), page)
+        self.assertTrue(retired)
+        self.assertTrue(set(retired).isdisjoint(index.anchors))
+        self.assertCountEqual([node.text for node in feed.findall("{*}entry/{*}id")], active)
+
     def test_public_demos_do_not_advertise_workspace_routes(self):
         # Search Console attributed these apparent document paths to the reader.
         assets = _staged_docs_site() / "demo/assets"
@@ -976,6 +1018,8 @@ class TestPagesStaging(unittest.TestCase):
                 continue  # noindex utility reference; not a sharing target.
             text = page.read_text(encoding="utf-8")
             head = text.split("</head>", 1)[0]
+            if relative.startswith("blog/") and 'http-equiv="refresh"' in head:
+                continue  # Retired article signposts are tested separately.
             links = re.findall(r'<link rel="canonical" href="([^"]*)"', head)
             self.assertEqual(len(links), 1, f"{relative}: exactly one canonical")
             canonical = links[0]
@@ -1417,6 +1461,9 @@ class TestPagesStaging(unittest.TestCase):
             markup = page.read_text(encoding="utf-8")
             self.assertNotRegex(markup.split("</head>", 1)[0], r"<meta\b[^>\n]*?/>\s*/>", relative)
             head.feed(markup)
+            if relative.startswith("blog/") and head.meta.get("refresh"):
+                self.assertNotIn(SITE + relative, sitemap)
+                continue
             if relative in references:
                 canonical = CUSTOM_PAGES_BASE_URL + relative
             else:

@@ -35,7 +35,7 @@ Switch between A and B as you write. Lixity shows the word and sentence
 counts for both versions. Copy your favourite before leaving or reloading
 the workshop. It runs in your browser without an account or installation.
 
-[Read the story behind the edit](https://lixity.de/blog/sentence-rhythm.html) ·
+[Follow a manuscript from first line to reading copy](https://lixity.de/blog/index.html) ·
 [Try the dialogue exercise](https://lixity.de/guides/word-echo-en.html#dialogue) ·
 [Zur deutschen Schreibwerkstatt](https://lixity.de/guides/word-echo-de.html)
 
