@@ -25490,7 +25490,7 @@ window.LixityManuscriptLinks = {
   'use strict';
   const dialog = document.getElementById('writing-workshop');
   if (!dialog) return;
-  const body = dialog.querySelector('#workshop');
+  const body = dialog.querySelector('#workshop-content');
   const copy = JSON.parse(dialog.dataset.workshop);
   const lessons = copy.exercises;
   const own = lessons.find(lesson => lesson.id === 'own');
@@ -25512,10 +25512,9 @@ window.LixityManuscriptLinks = {
     control.addEventListener('click', run);
     return control;
   }
-  const sidebar = element('nav', '', 'workshop-index');
-  sidebar.setAttribute('aria-labelledby', 'workshop-title');
   const picker = element('select', '', 'ctl workshop-picker');
-  picker.setAttribute('aria-labelledby', 'workshop-title');
+  picker.setAttribute('aria-label', copy.workshop_picker);
+  const toolbar = element('div', '', 'workshop-toolbar');
   const main = element('div', '', 'workshop-main');
   const title = element('h3');
   const prompt = element('p', '', 'workshop-prompt');
@@ -25539,6 +25538,7 @@ window.LixityManuscriptLinks = {
       window.LixityManuscriptEditor?.canPreviewParagraph(passage.panel, draft.original, draft[draft.selected]);
   }
   const hint = element('p', copy.workshop_hint, 'ctl-note');
+  hint.id = 'workshop-hint';
   const toggle = element('label', '', 'workshop-marks');
   const marks = element('input');
   marks.type = 'checkbox';
@@ -25564,13 +25564,8 @@ window.LixityManuscriptLinks = {
     for (const key of ['a','b']) {
       const {keep, panel} = controls[key];
       keep.setAttribute('aria-pressed', String(selected === key));
-      keep.textContent = selected === key ? copy.echo_clear : copy.echo_choose;
       panel.classList.toggle('chosen', selected === key);
     }
-    const index = lessons.indexOf(current);
-    const choice = selected ? '✓ ' + selected.toUpperCase() : '';
-    sidebar.children[index].lastElementChild.textContent = choice;
-    picker.options[index].text = choice ? choice + ' · ' + current.title : current.title;
     result.textContent = selected ? copy.echo_saved + ' · ' + selected.toUpperCase() : '';
   }
   function showSide(key) {
@@ -25606,13 +25601,11 @@ window.LixityManuscriptLinks = {
     }
     current = lesson;
     picker.value = lesson.id;
-    for (const item of sidebar.children) item.setAttribute('aria-current', String(item.dataset.exercise === lesson.id));
     if (!drafts.has(lesson.id)) drafts.set(lesson.id, {a:lesson.a, b:lesson.b, selected:null});
     activeDraft = drafts.get(lesson.id);
     title.textContent = lesson.title;
     prompt.textContent = activeDraft.independent ? copy.workshop_independent : lesson.prompt;
     toggle.hidden = lesson.id !== 'repetition';
-    main.classList.toggle('workshop-passage', !toggle.hidden);
     highlighted = marks.checked = false;
     for (const [key,control] of Object.entries(controls)) {
       control.input.value = activeDraft[key];
@@ -25627,14 +25620,10 @@ window.LixityManuscriptLinks = {
     }
     updateCounts();
     updateChoice();
-    main.scrollTop = 0;
+    body.scrollTop = 0;
   }
   function addLesson(lesson) {
-    const item = button('', () => select(lesson));
-    item.append(element('span', lesson.title), element('span', '', 'workshop-choice'));
-    item.dataset.exercise = lesson.id;
-    sidebar.append(item);
-    picker.add(new Option(lesson.title,lesson.id));
+    picker.add(new Option(lesson.navigation || lesson.title, lesson.id));
   }
   lessons.forEach(addLesson);
   picker.addEventListener('change', () => select(lessons[picker.selectedIndex]));
@@ -25661,6 +25650,7 @@ window.LixityManuscriptLinks = {
     });
     const preview = element('div', '', 'workshop-preview-text');
     preview.tabIndex = 0;
+    preview.setAttribute('role', 'region');
     panel.addEventListener('focusin', () => {
       // Preserve the active editor when the two columns collapse into tabs.
       activeDraft.side = key;
@@ -25676,6 +25666,7 @@ window.LixityManuscriptLinks = {
       updateChoice();
     });
     label.id = panel.id + '-label';
+    preview.setAttribute('aria-labelledby', label.id);
     keep.setAttribute('aria-describedby', label.id);
     const duplicate = button(dialog.dataset.copy, async () => {
       const lesson = current;
@@ -25692,20 +25683,27 @@ window.LixityManuscriptLinks = {
       }
     });
     duplicate.setAttribute('aria-describedby', label.id);
-    const actions = element('div', '', 'row');
+    const actions = element('div', '', 'workshop-actions');
     actions.append(keep,duplicate);
     const heading = element('div', '', 'workshop-heading');
+    const draftToolbar = element('div', '', 'workshop-draft-toolbar');
     const counts = element('span', '', 'ctl-note workshop-counts');
     counts.id = panel.id + '-counts';
-    input.setAttribute('aria-describedby', counts.id);
+    input.setAttribute('aria-describedby', counts.id + ' ' + hint.id);
     heading.append(label, counts);
-    panel.append(heading,input,preview,actions);
+    draftToolbar.append(heading, actions);
+    panel.append(draftToolbar,input,preview);
     columns.append(panel);
     controls[key] = {panel,input,preview,tab,keep,counts};
   }
-  main.append(title,prompt,toggle,switcher,columns,result,previewDraft,compare,hint);
-  body.append(sidebar,picker,main);
-  compact.addEventListener('change', () => { if (dialog.open) showSide(activeDraft.side); });
+  toolbar.append(picker, toggle);
+  main.append(toolbar,title,prompt,switcher,columns,result,previewDraft,compare,hint);
+  body.append(main);
+  compact.addEventListener('change', () => {
+    if (!dialog.open) return;
+    showSide(activeDraft.side);
+    if (!dialog.contains(document.activeElement)) picker.focus({preventScroll:true});
+  });
   function open(lesson) {
     if (!dialog.open) {
       // WebKit can leave focus on the surrounding section after a pointer click.
@@ -25714,7 +25712,7 @@ window.LixityManuscriptLinks = {
     }
     if (lesson || !drafts.size) select(lesson || current);
     else showSide(activeDraft.side);
-    (picker.offsetWidth ? picker : sidebar.querySelector('[aria-current=true]')).focus();
+    picker.focus();
   }
   // The reader owns the panels. Keep one independent draft per live paragraph.
   const comparisons = new WeakMap();

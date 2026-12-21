@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-21T13:19:25.748512+00:00",
+  "created_at": "2026-12-21T13:51:18.960574+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,12 +38,12 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 357541,
-      "sha256": "6464e2b4df49e9782b302acc3e0842442a52d8032f46516ce32cac549e562ce3"
+      "byte_length": 356182,
+      "sha256": "0a4dc484066c6b0e4b4f45dff925683391e9c95cee029258354b9aaaeba8693c"
     },
     "assets/report.js": {
-      "byte_length": 1569110,
-      "sha256": "d6c9582396136d25db57c63197f602617190b0970a5588d8e3fc6310b7f2ba49"
+      "byte_length": 1568665,
+      "sha256": "0f1fd950ba785d4f5b07401ac12275fda60481aeb2b7ccfa497ae32c2b0d85c1"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 1014269,
-      "sha256": "f96606cdf2b6a082638ec047cf816d0c0a2fd61381462d3160104f0165cc140b"
+      "byte_length": 1014057,
+      "sha256": "64ef390877be9e46c00039c2644c0ae26925d660bc83c5956139b01692239ab0"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.6",
   "project": {
-    "id": "urn:uuid:a560c99c-c925-47c4-854d-c125ace9c06e",
+    "id": "urn:uuid:5a0a2345-6000-43d8-a73e-79a93614d36f",
     "language": "fr",
     "title": "La caisse de l’entrepôt 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "5e92ee8e68e79c9d73d7f735730cb751cf8834c75c672ffa386bf818af15882c"
+    "snapshot": "38cab68b368fa4fe240b49ab536b4ae14526f8fe03af3a1e8e020c34b71c43a5"
   },
   "schema_version": "lixity-read-only-site/1"
 }

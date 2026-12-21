@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Use one exercise picker in the writing workshop. Shorten the repetition
+  exercise and keep the A/B controls close to the text on small screens.
 - Use concrete action and result captions in the homepage films and portrait
   clips. Describe what each screenshot shows and use the app workspace in
   the installation guide preview.

@@ -676,7 +676,7 @@ class _DashboardRenderer:
         )
         self.workshop_dialog = modal_shell(
             "writing-workshop", "workshop-title", workshop_title,
-            '<div class="modal-body" id="workshop"></div>',
+            '<div class="modal-body" id="workshop-content"></div>',
             close_label=L("modal_close"),
             extra_attrs=f'data-workshop="{attr_json(workshop)}" data-copy="{L("excerpt_copy")}" '
                         f'data-words="{L("research_ground_words")}" data-sentences="{L("evidence_sentence_unit")}" '

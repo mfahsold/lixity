@@ -78,6 +78,7 @@ class _PublishedPage(HTMLParser):
             self.anchors.add(values["name"])
         # The workshop router resolves fragments from this report's embedded catalog.
         if tag == "dialog" and values.get("data-workshop"):
+            self.anchors.add("workshop")
             for exercise in json.loads(values["data-workshop"])["exercises"]:
                 if re.fullmatch("[a-z]+", exercise["id"]):
                     self.anchors.add("workshop-" + exercise["id"])

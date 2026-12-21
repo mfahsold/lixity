@@ -19,10 +19,10 @@ to an exercise, the workshop restores the last active draft and its text
 selection. These edits last until you leave or reload the page. Copy any lines you want to keep. Your
 project manuscript stays untouched.
 
-Choose **Compare your own paragraph** in the workshop or after picking a
-draft. Paste a passage into A. B follows A until you first edit B. From
-then on both versions stay independent, even if you empty B or switch
-exercises. Copy your preferred wording before leaving the workspace.
+Choose **Compare your own paragraph** from the **Exercise** list or after
+picking a draft. Paste a passage into A. B follows A until you first edit
+B. From then on both versions stay independent, even if you empty B or
+switch exercises. Copy your preferred wording before leaving the workspace.
 Pasted passages have no link to a manuscript file.
 
 In the development build, open a paragraph’s actions in the reader and

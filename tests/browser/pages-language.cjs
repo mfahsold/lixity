@@ -179,24 +179,79 @@ async function checkHeroImage(page, theme, language = 'en') {
           const lessons = require('../../src/lixity/ui/assets/workshop.json')[language].exercises;
           assert.deepEqual(lessons.slice(-4).map(lesson => lesson.id), ['plates', 'ticket', 'stairs', 'key']);
           const picker = dialog.locator('.workshop-picker');
-          async function select(id) {
-            if (await picker.isVisible()) await picker.selectOption(id);
-            else await dialog.locator('[data-exercise="' + id + '"]').click();
-          }
           const a = dialog.locator('#workshop-a-text');
           const b = dialog.locator('#workshop-b-text');
-          await dialog.locator('.workshop-marks input').check();
+          const sideA = dialog.locator('.workshop-switch [aria-controls="workshop-a"]');
+          const sideB = dialog.locator('.workshop-switch [aria-controls="workshop-b"]');
+          const keepA = dialog.locator('#workshop-a button[aria-pressed]');
+          const keepB = dialog.locator('#workshop-b button[aria-pressed]');
+          const marks = dialog.locator('.workshop-marks input');
+          await expect(picker).toBeVisible();
+          await expect(picker).toHaveAccessibleName(/\S/);
+          await expect(picker.locator('option')).toHaveCount(17);
+          await expect(picker).toHaveValue('repetition');
+          await expect(picker).toBeFocused();
+          if (width === 320) {
+            await expect(picker).toBeInViewport({ratio: 1});
+            await expect(sideA).toBeInViewport({ratio: 1});
+            await expect(sideB).toBeInViewport({ratio: 1});
+            await expect(a).toBeInViewport({ratio: 0.25});
+            await expect(b).toBeHidden();
+          }
+          if (language === 'en' && width === 1440) {
+            await page.setViewportSize({width: 1024, height: 768});
+            await picker.focus();
+            await expectVisibleFocus(picker);
+            await page.setViewportSize({width: 1025, height: 768});
+            await expectVisibleFocus(picker);
+            await page.setViewportSize({width: 1024, height: 768});
+            await expectVisibleFocus(picker);
+            await page.setViewportSize({width, height});
+          }
+          await marks.check();
           await expect(dialog.locator('#workshop-a mark')).toHaveCount(3);
           await expect(dialog.locator('#workshop-b mark')).toHaveCount(2);
+          if (language === 'en' && width === 320) {
+            await marks.uncheck();
+            await sideB.click();
+            const original = await b.inputValue();
+            const edited = original + '\nA private draft line.';
+            await b.fill(edited);
+            await marks.check();
+            await expect(dialog.locator('#workshop-b mark')).toHaveCount(2);
+            await page.evaluate(() => {
+              Object.defineProperty(navigator, 'clipboard', {
+                value: {async writeText(value) { window.copiedWorkshopText = value; }},
+              });
+            });
+            const copy = dialog.locator('#workshop-b').getByRole('button', {
+              name: await dialog.getAttribute('data-copy'), exact: true,
+            });
+            const status = dialog.getByRole('status', {includeHidden: true});
+            await copy.click();
+            await expect(status).toHaveText(await dialog.getAttribute('data-copied'));
+            assert.equal(await page.evaluate(() => window.copiedWorkshopText), edited);
+            await page.evaluate(() => {
+              navigator.clipboard.writeText = async () => { throw new Error('Clipboard unavailable'); };
+            });
+            await copy.click();
+            await expect(status).toHaveText(await dialog.getAttribute('data-failed'));
+            await expect(marks).not.toBeChecked();
+            await expect(b).toBeFocused();
+            assert.deepEqual(await b.evaluate(el => [el.selectionStart, el.selectionEnd]), [0, edited.length]);
+            await expect(a).toHaveValue(lessons[0].a);
+            await expect(b).toHaveValue(edited);
+            await b.fill(original);
+          }
           for (const lesson of lessons) {
-            await select(lesson.id);
+            await picker.selectOption(lesson.id);
             await expect(a).toHaveValue(lesson.a);
             await expect(b).toHaveValue(lesson.b);
             assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
           }
-          await select('rhythm');
+          await picker.selectOption('rhythm');
           await a.fill('Private A.');
-          if (!await b.isVisible()) await dialog.locator('.workshop-switch button').last().click();
+          if (!await b.isVisible()) await sideB.click();
           await b.fill('Private B. Again.');
           if (width === 1440) {
             for (const active of [b, a]) {
@@ -214,7 +269,9 @@ async function checkHeroImage(page, theme, language = 'en') {
           }
           await expect(dialog.locator('#workshop-a-counts')).toHaveText(/2\s+·.*1$/);
           await expect(dialog.locator('#workshop-b-counts')).toHaveText(/3\s+·.*2$/);
-          await dialog.locator('#workshop-b button').first().click();
+          await keepB.click();
+          await expect(keepA).toHaveAttribute('aria-pressed', 'false');
+          await expect(keepB).toHaveAttribute('aria-pressed', 'true');
           const own = lessons.find(lesson => lesson.id === 'own');
           const compare = dialog.locator('.workshop-main').getByRole('button', {name: own.title, exact: true});
           await compare.click();
@@ -224,37 +281,36 @@ async function checkHeroImage(page, theme, language = 'en') {
           await expect(b).toHaveValue('A new paragraph.');
           await a.fill('Revised original.');
           await expect(b).toHaveValue('Revised original.');
-          if (!await b.isVisible()) await dialog.locator('.workshop-switch button').last().click();
+          if (!await b.isVisible()) await sideB.click();
           const independent = 'Independent text.\n'.repeat(60);
           await b.fill(independent);
           await b.evaluate(el => {
             el.setSelectionRange(182, 187, 'backward');
             el.scrollTop = 150;
           });
-          await select('conflict');
+          await picker.selectOption('conflict');
           await expect(a).toBeVisible();
-          await select('own');
+          await picker.selectOption('own');
           await expect(b).toBeVisible();
           assert.deepEqual(await b.evaluate(el => [el.selectionStart, el.selectionEnd, el.selectionDirection, el.scrollTop]),
             [182, 187, 'backward', 150]);
-          if (!await a.isVisible()) await dialog.locator('.workshop-switch button').first().click();
+          if (!await a.isVisible()) await sideA.click();
           await a.fill('Another change.');
           await expect(b).toHaveValue(independent);
-          if (!await b.isVisible()) await dialog.locator('.workshop-switch button').last().click();
+          if (!await b.isVisible()) await sideB.click();
           await b.fill('');
-          await select('own');
-          if (!await a.isVisible()) await dialog.locator('.workshop-switch button').first().click();
+          await picker.selectOption('own');
+          if (!await a.isVisible()) await sideA.click();
           await a.fill('Leave B empty.');
           await expect(b).toHaveValue('');
           await expect(compare).toBeHidden();
           assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
-          await select('conflict');
-          await expect(dialog.locator('[data-exercise="rhythm"] .workshop-choice')).toHaveText('✓ B');
-          await expect(picker.locator('option[value="rhythm"]')).toHaveText(/^✓ B/);
-          await select('rhythm');
+          await picker.selectOption('conflict');
+          await expect(keepB).toHaveAttribute('aria-pressed', 'false');
+          await picker.selectOption('rhythm');
           await expect(a).toHaveValue('Private A.');
           await expect(b).toHaveValue('Private B. Again.');
-          await expect(dialog.locator('#workshop-b button').first()).toHaveAttribute('aria-pressed', 'true');
+          await expect(keepB).toHaveAttribute('aria-pressed', 'true');
           await page.keyboard.press('Escape');
           await expect(dialog).toBeHidden();
           await expect(page).toHaveURL(origin + '/lixity/' + demoReports[language]);

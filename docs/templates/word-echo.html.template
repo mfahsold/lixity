@@ -37,12 +37,9 @@ $header
 <nav class="site-breadcrumbs" aria-label="$nav_docs"><ol><li><a href="$home#guides">$nav_docs</a></li><li><span aria-current="page">$echo_link</span></li></ol></nav>
 <h1>$echo_link</h1>
 <p>$workshop_intro</p>
-<div class="site-panel ui-surface-frame workshop-preview">
-$featured_text
 <div class="site-actions">
 <a class="ctl primary" href="#$featured_anchor">$featured_action</a>
 <a href="../$demo_path" hreflang="$lang">$demo</a>
-</div>
 </div>
 <nav id="exercises" aria-label="$echo_link"><ol class="workshop-index">$exercise_links</ol></nav>
 $exercises

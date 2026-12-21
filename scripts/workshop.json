@@ -1,5 +1,5 @@
 {
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-21",
   "page": "guides/word-echo-{language}.html",
   "excerpt": {
     "paragraphs": 3,
@@ -106,7 +106,8 @@
     {
       "id": "repetition",
       "kind": "cut",
-      "title": "echo_title"
+      "title": "echo_title",
+      "navigation": "workshop_nav_repetition"
     },
     {
       "id": "rhythm",
@@ -116,6 +117,7 @@
       },
       "kind": "pair",
       "title": "rhythm_title",
+      "navigation": "workshop_nav_rhythm",
       "first": "rhythm_line",
       "second": "rhythm_split",
       "reveal": "rhythm_try",
@@ -126,6 +128,7 @@
       "id": "dialogue",
       "kind": "pair",
       "title": "dialogue_title",
+      "navigation": "workshop_nav_dialogue",
       "first": "dialogue_yes",
       "second": [
         2,

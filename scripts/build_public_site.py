@@ -671,7 +671,8 @@ def _workshop_sections(
         if kind not in templates:
             raise ValueError(f'Unsupported workshop exercise {kind!r}')
         title = localized(exercise['title'])
-        links.append(f'<li><a href="#{anchor}">{title}</a></li>')
+        navigation = localized(exercise['navigation']) if 'navigation' in exercise else title
+        links.append(f'<li><a href="#{anchor}">{navigation}</a></li>')
         values = dict(fields, anchor=anchor, title=title)
         practice = exercise.get('practice', False)
         if type(practice) is not bool or (practice and kind != 'pair'):
@@ -708,8 +709,7 @@ def _workshop_sections(
                           first=render(first), second=render(second),
                           reveal=localized(exercise['reveal']), prompt=localized(exercise['prompt']))
             if anchor == catalog['featured']:
-                preview = {'featured_anchor': anchor, 'featured_text': values['first'],
-                           'featured_action': values['reveal']}
+                preview = {'featured_anchor': anchor, 'featured_action': values['reveal']}
         sections.append(templates[kind].substitute(values))
     if not preview:
         raise ValueError('Featured workshop exercise must reference a comparison pair')
@@ -884,14 +884,17 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]], *,
             for item in WORKSHOP["exercises"]:
                 if item["kind"] == "cut":
                     a, b = excerpt, shorter
-                    prompt = content["echo_lead"]
+                    prompt = f'{content["echo_lead"]} {content["echo_reading"]}'
                 else:
                     a, b = (
                         html.unescape("\n\n".join(_practice_lines(item[side], fields, paragraphs, lang)))
                         for side in ("first", "second")
                     )
                     prompt = content[item["prompt"]]
-                exercises.append({"id": item["id"], "title": content[item["title"]], "a": a, "b": b, "prompt": prompt})
+                lesson = {"id": item["id"], "title": content[item["title"]], "a": a, "b": b, "prompt": prompt}
+                if "navigation" in item:
+                    lesson["navigation"] = content[item["navigation"]]
+                exercises.append(lesson)
             exercises.insert(1, {"id": "own", "title": content["workshop_own"], "a": "", "b": "",
                                  "prompt": content["workshop_paste"]})
             exercises.extend(_guide_exercises(base, lang))
@@ -900,7 +903,7 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]], *,
             workspace[lang] = {
                 "exercises": exercises,
                 **{key: content[key] for key in (
-                    "echo_link", "echo_choose", "echo_clear", "echo_saved", "echo_marks", "echo_word",
+                    "echo_link", "echo_choose", "echo_saved", "echo_marks", "echo_word", "workshop_picker",
                     "workshop_hint", "workshop_words", "workshop_sentences", "workshop_independent",
                 )},
             }

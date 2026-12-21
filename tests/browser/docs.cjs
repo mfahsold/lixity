@@ -1412,7 +1412,7 @@ async function checkSandboxDraft(page, locale) {
   await expect(page.locator('#preview mark.focus-echo')).toHaveCount(3);
   await expect(page.locator('#preview .sticky-sent').first()).toHaveText(opening);
   await expect(page.locator('#preview .dlg-seg')).toHaveText(quotes);
-  await expect(page.locator('#k-dlg')).toHaveText('14 %');
+  await expect(page.locator('#k-dlg')).toHaveText('17 %');
   await expect(page.locator('#preview mark.indirect')).toHaveText(german ? 'sagte, dass' : 'said that');
   const draft = await page.locator('#input').inputValue();
   await expect(page.locator('#preview')).toHaveText(draft);
@@ -1557,7 +1557,7 @@ async function checkSandboxQuotationPairs(page) {
             const language = path.basename(route, '.html').split('-').pop();
             await expect(page).toHaveURL(origin + '/lixity/' + demoReports[language] + '#workshop');
             await expect(page.locator('#writing-workshop')).toBeVisible();
-            await expect(page.locator('#writing-workshop .workshop-index button')).toHaveCount(17);
+            await expect(page.locator('#writing-workshop .workshop-picker option')).toHaveCount(17);
             continue;
           }
           assert.equal(await page.locator('h1').count(), 1);
