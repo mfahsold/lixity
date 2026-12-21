@@ -52,15 +52,15 @@ function verifiedInstaller(directory) {
   return {installer, filename: entry.filename, digest};
 }
 
-function webviewPort(profile) {
-  for (const root of [path.join(profile, "EBWebView"), profile]) {
-    const file = path.join(root, "DevToolsActivePort");
-    if (fs.existsSync(file)) {
-      const port = Number(fs.readFileSync(file, "utf8").split(/\r?\n/, 1)[0]);
-      if (Number.isInteger(port) && port > 0 && port < 65_536) return port;
-    }
-  }
-  return false;
+function reserveLoopbackPort() {
+  return new Promise((resolve, reject) => {
+    const reservation = net.createServer();
+    reservation.once("error", reject);
+    reservation.listen(0, "127.0.0.1", () => {
+      const {port} = reservation.address();
+      reservation.close(error => error ? reject(error) : resolve(port));
+    });
+  });
 }
 
 function listenerProcesses(port) {
@@ -90,6 +90,84 @@ function portClosed(port) {
     socket.once("timeout", () => {socket.destroy(); resolve(false);});
     socket.once("error", err => resolve(err.code === "ECONNREFUSED"));
   });
+}
+
+function hostProcesses(pid) {
+  assert(Number.isInteger(pid) && pid > 0);
+  const result = powershell(`
+    $ErrorActionPreference = 'Stop'
+    $processes = @(Get-CimInstance Win32_Process)
+    $ids = @(${pid})
+    do {
+      $more = @($processes | Where-Object { $_.ParentProcessId -in $ids -and $_.ProcessId -notin $ids })
+      $ids += @($more | ForEach-Object ProcessId)
+    } while ($more.Count -gt 0)
+    @($processes | Where-Object { $_.ProcessId -in $ids } | ForEach-Object {
+      [pscustomobject]@{ id = $_.ProcessId; parent = $_.ParentProcessId; name = $_.Name; session = $_.SessionId }
+    }) | ConvertTo-Json -Compress
+  `);
+  return result ? [].concat(JSON.parse(result)) : [];
+}
+
+async function debuggerEndpoint(port, hostPid) {
+  if (await portClosed(port)) return false;
+  const known = hostProcesses(hostPid);
+  for (const listener of listenerProcesses(port)) {
+    assert.equal(path.basename(listener.executable).toLowerCase(), "msedgewebview2.exe",
+      "Expected an installed WebView2 renderer");
+    assert(known.some(process => process.id === listener.id), "Expected WebView2 owned by the synthetic app");
+  }
+  const response = await fetch("http://127.0.0.1:" + port + "/json/version", {
+    redirect: "error", signal: AbortSignal.timeout(3_000),
+  });
+  assert.equal(response.status, 200, "WebView2 debugger version response");
+  const data = await response.json();
+  assert.match(data["Protocol-Version"], /^\d+\.\d+$/);
+  assert.equal(typeof data.Browser, "string", "WebView2 version");
+  const websocket = new URL(data.webSocketDebuggerUrl);
+  assert.equal(websocket.protocol, "ws:");
+  assert.equal(websocket.hostname, "127.0.0.1");
+  assert.equal(Number(websocket.port), port);
+  return {websocket: websocket.href, product: data.Browser};
+}
+
+function sidecarEvents() {
+  const log = path.join(process.env.LOCALAPPDATA, "lixity", "service", "desktop-sidecar.log");
+  let fd;
+  try {
+    fd = fs.openSync(log, "r");
+    const size = fs.fstatSync(fd).size;
+    const tail = Buffer.alloc(Math.min(size, 8_192));
+    fs.readSync(fd, tail, 0, tail.length, size - tail.length);
+    return tail.toString("utf8").split(/\r?\n/).flatMap(line => {
+      const event = line.match(/\bevent=desktop_[a-z_]+\b/)?.[0];
+      return event ? [[event, ...(line.match(/\b(?:host_pid|engine_pid|startup_ms|exit_code|phase)=\w+\b/g) ?? [])].join(" ")] : [];
+    }).slice(-12);
+  } catch {
+    return [];
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+}
+
+function startupDiagnostic(host, profile, stderr) {
+  let processes;
+  try {
+    processes = host?.pid ? hostProcesses(host.pid) : [];
+  } catch {
+    processes = null;
+  }
+  return {
+    hostExitCode: host?.exitCode,
+    processes: processes?.slice(0, 24),
+    profileCreated: fs.existsSync(profile),
+    webviewProfileCreated: fs.existsSync(path.join(profile, "EBWebView")),
+    activePortFile: [profile, path.join(profile, "EBWebView")]
+      .some(directory => fs.existsSync(path.join(directory, "DevToolsActivePort"))),
+    sidecarEvents: sidecarEvents(),
+    stderrCharacters: stderr.length,
+    stderrIndicators: [...new Set(stderr.match(/WebView2|panicked|access denied|file not found|0x[0-9a-f]{8}\b/gi) ?? [])].slice(0, 12),
+  };
 }
 
 async function exercise(page, source, output) {
@@ -157,36 +235,40 @@ async function run(directory, expectedRevision, evidencePath) {
   assert(!fs.existsSync(path.dirname(app)), "The runner must start without a prior Lixity install");
   fs.mkdirSync(output);
   const temp = fs.mkdtempSync(path.join(root, "lixity-webview2-"));
+  const profile = path.join(temp, "profile");
   const evidence = {revision: expectedRevision, installer: artifact.filename, sha256: artifact.digest,
     os: os.release(), stage: "install", result: "failed"};
   let host, browser, debugPort, enginePort;
+  let stderr = "";
   try {
     execFileSync(artifact.installer, ["/S"], {timeout: 120_000, windowsHide: true});
     assert(fs.lstatSync(app).isFile(), "Verified NSIS installer must create the app");
     const project = path.join(temp, "lixity.toml");
     const source = path.join(temp, "book.md");
-    const profile = path.join(temp, "profile");
     fs.writeFileSync(project, 'language = "en"\n' + 'title = "' + title + '"\nmanuscript = "book.md"\n');
     fs.writeFileSync(source, manuscript);
     evidence.stage = "native startup";
-    host = spawn(app, [project], {cwd: temp, stdio: "ignore", env: {
+    // Choose an unused positive port. WebView2 can expose an HTTP endpoint
+    // without writing the Chromium DevToolsActivePort file.
+    debugPort = await reserveLoopbackPort();
+    evidence.debuggerPort = debugPort;
+    host = spawn(app, [project], {cwd: temp, stdio: ["ignore", "ignore", "pipe"], env: {
       ...process.env,
       LIXITY_LANG: "en",
       WEBVIEW2_USER_DATA_FOLDER: profile,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-address=127.0.0.1 --remote-debugging-port=0",
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-address=127.0.0.1 --remote-debugging-port=" + debugPort,
     }});
     let launchError;
     host.once("error", error => {launchError = error;});
-    debugPort = await waitFor(() => {
+    host.stderr.setEncoding("utf8").on("data", chunk => {stderr = (stderr + chunk).slice(-4096);});
+    const connection = await waitFor(() => {
       if (launchError) throw launchError;
       assert.equal(host.exitCode, null, "Installed Lixity quit before opening WebView2");
-      return webviewPort(profile);
-    }, "the disposable WebView2 debugger", 60_000);
-    for (const listener of listenerProcesses(debugPort)) {
-      assert.equal(path.basename(listener.executable).toLowerCase(), "msedgewebview2.exe",
-        "Expected an installed WebView2 renderer");
-    }
-    browser = await chromium.connectOverCDP("http://127.0.0.1:" + debugPort, {timeout: 15_000});
+      return debuggerEndpoint(debugPort, host.pid);
+    }, "the installed WebView2 HTTP debugger endpoint", 60_000);
+    evidence.webview = connection.product;
+    evidence.stage = "open synthetic project";
+    browser = await chromium.connectOverCDP(connection.websocket, {timeout: 15_000});
     const page = await waitFor(async () => {
       for (const context of browser.contexts()) {
         for (const candidate of context.pages()) {
@@ -208,10 +290,6 @@ async function run(directory, expectedRevision, evidencePath) {
     });
     assert.equal(native.revision, expectedRevision, "Installed host source revision");
     assert.equal(native.runtime.desktop_mode, true, "Packaged desktop engine");
-    const cdp = await page.context().newCDPSession(page);
-    const webview = await cdp.send("Browser.getVersion");
-    await cdp.detach();
-    evidence.webview = webview.product;
     evidence.python = native.runtime.python;
     evidence.stage = "writing journey";
     await exercise(page, source, output);
@@ -226,6 +304,9 @@ async function run(directory, expectedRevision, evidencePath) {
       "The installed Python engine must exit with its desktop host");
     evidence.stage = "complete";
     evidence.result = "passed";
+  } catch (error) {
+    evidence.diagnostic = startupDiagnostic(host, profile, stderr);
+    throw error;
   } finally {
     try {
       if (host?.pid && host.exitCode === null) {

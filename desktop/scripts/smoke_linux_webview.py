@@ -98,7 +98,7 @@ def _descendants(node: Any, depth: int = 0) -> Iterator[tuple[int, str, str, Any
     try:
         name = node.name or ""
         role = node.getRoleName()
-        if not name and role in ("heading", "paragraph", "static", "text"):
+        if not name and role in ("heading", "label", "page", "paragraph", "static", "suggestion", "text"):
             try:
                 text = node.queryText()
                 name = text.getText(0, min(text.characterCount, 200)) or ""
@@ -131,6 +131,25 @@ def _has_painted_detail(pixbuf: Any) -> bool:
     return dark is not None and light is not None and light - dark >= 32
 
 
+def _has_returned_highlight(pixbuf: Any) -> bool:
+    """Find a run of the rendered return-highlight color inside the final chapter."""
+    data = pixbuf.get_pixels()
+    stride = pixbuf.get_rowstride()
+    channels = pixbuf.get_n_channels()
+    row_bytes = pixbuf.get_width() * channels
+    # Allow for display color transforms of --flag-light (#fce8e6 or #450a0a).
+    for offset in range(0, stride * pixbuf.get_height(), stride):
+        run = 0
+        for index in range(offset, offset + row_bytes, channels):
+            red, green, blue = data[index:index + 3]
+            light = red >= 244 and 224 <= green <= 240 and 222 <= blue <= 238 and red - green >= 10
+            dark = 61 <= red <= 77 and 2 <= green <= 18 and 2 <= blue <= 18
+            run = run + 1 if light or dark else 0
+            if run >= 20:
+                return True
+    return False
+
+
 def _click(node: Any, coordinates: int) -> None:
     try:
         action = node.queryAction()
@@ -152,7 +171,7 @@ def _keyboard(*arguments: str) -> None:
     )
 
 
-def _writing_journey(wait_for: Any, click: Any) -> None:
+def _writing_journey(wait_for: Any, click: Any, output: Path) -> None:
     source = _writing_fixture()
     if source.read_bytes() != WRITING_SOURCE.encode():
         raise AssertionError("The synthetic manuscript does not match the baseline before editing")
@@ -163,7 +182,8 @@ def _writing_journey(wait_for: Any, click: Any) -> None:
     click(wait_for("writing-rhythm", "Rhythm", exact=True))
     click(wait_for("writing-final-chapter", f"3 · {WRITING_FINAL_CHAPTER} ·", button=True, prefix=True))
     click(wait_for("writing-closing-evidence", "Show in manuscript · Closing · Chapters 3 ·", button=True, prefix=True))
-    wait_for("writing-anchor", WRITING_ANCHOR, exact=True)
+    # WebKitGTK exposes the evidence navigator but can omit the inline prose from the accessibility tree.
+    wait_for("writing-anchor", "Closing · 2 / 2", exact=True)
     click(wait_for("writing-enter", "Write", button=True))
     wait_for("writing-editor", "Manuscript", exact=True, focused=True)
 
@@ -181,15 +201,16 @@ def _writing_journey(wait_for: Any, click: Any) -> None:
     while time.monotonic() < deadline and source.read_bytes() != expected:
         time.sleep(0.1)
     if source.read_bytes() != expected:
-        (source.parent / "unexpected.md").write_bytes(source.read_bytes())
+        (output / "writing-expected.md").write_bytes(expected)
+        (output / "writing-unexpected.md").write_bytes(source.read_bytes())
         raise AssertionError("Saved bytes differ from the bold paragraph inserted immediately before the evidence")
     print(json.dumps({"writing_saved_bytes_match": True, "sha256": hashlib.sha256(expected).hexdigest()}), flush=True)
 
     click(wait_for("writing-close", "Close writing", button=True))
+    wait_for("writing-returned-inspector", "Paragraph details", exact=True)
+    wait_for("writing-returned-anchor", f"3. {WRITING_FINAL_CHAPTER}", exact=True, highlight=True)
     line = expected[:expected.index(WRITING_ANCHOR.encode())].count(b"\n") + 1
-    wait_for("writing-returned-location", f"Manuscript · lines {line}–{line}")
-    wait_for("writing-returned-anchor", WRITING_ANCHOR, exact=True)
-    print(json.dumps({"writing_return_line": line, "writing_return_quote": WRITING_ANCHOR}), flush=True)
+    print(json.dumps({"writing_expected_return_line": line, "writing_return_highlight_painted": True}), flush=True)
 
 
 def _observe(stage: str, output: Path, sample: Path) -> None:
@@ -215,15 +236,42 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
         if screenshot is not None:
             screenshot.savev(str(output / f"{name}.png"), "png", [], [])
 
+    def save_failure_details(name: str, rows: list[tuple[int, str, str, Any]], label: str) -> None:
+        details = []
+        for _, role, text, node in rows:
+            try:
+                state = node.getState()
+                focused = state.contains(pyatspi.STATE_FOCUSED)
+                if label not in text and not focused:
+                    continue
+                entry = {"role": role, "name": text, "focused": focused,
+                         "showing": state.contains(pyatspi.STATE_SHOWING)}
+                details.append(entry)
+                try:
+                    bounds = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
+                    entry["bounds"] = [bounds.x, bounds.y, bounds.width, bounds.height]
+                except (LookupError, NotImplementedError, RuntimeError):
+                    pass
+                try:
+                    action = node.queryAction()
+                    entry["actions"] = [action.getName(i) for i in range(action.nActions)]
+                except (LookupError, NotImplementedError, RuntimeError):
+                    pass
+            except (LookupError, NotImplementedError, RuntimeError):
+                continue
+        (output / f"{name}-diagnostics.json").write_text(json.dumps(details, indent=2) + "\n", encoding="utf-8")
+
     def wait_until_painted(
         name: str, label: str, *, button: bool = False, exact: bool = False, prefix: bool = False,
-        focused: bool = False,
+        focused: bool = False, highlight: bool = False,
     ) -> Any:
         deadline = time.monotonic() + 25
         rows = []
         while time.monotonic() < deadline:
             rows = list(_descendants(pyatspi.Registry.getDesktop(0)))
             for _, role, text, node in rows:
+                if highlight and role != "document frame":
+                    continue
                 if button and role not in ("push button", "toggle button"):
                     continue
                 if prefix:
@@ -248,7 +296,7 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
                     h = min(bounds.y + bounds.height, height) - y
                     if w > 0 and h > 0:
                         tile = Gdk.pixbuf_get_from_window(window, x, y, w, h)
-                        if tile is not None and _has_painted_detail(tile):
+                        if tile is not None and (_has_returned_highlight(tile) if highlight else _has_painted_detail(tile)):
                             save_evidence(name, rows)
                             print(json.dumps({"stage": name, "painted_label": label}), flush=True)
                             return node
@@ -256,13 +304,14 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
                     continue
             time.sleep(0.25)
         save_evidence(name, rows)
+        save_failure_details(name, rows, label)
         raise AssertionError(f"No visible painted {label!r} at {name}")
 
     if stage == "control":
         wait_until_painted("control", CONTROL_BUTTON, button=True)
         return
     if stage == "writing":
-        _writing_journey(wait_until_painted, lambda node: _click(node, pyatspi.DESKTOP_COORDS))
+        _writing_journey(wait_until_painted, lambda node: _click(node, pyatspi.DESKTOP_COORDS), output)
         return
 
     expected = sample.read_bytes()

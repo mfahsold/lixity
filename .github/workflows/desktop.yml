@@ -50,6 +50,8 @@ jobs:
             archive: Linux-64-bit
             bundles: deb,appimage
             expect_args: "--expect-kind linux-deb --expect-kind linux-appimage"
+            writing_bundle: deb
+            writing_kind: linux-deb
           - os: macos-latest
             target: aarch64-apple-darwin
             archive: Mac-Apple-Silicon
@@ -60,6 +62,8 @@ jobs:
             archive: Windows-64-bit
             bundles: nsis,msi
             expect_args: "--expect-kind windows-nsis --expect-kind windows-msi"
+            writing_bundle: nsis
+            writing_kind: windows-nsis
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -107,8 +111,16 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           NO_STRIP: "true"
           LIXITY_DESKTOP_BUILD_REVISION: ${{ github.sha }}
+          BUILD_ALL_BUNDLES: ${{ inputs.build_bundle }}
         run: |
-          npx --yes @tauri-apps/cli@2.13.0 build --bundles "${{ matrix.bundles }}" -- --locked
+          if [[ "$BUILD_ALL_BUNDLES" == true ]]; then
+            bundles="${{ matrix.bundles }}"
+            expect=( ${{ matrix.expect_args }} )
+          else
+            bundles="${{ matrix.writing_bundle }}"
+            expect=(--expect-kind "${{ matrix.writing_kind }}")
+          fi
+          npx --yes @tauri-apps/cli@2.13.0 build --bundles "$bundles" -- --locked
           if [ "${{ runner.os }}" = "macOS" ] && [ -d "target/release/bundle/macos/Lixity.app" ]; then
             test -x target/release/bundle/macos/Lixity.app/Contents/Resources/runtime/python/bin/python3.12
             bash scripts/sign_macos_bundle.sh --adhoc target/release/bundle/macos/Lixity.app
@@ -126,7 +138,7 @@ jobs:
           python scripts/verify_desktop_artifacts.py \
             target/release/bundle \
             --target "${{ matrix.target }}" \
-            ${{ matrix.expect_args }} \
+            "${expect[@]}" \
             --out-dir build/installers \
             --copy-to build/installers
 
