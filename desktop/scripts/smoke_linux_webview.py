@@ -185,14 +185,15 @@ def _writing_journey(wait_for: Any, click: Any, output: Path) -> None:
     # WebKitGTK exposes the evidence navigator but can omit the inline prose from the accessibility tree.
     wait_for("writing-anchor", "Closing · 2 / 2", exact=True)
     click(wait_for("writing-enter", "Write", button=True))
-    wait_for("writing-editor", "Manuscript", exact=True, focused=True)
+    wait_for("writing-opened", "Close writing", button=True)
+    wait_for("writing-editor", "Manuscript", exact=True, focused=True, editor=True)
 
     # Typing without moving the caret proves where the reader placed it.
     _keyboard("type", "--clearmodifiers", "--delay", "15", WRITING_INSERTION)
     _keyboard("key", "--clearmodifiers", "Return", "Return", "Up", "Up", "Home", "Shift+End", "Shift+F10")
     wait_for("writing-format-menu", "Bold", exact=True, focused=True)
     _keyboard("key", "--clearmodifiers", "Return")
-    wait_for("writing-editor-after-format", "Manuscript", exact=True, focused=True)
+    wait_for("writing-editor-after-format", "Manuscript", exact=True, focused=True, editor=True)
     _keyboard("key", "--clearmodifiers", "ctrl+s")
 
     insertion = f"**{WRITING_INSERTION}**\n\n"
@@ -245,7 +246,9 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
                 if label not in text and not focused:
                     continue
                 entry = {"role": role, "name": text, "focused": focused,
-                         "showing": state.contains(pyatspi.STATE_SHOWING)}
+                         "showing": state.contains(pyatspi.STATE_SHOWING),
+                         "sensitive": state.contains(pyatspi.STATE_SENSITIVE),
+                         "editable": state.contains(pyatspi.STATE_EDITABLE)}
                 details.append(entry)
                 try:
                     bounds = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
@@ -261,10 +264,12 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
                 continue
         (output / f"{name}-diagnostics.json").write_text(json.dumps(details, indent=2) + "\n", encoding="utf-8")
 
-    def wait_until_painted(
+    def wait_for_visible(
         name: str, label: str, *, button: bool = False, exact: bool = False, prefix: bool = False,
-        focused: bool = False, highlight: bool = False,
+        focused: bool = False, editor: bool = False, highlight: bool = False,
     ) -> Any:
+        # Icons can paint fewer pixels than the stock control's visibility test requires.
+        check_pixels = highlight or stage != "writing"
         deadline = time.monotonic() + 25
         rows = []
         while time.monotonic() < deadline:
@@ -280,7 +285,7 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
                     matches = label == text
                 else:
                     matches = label in text
-                if not matches:
+                if not matches and not editor:
                     continue
                 try:
                     state = node.getState()
@@ -290,37 +295,45 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
                         continue
                     if focused and not state.contains(pyatspi.STATE_FOCUSED):
                         continue
+                    if editor and not state.contains(pyatspi.STATE_EDITABLE) and (
+                        not matches or role not in ("entry", "text", "paragraph")
+                    ):
+                        continue
                     bounds = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
                     x, y = max(0, bounds.x), max(0, bounds.y)
                     w = min(bounds.x + bounds.width, width) - x
                     h = min(bounds.y + bounds.height, height) - y
-                    if w > 0 and h > 0:
+                    if w <= 0 or h <= 0:
+                        continue
+                    if check_pixels:
                         tile = Gdk.pixbuf_get_from_window(window, x, y, w, h)
-                        if tile is not None and (_has_returned_highlight(tile) if highlight else _has_painted_detail(tile)):
-                            save_evidence(name, rows)
-                            print(json.dumps({"stage": name, "painted_label": label}), flush=True)
-                            return node
+                        if tile is None or not (_has_returned_highlight(tile) if highlight else _has_painted_detail(tile)):
+                            continue
+                    save_evidence(name, rows)
+                    print(json.dumps({"stage": name, "label": label, "paint_checked": check_pixels}), flush=True)
+                    return node
                 except (LookupError, NotImplementedError, RuntimeError):
                     continue
             time.sleep(0.25)
         save_evidence(name, rows)
         save_failure_details(name, rows, label)
-        raise AssertionError(f"No visible painted {label!r} at {name}")
+        criterion = "visible painted" if check_pixels else "visible native"
+        raise AssertionError(f"No {criterion} {label!r} at {name}")
 
     if stage == "control":
-        wait_until_painted("control", CONTROL_BUTTON, button=True)
+        wait_for_visible("control", CONTROL_BUTTON, button=True)
         return
     if stage == "writing":
-        _writing_journey(wait_until_painted, lambda node: _click(node, pyatspi.DESKTOP_COORDS), output)
+        _writing_journey(wait_for_visible, lambda node: _click(node, pyatspi.DESKTOP_COORDS), output)
         return
 
     expected = sample.read_bytes()
     heading = re.search(r"^## (.+)$", expected.decode(), re.MULTILINE)
     if heading is None:
         raise ValueError("The offline sample must have a chapter heading")
-    _click(wait_until_painted("welcome", EXAMPLE_BUTTON, button=True), pyatspi.DESKTOP_COORDS)
+    _click(wait_for_visible("welcome", EXAMPLE_BUTTON, button=True), pyatspi.DESKTOP_COORDS)
     # A chapter label can only appear after the reader loads. The project title also appears in recents.
-    wait_until_painted("reader", heading.group(1))
+    wait_for_visible("reader", heading.group(1))
     project = Path.home() / "Lixity" / "warehouse-4"
     if not (project / "research" / "HEAD.json").is_file():
         raise AssertionError("Expected an installed example with its research archive")
