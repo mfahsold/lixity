@@ -196,6 +196,23 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
       await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1);
       assert.equal(requests.some(request => request.url.endsWith('/assets/analytics.json')), false,
         'The public website uses reviewed inline analytics configuration without opening its read-only transport');
+      const eventCount = name => pixels.filter(pixel => pixel.url.searchParams.get('p') === name).length;
+      const workshop = page.locator('#writing-workshop');
+      assert.equal(eventCount('workshop-open'), 0, 'An unopened workshop does not count as an arrival');
+      await page.evaluate(() => { location.hash = 'workshop-repetition'; });
+      await expect(workshop).toHaveAttribute('open', '');
+      await expect.poll(() => eventCount('workshop-open')).toBe(1);
+      if (width <= 768) await workshop.locator('button[aria-controls="workshop-b"]').click();
+      else await workshop.locator('#workshop-b-text').focus();
+      await expect.poll(() => eventCount('echo-compare')).toBe(1);
+      await workshop.locator('#workshop-b .workshop-actions button').first().click();
+      await expect.poll(() => eventCount('echo-decision')).toBe(1);
+      await page.keyboard.press('Escape');
+      await expect(workshop).not.toHaveAttribute('open');
+      await page.evaluate(() => { location.hash = 'workshop-own'; });
+      await expect(workshop).toHaveAttribute('open', '');
+      await page.keyboard.press('Escape');
+      assert.equal(eventCount('workshop-open'), 1, 'Reopening the workshop does not count again');
       // Native anchor downloads bypass Playwright routing in Chromium. The
       // public-docs suite checks exact PDF bytes against its local HTTP server;
       // this public-origin fixture checks the CTA event without live traffic.
@@ -266,6 +283,20 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
         assert.ok(state.pixels.every(p=>!p.url.href.includes('SECRET')));
         assert.deepEqual(state.errors, []);
       } finally { await state.context.close(); }
+      const demo = await open({url: customOrigin + '/demo/report.html?private=SECRET', privacy, holdConfig:true});
+      try {
+        await demo.page.evaluate(() => {
+          const workshop = document.createElement('dialog');
+          workshop.id = 'writing-workshop';
+          document.body.append(workshop);
+          workshop.showModal();
+        });
+        demo.releaseConfig();
+        if (!Object.keys(privacy).length) await expect.poll(() => demo.pixels.length).toBe(2);
+        else await settle(demo.page);
+        assert.deepEqual(payloads(demo).map(pixel => pixel.p),
+          Object.keys(privacy).length ? [] : ['/demo/report.html', 'workshop-open']);
+      } finally { await demo.context.close(); }
     }
     const cases = [[publicOrigin, 1440], [publicOrigin, 320], [customOrigin, 1440]];
     for (const [origin, width] of cases) await actualDemo(width, origin);

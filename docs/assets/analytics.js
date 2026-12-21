@@ -80,20 +80,23 @@
         const study = document.getElementById('echo-study') || document.getElementById('writing-workshop');
         if (study) {
           const pending = new Map([
-            ['compared', ['echo-compare', 'Compared the two fixed excerpts']],
+            ['compared', ['echo-compare', 'Opened the second version']],
             ['decided', ['echo-decision', 'Made a reading decision']],
           ]);
+          if (study.id === 'writing-workshop') {
+            pending.set('open', ['workshop-open', 'Opened the writing workshop']);
+          }
           // Pick up early actions if configuration arrived after the first click.
           function collect() {
             for (const [step, [key, label]] of pending) {
-              if (study.dataset[step] !== 'true') continue;
+              if (step === 'open' ? !study.hasAttribute('open') : study.dataset[step] !== 'true') continue;
               pending.delete(step);
               count(key, label, '', true);
             }
             if (!pending.size) observer.disconnect();
           }
           const observer = new MutationObserver(collect);
-          observer.observe(study, {attributeFilter: ['data-compared', 'data-decided']});
+          observer.observe(study, {attributeFilter: ['open', 'data-compared', 'data-decided']});
           collect();
         }
       }

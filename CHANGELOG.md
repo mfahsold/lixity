@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Count opening the writing workshop separately from opening the second
+  repetition draft and choosing a version in the public demo.
 - Use one exercise picker in the writing workshop. Shorten the repetition
   exercise and keep the A/B controls close to the text on small screens.
 - Use concrete action and result captions in the homepage films and portrait
