@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Rebuild the six localized portrait social clips as three distinct story
+  beats with localized titles, per-language evidence crops, readable portrait
+  layouts and a footer address. Keep their copy, crops, layout and tones in
+  `docs/videos/localized-social-story.json`, and allow reviewed pre-encoded
+  masters to use an explicit zoom cap.
 - Filter research gaps by dossier and review source evidence, manuscript
   anchors and calendar placement together. Include pending decisions and their
   review reasons.

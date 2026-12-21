@@ -381,12 +381,18 @@ class Edit:
             raise SystemExit(f"FilmCraft could not import tour sources: {items['errors']}")
         return [Source(item, *size) for item, size in zip(items["items"], sizes, strict=True)]
 
-    def background(self, start: int, end: int, color: str) -> None:
+    def rectangle(self, start: int, end: int, box: Rect, color: str, *, track: int = 1) -> None:
+        left, top, width, height = box
+        if width <= 0 or height <= 0:
+            raise SystemExit("The tour edit requested an empty rectangle")
         rectangle = self.command("graphics.newRectangle", {
-            "position": [self.width / 2, self.height / 2], "size": [self.width, self.height],
-            "track": 0, "time": start * TICKS, "seconds": end - start,
+            "position": [left + width / 2, top + height / 2], "size": [width, height],
+            "track": track, "time": start * TICKS, "seconds": end - start,
         })
         self.queue("graphics.set", {**rectangle, "props": {"fill_color": color, "stroke": False}})
+
+    def background(self, start: int, end: int, color: str) -> None:
+        self.rectangle(start, end, (0, 0, self.width, self.height), color, track=0)
 
     def text(self, start: float, end: float, label: str, x: float, y: float, size: int,
              color: str, *, serif: bool = False, clip: int | None = None,
@@ -443,8 +449,10 @@ class Edit:
                 self.queue("effects.setParam", {"clip": clip, "effect": effect, "param": name, "value": value})
 
     def picture(self, source: Source, take: Take, box: Rect, *, crop: Rect | None = None,
-                track: str = "V2", reveal: bool = False) -> None:
+                track: str = "V2", reveal: bool = False, zoom_cap: float = MAX_CSS_SCALE) -> None:
         """Fit the selected area without stretching the recording."""
+        if zoom_cap <= 0:
+            raise SystemExit("The tour edit requested a non-positive zoom cap")
         x, y, across, down = crop or (0, 0, source.width, source.height)
         if not (0 <= x < x + across <= source.width and 0 <= y < y + down <= source.height):
             raise SystemExit("The tour edit requested a crop outside its source image")
@@ -455,9 +463,10 @@ class Edit:
             low, high = PORTRAIT_SAFE_Y if self.port else LANDSCAPE_SAFE_Y
             if not low <= top < top + height <= high:
                 raise SystemExit("The product capture overlaps the player controls or social overlays")
-        # Cap zoom at <=2.0x CSS (=1.0x physical on a 2x capture) so UI text stays crisp.
+        # Default to <=2.0x CSS (=1.0x physical on a 2x capture). Reframed
+        # pre-encoded masters can choose a reviewed cap in their story plan.
         dpr = source.width / CSS_VIEWPORT[0] if crop is not None else 1.0
-        max_scale = MAX_CSS_SCALE / dpr if crop is not None else 3.25
+        max_scale = zoom_cap / dpr if crop is not None else 3.25
         scale = min(width / across, height / down, max_scale) * 100
         motion = {
             "anchor": [x + across / 2, y + down / 2], "position": [left + width / 2, top + height / 2], "scale": scale,

@@ -145,16 +145,25 @@ only the matching poster. Encodes load when requested by the viewer.
 Use `--localized-social` to reframe approved tour masters without recording
 them again. The portrait download is `social-hook-9x16-<language>.mp4`,
 a silent 1080 × 1920 H.264 file encoded for progressive playback at 25 fps
-with a 4 MB limit. One FilmCraft recipe selects the sentence explanation,
-chapter comparison and dossier evidence and reads their copy from the
-homepage locale. The film ends with the address of that language's demo.
-On a phone, check the text at feed size and check both sides of each cut
-before using the file for a native upload.
+with a 4 MB limit. Its three beats are declared in
+`docs/videos/localized-social-story.json`. Each beat names its tour cue,
+source offset, localized title and caption keys, layout (`statement` or
+`evidence-first`), tone (`paper` or `ink`), source-pixel crop and portrait
+picture box. Edit that story and rebuild `--localized-social` to revise the
+copy or framing without changing render code or re-recording the tour.
+`crop` is the fallback in 1440 × 900 master pixels; `crop_by_locale` overrides
+it where dialogue width, table rows or dossier scrolling differ by language.
+Picture boxes remain inside the portrait social safe area, while the lower
+footer carries the beat number and that language's demo address. The film ends
+with an invitation to the demo. On a phone, check the text at feed size and
+check both sides of each cut before using the file for a native upload.
 
-The editable `.fcproj`, checked chapter markers, sample frames and SHA-256
-receipts stay under `.artifacts/filmcraft/localized-product-tour/<language>/`.
-The equivalent portrait review files are in
-`.artifacts/filmcraft/localized-social/<language>/`.
+The portrait composition passes an explicit 3.0 zoom cap to `Edit.picture`
+for these reviewed, pre-encoded masters; the 2.0 default still applies to
+newly recorded workspace captures. The editable `.fcproj`, checked chapter
+markers, sample frames and receipts with story and master hashes stay under
+`.artifacts/filmcraft/localized-social/<language>/`. Localized tour review
+files remain under `.artifacts/filmcraft/localized-product-tour/<language>/`.
 Review around each cue, seek through every real interaction and verify that the
 site's text alternative matches the sequence. Use the linked public example to
 repeat the steps independently.

@@ -1,6 +1,7 @@
 """The homepage transcript and published video share one complete timeline."""
 
 import base64
+import copy
 import hashlib
 import json
 import re
@@ -12,11 +13,14 @@ from pathlib import Path
 
 import pytest
 
-from scripts import make_videos, product_tour_edit, review_product_tour
+from scripts import localized_social, make_videos, product_tour_edit, review_product_tour
 from scripts.build_public_site import render_pages
 from scripts.product_tour_edit import (
+    CSS_VIEWPORT,
     MAX_CSS_SCALE,
+    PORTRAIT_SAFE_Y,
     Edit,
+    Source,
     Take,
     _comparison_rows,
     _paired_boxes,
@@ -60,6 +64,97 @@ def test_all_homepage_transcripts_follow_the_full_tour() -> None:
         assert starts == [scene["start"] for scene in plan["scenes"]], name
         title = re.search(r'<video id="product-tour"[^>]+aria-label="([^"]+)"', page)
         assert title and str(plan["duration"]) in title.group(1), name
+
+
+def test_localized_social_story_is_a_bounded_declarative_timeline() -> None:
+    plan = json.loads((PUBLISHED_VIDEOS / "product-tour-localized-timing.json").read_text(encoding="utf-8"))
+    cues = {cue["id"]: cue for cue in plan["scenes"]}
+    beats = localized_social._story()
+    assert [beat.id for beat in beats] == [
+        "localized_passage", "localized_context", "localized_research",
+    ]
+    assert all(beat.layout in {"statement", "evidence-first"} for beat in beats)
+    assert all(beat.tone in {"paper", "ink"} for beat in beats)
+    cursor = 0
+    for beat in beats:
+        cue = cues[beat.id]
+        assert cue["start"] + beat.source_offset < cue["end"]
+        left, top, width, height = beat.box
+        assert 28 <= left < left + width <= 1080 - 28
+        assert PORTRAIT_SAFE_Y[0] <= top < top + height <= PORTRAIT_SAFE_Y[1]
+        for language in make_videos.LOCALIZED_TOUR_LANGUAGES:
+            x, y, across, down = beat.crop_for(language)
+            assert 0 <= x < x + across <= CSS_VIEWPORT[0]
+            assert 0 <= y < y + down <= CSS_VIEWPORT[1]
+        cursor += beat.seconds
+    assert cursor == 22
+    assert cursor < LOCALIZED_SOCIAL_DURATION == 26
+
+
+@pytest.mark.parametrize("language", make_videos.LOCALIZED_TOUR_LANGUAGES)
+def test_localized_social_story_copy_exists_in_every_locale(language: str) -> None:
+    locale = json.loads((PUBLISHED_VIDEOS.parent / "locales" / f"{language}.json").read_text(encoding="utf-8"))
+    keys = {
+        key for beat in localized_social._story()
+        for key in (beat.title_key, beat.caption_key)
+    } | {"example_cta", "scene_note"}
+    assert all(isinstance(locale.get(key), str) and locale[key].strip() for key in keys)
+
+
+def test_localized_social_story_locale_crops_fall_back_and_reject_invalid_overrides(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original = json.loads(localized_social.STORY.read_text(encoding="utf-8"))
+    story = tmp_path / "story.json"
+    monkeypatch.setattr(localized_social, "STORY", story)
+
+    override = copy.deepcopy(original)
+    override["beats"][0]["crop_by_locale"] = {"fr": [1, 2, 300, 200]}
+    story.write_text(json.dumps(override), encoding="utf-8")
+    beat = localized_social._story()[0]
+    assert beat.crop_for("fr") == (1, 2, 300, 200)
+    assert beat.crop_for("de") == beat.crop_for("es") == beat.crop
+
+    def rejects(mutator, message: str) -> None:
+        data = copy.deepcopy(original)
+        mutator(data)
+        story.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(SystemExit, match=message):
+            localized_social._story()
+
+    rejects(lambda data: data["beats"][0]["crop_by_locale"].update(en=[1, 2, 10, 10]),
+            "Unknown localized social locale")
+    rejects(lambda data: data["beats"][0]["crop_by_locale"].update(fr=[1300, 800, 200, 150]),
+            "leaves the 1440x900 tour master")
+    rejects(lambda data: data["beats"][0].update(box=[20, 600, 920, 450]),
+            "leaves the portrait safe frame")
+    rejects(lambda data: data["beats"][1].update(id=data["beats"][0]["id"]),
+            "distinct beats")
+    rejects(lambda data: data["beats"][0].update(seconds=30),
+            "leaves no room for its invitation")
+
+
+def test_picture_zoom_cap_allows_reviewed_detail_without_changing_the_default() -> None:
+    calls: list[tuple[tuple, dict]] = []
+    edit = object.__new__(Edit)
+    edit.width, edit.height, edit.port, edit.fps = 1080, 1920, True, 25
+    edit.cut_frames, edit.hold_frames = set(), set()
+    edit._place_picture = lambda *args, **kwargs: calls.append((args, kwargs))
+    source = Source(1, *CSS_VIEWPORT)
+    take = Take(0, 200, 0, 0)
+    box = (80, 410, 920, 520)
+    crop = (360, 374, 312, 171)
+
+    edit.picture(source, take, box, crop=crop, track="V3")
+    default_scale = calls[-1][0][5]["scale"]
+    assert default_scale == pytest.approx(min(920 / 312, 520 / 171, MAX_CSS_SCALE) * 100)
+
+    edit.picture(source, take, box, crop=crop, track="V3", zoom_cap=3.0)
+    reviewed_scale = calls[-1][0][5]["scale"]
+    assert reviewed_scale == pytest.approx(min(920 / 312, 520 / 171, 3.0) * 100)
+    assert reviewed_scale > default_scale
+    with pytest.raises(SystemExit, match="non-positive zoom cap"):
+        edit.picture(source, take, box, crop=crop, zoom_cap=0)
 
 
 @pytest.mark.skipif(not MEDIA_TOOLS, reason="ffmpeg and ffprobe are required for video validation")

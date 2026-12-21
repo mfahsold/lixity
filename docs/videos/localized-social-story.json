@@ -1,0 +1,59 @@
+{
+  "schema_version": "lixity-localized-social-story/1",
+  "beats": [
+    {
+      "id": "localized_passage",
+      "seconds": 8,
+      "source_offset": 2,
+      "title_key": "social_passage_title",
+      "caption_key": "tour_localized_passage",
+      "layout": "statement",
+      "tone": "paper",
+      "crop": [698, 276, 342, 170],
+      "crop_by_locale": {
+        "fr": [704, 273, 344, 174],
+        "es": [726, 273, 344, 176],
+        "it": [712, 273, 343, 174],
+        "nl": [704, 273, 344, 166],
+        "pt": [726, 273, 344, 172]
+      },
+      "box": [80, 600, 920, 450]
+    },
+    {
+      "id": "localized_context",
+      "seconds": 6,
+      "source_offset": 3,
+      "title_key": "social_context_title",
+      "caption_key": "tour_localized_context",
+      "layout": "evidence-first",
+      "tone": "ink",
+      "crop": [360, 374, 312, 171],
+      "crop_by_locale": {
+        "fr": [362, 374, 358, 171],
+        "es": [362, 374, 350, 248],
+        "it": [362, 355, 338, 170],
+        "nl": [362, 374, 342, 190],
+        "pt": [362, 374, 356, 190]
+      },
+      "box": [80, 410, 920, 520]
+    },
+    {
+      "id": "localized_research",
+      "seconds": 8,
+      "source_offset": 7,
+      "title_key": "social_research_title",
+      "caption_key": "tour_localized_research",
+      "layout": "statement",
+      "tone": "paper",
+      "crop": [334, 132, 756, 252],
+      "crop_by_locale": {
+        "fr": [324, 298, 780, 280],
+        "es": [324, 298, 780, 280],
+        "it": [324, 298, 780, 280],
+        "nl": [324, 298, 780, 280],
+        "pt": [324, 298, 780, 280]
+      },
+      "box": [80, 650, 920, 330]
+    }
+  ]
+}
