@@ -304,8 +304,10 @@ hosted build provenance attestations:
   Dispatch with `build_bundle=true` to also build, verify and upload installers
   on all three OSes. Dispatch with `writing_webview=true` to build and install
   the Windows NSIS and Linux DEB candidates on disposable hosted runners and
-  run the synthetic writing journey in their native WebViews. The writing
-  evidence artifacts record the installer and the observed workflow.
+  run the synthetic writing journey in their native WebViews. Set
+  `writing_platform=Linux` or `writing_platform=Windows` to repeat the journey
+  on one platform. The evidence artifacts record the installer and the observed
+  workflow.
   [Desktop checks workflow](../.github/workflows/desktop.yml)
 - The desktop release build targets all four rows. Apple jobs sign the app
   before creating its DMG and smoke-test the runtime from the mounted image.

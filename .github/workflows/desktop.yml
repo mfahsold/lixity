@@ -13,12 +13,17 @@ on:
         description: Build, install and exercise the writing journey in Windows WebView2 and Linux WebKitGTK
         type: boolean
         default: false
+      writing_platform:
+        description: Platform for the installed writing journey
+        type: choice
+        options: [both, Linux, Windows]
+        default: both
 
 permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.ref }}
+  group: desktop-${{ github.ref }}-${{ inputs.writing_webview && inputs.writing_platform || 'all' }}
   cancel-in-progress: true
 
 jobs:
@@ -41,6 +46,8 @@ jobs:
   desktop-matrix:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
+    env:
+      CHECK_WRITING: ${{ inputs.writing_webview && matrix.writing_platform && (inputs.writing_platform == 'both' || inputs.writing_platform == matrix.writing_platform) }}
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +57,7 @@ jobs:
             archive: Linux-64-bit
             bundles: deb,appimage
             expect_args: "--expect-kind linux-deb --expect-kind linux-appimage"
+            writing_platform: Linux
             writing_bundle: deb
             writing_kind: linux-deb
           - os: macos-latest
@@ -62,6 +70,7 @@ jobs:
             archive: Windows-64-bit
             bundles: nsis,msi
             expect_args: "--expect-kind windows-nsis --expect-kind windows-msi"
+            writing_platform: Windows
             writing_bundle: nsis
             writing_kind: windows-nsis
     steps:
@@ -104,7 +113,7 @@ jobs:
           cargo clippy --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
 
       - name: Build and verify native platform installers (optional dispatch)
-        if: inputs.build_bundle || (inputs.writing_webview && runner.os != 'macOS')
+        if: inputs.build_bundle || env.CHECK_WRITING == 'true'
         working-directory: desktop
         shell: bash
         env:
@@ -143,7 +152,7 @@ jobs:
             --copy-to build/installers
 
       - name: Verify Linux DEB dependencies on clean Ubuntu
-        if: runner.os == 'Linux' && (inputs.build_bundle || inputs.writing_webview)
+        if: runner.os == 'Linux' && (inputs.build_bundle || env.CHECK_WRITING == 'true')
         timeout-minutes: 10
         shell: bash
         run: bash desktop/scripts/smoke_linux_deb.sh desktop/build/installers/*.deb
@@ -156,7 +165,7 @@ jobs:
           retention-days: 14
 
       - name: Exercise writing in the installed Linux WebView
-        if: runner.os == 'Linux' && inputs.writing_webview
+        if: runner.os == 'Linux' && env.CHECK_WRITING == 'true'
         timeout-minutes: 8
         shell: bash
         run: |
@@ -173,12 +182,12 @@ jobs:
             "$package" "$digest" "$RUNNER_TEMP/lixity-writing-webview"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        if: runner.os == 'Windows' && inputs.writing_webview
+        if: runner.os == 'Windows' && env.CHECK_WRITING == 'true'
         with:
           node-version: "24"
 
       - name: Exercise writing in the installed Windows WebView
-        if: runner.os == 'Windows' && inputs.writing_webview
+        if: runner.os == 'Windows' && env.CHECK_WRITING == 'true'
         timeout-minutes: 8
         shell: bash
         run: |
@@ -188,7 +197,7 @@ jobs:
             "$GITHUB_SHA" "$RUNNER_TEMP/lixity-writing-webview"
 
       - name: Upload native writing evidence
-        if: always() && runner.os != 'macOS' && inputs.writing_webview
+        if: always() && env.CHECK_WRITING == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Writing-WebView-${{ matrix.archive }}
