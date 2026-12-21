@@ -41,7 +41,7 @@ $header
 $featured_text
 <div class="site-actions">
 <a class="ctl primary" href="#$featured_anchor">$featured_action</a>
-<a href="../sandbox/index.html?lang=$interface&amp;preset=$preset" hreflang="$lang">$echo_full</a>
+<a href="../$demo_path" hreflang="$lang">$demo</a>
 </div>
 </div>
 <nav id="exercises" aria-label="$echo_link"><ol class="workshop-index">$exercise_links</ol></nav>
