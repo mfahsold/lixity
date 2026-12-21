@@ -213,7 +213,7 @@ references and the remaining record types are specified below.
 | `Claim` | Statement, optional dossier reference, scope and confidence: hypothetical, evidenced or disputed |
 | `EvidenceLink` | Exact claim and passage revisions; supports, contradicts, qualifies or contextualizes |
 | `Decision` | Author rationale, optional claim, dossier references and explicit deviation flag |
-| `ClaimRelation` | Author-assigned causal relation between distinct claim revisions; active or retracted |
+| `ClaimRelation` | Authored causality or precedence between distinct claim revisions, active or retracted |
 | `ManuscriptClaimLink` | Exact claim revision, retained quote/anchor, active or retracted state and optional note |
 | `DecisionAcknowledgement` | Append-only applied/review-needed statement about exact decision/dossier revisions; may supersede an earlier acknowledgement |
 | `Tombstone` | Withdrawal or purge, target and reason; source-version purge can retain its owning source identity |
@@ -387,6 +387,7 @@ rather than being silently discarded.
 | Manual manuscript quote–claim association | v7 record and manifest |
 | Structured dossier geography | v8 dossier and manifest; subsequent revisions retain v8 |
 | Retained-only PDF or MP4/WebM media | v9 source-version and manifest |
+| Claim precedence | v10 relation record and manifest |
 
 Versions are scoped to each entity model: a v2 source capture is not a v2 authored
 revision. The manifest retains the highest capability already accepted. HEAD

@@ -5,6 +5,15 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Filter research gaps by dossier and review source evidence, manuscript
+  anchors and calendar placement together. Include pending decisions and their
+  review reasons.
+- Use explicit “happens before” links to read a story sequence, or follow
+  verified manuscript links in the order they appear in the open edition.
+- Page through research sources in JSON with a snapshot guard. Group ambiguous
+  term hits by term and chapter, and explain when a character refresh needs a
+  fresh preview.
+
 - Place the writing Format menu clear of the visible text selection when
   there is room. Keep commands reachable in short and narrow windows.
 

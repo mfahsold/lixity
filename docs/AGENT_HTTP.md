@@ -641,8 +641,12 @@ values are `hypothetical|evidenced|disputed`. For evidence creation, omitted
 case-normalized. Empty, unknown, null or non-string values return HTTP 400 without
 an archive write; omission alone receives a default.
 
-- `GET /api/research/timeline?dossier_id=...`: current claim chronology;
-  `dossier_id` is optional.
+- `GET /api/research/timeline?dossier_id=...&mode=calendar|story|reading`:
+  current claim chronology, with optional dossier and mode. Calendar remains
+  the default and returns `research-timeline-local/1`. Story and reading
+  return `research-timeline-local/2`. Story uses authored `precedes` links
+  and surfaces links with stale revisions. Reading checks the manuscript
+  already selected in the workspace.
 - `GET /api/research/dossier-pdf?id=...&revision=...&research_token=...`
   downloads an A4 PDF for one exact saved dossier version from the selected
   local research workspace. The response is an `application/pdf` attachment
@@ -719,13 +723,14 @@ an archive write; omission alone receives a default.
   uncovered proposal matching `kind`. Explicit IDs from older previews
   resolve only when they identify one candidate.
 - `GET /api/research/claim-relations?claim_id=...&include_retracted=true`:
-  recorded causal relations; both filters are optional, with retracted entries
-  omitted by default. `include_retracted` accepts `true|false`.
+  saved claim relations. Both filters are optional. Set
+  `include_retracted=true` to see retracted links.
 - `POST /api/research-claim-relation`: requires `project_id`, `research_token`,
   `expected_snapshot`, `from_claim_id`, `to_claim_id`, `from_claim_revision` and
-  `to_claim_revision`; optional `relation` (`causes|results_in`), `rationale` and
-  `actor`. It writes one explicitly reviewed causal assertion. Invalid inputs
-  return HTTP 400; changed selected context/project/snapshot returns HTTP 409.
+  `to_claim_revision`. Optional fields are `relation`
+  (`causes|results_in|precedes`), `rationale` and `actor`. It writes one
+  authored claim relation. Invalid inputs return HTTP 400. A changed
+  selection, project or snapshot returns HTTP 409.
 
 The native `#research-manager` supplies `data-research-token`, an opaque token
 derived from the selected resolved research root. It also works for research-only
@@ -734,7 +739,7 @@ Pass it unchanged. `render_dashboard(..., research_context_token="")` accepts
 this optional renderer metadata; standalone renderers have no native selection
 token. Research GETs can include `research_token`; all research POSTs
 can include it in their bodies to bind the selected root under the server state
-lock. New causal writes, causal record revisions and causal revision-batch
+lock. New claim relation writes, relation revisions and revision-batch
 application require that token.
 
 Evidence POST additionally accepts `project_id`, `expected_snapshot` and

@@ -1271,14 +1271,25 @@ it does not override `partial` or `misconfigured_worker`. It is not model/GPU
 certification. See [OCR usage and limits](research/USAGE.md#native-pdfs-versus-scans).
 
 `list_claims(project, dossier_id=None)` returns `research-claims-local/2`
-with `claims`, `project_id` and `snapshot` from one accepted read; consumers of
-v1 must update. `timeline(project, dossier_id=None)` returns
-`research-timeline-local/1`; listing relations returns
-`research-claim-relations-local/1`, creation `research-claim-relation-local/1`.
-Relations pin exact endpoint revisions; generic revision/prepare/batch methods
-accept `kind="claim_relation"`. Reads do not upgrade storage. [Period grammar,
-causal semantics and compatibility](research/USAGE.md#claim-chronology-and-causeeffect-links-since-v300)
-are shared across CLI, Python and HTTP.
+with `claims`, `project_id` and `snapshot` from one accepted read.
+`timeline(project, dossier_id=None)` returns `research-timeline-local/1` for
+calendar periods. Pass `mode="story"` to read authored relative order or
+`mode="reading"` for verified manuscript positions in one edition. Both
+alternate views use `research-timeline-local/2`. Reading accepts a project
+`edition` or `manuscript` selection.
+
+Claim relations pin exact endpoint revisions. Causal relation creation and
+listing use `research-claim-relation-local/1` and
+`research-claim-relations-local/1` respectively. A response containing
+`precedes` uses the corresponding `/2` schema. Generic
+revision, prepare and batch methods accept `kind="claim_relation"`.
+[Chronology semantics and compatibility](research/USAGE.md#claim-chronology-and-causeeffect-links-since-v300)
+are shared across CLI, Python and HTTP. Reading a view keeps storage intact.
+
+`list_sources(project)` retains the full source list. Use
+`list_sources_page(project, limit=25, offset=0)` for the
+`research-sources-page-local/1` envelope and pass `expected_snapshot` from
+that response on continuation.
 
 `link_evidence` accepts `expected_project_id`, `expected_snapshot` and
 `expected_claim_revision`. Supplied guards reject changed reviewed context or

@@ -9,7 +9,7 @@ explain author choices. Saved versions and exact quotations are preserved.
 Analyze text sources independently or compare them with a manuscript.
 See [design history and proposals](README.md#design-history).
 
-The current reader supports record/manifest v1–v9, independently of product,
+The current reader supports record/manifest v1–v10, independently of product,
 response and physical storage versions. Reads preserve record encodings.
 Older plaintext stores require [manifest migration](#migrate-manifest-storage).
 Check [compatibility](#limits) before using another build.
@@ -203,6 +203,9 @@ lixity research decision --project ./novel --title "Move the fictional opening" 
 ```
 
 Replace `CLAIM_ID` with the created claim's ID before the next two commands.
+In JSON, `research claim` returns the new ID as `.claim_id`. When creating
+claims in a mixed `research revise-batch`, select their receipt entries with
+`jq -r '.records[] | select(.kind == "claim") | .id'`.
 Each command saves a distinct record; they are not one atomic transaction.
 The evidence relation records your interpretation of the source, and the
 confidence records your assessment. Neither verifies the assertion. A decision's
@@ -764,7 +767,9 @@ The preview writes nothing. Read `staged_body` and `changed` in
 `existing_dossier`, `source_sha256`, `analysis_sha256` and `preview_sha256`.
 The final command applies the exact reviewed refresh as a normal dossier
 revision. An unchanged body keeps the existing revision. A changed manuscript,
-settings or archive requires a fresh preview. Repeat any explicit
+settings or archive requires a fresh preview. When refreshing several
+characters, review a fresh preview after each saved revision. The previous
+preview binds the entire archive at the time you reviewed it. Repeat any explicit
 `--manuscript PATH` and `--language` override on apply. The selected manuscript
 must be inside the project. Use `--actor` to set the revision attribution.
 
@@ -873,6 +878,19 @@ lixity research terms --project ./novel --set-term "brass compass" \
 lixity research terms --project ./novel --manuscript novel.md --format table
 ```
 
+In the development checkout, group the occurrences already marked ambiguous
+by term and chapter to see where the project needs a closer look.
+
+```sh
+lixity research terms --project ./novel --ambiguity-summary --format table
+lixity research terms --project ./novel --term "brass compass" --ambiguity-summary --json
+```
+
+The table gives the count and first line for each group. JSON uses
+`research-terms-ambiguity-local/1` and includes `source_state` and
+`ambiguous_count`. A count of zero means the manuscript was checked.
+An unavailable manuscript returns a null count and its source state.
+
 ### Collect manuscript evidence for continuity review
 
 A script can assemble three read-only views of the same project:
@@ -959,6 +977,36 @@ Newer claim/dossier revisions do not silently change an older link's association
 Counts include links pinned to other saved versions of the same logical dossier;
 the reader marks that version difference explicitly.
 
+### Research gap reports
+
+`research gaps` reviews one saved archive snapshot. In the development
+checkout, use `--dossier-id` to review the current claims in one dossier and
+the decisions associated with it. Use `--details` for the same per-claim
+fields across the archive.
+
+```sh
+lixity research gaps --project ./novel
+lixity research gaps --project ./novel --details
+lixity research gaps --project ./novel --dossier-id DOSSIER_ID
+```
+
+The default report keeps the `research-gaps-local/1` envelope and its
+unsupported, disputed, unanchored and unplaced lists. Both options select
+`research-gaps-local/2` and add a claim table in `claims`. Use
+`evidence_counts` to tell apart missing source links, supporting links,
+context, qualifications and contradictions. `manuscript_anchor_count` counts
+active saved links on the logical claim. Recheck the passage with
+`research review-manuscript` to see whether its saved quote still resolves.
+`timeline_placement` and `timeline_reason` describe the stored calendar
+label. A claim can have a source link or a manuscript anchor and still lack
+a calendar date.
+
+The summary counts each pending decision once and includes its review
+reasons. Dossier scope follows explicit decision-to-dossier links and the
+dossier on the pinned claim revision. A withdrawn or unknown dossier returns
+an error. Python and MCP accept the same optional `dossier_id` and
+`details` fields.
+
 <a id="claim-chronology-and-causeeffect-links-since-v300"></a>
 ### Claim chronology and cause/effect links
 
@@ -998,13 +1046,12 @@ and `unplaced` entries. Original periods and claim revisions remain visible;
 placed entries add their parsed range and precision, unplaced entries a reason.
 This projects current claims, not earlier archive timelines.
 
-Under **Cause and effect claims**, choose the proposed cause and effect by their
-displayed claim labels, review the saved versions and optionally explain your
-interpretation, then select **Save cause/effect link**. The link is a separate
-authored `ClaimRelation`, distinct from passage-to-claim evidence links.
-`causes` is the stored relation; `results_in` is an input alias in the same
-cause-to-effect direction. Self-links are rejected. Cycles are allowed as
-explicit author assertions; no transitive or reverse links are inferred.
+Under **Claim connections**, choose the two claims by their displayed
+labels, select the link type and review the saved versions. Add a rationale
+if it helps explain your reading, then select **Save link**. Each link is a
+separate authored `ClaimRelation`. The `causes` type records a proposed
+cause and effect. The input alias `results_in` represents the same direction.
+You can record cyclic causal assertions about distinct claims for review.
 
 ```sh
 # Replace placeholders with complete claim IDs from research claim.
@@ -1021,17 +1068,52 @@ revisions when no explicit pins are supplied; `--from-claim-revision N`,
 `--to-claim-revision N` and `--expected-snapshot DIGEST` let automation bind a
 reviewed choice. A later claim edit does not retarget a link: its earlier
 endpoint labels remain visible and `review_needed` marks newer endpoint revisions.
-Creation returns `research-claim-relation-local/1`; listing returns
-`research-claim-relations-local/1` with the project, snapshot, archive schema and
-exact endpoint/current revision information. Retracted links are omitted unless
-`--include-retracted` is supplied.
+Creation returns `research-claim-relation-local/1` for a causal link, and a
+causal-only list uses `research-claim-relations-local/1`. Creation or listing
+with a `precedes` link uses the corresponding `/2` schema. The list includes
+the project, snapshot, archive schema and revisions of the exact linked and
+current claims. Use `--include-retracted` to see retracted links.
 
 Use **Edit**/**Saved versions** or the ordinary revision workflow to correct
 endpoints, change rationale or retract a relation. Unchanged endpoints keep their
 pins; repinning requires explicit revisions. Three-way previews and atomic batches
 accept `kind: "claim_relation"`. Retraction appends history. Archive integrity and
 linked evidence do not verify causality. A first causal write opts into storage
-schema v6; reads do not. See [compatibility](#limits).
+schema v6. See [compatibility](#limits).
+
+#### Story order and manuscript order
+
+The development checkout adds two views to **Timeline**. A story may start
+with a character returning to a room and explain how they left it much later.
+In **Story order**, use **Link two events** and select **happens before**
+to place the departure before the return. The link accepts claims without
+calendar dates. The view shows exact sequences where the saved links determine
+the order, displays explicit links for partial sequences, and shows conflicting
+order or links that need a revision review.
+
+Choose **Manuscript order** to see verified saved quote locations in the
+open edition. The same events can appear in the reverse order in that view.
+Claims without a verified location stay visible separately. Use the calendar
+view when a claim belongs on an absolute timeline.
+
+```sh
+lixity research relate --project ./novel DEPARTURE_CLAIM RETURN_CLAIM --relation precedes
+lixity research timeline --project ./novel --mode story --dossier-id DOSSIER_ID
+lixity research timeline --project ./novel --mode reading --edition de
+```
+
+In reading mode a script can select a configured `--edition` or a project
+manuscript via `--manuscript`. The local workspace uses the open manuscript.
+Both alternate views use `research-timeline-local/2`. Story groups carry
+their explicit edges and whether their order is `ordered`, `partial` or
+`cycle`. Stale revision pins appear under `review_needed` and do not assign
+order. Reading rows report verified anchors in manuscript order, including
+separate retained appearances of the same claim. Both views report reasons
+for claims they could not place. Neither view changes the archive.
+
+Saving the first `precedes` link requires record and manifest format v10.
+Back up the project before the first write if you also open it in older
+Lixity versions.
 
 <a id="choose-citations-by-keywords-since-v300"></a>
 
@@ -1123,6 +1205,22 @@ lixity research sources --project ./novel --format text
 lixity research audit --project ./novel --format text
 lixity research review --project ./novel --json
 ```
+
+In the development checkout, scripts can request a JSON page of sources
+while an ordinary JSON list stays complete. Read `next_offset` and
+`snapshot` from the first page before requesting the next one.
+
+```sh
+lixity research sources --project ./novel --json --limit 25
+lixity research sources --project ./novel --json --limit 25 \
+  --offset NEXT_OFFSET --expected-snapshot SNAPSHOT
+```
+
+The `research-sources-page-local/1` response includes `sources`, `snapshot`,
+`offset`, `limit`, `total` and `next_offset`. Pages sort by title without
+regard to case and then by ID. A null `next_offset` is the end of the list.
+A changed archive fails a guarded continuation, so start a fresh read before
+combining pages.
 
 Human reports bound long lists/findings; request JSON for the complete payload.
 `audit --format text` provides a human integrity report with scope, record totals
@@ -2681,8 +2779,8 @@ each write capability to its required record and manifest versions. Reading
 alone keeps the format unchanged. Back up the complete store before opting in
 to a higher format and use compatible readers and writers afterward.
 Historical v3.0.1 supports through v6, v0.6.0 through v7, and v0.7.0/v0.7.1 through v8.
-Clients without v9 support cannot open an archive after its first v9 media
-capture. Physical manifest compression has a separate compatibility boundary:
+Retained-only media capture requires v9 support. Authored precedence requires
+v10 support. Physical manifest compression has a separate compatibility boundary:
 see [manifest migration](#migrate-manifest-storage).
 Rollback requires the complete pre-upgrade backup, never editing HEAD, schema
 labels or provenance by hand. Source identity metadata cannot be edited in place;
